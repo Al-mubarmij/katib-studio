@@ -1,0 +1,43 @@
+{
+  "name": "deewan-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Deewan — Arabic-first, bilingual, accessible web command centre over the Deewan spine.",
+  "workspaces": ["app"],
+  "scripts": {
+    "tokens": "node tools/build-tokens.mjs",
+    "tokens:check": "node tools/build-tokens.mjs --check",
+    "fonts": "node tools/build-fonts-css.mjs",
+    "fonts:fetch": "bash tools/fetch-fonts.sh && node tools/build-fonts-css.mjs",
+    "vocab": "node tools/build-vocabulary-ts.mjs",
+    "locales": "node tools/build-locales.mjs",
+    "locales:check": "node tools/build-locales.mjs --check",
+    "generate": "npm run tokens && npm run vocab && npm run locales && npm run fonts",
+
+    "lint:logical": "node tools/lint-logical-css.mjs app/src && node tools/lint-logical-css.mjs stories",
+    "lint:strings": "node tools/lint-strings.mjs",
+    "lint:invariants": "node tools/check-invariants.mjs",
+    "lint:contrast": "node tools/check-contrast.mjs",
+    "lint:js": "npm --workspace app run lint",
+    "lint": "npm run lint:logical && npm run lint:strings && npm run lint:invariants && npm run lint:contrast && npm run lint:js",
+
+    "typecheck": "npm --workspace app exec tsc -p tsconfig.app.json --noEmit",
+    "test": "npm --workspace app run test",
+    "build": "npm --workspace app run build",
+    "dev": "npm --workspace app run dev",
+
+    "fixtures": "python3 -m fixtures.generate --out fixtures/out --seed 20260720 --scale full",
+    "fixtures:small": "python3 -m fixtures.generate --out fixtures/out --seed 20260720 --scale small",
+    "fixtures:verify": "python3 fixtures/verify.py",
+
+    "api": "bash api/run.sh",
+    "api:test": "cd api && .venv/bin/python -m pytest -q",
+    "backup": "cd api && .venv/bin/python -m deewan_api.backup",
+
+    "e2e": "npm --workspace app run e2e",
+    "e2e:update": "npm --workspace app run e2e:update",
+
+    "verify": "npm run generate && npm run lint && npm run typecheck && npm run test && npm run fixtures:verify && npm run api:test"
+  }
+}
