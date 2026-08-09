@@ -233,6 +233,35 @@ Reference → Arrange → Cut Floor → Auditions → Finish → Beat Inbox.
 
 ---
 
+### D-030 · Anchor-model & Studio open questions resolved (2026-08-10)
+**Owner: "all recommended."** Resolves the open questions in
+`docs/studio-merge/01-anchor-model-design.md` §12 and `02-studio-build-spec.md` §6.
+
+Owner taste calls:
+- **Heavy edits favor continuity.** On a heavy rewrite, anchors re-attach
+  automatically and the affected blocks get a non-blocking "review" chip — no
+  confirm-modal (consistent with the no-ceremony stance, D-029).
+- **Research-comprehension passes live in Reference mode.** `digest`,
+  `research_gap_audit`, `jokes_match`, `jokes_mining`, `episode_brief` are
+  available while writing, in the Reference panel — they read research, not the
+  packaging chores Finish owns. Refines D-029 #4.
+- **Backup restore = one-click confirm + warning**, no typed reason/justification
+  (single owner).
+
+Technical defaults (owner delegated; adopt unless revisited):
+- Anchor **every** block, including fallback/preamble blocks (not only
+  heading-bounded sections).
+- Anchors seed at `current_version` only; not backfilled across historical versions.
+- `#b<K>` anchors are attachment/trace only for now — not routed as deep-links yet.
+- `wb_suppressions` stays content-hash-keyed (never re-keyed to anchors); the
+  anchor fingerprint and `ar_norm` share `textnorm.normalize_ar`.
+- Cut Floor / Auditions each get their own type in `contracts/decision-types.json`;
+  Auditions use a new `anchor_ref`-keyed table, never `wb_pass_results`.
+- Auto-cut `why_cut` default: a neutral, owner-editable system label.
+- Restore endpoint ceremony tier = `confirm`.
+
+---
+
 ## Route-map gaps closed after the fact (Phase 10)
 
 Three `refs.py` full-path targets pointed at unrouted pages and landed on the
