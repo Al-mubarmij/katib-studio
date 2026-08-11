@@ -1,0 +1,387 @@
+/**
+ * StudioProvider — the state hub for the walking skeleton (ADR 0005). Every screen
+ * plugs into `useStudio()`; the storage backend is injected as a `DocumentRepository`
+ * (ADR 0011), so the UI never knows or cares whether it is localStorage or IndexedDB.
+ *
+ * Model of work (ADR 0003 non-modal, DEV-D-025 explicit save):
+ *  - Editing mutates the active document IN MEMORY and marks it `dirty`.
+ *  - Reversible moves (reorder) happen immediately, no Accept/Reject ceremony.
+ *  - A durable checkpoint happens only on explicit `save()`.
+ *  - Between saves, a debounced crash-backup to localStorage means nothing is lost.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import {
+  createDocument,
+  documentRuntimeMinutes,
+  documentWordCount,
+  reorderSections as reorderSectionsPure,
+  updateSection,
+  type DocStatus,
+  type DocumentRepository,
+  type DocumentSummary,
+  type Format,
+  type StudioDocument,
+} from '@katib/core'
+import { formatFor } from '@katib/packs'
+import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+
+const DEFAULT_WPM = 240
+
+export type StudioView = 'library' | 'editor'
+
+export interface CrashRestore {
+  available: boolean
+  backedUpAt: string | null
+  onRestore: () => void
+  onDismiss: () => void
+}
+
+export interface StudioValue {
+  // Library
+  documents: DocumentSummary[]
+  loadingLibrary: boolean
+  refreshLibrary: () => Promise<void>
+  createDocument: (formatId: string) => Promise<void>
+  openDocument: (id: string) => Promise<void>
+  deleteDocument: (id: string) => Promise<void>
+  renameDocument: (id: string, title: string) => Promise<void>
+
+  // Navigation (non-modal: this is which screen is shown, not a capability gate)
+  view: StudioView
+  closeDocument: () => void
+
+  // Active document
+  activeDocument: StudioDocument | null
+  activeFormat: Format | null
+
+  // Editing (in memory; dirty until saved)
+  editSection: (sectionId: string, patch: { title?: string; body?: string }) => void
+  reorderSections: (fromId: string, toId: string) => void
+  setStatus: (status: DocStatus) => void
+  renameActive: (title: string) => void
+
+  // Save
+  dirty: boolean
+  saving: boolean
+  save: () => Promise<void>
+  lastSavedAt: string | null
+
+  // Crash recovery
+  crashRestore: CrashRestore
+
+  // Derived readouts (honest proxies — ADR 0004)
+  wordCount: number
+  runtimeMinutes: number
+}
+
+const StudioContext = createContext<StudioValue | null>(null)
+
+const nowIso = () => new Date().toISOString()
+
+export function StudioProvider({
+  repository,
+  children,
+}: {
+  repository: DocumentRepository
+  children: ReactNode
+}) {
+  const [documents, setDocuments] = useState<DocumentSummary[]>([])
+  const [loadingLibrary, setLoadingLibrary] = useState(true)
+  const [activeDocument, setActiveDocument] = useState<StudioDocument | null>(null)
+  const [view, setView] = useState<StudioView>('library')
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
+  const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
+
+  // A ref to the latest active doc, so save()/delete() can read it without being
+  // re-created on every keystroke (which would re-bind every editor handler).
+  const activeDocRef = useRef<StudioDocument | null>(null)
+  useEffect(() => {
+    activeDocRef.current = activeDocument
+  }, [activeDocument])
+
+  // Mirror `dirty` into a ref so close/unload handlers can read it without being
+  // re-created, and a monotonic edit counter so save() can tell whether the user
+  // typed DURING an in-flight save (and therefore must not be marked clean).
+  const dirtyRef = useRef(false)
+  useEffect(() => {
+    dirtyRef.current = dirty
+  }, [dirty])
+  const editSeqRef = useRef(0)
+
+  // Warn before a tab close while there are unsaved edits, and flush a crash-backup
+  // so even a hard close is recoverable ("nothing is lost" — Charter).
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return
+      const doc = activeDocRef.current
+      if (doc) writeBackup(doc, doc.updatedAt)
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [])
+
+  const refreshLibrary = useCallback(async () => {
+    setLoadingLibrary(true)
+    const list = await repository.list()
+    setDocuments(list)
+    setLoadingLibrary(false)
+  }, [repository])
+
+  useEffect(() => {
+    void refreshLibrary()
+  }, [refreshLibrary])
+
+  // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
+  // Cleanup cancels a pending write when dirty flips false (e.g. after save).
+  useEffect(() => {
+    if (!activeDocument || !dirty) return
+    const doc = activeDocument
+    const timer = setTimeout(() => writeBackup(doc, doc.updatedAt), 400)
+    return () => clearTimeout(timer)
+  }, [activeDocument, dirty])
+
+  const createDocumentAction = useCallback(
+    async (formatId: string) => {
+      const doc = createDocument(formatFor(formatId), { now: nowIso() })
+      await repository.save(doc)
+      setActiveDocument(doc)
+      setLastSavedAt(doc.updatedAt)
+      setDirty(false)
+      setBackup(null)
+      setView('editor')
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary],
+  )
+
+  const openDocument = useCallback(
+    async (id: string) => {
+      const doc = await repository.get(id)
+      if (!doc) return
+      // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
+      const found = readBackup(id)
+      setActiveDocument(doc)
+      setLastSavedAt(doc.updatedAt)
+      setDirty(false)
+      setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
+      setView('editor')
+    },
+    [repository],
+  )
+
+  const closeDocument = useCallback(() => {
+    // Flush any unsaved edits to the crash-backup before leaving, so they can be
+    // restored on reopen — the explicit-save model must still never lose work (S2).
+    const doc = activeDocRef.current
+    if (doc && dirtyRef.current) writeBackup(doc, doc.updatedAt)
+    setActiveDocument(null)
+    setView('library')
+    setDirty(false)
+    setBackup(null)
+    void refreshLibrary()
+  }, [refreshLibrary])
+
+  const deleteDocument = useCallback(
+    async (id: string) => {
+      await repository.delete(id)
+      clearBackup(id)
+      if (activeDocRef.current?.id === id) {
+        setActiveDocument(null)
+        setView('library')
+        setDirty(false)
+        setBackup(null)
+      }
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary],
+  )
+
+  const renameDocument = useCallback(
+    async (id: string, title: string) => {
+      const active = activeDocRef.current
+      if (active?.id === id) {
+        const stamped = { ...active, title, updatedAt: nowIso() }
+        setActiveDocument(stamped)
+        await repository.save(stamped)
+        setDirty(false)
+        setLastSavedAt(stamped.updatedAt)
+      } else {
+        const doc = await repository.get(id)
+        if (!doc) return
+        await repository.save({ ...doc, title, updatedAt: nowIso() })
+      }
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary],
+  )
+
+  const editSection = useCallback(
+    (sectionId: string, patch: { title?: string; body?: string }) => {
+      editSeqRef.current += 1
+      setActiveDocument((cur) => {
+        if (!cur) return cur
+        const next = updateSection(cur, sectionId, patch)
+        if (next === cur) return cur
+        return { ...next, updatedAt: nowIso() }
+      })
+      setDirty(true)
+    },
+    [],
+  )
+
+  const reorderSections = useCallback((fromId: string, toId: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => {
+      if (!cur) return cur
+      const next = reorderSectionsPure(cur, fromId, toId)
+      if (next === cur) return cur
+      return { ...next, updatedAt: nowIso() }
+    })
+    setDirty(true)
+  }, [])
+
+  const setStatus = useCallback((status: DocStatus) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => (cur ? { ...cur, status, updatedAt: nowIso() } : cur))
+    setDirty(true)
+  }, [])
+
+  const renameActive = useCallback((title: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => (cur ? { ...cur, title, updatedAt: nowIso() } : cur))
+    setDirty(true)
+  }, [])
+
+  const save = useCallback(async () => {
+    const doc = activeDocRef.current
+    if (!doc) return
+    const seqAtStart = editSeqRef.current
+    setSaving(true)
+    const stamped = { ...doc, updatedAt: nowIso() }
+    await repository.save(stamped)
+    setLastSavedAt(stamped.updatedAt)
+    // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
+    // Keep those newer edits instead of clobbering them with the snapshot, and leave
+    // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
+    setActiveDocument((cur) => (cur === doc ? stamped : cur))
+    if (editSeqRef.current === seqAtStart) {
+      setDirty(false)
+      clearBackup(stamped.id)
+      setBackup(null)
+    }
+    setSaving(false)
+    await refreshLibrary()
+  }, [repository, refreshLibrary])
+
+  const onRestore = useCallback(() => {
+    const id = activeDocRef.current?.id
+    if (!id) return
+    const found = readBackup(id)
+    if (!found) {
+      setBackup(null)
+      return
+    }
+    setActiveDocument(found.doc)
+    setDirty(true) // restored unsaved changes still need an explicit save
+    setBackup(null)
+  }, [])
+
+  const onDismiss = useCallback(() => {
+    const id = activeDocRef.current?.id
+    if (id) clearBackup(id)
+    setBackup(null)
+  }, [])
+
+  const activeFormat = useMemo(
+    () => (activeDocument ? formatFor(activeDocument.formatId) : null),
+    [activeDocument],
+  )
+  const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
+  const wordCount = useMemo(
+    () => (activeDocument ? documentWordCount(activeDocument) : 0),
+    [activeDocument],
+  )
+  const runtimeMinutes = useMemo(
+    () => (activeDocument ? documentRuntimeMinutes(activeDocument, tempo) : 0),
+    [activeDocument, tempo],
+  )
+
+  const value = useMemo<StudioValue>(
+    () => ({
+      documents,
+      loadingLibrary,
+      refreshLibrary,
+      createDocument: createDocumentAction,
+      openDocument,
+      deleteDocument,
+      renameDocument,
+      view,
+      closeDocument,
+      activeDocument,
+      activeFormat,
+      editSection,
+      reorderSections,
+      setStatus,
+      renameActive,
+      dirty,
+      saving,
+      save,
+      lastSavedAt,
+      crashRestore: {
+        available: backup !== null,
+        backedUpAt: backup?.backedUpAt ?? null,
+        onRestore,
+        onDismiss,
+      },
+      wordCount,
+      runtimeMinutes,
+    }),
+    [
+      documents,
+      loadingLibrary,
+      refreshLibrary,
+      createDocumentAction,
+      openDocument,
+      deleteDocument,
+      renameDocument,
+      view,
+      closeDocument,
+      activeDocument,
+      activeFormat,
+      editSection,
+      reorderSections,
+      setStatus,
+      renameActive,
+      dirty,
+      saving,
+      save,
+      lastSavedAt,
+      backup,
+      onRestore,
+      onDismiss,
+      wordCount,
+      runtimeMinutes,
+    ],
+  )
+
+  return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
+}
+
+export function useStudio(): StudioValue {
+  const ctx = useContext(StudioContext)
+  if (!ctx) throw new Error('useStudio must be used within a StudioProvider')
+  return ctx
+}

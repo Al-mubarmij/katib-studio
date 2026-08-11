@@ -30,3 +30,6 @@ app/playwright-report/
 # OS / editor
 .DS_Store
 *.swp
+
+# Local backup archives (not source — keep git code-focused)
+*.zip

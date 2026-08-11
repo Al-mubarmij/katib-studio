@@ -1,0 +1,19 @@
+/*
+ * @katib/ui — base layer.
+ * The Warraq design tokens + the bidi isolation helpers the <Bidi>/<Ltr>
+ * primitives depend on. Import this once at the app entry.
+ */
+@import './tokens/warraq.css';
+
+/*
+ * Bidi isolation: IDs / numbers / Latin runs inside Arabic text are isolated so
+ * the bidi algorithm cannot reorder them into nonsense. Prefer the <Bidi> / <Ltr>
+ * components over these classes directly.
+ */
+.isolate-ltr {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+.isolate-auto {
+  unicode-bidi: isolate;
+}

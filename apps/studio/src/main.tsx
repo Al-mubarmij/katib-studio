@@ -1,0 +1,25 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+// Self-hosted webfonts, then design tokens + bidi helpers, then the app stylesheet.
+import '@katib/ui/fonts.css'
+import '@katib/ui/base.css'
+import './app/styles.css'
+import { App } from './app/App'
+import { StudioProvider } from '@/features/session/StudioProvider'
+import { createRepository } from '@/shared/persistence'
+
+// The injected storage adapter (ADR 0011 — storage is behind a port): IndexedDB when
+// available, else the localStorage fallback. Selected once here; the app never knows
+// which is in use.
+const repository = createRepository()
+
+const root = document.getElementById('root')
+if (!root) throw new Error('#root missing from index.html')
+
+createRoot(root).render(
+  <StrictMode>
+    <StudioProvider repository={repository}>
+      <App />
+    </StudioProvider>
+  </StrictMode>,
+)

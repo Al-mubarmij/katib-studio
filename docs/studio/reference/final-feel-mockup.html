@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deewan Studio — the finished feel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600;700&family=Amiri&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F1E6; --surface:#FCF8F0; --panel:#F1E9DA; --backdrop:#DED4C0;
+    --ink:#231C13; --ink-2:#544A3B; --ink-3:#94886F;
+    --line:#E6DAC4; --line-2:#EFE7D6;
+    --accent:#A23B24; --accent-soft:#F1E0D6; --gold:#B0873F; --teal:#2C6A5F; --plum:#7A4A63;
+    --sel:rgba(162,59,36,.13);
+    --shadow:0 1px 0 rgba(255,255,255,.6) inset,0 26px 64px -18px rgba(53,38,20,.42),0 6px 18px -10px rgba(53,38,20,.30);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#211B15; --surface:#26201A; --panel:#1C1710; --backdrop:#141009;
+      --ink:#F1E9DA; --ink-2:#C6BAA5; --ink-3:#8C806C;
+      --line:#3B3228; --line-2:#332A22;
+      --accent:#E0714E; --accent-soft:#3A241C; --gold:#C89A54; --teal:#5FB0A0; --plum:#C98FB0;
+      --sel:rgba(224,113,78,.16);
+      --shadow:0 1px 0 rgba(255,255,255,.05) inset,0 30px 70px -20px rgba(0,0,0,.72),0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Hanken Grotesk",system-ui,sans-serif; color:var(--ink);
+    background:radial-gradient(120% 90% at 10% -10%,rgba(176,135,63,.14),transparent 42%),radial-gradient(110% 80% at 100% 112%,rgba(162,59,36,.12),transparent 46%),var(--backdrop);
+    min-height:100%; display:flex; align-items:center; justify-content:center; padding:30px 26px;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility}
+  body::before{content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/></svg>")}
+  .wrap{width:min(1320px,100%); display:flex; flex-direction:column; align-items:center}
+
+  .win{width:100%; height:min(858px,94vh); background:var(--paper); border-radius:15px; overflow:hidden;
+    border:1px solid rgba(53,38,20,.14); box-shadow:var(--shadow); display:flex; flex-direction:column;
+    animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.992)}to{opacity:1;transform:none}}
+
+  .titlebar{height:42px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:linear-gradient(var(--surface),var(--paper));border-bottom:1px solid var(--line)}
+  .lights{display:flex;gap:8px}.lights i{width:11px;height:11px;border-radius:50%;display:block}
+  .lights i:nth-child(1){background:#E0654F}.lights i:nth-child(2){background:#E4B44C}.lights i:nth-child(3){background:#7FB061}
+  .brand{font-family:"Fraunces",serif;font-weight:600;font-size:15px;display:flex;align-items:baseline;gap:8px}
+  .brand small{font-family:"Hanken Grotesk";font-weight:500;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+  .omni{margin-inline:auto;width:min(380px,40%);height:26px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink-3);font-size:12.5px}
+  .omni kbd{margin-inline-start:auto;font-family:"Spline Sans Mono";font-size:10px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+  .menubar{height:28px;flex:none;display:flex;align-items:center;gap:19px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--paper);font-size:12px;color:var(--ink-2)}
+  .menubar .rt{margin-inline-start:auto;display:flex;align-items:center;gap:8px;color:var(--ink-3);font-size:11px}
+  .dot-gold{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+
+  /* toolbar */
+  .toolbar{height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line);background:linear-gradient(var(--paper),color-mix(in srgb,var(--surface) 60%,var(--paper)))}
+  .tool{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:8px;border:1px solid transparent;color:var(--ink-2);font-size:12.5px;font-weight:500;cursor:default}
+  .tool svg{width:16px;height:16px;color:var(--ink-3)}
+  .tool:hover{background:color-mix(in srgb,var(--gold) 9%,transparent)}
+  .tool.primary{border-color:var(--line);background:var(--surface)}
+  .tool.accent{color:var(--accent)} .tool.accent svg{color:var(--accent)}
+  .tsep{width:1px;height:22px;background:var(--line);margin:0 5px}
+  .toolbar .grp{display:flex;align-items:center;gap:2px}
+  .toolbar .clock{margin-inline-start:auto;display:flex;align-items:center;gap:9px;font-family:"Spline Sans Mono";font-size:11.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:8px;padding:6px 11px;background:var(--surface)}
+  .toolbar .clock b{color:var(--ink-2);font-weight:500}
+
+  .body{flex:1;display:grid;grid-template-columns:212px 1fr 322px;min-height:0}
+  .pane{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .binder{border-inline-end:1px solid var(--line);background:linear-gradient(var(--paper),color-mix(in srgb,var(--surface) 45%,var(--paper)))}
+  .craft{border-inline-start:1px solid var(--line);background:var(--panel)}
+  .scroll{overflow-y:auto} .scroll::-webkit-scrollbar{width:9px}.scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px;border:3px solid var(--paper)}
+  .lbl{font-size:9.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3)}
+
+  /* binder */
+  .binder .scroll{padding:13px 11px}
+  .doc{display:flex;flex-direction:column;gap:2px;padding:8px 9px;border-radius:9px;margin-bottom:2px}
+  .doc:hover{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+  .doc.active{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+  .doc .t{font-family:"Newsreader",serif;font-size:14px;font-weight:500;line-height:1.14}
+  .doc .m{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--ink-3)}
+  .tag{font-size:8.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:2px 6px;border-radius:5px}
+  .rule{height:1px;background:var(--line);margin:12px 3px}
+  .grp-h{display:flex;align-items:center;gap:6px;margin:0 4px 5px}
+  .grp-h .c{margin-inline-start:auto;font-size:10px;color:var(--ink-3);font-family:"Spline Sans Mono"}
+  .beat{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;color:var(--ink-2);font-size:12.5px}
+  .beat:hover{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+  .beat.here{color:var(--ink);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+  .beat .grip{color:var(--ink-3);opacity:.5;letter-spacing:-2px;font-size:11px}
+  .beat .reel{margin-inline-start:auto;color:var(--accent);display:flex}.beat .reel svg{width:13px;height:13px}
+  .mini{font-size:11.5px;color:var(--ink-2);padding:5px 8px;border-radius:7px;display:flex;gap:8px;align-items:center}
+  .mini:hover{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+  .mini .d{margin-inline-start:auto;font-size:10px;color:var(--ink-3);font-family:"Spline Sans Mono"}
+  .swatch{width:9px;height:9px;border-radius:3px}
+
+  /* manuscript */
+  .manuscript{background:var(--surface);position:relative;display:flex;flex-direction:column}
+  .ms-scroll{flex:1;overflow-y:auto;position:relative}
+  .ms-head{padding:20px clamp(24px,4vw,56px) 12px;border-bottom:1px solid var(--line-2)}
+  .ms-head .kick{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .ms-head h1{font-family:"Fraunces",serif;font-weight:600;font-size:30px;line-height:1.03;letter-spacing:-.01em;margin:0}
+  .ms-head .meta{display:flex;align-items:center;gap:12px;margin-top:9px;font-family:"Spline Sans Mono";font-size:11px;color:var(--ink-3)}
+  .ms-head .meta b{color:var(--ink-2);font-weight:500}.ms-head .meta .s{width:4px;height:4px;border-radius:50%;background:var(--line)}
+  .page{padding:8px clamp(24px,4vw,56px) 40px;position:relative}
+  .reading{font-family:"Newsreader",serif;font-size:18.5px;line-height:1.68;max-width:46ch}
+  .reading p{margin:0 0 .95em}
+  .reading .lead::first-letter{font-family:"Fraunces",serif;font-weight:600;float:inline-start;font-size:3em;line-height:.82;padding-inline-end:.09em;padding-block-start:.05em;color:var(--accent)}
+  .h2{font-family:"Fraunces",serif;font-weight:500;font-size:14px;letter-spacing:.02em;color:var(--accent);text-transform:uppercase;margin:1.7em 0 .6em;display:flex;align-items:center;gap:10px}
+  .h2::before{content:"";width:20px;height:1px;background:var(--gold)}
+  .sel{background:var(--sel);border-radius:2px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}
+  .filler{border-bottom:2px solid color-mix(in srgb,var(--teal) 55%,transparent);cursor:help}
+  .takes-line{position:relative}
+  .takes-badge{position:absolute;inset-inline-end:-8px;top:-2px;transform:translateX(100%);display:flex;align-items:center;gap:5px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:3px 9px;font-size:10.5px;color:var(--ink-2);white-space:nowrap;box-shadow:0 6px 14px -8px rgba(53,38,20,.4)}
+  .takes-badge b{color:var(--accent)}
+  /* reel inline */
+  .reelblock{border-inline-start:2px solid var(--accent);padding-inline-start:15px;margin-inline-start:-17px;background:linear-gradient(color-mix(in srgb,var(--accent) 7%,transparent),color-mix(in srgb,var(--accent) 7%,transparent));border-radius:2px;position:relative}
+  .reelbadge{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+  .reelbadge svg{width:12px;height:12px}
+  .reelbadge .dur{font-family:"Spline Sans Mono";font-weight:500;letter-spacing:0;color:var(--ink-3)}
+  .arabic{font-family:"Amiri",serif;direction:rtl;text-align:right;font-size:21px;line-height:1.85;margin:1.1em 0;border-inline-end:2px solid var(--gold);padding-inline-end:16px}
+  .arabic .en{font-family:"Newsreader",serif;font-style:italic}
+  /* rhythm strip along the manuscript bottom */
+  .rhythm{flex:none;height:40px;border-top:1px solid var(--line);background:var(--paper);display:flex;align-items:center;gap:11px;padding:0 clamp(24px,4vw,56px)}
+  .rhythm .lbl{flex:none}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:22px}
+  .bars i{width:3px;background:var(--ink-3);opacity:.5;border-radius:2px}
+  .bars i.long{background:var(--accent);opacity:.7}
+
+  /* selected-clip popover floating on manuscript */
+  .clipcard{position:absolute;inset-inline-end:16px;top:12px;width:206px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -16px rgba(53,38,20,.5);padding:12px;z-index:5}
+  .clipcard .hd{display:flex;align-items:center;gap:7px;font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+  .clipcard .hd svg{width:12px;height:12px}
+  .clipcard .t{font-family:"Newsreader",serif;font-style:italic;font-size:15px;margin:7px 0 2px}
+  .clipcard .r{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);font-family:"Spline Sans Mono";padding:5px 0;border-bottom:1px dotted var(--line)}
+  .clipcard .r b{color:var(--ink-2);font-weight:500}
+  .clipcard .go{margin-top:9px;width:100%;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:8px;padding:7px;font:600 11.5px "Hanken Grotesk";display:flex;align-items:center;justify-content:center;gap:7px}
+  .clipcard .go svg{width:13px;height:13px}
+
+  /* craft drawer (right) */
+  .craft .tabs{flex:none;display:flex;gap:2px;padding:9px 10px 0;border-bottom:1px solid var(--line)}
+  .craft .tabs .tb{font-size:11.5px;font-weight:600;color:var(--ink-3);padding:7px 10px;border-radius:8px 8px 0 0;position:relative}
+  .craft .tabs .tb.on{color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border-bottom:1px solid var(--surface)}
+  .craft .head{padding:11px 13px 0;display:flex;align-items:center;gap:8px}
+  .craft .head .g{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+  .craft .scroll{padding:12px 13px 16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-bottom:11px}
+  .card .ct{font-family:"Fraunces",serif;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px}
+  .card .cs{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .beatsheet{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+  .bs{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
+  .bs .n{width:16px;font-family:"Spline Sans Mono";font-size:10px;color:var(--ink-3)}
+  .bs .bar{height:5px;border-radius:3px;background:var(--accent);opacity:.85}
+  .bs.done .bar{background:var(--teal)} .bs.empty .bar{background:var(--line)}
+  .promise{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px}
+  .arc{flex:1;height:26px;position:relative}
+  .state{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);padding:2px 7px;border-radius:20px}
+  .memory{background:linear-gradient(color-mix(in srgb,var(--plum) 8%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--plum) 26%,var(--line))}
+  .memory .ct{color:var(--plum)}
+  .memory .q{font-family:"Newsreader",serif;font-style:italic;font-size:14px;line-height:1.4;margin-top:6px}
+  .memory .tags{margin-top:7px;display:flex;gap:6px}
+  .chip{font-size:9.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+
+  /* bottom shelf: timeline + passes */
+  .shelf{flex:none;height:176px;border-top:1px solid var(--line);background:linear-gradient(var(--surface),var(--paper));display:flex;flex-direction:column}
+  .shelf .bar-top{height:32px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line-2)}
+  .shelf .bar-top .lens{margin-inline-start:auto;display:flex;gap:6px}
+  .lenschip{font-size:10.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:7px;padding:3px 9px}
+  .lenschip.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:var(--accent-soft)}
+  .timeline{flex:1;display:grid;grid-template-columns:76px 1fr;overflow:hidden}
+  .lane-labels{border-inline-end:1px solid var(--line-2);display:flex;flex-direction:column}
+  .lane-labels .ll{flex:1;display:flex;align-items:center;padding-inline-start:14px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--line-2)}
+  .lanes{position:relative;overflow:hidden}
+  .lane{height:33.33%;border-bottom:1px solid var(--line-2);position:relative;padding:0 14px;display:flex;align-items:center}
+  .seg{position:absolute;height:15px;border-radius:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;padding-inline-start:7px;font-size:9.5px;color:#fff;white-space:nowrap;overflow:hidden}
+  .reelseg{position:absolute;height:17px;border-radius:5px;top:50%;transform:translateY(-50%);background:var(--accent);display:flex;align-items:center;gap:5px;padding:0 8px;font-size:9.5px;font-weight:600;color:#fff;box-shadow:0 3px 8px -3px var(--accent)}
+  .reelseg svg{width:10px;height:10px}
+  .playhead{position:absolute;top:0;bottom:0;width:1.5px;background:var(--accent);opacity:.6}
+  .playhead::before{content:"";position:absolute;top:-1px;left:-4px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .arcline{position:absolute;top:50%;transform:translateY(-50%);height:14px}
+  .passes{flex:none;height:36px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--paper)}
+  .pass{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-2);border:1px solid var(--line);border-radius:20px;padding:4px 11px;background:var(--surface)}
+  .pass b{font-family:"Spline Sans Mono";font-size:10.5px}
+  .pass .ok{color:var(--teal)} .pass .warn{color:var(--accent)}
+  .pass.run{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+
+  .statusbar{height:26px;flex:none;display:flex;align-items:center;gap:12px;padding:0 15px;border-top:1px solid var(--line);background:var(--paper);font-size:10.5px;color:var(--ink-3);font-family:"Spline Sans Mono"}
+  .statusbar .saved{color:var(--gold)}.statusbar .s{width:4px;height:4px;border-radius:50%;background:var(--line)}
+  .statusbar .rt{margin-inline-start:auto;display:flex;gap:13px}
+
+  .caption{width:100%;margin-top:18px}
+  .caption h3{font-family:"Fraunces",serif;font-weight:600;font-size:15px;margin:0 0 9px}
+  .caption ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px 22px}
+  .caption li{font-size:12.5px;line-height:1.4;color:var(--ink-2);padding-inline-start:16px;position:relative}
+  .caption li::before{content:"";position:absolute;inset-inline-start:0;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .caption b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="win">
+    <!-- title -->
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="brand">Deewan <small>Studio</small></div>
+      <div class="omni"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg> Search, or run a command <kbd>⌘K</kbd></div>
+      <div class="lbl" style="color:var(--ink-3)">Weekend Deep Dive</div>
+    </div>
+    <!-- menu -->
+    <div class="menubar">
+      <span>File</span><span>Edit</span><span>Insert</span><span>Structure</span><span>Instruments</span><span>Assist</span><span>Ship</span><span>Window</span><span>Help</span>
+      <span class="rt"><span class="dot-gold"></span> All panels open · no modes</span>
+    </div>
+    <!-- toolbar (the tools that make it a studio) -->
+    <div class="toolbar">
+      <div class="tool primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg> New ▾</div>
+      <div class="tsep"></div>
+      <div class="grp">
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18V8M9 18V5M14 18v-7M19 18v-4"/></svg> Rhythm</div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 15c4-9 7-9 9-4s5 5 9-4"/></svg> Tension</div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 12h12M6 12a3 3 0 10-3 3M18 12a3 3 0 113-3"/></svg> Promises</div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="7" width="13" height="12" rx="2"/><path d="M7 4h13v12"/></svg> Takes</div>
+      </div>
+      <div class="tsep"></div>
+      <div class="grp">
+        <div class="tool accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4l2 5M15 4l2 5"/></svg> Mark reel</div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Run passes</div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4l14 8-14 8z"/></svg> Cold read</div>
+      </div>
+      <div class="tsep"></div>
+      <div class="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16V8l8-4 8 4v8l-8 4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg> Ship ▾</div>
+      <div class="clock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg> <b>1,840 w</b> · <b>12:00</b> at speaking pace</div>
+    </div>
+
+    <!-- body -->
+    <div class="body">
+      <!-- binder -->
+      <div class="pane binder"><div class="scroll">
+        <div class="lbl" style="margin:0 4px 8px">Documents</div>
+        <div class="doc active"><div class="t">Weekend Deep Dive</div><div class="m"><span class="tag">Long video</span> draft</div></div>
+        <div class="doc"><div class="t">The one stat that changes budgeting</div><div class="m"><span class="tag" style="color:#7a5a1e;background:color-mix(in srgb,var(--gold) 16%,transparent)">Short</span> new</div></div>
+        <div class="doc"><div class="t">This week: the 40% nobody mentions</div><div class="m"><span class="tag" style="color:#356257;background:color-mix(in srgb,var(--teal) 15%,transparent)">Newsletter</span> rough</div></div>
+        <div class="rule"></div>
+        <div class="grp-h"><span class="lbl">This piece</span></div>
+        <div class="beat"><span class="grip">⠿</span> Hook</div>
+        <div class="beat"><span class="grip">⠿</span> Context</div>
+        <div class="beat"><span class="grip">⠿</span> Beat 1 — rehearsed leak <span class="reel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4l2 5M15 4l2 5"/></svg></span></div>
+        <div class="beat here"><span class="grip">⠿</span> Beat 2 — where the 40% hides <span class="reel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4l2 5M15 4l2 5"/></svg></span></div>
+        <div class="beat"><span class="grip">⠿</span> Beat 3 — the reframe</div>
+        <div class="beat"><span class="grip">⠿</span> CTA</div>
+        <div class="rule"></div>
+        <div class="grp-h"><span class="lbl">Material</span><span class="c">3</span></div>
+        <div class="mini"><span class="swatch" style="background:var(--teal)"></span> Ledgerworth report <span class="d">link</span></div>
+        <div class="mini"><span class="swatch" style="background:var(--gold)"></span> Voice memo — Sunday rant <span class="d">2:14</span></div>
+        <div class="grp-h" style="margin-top:10px"><span class="lbl">Reels</span><span class="c">2</span></div>
+        <div class="mini"><span class="swatch" style="background:var(--accent)"></span> The one-stat moment <span class="d">0:45</span></div>
+        <div class="mini"><span class="swatch" style="background:var(--accent)"></span> The rehearsed subscription <span class="d">0:30</span></div>
+        <div class="grp-h" style="margin-top:10px"><span class="lbl">Cuts · Versions</span></div>
+        <div class="mini" style="color:var(--ink-3);font-style:italic">"…a very confident witness"<span class="d">kept</span></div>
+      </div></div>
+
+      <!-- manuscript -->
+      <div class="pane manuscript">
+        <div class="ms-scroll">
+          <div class="ms-head">
+            <div class="kick"><span class="tag">Long video</span><span class="lbl" style="color:var(--ink-3)">Script · one continuous page</span></div>
+            <h1>Weekend Deep Dive</h1>
+            <div class="meta"><b>1,840 words</b><span class="s"></span>about <b>12&nbsp;min</b> at speaking pace<span class="s"></span><span style="color:var(--gold)">2 reels · 1 promise open</span></div>
+          </div>
+          <div class="page">
+            <div class="clipcard">
+              <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4l2 5M15 4l2 5"/></svg> Reel clip</div>
+              <div class="t">"The one-stat moment"</div>
+              <div class="r"><span>From</span><b>Beat 2</b></div>
+              <div class="r"><span>Length</span><b>≈ 0:45</b></div>
+              <div class="r" style="border:none"><span>Hook</span><b>set</b></div>
+              <button class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Open as its own Short</button>
+            </div>
+            <div class="reading">
+              <p class="lead">Here's the number nobody prints on a budgeting app: forty percent. Not the interest on your card, not inflation — forty percent of what a household spends each month it can't <span class="filler" title="Filler — flagged by the Filler pass">actually</span> account for.</p>
+              <p class="takes-line">Money that leaves the account and never files a reason.<span class="takes-badge"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="4" y="7" width="13" height="12" rx="2"/><path d="M7 4h13v12"/></svg> <b>4</b> takes</span></p>
+              <p>We treat budgeting like a math problem — a spreadsheet, a few columns, a little discipline on a Sunday night. But a spreadsheet only records the money you already <span class="filler" title="Filler — flagged by the Filler pass">just</span> noticed.</p>
+              <p class="arabic">يقول تقرير <span class="en">Ledgerworth</span> السنوي إنّ أربعين بالمئة من الأُسر تُنفق أكثر ممّا تُدرك — لا لأنها بلا خطة، بل لأن الخطة تُراقب النيّة لا الأثر.</p>
+              <div class="h2">Beat 2 — where the 40% hides</div>
+              <div class="reelblock">
+                <span class="reelbadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4l2 5M15 4l2 5"/></svg> Reel · The one-stat moment <span class="dur">0:45 · cut in production</span></span>
+                <p><span class="sel">This is where the forty percent actually hides.</span> Add the rehearsed subscriptions, the "while I'm here" add-ons, and the small conveniences you'd defend one at a time — and you rebuild almost half of a normal month out of choices you never quite made.</p>
+              </div>
+              <p>That's the forty percent. Not a moral failing — a blind spot with a dollar amount.</p>
+            </div>
+          </div>
+        </div>
+        <!-- rhythm strip -->
+        <div class="rhythm">
+          <span class="lbl">Rhythm</span>
+          <div class="bars"><i style="height:60%"></i><i style="height:40%"></i><i class="long" style="height:95%"></i><i style="height:30%"></i><i style="height:55%"></i><i class="long" style="height:88%"></i><i style="height:35%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:26%"></i><i class="long" style="height:92%"></i><i style="height:44%"></i><i style="height:58%"></i><i style="height:33%"></i><i style="height:66%"></i></div>
+          <span class="lbl" style="margin-inline-start:auto;color:var(--ink-3)">3 long runs · watch the picket fence</span>
+        </div>
+      </div>
+
+      <!-- craft drawer -->
+      <div class="pane craft">
+        <div class="tabs"><span class="tb">Inspector</span><span class="tb on">Method</span><span class="tb">Ideate</span><span class="tb">Memory</span></div>
+        <div class="head"><span class="g"></span><span class="lbl" style="color:var(--ink-2)">Craft drawer · pull-only</span></div>
+        <div class="scroll">
+          <div class="card">
+            <div class="ct">Beat sheet <span class="lbl" style="color:var(--ink-3);font-family:'Hanken Grotesk'">after Snyder</span></div>
+            <div class="cs">Your beats mapped onto a structure lens — a guide, never a grade.</div>
+            <div class="beatsheet">
+              <div class="bs done"><span class="n">1</span> Hook <span class="bar" style="width:22%"></span></div>
+              <div class="bs done"><span class="n">2</span> Set-up <span class="bar" style="width:40%"></span></div>
+              <div class="bs"><span class="n">3</span> Catalyst <span class="bar" style="width:64%"></span></div>
+              <div class="bs empty"><span class="n">4</span> Break <span class="bar" style="width:16%"></span></div>
+              <div class="bs"><span class="n">5</span> Payoff <span class="bar" style="width:80%"></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ct">Promise <span class="state">Open</span></div>
+            <div class="cs">Teased in the Hook, paid in Beat 2.</div>
+            <div class="promise"><span class="lbl" style="color:var(--ink-3)">Hook</span>
+              <div class="arc"><svg width="100%" height="26" viewBox="0 0 160 26" preserveAspectRatio="none"><path d="M4 20 C 50 -6, 110 -6, 156 20" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="4" cy="20" r="3" fill="var(--gold)"/><circle cx="156" cy="20" r="3" fill="var(--gold)"/></svg></div>
+              <span class="lbl" style="color:var(--ink-3)">Beat 2</span>
+            </div>
+          </div>
+          <div class="card memory">
+            <div class="ct">Memory · resurfaced</div>
+            <div class="q">"Grief is just love with nowhere to be on a Tuesday."</div>
+            <div class="tags"><span class="chip">tagged · water</span><span class="chip">from Cuts</span><span class="chip">drag in ↩</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- bottom shelf: timeline + passes -->
+    <div class="shelf">
+      <div class="bar-top">
+        <span class="lbl" style="color:var(--ink-2)">Timeline</span>
+        <span class="lbl" style="color:var(--ink-3);font-family:'Spline Sans Mono';letter-spacing:0">0:00 —— 3:00 —— 6:00 —— 9:00 —— 12:00</span>
+        <span class="lens"><span class="lenschip on">Sections</span><span class="lenschip">Threads</span><span class="lenschip on">Promises</span><span class="lenschip on">Reels</span><span class="lenschip">Curves</span></span>
+      </div>
+      <div class="timeline">
+        <div class="lane-labels"><div class="ll">Sections</div><div class="ll">Promise</div><div class="ll">Reels</div></div>
+        <div class="lanes">
+          <div class="playhead" style="left:34%"></div>
+          <div class="lane">
+            <div class="seg" style="left:1%;width:11%;background:var(--teal)">Hook</div>
+            <div class="seg" style="left:13%;width:16%;background:var(--gold)">Context</div>
+            <div class="seg" style="left:30%;width:16%;background:var(--accent)">Beat 1</div>
+            <div class="seg" style="left:47%;width:19%;background:var(--accent)">Beat 2 — the 40%</div>
+            <div class="seg" style="left:67%;width:17%;background:var(--gold)">Beat 3</div>
+            <div class="seg" style="left:85%;width:13%;background:var(--teal)">CTA</div>
+          </div>
+          <div class="lane">
+            <div class="arcline" style="left:6%;width:52%"><svg width="100%" height="14" viewBox="0 0 300 14" preserveAspectRatio="none"><path d="M2 11 C 90 -4, 210 -4, 298 11" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 3"/></svg></div>
+            <div class="seg" style="left:5%;width:2%;background:var(--gold)" title="planted"></div>
+            <div class="lbl" style="position:absolute;left:8%;color:var(--gold)">the 40% stat · open</div>
+            <div class="seg" style="left:57%;width:2%;background:var(--gold)" title="paid"></div>
+          </div>
+          <div class="lane">
+            <div class="reelseg" style="left:31%;width:9%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 4l2 5M15 4l2 5"/></svg> 0:30</div>
+            <div class="reelseg" style="left:49%;width:12%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 4l2 5M15 4l2 5"/></svg> The one-stat moment · 0:45</div>
+          </div>
+        </div>
+      </div>
+      <div class="passes">
+        <span class="lbl" style="color:var(--ink-3)">Passes</span>
+        <span class="pass"><span>Filler</span> <b class="warn">2</b></span>
+        <span class="pass"><span>Echoes</span> <b>0</b></span>
+        <span class="pass"><span>Cliché</span> <b class="warn">1</b></span>
+        <span class="pass"><span>Hook strength</span> <b class="ok">✓ strong</b></span>
+        <span class="pass"><span>Number-check</span> <b class="ok">✓ 40% matches</b></span>
+        <span class="pass run">Run all ⚡</span>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span>Weekend Deep Dive.deewan</span><span class="s"></span><span class="saved">◆ Saved just now</span>
+      <span class="rt"><span>EN · العربية</span><span>1,840 w</span><span>12:00</span></span>
+    </div>
+  </div>
+
+  <div class="caption">
+    <h3>Concept — a studio, not a text editor</h3>
+    <ul>
+      <li><b>The bottom timeline</b> is the studio floor: your sections as runtime bars, a promise arc from set-up to payoff, and a <b>reels lane</b> showing exactly where each short gets cut.</li>
+      <li><b>Instruments live in the toolbar</b> — rhythm, tension, promises, takes — and a <b>passes strip</b> runs cheap checks (filler, cliché, hook strength, number-check) on demand.</li>
+      <li><b>Mark a reel in the text</b>; it appears in the reels lane and the clip list, ready to cut — or open as its own Short.</li>
+      <li><b>The craft drawer</b> (Method · Ideate · Memory) is open here: a structure lens, a promise tracker, and an old line of yours resurfacing — pull-only, never leading.</li>
+      <li><b>Still one continuous page, still no modes</b> — the instruments surround the writing, they don't replace it.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

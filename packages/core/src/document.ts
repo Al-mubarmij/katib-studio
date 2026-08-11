@@ -1,0 +1,117 @@
+/**
+ * Katib core — the document model + pure operations (walking skeleton, ADR 0005).
+ *
+ * A document is one continuous piece made of ordered Sections (ADR 0003 — the Page
+ * is one continuous editable document; the section list is a derived navigation
+ * view over it, never a mode). IDs are stable from birth and survive edits/reorder
+ * (ADR 0011 — the "one-way door"). Status is a plainly-labeled value, never a
+ * colored score (ADR 0004).
+ *
+ * The functions below are PURE (no I/O, no clock unless a timestamp is passed in),
+ * so they are trivially unit-testable and the state layer stays thin.
+ */
+import { countWords, runtimeMinutesForText } from './runtime'
+import { type Format } from './types'
+
+/** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
+export type DocStatus = 'draft' | 'revised' | 'final'
+
+export const DOC_STATUSES: DocStatus[] = ['draft', 'revised', 'final']
+
+export interface Section {
+  id: string
+  /** The Format structure-slot this section came from, e.g. 'hook' | 'cta'. Optional. */
+  role?: string
+  title: string
+  /** The section's prose — one continuous editable field. */
+  body: string
+}
+
+export interface StudioDocument {
+  id: string
+  title: string
+  /** References a Format.id (resolved via @katib/packs). */
+  formatId: string
+  status: DocStatus
+  sections: Section[]
+  createdAt: string // ISO
+  updatedAt: string // ISO
+}
+
+/** Collision-resistant id. `crypto.randomUUID` exists in browsers and Node ≥ 16. */
+function newId(): string {
+  return crypto.randomUUID()
+}
+
+export interface CreateDocumentOptions {
+  /** ISO timestamp; defaults to now. Passed in so the function stays deterministic for tests. */
+  now?: string
+  title?: string
+  id?: string
+}
+
+/**
+ * Mint a blank document from a Format — one empty Section per structure-template
+ * slot (ADR 0007: any format is a first-class starting point, no "source" piece
+ * required). Every id is stable from birth (ADR 0011).
+ */
+export function createDocument(format: Format, opts: CreateDocumentOptions = {}): StudioDocument {
+  const now = opts.now ?? new Date().toISOString()
+  const sections: Section[] = format.structureTemplate.map((slot) => ({
+    id: newId(),
+    role: slot.role,
+    title: slot.label,
+    body: '',
+  }))
+  return {
+    id: opts.id ?? newId(),
+    title: opts.title ?? `Untitled ${format.label}`,
+    formatId: format.id,
+    status: 'draft',
+    sections,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+/**
+ * Move section `fromId` to sit at `toId`'s position. Returns the SAME doc reference
+ * (no-op) if either id is missing or they are equal — so a caller can skip a write.
+ * Pure: does not touch `updatedAt` (the state layer stamps that on apply).
+ */
+export function reorderSections(doc: StudioDocument, fromId: string, toId: string): StudioDocument {
+  if (fromId === toId) return doc
+  const from = doc.sections.findIndex((s) => s.id === fromId)
+  const to = doc.sections.findIndex((s) => s.id === toId)
+  if (from === -1 || to === -1) return doc
+  const sections = [...doc.sections]
+  const [moved] = sections.splice(from, 1)
+  if (!moved) return doc
+  sections.splice(to, 0, moved)
+  return { ...doc, sections }
+}
+
+/** Patch a section's title and/or body. Returns the same doc reference if nothing matched. */
+export function updateSection(
+  doc: StudioDocument,
+  sectionId: string,
+  patch: { title?: string; body?: string },
+): StudioDocument {
+  let changed = false
+  const sections = doc.sections.map((s) => {
+    if (s.id !== sectionId) return s
+    changed = true
+    return { ...s, ...patch }
+  })
+  return changed ? { ...doc, sections } : doc
+}
+
+/** Total words across every section body (via the core length engine). */
+export function documentWordCount(doc: StudioDocument): number {
+  return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/** Total runtime minutes across every section body at a given tempo (honest proxy — ADR 0004). */
+export function documentRuntimeMinutes(doc: StudioDocument, wpm: number): number {
+  return doc.sections.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
+}

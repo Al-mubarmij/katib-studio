@@ -1,0 +1,22 @@
+# Decisions (ADRs)
+
+Architecture Decision Records, after Michael Nygard. The point: **a decision is written once and never silently dropped or rewritten** — the exact failure the 2026-08-12 audit found.
+
+## Rules
+- One file per decision: `NNNN-kebab-title.md`, numbered in order, **never renumbered**.
+- Each has: **Status · Context · Decision · Consequences**.
+- Status ∈ `Proposed | Accepted | Superseded by NNNN | Deprecated`. To change a decision you **add a new ADR that supersedes the old one** and set the old one's status — you do not edit its Decision.
+- IDs are namespaced: these are `studio/decisions/NNNN`. Deewan/show decisions are `DEV-D-0xx` in `../../DEVIATIONS.md`. **Never cite a bare `D-0xx`** (they collide across projects).
+
+## Index
+- [0001](0001-studio-scope-show-is-separate-later.md) — Studio is the writing tool; the Deewan show becomes a separate project later.
+- [0002](0002-monorepo-fsd-structure.md) — Monorepo (pnpm workspaces) + Feature-Sliced Design.
+- [0003](0003-non-modal-continuous-page.md) — Non-modal workspace; the Page is one continuous document.
+- [0004](0004-no-fake-scores-no-trademarks.md) — No fake metrics, no trademarked frameworks; status is a labeled value.
+- [0005](0005-walking-skeleton-build-order.md) — Build order: walking skeleton → core domain → features by ROI.
+- [0006](0006-knowledge-base-discipline.md) — Knowledge base: ADR + Diátaxis + archive + stop-rule.
+- [0007](0007-formats-are-peers-reels-in-place.md) — Formats are equal starting points; reels are marked in place; repurposing is optional.
+- [0008](0008-capabilities-ship-as-pairs.md) — Capabilities ship as complementary pairs; a capability leaves the plan only by ADR (never by omission).
+- [0009](0009-katib-studio-vs-deewan.md) — Names: Katib Studio (writing + production handoff) vs Deewan (YouTube intelligence); split by capability.
+- [0010](0010-monorepo-skeleton-stood-up.md) — Stand up the pnpm-workspaces monorepo skeleton for Katib Studio (executes 0002); pnpm for the new tool only, Deewan app left in place.
+- [0011](0011-document-model-ids-save-persistence.md) — Document model + stable IDs (re-anchoring matcher scheduled Phase 2) + explicit-save/crash-backup + persistence behind a port (IndexedDB now, server later).

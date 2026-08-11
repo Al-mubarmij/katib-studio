@@ -1,0 +1,85 @@
+/**
+ * Katib core — the shared type vocabulary.
+ *
+ * Ported from the `tableread` prototype's model, trimmed to what the monorepo
+ * skeleton actually uses (ADR 0010). The RETIRED concepts are deliberately not
+ * brought over: no `Mode` / `WriteView` (ADR 0003 retires modes) and no cosmetic
+ * status scores (ADR 0004). The document / version / take / cut model grows here
+ * with the walking skeleton (roadmap Phase 1) and the core domain (Phase 2).
+ *
+ * The two closed enums below — length unit and editor surface — are owned by the
+ * core. A Format CHOOSES from them; a pack never extends them. That is the guard
+ * against pack drift (ADR 0002: formats are DATA resolved by a registry).
+ */
+
+export type LengthUnit =
+  | 'run-min'
+  | 'sec'
+  | 'read-min'
+  | 'words'
+  | 'chars'
+  | 'posts'
+  | 'lines'
+
+export type EditorSurface =
+  | 'prose'
+  | 'teleprompter'
+  | 'post-composer'
+  | 'grid'
+  | 'oneliners'
+  | 'fountain'
+
+export type TimelineLane = 'sections' | 'threads' | 'promises' | 'curves'
+
+/** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
+export interface SectionSlot {
+  role: string
+  label: string
+  min?: number
+  max?: number
+  hint?: string
+}
+
+/**
+ * A Format is pure DATA. One record reshapes the length ticker, the editor
+ * surface, the starting structure — and (as they land) the preview / ship /
+ * repurpose surfaces. Adding a format is adding a record, not editing components
+ * (ADR 0002). Every format is a first-class starting point (ADR 0007).
+ */
+export interface Format {
+  id: string
+  /** Grouping only, e.g. 'long-video' | 'social' | 'newsletter'. */
+  family: string
+  label: string
+  /** The unit the length ticker reads. */
+  lengthUnit: LengthUnit
+  /** Overrides the core default tempo; omitted where tempo is meaningless (a tagline). */
+  tempoWpm?: number
+  hardCap?: { unit: LengthUnit; value: number }
+  /** Which core editor surface a new document of this Format mounts. */
+  editorSurface: EditorSurface
+  /** The empty structure a new document of this Format starts from. */
+  structureTemplate: SectionSlot[]
+  timelineLanes: TimelineLane[]
+  /** Preview lens ids; the first is the Format's native default. */
+  previewLenses: string[]
+  shipPresets: string[]
+  /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
+  repurposeTargets: string[]
+  methodTags: string[]
+}
+
+/**
+ * A paragraph's kind, inferred deterministically. This drives the length proxy
+ * only (dialogue reads faster, description slower). It is an honestly-labeled
+ * proxy, never a quality score (ADR 0004).
+ */
+export type BlockKind = 'dialogue' | 'action' | 'interiority' | 'description'
+
+export interface Block {
+  id: string
+  kind: BlockKind
+  text: string
+  /** Per-block direction for the bidi engine. Defaults to 'auto'. */
+  dir?: 'ltr' | 'rtl' | 'auto'
+}

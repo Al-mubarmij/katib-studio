@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createDocument,
+  documentRuntimeMinutes,
+  documentWordCount,
+  reorderSections,
+  updateSection,
+} from './document'
+import { type Format } from './types'
+
+/**
+ * Minimal, valid Format built inline (never import `@katib/packs` from core —
+ * packs sits above core, ADR 0002). Only the fields `createDocument` reads
+ * (`id`, `label`, `structureTemplate`) matter for this suite; the rest are
+ * trivial valid filler to satisfy the type.
+ */
+const FORMAT: Format = {
+  id: 'test-format',
+  family: 'test',
+  label: 'Test Format',
+  lengthUnit: 'words',
+  editorSurface: 'prose',
+  structureTemplate: [
+    { role: 'hook', label: 'Hook' },
+    { role: 'body', label: 'Body' },
+    { role: 'cta', label: 'CTA' },
+  ],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+const NOW = '2026-08-12T00:00:00.000Z'
+
+describe('createDocument', () => {
+  it('seeds one Section per structureTemplate slot, in order, with empty bodies', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.sections).toHaveLength(FORMAT.structureTemplate.length)
+    doc.sections.forEach((section, i) => {
+      const slot = FORMAT.structureTemplate[i]
+      expect(slot).toBeDefined()
+      expect(section.title).toBe(slot?.label)
+      expect(section.role).toBe(slot?.role)
+      expect(section.body).toBe('')
+    })
+  })
+
+  it('sets createdAt/updatedAt from opts.now when provided', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.createdAt).toBe(NOW)
+    expect(doc.updatedAt).toBe(NOW)
+  })
+
+  it('uses opts.title when provided, else falls back to "Untitled <format.label>"', () => {
+    const titled = createDocument(FORMAT, { now: NOW, title: 'My Piece' })
+    expect(titled.title).toBe('My Piece')
+
+    const untitled = createDocument(FORMAT, { now: NOW })
+    expect(untitled.title).toBe(`Untitled ${FORMAT.label}`)
+  })
+
+  it('defaults status to "draft"', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.status).toBe('draft')
+  })
+
+  it('mints non-empty, unique ids for the doc and every section', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.id.length).toBeGreaterThan(0)
+    for (const section of doc.sections) {
+      expect(section.id.length).toBeGreaterThan(0)
+    }
+    const ids = [doc.id, ...doc.sections.map((s) => s.id)]
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('reorderSections', () => {
+  it('moves a section to another\'s position, yielding the expected order', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [hook, body, cta] = doc.sections
+    expect(hook && body && cta).toBeTruthy()
+    if (!hook || !body || !cta) throw new Error('unreachable')
+
+    const reordered = reorderSections(doc, hook.id, cta.id)
+    expect(reordered.sections.map((s) => s.id)).toEqual([body.id, cta.id, hook.id])
+  })
+
+  it('returns the SAME reference (no-op) when fromId === toId', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    expect(first).toBeDefined()
+    if (!first) throw new Error('unreachable')
+    const result = reorderSections(doc, first.id, first.id)
+    expect(result).toBe(doc)
+  })
+
+  it('returns the SAME reference (no-op) when an id is missing', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    expect(first).toBeDefined()
+    if (!first) throw new Error('unreachable')
+    expect(reorderSections(doc, 'missing-id', first.id)).toBe(doc)
+    expect(reorderSections(doc, first.id, 'missing-id')).toBe(doc)
+  })
+
+  it('does not mutate the input document', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const originalOrder = doc.sections.map((s) => s.id)
+    const [hook, , cta] = doc.sections
+    expect(hook && cta).toBeTruthy()
+    if (!hook || !cta) throw new Error('unreachable')
+
+    reorderSections(doc, hook.id, cta.id)
+    expect(doc.sections.map((s) => s.id)).toEqual(originalOrder)
+  })
+})
+
+describe('updateSection', () => {
+  it('patches title and/or body of the matching section only', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [first, second] = doc.sections
+    expect(first && second).toBeTruthy()
+    if (!first || !second) throw new Error('unreachable')
+
+    const updated = updateSection(doc, first.id, { title: 'New Title', body: 'New body text' })
+    const updatedFirst = updated.sections.find((s) => s.id === first.id)
+    const updatedSecond = updated.sections.find((s) => s.id === second.id)
+    expect(updatedFirst?.title).toBe('New Title')
+    expect(updatedFirst?.body).toBe('New body text')
+    // untouched section is unaffected
+    expect(updatedSecond).toEqual(second)
+  })
+
+  it('returns the same reference when no section matches', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const result = updateSection(doc, 'missing-id', { title: 'X' })
+    expect(result).toBe(doc)
+  })
+
+  it('does not mutate the input document', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    expect(first).toBeDefined()
+    if (!first) throw new Error('unreachable')
+    const originalTitle = first.title
+
+    updateSection(doc, first.id, { title: 'Mutated?' })
+    expect(doc.sections[0]?.title).toBe(originalTitle)
+  })
+})
+
+describe('documentWordCount', () => {
+  it('sums words across section bodies', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [first, second] = doc.sections
+    expect(first && second).toBeTruthy()
+    if (!first || !second) throw new Error('unreachable')
+
+    let withBodies = updateSection(doc, first.id, { body: 'one two three' })
+    withBodies = updateSection(withBodies, second.id, { body: 'four five' })
+
+    expect(documentWordCount(withBodies)).toBe(5)
+  })
+})
+
+describe('documentRuntimeMinutes', () => {
+  it('returns a non-negative number that increases with more words at a fixed wpm', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    expect(first).toBeDefined()
+    if (!first) throw new Error('unreachable')
+
+    const empty = documentRuntimeMinutes(doc, 240)
+    expect(empty).toBeGreaterThanOrEqual(0)
+
+    const short = updateSection(doc, first.id, { body: 'one two three four five' })
+    const longer = updateSection(doc, first.id, {
+      body: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen',
+    })
+
+    const shortMinutes = documentRuntimeMinutes(short, 240)
+    const longerMinutes = documentRuntimeMinutes(longer, 240)
+    expect(shortMinutes).toBeGreaterThanOrEqual(0)
+    expect(longerMinutes).toBeGreaterThan(shortMinutes)
+  })
+})

@@ -1,0 +1,120 @@
+/**
+ * Katib core — the length / runtime engine (ported verbatim from the `tableread`
+ * prototype's `model/runtime.ts`; it was already good and charter-safe).
+ *
+ * A piece has a runtime: words move through the reader at a pace the prose
+ * controls. This is a deterministic PROXY, never a quality score (ADR 0004) —
+ * dialogue and clipped lines read faster, dense description/interiority slower,
+ * default 240 wpm.
+ *
+ * Two entry points on purpose:
+ *  - `runtimeMinutesForBlocks` uses each block's stored `kind` (the data model).
+ *  - `runtimeMinutesForText` re-infers kind per paragraph, so a live ticker stays
+ *    accurate while the writer types into the editable page.
+ * Both share one paragraph model, so a seeded block and a freshly typed one are
+ * measured identically.
+ */
+import { type Block, type BlockKind, type LengthUnit } from './types'
+
+export const DEFAULT_WPM = 240
+
+/**
+ * Per-kind time multipliers. >1 is slower than the base tempo, <1 faster. These
+ * are the honest "the label says proxy" knobs — chosen, not fitted.
+ */
+const KIND_FACTOR: Record<BlockKind, number> = {
+  dialogue: 0.9, // quick to read; ear-paced
+  action: 0.95, // clipped, forward
+  description: 1.1, // denser to take in
+  interiority: 1.15, // slowest; the reader dwells
+}
+
+const SHORT_PARAGRAPH_WORDS = 12
+const SHORT_PARAGRAPH_FACTOR = 0.9 // short lines land fast (dialogue beats, one-line paras)
+
+export function countWords(text: string): number {
+  const trimmed = text.trim()
+  if (!trimmed) return 0
+  return trimmed.split(/\s+/).length
+}
+
+/**
+ * Heuristic kind inference (regex, deterministic) — a stand-in for the real
+ * build's POS pass. The same signal seeded onto Blocks, recomputed for live-typed
+ * prose.
+ */
+export function inferBlockKind(text: string): BlockKind {
+  const t = text.trim()
+  // Quotation marks anywhere (straight or curly) read as dialogue.
+  if (/["“”].*["“”]/.test(t) || /^["“”'‘]/.test(t)) return 'dialogue'
+  if (/\b(felt|knew|thought|remembered|wondered|realized|realised|wanted|hoped)\b/i.test(t)) {
+    return 'interiority'
+  }
+  return countWords(t) <= SHORT_PARAGRAPH_WORDS ? 'action' : 'description'
+}
+
+function minutesForParagraph(text: string, kind: BlockKind, wpm: number): number {
+  const words = countWords(text)
+  if (words === 0) return 0
+  const shortFactor = words <= SHORT_PARAGRAPH_WORDS ? SHORT_PARAGRAPH_FACTOR : 1
+  return (words / wpm) * KIND_FACTOR[kind] * shortFactor
+}
+
+export function runtimeMinutesForBlocks(blocks: Block[], wpm: number = DEFAULT_WPM): number {
+  return blocks.reduce((sum, b) => sum + minutesForParagraph(b.text, b.kind, wpm), 0)
+}
+
+/** Split an editable buffer into paragraphs (blank-line separated), infer each
+ *  kind, and sum — so a ticker reflects exactly what is on screen. */
+export function runtimeMinutesForText(text: string, wpm: number = DEFAULT_WPM): number {
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .reduce((sum, p) => sum + minutesForParagraph(p, inferBlockKind(p), wpm), 0)
+}
+
+/** "59 min" under an hour; "4h 12m" at or above. */
+export function formatMinutes(mins: number): string {
+  const total = Math.max(0, Math.round(mins))
+  if (total < 60) return `${total} min`
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  return `${h}h ${m}m`
+}
+
+/**
+ * The canonical readout — BOTH always: "14,200 words · 59 min". Word count is not
+ * retired; runtime rides alongside.
+ */
+export function formatRuntime(words: number, minutes: number): string {
+  return `${words.toLocaleString('en-US')} words · ${formatMinutes(minutes)}`
+}
+
+/** "1:45" / "0:45" — mm:ss, for hard-capped short formats. */
+export function formatSeconds(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds))
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  return `${m}:${rem.toString().padStart(2, '0')}`
+}
+
+/**
+ * The Format-driven ticker readout. The word count is always present; the SECOND
+ * term is the Format's length unit — run-time at speaking tempo for video,
+ * read-time for prose, a mm:ss clock for capped shorts. One Format record decides
+ * which; adding a unit is a case here, not a rewrite.
+ */
+export function formatTickerReadout(words: number, minutes: number, unit: LengthUnit): string {
+  const w = `${words.toLocaleString('en-US')} words`
+  switch (unit) {
+    case 'sec':
+      return `${w} · ${formatSeconds(minutes * 60)}`
+    case 'read-min':
+      return `${w} · ${formatMinutes(minutes)} read`
+    case 'run-min':
+      return `${w} · ${formatMinutes(minutes)} run`
+    default:
+      return formatRuntime(words, minutes)
+  }
+}

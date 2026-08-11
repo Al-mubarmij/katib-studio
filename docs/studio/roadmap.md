@@ -1,0 +1,67 @@
+# Roadmap
+
+_Rebuilt 2026-08-12 to **carry the good salvaged ideas by name**, not shelve them. Then a **completeness sweep** (2026-08-12) found capability-adding features I'd dropped by omission — especially one half of a complementary pair — and those halves are now folded back in below (marked **↩ recovered**). Rule from here: a capability ships with its complement, or gets cut on purpose in an ADR (ADR 0008) — never by leaving it off a list. Source for each tool: `reference/salvage.md`._
+
+## Phase 0 — Tidy the workshop
+- [x] Knowledge base restructured; jungle archived; audit + salvage done.
+- [x] Monorepo skeleton (ADR 0002 + **0010**): `apps/studio` + `packages/core|ui|packs`; pnpm for the new tool only; the Deewan app left in place on npm for `apps/deewan`. Ported the good parts of `tableread` (runtime engine, Format model, tokens, Bidi); dropped the mode switcher + mock-only provider. Verified green (typecheck · tests · lint · build) and screenshot-observed.
+
+## Phase 1 — The basic tool that works (walking skeleton, ADR 0005)
+- [x] Documents: create / open / rename / list / delete. _(2026-08-12 — rename inline, delete with undo.)_
+- [x] One continuous editable page (ADR 0003) · non-modal shell · real save + crash-backup · drag-and-drop reorder · plain status labels (ADR 0004). _(Built + browser-verified: IndexedDB persistence survives reload; live length readout; ⌘S save; binder drag-reorder; ADR 0011.)_
+- [x] Start ANY format from blank — a Short, newsletter, or long video are all valid starting points (ADR 0007). _(Three equal "New" tiles, seeded from each Format's structure template.)_
+- [ ] **↩ recovered — the always-present, selection-driven Inspector** (every panel below presents through it), **a menu bar**, and **saveable panel layouts** (the concrete "collapsible nav / context panels" mechanics; ADR 0003). _(REMAINING Phase-1 work — not yet built.)_
+- [ ] **↩ recovered — Materials/research as a first-class *linked* sibling of the draft** (not a generic notes bin) — the thing the lineage connector later links *to*. _(REMAINING Phase-1 work — not yet built.)_
+- **Done =** create, write a whole document on one page, save, reopen, rearrange — and start a short or a long from scratch. **← the core of this is DONE and verified (2026-08-12); the two ↩ recovered items above remain before Phase 1 fully closes.**
+
+## Phase 2 — The shared engine + the cheap craft tools (editor-only, no AI, no show backend)
+Engine:
+- [ ] Sections as a **derived** view · export to a file · format-as-data + a small registry · EN/AR bidi editor.
+- [ ] **Stable block/anchor IDs decided now (the one-way door) — AND, in the SAME step, the re-anchoring matcher** (exact → similarity → mint on save) **plus a loud, never-silent re-pin prompt when a match fails.** ⚠ **↩ recovered — must not ship the ID scheme without the matcher.** Everything below (Takes, Cuts, Promises, reel markers, the lineage connector) attaches to anchors; without the matcher they detach silently the first time a paragraph is edited.
+- [ ] Version history (op-log + snapshots — nothing lost) · Lock Draft (named milestone) **+ ↩ recovered — the Versions graph: branch from any past node** (answers "what if I'd gone another way," not just "what did I have").
+- [ ] Honest runtime/length clock (Arabic-correct) **+ ↩ recovered — Two Clocks: felt time vs. page/screen time side by side** (catches "reads short, plays long").
+- [ ] **↩ recovered — Threads as lanes, with solo-to-read** (tag/POV/motif filters as lanes; solo one to read or play just it — this is also what lets you preview just the marked reels).
+- [ ] **↩ reclaimed (ADR 0009) — "Have I written this before?" concordance** — normalization-tolerant full-text search across your **whole back-catalogue**, not just the current piece. The audit's single highest-value reclaimed gap; pairs with the cross-piece promise tracker.
+
+Cheap craft tools pulled in **now**:
+- [ ] Skim lens · sentence **rhythm strip** · the **intent-vs-proxy tension curve** (**↩ recovered**; a labeled proxy, never a score) · on-demand checks: filler, echoes, **clichés (↩ recovered)**, **filter-words (↩ recovered)**, weak opening, **number-check**, coverage · **Promise** setup→payoff tracker + leak-check.
+- [ ] **Takes** (stacked alternate lines) **+ ↩ recovered — comping** (build a best-of master line across the stack; without it, Takes is just a pile you scroll).
+- [ ] **Cuts** tray (never truly deletes) **+ ↩ recovered — restore: search a cut and drag it back** (without it, "never deletes" is a write-only graveyard).
+- [ ] **Held Beats** · **Spark** · **Spine Drift** · **Worry Ledger** **+ ↩ recovered — the widened constraint/corset family + the Obvious List** (same family, dropped from the same sentence).
+- **Done =** a real writing studio with history, export, and the cheap craft tools you actually reach for.
+
+## Phase 3 — Creator-workflow features (the standout stuff)
+- [ ] **Reel / clip markers inside a piece** (ADR 0007) — mark a moment "→ Reel"; a Clips view lists them **+ ↩ recovered — preview/playback of the marked sequence** (read or hear the reels in order — text/audio, *not* video render, which stays out of scope). A marker you can't play back is only half the painpoint fix.
+- [ ] **Where each fact came from** — a connector from a research passage to the exact line + a coverage map **+ ↩ recovered — paste-with-provenance** (silently capture source/URL/time on paste, so links author themselves instead of being manual admin nobody does).
+- [ ] **Read-aloud preview** (the "cold read") — stranger-voice; record-a-read for timing/pronunciation/captions **+ ↩ recovered — typeset lenses** (paperback/phone previews) — hearing it *and* seeing it as a stranger are the two halves of the same instrument.
+- [ ] **Optional repurposing** — turn a whole piece into another format on demand (long → newsletter) **+ ↩ recovered — a stale-output guard** (a derived piece flags stale when the source changes, so it can't quietly misrepresent it).
+- [ ] **Craft drawer** (pull-only): structure templates (plain, attributed names) · idea prompts (one small engine) · your saved-lines memory with gentle resurfacing.
+- [ ] **DOCX round-trip** (the "adoption wedge") **+ cross-panel drag-to-link** (drag a source onto a line to link it, no mode switch).
+- [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** (assembled from your material + back-catalogue before you start) · a **title/hook + thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide check** (against your own banned-terms/tone list) · a **motif/callback tracker** with rest rules · light **sourcing-status** labels (provenance, never a verdict).
+
+**Production handoff — the writing→production bridge (ADR 0009; Katib Studio's headline bet).** The differentiator, confirmed by the research: production tools today make you *re-upload a finished script* into a separate app, throwing away the structure you already built. Katib assembles the packet **from the script itself.**
+- [ ] **One-click Production Packet** — assembles the artifacts below into one deliverable; a Format pack decides which apply.
+- [ ] **Quote/attribution cards** — mark a line quotable at write-time (you already have the exact words, the speaker, the source, an image); it becomes a ready on-screen/social card and travels into the reel, caption, and description. (Your example. Edge: existing tools *guess* quotes from a finished transcript; you captured it at the source.)
+- [ ] **Shot / asset / B-roll list** — per-section "what to show, where, source," drafted from the script and **kept live as you edit** (point tools go stale on re-upload; this doesn't).
+- [ ] **Chapters/timestamps · pronunciation guide · on-screen text / lower-thirds** — drafted from structure already in the script (section breaks → chapters; proper nouns → pronunciation candidates); you confirm and edit.
+- [ ] **Captions / subtitles** (source language) — chunked to real specs (~20 chars/sec long-form; 2–3 words per pop for short-form); text-only first pass, true timing after real audio lands.
+- [ ] **AI reel-candidate finder** — suggests clip spans + caption/title (complements the manual reel markers).
+- [ ] **Description + sources block** — auto-assembled from the lineage links (provenance, not fact-checking — a list of what you cited, never a truth verdict).
+- [ ] **Editor/director read-only view** — a clean handoff view of script + markers + cues, without touching your draft. Every derived handoff doc carries the stale-output guard.
+- [ ] (Podcast format) **run-of-show** + **ad-read / FTC-disclosure** block.
+
+**Translation / localization (ADR 0009):**
+- [ ] Full-piece **translation** to any language (kept as its own version) · **register/tone adaptation** (configurable pairs, e.g. formal↔dialect) with a **voice-consistency flag** as its partner.
+- [ ] _(Phase 4)_ **Dubbing-script** export (timed speaker/source/translation table, toward the DAPT standard) + a **protected-original + attested-translation** object — built on the EN/AR bidi engine, our real edge (nobody handles RTL natively).
+- **Done =** the standout studio; the mark-a-reel → play-it-back → cut workflow works, and a writer can hand off a production packet.
+
+## Phase 4 — Arabic depth + polish
+- [ ] Exact-quote protection · per-show word list (lexicon) · dialect/register profiles with a validation gate · the Arabic-typing qualification check.
+- [ ] Accessibility (keyboard-complete, non-color status) · backup + restore.
+
+## Phase 5 — Deewan (the separate YouTube-intelligence tool, ADR 0009)
+- [ ] The **"how the audience received it"** half only, on the real backend: **claims/receipts ledger** · **audience-comment intelligence** (themes, debate map, misunderstanding detector, mailbag) · **view velocity + peer-channel radar** · prediction. Its own app (`apps/deewan`), sharing the same engine.
+- _Reclaimed into Katib Studio per ADR 0009 (no longer here): "said-before" concordance (→ Phase 2), register/dialect adaptation, packaging/reels/quote-cards/production-sheet (→ Phase 3 Production handoff)._
+
+## How this stays honest
+Every good idea is **named in a phase**, and every complementary pair ships **together**. New candidates get scored value ÷ effort, but carried-forward capabilities are scheduled, not shelved — and a capability leaves the plan only via an ADR, never by omission (ADR 0008). Before any plan is called done, re-run the completeness sweep (roadmap vs `reference/salvage.md` vs the archived feature union).

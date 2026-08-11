@@ -1,0 +1,14 @@
+# Katib Studio monorepo — pnpm workspaces (studio/decisions/0002, 0010).
+#
+# This workspace manages ONLY the new writing tool and its shared packages.
+# The old Deewan app in ./app stays on npm, untouched, until it migrates to
+# ./apps/deewan later (ADR 0001/0009) — so `app` is deliberately NOT a member
+# here (`apps/*` matches apps/studio, not the singular ./app).
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Allow esbuild (Vite/Vitest's bundler) to run its install script — it links the
+# prebuilt platform binary. Without this, pnpm blocks it by default and warns.
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+/*
+ * App-level base only. The Library and Editor screens carry their own scoped
+ * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come
+ * from @katib/ui. Everything here is token-based (ADR 0004).
+ */
+body {
+  margin: 0;
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+  line-height: var(--w-leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

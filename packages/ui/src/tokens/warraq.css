@@ -1,0 +1,279 @@
+/*
+ * Warraq tokens — VENDORED into @katib/ui for the monorepo skeleton (ADR 0010).
+ * Copied from the Deewan app's generated tokens (app/src/tokens/warraq.css).
+ * The JSON source + generator (tools/build-tokens.mjs) still live in the old app;
+ * they migrate into this package when the token pipeline moves. Do not hand-edit —
+ * re-vendor from the generator instead.
+ *
+ * Law (12 §2.3): colour is never the only carrier; accent ≤10% of any screen.
+ * Law (16 §4.5): CSS logical properties only — enforced by tools/lint-logical-css.mjs.
+ */
+
+:root {
+  --w-space-0: 0px;
+  --w-space-1: 4px;
+  --w-space-2: 8px;
+  --w-space-3: 12px;
+  --w-space-4: 16px;
+  --w-space-6: 24px;
+  --w-space-8: 32px;
+  --w-space-12: 48px;
+  --w-space-16: 64px;
+  --w-gutter-phone: 16px;
+  --w-gutter-tablet: 24px;
+  --w-gutter-desktop: 32px;
+  --w-radius-control: 6px;
+  --w-radius-card: 10px;
+  --w-radius-sheet: 14px;
+  --w-radius-full: 9999px;
+  --w-font-ui: 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --w-font-reading: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', Georgia, serif;
+  --w-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --w-text-caption: 12px;
+  --w-leading-caption: 1.5;
+  --w-text-meta: 13px;
+  --w-leading-meta: 1.5;
+  --w-text-body-sm: 14px;
+  --w-leading-body-sm: 1.6;
+  --w-text-body: 16px;
+  --w-leading-body: 1.6;
+  --w-text-subtitle: 18px;
+  --w-leading-subtitle: 1.5;
+  --w-text-title: 22px;
+  --w-leading-title: 1.4;
+  --w-text-page: 28px;
+  --w-leading-page: 1.3;
+  --w-text-stat: 40px;
+  --w-leading-stat: 1.1;
+  --w-weight-regular: 400;
+  --w-weight-medium: 500;
+  --w-weight-semibold: 600;
+  --w-reading-size: 18px;
+  --w-reading-leading: 1.95;
+  --w-reading-performance-size: 22px;
+  --w-motion-overlay: 150ms;
+  --w-motion-drawer: 240ms;
+  --w-motion-easing: cubic-bezier(0.16, 0.84, 0.44, 1);
+  --w-motion-pulse: 2400ms;
+  --w-max-content: 1440px;
+  --w-reading-column: 70ch;
+  --w-inspector-min: 400px;
+  --w-inspector-max: 480px;
+  --w-nav-expanded: 232px;
+  --w-nav-collapsed: 64px;
+  --w-topbar-height: 56px;
+  --w-touch-min: 44px;
+  --w-z-banner: 20;
+  --w-z-topbar: 30;
+  --w-z-drawer: 40;
+  --w-z-modal: 50;
+  --w-z-popover: 60;
+  --w-z-toast: 70;
+  --w-surface-page: #F6F3EC;
+  --w-surface-card: #FDFBF6;
+  --w-surface-sunken: #EFEAE0;
+  --w-surface-overlay: #FDFBF6;
+  --w-surface-scrim: rgb(28 27 26 / 0.44);
+  --w-ink-primary: #1C1B1A;
+  --w-ink-secondary: #5C574E;
+  --w-ink-faint: #6D685F;
+  --w-ink-on-accent: #FDFBF6;
+  --w-ink-on-status: #FDFBF6;
+  --w-line-hairline: rgb(28 27 26 / 0.12);
+  --w-line-strong: rgb(28 27 26 / 0.28);
+  --w-accent-nile: #0E5F63;
+  --w-accent-nile-hover: #0B4E51;
+  --w-status-pass: #2E6B3F;
+  --w-status-warn: #8A5E00;
+  --w-status-block: #A6342A;
+  --w-status-info: #2E5AA8;
+  --w-status-hold: #6B5CA8;
+  --w-status-neutral: rgb(28 27 26 / 0.55);
+  --w-focus-ring: #0E5F63;
+  --w-chart-1: #0E5F63;
+  --w-chart-2: #2E5AA8;
+  --w-chart-3: #2E6B3F;
+  --w-chart-4: #8A5E00;
+  --w-chart-5: #A6342A;
+  --w-chart-6: #6B5CA8;
+  --w-chart-grid: rgb(28 27 26 / 0.10);
+  --w-chart-band: rgb(14 95 99 / 0.08);
+  --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
+  --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
+  --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
+  --w-status-warn-tint: color-mix(in oklab, var(--w-status-warn) 12%, var(--w-surface-card));
+  --w-status-block-tint: color-mix(in oklab, var(--w-status-block) 12%, var(--w-surface-card));
+  --w-status-info-tint: color-mix(in oklab, var(--w-status-info) 12%, var(--w-surface-card));
+  --w-status-hold-tint: color-mix(in oklab, var(--w-status-hold) 12%, var(--w-surface-card));
+  --w-accent-nile-tint: color-mix(in oklab, var(--w-accent-nile) 12%, var(--w-surface-card));
+  color-scheme: light;
+  --w-row-height: 48px;
+  --w-control-height: 44px;
+  --w-control-height-sm: 36px;
+  --w-font-base: 16px;
+  --w-chip-height: 28px;
+  --w-gutter-inline: 16px;
+  --w-cell-padding-block: 12px;
+  --w-cell-padding-inline: 16px;
+}
+
+/* Theme: Paper / ورق */
+[data-theme='paper'] {
+  --w-surface-page: #F6F3EC;
+  --w-surface-card: #FDFBF6;
+  --w-surface-sunken: #EFEAE0;
+  --w-surface-overlay: #FDFBF6;
+  --w-surface-scrim: rgb(28 27 26 / 0.44);
+  --w-ink-primary: #1C1B1A;
+  --w-ink-secondary: #5C574E;
+  --w-ink-faint: #6D685F;
+  --w-ink-on-accent: #FDFBF6;
+  --w-ink-on-status: #FDFBF6;
+  --w-line-hairline: rgb(28 27 26 / 0.12);
+  --w-line-strong: rgb(28 27 26 / 0.28);
+  --w-accent-nile: #0E5F63;
+  --w-accent-nile-hover: #0B4E51;
+  --w-status-pass: #2E6B3F;
+  --w-status-warn: #8A5E00;
+  --w-status-block: #A6342A;
+  --w-status-info: #2E5AA8;
+  --w-status-hold: #6B5CA8;
+  --w-status-neutral: rgb(28 27 26 / 0.55);
+  --w-focus-ring: #0E5F63;
+  --w-chart-1: #0E5F63;
+  --w-chart-2: #2E5AA8;
+  --w-chart-3: #2E6B3F;
+  --w-chart-4: #8A5E00;
+  --w-chart-5: #A6342A;
+  --w-chart-6: #6B5CA8;
+  --w-chart-grid: rgb(28 27 26 / 0.10);
+  --w-chart-band: rgb(14 95 99 / 0.08);
+  --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
+  --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
+  --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
+  --w-status-warn-tint: color-mix(in oklab, var(--w-status-warn) 12%, var(--w-surface-card));
+  --w-status-block-tint: color-mix(in oklab, var(--w-status-block) 12%, var(--w-surface-card));
+  --w-status-info-tint: color-mix(in oklab, var(--w-status-info) 12%, var(--w-surface-card));
+  --w-status-hold-tint: color-mix(in oklab, var(--w-status-hold) 12%, var(--w-surface-card));
+  --w-accent-nile-tint: color-mix(in oklab, var(--w-accent-nile) 12%, var(--w-surface-card));
+  color-scheme: light;
+}
+
+/* Theme: Ink / حبر */
+[data-theme='ink'] {
+  --w-surface-page: #15161A;
+  --w-surface-card: #1C1E24;
+  --w-surface-sunken: #121317;
+  --w-surface-overlay: #232630;
+  --w-surface-scrim: rgb(8 9 11 / 0.60);
+  --w-ink-primary: #ECE8DE;
+  --w-ink-secondary: #A8A398;
+  --w-ink-faint: #8A8680;
+  --w-ink-on-accent: #0B1214;
+  --w-ink-on-status: #12130F;
+  --w-line-hairline: rgb(255 255 255 / 0.14);
+  --w-line-strong: rgb(255 255 255 / 0.30);
+  --w-accent-nile: #4FB3B8;
+  --w-accent-nile-hover: #6BC4C8;
+  --w-status-pass: #66B27A;
+  --w-status-warn: #E0A93E;
+  --w-status-block: #E97264;
+  --w-status-info: #7DA2E8;
+  --w-status-hold: #A99BE0;
+  --w-status-neutral: rgb(236 232 222 / 0.55);
+  --w-focus-ring: #4FB3B8;
+  --w-chart-1: #4FB3B8;
+  --w-chart-2: #7DA2E8;
+  --w-chart-3: #66B27A;
+  --w-chart-4: #E0A93E;
+  --w-chart-5: #E06A5C;
+  --w-chart-6: #A99BE0;
+  --w-chart-grid: rgb(255 255 255 / 0.10);
+  --w-chart-band: rgb(79 179 184 / 0.12);
+  --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
+  --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
+  --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
+  --w-status-warn-tint: color-mix(in oklab, var(--w-status-warn) 12%, var(--w-surface-card));
+  --w-status-block-tint: color-mix(in oklab, var(--w-status-block) 12%, var(--w-surface-card));
+  --w-status-info-tint: color-mix(in oklab, var(--w-status-info) 12%, var(--w-surface-card));
+  --w-status-hold-tint: color-mix(in oklab, var(--w-status-hold) 12%, var(--w-surface-card));
+  --w-accent-nile-tint: color-mix(in oklab, var(--w-accent-nile) 12%, var(--w-surface-card));
+  color-scheme: dark;
+}
+
+/* data-theme='auto' follows the OS. An explicit theme choice always wins. */
+@media (prefers-color-scheme: dark) {
+  [data-theme='auto'] {
+    --w-surface-page: #15161A;
+    --w-surface-card: #1C1E24;
+    --w-surface-sunken: #121317;
+    --w-surface-overlay: #232630;
+    --w-surface-scrim: rgb(8 9 11 / 0.60);
+    --w-ink-primary: #ECE8DE;
+    --w-ink-secondary: #A8A398;
+    --w-ink-faint: #8A8680;
+    --w-ink-on-accent: #0B1214;
+    --w-ink-on-status: #12130F;
+    --w-line-hairline: rgb(255 255 255 / 0.14);
+    --w-line-strong: rgb(255 255 255 / 0.30);
+    --w-accent-nile: #4FB3B8;
+    --w-accent-nile-hover: #6BC4C8;
+    --w-status-pass: #66B27A;
+    --w-status-warn: #E0A93E;
+    --w-status-block: #E97264;
+    --w-status-info: #7DA2E8;
+    --w-status-hold: #A99BE0;
+    --w-status-neutral: rgb(236 232 222 / 0.55);
+    --w-focus-ring: #4FB3B8;
+    --w-chart-1: #4FB3B8;
+    --w-chart-2: #7DA2E8;
+    --w-chart-3: #66B27A;
+    --w-chart-4: #E0A93E;
+    --w-chart-5: #E06A5C;
+    --w-chart-6: #A99BE0;
+    --w-chart-grid: rgb(255 255 255 / 0.10);
+    --w-chart-band: rgb(79 179 184 / 0.12);
+    --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
+    --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
+    --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
+    --w-status-warn-tint: color-mix(in oklab, var(--w-status-warn) 12%, var(--w-surface-card));
+    --w-status-block-tint: color-mix(in oklab, var(--w-status-block) 12%, var(--w-surface-card));
+    --w-status-info-tint: color-mix(in oklab, var(--w-status-info) 12%, var(--w-surface-card));
+    --w-status-hold-tint: color-mix(in oklab, var(--w-status-hold) 12%, var(--w-surface-card));
+    --w-accent-nile-tint: color-mix(in oklab, var(--w-accent-nile) 12%, var(--w-surface-card));
+    color-scheme: dark;
+}
+}
+
+/* Density: Comfortable / مريح — Touch-first default (12 §1.2). */
+[data-density='comfortable'] {
+  --w-row-height: 48px;
+  --w-control-height: 44px;
+  --w-control-height-sm: 36px;
+  --w-font-base: 16px;
+  --w-chip-height: 28px;
+  --w-gutter-inline: 16px;
+  --w-cell-padding-block: 12px;
+  --w-cell-padding-inline: 16px;
+}
+
+/* Density: Compact / مضغوط — Mac data work. Readers (longform) ignore density — reading is always comfortable (12 §1.2). */
+[data-density='compact'] {
+  --w-row-height: 36px;
+  --w-control-height: 32px;
+  --w-control-height-sm: 28px;
+  --w-font-base: 14px;
+  --w-chip-height: 24px;
+  --w-gutter-inline: 12px;
+  --w-cell-padding-block: 6px;
+  --w-cell-padding-inline: 12px;
+}
+
+/* Reduced motion: instant transitions + static indicators (12 §1.3). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --w-motion-overlay: 0ms;
+    --w-motion-drawer: 0ms;
+    --w-motion-pulse: 0ms;
+  }
+}
