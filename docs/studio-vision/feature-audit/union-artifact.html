@@ -1,0 +1,3805 @@
+<title>Deewan — The Feature Union vs. TABLEREAD</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#F1EDE4; --surface:#FBF9F3; --surface-2:#F6F2E9; --sunken:#EAE4D8;
+    --ink:#1C1B1A; --ink-2:#585349; --ink-3:#847E72;
+    --hair:rgba(28,27,26,.12); --hair-2:rgba(28,27,26,.20);
+    --accent:#0E5F63; --accent-soft:rgba(14,95,99,.10);
+    /* coverage / severity scale */
+    --t1:#2E6B3F; --t1-bg:rgba(46,107,63,.12);
+    --t2:#2E5AA8; --t2-bg:rgba(46,90,168,.12);
+    --t3:#8A5E00; --t3-bg:rgba(138,94,0,.13);
+    --drop:#6D685F; --drop-bg:rgba(109,104,95,.14);
+    --absent:#A6342A; --absent-bg:rgba(166,52,42,.12);
+    --shadow:0 1px 2px rgba(28,27,26,.05), 0 8px 24px rgba(28,27,26,.06);
+    --mono:ui-monospace,"IBM Plex Mono",SFMono-Regular,Menlo,monospace;
+    --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#131418; --surface:#1C1E24; --surface-2:#22252d; --sunken:#101116;
+      --ink:#ECE8DE; --ink-2:#ADA89C; --ink-3:#847F74;
+      --hair:rgba(255,255,255,.11); --hair-2:rgba(255,255,255,.18);
+      --accent:#4FB3B8; --accent-soft:rgba(79,179,184,.13);
+      --t1:#6FBE84; --t1-bg:rgba(111,190,132,.14);
+      --t2:#87ABEC; --t2-bg:rgba(135,171,236,.14);
+      --t3:#E0A93E; --t3-bg:rgba(224,169,62,.14);
+      --drop:#9A958A; --drop-bg:rgba(154,149,138,.14);
+      --absent:#EC7C6E; --absent-bg:rgba(236,124,110,.15);
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#F1EDE4; --surface:#FBF9F3; --surface-2:#F6F2E9; --sunken:#EAE4D8;
+    --ink:#1C1B1A; --ink-2:#585349; --ink-3:#847E72;
+    --hair:rgba(28,27,26,.12); --hair-2:rgba(28,27,26,.20);
+    --accent:#0E5F63; --accent-soft:rgba(14,95,99,.10);
+    --t1:#2E6B3F; --t1-bg:rgba(46,107,63,.12);
+    --t2:#2E5AA8; --t2-bg:rgba(46,90,168,.12);
+    --t3:#8A5E00; --t3-bg:rgba(138,94,0,.13);
+    --drop:#6D685F; --drop-bg:rgba(109,104,95,.14);
+    --absent:#A6342A; --absent-bg:rgba(166,52,42,.12);
+    --shadow:0 1px 2px rgba(28,27,26,.05), 0 8px 24px rgba(28,27,26,.06);
+  }
+  :root[data-theme="dark"]{
+    --bg:#131418; --surface:#1C1E24; --surface-2:#22252d; --sunken:#101116;
+    --ink:#ECE8DE; --ink-2:#ADA89C; --ink-3:#847F74;
+    --hair:rgba(255,255,255,.11); --hair-2:rgba(255,255,255,.18);
+    --accent:#4FB3B8; --accent-soft:rgba(79,179,184,.13);
+    --t1:#6FBE84; --t1-bg:rgba(111,190,132,.14);
+    --t2:#87ABEC; --t2-bg:rgba(135,171,236,.14);
+    --t3:#E0A93E; --t3-bg:rgba(224,169,62,.14);
+    --drop:#9A958A; --drop-bg:rgba(154,149,138,.14);
+    --absent:#EC7C6E; --absent-bg:rgba(236,124,110,.15);
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:clamp(20px,4vw,56px) clamp(16px,4vw,40px) 72px}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--ink-3); margin:0 0 14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  .eyebrow b{color:var(--accent); font-weight:600}
+  h1{
+    font-size:clamp(28px,4.6vw,46px); line-height:1.08; letter-spacing:-.02em;
+    font-weight:650; margin:0 0 18px; text-wrap:balance; max-width:20ch;
+  }
+  .thesis{font-size:clamp(16px,2vw,19px); color:var(--ink-2); margin:0; max-width:60ch}
+  .thesis strong{color:var(--ink); font-weight:600}
+  .thesis .red{color:var(--absent); font-weight:600}
+
+  section{margin-top:clamp(36px,5vw,60px)}
+  .sec-label{
+    font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-3); margin:0 0 18px; padding-bottom:10px; border-bottom:1px solid var(--hair);
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  }
+
+  /* scorecard */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px}
+  .card{
+    background:var(--surface); border:1px solid var(--hair); border-radius:12px;
+    padding:18px 18px 16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px;
+  }
+  .card .fig{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:clamp(30px,4vw,40px);
+    font-weight:600; line-height:1; letter-spacing:-.01em}
+  .card .fig .sub{font-size:15px; color:var(--ink-3); font-weight:500}
+  .card .lab{font-size:13.5px; color:var(--ink-2); line-height:1.35}
+  .card.alarm{border-color:color-mix(in oklab,var(--absent) 40%,var(--hair))}
+  .card.alarm .fig{color:var(--absent)}
+  .card.good .fig{color:var(--t1)}
+
+  /* coverage bar */
+  .bar-wrap{background:var(--surface); border:1px solid var(--hair); border-radius:12px; padding:22px 22px 18px; box-shadow:var(--shadow)}
+  .bar{display:flex; height:46px; width:100%; border-radius:8px; overflow:hidden; border:1px solid var(--hair)}
+  .bar span{display:flex; align-items:center; justify-content:center; min-width:2px;
+    font-family:var(--mono); font-size:12px; font-weight:600; color:#fff;
+    transition:flex-basis .8s cubic-bezier(.16,.84,.44,1)}
+  .bar .b-t1{background:var(--t1)} .bar .b-t2{background:var(--t2)} .bar .b-t3{background:var(--t3)}
+  .bar .b-drop{background:var(--drop)} .bar .b-absent{background:var(--absent)}
+  .legend{display:flex; flex-wrap:wrap; gap:16px 22px; margin-top:16px}
+  .legend div{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-2)}
+  .legend .sw{width:12px; height:12px; border-radius:3px; flex:none}
+  .legend b{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+
+  /* verdict */
+  .verdict{background:var(--surface); border:1px solid var(--hair); border-radius:14px; padding:clamp(22px,3vw,32px); box-shadow:var(--shadow)}
+  .verdict .rec{font-size:clamp(18px,2.4vw,22px); line-height:1.4; letter-spacing:-.01em; margin:0 0 6px; font-weight:600; text-wrap:pretty}
+  .verdict .rec .em{color:var(--accent)}
+  .verdict p{color:var(--ink-2); margin:14px 0 0; max-width:72ch}
+  .verdict p strong{color:var(--ink)}
+  .steel{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:22px}
+  .steel .col{border:1px solid var(--hair); border-radius:11px; padding:16px 18px; background:var(--surface-2)}
+  .steel h4{margin:0 0 8px; font-size:13px; font-family:var(--mono); letter-spacing:.04em; text-transform:uppercase}
+  .steel .against h4{color:var(--absent)} .steel .for h4{color:var(--t1)}
+  .steel p{margin:0; font-size:14px; line-height:1.55; color:var(--ink-2); max-width:none}
+  .sharp{margin-top:20px; padding:16px 18px; border-radius:11px; background:var(--absent-bg);
+    border:1px solid color-mix(in oklab,var(--absent) 28%,transparent)}
+  .sharp h4{margin:0 0 6px; font-size:13px; font-family:var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--absent)}
+  .sharp p{margin:0; font-size:14px; line-height:1.55; color:var(--ink-2); max-width:none}
+  .steps{margin:16px 0 0; padding:0; list-style:none; counter-reset:s; display:grid; gap:10px}
+  .steps li{position:relative; padding-left:38px; font-size:14.5px; color:var(--ink-2); line-height:1.5}
+  .steps li::before{counter-increment:s; content:counter(s); position:absolute; left:0; top:-1px;
+    width:25px; height:25px; border-radius:7px; background:var(--accent-soft); color:var(--accent);
+    font-family:var(--mono); font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center}
+  .steps li strong{color:var(--ink)}
+
+  /* controls */
+  .controls{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:16px}
+  .search{flex:1 1 220px; min-width:180px; position:relative}
+  .search input{width:100%; font-family:var(--sans); font-size:14.5px; color:var(--ink);
+    background:var(--surface); border:1px solid var(--hair-2); border-radius:9px; padding:10px 12px 10px 34px}
+  .search svg{position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--ink-3)}
+  .search input::placeholder{color:var(--ink-3)}
+  .chips{display:flex; flex-wrap:wrap; gap:7px}
+  .chip{font-family:var(--mono); font-size:12px; letter-spacing:.02em; cursor:pointer;
+    border:1px solid var(--hair-2); background:var(--surface); color:var(--ink-2);
+    padding:7px 11px; border-radius:999px; display:inline-flex; align-items:center; gap:7px; user-select:none}
+  .chip .n{font-variant-numeric:tabular-nums; color:var(--ink-3)}
+  .chip[aria-pressed="true"]{border-color:transparent; color:#fff}
+  .chip[data-k="all"][aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+  .chip[data-k="T1"][aria-pressed="true"]{background:var(--t1)} .chip[data-k="T1"][aria-pressed="true"] .n{color:rgba(255,255,255,.75)}
+  .chip[data-k="T2"][aria-pressed="true"]{background:var(--t2)} .chip[data-k="T2"][aria-pressed="true"] .n{color:rgba(255,255,255,.75)}
+  .chip[data-k="T3"][aria-pressed="true"]{background:var(--t3)} .chip[data-k="T3"][aria-pressed="true"] .n{color:rgba(255,255,255,.75)}
+  .chip[data-k="DROPPED"][aria-pressed="true"]{background:var(--drop)} .chip[data-k="DROPPED"][aria-pressed="true"] .n{color:rgba(255,255,255,.75)}
+  .chip[data-k="ABSENT"][aria-pressed="true"]{background:var(--absent)} .chip[data-k="ABSENT"][aria-pressed="true"] .n{color:rgba(255,255,255,.75)}
+  select.cat{font-family:var(--sans); font-size:14px; color:var(--ink); background:var(--surface);
+    border:1px solid var(--hair-2); border-radius:9px; padding:9px 12px}
+  .count-note{font-family:var(--mono); font-size:12px; color:var(--ink-3); margin-left:auto; font-variant-numeric:tabular-nums}
+
+  /* table */
+  .tbl-scroll{overflow-x:auto; border:1px solid var(--hair); border-radius:12px; background:var(--surface); box-shadow:var(--shadow)}
+  table{width:100%; border-collapse:collapse; min-width:760px}
+  thead th{position:sticky; top:0; z-index:1; background:var(--sunken); text-align:left;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2);
+    padding:12px 14px; border-bottom:1px solid var(--hair-2); white-space:nowrap; cursor:pointer; user-select:none}
+  thead th.no-sort{cursor:default}
+  thead th .ar{opacity:.4; font-size:10px}
+  tbody td{padding:13px 14px; border-bottom:1px solid var(--hair); vertical-align:top; font-size:14.5px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:var(--surface-2)}
+  .feat{color:var(--ink); font-weight:500; line-height:1.4}
+  .feat .id{font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-right:8px; font-variant-numeric:tabular-nums}
+  .feat .note{display:block; margin-top:4px; font-size:12.5px; color:var(--ink-3); font-weight:400; line-height:1.45}
+  td.cat{color:var(--ink-2); font-size:13px; white-space:nowrap}
+  .cov{font-family:var(--mono); font-size:11.5px; font-weight:600; letter-spacing:.03em;
+    padding:4px 9px; border-radius:6px; white-space:nowrap; display:inline-block}
+  .cov.T1{color:var(--t1); background:var(--t1-bg)} .cov.T2{color:var(--t2); background:var(--t2-bg)}
+  .cov.T3{color:var(--t3); background:var(--t3-bg)} .cov.DROPPED{color:var(--drop); background:var(--drop-bg)}
+  .cov.ABSENT{color:var(--absent); background:var(--absent-bg)}
+  td.build{text-align:center}
+  .dot{width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--t1); box-shadow:0 0 0 3px var(--t1-bg)}
+  .dot.off{background:transparent; box-shadow:inset 0 0 0 1.5px var(--hair-2)}
+  .srcs{display:flex; flex-wrap:wrap; gap:4px; max-width:180px}
+  .src{font-family:var(--mono); font-size:10.5px; color:var(--ink-3); background:var(--sunken);
+    border-radius:4px; padding:2px 5px; white-space:nowrap}
+  .empty{padding:40px; text-align:center; color:var(--ink-3); font-size:14px}
+
+  footer{margin-top:44px; padding-top:20px; border-top:1px solid var(--hair);
+    font-size:12.5px; color:var(--ink-3); line-height:1.6}
+  footer .mono{font-family:var(--mono)}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+  @media (max-width:680px){
+    .steel{grid-template-columns:1fr}
+    .srcs{max-width:120px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow"><b>Feature audit</b> · six investigations · Deewan · TABLEREAD</p>
+    <h1>Everything we set out to build, against what the plan delivers.</h1>
+    <p class="thesis">A deduplicated union of <strong>281 capabilities</strong> drawn from Deewan (240 features), the Katib script-studio project (207 ideas) and the four creative visions — each scored against the current TABLEREAD plan. The plan delivers <strong>67</strong> in its first tier; <span class="red">166 (59%) were never considered at all</span>; and the shipped build shows <strong>4</strong>.</p>
+  </header>
+
+  <section aria-label="Headline numbers">
+    <p class="sec-label">The reckoning <span>counts computed live from the union</span></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section aria-label="Coverage breakdown">
+    <p class="sec-label">Where the 281 land <span>share of the union by fate in the plan</span></p>
+    <div class="bar-wrap">
+      <div class="bar" id="bar" role="img" aria-label="Stacked bar of coverage tags"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <section aria-label="Verdict">
+    <p class="sec-label">The verdict <span>from the Fable-5 synthesis</span></p>
+    <div class="verdict">
+      <p class="rec">Don't ship it standalone, and don't kill it — <span class="em">demote TABLEREAD to Deewan's drafting surface and wire the moat back in as Tier-1 work.</span></p>
+      <p><strong>As built, "a text editor with an announcer" is empirically fair</strong> — 4 of 281 capabilities are visible, and the announcer (Play mode) is still a placeholder. <strong>As planned,</strong> Tier-1 does ship 8–10 instruments no editor has (a playable manuscript, the Promise ledger with a deterministic leak check, threads-as-lanes, intent-vs-proxy curves, the rhythm strip, Skim, record-a-read). But the loud distinctives are all deferred, and — decisively — TABLEREAD synthesized only the four creative visions and <strong>never inventoried Deewan or Katib at all</strong>. Its three templates are novel / screenplay / short; "episode," the only thing the show produces weekly, isn't one of them.</p>
+
+      <div class="sharp">
+        <h4>Sharpest single finding</h4>
+        <p>The Entity Canon + cross-episode contradiction strip was <strong>reserved as a named high-value build by owner decision D-029 #6</strong>, then simply not carried into TABLEREAD — it became a generic fiction "Story Bible." (And <span class="mono">CLAUDE.md</span> misquotes D-029 as <em>excluding</em> contradiction-detection; the decision reserves it. Worth correcting.)</p>
+      </div>
+
+      <div class="steel">
+        <div class="col against">
+          <h4>The case it adds nothing</h4>
+          <p>Tier-1 is ~76% familiar-editor parity by row count; the new items are a handful of quiet, often "CORE-lite" instruments. It's aimed at the wrong writer — fiction templates, English lexicons, mock novel data — while the one real user writes Arabic research comedy weekly. It regressed from a working studio graft that had already wired the moat into the writing surface.</p>
+        </div>
+        <div class="col for">
+          <h4>The case it's worth it — re-scoped</h4>
+          <p>Its op-log + span-provenance chassis is exactly the substrate the moat needs (anchors, receipts, lineage, versions). Its three laws restate Deewan's own constitution. The Cold Read cluster genuinely transfers to a performed weekly script. The failure is scoping, fixable in a document — not construction. Nothing was deleted.</p>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li><strong>Re-anchor the object model:</strong> add an <strong>Episode</strong> template — research doc + script as first-class linked siblings.</li>
+        <li><strong>Give the shell its socket:</strong> point Notes/Reference at the real corpus — concordance ("said-before"), claims with provenance, research docs, the bits library.</li>
+        <li><strong>Replace the fiction Story Bible with the reserved Entity Canon</strong> (RES-10) and its contradiction strip.</li>
+        <li><strong>Admit the deterministic moat into Tier-1 as Passes</strong> — number-check, said-before, research-coverage, continuity-vs-aired. They meet Tier-1's own "deterministic, local" rule better than some instruments already in it.</li>
+        <li><strong>Retarget Compile at the show's deliverables</strong> — production sheet, autocue, captions, chapters — not Shunn manuscript format.</li>
+        <li><strong>Milestone 2 = "Play a real episode"</strong> from the corpus. That single act turns the demo from an editor into <em>my show, playable.</em></li>
+      </ol>
+      <p style="margin-top:18px; font-size:14px">If the re-scope is refused and TABLEREAD stays a standalone generic editor on mock fiction, the honest answer is that <strong>it does not justify the project</strong> — park it and finish Deewan's reserved builds instead. But re-pointing it is cheap, the chassis is right, and the moat is mostly built and waiting one route away, so killing the drafting surface isn't necessary.</p>
+    </div>
+  </section>
+
+  <section aria-label="The union">
+    <p class="sec-label">The union — all 281 capabilities <span>search · filter · sort</span></p>
+    <div class="controls">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search 281 features…" autocomplete="off" aria-label="Search features">
+      </label>
+      <div class="chips" id="cov-chips" role="group" aria-label="Filter by coverage"></div>
+      <select class="cat" id="cat" aria-label="Filter by category"><option value="all">All categories</option></select>
+      <span class="count-note" id="count"></span>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th data-sort="feature" class="no-sort">Capability</th>
+          <th data-sort="category">Category <span class="ar">↕</span></th>
+          <th data-sort="coverage">In the plan <span class="ar">↕</span></th>
+          <th data-sort="builtM1" title="Visible in the current milestone-1 build">Built <span class="ar">↕</span></th>
+          <th class="no-sort">Sources</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>No features match those filters.</div>
+  </section>
+
+  <footer>
+    <span class="mono">281 rows</span> · deduplicated from ~132 creative-vision instruments + 240 Deewan features + 207 Katib ideas + 2 gap docs.
+    Coverage scored against <span class="mono">studio-synthesis-system.md</span> (TABLEREAD §9 tiering + §11 ledger). "Built" = visible in the milestone-1 <span class="mono">/tableread</span> shell.
+    Synthesis of six investigations (creative-vision coverage · Deewan↔TABLEREAD relationship · backup zip · full Deewan enumeration · Katib enumeration · source-coverage sweep).
+  </footer>
+</div>
+
+<script>
+  const RAW = [
+ {
+  "id": "U001",
+  "feature": "Editor shell — one Mac-class document window: binder / editor / inspector / toolbar with mode switcher",
+  "category": "Shell & chrome",
+  "sources": [
+   "A:prototype-shell",
+   "E#9",
+   "E#11",
+   "E#38",
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": true,
+  "note": "Visible in milestone-1 build"
+ },
+ {
+  "id": "U002",
+  "feature": "Binder project tree — Manuscript/Inbox/Notes/Story Bible/Cuts/Versions with drag-reorder",
+  "category": "Shell & chrome",
+  "sources": [
+   "TR",
+   "E#12",
+   "D#28",
+   "D#29"
+  ],
+  "coverage": "T1",
+  "builtM1": true,
+  "note": "Visible in M1; absorbs Deewan's sections-jump-rail purpose"
+ },
+ {
+  "id": "U003",
+  "feature": "Write-mode editor — rich-text prose + Fountain screenplay surface",
+  "category": "Drafting & capture",
+  "sources": [
+   "TR",
+   "E#9",
+   "E#10"
+  ],
+  "coverage": "T1",
+  "builtM1": true,
+  "note": "Visible in M1 (prose editor)"
+ },
+ {
+  "id": "U004",
+  "feature": "Three modes Write|Edit|Play with architectural tool separation (the room law)",
+  "category": "Shell & chrome",
+  "sources": [
+   "A#63",
+   "A#93",
+   "E#90"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Mode chrome exists in M1 but Edit/Play are placeholders"
+ },
+ {
+  "id": "U005",
+  "feature": "Cards (corkboard) + Outline views of the manuscript",
+  "category": "Structure & timeline",
+  "sources": [
+   "TR",
+   "A:prototype-spine",
+   "E#27",
+   "E#34"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U006",
+  "feature": "Context-sensitive Inspector (Scene/Texture/Takes/Promises/Notes tabs)",
+  "category": "Shell & chrome",
+  "sources": [
+   "A#55",
+   "E#11",
+   "E#15"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Selection-is-context principle absorbed"
+ },
+ {
+  "id": "U007",
+  "feature": "Command palette (⌘K) — search + commands",
+  "category": "Shell & chrome",
+  "sources": [
+   "A#95",
+   "E#13",
+   "D#215"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Conversational variant is T2; Arabic aliases (E#17) absent"
+ },
+ {
+  "id": "U008",
+  "feature": "Split editor / side-by-side view (draft vs version or research)",
+  "category": "Shell & chrome",
+  "sources": [
+   "TR",
+   "D#37"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Deewan's Split View reserved item, covered by conventional split editor"
+ },
+ {
+  "id": "U009",
+  "feature": "Focus Draft — full-screen typewriter scroll, checkers dead, optional deletion rationing",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#105",
+   "E#18",
+   "D#36"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Wet Room reduced to composition mode"
+ },
+ {
+  "id": "U010",
+  "feature": "Rough-stamp provenance + compile-time 'drafted rough, include anyway?' warning",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#105"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U011",
+  "feature": "Quick Capture — global hotkey/share-sheet into project Inbox with honest metadata; Inbox triage",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#96",
+   "D#35",
+   "E#167"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Absorbs Deewan Beat Inbox (reserved) and Katib watched-inbox"
+ },
+ {
+  "id": "U012",
+  "feature": "Constraints — session target + banned-word list, soft or hard enforcement",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#101"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Only the two cheapest corsets; full constraint family unshipped"
+ },
+ {
+  "id": "U013",
+  "feature": "The Spark — immutable founding note pinned atop the binder",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#90"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U014",
+  "feature": "Runtime clock — minutes-to-read beside word count, per-block tempo model, estimate-labeled",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#1",
+   "E#29",
+   "E#36"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Self-calibration from Play sessions is T1.5; Arabic-correct estimation absent (see U269)"
+ },
+ {
+  "id": "U015",
+  "feature": "Project/session word + runtime targets with delta readout",
+  "category": "Drafting & capture",
+  "sources": [
+   "TR",
+   "A#1"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U016",
+  "feature": "Timeline shelf — the manuscript as a horizontal reading-time strip (Readline domesticated)",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#2"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Custom lanes are T1.5"
+ },
+ {
+  "id": "U017",
+  "feature": "Threads as lanes — saved tag/POV/motif filters with visible gaps; solo to read or play one thread",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#6",
+   "A#30",
+   "E#32",
+   "D#38"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Absorbs Braids, Theme Bus, prototype Vision Layers; one-control motif thickening lost"
+ },
+ {
+  "id": "U018",
+  "feature": "Chapter-break gap readout ('no break for 84 min') — Breath Marks",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#20"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U019",
+  "feature": "Intent-vs-proxy tension curves — author-set intent handles vs computed proxy, divergence shaded",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#31",
+   "A#110",
+   "E#33"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Deterministic core of Tension Automation + Pulse Line"
+ },
+ {
+  "id": "U020",
+  "feature": "Scene drag-reorder with live reflow; split/merge at cursor (Caesura)",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#7",
+   "A#9",
+   "D#31",
+   "E#28",
+   "E#35"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Covers Deewan's reserved Arrange mode and Katib's reorder-with-timing-propagation"
+ },
+ {
+  "id": "U021",
+  "feature": "Structural template overlays (Three-Act, Save-the-Cat) as optional rulers",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#54"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "T1.5 fast-follow"
+ },
+ {
+  "id": "U022",
+  "feature": "Per-scene metadata — POV, location, status, tags, intended intensity, synopsis",
+  "category": "Structure & timeline",
+  "sources": [
+   "TR",
+   "E#29"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Katib's declared-duration-estimate discipline not carried"
+ },
+ {
+  "id": "U023",
+  "feature": "Block kinds (dialogue/action/interiority/description) with stats and highlights",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#21"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Roles without the tint console"
+ },
+ {
+  "id": "U024",
+  "feature": "Promise primitive — typed Setup→Payoff / Question→Answer / Reveal / Withhold links with open/paid/slack/orphaned/leaking states",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#14",
+   "A#15",
+   "A#70",
+   "A#72",
+   "E#30",
+   "E#31"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Reader-level Knowing subset ships here; absorbs Katib setup/payoff/audience-question fields"
+ },
+ {
+  "id": "U025",
+  "feature": "Leak check — deterministic scan of text before a reveal for the secret's stems",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#111"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Premature-detonation scan; genuinely novel"
+ },
+ {
+  "id": "U026",
+  "feature": "Told-vs-shown sweep (Delivery Channels lite)",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#71"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Full SHOWN/HEARD/TOLD channel-mix readout lost"
+ },
+ {
+  "id": "U027",
+  "feature": "Passes panel — single on-demand evaluation surface; every hit edit/flag/dismiss; no ambient red ink",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#62",
+   "TR",
+   "E#14"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "No cross-run no-resurrect memory (Deewan suppression mechanism absent, U137)"
+ },
+ {
+  "id": "U028",
+  "feature": "Filler sweep (crutch words)",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#27"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U029",
+  "feature": "Echoes sweep — repeated words/phrases ranked by burstiness",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#28",
+   "A#85"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Semantic/idea-level version is T2"
+ },
+ {
+  "id": "U030",
+  "feature": "Cliché sweep (corpus match)",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#62",
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U031",
+  "feature": "Filter-word sweep (saw/felt/realized)",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#24"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Residue of Distance Pan; the psychic-distance control itself dropped"
+ },
+ {
+  "id": "U032",
+  "feature": "Continuity sweep — entity mentions vs Story Bible canon fields, as a review list",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Fiction continuity only; INV-B calls it a pale shadow of Deewan's Entity Canon (U184)"
+ },
+ {
+  "id": "U033",
+  "feature": "Unfilmables + Playable-verb screenplay sweeps (lexicon/POS)",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#75",
+   "A#81"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Lite versions"
+ },
+ {
+  "id": "U034",
+  "feature": "User-editable guided question passes (Masks/Gauntlet V1 — fact pass, danger pass, exact-noun pass)",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#104",
+   "A#119",
+   "E#91"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Grounded (AI) versions are T2"
+ },
+ {
+  "id": "U035",
+  "feature": "Texture stats — sentence-length histogram, concreteness/altitude score, repeated words, kind balance",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#46",
+   "A#121",
+   "A#25"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Residue of Diction EQ + Altitude Dial; ladder worksheet is T2"
+ },
+ {
+  "id": "U036",
+  "feature": "Rhythm strip — one bar per sentence sized by length; monotony visible as a picket fence",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#33"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Kept nearly verbatim; uniquely writing-native"
+ },
+ {
+  "id": "U037",
+  "feature": "Takes — stacked alternates per anchor, cycled in place; comping by editing with stack visible",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#34",
+   "A#35",
+   "A#36",
+   "D#33"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Covers Deewan's reserved Auditions"
+ },
+ {
+  "id": "U038",
+  "feature": "Cuts tray — no-trash cut archive with origin pointers, searchable, drag back",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#56",
+   "A#117",
+   "D#32",
+   "D#139",
+   "E#39"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Semantic grafts T2; Deewan's cross-episode Cut Floor page not carried as such"
+ },
+ {
+  "id": "U039",
+  "feature": "Annotations & flags (fix/fact-check/keep/kill) + margin notes with global filterable list",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#19",
+   "E#25",
+   "E#26"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Katib's final-vs-notes-vs-review semantics partially covered"
+ },
+ {
+  "id": "U040",
+  "feature": "Shelve — snooze a piece with a wake date and a pocket for clippings",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#109"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "The Cellar's oblique-resurfacing magic deferred to T2 (U080)"
+ },
+ {
+  "id": "U041",
+  "feature": "Version history & snapshots with explicit-save discipline (no autosave of meaning)",
+  "category": "Versions & lineage",
+  "sources": [
+   "A#57",
+   "A#58",
+   "D#23",
+   "D#26",
+   "D#39",
+   "E#21",
+   "E#175"
+  ],
+  "coverage": "T1",
+  "builtM1": true,
+  "note": "Basic scaffolds visible in M1; carries Deewan's D-025 ruling"
+ },
+ {
+  "id": "U042",
+  "feature": "Versions graph — branch from any node (Loom/tearing), onion-skin compare, Lock Draft with report card",
+  "category": "Versions & lineage",
+  "sources": [
+   "A#97",
+   "A#98",
+   "A#59",
+   "A#67",
+   "A#122"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "BUILDABLE called the Loom the highest-value feasible feature"
+ },
+ {
+  "id": "U043",
+  "feature": "Append-only op-log + content-addressed snapshot DAG chassis (Law 2 substrate)",
+  "category": "Versions & lineage",
+  "sources": [
+   "A#129",
+   "E#173"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Makes Versions/Cuts/Takes nearly free; atomic ops absorbed"
+ },
+ {
+  "id": "U044",
+  "feature": "Sentence genealogy / mutation trail view",
+  "category": "Versions & lineage",
+  "sources": [
+   "A#99"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "T1.5; span provenance already in op-log"
+ },
+ {
+  "id": "U045",
+  "feature": "Durable span anchors surviving heavy edits, with loud re-pin prompts",
+  "category": "Versions & lineage",
+  "sources": [
+   "TR",
+   "D#30",
+   "E#56"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Same capability family as Deewan's reserved anchor model (D-030) and Katib's anchor spec"
+ },
+ {
+  "id": "U046",
+  "feature": "Play mode: The Read — auto-scroll playback at reading tempo, karaoke highlight, J/K/L shuttle, loop selection",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#4",
+   "A#37",
+   "A#64"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "The keystone; no prose editor has this"
+ },
+ {
+  "id": "U047",
+  "feature": "TTS voice incl. stranger voice (randomized voice/emphasis)",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#113"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U048",
+  "feature": "Typeset lenses — manuscript / paperback / phone / magazine before playing",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#113"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U049",
+  "feature": "The Skim lens — render only what a tired eye lands on (first lines, bold, the ending)",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#114"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Kept at full strength"
+ },
+ {
+  "id": "U050",
+  "feature": "Grease pencil — flag at playhead + 5-second voice note without stopping; no editing in Play",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#19",
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U051",
+  "feature": "Record-a-read — your read-aloud waveform aligned under paragraphs; stumble bumps",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#60",
+   "E#87"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Coarse in T1, word-level T1.5; Katib's timing/pronunciation/caption spine uses ABSENT (U267)"
+ },
+ {
+  "id": "U052",
+  "feature": "End-of-read report — time, pauses, loops, flags; saved to Journal",
+  "category": "Playback & reading-time",
+  "sources": [
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Honest self-attention instead of a simulated boredom meter"
+ },
+ {
+  "id": "U053",
+  "feature": "Held Beats — timed, runtime-bearing silence as a screenplay element",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#79"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U054",
+  "feature": "Rehearse alternates — play a branch or alternate version without damaging the draft",
+  "category": "Playback & reading-time",
+  "sources": [
+   "E#84",
+   "E#85",
+   "E#86"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Covered by branches + Play mode"
+ },
+ {
+  "id": "U055",
+  "feature": "Story Bible — entity pages with canonical fields + auto mention index",
+  "category": "Entities & continuity",
+  "sources": [
+   "A#52",
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Smart Objects demoted to indexed canon; NOT the Deewan Entity Canon (U184)"
+ },
+ {
+  "id": "U056",
+  "feature": "Notes & Research container (list + corkboard)",
+  "category": "Drafting & capture",
+  "sources": [
+   "TR",
+   "A:prototype-basket"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Generic notes only; the corpus-wired Reference mode / Context Basket is ABSENT (U132)"
+ },
+ {
+  "id": "U057",
+  "feature": "One semantic script; views as synchronized projections, never copies",
+  "category": "Shell & chrome",
+  "sources": [
+   "E#1",
+   "E#2",
+   "E#3",
+   "E#4"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Katib's core thesis matches TABLEREAD's one-Read-many-views; the derivable-handoffs half is ABSENT (U266)"
+ },
+ {
+  "id": "U058",
+  "feature": "Compile — export presets (Shunn, EPUB, PDF, Fountain/FDX, Markdown) + import (docx/Fountain/Scrivener)",
+  "category": "Production & outputs",
+  "sources": [
+   "TR",
+   "E#178"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U059",
+  "feature": "Preflight — chosen sweeps run before export with a report",
+  "category": "Production & outputs",
+  "sources": [
+   "TR"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U060",
+  "feature": "Stems export — dialogue-only, one-POV, synopsis-only",
+  "category": "Production & outputs",
+  "sources": [
+   "A#66"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "T1.5"
+ },
+ {
+  "id": "U061",
+  "feature": "Journal — private session stats (words, time per mode, plays)",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#115"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Glassworks-lite; the mirror itself is T3 (U102)"
+ },
+ {
+  "id": "U062",
+  "feature": "Local-first storage in an open, portable, versioned bundle format",
+  "category": "Platform & NFR",
+  "sources": [
+   "TR",
+   "E#7",
+   "E#8",
+   "E#172",
+   "E#176"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Katib's neutral-format-outliving-the-stack requirement matched"
+ },
+ {
+  "id": "U063",
+  "feature": "Honest-instrument doctrine — no quality scores, proxies labeled, craft as optional lenses (Law 1)",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "TR",
+   "E#137",
+   "E#138",
+   "E#140",
+   "E#141",
+   "F:INTENT"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Merges Katib's no-universal-score + Deewan's honest-surfaces principles"
+ },
+ {
+  "id": "U064",
+  "feature": "Pull-only, labeled, dismissable, writer-decides AI doctrine (Law 3 / two rigor rules / augment-not-automate)",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "TR",
+   "D#48",
+   "E#115",
+   "E#116",
+   "E#117",
+   "E#118",
+   "F:INTENT"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Doctrine carried; Deewan's enforcement machinery (U136-U139) absent"
+ },
+ {
+  "id": "U065",
+  "feature": "Designed empty states & first-run experience",
+  "category": "Shell & chrome",
+  "sources": [
+   "TR",
+   "E#22"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U066",
+  "feature": "Settings — tempo calibration, appearance, shortcuts, basic backups",
+  "category": "Shell & chrome",
+  "sources": [
+   "TR",
+   "D#203",
+   "D#217"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Deewan's backup verify/restore machinery absent (U207)"
+ },
+ {
+  "id": "U067",
+  "feature": "Crash recovery / restore from launcher",
+  "category": "Platform & NFR",
+  "sources": [
+   "TR",
+   "E#174",
+   "E#20",
+   "D#24",
+   "D#25"
+  ],
+  "coverage": "T1",
+  "builtM1": false,
+  "note": "Session-restore UX detail (view/caret/panels) not specced; Deewan's 409 web concurrency N/A on desktop"
+ },
+ {
+  "id": "U068",
+  "feature": "Grounded guided passes — AI questions about your actual text",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "A#104",
+   "A#119"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U069",
+  "feature": "Gap-fill drafts / Takes-on-demand — quarantined AI drafts landing as inactive takes",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "A#51",
+   "D#42"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Absorbs Deewan's cut Composer idea in quarantined form"
+ },
+ {
+  "id": "U070",
+  "feature": "Semantic Echoes / cliché detection (idea-level repetition)",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#85",
+   "A#28"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U071",
+  "feature": "Semantic cut resurfacing — the two-year-old cut line held against today's gap",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#117"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U072",
+  "feature": "The Obvious Draft (Doppelgänger) — the model's median take pinned TAKEN",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#125"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Deterministic 'Obvious List' self-ritual was NOT pulled into T1 (INV-A nominee)"
+ },
+ {
+  "id": "U073",
+  "feature": "The Reads — divergence map of N minds decoding an ambiguous scene",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#76"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U074",
+  "feature": "Persona read-throughs / AI cold-read / red-team archetypes (directional, not predictive)",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#131",
+   "D#59",
+   "D#164"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Deewan's BUILT cold_read pass is this capability; its evidence-grounded audience personas are not carried"
+ },
+ {
+  "id": "U075",
+  "feature": "Whole-book adjustment previews — tense/POV/register as non-destructive overlays; scoped preview-then-accept transforms",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#44",
+   "E#97"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Deterministic subset (spelling, quotes, regular tense) buildable in T1 per INV-A"
+ },
+ {
+  "id": "U076",
+  "feature": "Conversational palette (the Murmur, full)",
+  "category": "Shell & chrome",
+  "sources": [
+   "A#95"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U077",
+  "feature": "The Underline — text vs playable objective; on-the-nose meter",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#80"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U078",
+  "feature": "The Recast Test — lines through vocal archetypes to expose star-dependence",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#82"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Ledger conflict: §11 says T2, §9 lists it under T3"
+ },
+ {
+  "id": "U079",
+  "feature": "Surprisal channel — token-level surprisal as reader-processing proxy",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#132"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U080",
+  "feature": "Cellar semantic fermentation — oblique resurfacing of shelved material + fermentation report",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#109"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Deterministic spaced-resurfacing V1 nominated for T1 by INV-A"
+ },
+ {
+  "id": "U081",
+  "feature": "AI provider adapter with per-op provenance marks in the Versions graph",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#119",
+   "E#120",
+   "E#127",
+   "D#201"
+  ],
+  "coverage": "T2",
+  "builtM1": false,
+  "note": "Partially covers Katib's AI-proposal object and span-origin stripes"
+ },
+ {
+  "id": "U082",
+  "feature": "The Knowing — full per-character + audience knowledge matrix (irony engine)",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#69"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Self-described deepest idea in all four visions; reader-level subset ships in U024"
+ },
+ {
+  "id": "U083",
+  "feature": "Reader-Drift simulator — modeled bored reader whose eyes skim",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#5"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Called a foot-gun"
+ },
+ {
+  "id": "U084",
+  "feature": "The House — simulated theater audience with laugh/scare contagion physics",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#86"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U085",
+  "feature": "Production Entropy — stress-test survivability against production disaster",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#87"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U086",
+  "feature": "The Blueprint Mirror — specify the felt film, back-translate to prose choices",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#88"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U087",
+  "feature": "Felt screen-time estimation (the estimated half of Two Clocks)",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#73"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Page+read time is T1 (U014)"
+ },
+ {
+  "id": "U088",
+  "feature": "Eye/Ear desync — seen vs heard as two streams (sync/counterpoint/redundant)",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#77"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U089",
+  "feature": "The Frame — authored foreground/background/edge simultaneity",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#78"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U090",
+  "feature": "Cut-Ability — where an editor could naturally cut; uncuttable flags",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#84"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U091",
+  "feature": "Variance Field — directorial underdetermination fog gauge",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#74"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U092",
+  "feature": "Angles — multicam POV of the same event, cut live",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#17"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U093",
+  "feature": "Quantize — snap sentence rhythm to a grid",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#39"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U094",
+  "feature": "Live transcluded snippets (Smart Objects, live half)",
+  "category": "Versions & lineage",
+  "sources": [
+   "A#52"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Indexed half ships as Story Bible mention index (U055)"
+ },
+ {
+  "id": "U095",
+  "feature": "Darkroom draft layers / reveal masks / blend modes",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#41",
+   "A#42",
+   "A#43"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "In §9 tier list only, not the §11 ledger"
+ },
+ {
+  "id": "U096",
+  "feature": "The Collider — force two concepts to mate at chosen depth",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#100"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "§11 says T2/T3 Workshop drawer; §9 parks it T3"
+ },
+ {
+  "id": "U097",
+  "feature": "The Prism / Rack of Forms + Bone Scan — refract one Spine across forms; what survives is load-bearing",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#102",
+   "A#103"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Deterministic V1 scaffold exists and is directly on-target for a comedy/commentary show; not pulled into T1"
+ },
+ {
+  "id": "U098",
+  "feature": "The Ferryman — structure-matched analogy scaffolds",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#118"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U099",
+  "feature": "The Mutation Deck — SCAMPER/Oblique cards on a selection",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#112"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U100",
+  "feature": "The Laugh Organ — hear a comedy set's structure as music",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#127"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Deterministic and uniquely on-topic for Deewan's comedy show; highest relevance-to-effort in the corpus per INV-A"
+ },
+ {
+  "id": "U101",
+  "feature": "The Ouija Compile — a letter from the finished piece assembled from your logs",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#128"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U102",
+  "feature": "Glassworks metacognition mirror — attention/deletion/flinch maps, deletion escrow",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#115",
+   "A#116"
+  ],
+  "coverage": "T3",
+  "builtM1": false,
+  "note": "Only the stats Journal (U061) ships"
+ },
+ {
+  "id": "U103",
+  "feature": "NLE trim family — pre-roll/tail grey paint, Ripple, Roll/Seam, Slip, Slide",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#8",
+   "A#10",
+   "A#11",
+   "A#12",
+   "A#13"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Prose reflows natively; Slip survives as Takes"
+ },
+ {
+  "id": "U104",
+  "feature": "Segues — authored transitions (dissolve/match/smash cut)",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#16"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Generative drafting"
+ },
+ {
+  "id": "U105",
+  "feature": "Pace Ramp — dilate/crush narrative time in a beat",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#18"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U106",
+  "feature": "Mixing Board console family — Presence Faders, Diction EQ, Concision Compressor, Room Tone, Meters bridge, Voice Patches, Distance Pan control",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#23",
+   "A#25",
+   "A#26",
+   "A#29",
+   "A#32",
+   "A#40",
+   "A#24"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Residues kept as Texture stats, sweeps, and curves"
+ },
+ {
+  "id": "U107",
+  "feature": "Metronome — click track on stressed syllables",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#38"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U108",
+  "feature": "The Geography Keeper — inferred 3D space, 180°-line/eyeline enforcement",
+  "category": "Promises & reader-knowledge",
+  "sources": [
+   "A#83"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Only outright-dropped LATENT idea"
+ },
+ {
+  "id": "U109",
+  "feature": "Depth axis — semantic zoom idea→Spine→paragraph→word",
+  "category": "Shell & chrome",
+  "sources": [
+   "A#94"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U110",
+  "feature": "The Round Table — six hats as chairs reconfiguring the room",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#108"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U111",
+  "feature": "The Weathervane — ambient studio weather driven by your process",
+  "category": "Audience simulation & metacognition",
+  "sources": [
+   "A#120"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U112",
+  "feature": "The Sacrificial Draft — ritually, irreversibly burn a draft",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#124"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Violates Law 2"
+ },
+ {
+  "id": "U113",
+  "feature": "The Hypnagogic Port — Edison-nap capture at sleep onset",
+  "category": "Ideation & incubation",
+  "sources": [
+   "A#126"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Ledger conflict: §11 DROP, §9 lists under T3"
+ },
+ {
+  "id": "U114",
+  "feature": "Critic's folded slip — read-or-burn the critic's notes on exiting the Wet Room",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#107"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Implied drop; rough-stamp kept, the ritual not"
+ },
+ {
+  "id": "U115",
+  "feature": "The Spine grammar — Premise→Pressure→Turn→Residue as an editable structural grammar",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#91"
+  ],
+  "coverage": "DROPPED",
+  "builtM1": false,
+  "note": "Subsumed into a generic outline/synopsis; INV-A flags this as a structural quiet loss"
+ },
+ {
+  "id": "U116",
+  "feature": "Intensity ribbon — per-beat groove waveform baked from tension",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#3"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Not in the §11 ledger; only the Intent/proxy curve survives"
+ },
+ {
+  "id": "U117",
+  "feature": "Tone Curve — remap emotional/tonal range like a color curve",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#45"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Nowhere in ledger or tier lists"
+ },
+ {
+  "id": "U118",
+  "feature": "Levels — clipping/muddy readouts",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#47"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Minor"
+ },
+ {
+  "id": "U119",
+  "feature": "Dodge & Burn — local emphasis brushes",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#48"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Generative brush, never ledgered"
+ },
+ {
+  "id": "U120",
+  "feature": "Healing Brush — repair a clause by sampling surrounding voice",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#49"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Would be T2; never ledgered"
+ },
+ {
+  "id": "U121",
+  "feature": "Clone Stamp — sample a cadence/phrase, stamp a deliberate echo",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#50"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Motif-planting; adjacent to Echoes but never ledgered"
+ },
+ {
+  "id": "U122",
+  "feature": "Smart Select — select by meaning ('all passive voice', 'Devi's lines')",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#53"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Select-by-meaning as an operation target is nowhere"
+ },
+ {
+  "id": "U123",
+  "feature": "Favorites / Best-Of reel — starred ranges auto-built into a reel",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "A#22"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Tags survive as Threads; the reel does not"
+ },
+ {
+  "id": "U124",
+  "feature": "Loudness Spec — per-format intensity normalization at export",
+  "category": "Production & outputs",
+  "sources": [
+   "A#68"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U125",
+  "feature": "Punch-in Revise — re-record just one paragraph live",
+  "category": "Playback & reading-time",
+  "sources": [
+   "A#61"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Sub-feature of the Booth, never ledgered"
+ },
+ {
+  "id": "U126",
+  "feature": "Spine Drift — amber measure of the draft wandering from its Spine",
+  "category": "Structure & timeline",
+  "sources": [
+   "A#92"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Structural quiet loss; cheap to restore per INV-A"
+ },
+ {
+  "id": "U127",
+  "feature": "The Worry Ledger — one-key parking of mid-flow anxieties during Focus Draft",
+  "category": "Drafting & capture",
+  "sources": [
+   "A#106"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILDABLE's Wet Room improvement; never ledgered"
+ },
+ {
+  "id": "U128",
+  "feature": "Declared episode intake — declaration form, bulk back-catalogue bootstrap, server-side file auto-grouping, upload blob store",
+  "category": "Intake & episodes",
+  "sources": [
+   "D#1",
+   "D#2",
+   "D#3",
+   "D#20"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT and live in Deewan"
+ },
+ {
+  "id": "U129",
+  "feature": "Episode object & lifecycle — list, kanban board, record page, lifecycle states, current-episode indicator, reels declaration",
+  "category": "Intake & episodes",
+  "sources": [
+   "D#5",
+   "D#6",
+   "D#7",
+   "D#8",
+   "D#9",
+   "D#10"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD's templates are novel/screenplay/short — 'episode' does not exist"
+ },
+ {
+  "id": "U130",
+  "feature": "Two-document episode model — research doc as a first-class linked sibling of the script, kept distinct but connected",
+  "category": "Intake & episodes",
+  "sources": [
+   "D#4",
+   "E#40",
+   "E#41"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD has only a generic Notes container (U056)"
+ },
+ {
+  "id": "U131",
+  "feature": "Intake intelligence — pairing bench, classification with evidence, title-similarity suggestions, quarantine queue, batch manifests, weekly steady-state, pairing alarms, source-lost flag",
+  "category": "Intake & episodes",
+  "sources": [
+   "D#11",
+   "D#12",
+   "D#13",
+   "D#14",
+   "D#15",
+   "D#16",
+   "D#17",
+   "D#18",
+   "D#19"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED in Deewan"
+ },
+ {
+  "id": "U132",
+  "feature": "Episode Workbench — corpus panels (research, memory, audience) beside the draft; the 10-tab Workspace predecessor",
+  "category": "Intake & episodes",
+  "sources": [
+   "D#21",
+   "D#22",
+   "D#46",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The D-029 /studio graft preserved this; TABLEREAD replaced it with a corpus-blind editor (INV-B)"
+ },
+ {
+  "id": "U133",
+  "feature": "Register-shift at a span — invoke the register pass on a selection while writing",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#41"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "RESERVED in D-029 #4"
+ },
+ {
+  "id": "U134",
+  "feature": "Structural treatments + treatment tournament",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#43"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Also CUT in Deewan"
+ },
+ {
+  "id": "U135",
+  "feature": "Cover Sheet (vFinal) — pre-lock summary with Why-panel scores",
+  "category": "Governance & ops",
+  "sources": [
+   "D#45"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Also CUT in Deewan"
+ },
+ {
+  "id": "U136",
+  "feature": "AI run framework — single enforcement point, button→job→labeled card, chunked output with honest degradation, live polling/cancel, per-item cost+model chips",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "D#47",
+   "D#49",
+   "D#50",
+   "D#54",
+   "D#55"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT and tested in Deewan; TABLEREAD keeps only the doctrine (U064)"
+ },
+ {
+  "id": "U137",
+  "feature": "Suppression / no-resurrect — dismissed AI items text-hash keyed so re-runs never resurrect them",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "D#53"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The enforcement half of the two rigor rules; BUILT in Deewan"
+ },
+ {
+  "id": "U138",
+  "feature": "Owner-editable AI prompt registry — one editable prompt per pass, owner edit beats default",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "D#51",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE at /settings/prompts"
+ },
+ {
+  "id": "U139",
+  "feature": "Provider routing + spend caps + honest dormancy without keys",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "D#52"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT in Deewan"
+ },
+ {
+  "id": "U140",
+  "feature": "digest — research digest pass (pre-writing comprehension)",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#57"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U141",
+  "feature": "register_translate — fusha↔Sudanese register shifter",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#58"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U142",
+  "feature": "clickbait_gap — title promise vs script delivery check",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#60"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U143",
+  "feature": "research_gap_audit — gaps between research+profile and the draft",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#61"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U144",
+  "feature": "voice_consistency — fusha/formal drift flags on the draft",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#62"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U145",
+  "feature": "Packaging pass suite — titles_pack, thumbnail_words, description_seo, end_screen_notes",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#63",
+   "D#64",
+   "D#65",
+   "D#77"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT; the YouTube-packaging half of the writing job"
+ },
+ {
+  "id": "U146",
+  "feature": "Comment-mining pass suite — comment_themes, mailbag, audience_corner, misunderstanding_detector, debate_map",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#66",
+   "D#74",
+   "D#78",
+   "D#79",
+   "D#80"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT over 375 real comments; moat family"
+ },
+ {
+  "id": "U147",
+  "feature": "sensitivity_read — draft read against the owner-curated sensitivity list",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#68"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U148",
+  "feature": "jokes_match + jokes_mining — research × jokes library; recurring bits mined across scripts",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#69",
+   "D#81"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U149",
+  "feature": "episode_brief — said-before / unused research / audience asks / angles, plus the writer's-brief generator",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#70",
+   "D#44"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deepest-input pre-writing pass; BUILT"
+ },
+ {
+  "id": "U150",
+  "feature": "Pronunciation guide + per-show terminology/pronunciation list",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#71",
+   "E#157"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan pass BUILT; Katib names the list a minimal V1 continuity surface"
+ },
+ {
+  "id": "U151",
+  "feature": "Cross-episode promise/commitment tracker — on-air promises kept as an open list across episodes",
+  "category": "Entities & continuity",
+  "sources": [
+   "D#72",
+   "E#157"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD Promises are intra-manuscript only"
+ },
+ {
+  "id": "U152",
+  "feature": "quote_cards — fusha originals extracted as on-screen quote graphics",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#73"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U153",
+  "feature": "Per-section asset / visual / on-screen-text prompt list keyed to spans",
+  "category": "Production & outputs",
+  "sources": [
+   "D#75",
+   "E#75"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The real editor handoff; BUILT as asset_list in Deewan"
+ },
+ {
+  "id": "U154",
+  "feature": "reels — reel candidate suggestions from sections+draft",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#76"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT"
+ },
+ {
+  "id": "U155",
+  "feature": "Captions/subtitles + translation — english_subtitles pass; Arabic-constrained timed-text captions",
+  "category": "Production & outputs",
+  "sources": [
+   "D#67",
+   "E#70"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan half BUILT"
+ },
+ {
+  "id": "U156",
+  "feature": "Full 86/104-unit analysis/generation/production pass catalog (7 families)",
+  "category": "AI passes (Deewan)",
+  "sources": [
+   "D#82"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "25 of it BUILT; the rest SPECCED"
+ },
+ {
+  "id": "U157",
+  "feature": "Source↔script alignment & lineage spine — source-span→script-span links, drawn connector, link-created-by-use, semantic research-vs-script diff",
+  "category": "Research & provenance",
+  "sources": [
+   "D#83",
+   "D#173",
+   "E#42",
+   "E#43",
+   "E#49",
+   "E#52"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Katib's self-described best idea; Deewan COR-01; nothing in TABLEREAD"
+ },
+ {
+  "id": "U158",
+  "feature": "Episode DNA — per-episode structural/comedy/voice/utilization fingerprint + compare",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#84"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED"
+ },
+ {
+  "id": "U159",
+  "feature": "Voice-fidelity / dialect-drift scoring vs the show fingerprint",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "D#85"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED"
+ },
+ {
+  "id": "U160",
+  "feature": "Argument-skeleton / chronology-causality mapping of a script",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "D#86"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED; the factual-show analogue of the Promises lane"
+ },
+ {
+  "id": "U161",
+  "feature": "Claims ledger — provenance-tagged factual statements with deterministic date/statistic extraction, filters, problem views",
+  "category": "Research & provenance",
+  "sources": [
+   "D#87",
+   "D#88",
+   "D#89"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE with 177 real claims; moat #1 family"
+ },
+ {
+  "id": "U162",
+  "feature": "Receipt chain — Line→Claim→Source segment→Snapshot, every hop a link, broken hops shown honestly",
+  "category": "Research & provenance",
+  "sources": [
+   "D#90"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED; the product's own ChatGPT-vs-Deewan differentiator"
+ },
+ {
+  "id": "U163",
+  "feature": "Universal Why panel — provenance drawer on every computed value",
+  "category": "Research & provenance",
+  "sources": [
+   "D#91"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Partially built in Deewan"
+ },
+ {
+  "id": "U164",
+  "feature": "Evidence-state vocabulary + source grading + evidence classes (established/contested/…; primary/academic/journalistic/weak)",
+  "category": "Research & provenance",
+  "sources": [
+   "D#92",
+   "D#93",
+   "E#45"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "States CUT in Deewan; grading SPECCED; Katib keeps classes visible"
+ },
+ {
+  "id": "U165",
+  "feature": "Volatility clock — stable/slow/volatile claims with re-check scheduling",
+  "category": "Research & provenance",
+  "sources": [
+   "D#94"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED"
+ },
+ {
+  "id": "U166",
+  "feature": "Snapshot capture + sandboxed source viewer + repair queue",
+  "category": "Research & provenance",
+  "sources": [
+   "D#95",
+   "D#96"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Designed, writerless in Deewan"
+ },
+ {
+  "id": "U167",
+  "feature": "Gate Board + editorial ceremony family — 12 stations, hard-set strip, warn dispositions, override ceremony, lock/unlock, two-key, gate report",
+  "category": "Governance & ops",
+  "sources": [
+   "D#97",
+   "D#98",
+   "D#99",
+   "D#100",
+   "D#101",
+   "D#102",
+   "D#103",
+   "D#104"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Also CUT in Deewan pre-studio ('cathedral with no congregation')"
+ },
+ {
+  "id": "U168",
+  "feature": "Post-air correction/retraction protocol (L1–L4 ladder; pinned comment → on-air bit)",
+  "category": "Research & provenance",
+  "sources": [
+   "D#105",
+   "E#159"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan CUT it; Katib re-derived it independently as an active need"
+ },
+ {
+  "id": "U169",
+  "feature": "Verification-state epistemology — truth taxonomy, correction propagation, evidence ledger",
+  "category": "Research & provenance",
+  "sources": [
+   "D#106"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Ruled dead in Deewan before the studio existed (workbench era)"
+ },
+ {
+  "id": "U170",
+  "feature": "Arabic-normalized concordance — corpus-wide 'said-before' search, hamza/alef/tashkeel-tolerant; normalized editor find",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#107",
+   "E#16"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE and load-bearing in Deewan; moat"
+ },
+ {
+  "id": "U171",
+  "feature": "Research-vs-script coverage — carried / research-only / script-only fact-keys per episode",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#108"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE; moat"
+ },
+ {
+  "id": "U172",
+  "feature": "Number-check — research-vs-draft numeric near-miss detector",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#109",
+   "D#56"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE; 'typo insurance'; deterministic — would satisfy TABLEREAD Law 1 as-is"
+ },
+ {
+  "id": "U173",
+  "feature": "Corpus memory panel beside the draft (number-check + coverage + concordance in canvas)",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#110"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE in the Workbench"
+ },
+ {
+  "id": "U174",
+  "feature": "Semantic Ask — embeddings-backed corpus retrieval",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#111"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Stubby BUILT"
+ },
+ {
+  "id": "U175",
+  "feature": "Object search + omnisearch with typed/grouped results and filter tokens",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#112",
+   "D#114"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Search BUILT; omnisearch SPECCED"
+ },
+ {
+  "id": "U176",
+  "feature": "Ask mode — deterministic corpus Q&A with citations, honest 'not in the corpus' answer, retrieval scopes",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#113",
+   "D#115",
+   "D#116",
+   "D#117"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT core"
+ },
+ {
+  "id": "U177",
+  "feature": "The Reader — layered document view (claim/finding/entity/annotation layers, version compare)",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#118"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Core BUILT"
+ },
+ {
+  "id": "U178",
+  "feature": "DOCX tracked-changes/comments recovery + comment round-trip with surviving anchors",
+  "category": "Production & outputs",
+  "sources": [
+   "D#119",
+   "E#179"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Katib names round-trip the adoption wedge for Word-based collaborators"
+ },
+ {
+  "id": "U179",
+  "feature": "Unused-research miner — corpus-wide ranked backlog of research never used on air, with receipts",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#120",
+   "D#174"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "A ready-made ideas backlog; SPECCED"
+ },
+ {
+  "id": "U180",
+  "feature": "Library surfaces — role-filtered collections, health tiles, saved views, shareable filter URLs, recents, CSV/MD export, the why-not-ChatGPT explainer",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#121",
+   "D#122",
+   "D#123",
+   "D#124",
+   "D#125",
+   "D#126"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Collections BUILT"
+ },
+ {
+  "id": "U181",
+  "feature": "Continuity guard — draft checked against aired statements across seasons; near-duplicate claim detection",
+  "category": "Entities & continuity",
+  "sources": [
+   "D#175"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P4"
+ },
+ {
+  "id": "U182",
+  "feature": "Correction-trained matching — journaled pairing corrections as training data",
+  "category": "Corpus memory & search",
+  "sources": [
+   "D#176"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED"
+ },
+ {
+  "id": "U183",
+  "feature": "Flywheel — pre-publish predictions vs harvested actuals, calibration priors with provenance",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#177"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P8"
+ },
+ {
+  "id": "U184",
+  "feature": "Entity Canon + per-episode dossier + cross-episode contradiction strip (RES-10)",
+  "category": "Entities & continuity",
+  "sources": [
+   "D#127",
+   "D#128",
+   "D#129"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "RESERVED as a named high-value build by D-029 #6 — and then not carried into TABLEREAD; the sharpest single loss"
+ },
+ {
+  "id": "U185",
+  "feature": "Entity curation bench — merge with blast radius, split, deprecate-redirect, sensitivity",
+  "category": "Entities & continuity",
+  "sources": [
+   "D#130",
+   "D#131"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "RESERVED"
+ },
+ {
+  "id": "U186",
+  "feature": "Timeline explorer — all dated events in one chronology with normalization traces, era bands, anachronism hook",
+  "category": "Entities & continuity",
+  "sources": [
+   "D#132",
+   "D#133",
+   "D#134"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "RESERVED D-029 #7; high-ROI for a history show; TABLEREAD's 'Timeline' is a playback ruler, not this"
+ },
+ {
+  "id": "U187",
+  "feature": "Jokes & bits library — owner-curated store (joke/catchphrase/sensitivity/persona/visual-gag/parking-lot) with fast capture; personal humor library with burned state",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#135",
+   "E#148",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE at /library/bits; Katib re-derived it independently"
+ },
+ {
+  "id": "U188",
+  "feature": "Jokes & Motifs Registry — fresh/active/resting/retired state machine, cooldown rules, audience quoted-back sparkline, motif fields",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#136",
+   "D#137",
+   "D#138"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Superseded by bits in Deewan; the cooldown+audience-signal idea survives nowhere"
+ },
+ {
+  "id": "U189",
+  "feature": "Joke-vs-claim boundary — mark 'this line is a joke, not an assertion'",
+  "category": "Registries & show bible",
+  "sources": [
+   "E#149"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Where a factual comedy show gets in trouble"
+ },
+ {
+  "id": "U190",
+  "feature": "The 12 compounding Show-Bible assets (B1–B12) + corpus-driven revival + quarterly bundles + curation rituals",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#140",
+   "D#145",
+   "D#146",
+   "D#178"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT as a curation shrine in Deewan; revival specced as roadmap P7"
+ },
+ {
+  "id": "U191",
+  "feature": "Voice Fingerprint — lexical/syntax/rhetoric layers + negative signature ('what he never does')",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#141"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT in Deewan"
+ },
+ {
+  "id": "U192",
+  "feature": "Dialect Lexicon + owner-locked taboo list + per-show transliteration-consistency ledger + suppress-MSA-normative correction",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "D#142",
+   "E#107",
+   "E#108"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Katib calls the lexicon its highest-value Arabic feature"
+ },
+ {
+  "id": "U193",
+  "feature": "Avoidance Register — hard-avoid / handle-with-care / requires-format territories",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#143"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT in Deewan"
+ },
+ {
+  "id": "U194",
+  "feature": "Craft Priors / Preference Rules — evidence-linked weights with half-life decay",
+  "category": "Registries & show bible",
+  "sources": [
+   "D#144"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT in Deewan"
+ },
+ {
+  "id": "U195",
+  "feature": "Audience dashboards — channel/video stats, change-point annotations, honest gap markers, views-velocity tracking",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#147",
+   "D#148",
+   "D#149",
+   "D#150"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE; moat family"
+ },
+ {
+  "id": "U196",
+  "feature": "YouTube comment ingestion + Comment Explorer + taste telemetry (star/strike/nominate) + scheduled harvest",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#151",
+   "D#152",
+   "D#153",
+   "D#197"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Harvester and explorer LIVE"
+ },
+ {
+  "id": "U197",
+  "feature": "Peer radar — declared external sources with approve-before-harvest consent gate",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#154",
+   "D#155",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE; deliberate consent design"
+ },
+ {
+  "id": "U198",
+  "feature": "Audience memory panel in the writing canvas (stats + top comments + comment-driven passes)",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#156"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE in Workbench; the D-029 plan put it behind Finish"
+ },
+ {
+  "id": "U199",
+  "feature": "Audience insight miners — reaction sentiment with honest-N, confusion predicted-vs-actual, quoted-back fan language",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#157",
+   "D#158",
+   "D#159",
+   "D#160"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT in Deewan (empty tabs)"
+ },
+ {
+  "id": "U200",
+  "feature": "Audience requests backlog + comment-to-canon admission pipeline",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#161",
+   "D#162"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT, never built"
+ },
+ {
+  "id": "U201",
+  "feature": "Performance & packaging matrix — outcomes by topic/format/hook with effect direction and confidence",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#163",
+   "D#171"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT / SPECCED"
+ },
+ {
+  "id": "U202",
+  "feature": "Claim↔audience-reaction join — 'when we said X, the audience said Y'",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#170"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P1 opportunity"
+ },
+ {
+  "id": "U203",
+  "feature": "Planning engine — this-cycle shortlist with TOS factors, topic pool, coverage treemap, signals window, demand-aware planning",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#165",
+   "D#166",
+   "D#167",
+   "D#168",
+   "D#169"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT as theater in Deewan"
+ },
+ {
+  "id": "U204",
+  "feature": "YouTube Analytics OAuth — watch-time/retention curves",
+  "category": "Audience intelligence & planning",
+  "sources": [
+   "D#172"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P5"
+ },
+ {
+  "id": "U205",
+  "feature": "Append-only journal + activity feed as auditable product surfaces",
+  "category": "Governance & ops",
+  "sources": [
+   "D#181",
+   "D#182"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE (231+ events); TABLEREAD's op-log is a chassis with no audit surface"
+ },
+ {
+  "id": "U206",
+  "feature": "Ops dashboards — runs with SSE detail, provider health with consequence sentences, cost/spend meters, per-episode cost strip",
+  "category": "Governance & ops",
+  "sources": [
+   "D#179",
+   "D#180",
+   "D#183",
+   "D#184",
+   "D#185"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE"
+ },
+ {
+  "id": "U207",
+  "feature": "Backups with verify-by-rehash + one-click restore UI",
+  "category": "Governance & ops",
+  "sources": [
+   "D#186",
+   "D#187"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Backups LIVE; restore UI RESERVED D-029 #9; TABLEREAD has only a settings word"
+ },
+ {
+  "id": "U208",
+  "feature": "Today operational front page — current-episode card, attention lane, definition-backed pulse tiles, last-week digest",
+  "category": "Governance & ops",
+  "sources": [
+   "D#190",
+   "D#191",
+   "D#192",
+   "D#193"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE"
+ },
+ {
+  "id": "U209",
+  "feature": "Campaigns board + metrics catalog + quality/escapes dashboard",
+  "category": "Governance & ops",
+  "sources": [
+   "D#194",
+   "D#195",
+   "D#196"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT/never built in Deewan"
+ },
+ {
+  "id": "U210",
+  "feature": "Blast-radius preview — destructive actions preview affected artifacts + reversal before confirm",
+  "category": "Governance & ops",
+  "sources": [
+   "D#198"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT"
+ },
+ {
+  "id": "U211",
+  "feature": "Credential vault — enter/rotate/test/revoke provider keys",
+  "category": "Governance & ops",
+  "sources": [
+   "D#200"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE"
+ },
+ {
+  "id": "U212",
+  "feature": "Show profile — name, content language, authority holders, read by passes",
+  "category": "Governance & ops",
+  "sources": [
+   "D#202"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE"
+ },
+ {
+  "id": "U213",
+  "feature": "Single write door + 18-type decision records (every state change one auditable record)",
+  "category": "Governance & ops",
+  "sources": [
+   "D#207",
+   "D#208",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE; mechanically enforced law in Deewan"
+ },
+ {
+  "id": "U214",
+  "feature": "Platform plumbing — SSE event stream, canonical refs map, frozen vocabularies, honest-501 registry, setup wizard",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#209",
+   "D#210",
+   "D#211",
+   "D#189",
+   "D#204"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE"
+ },
+ {
+  "id": "U215",
+  "feature": "Bidi/RTL content engine — logical order storage, per-block/per-run direction, isolates, logical-CSS-only law, per-span BCP-47 language identity",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "D#212",
+   "E#96",
+   "E#98",
+   "E#103",
+   "E#105",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "BUILT (dormant-capable) in Deewan; a solved approach TABLEREAD does not carry"
+ },
+ {
+  "id": "U216",
+  "feature": "Bilingual chrome i18n — en/ar string tables, parity gate, restoration plan",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "D#213",
+   "D#214",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "English shipped per D-028; infra dormant"
+ },
+ {
+  "id": "U217",
+  "feature": "Multi-user roles & authority map (Owner/Editor/Reviewer/Viewer, signing authorities)",
+  "category": "Governance & ops",
+  "sources": [
+   "D#218"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT in Deewan"
+ },
+ {
+  "id": "U218",
+  "feature": "Decision Queue — one 'waiting on you' inbox of typed decisions",
+  "category": "Governance & ops",
+  "sources": [
+   "D#219"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT"
+ },
+ {
+  "id": "U219",
+  "feature": "Config-as-objects settings with change history",
+  "category": "Governance & ops",
+  "sources": [
+   "D#220"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "CUT (read-only)"
+ },
+ {
+  "id": "U220",
+  "feature": "Telegram integration — capture, notify, approve, file-drop, egress delivery",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#221",
+   "D#236"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Capture CUT / OPEN in D-029 #10"
+ },
+ {
+  "id": "U221",
+  "feature": "Web push (PWA) interrupt notifications with quiet hours",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#222"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "SPECCED"
+ },
+ {
+  "id": "U222",
+  "feature": "Multi-show tenancy (disjoint stores, show switcher)",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#223"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P10"
+ },
+ {
+  "id": "U223",
+  "feature": "WebAuthn passkey auth + hardened public/multi-user exposure",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#224",
+   "D#225"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P11/P12"
+ },
+ {
+  "id": "U224",
+  "feature": "Episode deliverables — production-sheet .docx, transcript exports (ar/en), chapters block, copy-everywhere, export-of-nothing refused, style-guide/portfolio bundles",
+  "category": "Production & outputs",
+  "sources": [
+   "D#226",
+   "D#227",
+   "D#228",
+   "D#229",
+   "D#230",
+   "D#231",
+   "D#232"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "LIVE in Deewan; the weekly outputs the show actually uses"
+ },
+ {
+  "id": "U225",
+  "feature": "Portable brain — replayable journal (export+replay parity) + versioned receipt schema",
+  "category": "Governance & ops",
+  "sources": [
+   "D#233",
+   "D#234"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Compat-test roadmap items"
+ },
+ {
+  "id": "U226",
+  "feature": "Minimal MCP 'ask the corpus' tool returning answer + provenance refs",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#235"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Roadmap P9"
+ },
+ {
+  "id": "U227",
+  "feature": "Accessibility program — WCAG 2.2 AA contrast gate, keyboard-complete operation, non-color-only status, typed statuses",
+  "category": "Platform & NFR",
+  "sources": [
+   "E#180",
+   "E#181",
+   "F:README"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Mechanically enforced in Deewan; a Katib NFR; unmentioned in TABLEREAD"
+ },
+ {
+  "id": "U228",
+  "feature": "Desktop NFR program — sandboxed renderer/secure boundary, measured responsiveness targets, app-data-location decision",
+  "category": "Platform & NFR",
+  "sources": [
+   "E#177",
+   "E#182",
+   "E#183"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U229",
+  "feature": "In-product help — searchable, contextual, version-aligned; task guides + reference",
+  "category": "Platform & NFR",
+  "sources": [
+   "D#205",
+   "E#168",
+   "E#169",
+   "E#170",
+   "E#171"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan /help LIVE"
+ },
+ {
+  "id": "U230",
+  "feature": "Session restore + navigation history/go-to (view, scroll, caret, panels; back/forward)",
+  "category": "Shell & chrome",
+  "sources": [
+   "E#20",
+   "E#23",
+   "D#216"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U231",
+  "feature": "Dockable/floating/multi-display panels, configurable toolbar, saved custom layouts",
+  "category": "Shell & chrome",
+  "sources": [
+   "E#88",
+   "E#89",
+   "E#92",
+   "E#93"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD's fixed modes cover only the preset-layout case; owner's Adobe-style customization not carried"
+ },
+ {
+  "id": "U232",
+  "feature": "Institutional principles — computed≠true with receipts; the corpus compounds; Arabic content first-class",
+  "category": "Governance & ops",
+  "sources": [
+   "F:INTENT"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan's product constitution (2026-07-30); no TABLEREAD analogue"
+ },
+ {
+  "id": "U233",
+  "feature": "Factual structural unit — section = purpose + audience question + claims + evidence links + register/delivery + duration status",
+  "category": "Structure & timeline",
+  "sources": [
+   "E#6"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD scenes are dramatic units; the factual-show redefinition never entered it"
+ },
+ {
+  "id": "U234",
+  "feature": "Candidate-angle review — unranked angles with support/counterpressure/unknowns and expandable evidence traces",
+  "category": "Research & provenance",
+  "sources": [
+   "E#63",
+   "E#64",
+   "E#65",
+   "E#66",
+   "E#47"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Katib scenario-validated; works for a single writer-authored promise too"
+ },
+ {
+  "id": "U235",
+  "feature": "AI-link verification + AI-introduced-fact gate — verified-span / claimed-unverified states; unsupported AI facts cannot silently export",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#67",
+   "E#125"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Provenance-washing defense"
+ },
+ {
+  "id": "U236",
+  "feature": "Consequence-not-authorship review ladder + AI results as inline tracked-change diffs",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#121",
+   "E#122"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Adjacent to T2 quarantined takes but the ladder itself is not in TABLEREAD"
+ },
+ {
+  "id": "U237",
+  "feature": "AI as editor-and-checker, not dialect ghostwriter — reference/terminology resolution, contradiction/dropped-thread detection; review-item resolution as beachhead op",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#123",
+   "E#124"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U238",
+  "feature": "Register-drift / MSA-ification indicator — score-free retained-token + MSA-marker ratios",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#126"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U239",
+  "feature": "Assistance ledger / fade instrument + withheld-answer coach mode",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#128",
+   "E#129"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Craft-transfer measurement; coach-vs-ghostwriter variant"
+ },
+ {
+  "id": "U240",
+  "feature": "Model-version pinning + AI golden-set regression suite",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#130"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U241",
+  "feature": "Per-episode AI-use disclosure statement derived from stored provenance",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#131"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U242",
+  "feature": "AI privacy boundaries — published vs unpublished vs owner-archive material, no-train terms",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#132"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U243",
+  "feature": "Owner-corpus few-shot retrieval as the dialect-fidelity lever",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#133"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Gated on backup/privacy"
+ },
+ {
+  "id": "U244",
+  "feature": "Local/offline open-weight Arabic model path behind the adapter",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#134"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U245",
+  "feature": "Prompt-injection defense — imported research delimited as data, tool-less V1 AI, visible outbound payloads",
+  "category": "AI doctrine & framework",
+  "sources": [
+   "E#135"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U246",
+  "feature": "Deterministic spoken-form checks — consonant clusters, breath length per unit, numeral-reading ambiguity, repeated-word proximity",
+  "category": "Craft instruments & passes",
+  "sources": [
+   "E#136"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Zero-AI sweeps for performed text; would fit the Passes panel exactly"
+ },
+ {
+  "id": "U247",
+  "feature": "Formal-quotation exact-string protection — byte/codepoint-exact through edits/moves/clipboard/export, canonical-equivalence identity, two comparison relations",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#48",
+   "E#104",
+   "E#106"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Genuinely rare capability, spike-proven against Unicode UBA fixtures"
+ },
+ {
+  "id": "U248",
+  "feature": "Quotation-form taxonomy + translated-quotation object + tashkeel reading-aid overlay",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#57",
+   "E#58",
+   "E#113"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U249",
+  "feature": "Paste-with-provenance — any paste silently records source, locator, retrieved_at, content hash",
+  "category": "Research & provenance",
+  "sources": [
+   "E#55"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U250",
+  "feature": "Source schema — retrieved_at, content_hash, rights_class, verification_state; importer-enforced rights storage classes",
+  "category": "Research & provenance",
+  "sources": [
+   "E#59",
+   "E#60"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Cheap now, uncorrectable later"
+ },
+ {
+  "id": "U251",
+  "feature": "Safe-use limits per source + cautions traveling with the link into script and export",
+  "category": "Research & provenance",
+  "sources": [
+   "E#46",
+   "E#61"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U252",
+  "feature": "Person/recording/embargo-shaped sources + contributor/actor attribution",
+  "category": "Research & provenance",
+  "sources": [
+   "E#62",
+   "E#164"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U253",
+  "feature": "Research flags — missing audience context, contradiction, weak linkage, script drift (without fact-checking)",
+  "category": "Research & provenance",
+  "sources": [
+   "E#50"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U254",
+  "feature": "Writer-invoked, scoped external research (never autonomous)",
+  "category": "Research & provenance",
+  "sources": [
+   "E#51"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U255",
+  "feature": "Sourcing-status tracking — 'rests on an opinion source', 'no source yet' — distinct from adjudicating truth",
+  "category": "Research & provenance",
+  "sources": [
+   "E#54"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The reconcilable middle between D-029 and fact-checking"
+ },
+ {
+  "id": "U256",
+  "feature": "Coverage strip / presence map — which script sections rest on nothing (presence, not a score)",
+  "category": "Research & provenance",
+  "sources": [
+   "E#53"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Zero-maintenance, derived"
+ },
+ {
+  "id": "U257",
+  "feature": "Source-link rot + mid-writing revision detection (reachability + content-hash change)",
+  "category": "Research & provenance",
+  "sources": [
+   "E#160"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U258",
+  "feature": "Close-paraphrase & self-plagiarism checks vs sources and the 40-episode archive",
+  "category": "Research & provenance",
+  "sources": [
+   "E#161"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "No verdict, n-gram similarity"
+ },
+ {
+  "id": "U259",
+  "feature": "Annotated fact-check/legal export — each statement tied to its backup",
+  "category": "Production & outputs",
+  "sources": [
+   "E#162"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Derived from links already held"
+ },
+ {
+  "id": "U260",
+  "feature": "Cross-episode source register + correction propagation — 'this source was retracted; which episodes rest on it?'",
+  "category": "Research & provenance",
+  "sources": [
+   "E#163",
+   "E#156"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U261",
+  "feature": "Provenance-poor import marking — imported archive episodes visibly distinct from natively-authored",
+  "category": "Research & provenance",
+  "sources": [
+   "E#165"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U262",
+  "feature": "Deadline degrade-gracefully mode — every provenance/review affordance skippable now, recoverable after",
+  "category": "Research & provenance",
+  "sources": [
+   "E#166"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Keeps a rushed weekly episode's lineage"
+ },
+ {
+  "id": "U263",
+  "feature": "Aired-revision anchor — record which stored version actually went to air (published_as)",
+  "category": "Entities & continuity",
+  "sources": [
+   "E#158",
+   "D#40"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Reserved in Deewan; basis for corrections and post-air comparison"
+ },
+ {
+  "id": "U264",
+  "feature": "Structured production-directions layer — presenter/delivery notes, visual cues, on-screen text, asset placeholders, emphasis/pause layer",
+  "category": "Production & outputs",
+  "sources": [
+   "E#68",
+   "E#78",
+   "E#79"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD has annotations, not production cue objects"
+ },
+ {
+  "id": "U265",
+  "feature": "Derived autocue/teleprompter — RTL scroll, glyph-width limits, bidi isolates, real-prompter acceptance test",
+  "category": "Production & outputs",
+  "sources": [
+   "E#69",
+   "E#80",
+   "E#81"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The primary presenter output of the actual show"
+ },
+ {
+  "id": "U266",
+  "feature": "Publish pack — prompter copy + Arabic-constrained captions + platform chapters + description source block + quote/evidence sheet + rundown",
+  "category": "Production & outputs",
+  "sources": [
+   "E#83",
+   "E#73",
+   "E#74",
+   "E#71",
+   "E#72"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "The weekly-used derived bundle no competitor produces"
+ },
+ {
+  "id": "U267",
+  "feature": "As-recorded text object + recorded read as timing/pronunciation/caption spine",
+  "category": "Production & outputs",
+  "sources": [
+   "E#82",
+   "E#87"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Highest value-to-cost idea in the Katib audit; TABLEREAD keeps only coarse record-a-read (U051)"
+ },
+ {
+  "id": "U268",
+  "feature": "Stale-output tracking + stale-export guard — derived outputs go visibly stale; never silently old-as-current",
+  "category": "Production & outputs",
+  "sources": [
+   "E#76",
+   "E#77"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U269",
+  "feature": "Arabic-correct duration estimation — characters/syllables, calibrated on the show's own aired episodes",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#112"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "TABLEREAD's wpm model is whitespace-token English"
+ },
+ {
+  "id": "U270",
+  "feature": "Language/register/dialect profiles — labelled writer-chosen profiles with native-validation gate; model output can never claim dialect authenticity",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#95",
+   "E#100",
+   "E#101"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "PROFILE-C disabled until specialist evidence"
+ },
+ {
+  "id": "U271",
+  "feature": "Numeral-family + date/calendar convention profiles (Arabic-Indic, Hijri/dual dating, per-role)",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#102",
+   "E#111",
+   "D#203"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Deewan ships an Arabic-Indic digit option; the profile system does not exist in TABLEREAD"
+ },
+ {
+  "id": "U272",
+  "feature": "Arabic editing quality program — AEQ acceptance suite, cursive-join-safe span styling, hidden-control-char inspector, keyboard-switch minimization, Arabic palette aliases, proofing stance",
+  "category": "Arabic & multilingual",
+  "sources": [
+   "E#184",
+   "E#114",
+   "E#110",
+   "E#109",
+   "E#17",
+   "E#24"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U273",
+  "feature": "Writing-craft evidence system — practice-record schema, 12 research lanes, triangulated evidence standard, suggestions citing basis_refs with confidence/limits",
+  "category": "Craft research method",
+  "sources": [
+   "E#142",
+   "E#143",
+   "E#144",
+   "E#150"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Attributable advice a generic AI cannot give"
+ },
+ {
+  "id": "U274",
+  "feature": "Warning register + source register + rights-clean research discipline",
+  "category": "Craft research method",
+  "sources": [
+   "E#145",
+   "E#146",
+   "E#147"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Explicit list of popular-but-weak craft claims to NOT encode"
+ },
+ {
+  "id": "U275",
+  "feature": "Assistance-mode ladder — Model / Coach / Scaffold / Fade / Reflect",
+  "category": "Craft research method",
+  "sources": [
+   "E#139"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U276",
+  "feature": "Validation program — blind-review battery, transfer test, anti-overfitting stress tests, usage-retention criterion",
+  "category": "Craft research method",
+  "sources": [
+   "E#151",
+   "E#152",
+   "E#153",
+   "E#185"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U277",
+  "feature": "Longitudinal archive learning — archive as retrieval/annotation, cross-episode pattern mining, post-air analysis",
+  "category": "Corpus memory & search",
+  "sources": [
+   "E#154",
+   "E#155"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": ""
+ },
+ {
+  "id": "U278",
+  "feature": "Dev-method: cold-resume operating system, single-write canonicality, artifact layers, D/A/Q registers",
+  "category": "Development method (meta)",
+  "sources": [
+   "E#186",
+   "E#187",
+   "E#188",
+   "E#189",
+   "E#190"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Meta asset, not a product feature"
+ },
+ {
+  "id": "U279",
+  "feature": "Dev-method: risk-tiered validation, independent red-team gate, multi-lens audit panel",
+  "category": "Development method (meta)",
+  "sources": [
+   "E#191",
+   "E#194",
+   "E#195"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Meta"
+ },
+ {
+  "id": "U280",
+  "feature": "Dev-method: owner-only briefs + frozen handoff/return contracts",
+  "category": "Development method (meta)",
+  "sources": [
+   "E#192",
+   "E#193"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Meta"
+ },
+ {
+  "id": "U281",
+  "feature": "Dev-method: invisible git + Drive recovery bundle, conflict rule, encrypted-backup gate, baseline observation, stop-loss rules, record hygiene, preserved sketches",
+  "category": "Development method (meta)",
+  "sources": [
+   "E#196",
+   "E#197",
+   "E#198",
+   "E#199",
+   "E#200",
+   "E#201",
+   "E#202"
+  ],
+  "coverage": "ABSENT",
+  "builtM1": false,
+  "note": "Meta"
+ }
+];
+  const COV_ORDER = ["T1","T2","T3","DROPPED","ABSENT"];
+  const COV_LABEL = {T1:"Tier-1 · ships first",T2:"Tier-2 · deferred (AI)",T3:"Tier-3 · parked",DROPPED:"Dropped",ABSENT:"Absent · never considered"};
+  const COV_VAR = {T1:"--t1",T2:"--t2",T3:"--t3",DROPPED:"--drop",ABSENT:"--absent"};
+
+  const counts = Object.fromEntries(COV_ORDER.map(k=>[k,0]));
+  RAW.forEach(r=>{ if(counts[r.coverage]!==undefined) counts[r.coverage]++; });
+  const total = RAW.length;
+  const builtN = RAW.filter(r=>r.builtM1).length;
+
+  // scorecard
+  const pct = n => (100*n/total).toFixed(1);
+  const cardsData = [
+    {fig:total, lab:"capabilities in the union", cls:""},
+    {fig:counts.T1, sub:pct(counts.T1)+"%", lab:"delivered in the Tier-1 plan", cls:"good"},
+    {fig:counts.ABSENT, sub:pct(counts.ABSENT)+"%", lab:"absent — never considered by the plan", cls:"alarm"},
+    {fig:builtN, sub:pct(builtN)+"%", lab:"visible in the shipped build", cls:"alarm"},
+    {fig:"10", sub:"/ 12", lab:"of Deewan's moat features, absent", cls:"alarm"},
+    {fig:"11", sub:"/ 13", lab:"of Katib's unique ideas, absent", cls:"alarm"},
+  ];
+  document.getElementById("cards").innerHTML = cardsData.map(c=>`
+    <div class="card ${c.cls}">
+      <div class="fig">${c.fig}${c.sub?`<span class="sub"> ${c.sub}</span>`:""}</div>
+      <div class="lab">${c.lab}</div>
+    </div>`).join("");
+
+  // bar + legend
+  document.getElementById("bar").innerHTML = COV_ORDER.map(k=>{
+    const w = 100*counts[k]/total;
+    return `<span class="b-${k.toLowerCase()}" style="flex-basis:${w}%" title="${COV_LABEL[k]}: ${counts[k]}">${w>7?counts[k]:""}</span>`;
+  }).join("");
+  document.getElementById("legend").innerHTML = COV_ORDER.map(k=>`
+    <div><span class="sw" style="background:var(${COV_VAR[k]})"></span>${COV_LABEL[k]} — <b>${counts[k]}</b> · ${pct(counts[k])}%</div>`).join("");
+
+  // coverage filter chips
+  const covChips = [["all","All",total],...COV_ORDER.map(k=>[k,k,counts[k]])];
+  document.getElementById("cov-chips").innerHTML = covChips.map(([k,l,n],i)=>
+    `<button class="chip" data-k="${k}" aria-pressed="${i===0}">${l}<span class="n">${n}</span></button>`).join("");
+
+  // category select
+  const cats = [...new Set(RAW.map(r=>r.category))].sort();
+  const catSel = document.getElementById("cat");
+  cats.forEach(c=>{ const o=document.createElement("option"); o.value=c; o.textContent=c; catSel.appendChild(o); });
+
+  // state + render
+  let state={q:"",cov:"all",cat:"all",sort:null,dir:1};
+  const rowsEl=document.getElementById("rows"), emptyEl=document.getElementById("empty"), countEl=document.getElementById("count");
+  const esc = s => String(s).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+
+  function apply(){
+    let list = RAW.filter(r=>{
+      if(state.cov!=="all" && r.coverage!==state.cov) return false;
+      if(state.cat!=="all" && r.category!==state.cat) return false;
+      if(state.q){
+        const h=(r.feature+" "+r.note+" "+r.id+" "+r.sources.join(" ")+" "+r.category).toLowerCase();
+        if(!h.includes(state.q)) return false;
+      }
+      return true;
+    });
+    if(state.sort){
+      const s=state.sort, d=state.dir;
+      if(s==="coverage") list.sort((a,b)=>(COV_ORDER.indexOf(a.coverage)-COV_ORDER.indexOf(b.coverage))*d);
+      else if(s==="builtM1") list.sort((a,b)=>((b.builtM1?1:0)-(a.builtM1?1:0))*d);
+      else list.sort((a,b)=>String(a[s]).localeCompare(String(b[s]))*d);
+    }
+    rowsEl.innerHTML = list.map(r=>`
+      <tr>
+        <td><span class="feat"><span class="id">${r.id}</span>${esc(r.feature)}${r.note?`<span class="note">${esc(r.note)}</span>`:""}</span></td>
+        <td class="cat">${esc(r.category)}</td>
+        <td><span class="cov ${r.coverage}">${r.coverage}</span></td>
+        <td class="build"><span class="dot ${r.builtM1?"":"off"}" title="${r.builtM1?"Visible in the build":"Not built yet"}"></span></td>
+        <td><span class="srcs">${r.sources.map(s=>`<span class="src">${esc(s)}</span>`).join("")}</span></td>
+      </tr>`).join("");
+    emptyEl.hidden = list.length>0;
+    countEl.textContent = `${list.length} of ${total} shown`;
+  }
+
+  document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase(); apply();});
+  catSel.addEventListener("change",e=>{state.cat=e.target.value; apply();});
+  document.getElementById("cov-chips").addEventListener("click",e=>{
+    const b=e.target.closest(".chip"); if(!b) return;
+    state.cov=b.dataset.k;
+    [...document.querySelectorAll("#cov-chips .chip")].forEach(c=>c.setAttribute("aria-pressed", c===b));
+    apply();
+  });
+  document.querySelectorAll("thead th[data-sort]").forEach(th=>{
+    if(th.classList.contains("no-sort")) return;
+    th.addEventListener("click",()=>{
+      const s=th.dataset.sort;
+      if(state.sort===s) state.dir*=-1; else {state.sort=s; state.dir=1;}
+      apply();
+    });
+  });
+  apply();
+</script>

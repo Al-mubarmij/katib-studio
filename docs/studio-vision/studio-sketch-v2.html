@@ -1,0 +1,742 @@
+<title>Creative Writing Studio — design sketch</title>
+<meta charset="utf-8">
+<style>
+  :root{
+    --page:#F6F3EC; --card:#FDFBF6; --sunken:#EFEAE0; --overlay:#FDFBF6;
+    --ink:#1C1B1A; --ink-2:#5C574E; --ink-faint:#6D685F; --on-accent:#FDFBF6;
+    --hair: rgba(28,27,26,.12); --hair-strong: rgba(28,27,26,.28);
+    --nile:#0E5F63; --nile-hover:#0B4E51; --nile-tint: color-mix(in oklab, #0E5F63 12%, #FDFBF6);
+    --nile-tint-strong: color-mix(in oklab, #0E5F63 20%, #FDFBF6);
+    --warn:#8A5E00; --warn-tint: color-mix(in oklab, #8A5E00 12%, #FDFBF6);
+    --pass:#2E6B3F; --pass-tint: color-mix(in oklab, #2E6B3F 12%, #FDFBF6);
+    --hold:#6B5CA8; --hold-tint: color-mix(in oklab, #6B5CA8 12%, #FDFBF6);
+    --info:#2E5AA8;
+    --r-control:6px; --r-card:10px; --r-sheet:14px;
+    --sh-card: 0 1px 2px rgba(28,27,26,.06);
+    --sh-popover: 0 2px 8px rgba(28,27,26,.10);
+    --sh-overlay: 0 4px 16px rgba(28,27,26,.10), 0 1px 3px rgba(28,27,26,.08);
+    --sh-window: 0 30px 70px -18px rgba(28,27,26,.38), 0 10px 26px -10px rgba(28,27,26,.24);
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-reading: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-ar: "Geeza Pro", "Damascus", "Al Bayan", Tahoma, var(--font-ui);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family: var(--font-ui);
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #EAE3D2 0%, transparent 60%),
+      radial-gradient(1000px 700px at 100% 110%, #D9D1BE 0%, transparent 55%),
+      #DCD5C4;
+    min-height: 100vh;
+    padding: 56px 24px 80px;
+    display:flex; flex-direction:column; align-items:center; gap:44px;
+  }
+  a{ color:inherit; }
+  svg{ display:block; }
+  .icon{ width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
+  .icon-sm{ width:13px; height:13px; }
+
+  /* ---------- page framing ---------- */
+  .stage{ width:1280px; max-width:100%; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .stage-kicker{
+    font-size:11px; letter-spacing:.11em; text-transform:uppercase; color: rgba(28,27,26,.45);
+    font-weight:600;
+  }
+
+  /* ---------- window chrome ---------- */
+  .window{
+    background: var(--page);
+    border-radius: var(--r-sheet);
+    box-shadow: var(--sh-window);
+    overflow:hidden;
+    border: 1px solid rgba(28,27,26,.08);
+  }
+  .hero-window{ width:1280px; height:800px; display:flex; flex-direction:column; }
+  .chrome-bar{
+    flex:0 0 32px; height:32px; background: var(--sunken);
+    border-bottom:1px solid var(--hair);
+    display:flex; align-items:center; padding:0 12px; position:relative;
+  }
+  .traffic{ display:flex; gap:7px; }
+  .traffic span{ width:11px; height:11px; border-radius:50%; display:block; }
+  .traffic .r{ background:#FF5F57; } .traffic .y{ background:#FEBC2E; } .traffic .g{ background:#28C840; }
+  .chrome-title{
+    position:absolute; left:0; right:0; text-align:center;
+    font-size:12px; color: var(--ink-faint); letter-spacing:.01em;
+    pointer-events:none;
+  }
+
+  /* ---------- app shell ---------- */
+  .app-shell{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    flex:0 0 56px; height:56px; background: var(--card);
+    border-bottom:1px solid var(--hair);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; gap:16px;
+  }
+  .tb-group{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .icon-btn{
+    width:30px; height:30px; border-radius:var(--r-control);
+    display:flex; align-items:center; justify-content:center;
+    color: var(--ink-2); background:transparent; flex:0 0 auto;
+  }
+  .icon-btn.active{ background: var(--sunken); color: var(--nile); }
+  .piece-id{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .piece-title{ font-size:14px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .piece-sub{ font-size:11px; color:var(--ink-faint); }
+  .format-chip{
+    display:flex; align-items:center; gap:5px;
+    background: var(--sunken); border:1px solid var(--hair);
+    border-radius: 999px; padding:5px 10px 5px 11px;
+    font-size:12px; font-weight:500; color: var(--ink-2); white-space:nowrap;
+  }
+  .format-chip .icon{ width:12px; height:12px; color: var(--ink-faint); }
+
+  .mode-switch{
+    display:flex; align-items:center; gap:2px; background:var(--sunken);
+    border-radius: var(--r-control); padding:3px; flex:0 0 auto;
+  }
+  .mode-switch button{
+    display:flex; align-items:center; gap:6px;
+    padding:6px 13px; border-radius:5px; font-size:13px; font-weight:500;
+    color: var(--ink-2); background:transparent; border:none; font-family:inherit;
+  }
+  .mode-switch button.active{ background: var(--card); color: var(--nile); font-weight:600; box-shadow: var(--sh-card); }
+  .mode-switch .icon{ width:14px; height:14px; }
+  .mode-switch button.active .icon{ color: var(--nile); }
+  .mode-switch button:not(.active) .icon{ color: var(--ink-faint); }
+
+  .runtime-ticker{
+    font-size:12px; color: var(--ink-2); white-space:nowrap;
+    display:flex; align-items:center; gap:6px;
+  }
+  .runtime-ticker .icon{ width:13px; height:13px; color: var(--ink-faint); }
+  .runtime-ticker b{ font-family: var(--font-mono); font-weight:600; color:var(--ink); font-variant-numeric: tabular-nums; }
+
+  .btn-ship{
+    display:flex; align-items:center; gap:7px;
+    background: var(--nile); color: var(--on-accent);
+    border-radius: var(--r-control); padding:7px 13px 7px 12px;
+    font-size:12.5px; font-weight:600; white-space:nowrap;
+  }
+  .btn-ship .icon{ width:14px; height:14px; }
+
+  .kbd-btn{
+    display:flex; align-items:center; gap:6px;
+    background: var(--nile); color: var(--on-accent);
+    border-radius: var(--r-control); padding:6px 10px;
+    font-size:11px; font-weight:600;
+  }
+  .kbd-btn kbd{ font-family: var(--font-ui); font-size:11px; opacity:.85; }
+
+  /* ---------- body row ---------- */
+  .body-row{ flex:1 1 auto; display:flex; min-height:0; }
+
+  /* ---------- binder ---------- */
+  .binder{
+    width:220px; flex:0 0 220px; background: var(--page);
+    border-right:1px solid var(--hair);
+    overflow:auto; padding:14px 10px 20px;
+  }
+  .binder-section{ margin-bottom:14px; }
+  .binder-head{
+    display:flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+    color: var(--ink-faint); padding:4px 8px 6px;
+  }
+  .binder-head .icon{ width:12px; height:12px; }
+  .tree-row{
+    display:flex; align-items:center; gap:8px;
+    padding:6px 8px; border-radius: var(--r-control);
+    font-size:13px; color: var(--ink-2); cursor:default;
+    position:relative;
+  }
+  .tree-row .icon{ width:14px; height:14px; color: var(--ink-faint); flex:0 0 auto; }
+  .tree-row .label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; }
+  .tree-row .badge{
+    font-size:10.5px; color: var(--ink-faint); background: var(--sunken);
+    border-radius:999px; padding:1px 7px; font-family: var(--font-mono);
+  }
+  .tree-row.child{ padding-inline-start:26px; }
+  .tree-row.active{
+    background: var(--nile-tint-strong); color: var(--nile); font-weight:600;
+  }
+  .tree-row.active .icon{ color: var(--nile); }
+  .tree-row.active::before{
+    content:""; position:absolute; inset-inline-start:0; top:6px; bottom:6px; width:3px;
+    background: var(--nile); border-radius:2px;
+  }
+  .tree-row.piece-root{ font-weight:700; color: var(--ink); font-size:12.5px; }
+  .tree-row.top{ color: var(--ink); font-weight:500; }
+  .tree-row.top .icon{ color: var(--ink-2); }
+
+  /* ---------- editor ---------- */
+  .editor-col{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; background: var(--card); }
+  .editor-scroll{ flex:1 1 auto; overflow:auto; }
+  .editor-inner{ max-width:640px; margin:0 auto; padding:34px 40px 30px; }
+  .beat-bar{
+    display:flex; align-items:baseline; justify-content:space-between;
+    gap:12px; padding-bottom:14px; margin-bottom:22px; border-bottom:1px solid var(--hair);
+  }
+  .beat-bar-left{ display:flex; align-items:center; gap:9px; }
+  .beat-rail{ width:3px; height:16px; background: var(--nile); border-radius:2px; }
+  .beat-name{ font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color: var(--ink-2); }
+  .beat-meta{ font-size:11px; color: var(--ink-faint); font-family: var(--font-mono); }
+
+  .manuscript{ font-family: var(--font-reading); font-size:17px; line-height:1.75; color: var(--ink); }
+  .manuscript p{ margin:0 0 20px; }
+  .manuscript .entity{
+    text-decoration: underline dotted var(--nile); text-underline-offset:3px;
+    text-decoration-thickness:1px;
+  }
+  .manuscript blockquote{
+    margin:26px 0; padding:16px 20px; background: var(--sunken);
+    border-inline-start:3px solid var(--nile); border-radius: 0 var(--r-control) var(--r-control) 0;
+  }
+  .arabic-line{
+    direction: rtl; text-align:right; font-family: var(--font-ar);
+    font-size:19px; line-height:1.9; color: var(--ink); margin:0 0 8px;
+  }
+  .translation-line{
+    direction:ltr; text-align:left; font-family: var(--font-reading); font-style:italic;
+    font-size:14.5px; color: var(--ink-2); margin:0 0 6px;
+  }
+  .quote-attr{ font-size:12px; color: var(--ink-faint); font-family: var(--font-ui); }
+  .beat-divider{
+    display:flex; align-items:center; gap:10px; margin:30px 0 18px;
+    font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--ink-faint);
+  }
+  .beat-divider::before, .beat-divider::after{ content:""; flex:1 1 auto; height:1px; background: var(--hair); }
+
+  .rhythm-strip{
+    flex:0 0 42px; height:42px; border-top:1px solid var(--hair);
+    display:flex; align-items:center; gap:14px; padding:0 40px; background: var(--page);
+  }
+  .rhythm-label{ font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color: var(--ink-faint); flex:0 0 auto; }
+  .rhythm-bars{ flex:1 1 auto; display:flex; align-items:flex-end; gap:2.5px; height:22px; }
+  .rhythm-bars span{ width:3px; background: color-mix(in oklab, var(--nile) 55%, var(--ink-faint)); opacity:.55; border-radius:1px; }
+  .rhythm-bars span.hi{ opacity:.9; }
+
+  /* ---------- right dock ---------- */
+  .right-dock{
+    width:340px; flex:0 0 340px; background: var(--overlay);
+    border-left:1px solid var(--hair); box-shadow: -6px 0 18px -14px rgba(28,27,26,.35);
+    overflow:auto; display:flex; flex-direction:column;
+  }
+  .dock-block{ padding:11px 18px; }
+  .dock-block + .dock-block{ border-top:1px solid var(--hair); }
+  .dock-eyebrow{
+    font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+    color: var(--ink-faint); margin-bottom:7px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .sel-crumb{ font-size:13.5px; font-weight:600; color:var(--ink); margin-bottom:6px; }
+  .meta-row{ display:flex; flex-wrap:wrap; gap:5px 14px; font-size:12px; color: var(--ink-2); margin-bottom:8px; }
+  .meta-row b{ color: var(--ink); font-weight:600; font-family: var(--font-mono); }
+
+  .promise-row{
+    display:flex; align-items:center; gap:8px; padding:6px 9px; border-radius: var(--r-control);
+    background: var(--sunken); font-size:12px; color: var(--ink-2); margin-bottom:5px;
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
+  .dot.open{ background: var(--warn); }
+  .dot.planned{ background: var(--ink-faint); }
+  .promise-row .txt b{ color: var(--ink); font-weight:600; }
+  .promise-row .state{ margin-inline-start:auto; font-size:10.5px; color: var(--ink-faint); text-transform:uppercase; letter-spacing:.04em; }
+
+  .takes-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background: var(--sunken); border-radius: var(--r-control); padding:7px 10px; margin-top:8px;
+  }
+  .takes-row .label{ font-size:12px; color: var(--ink-2); }
+  .takes-nav{ display:flex; align-items:center; gap:6px; }
+  .takes-nav .icon-btn{ width:22px; height:22px; background:var(--card); }
+  .takes-nav .cur{ font-size:11.5px; font-family: var(--font-mono); color: var(--ink); min-width:44px; text-align:center; }
+
+  .drawer-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 18px 6px;
+  }
+  .drawer-head-left{ display:flex; align-items:center; gap:8px; }
+  .drawer-head-left .icon{ width:15px; height:15px; color: var(--nile); }
+  .drawer-title{ font-size:13px; font-weight:700; color: var(--ink); }
+  .drawer-sub{
+    font-size:11px; color: var(--ink-faint); padding:0 18px 8px; margin-top:-4px;
+    font-style:italic;
+  }
+
+  .lens-row{ display:flex; flex-wrap:wrap; gap:7px; }
+  .lens-chip{
+    font-size:11.5px; color: var(--ink-2); background: var(--sunken);
+    border:1px solid var(--hair); border-radius:999px; padding:6px 11px; font-weight:500;
+  }
+
+  .oblique-card{
+    background: linear-gradient(180deg, var(--card), var(--sunken));
+    border:1px solid var(--hair); border-radius: var(--r-card);
+    padding:13px 16px 11px; text-align:center; position:relative; margin-top:1px;
+  }
+  .oblique-eyebrow{ font-size:9.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color: var(--ink-faint); margin-bottom:7px; }
+  .oblique-text{ font-family: var(--font-reading); font-style:italic; font-size:16px; color: var(--ink); line-height:1.4; }
+  .oblique-foot{ display:flex; align-items:center; justify-content:center; gap:6px; margin-top:9px; }
+  .shuffle-btn{
+    display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color: var(--nile);
+    background: var(--nile-tint); border-radius:999px; padding:5px 11px;
+  }
+  .shuffle-btn .icon{ width:12px; height:12px; }
+
+  .mem-card{
+    background: var(--sunken); border-radius: var(--r-control); padding:6px 10px;
+    margin-bottom:5px; position:relative;
+  }
+  .mem-card:last-child{ margin-bottom:0; }
+  .mem-tag{
+    font-size:9.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    color: var(--ink-faint); margin-bottom:3px; display:inline-block;
+  }
+  .mem-text{ font-size:12px; color: var(--ink); line-height:1.35; font-family: var(--font-reading); }
+  .resurfaced{
+    display:inline-flex; align-items:center; gap:4px; margin-top:5px;
+    font-size:10px; font-weight:600; color: var(--nile); background: var(--nile-tint);
+    border-radius:999px; padding:3px 8px 3px 7px;
+  }
+  .resurfaced .icon{ width:10px; height:10px; }
+
+  /* ---------- thumbnails row ---------- */
+  .thumb-row{ display:flex; gap:24px; width:1280px; max-width:100%; }
+  .thumb-col{ flex:1 1 0; display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .thumb-label{ font-size:11px; font-weight:600; color: rgba(28,27,26,.5); text-align:center; letter-spacing:.03em; }
+  .thumb-window{ width:100%; height:262px; display:flex; flex-direction:column; }
+  .thumb-window .chrome-bar{ height:22px; flex:0 0 22px; padding:0 10px; }
+  .thumb-window .traffic span{ width:8px; height:8px; }
+  .thumb-window .chrome-title{ font-size:10px; }
+  .thumb-body{ flex:1 1 auto; display:flex; min-height:0; background:var(--card); }
+
+  /* write thumb */
+  .tw-rail{ width:34px; flex:0 0 34px; background: var(--page); border-right:1px solid var(--hair);
+    display:flex; flex-direction:column; align-items:center; gap:10px; padding-top:12px; }
+  .tw-rail .icon{ width:14px; height:14px; color: var(--ink-faint); }
+  .tw-rail .icon.active{ color: var(--nile); }
+  .tw-editor{ flex:1 1 auto; padding:20px 34px; overflow:hidden; }
+  .tw-toolbar{ height:34px; flex:0 0 34px; border-bottom:1px solid var(--hair); display:flex; align-items:center; justify-content:center; }
+  .tw-mode{ display:flex; gap:2px; background:var(--sunken); border-radius:5px; padding:2px; }
+  .tw-mode span{ font-size:10px; padding:4px 9px; border-radius:4px; color: var(--ink-faint); font-weight:500; }
+  .tw-mode span.active{ background:var(--card); color: var(--nile); font-weight:700; }
+  .tw-text{ font-family: var(--font-reading); font-size:12.5px; line-height:1.85; color: var(--ink-2); }
+  .tw-text .l1{ color: var(--ink); }
+
+  /* preview thumb */
+  .prev-wrap{ flex:1 1 auto; display:flex; flex-direction:column; background: var(--sunken); }
+  .prev-toolbar{ height:34px; flex:0 0 34px; border-bottom:1px solid var(--hair); display:flex; align-items:center; justify-content:center; background:var(--card); }
+  .prev-stage{ flex:1 1 auto; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; padding:0 30px; }
+  .prev-lines{ text-align:center; font-family: var(--font-reading); }
+  .prev-lines .ln{ font-size:11.5px; color: rgba(28,27,26,.28); line-height:2.1; }
+  .prev-lines .ln.cur{
+    font-size:15px; color: var(--ink); font-weight:600; background: var(--nile-tint-strong);
+    border-radius:5px; padding:2px 10px; display:inline-block; margin:2px 0;
+  }
+  .prev-fade-top, .prev-fade-bot{ position:absolute; left:0; right:0; height:34px; pointer-events:none; }
+  .prev-fade-top{ top:0; background: linear-gradient(var(--sunken), transparent); }
+  .prev-fade-bot{ bottom:0; background: linear-gradient(transparent, var(--sunken)); }
+  .prev-playbar{
+    flex:0 0 30px; height:30px; background: var(--card); border-top:1px solid var(--hair);
+    display:flex; align-items:center; gap:9px; padding:0 12px;
+  }
+  .prev-playbar .icon{ width:12px; height:12px; color: var(--ink-2); }
+  .prev-scrub{ flex:1 1 auto; height:3px; background: var(--hair); border-radius:2px; position:relative; }
+  .prev-scrub::after{ content:""; position:absolute; inset-inline-start:0; top:0; bottom:0; width:37%; background: var(--nile); border-radius:2px; }
+  .prev-time{ font-size:9.5px; font-family: var(--font-mono); color: var(--ink-faint); white-space:nowrap; }
+
+  /* ship thumb */
+  .ship-wrap{ flex:1 1 auto; display:flex; flex-direction:column; }
+  .ship-toolbar{ height:34px; flex:0 0 34px; border-bottom:1px solid var(--hair); display:flex; align-items:center; padding:0 14px; gap:8px; }
+  .ship-toolbar .icon{ width:13px; height:13px; color: var(--nile); }
+  .ship-toolbar-t{ font-size:11px; font-weight:700; color: var(--ink); }
+  .ship-toolbar-s{ font-size:10px; color: var(--ink-faint); }
+  .ship-body{ flex:1 1 auto; display:flex; align-items:center; gap:10px; padding:14px; }
+  .src-card{
+    width:90px; flex:0 0 90px; height:100%; background: var(--sunken); border-radius: var(--r-control);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px;
+    border:1px solid var(--hair);
+  }
+  .src-card .icon{ width:18px; height:18px; color: var(--nile); }
+  .src-card .t{ font-size:10.5px; font-weight:700; color: var(--ink); text-align:center; line-height:1.25; }
+  .src-card .s{ font-size:9px; color: var(--ink-faint); text-align:center; }
+  .fan-arrow{ flex:0 0 20px; color: var(--ink-faint); display:flex; align-items:center; justify-content:center; }
+  .fan-arrow .icon{ width:16px; height:16px; }
+  .derived-col{ flex:1 1 auto; display:flex; flex-direction:column; gap:7px; height:100%; }
+  .derived-card{
+    flex:1 1 0; background: var(--sunken); border:1px solid var(--hair); border-radius: var(--r-control);
+    display:flex; align-items:center; gap:9px; padding:0 10px;
+  }
+  .derived-card .icon{ width:14px; height:14px; color: var(--nile); flex:0 0 auto; }
+  .derived-card .t{ font-size:10.5px; font-weight:700; color: var(--ink); }
+  .derived-card .s{ font-size:9px; color: var(--ink-faint); }
+  .ship-caption{
+    flex:0 0 auto; padding:0 14px 10px; font-size:9.5px; color: var(--ink-faint); text-align:center;
+  }
+  .ship-caption b{ color: var(--ink-2); }
+</style>
+
+<div class="stage">
+  <div class="stage-kicker">Creative Writing Studio — the reconciled studio</div>
+
+  <!-- ============================================================ HERO ============================================================ -->
+  <div class="window hero-window">
+    <div class="chrome-bar">
+      <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="chrome-title">Creative Writing Studio — design sketch (not the live build)</div>
+    </div>
+
+    <div class="app-shell">
+      <!-- toolbar -->
+      <div class="toolbar">
+        <div class="tb-group">
+          <div class="icon-btn active">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
+          </div>
+          <div class="piece-id">
+            <div class="piece-title">The Map That Lied</div>
+            <div class="piece-sub">Creator Cluster · Episode 1</div>
+          </div>
+          <div class="format-chip">
+            <span>Long Video</span>
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+        </div>
+
+        <div class="tb-group mode-switch">
+          <button>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+            Write
+          </button>
+          <button class="active">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 12l10 5 10-5"></path></svg>
+            Shape
+          </button>
+          <button>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"></path></svg>
+            Preview
+          </button>
+        </div>
+
+        <div class="tb-group">
+          <div class="runtime-ticker">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg>
+            <b>3,140</b>&nbsp;words&nbsp;·&nbsp;<b>11:42</b>
+          </div>
+          <div class="btn-ship">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg>
+            Ship / Repurpose
+          </div>
+          <div class="icon-btn active">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.5l1.7 4.9L19 9l-5.3 1.6L12 15.5l-1.7-4.9L5 9l5.3-1.6L12 2.5z"></path></svg>
+          </div>
+          <div class="kbd-btn">
+            <kbd>⌘K</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- body -->
+      <div class="body-row">
+        <!-- binder -->
+        <div class="binder">
+          <div class="binder-section">
+            <div class="tree-row piece-root">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span class="label">THE MAP THAT LIED</span>
+            </div>
+            <div class="tree-row child">Cold Open</div>
+            <div class="tree-row child">The Discovery</div>
+            <div class="tree-row child active">Act I — The Error</div>
+            <div class="tree-row child">Act II — The Cover‑Up</div>
+            <div class="tree-row child">The Turn</div>
+            <div class="tree-row child">Climax</div>
+            <div class="tree-row child">Button</div>
+          </div>
+
+          <div class="binder-section">
+            <div class="binder-head">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 12l10 5 10-5"></path><path d="M2 17l10 5 10-5"></path></svg>
+              Material
+            </div>
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"></path><path d="M15 2v5h5"></path></svg>
+              <span class="label">Source clippings</span><span class="badge">12</span>
+            </div>
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"></path><path d="M15 2v5h5"></path></svg>
+              <span class="label">Interview transcript</span>
+            </div>
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"></path><path d="M15 2v5h5"></path></svg>
+              <span class="label">Research notes</span>
+            </div>
+          </div>
+
+          <div class="binder-section">
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a6 6 0 0 0-4 10.5c.7.7 1 1.6 1 2.5h6c0-.9.3-1.8 1-2.5A6 6 0 0 0 12 2z"></path></svg>
+              <span class="label">Ideas</span><span class="badge">38</span>
+            </div>
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="8.5" y1="8.5" x2="20" y2="20"></line><line x1="8.5" y1="15.5" x2="20" y2="4"></line></svg>
+              <span class="label">Cuts</span><span class="badge">7</span>
+            </div>
+            <div class="tree-row top">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+              <span class="label">Versions</span><span class="badge">v12</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- editor -->
+        <div class="editor-col">
+          <div class="editor-scroll">
+            <div class="editor-inner">
+              <div class="beat-bar">
+                <div class="beat-bar-left">
+                  <div class="beat-rail"></div>
+                  <div class="beat-name">Act I — The Error</div>
+                </div>
+                <div class="beat-meta">612 words · ~2:10</div>
+              </div>
+
+              <div class="manuscript">
+                <p>For four hundred years, ships bound for the Cape carried a mistake stitched into their charts. Somewhere between Lisbon and Goa, a single degree of longitude — not a rounding error, a choice — folded quietly into every atlas that copied the one before it.</p>
+                <p>Nobody caught it, because nobody was supposed to look. The correction lived in a locked drawer in <span class="entity">Sagres</span> for six decades, filed under a word that meant, roughly, <em>don't</em>.</p>
+
+                <blockquote>
+                  <div class="arabic-line">الخريطة لا تكذب، لكنّ القارئ قد يُخطئ.</div>
+                  <div class="translation-line">"The map does not lie — but the reader may err."</div>
+                  <div class="quote-attr">— on‑camera, <span class="entity">Capt. Yusuf Idris</span> (source interview)</div>
+                </blockquote>
+
+                <p>That's the version historians settled on for two hundred years. It's tidy. It's also, as far as we can tell, wrong.</p>
+
+                <div class="beat-divider">Beat — The Turn follows</div>
+                <p style="color:var(--ink-faint)">The archive that finally explained why starts, of all places, with a tax ledger…</p>
+              </div>
+            </div>
+          </div>
+          <div class="rhythm-strip">
+            <div class="rhythm-label">Rhythm</div>
+            <div class="rhythm-bars" id="rhythmbars"></div>
+          </div>
+        </div>
+
+        <!-- right dock -->
+        <div class="right-dock">
+          <div class="dock-block">
+            <div class="dock-eyebrow">Selection</div>
+            <div class="sel-crumb">Act I — The Error</div>
+            <div class="meta-row">
+              <span>Words <b>612</b></span>
+              <span>Runtime <b>~2:10</b></span>
+              <span>Voice <b>Host VO</b></span>
+            </div>
+
+            <div class="promise-row">
+              <span class="dot open"></span>
+              <span class="txt">Setup → <b>the folded degree</b></span>
+              <span class="state">Open</span>
+            </div>
+            <div class="promise-row">
+              <span class="dot planned"></span>
+              <span class="txt">Payoff ← <b>Act II reveal</b></span>
+              <span class="state">Planned</span>
+            </div>
+
+            <div class="takes-row">
+              <span class="label">Takes</span>
+              <div class="takes-nav">
+                <div class="icon-btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></div>
+                <span class="cur">2 of 3</span>
+                <div class="icon-btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-head">
+            <div class="drawer-head-left">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.5l1.7 4.9L19 9l-5.3 1.6L12 15.5l-1.7-4.9L5 9l5.3-1.6L12 2.5z"></path></svg>
+              <span class="drawer-title">Craft Drawer</span>
+            </div>
+            <div class="icon-btn"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg></div>
+          </div>
+          <div class="drawer-sub">Optional · pull‑only — nothing here runs unbidden.</div>
+
+          <div class="dock-block">
+            <div class="dock-eyebrow">Method</div>
+            <div class="lens-row">
+              <span class="lens-chip">Act ruler</span>
+              <span class="lens-chip">Scene: intention &amp; obstacle</span>
+              <span class="lens-chip">Beat sheet</span>
+            </div>
+          </div>
+
+          <div class="dock-block">
+            <div class="dock-eyebrow">Ideation</div>
+            <div class="oblique-card">
+              <div class="oblique-eyebrow">Oblique prompt</div>
+              <div class="oblique-text">"Use an old idea."</div>
+              <div class="oblique-foot">
+                <div class="shuffle-btn">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M4 4h4l7 12h5"></path><path d="M4 16h4l2-3"></path><path d="M17 4l3 3-3 3"></path><path d="M17 20l3-3-3-3"></path></svg>
+                  Shuffle
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dock-block">
+            <div class="dock-eyebrow">Ideas &amp; Memory</div>
+            <div class="mem-card">
+              <span class="mem-tag">Joke</span>
+              <div class="mem-text">"History is just gossip that got footnotes."</div>
+            </div>
+            <div class="mem-card">
+              <span class="mem-tag">Analogy</span>
+              <div class="mem-text">A chart is a rumor with better handwriting.</div>
+              <div class="resurfaced">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.5l1.7 4.9L19 9l-5.3 1.6L12 15.5l-1.7-4.9L5 9l5.3-1.6L12 2.5z"></path></svg>
+                Resurfaced — relevant here
+              </div>
+            </div>
+            <div class="mem-card">
+              <span class="mem-tag">Line</span>
+              <div class="mem-text">The correction lived in a locked drawer for six decades.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ THUMBNAILS ============================================================ -->
+  <div class="thumb-row">
+    <div class="thumb-col">
+      <div class="thumb-label">Write — clean draft, drawer closed</div>
+      <div class="window thumb-window">
+        <div class="chrome-bar"><div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div></div>
+        <div class="thumb-body">
+          <div class="tw-rail">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"></path><path d="M2 12l10 5 10-5"></path></svg>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"></path></svg>
+          </div>
+          <div style="flex:1 1 auto; display:flex; flex-direction:column; min-width:0;">
+            <div class="tw-toolbar">
+              <div class="tw-mode"><span class="active">Write</span><span>Shape</span><span>Preview</span></div>
+            </div>
+            <div class="tw-editor">
+              <div class="tw-text">
+                <p class="l1">For four hundred years, ships bound for the Cape carried a mistake stitched into their charts.</p>
+                <p>Somewhere between Lisbon and Goa, a single degree of longitude — not a rounding error, a choice —</p>
+                <p>folded quietly into every atlas that copied the one before it. Nobody caught it, because&hellip;</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="thumb-col">
+      <div class="thumb-label">Preview — format‑native Cold Read (teleprompter)</div>
+      <div class="window thumb-window">
+        <div class="chrome-bar"><div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div></div>
+        <div class="thumb-body">
+          <div class="prev-wrap">
+            <div class="prev-toolbar">
+              <div class="tw-mode"><span>Write</span><span>Shape</span><span class="active">Preview</span></div>
+            </div>
+            <div class="prev-stage">
+              <div class="prev-fade-top"></div>
+              <div class="prev-lines">
+                <div class="ln">nobody was supposed to look.</div>
+                <div class="ln">the correction lived in a drawer for six decades</div>
+                <div class="ln cur">"the map does not lie — but the reader may err."</div>
+                <div class="ln">that's the version historians settled on</div>
+                <div class="ln">for two hundred years. it's tidy.</div>
+              </div>
+              <div class="prev-fade-bot"></div>
+            </div>
+            <div class="prev-playbar">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"></path></svg>
+              <div class="prev-scrub"></div>
+              <div class="prev-time">04:12 / 11:42</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="thumb-col">
+      <div class="thumb-label">Ship / Repurpose — one source, many outputs</div>
+      <div class="window thumb-window">
+        <div class="chrome-bar"><div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div></div>
+        <div class="thumb-body">
+          <div class="ship-wrap">
+            <div class="ship-toolbar">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg>
+              <span class="ship-toolbar-t">Ship / Repurpose</span>
+              <span class="ship-toolbar-s">· from Long Video</span>
+            </div>
+            <div class="ship-body">
+              <div class="src-card">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"></path></svg>
+                <div class="t">The Map That Lied</div>
+                <div class="s">Long Video · 11:42</div>
+              </div>
+              <div class="fan-arrow">
+                <svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"></line><polyline points="14 6 20 12 14 18"></polyline></svg>
+              </div>
+              <div class="derived-col">
+                <div class="derived-card">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"></rect><line x1="11" y1="18" x2="13" y2="18"></line></svg>
+                  <div>
+                    <div class="t">Short — "The Locked Drawer"</div>
+                    <div class="s">0:52 · vertical</div>
+                  </div>
+                </div>
+                <div class="derived-card">
+                  <svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>
+                  <div>
+                    <div class="t">Thread</div>
+                    <div class="s">9 posts · numbered</div>
+                  </div>
+                </div>
+                <div class="derived-card">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+                  <div>
+                    <div class="t">Newsletter</div>
+                    <div class="s">640 words · subject line</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ship-caption"><b>One source, many outputs</b> — structure &amp; voice preserved.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // static "rhythm strip" bar heights, seeded for a natural look — decorative only, no interactivity
+  var heights = [6,9,7,14,8,6,11,18,9,7,6,10,15,8,6,9,12,7,20,9,6,8,11,14,7,9,6,13,17,8,6,10,9,14,7,6,11,8,16,9,7,10,6,12,19,8,6,9,13,7];
+  var wrap = document.getElementById('rhythmbars');
+  heights.forEach(function(h){
+    var b = document.createElement('span');
+    b.style.height = h + 'px';
+    if (h > 15) b.className = 'hi';
+    wrap.appendChild(b);
+  });
+</script>
