@@ -45,8 +45,55 @@ const RIGHT_MIN = 260
 const RIGHT_MAX = 460
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
+// One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
+// as JSON so a single key holds the whole panel arrangement.
+const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
+
+/** The saveable panel arrangement: which docks are open and how wide the side docks are. */
+interface LayoutState {
+  showBinder: boolean
+  showProperties: boolean
+  leftWidth: number
+  rightWidth: number
+}
+
+/**
+ * Read the one saved layout, widths CLAMPED to the current bounds. Returns null when
+ * nothing is saved or the stored value is unusable — a bad/blocked store never throws.
+ */
+function readSavedLayout(): LayoutState | null {
+  try {
+    const raw = localStorage.getItem(SAVED_LAYOUT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<LayoutState>
+    if (
+      typeof parsed.showBinder !== 'boolean' ||
+      typeof parsed.showProperties !== 'boolean' ||
+      typeof parsed.leftWidth !== 'number' ||
+      typeof parsed.rightWidth !== 'number'
+    ) {
+      return null
+    }
+    return {
+      showBinder: parsed.showBinder,
+      showProperties: parsed.showProperties,
+      leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
+      rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeSavedLayout(layout: LayoutState): void {
+  try {
+    localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify(layout))
+  } catch {
+    // A blocked/full localStorage must never break the editor — layout is best-effort.
+  }
+}
 
 function readWidth(key: string, fallback: number, lo: number, hi: number): number {
   try {
@@ -144,6 +191,40 @@ export function EditorPage() {
   )
   useEffect(() => writeWidth(LEFT_KEY, leftWidth), [leftWidth])
   useEffect(() => writeWidth(RIGHT_KEY, rightWidth), [rightWidth])
+
+  // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
+  // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
+  // the writer saves, so "Restore saved layout" only lights up once a layout exists.
+  const [hasSavedLayout, setHasSavedLayout] = useState(() => readSavedLayout() !== null)
+
+  // The strong default arrangement: both docks open at their default widths.
+  const applyDefaultLayout = useCallback(() => {
+    setShowBinder(true)
+    setShowProperties(true)
+    setLeftWidth(LEFT_DEFAULT)
+    setRightWidth(RIGHT_DEFAULT)
+  }, [])
+
+  // Distraction-free writing: hide both side docks, leave the widths as they are so
+  // returning to them keeps the writer's chosen sizes.
+  const applyFocusLayout = useCallback(() => {
+    setShowBinder(false)
+    setShowProperties(false)
+  }, [])
+
+  const saveCurrentLayout = useCallback(() => {
+    writeSavedLayout({ showBinder, showProperties, leftWidth, rightWidth })
+    setHasSavedLayout(true)
+  }, [showBinder, showProperties, leftWidth, rightWidth])
+
+  const restoreSavedLayout = useCallback(() => {
+    const layout = readSavedLayout()
+    if (!layout) return
+    setShowBinder(layout.showBinder)
+    setShowProperties(layout.showProperties)
+    setLeftWidth(layout.leftWidth)
+    setRightWidth(layout.rightWidth)
+  }, [])
 
   // Pointer-drag to resize a dock: capture the start point + width, then track moves
   // on the window until pointer-up. A ref holds the teardown so an unmount mid-drag
@@ -455,6 +536,11 @@ export function EditorPage() {
         onToggleBinder={() => setShowBinder((v) => !v)}
         showProperties={showProperties}
         onToggleProperties={() => setShowProperties((v) => !v)}
+        onDefaultLayout={applyDefaultLayout}
+        onFocusLayout={applyFocusLayout}
+        onSaveLayout={saveCurrentLayout}
+        onRestoreLayout={restoreSavedLayout}
+        hasSavedLayout={hasSavedLayout}
         onReview={openReview}
         onExport={doExport}
         onRename={focusTitle}

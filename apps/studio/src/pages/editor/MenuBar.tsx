@@ -34,6 +34,16 @@ interface MenuBarProps {
   /** Whether the right-hand Properties dock is open. */
   showProperties: boolean
   onToggleProperties: () => void
+  /** Reset to the strong default layout (both docks open at default widths). */
+  onDefaultLayout: () => void
+  /** Switch to the distraction-free Focus layout (hide both side docks). */
+  onFocusLayout: () => void
+  /** Save the current panel layout as the one saveable workspace. */
+  onSaveLayout: () => void
+  /** Restore the previously saved workspace layout. */
+  onRestoreLayout: () => void
+  /** Whether a saved layout exists (gates "Restore saved layout"). */
+  hasSavedLayout: boolean
   /** Open the Properties dock on the Review tab and run the writing checks. */
   onReview: () => void
   /** Export the document to a downloadable file. */
@@ -81,6 +91,11 @@ export function MenuBar({
   onToggleBinder,
   showProperties,
   onToggleProperties,
+  onDefaultLayout,
+  onFocusLayout,
+  onSaveLayout,
+  onRestoreLayout,
+  hasSavedLayout,
   onReview,
   onExport,
   onRename,
@@ -210,6 +225,27 @@ export function MenuBar({
           label: 'Show properties',
           run: onToggleProperties,
           checked: showProperties,
+        },
+        { kind: 'separator', id: 'sep-view' },
+        { kind: 'action', id: 'default-layout', label: 'Default layout', run: onDefaultLayout },
+        {
+          kind: 'action',
+          id: 'focus-layout',
+          label: 'Focus (hide panels)',
+          run: onFocusLayout,
+        },
+        {
+          kind: 'action',
+          id: 'save-layout',
+          label: 'Save current layout',
+          run: onSaveLayout,
+        },
+        {
+          kind: 'action',
+          id: 'restore-layout',
+          label: 'Restore saved layout',
+          run: onRestoreLayout,
+          disabled: !hasSavedLayout,
         },
       ],
     },
