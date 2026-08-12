@@ -1551,10 +1551,9 @@ export function StudioProvider({
    * means nothing at all happens: a wrong link would poison the one record whose whole
    * value is being trustworthy.
    *
-   * TODAY'S CALLER is the standard canvas's section body (`SectionBlock`'s `onPaste`).
-   * The preview canvas (ADR 0014) pastes through ProseMirror and does not call this
-   * yet — a known, documented gap, not a silent one: linking there is still one menu
-   * row away (Edit ▸ Link to source ▸ …).
+   * Both writing canvases call this from a section body paste. The standard textarea
+   * observes its native paste event; the ProseMirror canvas observes `handlePaste` and
+   * returns false so the editor still performs its ordinary insertion.
    */
   const capturePaste = useCallback(
     (sectionId: string, pasted: string) => {

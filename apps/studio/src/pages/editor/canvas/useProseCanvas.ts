@@ -44,6 +44,7 @@
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, undo } from 'prosemirror-history'
+import { type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
@@ -78,6 +79,8 @@ export interface ProseCanvasWiring {
   marker: (section: { role?: string; title: string }) => string
   /** Push a canvas document change back into the studio. */
   onChange: (next: CanvasDoc, meta: CanvasChangeMeta) => void
+  /** Notice a plain-text paste into one unambiguous section body. */
+  onPaste?: (sectionId: string, text: string) => void
   /** Follow the caret, so the Inspector still knows which section is being worked in. */
   onSelectSection?: (id: string) => void
   /** Hand each section's element up, for the binder's jump-to and the scroll-spy. */
@@ -192,14 +195,42 @@ export function createCanvasHistoryHandle(
   }
 }
 
-/** Which section the caret is in, so the Inspector can follow it. */
-function sectionIdAt(state: EditorState): string | null {
-  const $from = state.selection.$from
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    const node = $from.node(depth)
+/** Which section contains a resolved document position. */
+function sectionIdAtPosition($pos: ResolvedPos): string | null {
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    const node = $pos.node(depth)
     if (node.type.name === 'section') return attrString(node, 'id') || null
   }
   return null
+}
+
+/** Which section the caret is in, so the Inspector can follow it. */
+function sectionIdAt(state: EditorState): string | null {
+  return sectionIdAtPosition(state.selection.$from)
+}
+
+/**
+ * Observe a paste without taking ownership of it. Provenance is only trustworthy when
+ * both ends of the selection are body paragraphs in the same section. Title, heading,
+ * and cross-section selections still paste normally, but are deliberately unattributed.
+ */
+export function handleCanvasPaste(
+  state: EditorState,
+  event: ClipboardEvent,
+  onPaste?: (sectionId: string, text: string) => void,
+): boolean {
+  const { $from, $to } = state.selection
+  if ($from.parent.type.name === 'paragraph' && $to.parent.type.name === 'paragraph') {
+    const fromSection = sectionIdAtPosition($from)
+    const toSection = sectionIdAtPosition($to)
+    const text = event.clipboardData?.getData('text/plain') ?? ''
+    if (fromSection && fromSection === toSection && text.length > 0) {
+      onPaste?.(fromSection, text)
+    }
+  }
+  // ProseMirror owns insertion, selection replacement, parsing, and the eventual
+  // preventDefault. Returning false is how a prop explicitly leaves that path alone.
+  return false
 }
 
 export interface ProseCanvasHandle {
@@ -317,6 +348,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             wiringRef.current.onHistoryRedo,
           ),
       },
+      handlePaste: (editor, event) =>
+        handleCanvasPaste(editor.state, event, wiringRef.current.onPaste),
       dispatchTransaction: (tr: Transaction) => {
         const live = viewRef.current
         if (!live) return

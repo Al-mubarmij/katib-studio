@@ -464,6 +464,49 @@ describe('the canvas history, once it is registered', () => {
     expect(canvas.redone).toBe(0)
     expect(harness.studio().canRedo).toBe(false)
   })
+
+  it('links a matched paste once, then undoes its text before its provenance link', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const original =
+      harness.studio().activeDocument?.sections.find((section) => section.id === sectionId)?.body ??
+      ''
+    const pasted = 'Rainfall fell by a third across the delta'
+
+    act(() => harness?.studio().addMaterial())
+    const materialId = harness.studio().activeDocument?.materials?.[0]?.id
+    if (!materialId) throw new Error('the material was not added')
+    act(() => {
+      harness?.studio().editMaterial(materialId, {
+        title: 'The report',
+        body: 'Rainfall fell by a third across the delta last year, the report found.',
+      })
+    })
+
+    const canvas = timelineCanvas(harness, sectionId, original)
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      // The paste observer runs before ProseMirror performs its standard insertion.
+      harness?.studio().capturePaste(sectionId, pasted)
+      harness?.studio().capturePaste(sectionId, pasted)
+      canvas.typeBody(pasted)
+    })
+
+    expect(harness.studio().activeDocument?.links).toHaveLength(1)
+    expect(harness.studio().activeDocument?.links?.[0]).toMatchObject({
+      materialId,
+      sectionId,
+    })
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe(pasted)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe(original)
+    expect(harness.studio().activeDocument?.links).toHaveLength(1)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe(original)
+    expect(harness.studio().activeDocument?.links ?? []).toHaveLength(0)
+  })
 })
 
 describe('nothing else moved', () => {

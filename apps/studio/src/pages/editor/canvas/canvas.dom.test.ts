@@ -23,6 +23,7 @@ import { docToProse, proseToSections, snapshotProse } from './sync'
 import {
   canvasChangeMeta,
   createCanvasHistoryHandle,
+  handleCanvasPaste,
   routeNativeHistoryInput,
 } from './useProseCanvas'
 
@@ -48,6 +49,7 @@ interface NativeHistoryCommands {
 function mount(
   chrome: CanvasChrome,
   nativeHistory?: NativeHistoryCommands,
+  onPaste?: (sectionId: string, text: string) => void,
 ): { view: EditorView; box: { current: CanvasChrome } } {
   const box = { current: chrome }
   const mountEl = document.createElement('div')
@@ -61,9 +63,21 @@ function mount(
             routeNativeHistoryInput(event, nativeHistory.undo, nativeHistory.redo),
         }
       : undefined,
+    handlePaste: (view, event) => handleCanvasPaste(view.state, event, onPaste),
   })
   view = editor
   return { view: editor, box }
+}
+
+/** A clipboard event with just the standards surface used by ProseMirror and the gate. */
+function clipboardEvent(text: string): ClipboardEvent {
+  const event = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      getData: (type: string) => (type === 'text/plain' || type === 'Text' ? text : ''),
+    },
+  })
+  return event
 }
 
 const onAddAfter = vi.fn()
@@ -222,6 +236,15 @@ describe('typing, an outside change, and ⌘Z', () => {
   const bodyOf = (editor: EditorView, id: string): string =>
     proseToSections(editor.state.doc).sections.find((s) => s.id === id)?.body ?? ''
 
+  /** Put the selection at the start of an editable DOM node. */
+  function selectNodeStart(editor: EditorView, selector: string): number {
+    const node = editor.dom.querySelector(selector)
+    if (!node) throw new Error(`no ${selector}`)
+    const pos = editor.posAtDOM(node, 0)
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(pos), 1)))
+    return editor.state.selection.from
+  }
+
   /** The studio handing a changed document in — the sync-in path, verbatim. */
   function arrives(editor: EditorView, next: PatchSource): void {
     const tr = buildCanvasPatch(editor.state, planCanvasPatch(snapshotProse(editor.state.doc), next))
@@ -249,6 +272,60 @@ describe('typing, an outside change, and ⌘Z', () => {
     // of the two ledgers the writer's last move is in.
     expect(canvasUndoDepth(editor.state)).toBe(1)
     expect(bodyOf(editor, 'a')).toContain('more')
+  })
+
+  it('observes one exact body paste and leaves normal ProseMirror insertion in charge', () => {
+    const captured = vi.fn<(sectionId: string, text: string) => void>()
+    const { view: editor } = mount(chromeWith(), undefined, captured)
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, endOfFirstLine(editor, 'a'))),
+    )
+    const text = 'Rainfall fell by a third across the delta'
+
+    // The gate itself neither claims nor prevents the event.
+    const observedOnly = clipboardEvent(text)
+    expect(handleCanvasPaste(editor.state, observedOnly, captured)).toBe(false)
+    expect(observedOnly.defaultPrevented).toBe(false)
+    expect(captured).toHaveBeenCalledOnce()
+    expect(captured).toHaveBeenCalledWith('a', text)
+
+    // Through the actual EditorView prop, ProseMirror sees false, performs its ordinary
+    // paste, and is the layer that eventually prevents the browser's duplicate insert.
+    captured.mockClear()
+    const actualPaste = clipboardEvent(text)
+    editor.dom.dispatchEvent(actualPaste)
+    expect(captured).toHaveBeenCalledOnce()
+    expect(captured).toHaveBeenCalledWith('a', text)
+    expect(bodyOf(editor, 'a')).toContain(text)
+    expect(actualPaste.defaultPrevented).toBe(true)
+  })
+
+  it('does not attribute empty, title, heading, or cross-section paste selections', () => {
+    const captured = vi.fn<(sectionId: string, text: string) => void>()
+    const { view: editor } = mount(chromeWith())
+    const text = 'Rainfall fell by a third across the delta'
+    const observe = (value: string) => {
+      const event = clipboardEvent(value)
+      expect(handleCanvasPaste(editor.state, event, captured)).toBe(false)
+      expect(event.defaultPrevented).toBe(false)
+    }
+
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, endOfFirstLine(editor, 'a'))),
+    )
+    observe('')
+
+    selectNodeStart(editor, '.pc-title')
+    observe(text)
+    selectNodeStart(editor, '[data-section-id="a"] .pc-heading-text')
+    observe(text)
+
+    const from = selectNodeStart(editor, '[data-section-id="a"] .pc-para')
+    const to = selectNodeStart(editor, '[data-section-id="b"] .pc-para')
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, from, to)))
+    observe(text)
+
+    expect(captured).not.toHaveBeenCalled()
   })
 
   it('identifies undo and redo transactions without mistaking new input for navigation', () => {
