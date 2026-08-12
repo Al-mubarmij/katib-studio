@@ -1,6 +1,7 @@
-import { type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { type Section } from '@katib/core'
 import { SectionBlock } from './SectionBlock'
+import { SkimView } from './SkimView'
 
 /**
  * The manuscript — the whole piece as ONE continuous, centered reading column
@@ -50,6 +51,19 @@ function PlusIcon() {
   )
 }
 
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
 export function Manuscript({
   scrollRef,
   title,
@@ -65,6 +79,36 @@ export function Manuscript({
   registerSection,
   findBar,
 }: ManuscriptProps) {
+  // The Skim lens is a LOCAL read view over this manuscript — a derived overview,
+  // not a mode that gates editing (ADR 0003). It stays owned here (not lifted to
+  // the page shell), so it swaps only the manuscript body.
+  const [skim, setSkim] = useState(false)
+
+  // When a skim row is picked, we leave skim AND remember which section to reveal.
+  // The editable sections only re-mount once skim is off, so the scroll waits for
+  // that render (a ref, so clearing it never re-fires the effect and cancels itself).
+  const pendingScrollRef = useRef<string | null>(null)
+  const pickSection = useCallback((id: string) => {
+    pendingScrollRef.current = id
+    setSkim(false)
+  }, [])
+
+  useEffect(() => {
+    if (skim) return
+    const id = pendingScrollRef.current
+    if (!id) return
+    pendingScrollRef.current = null
+    const root = scrollRef.current
+    // Reuse the section's own DOM marker (data-section-id, set by SectionBlock) to
+    // scroll it into view — the same mechanism the binder uses, no new plumbing.
+    const raf = requestAnimationFrame(() => {
+      root
+        ?.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [skim, scrollRef])
+
   return (
     <main className="ed-manuscript">
       {findBar}
@@ -73,45 +117,63 @@ export function Manuscript({
           <header className="ed-ms-head">
             <div className="ed-ms-kicker">
               <span className="ed-ms-tag">{formatLabel}</span>
+              {/* The Skim toggle — a small, quiet header control that collapses the
+                  piece to its shape and back. It is the one affordance kept live in
+                  skim (so the writer can always return); it reads as pressed while on. */}
+              <button
+                type="button"
+                className="ed-skim-toggle"
+                aria-pressed={skim}
+                onClick={() => setSkim((on) => !on)}
+              >
+                <EyeIcon />
+                <span>Skim</span>
+              </button>
             </div>
-            {/* The title is the editable first line of the manuscript (the Notion/Bear
-                model) — a flat, borderless field in the display serif that reads as the
-                page's H1. The toolbar shows the same title READ-ONLY, so it is edited in
-                exactly one place. `dir="auto"` gives real bidi for Arabic titles. */}
-            <input
-              ref={titleInputRef}
-              className="ed-ms-title"
-              aria-label="Document title"
-              value={title}
-              dir="auto"
-              placeholder="Untitled"
-              onChange={(e) => onRename(e.target.value)}
-            />
+            {/* The editable title masthead is part of the writing surface, so it is
+                hidden in the read-only skim lens. `dir="auto"` gives real bidi. */}
+            {!skim && (
+              <input
+                ref={titleInputRef}
+                className="ed-ms-title"
+                aria-label="Document title"
+                value={title}
+                dir="auto"
+                placeholder="Untitled"
+                onChange={(e) => onRename(e.target.value)}
+              />
+            )}
           </header>
 
-          {sections.length === 0 ? (
-            <p className="ed-empty">This page has no sections yet. Add one to start writing.</p>
+          {skim ? (
+            <SkimView sections={sections} onPick={pickSection} />
           ) : (
-            sections.map((section, i) => (
-              <SectionBlock
-                key={section.id}
-                section={section}
-                index={i}
-                onEditTitle={onEditTitle}
-                onEditBody={onEditBody}
-                onAddAfter={onAddAfter}
-                onRemove={onRemove}
-                register={registerSection}
-              />
-            ))
-          )}
+            <>
+              {sections.length === 0 ? (
+                <p className="ed-empty">This page has no sections yet. Add one to start writing.</p>
+              ) : (
+                sections.map((section, i) => (
+                  <SectionBlock
+                    key={section.id}
+                    section={section}
+                    index={i}
+                    onEditTitle={onEditTitle}
+                    onEditBody={onEditBody}
+                    onAddAfter={onAddAfter}
+                    onRemove={onRemove}
+                    register={registerSection}
+                  />
+                ))
+              )}
 
-          <button type="button" className="ed-add-section" onClick={onAddAtEnd}>
-            <span className="ed-add-section-icon" aria-hidden="true">
-              <PlusIcon />
-            </span>
-            Add section
-          </button>
+              <button type="button" className="ed-add-section" onClick={onAddAtEnd}>
+                <span className="ed-add-section-icon" aria-hidden="true">
+                  <PlusIcon />
+                </span>
+                Add section
+              </button>
+            </>
+          )}
         </div>
       </div>
     </main>

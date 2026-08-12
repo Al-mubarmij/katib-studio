@@ -1,0 +1,81 @@
+import { type Section, countWords } from '@katib/core'
+
+/**
+ * The Skim lens (roadmap Phase 2) — a read-only overview of the whole piece.
+ *
+ * It collapses every section to just its SHAPE: the scene-marker heading + the
+ * opening line of its body + an honest word-count, so the writer can read the
+ * arc of the piece at a glance and then drop straight back into it. It is a
+ * DERIVED VIEW over the one continuous page (ADR 0003) — never a mode that gates
+ * editing: the same sections, shown compact and non-editable, with a click on any
+ * row leaving skim and scrolling that section into view.
+ *
+ * Rows are real buttons, so the lens is fully keyboard-operable.
+ */
+interface SkimViewProps {
+  sections: Section[]
+  /** Leave skim and reveal this section in the editable manuscript. */
+  onPick: (id: string) => void
+}
+
+/**
+ * The opening line for the overview: the first sentence, or the first ~14 words,
+ * whichever comes first. Whitespace is collapsed so a line stays a line.
+ */
+function openingLine(body: string): string {
+  const text = body.trim().replace(/\s+/g, ' ')
+  if (!text) return ''
+  const match = text.match(/^.*?[.!?](\s|$)/)
+  const sentence = match ? match[0].trim() : text
+  const words = sentence.split(' ')
+  if (words.length > 14) return `${words.slice(0, 14).join(' ')}…`
+  return sentence
+}
+
+export function SkimView({ sections, onPick }: SkimViewProps) {
+  if (sections.length === 0) {
+    return <p className="ed-skim-none">Nothing to skim yet — this page has no sections.</p>
+  }
+
+  return (
+    <div className="ed-skim">
+      {sections.map((section) => {
+        const words = countWords(section.body)
+        const line = openingLine(section.body)
+        const label = section.title || 'Untitled section'
+        return (
+          <button
+            key={section.id}
+            type="button"
+            className="ed-skim-row"
+            aria-label={`Open ${label}`}
+            onClick={() => onPick(section.id)}
+          >
+            {/* The scene-marker heading, reusing the manuscript's marker look so the
+                overview reads in the same voice as the page. */}
+            <span className="ed-skim-head">
+              {section.role ? <span className="ed-section-marker">{section.role}</span> : null}
+              <span className="ed-skim-title" dir="auto">
+                {label}
+              </span>
+            </span>
+            <span className="ed-skim-sub">
+              {words > 0 ? (
+                <span className="ed-skim-line" dir="auto">
+                  {line}
+                </span>
+              ) : (
+                <span className="ed-skim-empty">empty</span>
+              )}
+              {words > 0 ? (
+                <span className="ed-skim-count">
+                  {words} {words === 1 ? 'word' : 'words'}
+                </span>
+              ) : null}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
