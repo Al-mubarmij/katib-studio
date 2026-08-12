@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { type DocumentSummary, type SearchHit } from '@katib/core'
 import { formatFor, listFormats } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { DocumentCard } from './DocumentCard'
 import { newTileCaption } from './library-format'
 import { SearchResults } from './SearchResults'
+import {
+  ALL_FORMATS,
+  applyLibraryView,
+  DEFAULT_VIEW,
+  isSortKey,
+  type LibraryView,
+} from './sortFilter'
 import './library.css'
 
 /** How long a deleted document stays reversible before it is actually removed. */
@@ -15,6 +22,39 @@ const UNDO_WINDOW_MS = 6000
 const SEARCH_DEBOUNCE_MS = 250
 /** Below this, there isn't enough of a query to search on — show the normal library. */
 const SEARCH_MIN_CHARS = 2
+
+// The chosen sort + format filter, persisted so the library reopens the way the
+// writer left it (mirrors how the editor persists its dock widths).
+const SORT_STORAGE_KEY = 'katib.library.sort'
+const FILTER_STORAGE_KEY = 'katib.library.formatId'
+
+/** Restore the saved view; fall back to defaults for anything missing/unknown/blocked. */
+function readView(validFormatIds: Set<string>): LibraryView {
+  let sort = DEFAULT_VIEW.sort
+  let formatId = DEFAULT_VIEW.formatId
+  try {
+    const savedSort = localStorage.getItem(SORT_STORAGE_KEY)
+    if (isSortKey(savedSort)) sort = savedSort
+    const savedFormat = localStorage.getItem(FILTER_STORAGE_KEY)
+    // A saved filter for a format that no longer exists would strand the list on an
+    // empty view, so fall back to "All" unless the id is still a real format.
+    if (savedFormat && (savedFormat === ALL_FORMATS || validFormatIds.has(savedFormat))) {
+      formatId = savedFormat
+    }
+  } catch {
+    // A blocked/unavailable localStorage must never break the library — use defaults.
+  }
+  return { sort, formatId }
+}
+
+function writeView(view: LibraryView): void {
+  try {
+    localStorage.setItem(SORT_STORAGE_KEY, view.sort)
+    localStorage.setItem(FILTER_STORAGE_KEY, view.formatId)
+  } catch {
+    // Best-effort: a full/blocked store just means the choice won't survive a reload.
+  }
+}
 
 interface PendingDelete {
   title: string
@@ -38,6 +78,13 @@ export function LibraryPage() {
   } = useStudio()
   const [pending, setPending] = useState<Record<string, PendingDelete>>({})
   const deleteTimers = useRef<Map<string, number>>(new Map())
+
+  // The formats offered as filter chips, and how the grid is currently sorted/filtered.
+  const formats = useMemo(() => listFormats(), [])
+  const [view, setView] = useState<LibraryView>(() =>
+    readView(new Set(formats.map((f) => f.id))),
+  )
+  useEffect(() => writeView(view), [view])
 
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
@@ -111,7 +158,10 @@ export function LibraryPage() {
     }
   }, [deleteDocument])
 
-  const visibleDocuments = documents.filter((doc) => !(doc.id in pending))
+  // Everything not mid-undo-delete, then the sort + format filter on top (search
+  // results are handled separately and are never sorted/filtered here).
+  const activeDocuments = documents.filter((doc) => !(doc.id in pending))
+  const visibleDocuments = applyLibraryView(activeDocuments, view, (id) => formatFor(id).label)
   const pendingEntries = Object.entries(pending)
 
   return (
@@ -154,7 +204,7 @@ export function LibraryPage() {
               <span className="library__section-label">New</span>
             </div>
             <div className="new-grid">
-              {listFormats().map((format) => (
+              {formats.map((format) => (
                 <button
                   key={format.id}
                   type="button"
@@ -188,10 +238,64 @@ export function LibraryPage() {
               )}
             </div>
 
+            {!loadingLibrary && activeDocuments.length > 0 && (
+              <div className="library-toolbar">
+                <div className="library-sort">
+                  <label htmlFor="library-sort-select" className="library-toolbar__label">
+                    Sort
+                  </label>
+                  <select
+                    id="library-sort-select"
+                    className="library-sort__select"
+                    value={view.sort}
+                    onChange={(event) => {
+                      const next = event.target.value
+                      if (isSortKey(next)) setView((cur) => ({ ...cur, sort: next }))
+                    }}
+                  >
+                    <option value="updated">Last updated</option>
+                    <option value="name">Name (A–Z)</option>
+                    <option value="words">Word count</option>
+                    <option value="format">Format</option>
+                  </select>
+                </div>
+
+                <div className="library-filter" role="group" aria-label="Filter by format">
+                  <button
+                    type="button"
+                    className={cn(
+                      'library-filter__chip',
+                      view.formatId === ALL_FORMATS && 'is-active',
+                    )}
+                    aria-pressed={view.formatId === ALL_FORMATS}
+                    onClick={() => setView((cur) => ({ ...cur, formatId: ALL_FORMATS }))}
+                  >
+                    All
+                  </button>
+                  {formats.map((format) => (
+                    <button
+                      key={format.id}
+                      type="button"
+                      className={cn(
+                        'library-filter__chip',
+                        view.formatId === format.id && 'is-active',
+                      )}
+                      aria-pressed={view.formatId === format.id}
+                      onClick={() => setView((cur) => ({ ...cur, formatId: format.id }))}
+                    >
+                      {format.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {loadingLibrary ? (
               <p className="library-status">Loading your documents…</p>
-            ) : visibleDocuments.length === 0 ? (
+            ) : activeDocuments.length === 0 ? (
               <p className="library-empty">No documents yet — start one above.</p>
+            ) : visibleDocuments.length === 0 ? (
+              <p className="library-empty">No documents match this filter.</p>
             ) : (
               <ul className="doc-list">
                 {visibleDocuments.map((doc) => (

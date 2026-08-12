@@ -156,6 +156,95 @@
   color: var(--w-ink-secondary);
 }
 
+/* ---- Documents toolbar: familiar project-browser sort + format filter ----
+   A quiet row above the grid — a labelled "Sort:" dropdown (Finder / Drive) and a
+   Drive-style row of format "type chips". No colour-as-meaning beyond the calm Nile
+   accent already used for the active state elsewhere. */
+
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-4);
+  margin-block-end: var(--w-space-4);
+}
+
+.library-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+
+.library-toolbar__label {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+
+.library-sort__select {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+
+.library-sort__select:hover {
+  border-color: var(--w-line-strong);
+}
+
+.library-sort__select:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-color: var(--w-accent-nile);
+}
+
+.library-filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+.library-filter__chip {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  line-height: 1;
+  color: var(--w-ink-secondary);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-full);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+  transition:
+    border-color var(--w-motion-overlay) var(--w-motion-easing),
+    background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.library-filter__chip:hover {
+  border-color: var(--w-line-strong);
+  color: var(--w-ink-primary);
+}
+
+.library-filter__chip.is-active {
+  color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+  border-color: var(--w-accent-nile);
+  font-weight: var(--w-weight-medium);
+}
+
+.library-filter__chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 /* ---- New: every format is an equal, first-class starting point (ADR 0007) ---- */
 
 .new-grid {
