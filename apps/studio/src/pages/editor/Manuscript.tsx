@@ -64,6 +64,20 @@ function EyeIcon() {
   )
 }
 
+// A viewfinder-corners glyph for Focus — a distinct "frame the current passage"
+// mark, clearly different from the Skim eye.
+function FocusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function Manuscript({
   scrollRef,
   title,
@@ -83,6 +97,12 @@ export function Manuscript({
   // not a mode that gates editing (ADR 0003). It stays owned here (not lifted to
   // the page shell), so it swaps only the manuscript body.
   const [skim, setSkim] = useState(false)
+
+  // Focus is a LOCAL, distraction-free write lens (the iA Writer / Ulysses
+  // convention): dim every section except the one being edited. It is CSS-driven
+  // off :focus-within — no active-section tracking here. Independent of Skim; while
+  // Skim is on (a read lens) Focus simply has no effect (we don't apply its class).
+  const [focus, setFocus] = useState(false)
 
   // When a skim row is picked, we leave skim AND remember which section to reveal.
   // The editable sections only re-mount once skim is off, so the scroll waits for
@@ -113,22 +133,36 @@ export function Manuscript({
     <main className="ed-manuscript">
       {findBar}
       <div className="ed-ms-scroll" ref={scrollRef}>
-        <div className="ed-column">
+        {/* `is-focus` engages the distraction-free dim. Not applied while Skim is
+            on (skim swaps out the sections, so it's a read lens, not a write one). */}
+        <div className={focus && !skim ? 'ed-column is-focus' : 'ed-column'}>
           <header className="ed-ms-head">
             <div className="ed-ms-kicker">
               <span className="ed-ms-tag">{formatLabel}</span>
-              {/* The Skim toggle — a small, quiet header control that collapses the
-                  piece to its shape and back. It is the one affordance kept live in
-                  skim (so the writer can always return); it reads as pressed while on. */}
-              <button
-                type="button"
-                className="ed-skim-toggle"
-                aria-pressed={skim}
-                onClick={() => setSkim((on) => !on)}
-              >
-                <EyeIcon />
-                <span>Skim</span>
-              </button>
+              {/* The lens toggles, pinned to the trailing edge. Focus dims every
+                  section except the one being edited (distraction-free); Skim
+                  collapses the piece to its shape. Both read as pressed while on.
+                  Skim stays live in skim so the writer can always return. */}
+              <div className="ed-ms-lenses">
+                <button
+                  type="button"
+                  className="ed-skim-toggle ed-focus-toggle"
+                  aria-pressed={focus}
+                  onClick={() => setFocus((on) => !on)}
+                >
+                  <FocusIcon />
+                  <span>Focus</span>
+                </button>
+                <button
+                  type="button"
+                  className="ed-skim-toggle"
+                  aria-pressed={skim}
+                  onClick={() => setSkim((on) => !on)}
+                >
+                  <EyeIcon />
+                  <span>Skim</span>
+                </button>
+              </div>
             </div>
             {/* The editable title masthead is part of the writing surface, so it is
                 hidden in the read-only skim lens. `dir="auto"` gives real bidi. */}

@@ -865,6 +865,22 @@ body.ed-resizing {
   margin-inline-start: auto;
 }
 
+/* ---- focus lens (distraction-free writing) ----------------------------- */
+/* Focus mode dims every section except the one the writer is actively editing,
+   so attention stays on the current passage (the iA Writer / Ulysses convention).
+   Pure CSS off :focus-within, applied DIRECTLY on each section (not gated by a
+   :has() ancestor test — that isn't reliably re-evaluated on focus changes across
+   engines): while focus mode is on, all sections dim, and the one holding focus
+   (:focus-within) overrides back to full. Reversible: dropping .is-focus restores
+   every section to full opacity. */
+.ed-column.is-focus .ed-section {
+  opacity: 0.32;
+  transition: opacity var(--w-motion-drawer) var(--w-motion-easing);
+}
+.ed-column.is-focus .ed-section:focus-within {
+  opacity: 1;
+}
+
 /* ---- skim lens (read-only overview) ------------------------------------ */
 /* A derived READ view over the one continuous page (ADR 0003): the whole piece
    collapsed to its shape — each section's heading + its opening line — then a
@@ -872,12 +888,20 @@ body.ed-resizing {
    only; the display serif on the headings so the overview reads in the page's
    own voice. */
 
+/* The two lens toggles (Focus + Skim) grouped and pushed to the kicker's trailing
+   edge. One auto margin on the group keeps the pair together on the right. */
+.ed-ms-lenses {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+
 /* The toggle sits in the manuscript kicker. It overrides the kicker's uppercase
    caption styling to read as a normal quiet button, and lights up (pressed) while
    skim is on — mirroring the find-bar's match-case affordance. */
 .ed-skim-toggle {
   flex: none;
-  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--w-space-1);
