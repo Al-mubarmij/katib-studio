@@ -48,6 +48,8 @@ After the owner pushed hard ("still a simple text editor… research first, then
 **Tally now: 262 tests green (core 200 · studio 62); typecheck · lint (0 warnings) · build all pass.** Multiple 3-way parallel subagent batches on strictly disjoint files.
 
 ## Immediate next step (do this next)
+- **⚠ UI craft audit DONE (2026-08-12, owner-commissioned, ruthless mode): [`reference/ui-craft-audit-2026-08-12.md`](reference/ui-craft-audit-2026-08-12.md) — read before building ANY new surface.** Six S1 items (async-failure stalls incl. a save that can die permanently · right-dock overflow clips its own content · teal focus ring vs terracotta accent · scroll-driven selection makes Remove-section hit the wrong target · File ▸ Delete irreversible while Library delete is undoable · no ⌘Z at all), a sequenced fix plan, a placement map giving every roadmap feature a pre-decided home (with hard tab/lane/lens budgets), and governing design + process rules. Reusable prompt: `reference/ui-audit-prompt-v2.md`. **Owner directive recorded during the audit: NO prior design choice is owner-locked — judge everything only against the professional-studio bar.**
+
 The differentiated studio features are landing. Biggest remaining, in rough ROI order:
 - **Takes** (stacked alternate lines + comping) — NOW UNBLOCKED: wire the anchor model + matcher (`anchor.ts`/`matcher.ts`) to real section bodies (this is the anchor-persistence integration = the actual one-way-door step; ship it WITH Takes per ADR 0008/0011). Then **reel/clip markers** (Phase 3) + **source→line lineage** to Materials, on the same anchors.
 - **The model-backed contenteditable editor** (ProseMirror/TipTap/Lexical, schema = title/heading/paragraph) — the research named this the DEEP fix for "N form fields, not one document" (inline find-match highlight, cross-section selection, real bidi runs). Big/multi-day — do it in careful verified steps.
@@ -58,7 +60,7 @@ The differentiated studio features are landing. Biggest remaining, in rough ROI 
 
 **Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 
-### Design decisions — RESOLVED (owner, 2026-08-12): reading serif = Newsreader; accent = terracotta `#a23b24`. Both applied in `packages/ui`.
+### Design decisions — REVOKED (owner, 2026-08-12, during the UI audit): Newsreader + terracotta are **no longer owner-locked** ("assume no decisions of the owner"). They stay applied until something better is chosen, but they are on trial like everything else — the only bar is the professional-studio bar (audit posture, `reference/ui-craft-audit-2026-08-12.md`).
 
 **Step-2 prep guardrails (from the 2026-08-12 skeleton review — don't drop by omission, ADR 0008):**
 - **Enforce the FSD layer rule in lint before feature slices land** (e.g. `eslint-plugin-boundaries` / `import/no-restricted-paths`). Today it's convention-only (README stubs); that's the guardrail that stops the "jungle" regrowing (ADR 0002).
