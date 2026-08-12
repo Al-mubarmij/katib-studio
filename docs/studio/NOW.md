@@ -14,23 +14,21 @@ _The single resume pointer. Update this (don't add a new "handoff" doc). Last up
 - **Monorepo skeleton BUILT (2026-08-12, ADR 0010) — Phase 0 done.** The standard tree is standing: `apps/studio` (`@katib/studio`) over `packages/core` (`@katib/core` — the ported length/runtime engine + trimmed Format model), `packages/ui` (`@katib/ui` — vendored Warraq tokens + Bidi primitives), and `packages/packs` (`@katib/packs` — formats as data: Long video · Short · Newsletter). **pnpm for the new tool only; the old Deewan app left in place on npm, untouched.** Verified green (typecheck ×4 · core tests ×4 · lint · `vite build`) and rendered/screenshot-observed at `http://localhost:5175`.
 - **Walking skeleton BUILT + browser-verified (2026-08-12, ADR 0011) — the core of Phase 1 is DONE.** In `apps/studio`: create a document from any format → open it in the non-modal one-continuous-page editor → edit (live length readout) → **explicit save to IndexedDB (survives reload)** → see it in the library (format tag · plain status label · word count · relative time) → **drag-reorder** sections. Rename inline, delete with undo, crash-backup between saves. The two one-way doors are pinned (ADR 0011): stable ids (re-anchoring matcher scheduled Phase 2) + explicit-save/crash-backup + persistence behind a `DocumentRepository` port. Built via orchestrated subagents; green (typecheck · 28 tests · lint · build) and screenshot-verified end-to-end.
 - **Superseded, not deleted:** the pre-restructure `app/src/features/tableread/` stays in place — its good parts were **ported**, its retired parts (modes, mock-only provider, cosmetic scores) were **not**. Nothing is lost.
-- **Not committed:** all of the above is on the working tree.
+- **Committed:** `fa5d700` foundation · `f639b17` add/remove section + serif + terracotta · `7230de8` checks + export · `164e23c` search + menu-pattern fix · `0d8f430` menu bar + version history. Working tree clean (except in-progress work).
+
+## Shipped this session (2026-08-12) — function-first + plain (owner working mode: memory `owner-autonomous-subagent-mode`)
+Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit/View/Tools (replaced loose invented buttons after owner feedback — memory `owner-familiar-patterns-no-inventing`) · **Export** (.txt/.md, in File menu) · **Review** (deterministic checks: filler/echoes/clichés/filter-words/numbers/weak-opening, Tools menu) · **back-catalogue search** ("said before", library) · **version history** (snapshot on save + restore, File menu). All green (89 tests). Newsreader serif + terracotta accent applied.
 
 ## Immediate next step (do this next)
-The walking-skeleton core is done. **Close out Phase 1** with the two ↩ recovered items still open (roadmap Phase 1, kept visible per ADR 0008 — not dropped):
-1. **The always-present selection-driven Inspector + a menu bar + saveable panel layouts** (the concrete non-modal panel mechanics; ADR 0003).
-2. **Materials/research as a first-class *linked* sibling of the draft** (not a generic notes bin) — what the later lineage connector links to.
+Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** (never invent UI, never surface internal feature names — memory `owner-familiar-patterns-no-inventing`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
+- **Find & replace** (Edit menu — the universal pattern) _(in progress)_.
+- **Selection-driven Inspector** (right panel: document + current-section info) — the recovered Phase-1 item; the menu-bar half of that pair is now done.
+- **Materials/research as a linked sibling** of the draft.
+- Takes / Cuts, rhythm / skim lenses — only with familiar presentations.
 
-Then Phase 2 (the shared engine + cheap craft tools). **Guardrail carried from the skeleton review (ADR 0008):** when the first feature that pins to anchors lands, it MUST ship with the re-anchoring matcher in the same step; and enforce the FSD layer rule in lint (`eslint-plugin-boundaries`) before feature slices multiply.
+**Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 
-### Design decisions — RESOLVED (owner, 2026-08-12)
-1. **Reading/display typography → a self-hosted literary serif.** Newsreader (SIL OFL, 96 KB latin+latin-ext) is self-hosted in `packages/ui`; `--w-font-reading` uses it for Latin, Arabic still Naskh. Done.
-2. **Accent → warm terracotta** (`#a23b24`) + hover, overriding the Nile-teal token in `packages/ui/src/base.css`. Done. (Gold hairlines not taken — kept subtle; revisit if wanted.)
-
-### Phase-1 remaining
-- [x] **Add / remove a section** inside a document — done (add-after + "+ Add section" at the end; remove is reversible via an undo toast; core helpers unit-tested). _Split-at-cursor deferred (needs caret handling)._
-- [ ] The always-present **selection-driven Inspector + menu bar + saveable panel layouts** (ADR 0003 panel mechanics).
-- [ ] **Materials/research as a linked sibling** of the draft (what the later lineage connector links to).
+### Design decisions — RESOLVED (owner, 2026-08-12): reading serif = Newsreader; accent = terracotta `#a23b24`. Both applied in `packages/ui`.
 
 **Step-2 prep guardrails (from the 2026-08-12 skeleton review — don't drop by omission, ADR 0008):**
 - **Enforce the FSD layer rule in lint before feature slices land** (e.g. `eslint-plugin-boundaries` / `import/no-restricted-paths`). Today it's convention-only (README stubs); that's the guardrail that stops the "jungle" regrowing (ADR 0002).
