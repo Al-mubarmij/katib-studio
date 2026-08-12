@@ -29,12 +29,14 @@ import {
   KTB_EXTENSION,
   KTB_MIME,
   parseKtb,
+  remapLineage,
   serializeKtb,
   type DocumentRepository,
   type DocumentVersion,
   type KtbBundle,
   type Project,
   type ProjectRepository,
+  type StoryPromise,
   type StudioDocument,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
@@ -269,11 +271,39 @@ export function remapImportedDocument(
   // project the file never named (or the default) leaves NO key behind, so the
   // document reads as unfiled and lands in the default project — never orphaned.
   const mappedProjectId = document.projectId ? projectIds.get(document.projectId) : undefined
+  // The source→line links ride the SAME two maps, for the same reason the section map is
+  // shared with the version snapshots: a link must still point at the section it was
+  // made against, and it must be the same link in the document and in its history.
+  // Materials keep their own ids through an import, so that end needs no mapping.
+  const linkIdMap = new Map<string, string>()
+  const mapLinkId = (oldId: string): string => {
+    const existing = linkIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId()
+    linkIdMap.set(oldId, fresh)
+    return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
       id: newDocId,
       sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id) })),
+    }
+    if (doc.links && doc.links.length > 0) {
+      next.links = remapLineage(doc.links, mapSectionId, mapLinkId)
+    }
+    // The promise marks ride the same section map, for the same reason: a setup or a
+    // payoff must still point at the section it was marked on. The promise ids
+    // themselves are only ever referred to from inside this one document, so they need
+    // no re-keying (unlike a link id, which has to match across the version snapshots).
+    if (doc.promises && doc.promises.length > 0) {
+      next.promises = doc.promises.map((p) => {
+        const mapped: StoryPromise = { ...p, setupSectionId: mapSectionId(p.setupSectionId) }
+        if (p.payoffSectionId !== undefined) {
+          mapped.payoffSectionId = mapSectionId(p.payoffSectionId)
+        }
+        return mapped
+      })
     }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId

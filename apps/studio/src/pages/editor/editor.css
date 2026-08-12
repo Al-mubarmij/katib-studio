@@ -1149,7 +1149,17 @@ body.ed-resizing-rows {
   border-radius: var(--w-radius-full);
   background-color: var(--w-line-strong);
 }
-/* the length readout tucks to the trailing edge, mirroring the mockup's right group */
+/* the two clocks + the length readout tuck to the trailing edge, mirroring the
+   mockup's right group. The clocks sit immediately before the length so the piece's
+   times read as one group (ADR 0015 — side by side, never apart). */
+.ed-statusbar-clocks {
+  margin-inline-start: auto;
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}
+.ed-statusbar-clocks + .ed-statusbar-length {
+  margin-inline-start: 0;
+}
 .ed-statusbar-length {
   margin-inline-start: auto;
 }

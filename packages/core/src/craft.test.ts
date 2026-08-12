@@ -1,0 +1,346 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ACT_CHOICES,
+  BEAT_SHEET,
+  COMBINATOR_FORMS,
+  COMBINATOR_TONES,
+  CRAFT_TEMPLATES,
+  IDEA_LENSES,
+  IDEA_PROMPTS,
+  MAX_SAVED_LINES,
+  actBreakPercents,
+  actRuler,
+  addSavedLine,
+  beatMarked,
+  craftTemplate,
+  drawCombination,
+  drawLenses,
+  drawPrompt,
+  hasSceneCard,
+  makeSavedLine,
+  markedBeatCount,
+  removeSavedLine,
+  resurfacedLine,
+  sceneCard,
+  setSceneCard,
+  toggleBeat,
+  type SavedLine,
+  type StudioDocument,
+} from './index'
+
+const doc = (bodies: string[]): StudioDocument => ({
+  id: 'doc-1',
+  title: 'A piece',
+  formatId: 'essay',
+  status: 'draft',
+  sections: bodies.map((body, i) => ({ id: `s${i + 1}`, title: `Section ${i + 1}`, body })),
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+})
+
+/** N words of filler — the ruler only ever counts words. */
+const words = (n: number): string => Array.from({ length: n }, () => 'word').join(' ')
+
+describe('the template catalogue', () => {
+  it('ships the three built templates and finds them by id', () => {
+    expect(CRAFT_TEMPLATES.map((t) => t.id)).toEqual(['act-ruler', 'beat-sheet', 'scene-card'])
+    expect(craftTemplate('beat-sheet')?.name).toBe('15-beat sheet')
+    expect(craftTemplate('story-circle')).toBeNull()
+  })
+
+  it('gives every template a plain name AND a separate attribution caption', () => {
+    for (const t of CRAFT_TEMPLATES) {
+      expect(t.name.length).toBeGreaterThan(0)
+      expect(t.summary.length).toBeGreaterThan(0)
+      expect(t.attribution.length).toBeGreaterThan(0)
+    }
+  })
+
+  /**
+   * The ADR 0004 hard line, tested rather than trusted: no trademarked or branded
+   * method title may appear in ANY string a writer reads — template names, beat
+   * names, notes, prompts or attributions.
+   */
+  it('never puts a branded method title in anything a writer reads', () => {
+    const banned = [
+      'save the cat',
+      "hero's journey™",
+      'story circle™',
+      'the writer’s journey',
+      'blake snyder beat sheet',
+      'stc',
+    ]
+    const readable = [
+      ...CRAFT_TEMPLATES.flatMap((t) => [t.name, t.summary, t.attribution]),
+      ...BEAT_SHEET.flatMap((b) => [b.name, b.note]),
+      ...IDEA_PROMPTS.map((p) => p.text),
+      ...IDEA_LENSES.map((l) => l.text),
+      ...COMBINATOR_TONES,
+      ...COMBINATOR_FORMS,
+    ]
+    for (const text of readable) {
+      const lower = text.toLowerCase()
+      for (const term of banned) expect(lower).not.toContain(term)
+      expect(text).not.toContain('™')
+      expect(text).not.toContain('®')
+    }
+  })
+})
+
+describe('act-structure ruler', () => {
+  it('uses the traditional breaks for three acts and even splits otherwise', () => {
+    expect(actBreakPercents(3)).toEqual([25, 75])
+    expect(actBreakPercents(4)).toEqual([25, 50, 75])
+    expect(actBreakPercents(2)).toEqual([50])
+    expect(actBreakPercents(5)).toEqual([20, 40, 60, 80])
+  })
+
+  it('clamps a nonsense act count into the range it offers', () => {
+    expect(actBreakPercents(0)).toEqual(actBreakPercents(2))
+    expect(actBreakPercents(99)).toEqual(actBreakPercents(5))
+    expect(ACT_CHOICES).toEqual([2, 3, 4, 5])
+  })
+
+  it('measures each section as its share of the piece', () => {
+    const view = actRuler(doc([words(25), words(50), words(25)]), 3)
+    expect(view.totalWords).toBe(100)
+    expect(view.sections.map((s) => [s.startPct, s.endPct])).toEqual([
+      [0, 25],
+      [25, 75],
+      [75, 100],
+    ])
+  })
+
+  it('says which section each act break lands in', () => {
+    const view = actRuler(doc([words(20), words(60), words(20)]), 3)
+    // 25% is inside section 2 (20–80%); 75% is inside section 2 as well.
+    expect(view.markers).toEqual([
+      { label: 'Act 2', at: 25, sectionId: 's2' },
+      { label: 'Act 3', at: 75, sectionId: 's2' },
+    ])
+  })
+
+  it('lands a break on the later section when it falls exactly on a boundary', () => {
+    const view = actRuler(doc([words(25), words(75)]), 3)
+    expect(view.markers[0]).toEqual({ label: 'Act 2', at: 25, sectionId: 's2' })
+  })
+
+  it('is honest about an empty piece — no spans, no markers placed', () => {
+    const view = actRuler(doc(['', '']), 3)
+    expect(view.totalWords).toBe(0)
+    expect(view.sections.every((s) => s.startPct === 0 && s.endPct === 0)).toBe(true)
+    expect(view.markers.every((m) => m.sectionId === null)).toBe(true)
+  })
+
+  it('changes nothing about the document — it is a read-only overlay', () => {
+    const before = doc([words(10), words(10)])
+    const snapshot = JSON.stringify(before)
+    actRuler(before, 5)
+    expect(JSON.stringify(before)).toBe(snapshot)
+  })
+})
+
+describe('the 15-beat sheet', () => {
+  it('has fifteen beats with unique ids, in ascending order of position', () => {
+    expect(BEAT_SHEET).toHaveLength(15)
+    expect(new Set(BEAT_SHEET.map((b) => b.id)).size).toBe(15)
+    for (const beat of BEAT_SHEET) {
+      expect(beat.at).toBeGreaterThanOrEqual(0)
+      expect(beat.at).toBeLessThanOrEqual(100)
+      if (beat.to !== undefined) expect(beat.to).toBeGreaterThan(beat.at)
+    }
+  })
+
+  it('ticks and unticks a beat', () => {
+    const start = doc([''])
+    const ticked = toggleBeat(start, 'middle-turn')
+    expect(beatMarked(ticked, 'middle-turn')).toBe(true)
+    expect(markedBeatCount(ticked)).toBe(1)
+    const unticked = toggleBeat(ticked, 'middle-turn')
+    expect(beatMarked(unticked, 'middle-turn')).toBe(false)
+  })
+
+  it('leaves NO residue once the last beat is unticked', () => {
+    const start = doc([''])
+    const after = toggleBeat(toggleBeat(start, 'first-image'), 'first-image')
+    expect('beatSheet' in after).toBe(false)
+    expect(JSON.stringify(after)).toBe(JSON.stringify(start))
+  })
+
+  it('stores ticked beats in sheet order however they were ticked', () => {
+    let d = doc([''])
+    d = toggleBeat(d, 'last-image')
+    d = toggleBeat(d, 'first-image')
+    d = toggleBeat(d, 'middle-turn')
+    expect(d.beatSheet).toEqual(['first-image', 'middle-turn', 'last-image'])
+  })
+
+  it('ignores a beat that is not on the sheet', () => {
+    const start = doc([''])
+    expect(toggleBeat(start, 'not-a-beat')).toBe(start)
+  })
+
+  it('does not count an unknown id left by another build', () => {
+    const d = { ...doc(['']), beatSheet: ['first-image', 'gone-away'] }
+    expect(markedBeatCount(d)).toBe(1)
+  })
+
+  it('never mutates the document it is given', () => {
+    const start = doc([''])
+    toggleBeat(start, 'the-squeeze')
+    expect(start.beatSheet).toBeUndefined()
+  })
+})
+
+describe('scene intention / obstacle card', () => {
+  it('reads a section with no card as two empty fields', () => {
+    const section = doc([''])?.sections[0]
+    expect(section).toBeDefined()
+    expect(sceneCard(section!)).toEqual({ intention: '', obstacle: '' })
+    expect(hasSceneCard(section!)).toBe(false)
+  })
+
+  it('writes one field without touching the other', () => {
+    const after = setSceneCard(doc(['', '']), 's2', { intention: 'She wants the letter back.' })
+    expect(after.sections[1]?.intention).toBe('She wants the letter back.')
+    expect(after.sections[1]?.obstacle).toBeUndefined()
+    expect(after.sections[0]?.intention).toBeUndefined()
+  })
+
+  it('leaves NO residue when a field is blanked', () => {
+    const filled = setSceneCard(doc(['']), 's1', { intention: 'x', obstacle: 'y' })
+    const cleared = setSceneCard(setSceneCard(filled, 's1', { intention: '  ' }), 's1', {
+      obstacle: '',
+    })
+    expect('intention' in (cleared.sections[0] ?? {})).toBe(false)
+    expect('obstacle' in (cleared.sections[0] ?? {})).toBe(false)
+  })
+
+  it('is a no-op for an unknown section, and for a write that changes nothing', () => {
+    const start = doc([''])
+    expect(setSceneCard(start, 'nope', { intention: 'x' })).toBe(start)
+    expect(setSceneCard(start, 's1', { intention: '' })).toBe(start)
+    const filled = setSceneCard(start, 's1', { obstacle: 'The door is locked.' })
+    expect(setSceneCard(filled, 's1', { obstacle: 'The door is locked.' })).toBe(filled)
+    expect(hasSceneCard(filled.sections[0]!)).toBe(true)
+  })
+
+  it('never mutates the document it is given', () => {
+    const start = doc([''])
+    setSceneCard(start, 's1', { intention: 'x' })
+    expect(start.sections[0]?.intention).toBeUndefined()
+  })
+})
+
+describe('the ideation engine', () => {
+  it('draws the same prompt for the same seed, and something else for another', () => {
+    expect(drawPrompt(4)).toEqual(drawPrompt(4))
+    expect(drawPrompt(4)).not.toEqual(drawPrompt(5))
+  })
+
+  it('draws a prompt for any seed, however silly', () => {
+    for (const seed of [0, -1, -999, 1e9, 3.7]) {
+      expect(IDEA_PROMPTS).toContainEqual(drawPrompt(seed))
+    }
+  })
+
+  it('draws three DIFFERENT lenses', () => {
+    const lenses = drawLenses(11)
+    expect(lenses).toHaveLength(3)
+    expect(new Set(lenses.map((l) => l.id)).size).toBe(3)
+    expect(drawLenses(11)).toEqual(lenses)
+  })
+
+  it('never asks for more lenses than there are', () => {
+    expect(drawLenses(0, 99)).toHaveLength(IDEA_LENSES.length)
+    expect(drawLenses(0, 0)).toHaveLength(1)
+  })
+
+  it('combines one tone with one way of telling, and the two decks do not move in lockstep', () => {
+    const first = drawCombination(1)
+    expect(COMBINATOR_TONES).toContain(first.tone)
+    expect(COMBINATOR_FORMS).toContain(first.form)
+    expect(drawCombination(1)).toEqual(first)
+    const pairs = new Set(
+      Array.from({ length: 12 }, (_, i) => {
+        const c = drawCombination(i)
+        return `${c.tone}|${c.form}`
+      }),
+    )
+    expect(pairs.size).toBe(12)
+  })
+})
+
+describe('saved lines', () => {
+  const line = (text: string, docId = 'doc-1'): SavedLine =>
+    makeSavedLine(
+      { text, docId, docTitle: 'A piece', sectionId: 's1', sectionTitle: 'Section 1' },
+      '2026-02-01T00:00:00.000Z',
+    )
+
+  it('keeps the words verbatim (trimmed) with where they came from', () => {
+    const saved = line('  The river remembers.  ')
+    expect(saved.text).toBe('The river remembers.')
+    expect(saved.docTitle).toBe('A piece')
+    expect(saved.sectionId).toBe('s1')
+    expect(saved.savedAt).toBe('2026-02-01T00:00:00.000Z')
+  })
+
+  it('adds newest first', () => {
+    const list = addSavedLine(addSavedLine([], line('one')), line('two'))
+    expect(list.map((l) => l.text)).toEqual(['two', 'one'])
+  })
+
+  it('will not save the same words twice from the same document', () => {
+    const list = addSavedLine([], line('one'))
+    expect(addSavedLine(list, line('one'))).toBe(list)
+    // …but the same words from ANOTHER document are a different keepsake.
+    expect(addSavedLine(list, line('one', 'doc-2'))).toHaveLength(2)
+  })
+
+  it('ignores an empty line', () => {
+    const list: SavedLine[] = []
+    expect(addSavedLine(list, line('   '))).toBe(list)
+  })
+
+  it('caps the memory, dropping the oldest', () => {
+    let list: SavedLine[] = []
+    for (let i = 0; i < MAX_SAVED_LINES + 5; i += 1) list = addSavedLine(list, line(`line ${i}`))
+    expect(list).toHaveLength(MAX_SAVED_LINES)
+    expect(list[0]?.text).toBe(`line ${MAX_SAVED_LINES + 4}`)
+  })
+
+  it('removes by id, and is a no-op for an unknown one', () => {
+    const list = addSavedLine([], line('one'))
+    expect(removeSavedLine(list, list[0]!.id)).toEqual([])
+    expect(removeSavedLine(list, 'nope')).toBe(list)
+  })
+
+  describe('gentle resurfacing', () => {
+    it('never shows a line from the document you have open', () => {
+      const list = [line('here', 'doc-1'), line('elsewhere', 'doc-2')]
+      const shown = resurfacedLine(list, { seed: 3, excludeDocId: 'doc-1' })
+      expect(shown?.text).toBe('elsewhere')
+    })
+
+    it('says nothing at all when there is nothing from elsewhere', () => {
+      const list = [line('here', 'doc-1')]
+      expect(resurfacedLine(list, { seed: 1, excludeDocId: 'doc-1' })).toBeNull()
+      expect(resurfacedLine([], { seed: 1 })).toBeNull()
+    })
+
+    it('is deterministic per seed, so "show another" is the only thing that changes it', () => {
+      const list = ['a', 'b', 'c', 'd'].map((t) => line(t, 'doc-2'))
+      expect(resurfacedLine(list, { seed: 2, excludeDocId: 'doc-1' })).toEqual(
+        resurfacedLine(list, { seed: 2, excludeDocId: 'doc-1' }),
+      )
+      const seen = new Set(
+        Array.from(
+          { length: 4 },
+          (_, i) => resurfacedLine(list, { seed: i, excludeDocId: 'doc-1' })?.text,
+        ),
+      )
+      expect(seen.size).toBe(4)
+    })
+  })
+})

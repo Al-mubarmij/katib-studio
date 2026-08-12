@@ -80,6 +80,28 @@ export interface CommandContext {
   addTake: (sectionId: string) => void
   /** Mark a section for a reel, or take the mark off again (surface brief 002). */
   toggleReel: (sectionId: string) => void
+  /**
+   * Keep the selected words in the craft drawer's memory. The shell reads the writer's
+   * selection — the registry only says WHEN the action applies, never where the words
+   * came from.
+   */
+  saveLine: () => void
+  /**
+   * The promises still waiting for a payoff, oldest first (ADR 0015) — DATA, so the
+   * Edit ▸ payoff row can name the one it will close instead of guessing.
+   */
+  openPromises: readonly { id: string; text: string }[]
+  /** Mark a section as a setup — "this section promises something". */
+  markPromiseSetup: (sectionId: string) => void
+  /** Mark a section as the payoff that keeps a given promise. */
+  markPromisePayoff: (promiseId: string, sectionId: string) => void
+  /**
+   * The open document's research materials — DATA, so Edit ▸ Link to source is one row
+   * per source the writer actually has, with no code change when they add another.
+   */
+  materials: readonly { id: string; title: string }[]
+  /** Say that a section rests on a material. Linking the same pair twice does nothing. */
+  linkMaterial: (materialId: string, sectionId: string) => void
   undo: () => void
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
@@ -317,6 +339,88 @@ const REGISTRY: CommandEntry[] = [
       if (id) c.toggleReel(id)
     },
   },
+  // Link the section you are working in to one of your own sources. Rows come from the
+  // DATA (this document's materials), the way File ▸ New comes from the formats — add a
+  // material and it appears here, with no code change. Most links never come through
+  // this menu at all: pasting from a material links itself (see `capturePaste`). This is
+  // the way in for words you typed, or pasted from somewhere the studio can't recognise.
+  (ctx) => {
+    const rows: Command[] = ctx.materials.map((material) => ({
+      id: `edit.link.${material.id}`,
+      label: material.title.trim() || 'Untitled material',
+      menu: ['Edit', 'Link to source'],
+      group: 'sections',
+      enabled: (c: CommandContext) => c.editor?.selectedSection != null,
+      run: (c: CommandContext) => {
+        const sectionId = c.editor?.selectedSection?.id
+        if (sectionId) c.linkMaterial(material.id, sectionId)
+      },
+    }))
+    if (rows.length > 0) return rows
+    // No materials yet: the submenu still exists, greyed, saying why — a row that
+    // vanishes teaches the writer nothing (the law: disabled, never hidden).
+    return [
+      {
+        id: 'edit.link.none',
+        label: 'No materials yet',
+        menu: ['Edit', 'Link to source'],
+        group: 'sections',
+        enabled: () => false,
+        run: () => {},
+      },
+    ]
+  },
+  {
+    id: 'edit.markPromiseSetup',
+    // "This part promises something" (ADR 0015). Same "acts on the section you are in"
+    // story as the rows above it, and the same plain writer's word the Inspector uses:
+    // Setup. Never an internal or trademarked craft name.
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Mark "${shown}" as a setup` : 'Mark as setup'
+    },
+    menu: ['Edit'],
+    group: 'promises',
+    enabled: (c) => c.editor?.selectedSection != null,
+    run: (c) => {
+      const id = c.editor?.selectedSection?.id
+      if (id) c.markPromiseSetup(id)
+    },
+  },
+  {
+    id: 'edit.markPromisePayoff',
+    // The menu closes the MOST RECENT open promise — the one a writer almost always
+    // means, and the only one a single row can honestly mean. The label SAYS which
+    // one, so it is never a guess; the Inspector's Promises group is where a different
+    // one is picked. Nothing to pay off, and the row greys out.
+    label: (c) => {
+      const promise = c.openPromises.at(-1)
+      if (!promise) return 'Mark as the payoff'
+      const setup = promise.text ? shortenForLabel(promise.text) : null
+      return setup ? `Mark as the payoff for "${setup}"` : 'Mark as the payoff'
+    },
+    menu: ['Edit'],
+    group: 'promises',
+    enabled: (c) => c.editor?.selectedSection != null && c.openPromises.length > 0,
+    run: (c) => {
+      const sectionId = c.editor?.selectedSection?.id
+      const promise = c.openPromises.at(-1)
+      if (sectionId && promise) c.markPromisePayoff(promise.id, sectionId)
+    },
+  },
+  {
+    id: 'edit.saveLine',
+    // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
+    // of the words you highlighted, and they come back to you later while you are
+    // writing something else. Available whenever a document is open — with nothing
+    // selected it says so, rather than guessing which line was meant.
+    label: 'Save this line',
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: inEditor,
+    run: (c) => c.saveLine(),
+  },
   {
     id: 'edit.findReplace',
     label: 'Find and replace',
@@ -394,6 +498,20 @@ const REGISTRY: CommandEntry[] = [
     enabled: inEditor,
     checked: (c) => c.editor?.reelsLens ?? false,
     run: (c) => c.editor?.toggleReelsLens(),
+  },
+  {
+    id: 'view.lens.coverage',
+    // Coverage reads the whole page and says which parts rest on a source — the other
+    // half of the source→line link (ADR 0008). Named for what the writer sees, never
+    // "lineage" or "provenance", and it reports presence, never a score (ADR 0004). No
+    // shortcut, for the same reason Reels has none: a lens you reach for between
+    // passes, not one you flip mid-sentence.
+    label: 'Coverage',
+    menu: ['View'],
+    group: 'lenses',
+    enabled: inEditor,
+    checked: (c) => c.editor?.coverageLens ?? false,
+    run: (c) => c.editor?.toggleCoverageLens(),
   },
   {
     id: 'view.defaultLayout',

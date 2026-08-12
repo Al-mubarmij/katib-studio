@@ -1,0 +1,465 @@
+/*
+ * The craft drawer — the right dock's third tab (ADR 0013), holding Method · Ideate ·
+ * Memory. Kept out of properties.css so the instrument owns its own styling and can be
+ * lifted or retired in one piece (the same posture as takes.css / clips.css).
+ *
+ * Warraq tokens + logical properties only, no raw values, no colour-as-meaning
+ * (ADR 0004): a ticked beat is a checkbox, an act break is a labelled line, and a
+ * saved line is a quote — nothing here is a score or a coloured verdict. Card shells
+ * are reused from the Inspector (.ed-insp-card) so the dock reads as ONE panel.
+ */
+
+.ed-craft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+
+/* ---- the inner switcher ------------------------------------------------- */
+/* The shared TabStrip primitive, restyled in place: inside a panel it must read as a
+   segmented switch, not as a second dock tab strip. Same markup, same keyboard
+   behaviour (arrow keys, roving tabindex) — only the skin changes. */
+.ed-craft-switch .ed-tabs {
+  gap: var(--w-space-0);
+  padding: var(--w-space-0-5);
+  border-block-end: none;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+.ed-craft-switch .ed-tab {
+  flex: 1;
+  text-align: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  margin-block-end: 0;
+}
+.ed-craft-switch .ed-tab.is-active {
+  background-color: var(--w-surface-card);
+  border: none;
+  box-shadow: var(--w-shadow-popover);
+}
+
+.ed-craft-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.ed-craft-body:focus-visible {
+  outline: none;
+}
+
+/* ---- shared small type -------------------------------------------------- */
+.ed-craft-lede {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
+}
+.ed-craft-note {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-faint);
+}
+.ed-craft-sub {
+  margin: 0;
+  margin-block-start: var(--w-space-2);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-craft-count {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+
+/* The one button shape the drawer uses (mirrors .ed-takes-add). */
+.ed-craft-btn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-craft-btn:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-craft-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-craft-btn--wide {
+  align-self: stretch;
+  text-align: center;
+}
+
+/* ---- Method: the picker ------------------------------------------------- */
+.ed-craft-picker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.ed-craft-pick {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0-5);
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-craft-pick:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-craft-pick:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-craft-pick-name {
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-primary);
+}
+.ed-craft-pick-summary {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
+}
+/* The credit — always a caption UNDER a plain name, never part of the name (ADR 0004). */
+.ed-craft-pick-credit,
+.ed-craft-credit {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-faint);
+}
+
+.ed-craft-back {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.ed-craft-back:hover {
+  color: var(--w-ink-primary);
+}
+.ed-craft-back:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-craft-title {
+  margin: 0;
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.ed-craft-credit {
+  margin: 0;
+}
+
+/* ---- Method: the act ruler ---------------------------------------------- */
+/* A segmented control for the act count — the same "labelled value, pick one" shape
+   as the Inspector's status switch. */
+.ed-craft-seg {
+  display: flex;
+  gap: var(--w-space-0-5);
+  padding: var(--w-space-0-5);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+.ed-craft-seg-btn {
+  flex: 1;
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  cursor: pointer;
+}
+.ed-craft-seg-btn.is-active {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+  font-weight: var(--w-weight-medium);
+}
+.ed-craft-seg-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The ruler itself: the piece as one bar, each section a span, each act break a line
+   drawn over it at its percentage. Read-only — it is a picture of the words. */
+.ed-craft-ruler {
+  position: relative;
+  display: flex;
+  block-size: var(--w-space-6);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+  overflow: hidden;
+}
+.ed-craft-ruler-span {
+  inline-size: var(--ed-span);
+  border-inline-end: 1px solid var(--w-line-hairline);
+}
+.ed-craft-ruler-span:last-of-type {
+  border-inline-end: none;
+}
+.ed-craft-ruler-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--ed-at);
+  inline-size: 2px;
+  background-color: var(--w-ink-secondary);
+}
+
+.ed-craft-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-craft-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-1);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-craft-row:first-child {
+  border-block-start: none;
+}
+.ed-craft-row-key {
+  flex: none;
+  inline-size: 5ch;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-craft-row-val {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+
+/* ---- Method: the beat sheet --------------------------------------------- */
+.ed-craft-beats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-craft-beat {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-craft-beat:first-child {
+  border-block-start: none;
+}
+.ed-craft-beat-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  cursor: pointer;
+}
+.ed-craft-beat-box {
+  flex: none;
+  margin-block-start: var(--w-space-0-5);
+  accent-color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.ed-craft-beat-body {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0-5);
+}
+.ed-craft-beat-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-craft-beat-at {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+}
+.ed-craft-beat-note {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
+}
+
+/* ---- Method: the scene card --------------------------------------------- */
+.ed-craft-section-name {
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-primary);
+}
+.ed-craft-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0-5);
+}
+.ed-craft-field-label {
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+/* Flat field — the boundary lives on the card, never around the caret (R-D4). */
+.ed-craft-input {
+  inline-size: 100%;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-page);
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  resize: vertical;
+}
+.ed-craft-input::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-craft-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Ideate ------------------------------------------------------------- */
+.ed-craft-prompt {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-craft-quote {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 2px solid var(--w-line-strong);
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-craft-lenses {
+  list-style: none;
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.ed-craft-lens {
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-secondary);
+}
+.ed-craft-combo {
+  margin: 0;
+  margin-block-end: var(--w-space-1);
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  flex-wrap: wrap;
+}
+.ed-craft-combo-word {
+  font-size: var(--w-text-subtitle);
+  color: var(--w-ink-primary);
+}
+.ed-craft-combo-plus {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+
+/* ---- Memory ------------------------------------------------------------- */
+.ed-craft-from {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-craft-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-craft-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--w-space-1) var(--w-space-2);
+  align-items: baseline;
+  padding-block: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-craft-line:first-child {
+  border-block-start: none;
+}
+.ed-craft-line-text {
+  grid-column: 1;
+  min-inline-size: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-craft-line-from {
+  grid-column: 1;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-craft-forget {
+  grid-column: 2;
+  grid-row: 1;
+  flex: none;
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-1);
+  cursor: pointer;
+}
+.ed-craft-forget:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-craft-forget:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

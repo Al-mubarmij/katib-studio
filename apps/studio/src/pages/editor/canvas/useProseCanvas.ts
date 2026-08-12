@@ -12,8 +12,12 @@
  *    textareas do on each keystroke today. So dirty/save/crash-backup/version history
  *    all keep working with no provider changes at all.
  *
- *  · IN (something else changed the document — undo, a take swap, a restored version, a
- *    section moved in the binder). The page is rebuilt from the document.
+ *  · IN (something else changed the document — a take swap, a restored version, a section
+ *    added, removed or moved in the binder). Since stage 3 the page is PATCHED, section by
+ *    section, instead of being rebuilt: only what actually changed is replaced, and the
+ *    caret stays exactly where it was whenever its own section came through untouched —
+ *    including when that section merely moved. A wholesale re-parse is still the fallback
+ *    for changes not worth patching. All of that lives in `patch.ts`.
  *
  *  · THE GUARD. Pushing OUT makes the provider hand the document straight back, which
  *    would trigger IN, which would rebuild the page under the writer's cursor on every
@@ -32,21 +36,27 @@
  *    `keymap.ts` refuses those moves and says why. Adding and removing a section are
  *    real, named actions — the tool row's "+" and "×" — and they go out through the
  *    provider, so they land in the Cuts tray and the undo toast like every other one.
- *  - undo inside the canvas is prosemirror-history's own, bound LOCALLY. Stage 3
- *    unifies it with the provider's undo stack; until then the two are separate, and
- *    the app-wide ⌘Z still drives the provider whenever focus is outside the canvas.
+ *  - undo is NOT bound in here. Since stage 3 there is ONE visible undo: ⌘Z goes to the
+ *    app's command registry like every other shortcut, and the studio decides whether the
+ *    last thing that happened was typed in the canvas (this history) or done outside it
+ *    (its own stack) — see `features/session/undoRoute.ts`. The canvas simply hands its
+ *    history up through `onHistory` and answers when asked.
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { redo, undo } from 'prosemirror-history'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
+import { type CanvasHistory } from '@/features/session/undoRoute'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
-import { canvasPlugins } from './keymap'
+import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
+import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString } from './schema'
 import {
   canvasSignature,
   docToProse,
   proseToSections,
+  snapshotProse,
   type CanvasDoc,
   type CanvasSectionInput,
 } from './sync'
@@ -79,13 +89,12 @@ export interface ProseCanvasWiring {
    * instead of being folded into the document.
    */
   chrome: CanvasChrome
-}
-
-/** Is this the undo/redo chord? Used only to stop it reaching the app-wide handler. */
-function isHistoryChord(event: KeyboardEvent): boolean {
-  if (!event.metaKey && !event.ctrlKey) return false
-  const key = event.key.toLowerCase()
-  return key === 'z' || key === 'y'
+  /**
+   * Hand the canvas's own undo history up to the studio (and null on the way out), so
+   * ⌘Z can reach it. Called again whenever the history's depth changes, which is what
+   * keeps Edit ▸ Undo greyed out exactly when there is nothing to take back.
+   */
+  onHistory?: (handle: CanvasHistory | null) => void
 }
 
 /** Which section the caret is in, so the Inspector can follow it. */
@@ -108,6 +117,12 @@ export interface ProseCanvasHandle {
    * textarea.
    */
   focusSection: (id: string) => void
+  /**
+   * Put the writer in the document's TITLE with the whole thing selected, ready to be
+   * typed over — File ▸ Rename…. The standard canvas does this by focusing and selecting
+   * its title input; here the title is part of the document, so it is a selection.
+   */
+  focusTitle: () => void
 }
 
 /**
@@ -135,6 +150,46 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // back when they go away.
   const registeredRef = useRef<Set<string>>(new Set())
   const selectedRef = useRef<string | null>(null)
+
+  // The canvas's own undo history, as the four questions and two orders the studio is
+  // allowed to ask (see `undoRoute.ts`). ONE object for the life of the canvas, reading
+  // the live view each time, so the studio never holds a stale answer.
+  const historyHandle = useRef<CanvasHistory>({
+    undoDepth: () => {
+      const view = viewRef.current
+      return view ? canvasUndoDepth(view.state) : 0
+    },
+    redoDepth: () => {
+      const view = viewRef.current
+      return view ? canvasRedoDepth(view.state) : 0
+    },
+    undo: () => {
+      const view = viewRef.current
+      if (!view) return
+      undo(view.state, (tr) => view.dispatch(tr))
+      // ⌘Z can come from the menu bar, so put the writer back where the change landed.
+      view.focus()
+    },
+    redo: () => {
+      const view = viewRef.current
+      if (!view) return
+      redo(view.state, (tr) => view.dispatch(tr))
+      view.focus()
+    },
+  })
+
+  // What the studio was last told the history could do. Telling it again on every
+  // keystroke would re-render the menu bar for nothing.
+  const historySignature = useRef<string | null>(null)
+  const publishHistory = useCallback(() => {
+    const report = wiringRef.current.onHistory
+    if (!report) return
+    const view = viewRef.current
+    const signature = view ? `${canvasUndoDepth(view.state)}/${canvasRedoDepth(view.state)}` : null
+    if (signature === historySignature.current) return
+    historySignature.current = signature
+    report(signature === null ? null : historyHandle.current)
+  }, [])
 
   const publishSectionElements = useCallback(() => {
     const view = viewRef.current
@@ -165,13 +220,6 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         plugins: canvasPlugins(chromeBox),
       }),
       attributes: { class: 'pc-editor', 'aria-label': 'Manuscript' },
-      handleKeyDown: (_view, event) => {
-        // Inside the canvas ⌘Z is the canvas's own undo (bound in `keymap.ts`).
-        // Stopping the event here keeps the app-wide ⌘Z from firing on the SAME
-        // keypress and undoing twice. Outside the canvas nothing changes.
-        if (isHistoryChord(event)) event.stopPropagation()
-        return false
-      },
       dispatchTransaction: (tr: Transaction) => {
         const live = viewRef.current
         if (!live) return
@@ -179,11 +227,18 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         live.updateState(next)
 
         if (tr.docChanged) {
-          const out = proseToSections(next.doc)
-          echoRef.current = canvasSignature(out)
-          wiringRef.current.onChange(out)
+          // A change the studio just handed IN is not news to the studio: pushing it
+          // back would be a pointless round trip (and, before the echo guard caught up,
+          // an edit racing its own arrival).
+          if (tr.getMeta(SYNC_META) !== true) {
+            const out = proseToSections(next.doc)
+            echoRef.current = canvasSignature(out)
+            wiringRef.current.onChange(out)
+          }
           publishSectionElements()
         }
+
+        publishHistory()
 
         const sectionId = sectionIdAt(next)
         if (sectionId && sectionId !== selectedRef.current) {
@@ -197,6 +252,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     echoRef.current = canvasSignature(source)
     selectedRef.current = null
     publishSectionElements()
+    publishHistory()
 
     return () => {
       const register = wiringRef.current.registerSection
@@ -204,26 +260,31 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       registeredRef.current = new Set()
       viewRef.current = null
       view.destroy()
+      // The history goes with the page: nothing outside may hold a handle to a view
+      // that no longer exists.
+      publishHistory()
     }
-  }, [mountKey, publishSectionElements])
+  }, [mountKey, publishSectionElements, publishHistory])
 
-  // Something OUTSIDE the canvas changed the document (undo, a take swap, a restored
-  // version, a section moved or restored). Rebuild the page from the document.
+  // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
+  // a section added, removed or moved, an undo of any of those). Bring the change in
+  // section by section, so the writer's cursor survives it — see `patch.ts` for the
+  // rules, including when a wholesale re-parse is still the right answer.
   //
-  // Stage 1 does the simple, always-correct thing: a full re-parse. That resets the
-  // caret, which is why the echo guard above matters so much — ordinary typing must
-  // never come through here.
+  // Ordinary typing must never come through here at all: that is the echo guard's job.
   const source = wiring.doc
   const marker = wiring.marker
   useEffect(() => {
     const view = viewRef.current
     if (!view || !source) return
-    const signature = canvasSignature(source)
-    if (signature === echoRef.current) return
-    view.updateState(
-      EditorState.create({ doc: docToProse(source, { marker }), plugins: canvasPlugins(chromeBox) }),
-    )
-    echoRef.current = signature
+    if (canvasSignature(source) === echoRef.current) return
+    const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
+    const tr = buildCanvasPatch(view.state, plan, { marker })
+    if (tr) view.dispatch(tr)
+    // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
+    // the canvas is actually holding, or the next echo test would be answering about a
+    // document nobody is looking at.
+    echoRef.current = canvasSignature(proseToSections(view.state.doc))
     publishSectionElements()
   }, [source, marker, publishSectionElements])
 
@@ -273,5 +334,20 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     view.focus()
   }, [])
 
-  return { mountRef, focusSection }
+  // File ▸ Rename… — the whole title selected, so the next keystroke replaces it. The
+  // title is the document's first node, so its text runs from 1 to just inside its end.
+  const focusTitle = useCallback(() => {
+    const view = viewRef.current
+    if (!view) return
+    const title = view.state.doc.child(0)
+    if (title.type.name !== 'title') return
+    const selection = TextSelection.between(
+      view.state.doc.resolve(1),
+      view.state.doc.resolve(1 + title.content.size),
+    )
+    view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
+    view.focus()
+  }, [])
+
+  return { mountRef, focusSection, focusTitle }
 }

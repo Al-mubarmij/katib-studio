@@ -1,0 +1,194 @@
+/*
+ * Source→line links + the Coverage lens — one instrument, one sheet, three homes: the
+ * small "N sources" mark in the manuscript's section hover-tools row, the "Linked to:"
+ * line on a material's card in the Navigator, and the Coverage lens itself.
+ *
+ * Kept out of editor.css for the same reason takes.css and clips.css are: the whole
+ * instrument can be lifted or retired in one piece.
+ *
+ * Warraq tokens + logical properties only, no raw values. A section that rests on
+ * nothing is drawn in the SAME faint ink an empty state uses — never a warning colour,
+ * never a dot (ADR 0004): the lens reports presence, it does not pass a verdict.
+ */
+
+/* ---- the manuscript mark ------------------------------------------------ */
+/* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
+   nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
+.ed-source-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--w-space-6);
+  padding-inline: var(--w-space-2);
+  font: inherit;
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  white-space: nowrap;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-source-chip:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-source-chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- "Linked to:" on a material card ------------------------------------ */
+/* A plain sentence, then the sections as small chips: the section name jumps to it,
+   the × takes the link off. Same chip grammar as the manuscript's threads. */
+.ed-material-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-1);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-material-links-key {
+  color: var(--w-ink-faint);
+}
+.ed-material-links.is-bare {
+  font-style: italic;
+}
+.ed-material-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  padding-inline: var(--w-space-1);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+}
+.ed-material-link-open {
+  font: inherit;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  max-inline-size: 14ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-material-link-open:hover {
+  color: var(--w-ink-primary);
+}
+.ed-material-link-remove {
+  font: inherit;
+  line-height: 1;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.ed-material-link-remove:hover {
+  color: var(--w-ink-primary);
+}
+.ed-material-link-open:focus-visible,
+.ed-material-link-remove:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+
+/* ---- the Coverage lens --------------------------------------------------- */
+/* The whole page at a glance, in the manuscript's own column: one row per section,
+   in order, each saying what it rests on. Rows are real buttons, so the lens is
+   fully keyboard-operable (the Skim lens's rule). */
+.ed-cov {
+  display: flex;
+  flex-direction: column;
+}
+.ed-cov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  padding-block-end: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+/* The sentence that keeps the lens honest. It stays on screen — it is not a tooltip,
+   because what this view is NOT (a score) has to be as visible as what it is. */
+.ed-cov-caption {
+  margin: 0;
+  padding-block-start: var(--w-space-3);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-cov-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  margin: 0;
+  padding-block: var(--w-space-4);
+  padding-inline: var(--w-space-1);
+  text-align: start;
+  background: transparent;
+  border: none;
+  border-block-end: 1px solid var(--w-line-hairline);
+  cursor: pointer;
+  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-cov-row:first-of-type {
+  padding-block-start: var(--w-space-6);
+}
+.ed-cov-row:last-of-type {
+  border-block-end: none;
+}
+.ed-cov-row:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-cov-row:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.ed-cov-head-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+.ed-cov-title {
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* A section that rests on nothing goes quiet — the whole row recedes to the faint ink
+   an empty state uses. No red, no badge, no dot: nothing here is a failure. */
+.ed-cov-row.is-bare .ed-cov-title {
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}
+.ed-cov-sources {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-cov-sources.is-bare {
+  font-style: italic;
+  color: var(--w-ink-faint);
+}
+.ed-cov-none {
+  margin: 0;
+  color: var(--w-ink-faint);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-cov-row {
+    transition: none;
+  }
+}

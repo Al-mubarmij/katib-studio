@@ -1,7 +1,8 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
 import { type CheckFinding, type Section } from '@katib/core'
-import { FindingsPanel } from './FindingsPanel'
+import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
+import { TensionStrip } from './TensionStrip'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 
 /**
@@ -10,9 +11,15 @@ import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
  * panel. It holds the things that run ALONG the piece, and the jumpable lists of
  * findings — never properties of a selection (those are the right dock's job).
  *
- * Findings is the writing checks as one flat list; Rhythm is the sentence strip,
- * which reads far better wide than tall. Collapsible (View ▸ Show shelf, ⌘J — VS
- * Code's own panel key), and draggable from its top edge like the side docks.
+ * Findings is the writing checks as one flat list PLUS the open promises (both are
+ * jumpable rows, so they share one home rather than asking for a tab each); Rhythm is
+ * the sentence strip, with the opening strip as a second row beneath it. Collapsible
+ * (View ▸ Show shelf, ⌘J — VS Code's own panel key), and draggable from its top edge
+ * like the side docks.
+ *
+ * The tab budget is TWO (ADR 0013). That is why both of the strips live in Rhythm and
+ * both of the jumpable lists live in Findings: a new reading of the piece arrives as a
+ * row or a category inside an existing tab, never as a third tab.
  */
 
 export type ShelfTab = 'findings' | 'rhythm'
@@ -38,6 +45,12 @@ interface ShelfProps {
   findings: CheckFinding[] | null
   onRunChecks: () => void
   onJump: (sectionId: string) => void
+  /**
+   * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
+   * own category: an open promise is exactly a jumpable row — "you promised this
+   * here" — so it belongs in the list that already jumps.
+   */
+  promises: OpenPromiseRow[]
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -59,6 +72,7 @@ export function Shelf({
   findings,
   onRunChecks,
   onJump,
+  promises,
   sections,
 }: ShelfProps) {
   return (
@@ -87,9 +101,19 @@ export function Shelf({
 
       <TabPanel container="Shelf" active={activeTab}>
         {activeTab === 'findings' && (
-          <FindingsPanel findings={findings} onRun={onRunChecks} onJump={onJump} />
+          <FindingsPanel
+            findings={findings}
+            promises={promises}
+            onRun={onRunChecks}
+            onJump={onJump}
+          />
         )}
-        {activeTab === 'rhythm' && <RhythmTab sections={sections} />}
+        {activeTab === 'rhythm' && (
+          <div className="ed-shelf-rows">
+            <RhythmTab sections={sections} />
+            <TensionStrip />
+          </div>
+        )}
       </TabPanel>
     </section>
   )

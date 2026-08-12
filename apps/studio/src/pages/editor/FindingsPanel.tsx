@@ -8,10 +8,34 @@ import { Bidi, cn } from '@katib/ui'
  * grammar, and it is why Review stopped being a tab: twelve future checks share this
  * one home instead of asking for twelve tabs.
  *
+ * An OPEN PROMISE (ADR 0015) is a row here too, for exactly that reason: "you promised
+ * this here, and nothing has been marked as paying it off" is a jumpable observation
+ * about a place in the piece — the same shape as every other row — so it arrives as
+ * one more category rather than as a tab of its own. It differs in one honest way: it
+ * is the writer's own mark, not a check, so it is listed whether or not the checks
+ * have been run.
+ *
  * A finding is an honest observation, never a grade (ADR 0004): a plain kind, a plain
  * sentence, the offending words, and where they are. No scores, no colour verdicts —
  * the chips count, they do not judge.
  */
+
+/** One promise still waiting for its payoff — a row in the Promises category. */
+export interface OpenPromiseRow {
+  id: string
+  /** The setup in the writer's own words, as it was when they marked it. */
+  text: string
+  /** Where the setup was marked — the row jumps here. */
+  sectionId: string
+  /** That section's heading, as it reads now. */
+  sectionTitle: string
+}
+
+/** The Promises category id — a sibling of the check ids, never one of them. */
+const PROMISES = 'promises' as const
+
+/** What the filter chips select: one check, the promises, or everything. */
+type FindingCategory = CheckId | typeof PROMISES
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -24,40 +48,57 @@ const CHECK_LABELS: Record<CheckId, string> = {
   coverage: 'Coverage',
 }
 
-/** The chip order — declaration order of the labels above. */
+/** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
+const CATEGORY_ORDER: FindingCategory[] = [PROMISES, ...CHECK_ORDER]
+
+const categoryLabel = (category: FindingCategory): string =>
+  category === PROMISES ? 'Promises' : CHECK_LABELS[category]
 
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */
   findings: CheckFinding[] | null
+  /**
+   * The open promises. Not a check — the writer's own marks — so they are always
+   * listed, even before the checks have ever been run. Defaults to none.
+   */
+  promises?: OpenPromiseRow[]
   onRun: () => void
   onJump: (sectionId: string) => void
 }
 
-export function FindingsPanel({ findings, onRun, onJump }: FindingsPanelProps) {
-  const [filter, setFilter] = useState<CheckId | 'all'>('all')
+export function FindingsPanel({ findings, promises = [], onRun, onJump }: FindingsPanelProps) {
+  const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
-    const tally = new Map<CheckId, number>()
+    const tally = new Map<FindingCategory, number>()
+    if (promises.length > 0) tally.set(PROMISES, promises.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
-    return { counts: tally, kinds: CHECK_ORDER.filter((k) => tally.has(k)) }
-  }, [findings])
+    return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
+  }, [findings, promises])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
   const active = filter !== 'all' && counts.has(filter) ? filter : 'all'
-  const shown = useMemo(
-    () => (active === 'all' ? (findings ?? []) : (findings ?? []).filter((f) => f.check === active)),
+  const shownChecks = useMemo(
+    () =>
+      active === 'all'
+        ? (findings ?? [])
+        : active === PROMISES
+          ? []
+          : (findings ?? []).filter((f) => f.check === active),
     [findings, active],
   )
+  const shownPromises = active === 'all' || active === PROMISES ? promises : []
 
-  const total = findings?.length ?? 0
+  const total = (findings?.length ?? 0) + promises.length
+  const shownCount = shownChecks.length + shownPromises.length
 
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="ed-findings-count">
-          {findings === null
+          {findings === null && promises.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
@@ -87,20 +128,42 @@ export function FindingsPanel({ findings, onRun, onJump }: FindingsPanelProps) {
               aria-pressed={active === kind}
               onClick={() => setFilter(kind)}
             >
-              {CHECK_LABELS[kind]}
+              {categoryLabel(kind)}
               <span className="ed-findings-chip-count">{counts.get(kind)}</span>
             </button>
           ))}
         </div>
       )}
 
-      {findings === null ? (
+      {findings === null && shownCount === 0 ? (
         <p className="ed-findings-empty">Run the writing checks to see what to look at.</p>
-      ) : shown.length === 0 ? (
+      ) : shownCount === 0 ? (
         <p className="ed-findings-empty">Nothing flagged. Clean pass.</p>
       ) : (
         <ul className="ed-findings-list">
-          {shown.map((f, i) => (
+          {/* The writer's own open promises come first: they are the only rows here
+              that are not the app's observation but the writer's own note to self. */}
+          {shownPromises.map((promise) => (
+            <li key={`promise-${promise.id}`}>
+              <button
+                type="button"
+                className="ed-findings-row"
+                onClick={() => onJump(promise.sectionId)}
+              >
+                <span className="ed-findings-kind">Promises</span>
+                <Bidi className="ed-findings-msg">
+                  Open promise — nothing is marked as its payoff yet.
+                </Bidi>
+                <Bidi className="ed-findings-snippet">
+                  {promise.text ? `“${promise.text}”` : ''}
+                </Bidi>
+                <Bidi className="ed-findings-where">
+                  {promise.sectionTitle || 'Untitled section'}
+                </Bidi>
+              </button>
+            </li>
+          ))}
+          {shownChecks.map((f, i) => (
             <li key={`${f.check}-${f.sectionId}-${i}`}>
               <button
                 type="button"

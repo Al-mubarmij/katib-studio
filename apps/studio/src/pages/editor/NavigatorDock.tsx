@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type MaterialItem, type Section } from '@katib/core'
+import { type Lineage, type MaterialItem, type Section } from '@katib/core'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { Binder } from './Binder'
 import { MaterialsTab } from './MaterialsTab'
@@ -56,6 +56,10 @@ interface NavigatorDockProps {
   onAddMaterial: () => void
   onEditMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
   onRemoveMaterial: (id: string) => void
+  /** Which material feeds which section — so a material card can say where it is used. */
+  links: Lineage[]
+  /** Take one source→line link off. */
+  onUnlinkMaterial: (linkId: string) => void
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -83,6 +87,8 @@ export function NavigatorDock({
   onAddMaterial,
   onEditMaterial,
   onRemoveMaterial,
+  links,
+  onUnlinkMaterial,
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
@@ -114,11 +120,17 @@ export function NavigatorDock({
           />
         )}
         {activeTab === 'materials' && (
+          /* Materials reuses the binder's own jump (`onNavigate`), exactly as Clips
+             does — a linked section is one click from the page it lives on. */
           <MaterialsTab
             materials={materials}
             onAdd={onAddMaterial}
             onEdit={onEditMaterial}
             onRemove={onRemoveMaterial}
+            links={links}
+            sections={sections}
+            onJump={onNavigate}
+            onUnlink={onUnlinkMaterial}
           />
         )}
         {activeTab === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}

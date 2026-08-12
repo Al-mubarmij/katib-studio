@@ -180,6 +180,28 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     // A section that persisted through history shares ONE consistent new id.
     expect(child?.snapshot.id).toBe(document.id)
   })
+
+  it('carries the source→line links across, re-pointed at the new section ids', () => {
+    const doc = makeDoc({
+      id: 'a',
+      links: [{ id: 'k1', materialId: 'm1', sectionId: 's2', createdAt: '2026-01-01T00:00:00.000Z' }],
+    })
+    const versions = [makeVersion('a', 'v1')]
+    const { document, versions: out } = remapImportedDocument(doc, versions, sequentialIds())
+
+    const link = document.links?.[0]
+    // The material end is untouched (materials keep their own ids through an import);
+    // the section end points at the imported copy's own second section.
+    expect(link?.materialId).toBe('m1')
+    expect(link?.sectionId).toBe(document.sections[1]?.id)
+    expect(link?.sectionId).not.toBe('s2')
+    expect(link?.id).not.toBe('k1')
+    // A document with no links stays without the key — no residue is invented.
+    const { document: bare } = remapImportedDocument(makeDoc({ id: 'b' }), [], sequentialIds())
+    expect('links' in bare).toBe(false)
+    // The version snapshot's links are the SAME re-keyed links, not a second set.
+    expect(out[0]?.snapshot.links).toBeUndefined()
+  })
 })
 
 describe('importKtbIntoLibrary (additive, never destructive)', () => {

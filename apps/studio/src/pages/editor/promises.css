@@ -1,0 +1,112 @@
+/* ---- Promises (Inspector group) ---------------------------------------- */
+/* "This part promises something; that part keeps it" (ADR 0015). A plain marker
+   list in the same visual language as the Takes group directly above it: flat rows,
+   one line of the writer's own words, the action at the trailing edge. No score, no
+   colour verdict, no badge — an open promise is a plain row, not a warning (ADR
+   0004). */
+.ed-promise-add {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-accent-nile);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-promise-add:hover:not(:disabled) {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-page);
+}
+.ed-promise-add:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+.ed-promise-sub {
+  margin: 0;
+  margin-block-start: var(--w-space-3);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-promise-note {
+  margin: 0;
+  margin-block-start: var(--w-space-2);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+
+.ed-promise-list {
+  list-style: none;
+  margin: 0;
+  margin-block-start: var(--w-space-1);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-promise-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  padding-block: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-promise-text {
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-promise-text.is-muted {
+  color: var(--w-ink-secondary);
+}
+.ed-promise-where {
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-promise-actions {
+  display: flex;
+  gap: var(--w-space-2);
+}
+.ed-promise-btn {
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ed-promise-btn:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+}
+.ed-promise-btn:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+  text-decoration: none;
+}
+.ed-promise-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The method line under a proxy readout (the Two Clocks row). It is not decoration:
+   ADR 0004 requires a number to say what it counted, in the same breath. */
+.ed-insp-note {
+  margin: 0;
+  margin-block-start: var(--w-space-1);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}

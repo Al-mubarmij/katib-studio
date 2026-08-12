@@ -1,0 +1,89 @@
+/* ---- Opening strip (shelf ▸ Rhythm, second row) ------------------------- */
+/* How much of each part's wording it shares with the piece's own opening (ADR
+   0015). Deliberately the SAME language as the rhythm strip it sits under: blocks
+   on a shared baseline, one soft colour, only height varies, sections running left
+   to right. A labelled proxy, never a verdict (ADR 0004) — the caption above the
+   blocks says it is not a judgment, and the line beneath says exactly what was
+   counted. */
+/* The Rhythm tab holds TWO rows now (ADR 0013 keeps the shelf at two tabs, so a new
+   strip arrives as a second row inside an existing tab, never as a third tab): the
+   sentence rhythm on top, the opening strip beneath it. */
+.ed-shelf-rows {
+  block-size: 100%;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.ed-shelf-rows > .ed-rhythm {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.ed-tension {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  padding-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-tension-caption,
+.ed-tension-method,
+.ed-tension-empty {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-tension-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--w-space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ed-tension-section {
+  flex: none;
+  min-inline-size: 96px;
+  max-inline-size: 240px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--w-space-1);
+  padding-inline-end: var(--w-space-4);
+  border-inline-end: 1px solid var(--w-line-hairline);
+}
+.ed-tension-section:last-child {
+  padding-inline-end: 0;
+  border-inline-end: none;
+}
+/* The blocks stand on a shared baseline, like the rhythm bars above them. The track
+   height is the full-score height: it must match TRACK_PX in TensionStrip.tsx, which
+   is what a block's inline height is computed against. */
+.ed-tension-track {
+  display: flex;
+  align-items: flex-end;
+  block-size: 44px;
+}
+.ed-tension-block {
+  inline-size: 100%;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-accent-nile);
+  opacity: 0.5;
+}
+.ed-tension-value {
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+}
+.ed-tension-title {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}

@@ -86,21 +86,27 @@ export interface DocToProseOptions {
 }
 
 /** A text node, or nothing at all — ProseMirror refuses to make an EMPTY text node. */
-function textOrNull(value: string): PMNode | null {
+export function textOrNull(value: string): PMNode | null {
   return value.length > 0 ? canvasSchema.text(value) : null
 }
 
-function sectionNode(section: CanvasSectionInput, opts: DocToProseOptions): PMNode {
+/** The paragraph nodes one stored body becomes. Shared by the builder and the patcher. */
+export function bodyParagraphs(body: string): PMNode[] {
+  const { nodes } = canvasSchema
+  return splitBody(body).map((chunk) =>
+    nodes.paragraph.create({ sep: chunk.sep }, textOrNull(chunk.text)),
+  )
+}
+
+/** One whole section, built from the stored shape. Exported for the incremental patch. */
+export function sectionNode(section: CanvasSectionInput, opts: DocToProseOptions): PMNode {
   const { nodes } = canvasSchema
   const marker = opts.marker?.({ role: section.role, title: section.title }) ?? ''
   const heading = nodes.heading.create({ marker }, textOrNull(section.title))
-  const paragraphs = splitBody(section.body).map((chunk) =>
-    nodes.paragraph.create({ sep: chunk.sep }, textOrNull(chunk.text)),
-  )
-  return nodes.section.create(
-    { id: section.id, role: section.role ?? '' },
-    [heading, ...paragraphs],
-  )
+  return nodes.section.create({ id: section.id, role: section.role ?? '' }, [
+    heading,
+    ...bodyParagraphs(section.body),
+  ])
 }
 
 /**
@@ -131,14 +137,27 @@ export interface ProseToSectionsOptions {
 }
 
 /**
- * Read the editable document back out as the title plus the plain sections the provider
- * knows how to patch. Ids come straight back off the nodes; anything the editor somehow
- * produced without one gets a fresh id rather than being dropped.
+ * What the page on screen currently HOLDS — the same fields the stored document has,
+ * plus the two display-only ones (`role`, `marker`) the page was built with.
+ *
+ * This is what the incremental patch compares an incoming document against (see
+ * `patch.ts`): it is read straight off the live page, so it accounts for words the
+ * writer has typed that have not been round-tripped yet.
  */
-export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}): CanvasDoc {
-  const mint = opts.mintId ?? (() => crypto.randomUUID())
+export interface CanvasSnapshotSection extends CanvasSection {
+  role: string
+  marker: string
+}
+
+export interface CanvasSnapshot {
+  title: string
+  sections: CanvasSnapshotSection[]
+}
+
+/** Read the page as it stands, ids and display attributes included, minting nothing. */
+export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
   let title = ''
-  const sections: CanvasSection[] = []
+  const sections: CanvasSnapshotSection[] = []
 
   pmDoc.forEach((child) => {
     if (child.type.name === 'title') {
@@ -148,10 +167,12 @@ export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}
     if (child.type.name !== 'section') return
 
     let heading = ''
+    let marker = ''
     const chunks: BodyChunk[] = []
     child.forEach((block) => {
       if (block.type.name === 'heading') {
         heading = block.textContent
+        marker = attrString(block, 'marker')
         return
       }
       if (block.type.name !== 'paragraph') return
@@ -162,13 +183,33 @@ export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}
     })
 
     sections.push({
-      id: attrString(child, 'id') || mint(),
+      id: attrString(child, 'id'),
+      role: attrString(child, 'role'),
+      marker,
       title: heading,
       body: joinBody(chunks),
     })
   })
 
   return { title, sections }
+}
+
+/**
+ * Read the editable document back out as the title plus the plain sections the provider
+ * knows how to patch. Ids come straight back off the nodes; anything the editor somehow
+ * produced without one gets a fresh id rather than being dropped.
+ */
+export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}): CanvasDoc {
+  const mint = opts.mintId ?? (() => crypto.randomUUID())
+  const snapshot = snapshotProse(pmDoc)
+  return {
+    title: snapshot.title,
+    sections: snapshot.sections.map((section) => ({
+      id: section.id || mint(),
+      title: section.title,
+      body: section.body,
+    })),
+  }
 }
 
 /**

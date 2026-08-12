@@ -28,6 +28,13 @@ interface ManuscriptMastheadProps {
   reels: boolean
   onReelsChange: (on: boolean) => void
   /**
+   * The Coverage lens — which parts of the piece rest on a source. Like Skim and Reels
+   * it REPLACES the page, so only one of the three can be up; that rule lives with the
+   * state, one level up, not here.
+   */
+  coverage: boolean
+  onCoverageChange: (on: boolean) => void
+  /**
    * The title line, when the canvas has one to put here. The preview canvas doesn't:
    * its title is the first line of the document itself.
    */
@@ -86,6 +93,20 @@ function ClipIcon() {
   )
 }
 
+// A chain link for Coverage — the plain picture of "this rests on a source", and
+// clearly a different idea from the Skim eye, the Focus viewfinder and the Reels strip.
+function LinkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M10 13a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5M14 11a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 19.66l1.5-1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -104,6 +125,8 @@ export function ManuscriptMasthead({
   onSkimChange,
   reels,
   onReelsChange,
+  coverage,
+  onCoverageChange,
   children,
   bare,
 }: ManuscriptMastheadProps) {
@@ -219,6 +242,17 @@ export function ManuscriptMasthead({
           >
             <ClipIcon />
             <span>Reels</span>
+          </button>
+          {/* Coverage: which parts rest on a source, and which don't. Same chip, same
+              mirror-of-a-switch job as the three before it. */}
+          <button
+            type="button"
+            className="ed-skim-toggle"
+            aria-pressed={coverage}
+            onClick={() => onCoverageChange(!coverage)}
+          >
+            <LinkIcon />
+            <span>Coverage</span>
           </button>
         </div>
       </div>

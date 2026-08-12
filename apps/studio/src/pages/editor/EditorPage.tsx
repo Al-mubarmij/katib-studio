@@ -12,8 +12,11 @@ import {
   documentThreads,
   findMatches,
   formatTickerReadout,
+  formatTwoClocks,
+  openPromises,
   replaceAll,
   runChecks,
+  twoClocksMethod,
   type CheckFinding,
   type Section,
 } from '@katib/core'
@@ -213,6 +216,8 @@ export interface EditorCommandBridge {
   skimLens: boolean
   /** The Reels lens — read only what is marked for a reel (surface brief 002). */
   reelsLens: boolean
+  /** The Coverage lens — which parts of the piece rest on a source, and which don't. */
+  coverageLens: boolean
   /** Is the centre showing the new model-backed canvas (ADR 0014 preview, off by default)? */
   previewCanvas: boolean
   toggleSections: () => void
@@ -224,6 +229,8 @@ export interface EditorCommandBridge {
   toggleSkimLens: () => void
   /** …and the mirror image: turning Reels on turns Skim off. */
   toggleReelsLens: () => void
+  /** Same rule again: turning Coverage on puts whichever other read lens was up away. */
+  toggleCoverageLens: () => void
   defaultLayout: () => void
   hidePanels: () => void
   saveLayout: () => void
@@ -278,8 +285,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     addMaterial,
     editMaterial,
     removeMaterial,
+    unlinkMaterial,
     wordCount,
     runtimeMinutes,
+    twoClocks,
     crashRestore,
     lastSavedAt,
     versions,
@@ -338,20 +347,35 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [skimLens, setSkimLens] = useState(false)
   // Reels (surface brief 002) — read only the sections marked for a reel, in order.
   const [reelsLens, setReelsLens] = useState(false)
+  // Coverage — which parts of the piece rest on a source, and which don't.
+  const [coverageLens, setCoverageLens] = useState(false)
 
-  // THE RULE, encoded once, where the lens state lives: Skim and Reels both REPLACE the
-  // page with a read view, so only one of them can be up at a time — turning one on
-  // turns the other off. (Focus is a WRITE lens over the page itself, so it is
-  // independent of both and simply has no effect while either is on.) Every handle on
-  // these switches — the header chips, the View menu, a shortcut — goes through these
-  // two setters, so no route can ever leave the two lenses fighting over the canvas.
+  // THE RULE, encoded once, where the lens state lives: Skim, Reels and Coverage all
+  // REPLACE the page with a read view, so only ONE of them can be up at a time —
+  // turning one on turns the others off. (Focus is a WRITE lens over the page itself,
+  // so it is independent of all three and simply has no effect while any is on.) Every
+  // handle on these switches — the header chips, the View menu, a shortcut — goes
+  // through these setters, so no route can ever leave two lenses fighting over the canvas.
   const showSkim = useCallback((on: boolean) => {
     setSkimLens(on)
-    if (on) setReelsLens(false)
+    if (on) {
+      setReelsLens(false)
+      setCoverageLens(false)
+    }
   }, [])
   const showReels = useCallback((on: boolean) => {
     setReelsLens(on)
-    if (on) setSkimLens(false)
+    if (on) {
+      setSkimLens(false)
+      setCoverageLens(false)
+    }
+  }, [])
+  const showCoverage = useCallback((on: boolean) => {
+    setCoverageLens(on)
+    if (on) {
+      setSkimLens(false)
+      setReelsLens(false)
+    }
   }, [])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
@@ -473,10 +497,21 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   }
   useEffect(() => () => resizeCleanup.current?.(), [])
 
-  // File ▸ Rename… drops the cursor into the manuscript title field — the one place
-  // the title is edited (the toolbar shows it read-only).
+  // File ▸ Rename… drops the cursor into the manuscript title — the one place the title
+  // is edited (the toolbar shows it read-only). Each canvas reaches its own title its
+  // own way: the standard one focuses and selects a text field, the model-backed one
+  // puts a selection across the title node and hands that way up here.
   const titleInputRef = useRef<HTMLInputElement>(null)
+  const canvasTitleFocus = useRef<(() => void) | null>(null)
+  const registerTitleFocus = useCallback((focus: (() => void) | null) => {
+    canvasTitleFocus.current = focus
+  }, [])
   const focusTitle = useCallback(() => {
+    const inCanvas = canvasTitleFocus.current
+    if (inCanvas) {
+      inCanvas()
+      return
+    }
     const el = titleInputRef.current
     if (el) {
       el.focus()
@@ -579,6 +614,24 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     () => (activeDocument ? documentThreads(activeDocument) : []),
     [activeDocument],
   )
+
+  // The promises still waiting for a payoff (ADR 0015), resolved to the section each
+  // one was set up in so the Findings row can name it and jump to it. A promise whose
+  // setup section has since gone still shows — flagged, never quietly dropped.
+  const promiseRows = useMemo(() => {
+    if (!activeDocument) return []
+    return openPromises(activeDocument).map((promise) => {
+      const section = activeDocument.sections.find((s) => s.id === promise.setupSectionId)
+      return {
+        id: promise.id,
+        text: promise.setupText,
+        sectionId: promise.setupSectionId,
+        sectionTitle: section
+          ? section.title.trim() || 'Untitled section'
+          : 'the section is gone',
+      }
+    })
+  }, [activeDocument])
   const clampedFindIndex = matches.length > 0 ? Math.min(findIndex, matches.length - 1) : -1
 
   const openFind = useCallback(() => {
@@ -767,16 +820,18 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       focusLens,
       skimLens,
       reelsLens,
+      coverageLens,
       previewCanvas,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
       togglePreviewCanvas: () => setPreviewCanvas((v) => !v),
       toggleFocusLens: () => setFocusLens((v) => !v),
-      // Both lens toggles go through the exclusive setters above, so a menu row and a
+      // Every lens toggle goes through the exclusive setters above, so a menu row and a
       // header chip can never disagree about which lens is up.
       toggleSkimLens: () => showSkim(!skimLens),
       toggleReelsLens: () => showReels(!reelsLens),
+      toggleCoverageLens: () => showCoverage(!coverageLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -799,8 +854,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       focusLens,
       skimLens,
       reelsLens,
+      coverageLens,
       showSkim,
       showReels,
+      showCoverage,
       previewCanvas,
       applyDefaultLayout,
       applyFocusLayout,
@@ -945,6 +1002,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onAddMaterial={addMaterial}
             onEditMaterial={editMaterial}
             onRemoveMaterial={removeMaterial}
+            links={activeDocument.links ?? []}
+            onUnlinkMaterial={unlinkMaterial}
             cuts={cuts(activeDocument.id)}
             onRestoreCut={restoreCut}
           />
@@ -959,6 +1018,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           <ProseCanvas
             scrollRef={scrollRef}
             registerSection={registerSection}
+            registerTitleFocus={registerTitleFocus}
             onSelectSection={setPickedSectionId}
             onRemove={handleRemoveSection}
             threads={threads}
@@ -969,6 +1029,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onSkimChange={showSkim}
             reels={reelsLens}
             onReelsChange={showReels}
+            coverage={coverageLens}
+            onCoverageChange={showCoverage}
             findBar={findBar}
           />
         ) : (
@@ -993,6 +1055,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onSkimChange={showSkim}
             reels={reelsLens}
             onReelsChange={showReels}
+            coverage={coverageLens}
+            onCoverageChange={showCoverage}
             findBar={findBar}
           />
         )}
@@ -1030,6 +1094,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             findings={checks}
             onRunChecks={runChecksNow}
             onJump={scrollToSection}
+            promises={promiseRows}
             sections={activeDocument.sections}
           />
         )}
@@ -1082,8 +1147,14 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       )}
 
       {/* The bottom status bar — passive readouts only (the mockup's `.statusbar`):
-          format · save-state · length. No buttons; the Save action stays in the
-          toolbar (explicit-save model, ADR 0011). */}
+          format · save-state · both clocks · length. No buttons; the Save action stays
+          in the toolbar (explicit-save model, ADR 0011).
+
+          TWO CLOCKS (ADR 0015): the reading time and the speaking time sit side by
+          side, because apart they can't be compared and "reads short, plays long" is
+          exactly what a writer needs to catch. Nothing new is computed — they are the
+          two numbers the app already had. The tooltip carries the method, the way
+          every proxy here must (ADR 0004). */}
       <footer className="ed-statusbar">
         <span className="ed-statusbar-item">{formatLabel}</span>
         {saveState ? (
@@ -1092,6 +1163,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             <span className="ed-statusbar-item ed-statusbar-saved">{saveState}</span>
           </>
         ) : null}
+        <span className="ed-statusbar-item ed-statusbar-clocks" title={twoClocksMethod(twoClocks)}>
+          {formatTwoClocks(twoClocks)}
+        </span>
         <span className="ed-statusbar-item ed-statusbar-length">{readout}</span>
       </footer>
     </div>

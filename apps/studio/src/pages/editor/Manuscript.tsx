@@ -4,6 +4,7 @@ import { ManuscriptMasthead } from './ManuscriptMasthead'
 import { SectionBlock } from './SectionBlock'
 import { SkimView } from './SkimView'
 import { ReelsLens } from './ReelsLens'
+import { CoverageView } from './CoverageView'
 
 /**
  * The manuscript — the whole piece as ONE continuous, centered reading column
@@ -60,6 +61,13 @@ interface ManuscriptProps {
    */
   reels: boolean
   onReelsChange: (on: boolean) => void
+  /**
+   * The Coverage lens — which parts of the piece rest on a source and which don't. The
+   * third read lens, mounted exactly like Skim and Reels: it replaces the page, and the
+   * "only one at a time" rule lives with the state one level up.
+   */
+  coverage: boolean
+  onCoverageChange: (on: boolean) => void
   /** Optional bar pinned to the manuscript top (e.g. Find and replace). */
   findBar?: ReactNode
 }
@@ -92,6 +100,8 @@ export function Manuscript({
   onSkimChange,
   reels,
   onReelsChange,
+  coverage,
+  onCoverageChange,
   findBar,
 }: ManuscriptProps) {
   // Skim is a read view over this manuscript — a derived overview, not a mode that
@@ -109,10 +119,10 @@ export function Manuscript({
   const [solo, setSolo] = useState<string | null>(null)
   const activeSolo = solo !== null && threads.includes(solo) ? solo : null
 
-  // Skim and Reels both REPLACE the page with a read view, so "am I reading?" is one
-  // question with one answer — and picking a row out of EITHER means the same thing:
-  // leave the lens and take me to that section.
-  const lensOn = skim || reels
+  // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
+  // is one question with one answer — and picking a row out of ANY of them means the
+  // same thing: leave the lens and take me to that section.
+  const lensOn = skim || reels || coverage
 
   // When a row is picked, we leave the lens AND remember which section to reveal. The
   // editable sections only re-mount once the lens is off, so the scroll waits for that
@@ -123,8 +133,9 @@ export function Manuscript({
       pendingScrollRef.current = id
       onSkimChange(false)
       onReelsChange(false)
+      onCoverageChange(false)
     },
-    [onSkimChange, onReelsChange],
+    [onSkimChange, onReelsChange, onCoverageChange],
   )
 
   useEffect(() => {
@@ -161,6 +172,8 @@ export function Manuscript({
             onSkimChange={onSkimChange}
             reels={reels}
             onReelsChange={onReelsChange}
+            coverage={coverage}
+            onCoverageChange={onCoverageChange}
           >
             {/* The editable title masthead is part of the writing surface, so it is
                 hidden in the read-only lenses. `dir="auto"` gives real bidi. */}
@@ -181,6 +194,8 @@ export function Manuscript({
             <SkimView sections={sections} onPick={pickSection} />
           ) : reels ? (
             <ReelsLens onPick={pickSection} />
+          ) : coverage ? (
+            <CoverageView onPick={pickSection} />
           ) : (
             <>
               {sections.length === 0 ? (

@@ -41,6 +41,12 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     removeSection: () => {},
     addTake: () => {},
     toggleReel: () => {},
+    saveLine: () => {},
+    openPromises: [],
+    markPromiseSetup: () => {},
+    markPromisePayoff: () => {},
+    materials: [],
+    linkMaterial: () => {},
     undo: () => {},
     redo: () => {},
     openPalette: () => {},
@@ -59,6 +65,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     focusLens: false,
     skimLens: false,
     reelsLens: false,
+    coverageLens: false,
     previewCanvas: false,
     toggleSections: () => {},
     toggleProperties: () => {},
@@ -67,6 +74,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},
+    toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
     saveLayout: () => {},
@@ -200,6 +208,75 @@ describe('buildCommandGroups', () => {
     })
     const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
     expect(rows.find((r) => r.command.id === 'edit.addTake')).toBeUndefined()
+  })
+
+  // Promises (ADR 0015). Both rows act on the section the writer is in, and the
+  // payoff row must SAY which promise it closes rather than leaving it a guess.
+  it('names the section in Edit ▸ Mark as a setup', () => {
+    const ctx = libraryCtx({
+      view: 'editor',
+      editor: editorBridge({
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'words', reel: false },
+      }),
+    })
+    const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
+    expect(rows.find((r) => r.command.id === 'edit.markPromiseSetup')?.label).toBe(
+      'Mark "Cold open" as a setup',
+    )
+  })
+
+  it('drops the payoff row while nothing has been promised, and names it once something has', () => {
+    const editor = editorBridge({
+      selectedSection: { id: 'sec-2', title: 'The turn', body: 'words', reel: false },
+    })
+    const none = buildCommandGroups(libraryCtx({ view: 'editor', editor }), '').flatMap(
+      (g) => g.rows,
+    )
+    expect(none.find((r) => r.command.id === 'edit.markPromisePayoff')).toBeUndefined()
+
+    const withOpen = buildCommandGroups(
+      libraryCtx({
+        view: 'editor',
+        editor,
+        openPromises: [{ id: 'p1', text: 'the gun on the mantel' }],
+      }),
+      '',
+    ).flatMap((g) => g.rows)
+    expect(withOpen.find((r) => r.command.id === 'edit.markPromisePayoff')?.label).toBe(
+      'Mark as the payoff for "the gun on the mantel"',
+    )
+  })
+
+  it('closes the most recent open promise, and says so', () => {
+    const marked: string[] = []
+    const ctx = libraryCtx({
+      view: 'editor',
+      editor: editorBridge({
+        selectedSection: { id: 'sec-3', title: 'The turn', body: 'words', reel: false },
+      }),
+      openPromises: [
+        { id: 'p1', text: 'the older promise' },
+        { id: 'p2', text: 'the newer promise' },
+      ],
+      markPromisePayoff: (promiseId, sectionId) => marked.push(`${promiseId}:${sectionId}`),
+    })
+    const row = buildCommandGroups(ctx, '')
+      .flatMap((g) => g.rows)
+      .find((r) => r.command.id === 'edit.markPromisePayoff')
+    expect(row?.label).toBe('Mark as the payoff for "the newer promise"')
+    row?.command.run(ctx)
+    expect(marked).toEqual(['p2:sec-3'])
+  })
+
+  it('drops both promise rows when nothing is selected', () => {
+    const ctx = libraryCtx({
+      view: 'editor',
+      editor: editorBridge({ selectedSection: null }),
+      openPromises: [{ id: 'p1', text: 'the gun on the mantel' }],
+    })
+    const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
+    expect(rows.find((r) => r.command.id === 'edit.markPromiseSetup')).toBeUndefined()
+    expect(rows.find((r) => r.command.id === 'edit.markPromisePayoff')).toBeUndefined()
   })
 })
 

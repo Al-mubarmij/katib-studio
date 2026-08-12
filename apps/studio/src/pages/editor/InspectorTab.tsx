@@ -4,18 +4,26 @@ import {
   countWords,
   cutTakesFor,
   formatMinutes,
+  formatTwoClocks,
   lostTakes,
+  openPromises,
+  paidOffPromises,
+  promisesSetUpIn,
   runtimeMinutesForText,
   takePreview,
+  twoClocksMethod,
   type DocStatus,
   type Format,
   type Section,
+  type StoryPromise,
+  type StudioDocument,
   type Take,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import './takes.css'
 import './clips.css'
+import './promises.css'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -297,6 +305,156 @@ function ReelRow({ section }: { section: Section }) {
   )
 }
 
+/** A section's own name as a list row should say it. */
+const sectionName = (doc: StudioDocument | null, id: string | undefined): string => {
+  if (!id) return ''
+  const found = doc?.sections.find((s) => s.id === id)
+  if (!found) return 'a section that is gone'
+  return found.title.trim() || 'Untitled section'
+}
+
+/**
+ * The PROMISES group (ADR 0015) — "this part promises something; that part keeps it".
+ * A plain marker pair, in exactly the shape the Takes group already established: one
+ * button that does the one thing there is to do, and a list of what has been marked,
+ * each row with its own action.
+ *
+ * What a writer sees: "Mark as setup" for the section they are in; every promise still
+ * OPEN, with a "Payoff here" button that says this section is the one that keeps it;
+ * and the ones already paid off, with the way back. Nothing is inferred and nothing is
+ * scored — the app only ever counts what the writer marked (ADR 0004). The words are
+ * the writer's own: Setup, Payoff, Open promise.
+ */
+function PromisesGroup({ section }: { section: Section | null }) {
+  const { activeDocument, markPromiseSetup, markPromisePayoff, reopenPromise, removePromise } =
+    useStudio()
+  if (!activeDocument) return null
+
+  const open = openPromises(activeDocument)
+  const paid = paidOffPromises(activeDocument)
+  const here = section ? promisesSetUpIn(activeDocument, section.id) : []
+  const selectedName = section ? section.title.trim() || 'this section' : ''
+
+  return (
+    <section className="ed-insp-card" aria-label="Promises">
+      <h3 className="ed-insp-card-title">Promises</h3>
+
+      {section ? (
+        <>
+          <button
+            type="button"
+            className="ed-promise-add"
+            aria-label={`Mark ${selectedName} as a setup`}
+            onClick={() => markPromiseSetup(section.id)}
+          >
+            Mark as setup
+          </button>
+          {here.length > 0 && (
+            <p className="ed-promise-note">
+              {here.length === 1
+                ? 'This section is marked as a setup.'
+                : `This section is marked as ${here.length} setups.`}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="ed-insp-empty">No section selected.</p>
+      )}
+
+      {open.length > 0 && (
+        <>
+          <p className="ed-promise-sub">Open</p>
+          <ul className="ed-promise-list">
+            {open.map((promise) => (
+              <li key={promise.id} className="ed-promise-item">
+                <span className="ed-promise-text" dir="auto">
+                  {promise.setupText || 'Untitled setup'}
+                </span>
+                <span className="ed-promise-where">
+                  Set up in {sectionName(activeDocument, promise.setupSectionId)}
+                </span>
+                <span className="ed-promise-actions">
+                  <button
+                    type="button"
+                    className="ed-promise-btn"
+                    disabled={section === null}
+                    aria-label={`Mark ${selectedName || 'the selected section'} as the payoff for: ${promise.setupText}`}
+                    onClick={() => section && markPromisePayoff(promise.id, section.id)}
+                  >
+                    Payoff here
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-promise-btn"
+                    aria-label={`Remove the promise: ${promise.setupText}`}
+                    onClick={() => removePromise(promise.id)}
+                  >
+                    Remove
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {paid.length > 0 && (
+        <>
+          <p className="ed-promise-sub">Paid off</p>
+          <ul className="ed-promise-list">
+            {paid.map((promise: StoryPromise) => (
+              <li key={promise.id} className="ed-promise-item">
+                <span className="ed-promise-text is-muted" dir="auto">
+                  {promise.setupText || 'Untitled setup'}
+                </span>
+                <span className="ed-promise-where">
+                  Paid off in {sectionName(activeDocument, promise.payoffSectionId)}
+                </span>
+                <span className="ed-promise-actions">
+                  <button
+                    type="button"
+                    className="ed-promise-btn"
+                    aria-label={`Reopen the promise: ${promise.setupText}`}
+                    onClick={() => reopenPromise(promise.id)}
+                  >
+                    Reopen
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {open.length === 0 && paid.length === 0 && section !== null && (
+        <p className="ed-promise-note">
+          Nothing marked yet. Mark a section as a setup, then mark the section that pays
+          it off.
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * TWO CLOCKS (ADR 0015) — the same piece measured at both paces, side by side, so
+ * "reads short, plays long" is visible without doing arithmetic. Nothing new is
+ * computed: these are the two runtime numbers the app already had, shown together
+ * instead of apart. The line beneath says exactly what was counted (ADR 0004).
+ */
+function TwoClocksRow() {
+  const { twoClocks } = useStudio()
+  return (
+    <>
+      <div className="ed-insp-row">
+        <span className="ed-insp-key">Time</span>
+        <span className="ed-insp-val">{formatTwoClocks(twoClocks)}</span>
+      </div>
+      <p className="ed-insp-note">{twoClocksMethod(twoClocks)}</p>
+    </>
+  )
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ed-insp-row">
@@ -338,6 +496,8 @@ export function InspectorTab({
 
       <TakesGroup section={section} />
 
+      <PromisesGroup section={section} />
+
       <section className="ed-insp-card" aria-label="Document">
         <h3 className="ed-insp-card-title">Document</h3>
         <Row label="Format">{format?.label ?? 'Document'}</Row>
@@ -359,6 +519,7 @@ export function InspectorTab({
           </div>
         </div>
         <Row label="Length">{readout}</Row>
+        <TwoClocksRow />
         <Row label="Created">{formatDate(createdAt)}</Row>
         <Row label="Updated">{formatDate(updatedAt)}</Row>
       </section>

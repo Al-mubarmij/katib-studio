@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
   addMaterial,
+  addPromiseSetup,
   blankMaterial,
   blankSection,
+  clockTempos,
   createDocument,
+  documentTwoClocks,
+  formatTwoClocks,
+  markPromisePayoff,
+  openPromises,
+  paidOffPromises,
+  promisesSetUpIn,
+  READING_WPM,
+  removePromise,
+  reopenPromise,
+  SPEAKING_WPM,
+  twoClocksMethod,
   documentRuntimeMinutes,
   documentThreads,
   documentWordCount,
@@ -649,5 +662,198 @@ describe('reel marks', () => {
     expect(toMarkdown(marked)).toBe(toMarkdown(piece))
     expect(toPlainText(marked)).not.toContain('reel')
     expect(toMarkdown(marked)).not.toContain('reel')
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * Promises — setup/payoff marks (ADR 0015). A plain marker system: nothing is
+ * inferred, nothing is scored, and every operation is one pure step.
+ * ------------------------------------------------------------------------- */
+describe('promises (setup → payoff)', () => {
+  const base = (): StudioDocument => createDocument(FORMAT, { now: NOW })
+  const stamp = (id: string) => ({ id, now: NOW })
+
+  it('starts with no promises at all — no residue on a fresh document', () => {
+    const doc = base()
+    expect(doc.promises ?? []).toEqual([])
+    expect(openPromises(doc)).toEqual([])
+    expect(paidOffPromises(doc)).toEqual([])
+  })
+
+  it('marks a setup and keeps a copy of the section’s own words', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const marked = addPromiseSetup(doc, id, stamp('p1'))
+    const promise = marked.promises?.[0]
+    expect(promise?.id).toBe('p1')
+    expect(promise?.setupSectionId).toBe(id)
+    expect(promise?.setupText).toBe('Hook') // the section's heading
+    expect(promise?.payoffSectionId).toBeUndefined()
+    expect(promise?.createdAt).toBe(NOW)
+  })
+
+  it('falls back to the first line of the prose when the section has no heading', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const typed = updateSection(doc, id, {
+      title: '',
+      body: '  the gun on the mantel  \n\nsecond paragraph',
+    })
+    const marked = addPromiseSetup(typed, id, stamp('p1'))
+    expect(marked.promises?.[0]?.setupText).toBe('the gun on the mantel')
+  })
+
+  it('is a no-op (same object) when the section id is unknown', () => {
+    const doc = base()
+    expect(addPromiseSetup(doc, 'nope', stamp('p1'))).toBe(doc)
+  })
+
+  it('lets one section hold more than one setup', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const twice = addPromiseSetup(addPromiseSetup(doc, id, stamp('p1')), id, stamp('p2'))
+    expect(promisesSetUpIn(twice, id).map((p) => p.id)).toEqual(['p1', 'p2'])
+    expect(openPromises(twice)).toHaveLength(2)
+  })
+
+  it('closes a promise when a payoff section is marked, and reopens it again', () => {
+    const doc = base()
+    const [a, b] = doc.sections
+    if (!a || !b) throw new Error('unreachable')
+    const open = addPromiseSetup(doc, a.id, stamp('p1'))
+    const paid = markPromisePayoff(open, 'p1', b.id)
+
+    expect(openPromises(paid)).toEqual([])
+    expect(paidOffPromises(paid).map((p) => p.payoffSectionId)).toEqual([b.id])
+
+    const reopened = reopenPromise(paid, 'p1')
+    expect(openPromises(reopened)).toHaveLength(1)
+    // The key is REMOVED, not set to undefined — no residue.
+    expect('payoffSectionId' in (reopened.promises?.[0] ?? {})).toBe(false)
+  })
+
+  it('is a no-op when the payoff section or the promise is unknown, or nothing changes', () => {
+    const doc = base()
+    const [a, b] = doc.sections
+    if (!a || !b) throw new Error('unreachable')
+    const open = addPromiseSetup(doc, a.id, stamp('p1'))
+    expect(markPromisePayoff(open, 'p1', 'no-such-section')).toBe(open)
+    expect(markPromisePayoff(open, 'no-such-promise', b.id)).toBe(open)
+    const paid = markPromisePayoff(open, 'p1', b.id)
+    expect(markPromisePayoff(paid, 'p1', b.id)).toBe(paid) // already there
+    expect(reopenPromise(paid, 'no-such-promise')).toBe(paid)
+    expect(reopenPromise(open, 'p1')).toBe(open) // nothing to reopen
+  })
+
+  it('lets a payoff move to another section', () => {
+    const doc = base()
+    const [a, b, c] = doc.sections
+    if (!a || !b || !c) throw new Error('unreachable')
+    const paid = markPromisePayoff(addPromiseSetup(doc, a.id, stamp('p1')), 'p1', b.id)
+    const moved = markPromisePayoff(paid, 'p1', c.id)
+    expect(moved.promises?.[0]?.payoffSectionId).toBe(c.id)
+  })
+
+  it('removes a mark entirely, and is a no-op for an unknown id', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const open = addPromiseSetup(doc, id, stamp('p1'))
+    expect(removePromise(open, 'p1').promises).toEqual([])
+    expect(removePromise(open, 'nope')).toBe(open)
+    expect(removePromise(doc, 'p1')).toBe(doc)
+  })
+
+  it('never mutates the document it was handed', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const before = JSON.stringify(doc)
+    addPromiseSetup(doc, id, stamp('p1'))
+    expect(JSON.stringify(doc)).toBe(before)
+  })
+
+  it('survives Duplicate — the copy’s marks point at the COPY’s sections', () => {
+    const doc = base()
+    const [a, b] = doc.sections
+    if (!a || !b) throw new Error('unreachable')
+    const paid = markPromisePayoff(addPromiseSetup(doc, a.id, stamp('p1')), 'p1', b.id)
+    let n = 0
+    const copy = duplicateDocument(paid, {
+      now: NOW,
+      id: 'copy-1',
+      sectionId: () => `copy-sec-${++n}`,
+    })
+    const promise = copy.promises?.[0]
+    expect(promise?.setupSectionId).toBe('copy-sec-1')
+    expect(promise?.payoffSectionId).toBe('copy-sec-2')
+    expect(copy.sections.map((s) => s.id)).toEqual(['copy-sec-1', 'copy-sec-2', 'copy-sec-3'])
+  })
+
+  it('is IGNORED by export — a mark is a working note, never part of what ships', () => {
+    const doc = base()
+    const id = doc.sections[0]?.id ?? ''
+    const piece = updateSection(doc, id, { body: 'one two three' })
+    const marked = addPromiseSetup(piece, id, stamp('p1'))
+    expect(toPlainText(marked)).toBe(toPlainText(piece))
+    expect(toMarkdown(marked)).toBe(toMarkdown(piece))
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * Two Clocks (ADR 0015) — the SAME runtime proxy at two paces, side by side.
+ * Nothing new is computed; the test's job is to prove exactly that.
+ * ------------------------------------------------------------------------- */
+describe('two clocks', () => {
+  const spoken: Format = { ...FORMAT, lengthUnit: 'run-min', tempoWpm: 150 }
+  const read: Format = { ...FORMAT, lengthUnit: 'read-min', tempoWpm: 240 }
+  const noTempo: Format = { ...FORMAT, lengthUnit: 'words', tempoWpm: undefined }
+
+  function piece(): StudioDocument {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]?.id ?? ''
+    return updateSection(doc, id, { body: Array.from({ length: 600 }, () => 'word').join(' ') })
+  }
+
+  it('reads a SPOKEN format’s own tempo as the speaking clock', () => {
+    expect(clockTempos(spoken)).toEqual({ readingWpm: READING_WPM, speakingWpm: 150 })
+  })
+
+  it('reads a READING format’s own tempo as the reading clock', () => {
+    expect(clockTempos(read)).toEqual({ readingWpm: 240, speakingWpm: SPEAKING_WPM })
+  })
+
+  it('falls back to the core paces when the format names no tempo (or there is none)', () => {
+    const both = { readingWpm: READING_WPM, speakingWpm: SPEAKING_WPM }
+    expect(clockTempos(noTempo)).toEqual(both)
+    expect(clockTempos(null)).toEqual(both)
+    expect(clockTempos(undefined)).toEqual(both)
+  })
+
+  it('computes NOTHING new — both numbers are documentRuntimeMinutes at the two paces', () => {
+    const doc = piece()
+    const clocks = documentTwoClocks(doc, spoken)
+    expect(clocks.readingMinutes).toBe(documentRuntimeMinutes(doc, clocks.readingWpm))
+    expect(clocks.speakingMinutes).toBe(documentRuntimeMinutes(doc, clocks.speakingWpm))
+  })
+
+  it('shows the slower pace as the longer time — the "reads short, plays long" read', () => {
+    const clocks = documentTwoClocks(piece(), spoken)
+    expect(clocks.speakingWpm).toBeLessThan(clocks.readingWpm)
+    expect(clocks.speakingMinutes).toBeGreaterThan(clocks.readingMinutes)
+  })
+
+  it('labels both numbers plainly, side by side', () => {
+    const text = formatTwoClocks(documentTwoClocks(piece(), spoken))
+    expect(text).toMatch(/^Reading ≈ .+ · Speaking ≈ .+$/)
+  })
+
+  it('says what it counted, in the same breath (ADR 0004)', () => {
+    const note = twoClocksMethod(documentTwoClocks(piece(), spoken))
+    expect(note).toBe('Counted from your words: reading at 240 words a minute, speaking at 150.')
+  })
+
+  it('is zero on both clocks for an empty document', () => {
+    const clocks = documentTwoClocks(createDocument(FORMAT, { now: NOW }), spoken)
+    expect(clocks.readingMinutes).toBe(0)
+    expect(clocks.speakingMinutes).toBe(0)
   })
 })

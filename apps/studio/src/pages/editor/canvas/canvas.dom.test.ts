@@ -9,13 +9,17 @@
  * pass, which is exactly why this exists.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { undo } from 'prosemirror-history'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
+import { routeUndo } from '@/features/session/undoRoute'
 import { type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS, FIND_HIT_CLASS } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
-import { canvasPlugins } from './keymap'
-import { docToProse } from './sync'
+import { canvasPlugins, canvasUndoDepth } from './keymap'
+import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
+import { attrString } from './schema'
+import { docToProse, proseToSections, snapshotProse } from './sync'
 
 const PAGE = {
   title: 'Essay',
@@ -171,5 +175,95 @@ describe('the page the writer sees', () => {
     )
     expect(editor.dom.querySelector('[data-section-id="a"]')?.className).not.toContain('is-off-lane')
     expect(editor.dom.querySelector('[data-section-id="b"]')?.className).toContain('is-off-lane')
+  })
+})
+
+/**
+ * ONE undo, walked end to end on a real page (ADR 0014 stage 3).
+ *
+ * The pieces are tested apart from each other elsewhere — the routing rule in
+ * `undoRoute.test.ts`, the patch in `patch.test.ts`. This is the one place they are put
+ * together the way the writer meets them: type something, have the studio change the
+ * page underneath (a take swapped in), then press ⌘Z and see the moves come back in the
+ * order they were made.
+ */
+describe('typing, an outside change, and ⌘Z', () => {
+  /** Where a section's first line ends — where a writer typing there would be. */
+  function endOfFirstLine(editor: EditorView, id: string): number {
+    let at = -1
+    editor.state.doc.forEach((node, offset) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        at = offset + 1 + node.child(0).nodeSize + 1 + node.child(1).content.size
+      }
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  const bodyOf = (editor: EditorView, id: string): string =>
+    proseToSections(editor.state.doc).sections.find((s) => s.id === id)?.body ?? ''
+
+  /** The studio handing a changed document in — the sync-in path, verbatim. */
+  function arrives(editor: EditorView, next: PatchSource): void {
+    const tr = buildCanvasPatch(editor.state, planCanvasPatch(snapshotProse(editor.state.doc), next))
+    if (tr) editor.dispatch(tr)
+  }
+
+  const withSwap = (hook: string, turn: string): PatchSource => ({
+    title: PAGE.title,
+    sections: [
+      { id: 'a', title: 'Hook', body: hook },
+      { id: 'b', title: 'Turn', body: turn },
+    ],
+  })
+
+  it('does not claim the chord itself — ⌘Z belongs to the studio now', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(editor.state.tr.insertText(' more', endOfFirstLine(editor, 'a')))
+    expect(canvasUndoDepth(editor.state)).toBe(1)
+
+    editor.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }),
+    )
+
+    // Nothing happened here: the app's command registry runs undo, and it decides which
+    // of the two ledgers the writer's last move is in.
+    expect(canvasUndoDepth(editor.state)).toBe(1)
+    expect(bodyOf(editor, 'a')).toContain('more')
+  })
+
+  it('walks back through the typing and the swap in the order they happened', () => {
+    const { view: editor } = mount(chromeWith())
+    const original = PAGE.sections[1]?.body ?? ''
+
+    // 1. the writer types
+    editor.dispatch(editor.state.tr.insertText(' more', endOfFirstLine(editor, 'a')))
+    const typed = bodyOf(editor, 'a')
+    expect(typed).toContain('more')
+    expect(canvasUndoDepth(editor.state)).toBe(1)
+
+    // 2. the studio swaps a take into the OTHER section and hands the page in
+    arrives(editor, withSwap(typed, 'a different take'))
+    expect(bodyOf(editor, 'b')).toBe('a different take')
+    // The writer typed none of that, so their own history is untouched — and the words
+    // they DID type came through the change unharmed.
+    expect(canvasUndoDepth(editor.state)).toBe(1)
+    expect(bodyOf(editor, 'a')).toBe(typed)
+
+    // 3. ⌘Z. The studio recorded the swap while the canvas was 1 step deep, so the swap
+    //    is the newer of the two: it goes back first.
+    expect(routeUndo({ undoDepth: canvasUndoDepth(editor.state), redoDepth: 0 }, 1)).toBe('provider')
+    arrives(editor, withSwap(typed, original)) // …which the studio undoes its own way
+    expect(bodyOf(editor, 'b')).toBe(original)
+
+    // 4. ⌘Z again. The studio has nothing left, so the typing is next.
+    expect(routeUndo({ undoDepth: canvasUndoDepth(editor.state), redoDepth: 0 }, null)).toBe('canvas')
+    undo(editor.state, (tr) => editor.dispatch(tr))
+
+    // Everything is back where it started, in one page.
+    expect(proseToSections(editor.state.doc)).toEqual({
+      title: PAGE.title,
+      sections: PAGE.sections.map((s) => ({ id: s.id, title: s.title, body: s.body })),
+    })
   })
 })

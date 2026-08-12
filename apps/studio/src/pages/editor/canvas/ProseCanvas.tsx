@@ -31,6 +31,7 @@ import {
 import { type Section } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
+import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
@@ -40,6 +41,7 @@ import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools
 import { type CanvasDoc } from './sync'
 import '../takes.css'
 import '../clips.css'
+import '../coverage.css'
 import './canvas.css'
 
 interface ProseCanvasProps {
@@ -47,6 +49,12 @@ interface ProseCanvasProps {
   scrollRef: RefObject<HTMLDivElement | null>
   /** Hand each section's element to the page (same contract the standard canvas uses). */
   registerSection: (id: string, el: HTMLElement | null) => void
+  /**
+   * Hand up the way to put the writer in the document title (File ▸ Rename…), and null
+   * on the way out. The standard canvas has an input to focus; here the title is part of
+   * the document, so the page has to ask the canvas to select it.
+   */
+  registerTitleFocus?: (focus: (() => void) | null) => void
   /** The caret moved into a section — what the section commands and the Inspector act on. */
   onSelectSection?: (id: string) => void
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -62,6 +70,9 @@ interface ProseCanvasProps {
   onSkimChange: (on: boolean) => void
   reels: boolean
   onReelsChange: (on: boolean) => void
+  /** Coverage — which parts rest on a source. The third read lens; same mounting. */
+  coverage: boolean
+  onCoverageChange: (on: boolean) => void
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
 }
@@ -77,6 +88,7 @@ function PlusIcon() {
 export function ProseCanvas({
   scrollRef,
   registerSection,
+  registerTitleFocus,
   onSelectSection,
   onRemove,
   threads,
@@ -87,10 +99,19 @@ export function ProseCanvas({
   onSkimChange,
   reels,
   onReelsChange,
+  coverage,
+  onCoverageChange,
   findBar,
 }: ProseCanvasProps) {
-  const { activeDocument, activeFormat, addSection, editSection, renameActive, takesForSection } =
-    useStudio()
+  const {
+    activeDocument,
+    activeFormat,
+    addSection,
+    editSection,
+    renameActive,
+    registerCanvasHistory,
+    takesForSection,
+  } = useStudio()
 
   // Nothing to mount an editor over until there is at least one section. The page then
   // shows the same calm empty state the standard canvas does.
@@ -103,9 +124,9 @@ export function ProseCanvas({
   const [solo, setSolo] = useState<string | null>(null)
   const activeSolo = solo !== null && threads.includes(solo) ? solo : null
 
-  // Skim and Reels both REPLACE the page with a read view, so "am I reading?" is one
-  // question with one answer.
-  const lensOn = skim || reels
+  // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
+  // is one question with one answer.
+  const lensOn = skim || reels || coverage
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -120,18 +141,24 @@ export function ProseCanvas({
   )
 
   // What the writer typed, on its way back into the studio. Only what actually changed
-  // is sent, and it goes through the ordinary actions — so a run of typing coalesces
-  // into one undo step and the crash backup arms itself exactly as it does today.
+  // is sent, and it goes through the ordinary actions — so the document goes dirty and
+  // the crash backup arms itself exactly as it does on the standard canvas.
+  //
+  // `record: false` is the one difference, and it is the whole of stage 3's undo story:
+  // the canvas's own history ALREADY holds this keystroke, at text grain and with the
+  // caret. Recording it in the studio's stack as well would mean two stacks holding the
+  // same edit — and a ⌘Z that took it back twice (ADR 0014 stage 3).
   //
   // Replace and Replace all take this SAME road from the other end: the find bar edits
-  // the document through `editSection`, the document comes back down, and the canvas
-  // repaints from it. The echo guard cannot swallow that repaint, because the echo is a
-  // fingerprint of the WRITING — and a replace, by definition, changed the writing.
+  // the document through `editSection` (recorded, because nothing in the canvas made
+  // it), the document comes back down, and the canvas patches it in. The echo guard
+  // cannot swallow that, because the echo is a fingerprint of the WRITING — and a
+  // replace, by definition, changed the writing.
   const onChange = useCallback(
     (next: CanvasDoc) => {
       const doc = activeDocument
       if (!doc) return
-      if (next.title !== doc.title) renameActive(next.title)
+      if (next.title !== doc.title) renameActive(next.title, { record: false })
       const before = new Map(doc.sections.map((s) => [s.id, s]))
       for (const section of next.sections) {
         const old = before.get(section.id)
@@ -142,7 +169,9 @@ export function ProseCanvas({
         const patch: { title?: string; body?: string } = {}
         if (old.title !== section.title) patch.title = section.title
         if (old.body !== section.body) patch.body = section.body
-        if (patch.title !== undefined || patch.body !== undefined) editSection(section.id, patch)
+        if (patch.title !== undefined || patch.body !== undefined) {
+          editSection(section.id, patch, { record: false })
+        }
       }
     },
     [activeDocument, editSection, renameActive],
@@ -195,17 +224,28 @@ export function ProseCanvas({
     [find, focus, lensOn, sectionInfo, handlers],
   )
 
-  const { mountRef, focusSection } = useProseCanvas({
+  const { mountRef, focusSection, focusTitle } = useProseCanvas({
     doc: source,
     marker,
     onChange,
     onSelectSection,
     registerSection,
     chrome,
+    // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
+    // there is one visible undo and one honest Edit menu (ADR 0014 stage 3).
+    onHistory: registerCanvasHistory,
   })
   useEffect(() => {
     focusSectionRef.current = focusSection
   }, [focusSection])
+
+  // File ▸ Rename… has to reach the title, and only the canvas can put a selection in
+  // the document. Handed up while this canvas is on screen, taken back when it goes.
+  useEffect(() => {
+    if (!registerTitleFocus) return
+    registerTitleFocus(focusTitle)
+    return () => registerTitleFocus(null)
+  }, [registerTitleFocus, focusTitle])
 
   // Picking a row out of a read lens means: leave the lens and take me to that section.
   // The editor is still mounted underneath (the lens only hides it), so the caret can be
@@ -214,9 +254,10 @@ export function ProseCanvas({
     (id: string) => {
       onSkimChange(false)
       onReelsChange(false)
+      onCoverageChange(false)
       requestAnimationFrame(() => focusSection(id))
     },
-    [onSkimChange, onReelsChange, focusSection],
+    [onSkimChange, onReelsChange, onCoverageChange, focusSection],
   )
 
   return (
@@ -235,6 +276,8 @@ export function ProseCanvas({
             onSkimChange={onSkimChange}
             reels={reels}
             onReelsChange={onReelsChange}
+            coverage={coverage}
+            onCoverageChange={onCoverageChange}
           />
 
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
@@ -250,6 +293,7 @@ export function ProseCanvas({
 
           {skim && <SkimView sections={sections} onPick={pickSection} />}
           {reels && <ReelsLens onPick={pickSection} />}
+          {coverage && <CoverageView onPick={pickSection} />}
 
           {!lensOn && (
             <button type="button" className="ed-add-section" onClick={() => addSection()}>

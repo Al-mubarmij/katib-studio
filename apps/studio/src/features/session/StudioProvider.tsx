@@ -21,35 +21,51 @@ import {
 } from 'react'
 import {
   addMaterial as addMaterialPure,
+  addPromiseSetup,
+  addSavedLine as addSavedLinePure,
   addTakeForSection,
   anchorForSection,
   blankMaterial,
   blankSection,
   chooseTakeForSection,
+  clockTempos,
   createDocument,
   createProject as createProjectPure,
   cutTake as cutTakePure,
   DEFAULT_PROJECT_ID,
+  documentLinks,
   documentRuntimeMinutes,
+  documentTwoClocks,
   documentWordCount,
   duplicateDocument as duplicateDocumentPure,
   emptyTakes,
   fileDocumentInProject,
+  hasLink,
   insertSectionAt,
   isDefaultProject,
   keptTakesFor,
   KtbFormatError,
+  linkMaterialToSection,
+  matchPastedText,
+  makeSavedLine,
   makeVersion,
+  markPromisePayoff as markPromisePayoffPure,
   migrateLegacyNotes,
   projectIdOf,
   reanchorTakes,
   removeMaterial as removeMaterialPure,
+  removePromise as removePromisePure,
+  removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
   renameProject as renameProjectPure,
+  reopenPromise as reopenPromisePure,
   reorderSections as reorderSectionsPure,
   restoreTake as restoreTakePure,
   searchDocuments,
+  setSceneCard as setSceneCardPure,
+  toggleBeat as toggleBeatPure,
   toggleSectionReel,
+  unlinkFromDocument,
   updateMaterial as updateMaterialPure,
   updateSection,
   withDefaultProject,
@@ -61,14 +77,18 @@ import {
   type Format,
   type Project,
   type ProjectRepository,
+  type SavedLine,
+  type SceneCard,
   type SearchHit,
   type Section,
   type StudioDocument,
   type Take,
+  type TwoClocks,
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
+import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
 import {
   exportLibraryToKtb,
   importKtbIntoLibrary,
@@ -100,6 +120,14 @@ import {
 } from '@/shared/persistence/takesStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
+  anyRedo,
+  anyUndo,
+  readCanvasHistory,
+  routeRedo,
+  routeUndo,
+  type CanvasHistory,
+} from './undoRoute'
+import {
   canRedo as stackCanRedo,
   canUndo as stackCanUndo,
   emptyUndoStack,
@@ -111,6 +139,7 @@ import {
 } from './undoStack'
 
 export type { Notice } from './notice'
+export type { CanvasHistory } from './undoRoute'
 
 const DEFAULT_WPM = 240
 
@@ -198,7 +227,11 @@ export interface StudioValue {
   activeFormat: Format | null
 
   // Editing (in memory; dirty until saved)
-  editSection: (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => void
+  editSection: (
+    sectionId: string,
+    patch: { title?: string; body?: string; threads?: string[] },
+    options?: EditOptions,
+  ) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /**
@@ -207,6 +240,18 @@ export interface StudioValue {
    * ⌘Z step, dirty until saved.
    */
   toggleReel: (sectionId: string) => void
+  /**
+   * Mark a section as a SETUP — "this section promises something" (ADR 0015). The
+   * promise is open until a payoff is marked. Document data, so it goes through the
+   * same door as every other edit: one ⌘Z step, dirty until saved.
+   */
+  markPromiseSetup: (sectionId: string) => void
+  /** Mark a section as the PAYOFF that keeps an open promise. */
+  markPromisePayoff: (promiseId: string, sectionId: string) => void
+  /** Take the payoff mark off again — the promise goes back to open. */
+  reopenPromise: (promiseId: string) => void
+  /** Take a promise mark off the piece entirely. */
+  removePromise: (promiseId: string) => void
   reorderSections: (fromId: string, toId: string) => void
   /** Add a blank section after `afterId` (or at the end). */
   addSection: (afterId?: string) => void
@@ -215,7 +260,7 @@ export interface StudioValue {
   /** Re-insert a removed section at an index (for undo). */
   restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
-  renameActive: (title: string) => void
+  renameActive: (title: string, options?: EditOptions) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -223,15 +268,39 @@ export interface StudioValue {
   /** Remove a material by id. */
   removeMaterial: (id: string) => void
 
-  // Undo / redo (document-level, in memory — the working copy, not the saved file).
-  // A run of typing in one field is ONE step; every structural move is its own step.
+  // Sources — which material a section rests on (lineage.ts). Writer language: a
+  // section is "linked" to a "source"; the lens over the whole piece is "Coverage".
+  /** Say that this section rests on this material. Linking the same pair twice is a no-op. */
+  linkMaterial: (materialId: string, sectionId: string) => void
+  /** Take one link back off. Nothing else changes — the words on both ends stay put. */
+  unlinkMaterial: (linkId: string) => void
+  /**
+   * Something was pasted into a section: if those words came from one of this
+   * document's own materials, link them — no writer action, no dialog. Nothing
+   * recognised, nothing recorded.
+   */
+  capturePaste: (sectionId: string, pasted: string) => void
+
+  // Undo / redo — ONE timeline for the writer, kept in two ledgers (ADR 0014 stage 3,
+  // and see `undoRoute.ts` for the whole story). This stack covers every move that does
+  // NOT pass through the writing canvas; the canvas's own history covers what was typed
+  // in it. ⌘Z always takes back the last thing that happened, whichever ledger holds it,
+  // and `canUndo`/`canRedo` answer for both — so the Edit menu never greys out a row
+  // that would in fact do something.
+  //
   // History belongs to the open document and is emptied when one is opened or closed.
-  /** Step the document back one edit. Silently does nothing when `canUndo` is false. */
+  /** Step back one edit. Silently does nothing when `canUndo` is false. */
   undo: () => void
   /** Put back an edit that was taken away. Silently does nothing when `canRedo` is false. */
   redo: () => void
   canUndo: boolean
   canRedo: boolean
+  /**
+   * The writing canvas hands its history up here while it is mounted (and null on the
+   * way out), so ⌘Z can reach it. The studio never reaches INTO the editor: it is handed
+   * four small questions and two orders (`CanvasHistory`), and that is the whole seam.
+   */
+  registerCanvasHistory: (handle: CanvasHistory | null) => void
 
   // Save
   dirty: boolean
@@ -274,12 +343,43 @@ export interface StudioValue {
   /** Put a removed alternate back in its list. */
   restoreTake: (takeId: string) => void
 
+  // The craft drawer (roadmap Phase 3) — optional, pull-only, post-hoc (Charter
+  // principle 6). None of this leads: nothing below runs, appears or changes a word
+  // until the writer opens the drawer and asks for it.
+  /**
+   * Tick a beat off the 15-beat sheet, or untick it. A document edit like any other:
+   * one ⌘Z step, dirty until saved.
+   */
+  toggleBeat: (beatId: string) => void
+  /** Write a section's scene card ("who wants what" / "what blocks it"). */
+  setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
+  /**
+   * The lines the writer has kept, newest first. LIBRARY-WIDE, not per document —
+   * a line is only worth resurfacing once you are working on something else.
+   */
+  savedLines: SavedLine[]
+  /**
+   * Keep a line. Pass the words; the open document and the section supply the rest.
+   * Saying nothing (an empty selection) is answered with a plain message, never a
+   * silent no-op and never a guess at what was meant.
+   */
+  saveLine: (text: string, sectionId?: string | null) => void
+  /** Take a line back out of the memory. Reversible from the notice it leaves. */
+  forgetSavedLine: (id: string) => void
+
   // Crash recovery
   crashRestore: CrashRestore
 
   // Derived readouts (honest proxies — ADR 0004)
   wordCount: number
   runtimeMinutes: number
+  /**
+   * The SAME runtime proxy at both paces — how long the piece takes to read and how
+   * long it takes to say (ADR 0015). Nothing new is computed: these are the two
+   * numbers the app already had, handed out together so a screen can show them side
+   * by side and "reads short, plays long" is visible at a glance.
+   */
+  twoClocks: TwoClocks
 }
 
 const StudioContext = createContext<StudioValue | null>(null)
@@ -301,6 +401,38 @@ const takeStamp = () => ({ now: nowIso(), mint: () => crypto.randomUUID() })
 interface EditSnapshot {
   doc: StudioDocument
   takes: DocTakes
+  /**
+   * How deep the writing canvas's own history was when this step happened — the one
+   * number that lets the two ledgers be read as one timeline (see `undoRoute.ts`). It is
+   * 0 whenever no canvas is mounted, which is exactly the old, single-ledger behaviour.
+   */
+  pmDepth: number
+}
+
+/** A snapshot as the callers build it; the depth is stamped on at commit time. */
+type SnapshotInput = Omit<EditSnapshot, 'pmDepth'>
+
+/** How one in-memory change is recorded. */
+interface CommitOptions {
+  /**
+   * Names the logical field being typed into, e.g. `section:<id>:body`, so a run of
+   * typing folds into one step. Leave off for anything structural.
+   */
+  coalesceKey?: string
+  /**
+   * Default true. FALSE means "somebody else is already remembering this one" — the
+   * change still lands (dirty, crash-backup, save all behave normally) but no undo step
+   * is pushed here. The writing canvas passes it, because its own history already holds
+   * the keystroke at text grain; recording it here as well would mean two stacks holding
+   * the same edit and a ⌘Z that undoes twice (ADR 0014 stage 3).
+   */
+  record?: boolean
+}
+
+/** What a caller may say about an edit it is making. */
+export interface EditOptions {
+  /** See `CommitOptions.record`. Only the writing canvas passes this. */
+  record?: boolean
 }
 
 export function StudioProvider({
@@ -343,6 +475,11 @@ export function StudioProvider({
   // so an action can read the very latest value synchronously.
   const [takes, setTakes] = useState<DocTakes>(emptyTakes)
   const takesRef = useRef<DocTakes>(takes)
+
+  // The craft drawer's memory — the lines the writer chose to keep. Read ONCE at
+  // start-up and held in state from then on: it is library-wide (not per document),
+  // so it must survive closing one piece and opening another.
+  const [savedLines, setSavedLines] = useState<SavedLine[]>(() => readSavedLines())
 
   // A ref to the latest active doc, so save()/delete() can read it without being
   // re-created on every keystroke (which would re-bind every editor handler).
@@ -392,16 +529,35 @@ export function StudioProvider({
   // mirrored into state, and only when they flip — so typing does not re-render the
   // menu bar on every keystroke.
   const undoRef = useRef<UndoStack<EditSnapshot>>(emptyUndoStack())
+  // The writing canvas's own history, while one is mounted (ADR 0014 stage 3). Read
+  // live — its depth changes on every history event, and asking it costs nothing.
+  const canvasHistoryRef = useRef<CanvasHistory | null>(null)
   const [undoFlags, setUndoFlags] = useState({ canUndo: false, canRedo: false })
   const syncUndoFlags = useCallback(() => {
+    const canvas = readCanvasHistory(canvasHistoryRef.current)
     const next = {
-      canUndo: stackCanUndo(undoRef.current),
-      canRedo: stackCanRedo(undoRef.current),
+      canUndo: anyUndo(canvas, stackCanUndo(undoRef.current)),
+      canRedo: anyRedo(canvas, stackCanRedo(undoRef.current)),
     }
     setUndoFlags((cur) =>
       cur.canUndo === next.canUndo && cur.canRedo === next.canRedo ? cur : next,
     )
   }, [])
+
+  /**
+   * The canvas registering (or letting go of) its history. It calls this again whenever
+   * its depth changes, which is how the Edit menu's greying stays honest while typing.
+   */
+  const registerCanvasHistory = useCallback(
+    (handle: CanvasHistory | null) => {
+      canvasHistoryRef.current = handle
+      syncUndoFlags()
+    },
+    [syncUndoFlags],
+  )
+
+  /** How deep the canvas's history is right now — the stamp every recorded step carries. */
+  const canvasDepth = useCallback(() => canvasHistoryRef.current?.undoDepth() ?? 0, [])
 
   // Opening, closing, creating or duplicating a document starts a clean history: undo
   // must never reach back across documents into work that is no longer on screen.
@@ -428,8 +584,25 @@ export function StudioProvider({
    *    must not depend on remembering to save.
    */
   const commitSnapshot = useCallback(
-    (before: EditSnapshot, next: EditSnapshot, coalesceKey?: string) => {
-      undoRef.current = recordEdit(undoRef.current, before, { coalesceKey })
+    (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
+      const { coalesceKey, record = true } = options
+      if (record) {
+        undoRef.current = recordEdit(
+          undoRef.current,
+          { ...before, pmDepth: canvasDepth() },
+          { coalesceKey },
+        )
+      } else {
+        // The canvas is remembering this one. Two things still have to happen here, or
+        // the two ledgers would disagree: the redo pile goes (a new edit is a new
+        // branch, whoever recorded it), and any typing run on this stack is closed, so a
+        // later studio-side edit can never fold itself into a step taken BEFORE these
+        // keystrokes and undo them by surprise.
+        const stack = undoRef.current
+        if (stack.future.length > 0 || stack.lastKey !== null) {
+          undoRef.current = { ...stack, future: [], lastKey: null, lastAt: 0 }
+        }
+      }
       if (next.doc !== before.doc) {
         activeDocRef.current = next.doc
         editSeqRef.current += 1
@@ -443,14 +616,14 @@ export function StudioProvider({
       }
       syncUndoFlags()
     },
-    [syncUndoFlags],
+    [syncUndoFlags, canvasDepth],
   )
 
   /** The document-only door — the shape almost every edit uses. */
   const commitEdit = useCallback(
-    (before: StudioDocument, next: StudioDocument, coalesceKey?: string) => {
+    (before: StudioDocument, next: StudioDocument, options?: CommitOptions) => {
       const filed = takesRef.current
-      commitSnapshot({ doc: before, takes: filed }, { doc: next, takes: filed }, coalesceKey)
+      commitSnapshot({ doc: before, takes: filed }, { doc: next, takes: filed }, options)
     },
     [commitSnapshot],
   )
@@ -1043,18 +1216,22 @@ export function StudioProvider({
    * structural (add / remove / reorder, status, threads) so it cuts its own step.
    */
   const applyEdit = useCallback(
-    (updater: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => {
+    (updater: (doc: StudioDocument) => StudioDocument, options?: CommitOptions) => {
       const cur = activeDocRef.current
       if (!cur) return
       const next = updater(cur)
       if (next === cur) return
-      commitEdit(cur, { ...next, updatedAt: nowIso() }, coalesceKey)
+      commitEdit(cur, { ...next, updatedAt: nowIso() }, options)
     },
     [commitEdit],
   )
 
   const editSection = useCallback(
-    (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => {
+    (
+      sectionId: string,
+      patch: { title?: string; body?: string; threads?: string[] },
+      options?: EditOptions,
+    ) => {
       // Typing runs merge per field, so ⌘Z takes back a phrase rather than a letter —
       // but only for plain text. A patch that touches threads is structural: its own step.
       let coalesceKey: string | undefined
@@ -1065,7 +1242,10 @@ export function StudioProvider({
           coalesceKey = `section:${sectionId}:title`
         }
       }
-      applyEdit((cur) => updateSection(cur, sectionId, patch), coalesceKey)
+      applyEdit((cur) => updateSection(cur, sectionId, patch), {
+        coalesceKey,
+        record: options?.record,
+      })
     },
     [applyEdit],
   )
@@ -1084,6 +1264,136 @@ export function StudioProvider({
   const toggleReel = useCallback(
     (sectionId: string) => {
       applyEdit((cur) => toggleSectionReel(cur, sectionId))
+    },
+    [applyEdit],
+  )
+
+  // ---- The craft drawer (roadmap Phase 3) ---------------------------------
+  // Both of these are ordinary document edits — the beat ticks and the scene card are
+  // the writer's own marks on their own piece, so they go through the same door as
+  // everything else: one ⌘Z step each, dirty until an explicit save. Neither ever
+  // touches a word of the prose (Charter: craft is post-hoc and never leads).
+
+  const toggleBeat = useCallback(
+    (beatId: string) => {
+      applyEdit((cur) => toggleBeatPure(cur, beatId))
+    },
+    [applyEdit],
+  )
+
+  const setSceneCard = useCallback(
+    (sectionId: string, patch: Partial<SceneCard>) => {
+      // Typing in a card field merges into one undo step per field, the same way the
+      // manuscript's own fields do — ⌘Z takes back a phrase, not a letter.
+      const field = Object.keys(patch)[0] ?? 'card'
+      applyEdit((cur) => setSceneCardPure(cur, sectionId, patch), {
+        coalesceKey: `scene:${sectionId}:${field}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  /**
+   * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
+   * document — so this writes through immediately and never marks the manuscript
+   * dirty: keeping a copy of your own words should not put an "unsaved" badge on
+   * prose nobody touched.
+   */
+  const saveLine = useCallback(
+    (text: string, sectionId?: string | null) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const trimmed = text.trim()
+      if (trimmed.length === 0) {
+        setNotice(infoNotice('Select the words you want to keep, then save the line.'))
+        return
+      }
+      const section = sectionId ? doc.sections.find((s) => s.id === sectionId) : undefined
+      const line = makeSavedLine(
+        {
+          text: trimmed,
+          docId: doc.id,
+          docTitle: doc.title,
+          sectionId: section?.id ?? null,
+          sectionTitle: section?.title ?? '',
+        },
+        nowIso(),
+      )
+      setSavedLines((cur) => {
+        const next = addSavedLinePure(cur, line)
+        // Same words, same document, already kept — nothing to write and nothing to say
+        // beyond the truth: it is already in there.
+        if (next === cur) {
+          setNotice(infoNotice('That line is already saved.'))
+          return cur
+        }
+        writeSavedLines(next)
+        setNotice(infoNotice('Line saved. It will come back to you in Craft ▸ Memory.'))
+        return next
+      })
+    },
+    [],
+  )
+
+  /** Forget a saved line — reversible from the notice, because a keepsake is easy to drop by mistake. */
+  const forgetSavedLine = useCallback((id: string) => {
+    setSavedLines((cur) => {
+      const line = cur.find((l) => l.id === id)
+      if (!line) return cur
+      const next = removeSavedLinePure(cur, id)
+      writeSavedLines(next)
+      setNotice({
+        kind: 'info',
+        text: 'Line forgotten.',
+        sticky: true,
+        action: {
+          label: 'Undo',
+          run: () => {
+            setSavedLines((now) => {
+              const back = addSavedLinePure(now, line)
+              if (back !== now) writeSavedLines(back)
+              return back
+            })
+            setNotice(null)
+          },
+        },
+      })
+      return next
+    })
+  }, [])
+
+  // ---- Promises (setup → payoff marks, ADR 0015) --------------------------
+  // Plain marks on the document, so they take the ordinary edit door: each one is a
+  // structural change (no coalesce key), cuts its own undo step, and is dirty until
+  // an explicit save. Nothing here scores or infers anything — the app only records
+  // what the writer marked.
+
+  const markPromiseSetup = useCallback(
+    (sectionId: string) => {
+      applyEdit((cur) =>
+        addPromiseSetup(cur, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
+      )
+    },
+    [applyEdit],
+  )
+
+  const markPromisePayoff = useCallback(
+    (promiseId: string, sectionId: string) => {
+      applyEdit((cur) => markPromisePayoffPure(cur, promiseId, sectionId))
+    },
+    [applyEdit],
+  )
+
+  const reopenPromise = useCallback(
+    (promiseId: string) => {
+      applyEdit((cur) => reopenPromisePure(cur, promiseId))
+    },
+    [applyEdit],
+  )
+
+  const removePromise = useCallback(
+    (promiseId: string) => {
+      applyEdit((cur) => removePromisePure(cur, promiseId))
     },
     [applyEdit],
   )
@@ -1152,10 +1462,13 @@ export function StudioProvider({
   )
 
   const renameActive = useCallback(
-    (title: string) => {
+    (title: string, options?: EditOptions) => {
       // The masthead title is a plain text field the writer types into, so a run of
       // typing there is one step — the same treatment as a section title.
-      applyEdit((cur) => (cur.title === title ? cur : { ...cur, title }), 'document:title')
+      applyEdit((cur) => (cur.title === title ? cur : { ...cur, title }), {
+        coalesceKey: 'document:title',
+        record: options?.record,
+      })
     },
     [applyEdit],
   )
@@ -1171,7 +1484,7 @@ export function StudioProvider({
         (f) => patch[f] !== undefined,
       )
       const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
-      applyEdit((cur) => updateMaterialPure(cur, id, patch), coalesceKey)
+      applyEdit((cur) => updateMaterialPure(cur, id, patch), { coalesceKey })
     },
     [applyEdit],
   )
@@ -1181,6 +1494,61 @@ export function StudioProvider({
       applyEdit((cur) => removeMaterialPure(cur, id))
     },
     [applyEdit],
+  )
+
+  // ---- Sources: which material a section rests on (lineage.ts) ------------
+  // A link is DOCUMENT data, so it goes through the same one door every other edit
+  // does: one undo step, dirty until saved, and it travels with export and history.
+
+  const linkMaterial = useCallback(
+    (materialId: string, sectionId: string) => {
+      applyEdit((cur) =>
+        linkMaterialToSection(cur, materialId, sectionId, {
+          id: crypto.randomUUID(),
+          now: nowIso(),
+        }),
+      )
+    },
+    [applyEdit],
+  )
+
+  const unlinkMaterial = useCallback(
+    (linkId: string) => {
+      applyEdit((cur) => unlinkFromDocument(cur, linkId))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * PASTE WITH PROVENANCE — the half of this feature that costs the writer nothing.
+   * The canvas hands over what was just pasted; if those words are already sitting in
+   * one of this document's own materials, the link authors ITSELF (see
+   * `matchPastedText` for how a paste is recognised, and why a browser cannot simply
+   * tell us where a clipboard came from).
+   *
+   * It says so once, quietly, in the passing status line — silent means "no dialog, no
+   * decision to make", not "something happened behind your back". Nothing recognised
+   * means nothing at all happens: a wrong link would poison the one record whose whole
+   * value is being trustworthy.
+   *
+   * TODAY'S CALLER is the standard canvas's section body (`SectionBlock`'s `onPaste`).
+   * The preview canvas (ADR 0014) pastes through ProseMirror and does not call this
+   * yet — a known, documented gap, not a silent one: linking there is still one menu
+   * row away (Edit ▸ Link to source ▸ …).
+   */
+  const capturePaste = useCallback(
+    (sectionId: string, pasted: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const materials = doc.materials ?? []
+      const match = matchPastedText(materials, pasted)
+      if (!match) return
+      if (hasLink(documentLinks(doc), match.materialId, sectionId)) return
+      const title = materials.find((m) => m.id === match.materialId)?.title.trim()
+      linkMaterial(match.materialId, sectionId)
+      setNotice(infoNotice(`Linked to source: ${title || 'Untitled material'}`))
+    },
+    [linkMaterial],
   )
 
   // ---- Takes (surface brief 001) ------------------------------------------
@@ -1295,17 +1663,53 @@ export function StudioProvider({
     [syncUndoFlags],
   )
 
-  /** Undo — step the working document back one edit. */
+  /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
+  const hereNow = useCallback(
+    (doc: StudioDocument): EditSnapshot => ({
+      doc,
+      takes: takesRef.current,
+      pmDepth: canvasDepth(),
+    }),
+    [canvasDepth],
+  )
+
+  /**
+   * Undo — take back the last thing that happened, wherever it was recorded.
+   *
+   * The canvas's history and this stack are read as ONE timeline (`undoRoute.ts`): a
+   * studio step remembers how deep the canvas was when it landed, so "which is newer"
+   * is a comparison of two numbers rather than a guess. When the answer is the canvas,
+   * the order simply goes back to it — and the canvas tells us afterwards, so the Edit
+   * menu's greying follows.
+   */
   const undo = useCallback(() => {
     const cur = activeDocRef.current
-    if (cur) stepTo(undoStep(undoRef.current, { doc: cur, takes: takesRef.current }))
-  }, [stepTo])
+    if (!cur) return
+    const canvas = canvasHistoryRef.current
+    const past = undoRef.current.past
+    const top = past.length > 0 ? (past[past.length - 1]?.pmDepth ?? 0) : null
+    const route = routeUndo(readCanvasHistory(canvas), top)
+    if (route === 'canvas') {
+      canvas?.undo()
+      return
+    }
+    if (route === 'provider') stepTo(undoStep(undoRef.current, hereNow(cur)))
+  }, [stepTo, hereNow])
 
   /** Redo — put back an edit that was taken away. The mirror image of `undo`. */
   const redo = useCallback(() => {
     const cur = activeDocRef.current
-    if (cur) stepTo(redoStep(undoRef.current, { doc: cur, takes: takesRef.current }))
-  }, [stepTo])
+    if (!cur) return
+    const canvas = canvasHistoryRef.current
+    const future = undoRef.current.future
+    const next = future.length > 0 ? (future[future.length - 1]?.pmDepth ?? 0) : null
+    const route = routeRedo(readCanvasHistory(canvas), next)
+    if (route === 'canvas') {
+      canvas?.redo()
+      return
+    }
+    if (route === 'provider') stepTo(redoStep(undoRef.current, hereNow(cur)))
+  }, [stepTo, hereNow])
 
   const save = useCallback(async () => {
     const doc = activeDocRef.current
@@ -1495,6 +1899,15 @@ export function StudioProvider({
     () => (activeDocument ? documentRuntimeMinutes(activeDocument, tempo) : 0),
     [activeDocument, tempo],
   )
+  // Both clocks, computed once here so the status bar and the Inspector can never
+  // disagree about them (they are the same two numbers, read from one place).
+  const twoClocks = useMemo<TwoClocks>(
+    () =>
+      activeDocument
+        ? documentTwoClocks(activeDocument, activeFormat)
+        : { ...clockTempos(activeFormat), readingMinutes: 0, speakingMinutes: 0 },
+    [activeDocument, activeFormat],
+  )
 
   const value = useMemo<StudioValue>(
     () => ({
@@ -1526,6 +1939,10 @@ export function StudioProvider({
       editSection,
       setSectionThreads,
       toggleReel,
+      markPromiseSetup,
+      markPromisePayoff,
+      reopenPromise,
+      removePromise,
       reorderSections,
       addSection,
       removeSection,
@@ -1535,10 +1952,14 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      linkMaterial,
+      unlinkMaterial,
+      capturePaste,
       undo,
       redo,
       canUndo: undoFlags.canUndo,
       canRedo: undoFlags.canRedo,
+      registerCanvasHistory,
       dirty,
       saving,
       save,
@@ -1555,6 +1976,11 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      toggleBeat,
+      setSceneCard,
+      savedLines,
+      saveLine,
+      forgetSavedLine,
       crashRestore: {
         available: backup !== null,
         backedUpAt: backup?.backedUpAt ?? null,
@@ -1563,6 +1989,7 @@ export function StudioProvider({
       },
       wordCount,
       runtimeMinutes,
+      twoClocks,
     }),
     [
       visibleDocuments,
@@ -1593,6 +2020,10 @@ export function StudioProvider({
       editSection,
       setSectionThreads,
       toggleReel,
+      markPromiseSetup,
+      markPromisePayoff,
+      reopenPromise,
+      removePromise,
       reorderSections,
       addSection,
       removeSection,
@@ -1602,9 +2033,13 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      linkMaterial,
+      unlinkMaterial,
+      capturePaste,
       undo,
       redo,
       undoFlags,
+      registerCanvasHistory,
       dirty,
       saving,
       save,
@@ -1621,11 +2056,17 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      toggleBeat,
+      setSceneCard,
+      savedLines,
+      saveLine,
+      forgetSavedLine,
       backup,
       onRestore,
       onDismiss,
       wordCount,
       runtimeMinutes,
+      twoClocks,
     ],
   )
 

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { exportDocument, exportMenuEntries } from '@katib/core'
+import { exportDocument, exportMenuEntries, openPromises } from '@katib/core'
 import { listFormats } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { downloadFile } from '@/shared/download'
+import { selectedText, watchSelection } from '@/shared/selection'
 import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { LibraryPage } from '@/pages/library/LibraryPage'
@@ -61,6 +62,28 @@ export function AppShell() {
   const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
 
+  // The promises still open on the document, as plain rows — DATA the Edit menu reads
+  // so its payoff row can NAME the promise it will close (ADR 0015).
+  const promiseRows = useMemo(
+    () =>
+      studio.activeDocument
+        ? openPromises(studio.activeDocument).map((p) => ({ id: p.id, text: p.setupText }))
+        : [],
+    [studio.activeDocument],
+  )
+
+  // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
+  // reads, so it is one row per material the writer actually has.
+  const materialRows = useMemo(
+    () => (studio.activeDocument?.materials ?? []).map((m) => ({ id: m.id, title: m.title })),
+    [studio.activeDocument],
+  )
+
+  // Remember the writer's last selection in the writing surface, so "Save this line"
+  // works the same whether it is run from the keyboard (selection still live) or from
+  // a menu or the palette (which have taken focus by the time the command runs).
+  useEffect(() => watchSelection(), [])
+
   // The command palette (⌘K) — the same floating surface everywhere, opened the same
   // way whether the library or the editor is showing. It reads `ctx` (below) itself;
   // this only owns whether it's on screen. Declared before `ctx` so `ctx.openPalette`
@@ -108,11 +131,19 @@ export function AppShell() {
       removeSection: studio.removeSection,
       addTake: studio.addTake,
       toggleReel: studio.toggleReel,
+      // The words come from the writing surface, not from the registry: the shell is
+      // the only layer that can see both the selection and the open section.
+      saveLine: () => studio.saveLine(selectedText(), editorBridge?.selectedSection?.id ?? null),
+      openPromises: promiseRows,
+      markPromiseSetup: studio.markPromiseSetup,
+      markPromisePayoff: studio.markPromisePayoff,
+      materials: materialRows,
+      linkMaterial: studio.linkMaterial,
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
     }),
-    [studio, formats, exportEntries, editorBridge],
+    [studio, formats, exportEntries, editorBridge, promiseRows, materialRows],
   )
 
   // The menu model, rebuilt from the registry on every render so a row can never show

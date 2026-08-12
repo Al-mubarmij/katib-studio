@@ -1,8 +1,9 @@
 /**
  * The Materials tab — research/reference kept as a first-class LINKED sibling of the
  * draft (roadmap Phase 1), NOT a generic notes bin. It is a vertical list of material
- * items: a source, a quote, an excerpt, a link — each addressable by a stable id so a
- * later phase can link a manuscript line to the exact material it came from (Phase 3).
+ * items: a source, a quote, an excerpt, a link — each addressable by a stable id, which
+ * is what lets a section be linked to the exact material it came from (lineage.ts). Each
+ * card therefore says where its source is actually used, and a click goes straight there.
  *
  * Deliberately NOT the manuscript: materials never count toward the word count, the
  * runtime readout, the export, or the back-catalogue search — those read only section
@@ -11,8 +12,9 @@
  * rule forbids borders on the *fields*, which stay transparent, not on the card).
  */
 import { useRef } from 'react'
-import { type MaterialItem } from '@katib/core'
+import { type Lineage, type MaterialItem, type Section } from '@katib/core'
 import { useAutoGrow } from '@/shared/autoGrow'
+import './coverage.css'
 
 interface MaterialsTabProps {
   /** The active document's materials (missing on older docs → treated as []). */
@@ -20,6 +22,14 @@ interface MaterialsTabProps {
   onAdd: () => void
   onEdit: (id: string, patch: { title?: string; source?: string; body?: string }) => void
   onRemove: (id: string) => void
+  /** Which material feeds which section (missing on older docs → treated as []). */
+  links: Lineage[]
+  /** The document's sections, so a link can be shown by NAME rather than by id. */
+  sections: Section[]
+  /** Jump to a section — the binder's own jump, so there is one scrolling mechanism. */
+  onJump: (sectionId: string) => void
+  /** Take one link off ("this doesn't feed that after all"). The words on both ends stay. */
+  onUnlink: (linkId: string) => void
 }
 
 function RemoveIcon() {
@@ -34,9 +44,20 @@ interface MaterialCardProps {
   material: MaterialItem
   onEdit: (id: string, patch: { title?: string; source?: string; body?: string }) => void
   onRemove: (id: string) => void
+  /** This material's links, already resolved to the sections they point at. */
+  linked: { linkId: string; sectionId: string; title: string }[]
+  onJump: (sectionId: string) => void
+  onUnlink: (linkId: string) => void
 }
 
-function MaterialCard({ material, onEdit, onRemove }: MaterialCardProps) {
+function MaterialCard({
+  material,
+  onEdit,
+  onRemove,
+  linked,
+  onJump,
+  onUnlink,
+}: MaterialCardProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   // Auto-grow to fit content — no inner scrollbar (mirrors the manuscript's
@@ -106,11 +127,66 @@ function MaterialCard({ material, onEdit, onRemove }: MaterialCardProps) {
           onChange={(e) => onEdit(material.id, { body: e.target.value })}
         />
       </div>
+
+      {/* Where this source is actually used. A plain sentence, not a badge: the point
+          is to be able to READ your research back ("what did I do with this?") and to
+          get to the writing in one click. A material nobody has used yet says so
+          plainly rather than showing nothing — an absence you can see is a fact. */}
+      {linked.length === 0 ? (
+        <p className="ed-material-links is-bare">Not linked yet</p>
+      ) : (
+        <p className="ed-material-links">
+          <span className="ed-material-links-key">Linked to:</span>
+          {linked.map((link) => (
+            <span key={link.linkId} className="ed-material-link">
+              <button
+                type="button"
+                className="ed-material-link-open"
+                dir="auto"
+                aria-label={`Go to ${link.title}`}
+                onClick={() => onJump(link.sectionId)}
+              >
+                {link.title}
+              </button>
+              <button
+                type="button"
+                className="ed-material-link-remove"
+                aria-label={`Unlink ${label} from ${link.title}`}
+                onClick={() => onUnlink(link.linkId)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </span>
+          ))}
+        </p>
+      )}
     </li>
   )
 }
 
-export function MaterialsTab({ materials, onAdd, onEdit, onRemove }: MaterialsTabProps) {
+export function MaterialsTab({
+  materials,
+  onAdd,
+  onEdit,
+  onRemove,
+  links,
+  sections,
+  onJump,
+  onUnlink,
+}: MaterialsTabProps) {
+  // Resolve each link to the section it points at, ONCE for the whole list. A link
+  // whose section is gone (removed, sitting in the Cuts tray) simply doesn't show —
+  // it is never deleted, so the moment that section comes back, so does the line.
+  const byMaterial = new Map<string, { linkId: string; sectionId: string; title: string }[]>()
+  const sectionTitles = new Map(sections.map((s) => [s.id, s.title.trim() || 'Untitled section']))
+  for (const link of links) {
+    const title = sectionTitles.get(link.sectionId)
+    if (title === undefined) continue
+    const list = byMaterial.get(link.materialId) ?? []
+    list.push({ linkId: link.id, sectionId: link.sectionId, title })
+    byMaterial.set(link.materialId, list)
+  }
+
   return (
     <div className="ed-materials">
       {materials.length === 0 ? (
@@ -120,7 +196,15 @@ export function MaterialsTab({ materials, onAdd, onEdit, onRemove }: MaterialsTa
       ) : (
         <ul className="ed-materials-list">
           {materials.map((m) => (
-            <MaterialCard key={m.id} material={m} onEdit={onEdit} onRemove={onRemove} />
+            <MaterialCard
+              key={m.id}
+              material={m}
+              onEdit={onEdit}
+              onRemove={onRemove}
+              linked={byMaterial.get(m.id) ?? []}
+              onJump={onJump}
+              onUnlink={onUnlink}
+            />
           ))}
         </ul>
       )}

@@ -3,14 +3,16 @@ import {
   useEffect,
   useRef,
   useState,
+  type ClipboardEvent as ReactClipboardEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { toggleSectionThread, type Section } from '@katib/core'
+import { linkedMaterialsFor, toggleSectionThread, type Section } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { roleLabel } from './InspectorTab'
 import './takes.css'
 import './clips.css'
+import './coverage.css'
 
 /**
  * One section of the continuous page: an editable heading and an auto-growing
@@ -69,7 +71,7 @@ export function SectionBlock({
   offLane,
 }: SectionBlockProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
-  const { activeDocument, activeFormat, takesForSection } = useStudio()
+  const { activeDocument, activeFormat, takesForSection, capturePaste } = useStudio()
 
   // Auto-grow to fit content — mount, content change, width change, window resize,
   // and late font load all refit through the ONE shared observer/listener (not a
@@ -141,6 +143,26 @@ export function SectionBlock({
   // this section and the Takes group is looking at it by the time they get there.
   const focusThisSection = useCallback(() => bodyRef.current?.focus(), [])
 
+  // ---- sources (the material this section rests on) -----------------------
+  // The same count-marker grammar as the takes chip beside it: present only when there
+  // IS something to say. Most of these links author themselves — see the paste handler
+  // on the body below.
+  const sources = activeDocument ? linkedMaterialsFor(activeDocument, section.id) : []
+
+  /**
+   * PASTE WITH PROVENANCE. The paste itself is left completely alone (no
+   * `preventDefault`, no rewriting of what lands) — this only reads the text on its way
+   * past and asks the studio whether it came from one of this document's own materials.
+   * If it did, the link is made; if not, nothing happens at all.
+   */
+  const onPasteBody = useCallback(
+    (e: ReactClipboardEvent<HTMLTextAreaElement>) => {
+      const text = e.clipboardData.getData('text/plain')
+      if (text) capturePaste(section.id, text)
+    },
+    [capturePaste, section.id],
+  )
+
   // ---- what the heading shows (canvas calm, ADR 0013) ---------------------
   // The role marker (HOOK, COLD OPEN) earns its place only when the writer's own
   // title says something different. An untouched section titled "Hook" would
@@ -175,6 +197,22 @@ export function SectionBlock({
             onClick={focusThisSection}
           >
             Reel
+          </button>
+        )}
+        {/* What this section rests on (lineage.ts) — presence, never a verdict: the
+            mark appears when there IS a source, and a section with none says nothing
+            at all here. Clicking it puts the writer in this section; the Materials tab
+            names the sources and can take a link off again. */}
+        {sources.length > 0 && (
+          <button
+            type="button"
+            className="ed-source-chip"
+            aria-label={`${label} is linked to ${sources.length} ${
+              sources.length === 1 ? 'source' : 'sources'
+            }: ${sources.map((m) => m.title.trim() || 'Untitled material').join(', ')}`}
+            onClick={focusThisSection}
+          >
+            {sources.length} {sources.length === 1 ? 'source' : 'sources'}
           </button>
         )}
         {takeCount > 0 && (
@@ -280,6 +318,7 @@ export function SectionBlock({
         rows={1}
         placeholder={index === firstEmptyIndex ? 'Write…' : undefined}
         onChange={(e) => onEditBody(section.id, e.target.value)}
+        onPaste={onPasteBody}
       />
     </section>
   )

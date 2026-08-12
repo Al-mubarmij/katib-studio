@@ -28,9 +28,9 @@
  * Pure — no React, no view — so these rules are unit-tested rather than clicked at.
  */
 import { baseKeymap } from 'prosemirror-commands'
-import { history, redo, undo } from 'prosemirror-history'
+import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { Plugin, TextSelection, type Command } from 'prosemirror-state'
+import { Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { chromePlugin, type ChromeBox } from './chrome'
 
@@ -113,16 +113,14 @@ export const placeholderPlugin = new Plugin({
 export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
   return [
     ...(chrome ? [chromePlugin(chrome)] : []),
+    // The canvas keeps a history — undo inside the writing has to work at text grain,
+    // and put the caret back where the words were. What it does NOT do is claim ⌘Z:
+    // since stage 3 that shortcut belongs to the app's command registry like every
+    // other one, and the studio decides which of the two ledgers holds the last thing
+    // that happened (`features/session/undoRoute.ts`). One shortcut, one menu row, one
+    // visible timeline — and no chord bound twice on the same keypress.
     history(),
     keymap({
-      // Bound HERE, not through the app's command registry, because inside a text
-      // editor undo means "take back what I typed" at text grain. Stage 3 folds this
-      // into one visible history with the provider's undo stack (ADR 0014); until then
-      // the canvas keeps its own, and the app-wide ⌘Z still drives the provider
-      // whenever focus is outside the canvas.
-      'Mod-z': undo,
-      'Mod-y': redo,
-      'Mod-Shift-z': redo,
       Enter: enterMovesOn,
       Backspace: keepSectionsWhole,
       Delete: keepSectionsWholeForward,
@@ -135,3 +133,13 @@ export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
     placeholderPlugin,
   ]
 }
+
+/**
+ * How many steps the canvas can take back, and put forward again — the two numbers the
+ * studio needs to read the two undo ledgers as one timeline (see `undoRoute.ts`).
+ *
+ * Wrapped here because prosemirror-history types both of them as `any`, and a number
+ * that has lost its type is one that can quietly become something else on the way.
+ */
+export const canvasUndoDepth = (state: EditorState): number => Number(undoDepth(state))
+export const canvasRedoDepth = (state: EditorState): number => Number(redoDepth(state))
