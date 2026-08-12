@@ -20,6 +20,8 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  addMaterial as addMaterialPure,
+  blankMaterial,
   blankSection,
   createDocument,
   documentRuntimeMinutes,
@@ -27,9 +29,12 @@ import {
   duplicateDocument as duplicateDocumentPure,
   insertSectionAt,
   makeVersion,
+  migrateLegacyNotes,
+  removeMaterial as removeMaterialPure,
   removeSection as removeSectionPure,
   reorderSections as reorderSectionsPure,
   searchDocuments,
+  updateMaterial as updateMaterialPure,
   updateSection,
   type DocStatus,
   type DocumentRepository,
@@ -93,8 +98,12 @@ export interface StudioValue {
   restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
   renameActive: (title: string) => void
-  /** Edit the document's freeform research/notes (attached to the draft, not the manuscript). */
-  editNotes: (notes: string) => void
+  /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
+  addMaterial: () => void
+  /** Patch a material's title/source/body. */
+  editMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  /** Remove a material by id. */
+  removeMaterial: (id: string) => void
 
   // Save
   dirty: boolean
@@ -202,8 +211,12 @@ export function StudioProvider({
 
   const openDocument = useCallback(
     async (id: string) => {
-      const doc = await repository.get(id)
-      if (!doc) return
+      const loaded = await repository.get(id)
+      if (!loaded) return
+      // Fold any legacy freeform notes into the Materials model on open (lossless,
+      // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
+      // leaves updatedAt untouched, so it only persists once the writer really edits.
+      const doc = migrateLegacyNotes(loaded)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
       setActiveDocument(doc)
@@ -361,9 +374,36 @@ export function StudioProvider({
     setDirty(true)
   }, [])
 
-  const editNotes = useCallback((notes: string) => {
+  const addMaterial = useCallback(() => {
     editSeqRef.current += 1
-    setActiveDocument((cur) => (cur ? { ...cur, notes, updatedAt: nowIso() } : cur))
+    setActiveDocument((cur) =>
+      cur ? { ...addMaterialPure(cur, blankMaterial()), updatedAt: nowIso() } : cur,
+    )
+    setDirty(true)
+  }, [])
+
+  const editMaterial = useCallback(
+    (id: string, patch: { title?: string; source?: string; body?: string }) => {
+      editSeqRef.current += 1
+      setActiveDocument((cur) => {
+        if (!cur) return cur
+        const next = updateMaterialPure(cur, id, patch)
+        if (next === cur) return cur
+        return { ...next, updatedAt: nowIso() }
+      })
+      setDirty(true)
+    },
+    [],
+  )
+
+  const removeMaterial = useCallback((id: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => {
+      if (!cur) return cur
+      const next = removeMaterialPure(cur, id)
+      if (next === cur) return cur
+      return { ...next, updatedAt: nowIso() }
+    })
     setDirty(true)
   }, [])
 
@@ -459,7 +499,9 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
-      editNotes,
+      addMaterial,
+      editMaterial,
+      removeMaterial,
       dirty,
       saving,
       save,
@@ -496,7 +538,9 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
-      editNotes,
+      addMaterial,
+      editMaterial,
+      removeMaterial,
       dirty,
       saving,
       save,

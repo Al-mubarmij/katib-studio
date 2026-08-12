@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addMaterial,
+  blankMaterial,
   blankSection,
   createDocument,
   documentRuntimeMinutes,
   documentWordCount,
   duplicateDocument,
   insertSectionAt,
+  migrateLegacyNotes,
+  removeMaterial,
   removeSection,
   reorderSections,
+  updateMaterial,
   updateSection,
+  type MaterialItem,
   type StudioDocument,
 } from './document'
 import { type Format } from './types'
@@ -74,6 +80,11 @@ describe('createDocument', () => {
   it('initializes notes to an empty string', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     expect(doc.notes).toBe('')
+  })
+
+  it('seeds materials to an empty array', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.materials).toEqual([])
   })
 
   it('mints non-empty, unique ids for the doc and every section', () => {
@@ -143,6 +154,15 @@ describe('duplicateDocument', () => {
     const copy = duplicateDocument(makeSource(), dupeOpts())
     expect(copy.createdAt).toBe(NOW)
     expect(copy.updatedAt).toBe(NOW)
+  })
+
+  it('carries materials over as independent copies (nothing lost)', () => {
+    const materials: MaterialItem[] = [{ id: 'm1', title: 'Src', source: 'https://x', body: 'note' }]
+    const src = { ...makeSource(), materials }
+    const copy = duplicateDocument(src, dupeOpts())
+    expect(copy.materials).toEqual(materials)
+    expect(copy.materials).not.toBe(materials)
+    expect(copy.materials?.[0]).not.toBe(materials[0])
   })
 
   it('does not mutate the input document (deep copy of sections)', () => {
@@ -244,14 +264,19 @@ describe('documentWordCount', () => {
     expect(documentWordCount(withBodies)).toBe(5)
   })
 
-  it('ignores the document notes (notes are not the manuscript)', () => {
+  it('ignores materials (materials are not the manuscript)', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     const first = doc.sections[0]
     if (!first) throw new Error('unreachable')
     const withBody = updateSection(doc, first.id, { body: 'one two three' })
     const before = documentWordCount(withBody)
-    const withNotes = { ...withBody, notes: 'these notes have several extra words in them' }
-    expect(documentWordCount(withNotes)).toBe(before)
+    const withMaterial = addMaterial(withBody, {
+      id: 'm1',
+      title: 'Source',
+      source: 'https://x',
+      body: 'these materials have several extra words in them',
+    })
+    expect(documentWordCount(withMaterial)).toBe(before)
   })
 })
 
@@ -276,14 +301,19 @@ describe('documentRuntimeMinutes', () => {
     expect(longerMinutes).toBeGreaterThan(shortMinutes)
   })
 
-  it('ignores the document notes (notes are not the manuscript)', () => {
+  it('ignores materials (materials are not the manuscript)', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     const first = doc.sections[0]
     if (!first) throw new Error('unreachable')
     const withBody = updateSection(doc, first.id, { body: 'one two three four five' })
     const before = documentRuntimeMinutes(withBody, 240)
-    const withNotes = { ...withBody, notes: 'notes that would add runtime if they counted' }
-    expect(documentRuntimeMinutes(withNotes, 240)).toBe(before)
+    const withMaterial = addMaterial(withBody, {
+      id: 'm1',
+      title: '',
+      source: '',
+      body: 'materials that would add runtime if they counted',
+    })
+    expect(documentRuntimeMinutes(withMaterial, 240)).toBe(before)
   })
 })
 
@@ -329,5 +359,106 @@ describe('add / remove sections', () => {
     const removed = removeSection(doc, target.id)
     const restored = insertSectionAt(removed, target, 1)
     expect(restored.sections.map((s) => s.id)).toEqual(doc.sections.map((s) => s.id))
+  })
+})
+
+describe('materials (linked research siblings of the draft)', () => {
+  const base = (): StudioDocument => createDocument(FORMAT, { now: NOW })
+
+  it('mints a blank material with a stable, unique id and empty strings', () => {
+    const a = blankMaterial()
+    const b = blankMaterial()
+    expect(a.id).toBeTruthy()
+    expect(a.id).not.toBe(b.id)
+    expect(a.title).toBe('')
+    expect(a.source).toBe('')
+    expect(a.body).toBe('')
+  })
+
+  it('appends a material without mutating the input', () => {
+    const doc = base()
+    const item: MaterialItem = { id: 'm1', title: 'T', source: 'S', body: 'B' }
+    const next = addMaterial(doc, item)
+    expect(next.materials).toHaveLength(1)
+    expect(next.materials?.[0]).toEqual(item)
+    // input untouched
+    expect(doc.materials).toEqual([])
+    expect(next).not.toBe(doc)
+  })
+
+  it('appends onto a missing materials field (reads `?? []`)', () => {
+    const doc: StudioDocument = { ...base(), materials: undefined }
+    const next = addMaterial(doc, blankMaterial())
+    expect(next.materials).toHaveLength(1)
+  })
+
+  it('patches only the matching material, and no-ops (same ref) on an unknown id', () => {
+    const doc = addMaterial(base(), { id: 'm1', title: 'Old', source: '', body: '' })
+    const updated = updateMaterial(doc, 'm1', { title: 'New', source: 'https://x' })
+    expect(updated.materials?.[0]?.title).toBe('New')
+    expect(updated.materials?.[0]?.source).toBe('https://x')
+    expect(updateMaterial(doc, 'nope', { title: 'X' })).toBe(doc)
+  })
+
+  it('does not mutate the input when updating', () => {
+    const doc = addMaterial(base(), { id: 'm1', title: 'Old', source: '', body: '' })
+    updateMaterial(doc, 'm1', { title: 'New' })
+    expect(doc.materials?.[0]?.title).toBe('Old')
+  })
+
+  it('removes a material by id, and no-ops (same ref) on an unknown id', () => {
+    const doc = addMaterial(base(), { id: 'm1', title: '', source: '', body: '' })
+    const removed = removeMaterial(doc, 'm1')
+    expect(removed.materials).toEqual([])
+    expect(removeMaterial(doc, 'nope')).toBe(doc)
+  })
+})
+
+describe('migrateLegacyNotes', () => {
+  const base = (): StudioDocument => createDocument(FORMAT, { now: NOW })
+
+  it('folds a non-empty legacy note into one "Notes" material and clears notes', () => {
+    const doc: StudioDocument = { ...base(), notes: 'old research', materials: [] }
+    const migrated = migrateLegacyNotes(doc)
+    expect(migrated.materials).toHaveLength(1)
+    expect(migrated.materials?.[0]?.title).toBe('Notes')
+    expect(migrated.materials?.[0]?.source).toBe('')
+    expect(migrated.materials?.[0]?.body).toBe('old research')
+    expect(migrated.materials?.[0]?.id).toBeTruthy()
+    expect(migrated.notes).toBe('')
+  })
+
+  it('is idempotent — running it again is a no-op (same ref)', () => {
+    const doc: StudioDocument = { ...base(), notes: 'old research', materials: [] }
+    const once = migrateLegacyNotes(doc)
+    expect(migrateLegacyNotes(once)).toBe(once)
+  })
+
+  it('leaves the doc unchanged (same ref) when notes is empty', () => {
+    const doc: StudioDocument = { ...base(), notes: '', materials: [] }
+    expect(migrateLegacyNotes(doc)).toBe(doc)
+  })
+
+  it('leaves the doc unchanged (same ref) when materials already exist', () => {
+    const doc: StudioDocument = {
+      ...base(),
+      notes: 'old research',
+      materials: [{ id: 'm1', title: 'Keep', source: '', body: 'existing' }],
+    }
+    expect(migrateLegacyNotes(doc)).toBe(doc)
+  })
+
+  it('treats a missing materials field as empty (migrates)', () => {
+    const doc: StudioDocument = { ...base(), notes: 'old research', materials: undefined }
+    const migrated = migrateLegacyNotes(doc)
+    expect(migrated.materials).toHaveLength(1)
+    expect(migrated.notes).toBe('')
+  })
+
+  it('does not mutate the input document', () => {
+    const doc: StudioDocument = { ...base(), notes: 'old research', materials: [] }
+    migrateLegacyNotes(doc)
+    expect(doc.notes).toBe('old research')
+    expect(doc.materials).toEqual([])
   })
 })

@@ -4,21 +4,22 @@ import {
   type DocStatus,
   type DocumentVersion,
   type Format,
+  type MaterialItem,
   type Section,
 } from '@katib/core'
 import { cn } from '@katib/ui'
 import { InspectorTab } from './InspectorTab'
-import { NotesTab } from './NotesTab'
+import { MaterialsTab } from './MaterialsTab'
 import { ReviewTab } from './ReviewTab'
 import { VersionsTab } from './VersionsTab'
 import './properties.css'
 
 /** The docked tabs. The active one names the visible tabpanel. */
-export type PropertiesTab = 'inspector' | 'notes' | 'review' | 'versions'
+export type PropertiesTab = 'inspector' | 'materials' | 'review' | 'versions'
 
 const TABS: { id: PropertiesTab; label: string }[] = [
   { id: 'inspector', label: 'Inspector' },
-  { id: 'notes', label: 'Notes' },
+  { id: 'materials', label: 'Materials' },
   { id: 'review', label: 'Review' },
   { id: 'versions', label: 'Versions' },
 ]
@@ -47,9 +48,11 @@ interface PropertiesPanelProps {
   updatedAt: string
   tempo: number
 
-  // Notes data (freeform research attached to the draft, not the manuscript)
-  notes: string
-  onEditNotes: (notes: string) => void
+  // Materials data (research kept as a linked sibling of the draft, not the manuscript)
+  materials: MaterialItem[]
+  onAddMaterial: () => void
+  onEditMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  onRemoveMaterial: (id: string) => void
 
   // Review data
   findings: CheckFinding[] | null
@@ -81,8 +84,10 @@ export function PropertiesPanel({
   createdAt,
   updatedAt,
   tempo,
-  notes,
-  onEditNotes,
+  materials,
+  onAddMaterial,
+  onEditMaterial,
+  onRemoveMaterial,
   findings,
   onRunChecks,
   onJump,
@@ -178,7 +183,14 @@ export function PropertiesPanel({
             tempo={tempo}
           />
         )}
-        {activeTab === 'notes' && <NotesTab notes={notes} onChange={onEditNotes} />}
+        {activeTab === 'materials' && (
+          <MaterialsTab
+            materials={materials}
+            onAdd={onAddMaterial}
+            onEdit={onEditMaterial}
+            onRemove={onRemoveMaterial}
+          />
+        )}
         {activeTab === 'review' && (
           <ReviewTab findings={findings} onRun={onRunChecks} onJump={onJump} />
         )}

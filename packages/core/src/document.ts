@@ -27,6 +27,23 @@ export interface Section {
   body: string
 }
 
+/**
+ * One piece of research/reference kept alongside the draft — a source, a quote, an
+ * excerpt, a link. Materials are a first-class LINKED sibling of the manuscript
+ * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so a later
+ * phase can link a manuscript line to the exact material it came from (Phase 3).
+ * They are deliberately NOT the manuscript — excluded from the word count, the
+ * runtime readout, export, and the back-catalogue search.
+ */
+export interface MaterialItem {
+  id: string
+  title: string
+  /** Where it came from — a citation or a URL. */
+  source: string
+  /** The material's text: a quote, an excerpt, or a note. */
+  body: string
+}
+
 export interface StudioDocument {
   id: string
   title: string
@@ -35,13 +52,19 @@ export interface StudioDocument {
   status: DocStatus
   sections: Section[]
   /**
-   * Freeform research/notes attached to the draft (the Scrivener "Document Notes"
-   * side-pane). NOT the manuscript: it is deliberately excluded from the word count,
-   * the runtime readout, export, and the back-catalogue search — those read only
-   * section title/body. Optional so documents saved before this field load fine;
-   * treat a missing value as `''` everywhere it is read.
+   * @deprecated Superseded by `materials` (a first-class linked sibling, not a
+   * generic bin). Kept for lossless loading of older documents; `migrateLegacyNotes`
+   * folds any non-empty value into a single Material on open. Do not write to it.
    */
   notes?: string
+  /**
+   * Research/reference kept alongside the draft (the thing the lineage connector
+   * later links to). NOT the manuscript: excluded from the word count, the runtime
+   * readout, export, and the back-catalogue search — those read only section
+   * title/body. Optional so documents saved before this field load fine; treat a
+   * missing value as `[]` everywhere it is read (`doc.materials ?? []`).
+   */
+  materials?: MaterialItem[]
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -78,6 +101,7 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
     status: 'draft',
     sections,
     notes: '',
+    materials: [],
     createdAt: now,
     updatedAt: now,
   }
@@ -96,13 +120,15 @@ export interface DuplicateDocumentOptions {
  * Make a copy of a document — the familiar Finder / Word / Google Drive "Duplicate".
  * Returns a NEW document with brand-new ids (top-level AND every section, since ids
  * are stable from birth and must be unique — ADR 0011), its title suffixed "(copy)",
- * and everything else (formatId, status, notes, section title/body/role) carried over.
+ * and everything else (formatId, status, notes, materials, section title/body/role)
+ * carried over — nothing is lost.
  *
- * PURE: deep-copies `sections` (new array + new section objects) and never mutates the
- * input, so the source document is untouched.
+ * PURE: deep-copies `sections` and `materials` (new arrays + new objects) and never
+ * mutates the input, so the source document is untouched.
  */
 export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOptions): StudioDocument {
   const sections: Section[] = doc.sections.map((s) => ({ ...s, id: opts.sectionId() }))
+  const materials: MaterialItem[] = (doc.materials ?? []).map((m) => ({ ...m }))
   const title = doc.title ? `${doc.title} (copy)` : 'Untitled (copy)'
   return {
     id: opts.id,
@@ -111,6 +137,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     status: doc.status,
     sections,
     notes: doc.notes,
+    materials,
     createdAt: opts.now,
     updatedAt: opts.now,
   }
@@ -169,6 +196,62 @@ export function insertSectionAt(
 export function removeSection(doc: StudioDocument, id: string): StudioDocument {
   if (!doc.sections.some((s) => s.id === id)) return doc
   return { ...doc, sections: doc.sections.filter((s) => s.id !== id) }
+}
+
+/* ---- Materials (a first-class linked sibling of the draft) --------------- */
+/* These mirror the section helpers above: pure, they read `doc.materials ?? []`
+ * (the field is optional so older docs load fine), return a NEW doc, and mutate
+ * nothing. */
+
+/** A fresh empty material with a stable id — for "add a material". */
+export function blankMaterial(): MaterialItem {
+  return { id: newId(), title: '', source: '', body: '' }
+}
+
+/** Append `item` to the document's materials. Returns a new doc. */
+export function addMaterial(doc: StudioDocument, item: MaterialItem): StudioDocument {
+  return { ...doc, materials: [...(doc.materials ?? []), item] }
+}
+
+/** Patch a material's title/source/body. Returns the same doc reference if nothing matched. */
+export function updateMaterial(
+  doc: StudioDocument,
+  id: string,
+  patch: { title?: string; source?: string; body?: string },
+): StudioDocument {
+  const materials = doc.materials ?? []
+  let changed = false
+  const next = materials.map((m) => {
+    if (m.id !== id) return m
+    changed = true
+    return { ...m, ...patch }
+  })
+  return changed ? { ...doc, materials: next } : doc
+}
+
+/** Remove a material by id. Returns the SAME doc reference (no-op) if not found. */
+export function removeMaterial(doc: StudioDocument, id: string): StudioDocument {
+  const materials = doc.materials ?? []
+  if (!materials.some((m) => m.id === id)) return doc
+  return { ...doc, materials: materials.filter((m) => m.id !== id) }
+}
+
+/**
+ * Fold a legacy freeform `notes` string into the Materials model — lossless (Charter:
+ * nothing is lost) and idempotent. If `notes` is non-empty AND there are no materials
+ * yet, move it into one material titled "Notes" and clear `notes`; otherwise return
+ * the doc unchanged. Pure except for minting one id (like `blankMaterial`), so the
+ * state layer can apply it on open without touching `updatedAt` or marking dirty.
+ */
+export function migrateLegacyNotes(doc: StudioDocument): StudioDocument {
+  const notes = doc.notes ?? ''
+  if (notes.length === 0) return doc
+  if ((doc.materials ?? []).length !== 0) return doc
+  return {
+    ...doc,
+    materials: [{ id: newId(), title: 'Notes', source: '', body: notes }],
+    notes: '',
+  }
 }
 
 /** Total words across every section body (via the core length engine). */

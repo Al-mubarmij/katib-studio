@@ -40,10 +40,12 @@ describe('concordance search across all documents', () => {
     expect(hits.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('does not search the document notes (notes are not the manuscript)', () => {
+  it('does not search materials (materials are not the manuscript)', () => {
     const d: StudioDocument = {
       ...doc('a', '2026-01-01T00:00:00Z', 'nothing to see in the body'),
-      notes: 'the secret budget lives only in the notes',
+      materials: [
+        { id: 'm1', title: 'Budget', source: '', body: 'the secret budget lives only in the materials' },
+      ],
     }
     expect(searchDocuments([d], 'budget')).toEqual([])
   })

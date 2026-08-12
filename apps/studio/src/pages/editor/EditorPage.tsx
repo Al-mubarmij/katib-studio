@@ -106,7 +106,9 @@ export function EditorPage() {
     restoreSection,
     setStatus,
     renameActive,
-    editNotes,
+    addMaterial,
+    editMaterial,
+    removeMaterial,
     wordCount,
     runtimeMinutes,
     crashRestore,
@@ -554,8 +556,10 @@ export function EditorPage() {
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
             tempo={tempo}
-            notes={activeDocument.notes ?? ''}
-            onEditNotes={editNotes}
+            materials={activeDocument.materials ?? []}
+            onAddMaterial={addMaterial}
+            onEditMaterial={editMaterial}
+            onRemoveMaterial={removeMaterial}
             findings={checks}
             onRunChecks={runChecksNow}
             onJump={scrollToSection}
