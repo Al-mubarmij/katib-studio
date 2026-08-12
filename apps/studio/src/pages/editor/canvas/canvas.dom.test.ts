@@ -9,17 +9,22 @@
  * pass, which is exactly why this exists.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { undo } from 'prosemirror-history'
+import { redo, undo } from 'prosemirror-history'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { routeUndo } from '@/features/session/undoRoute'
 import { type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS, FIND_HIT_CLASS } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
-import { canvasPlugins, canvasUndoDepth } from './keymap'
+import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
 import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse } from './sync'
+import {
+  canvasChangeMeta,
+  createCanvasHistoryHandle,
+  routeNativeHistoryInput,
+} from './useProseCanvas'
 
 const PAGE = {
   title: 'Essay',
@@ -35,13 +40,27 @@ afterEach(() => {
   view = null
 })
 
-function mount(chrome: CanvasChrome): { view: EditorView; box: { current: CanvasChrome } } {
+interface NativeHistoryCommands {
+  undo: () => void
+  redo: () => void
+}
+
+function mount(
+  chrome: CanvasChrome,
+  nativeHistory?: NativeHistoryCommands,
+): { view: EditorView; box: { current: CanvasChrome } } {
   const box = { current: chrome }
   const mountEl = document.createElement('div')
   document.body.append(mountEl)
   const editor = new EditorView(mountEl, {
     state: EditorState.create({ doc: docToProse(PAGE), plugins: canvasPlugins(box) }),
     attributes: { class: 'pc-editor' },
+    handleDOMEvents: nativeHistory
+      ? {
+          beforeinput: (_view, event) =>
+            routeNativeHistoryInput(event, nativeHistory.undo, nativeHistory.redo),
+        }
+      : undefined,
   })
   view = editor
   return { view: editor, box }
@@ -230,6 +249,125 @@ describe('typing, an outside change, and ⌘Z', () => {
     // of the two ledgers the writer's last move is in.
     expect(canvasUndoDepth(editor.state)).toBe(1)
     expect(bodyOf(editor, 'a')).toContain('more')
+  })
+
+  it('identifies undo and redo transactions without mistaking new input for navigation', () => {
+    const { view: editor } = mount(chromeWith())
+    const typing = editor.state.tr.insertText(' more', endOfFirstLine(editor, 'a'))
+    expect(canvasChangeMeta(typing)).toEqual({ historyNavigation: false })
+    editor.dispatch(typing)
+
+    let undoWasNavigation = false
+    expect(
+      undo(editor.state, (tr) => {
+        undoWasNavigation = canvasChangeMeta(tr).historyNavigation
+        editor.dispatch(tr)
+      }),
+    ).toBe(true)
+    expect(undoWasNavigation).toBe(true)
+
+    let redoWasNavigation = false
+    expect(
+      redo(editor.state, (tr) => {
+        redoWasNavigation = canvasChangeMeta(tr).historyNavigation
+        editor.dispatch(tr)
+      }),
+    ).toBe(true)
+    expect(redoWasNavigation).toBe(true)
+  })
+
+  it('closes the typing group at a provider-owned branch boundary', () => {
+    const { view: editor } = mount(chromeWith())
+    const canvasHistory = createCanvasHistoryHandle({ current: editor }, { current: 0 })
+    editor.dispatch(editor.state.tr.insertText(' A', endOfFirstLine(editor, 'a')))
+    expect(canvasUndoDepth(editor.state)).toBe(1)
+
+    canvasHistory.startBranch()
+    editor.dispatch(editor.state.tr.insertText(' B', endOfFirstLine(editor, 'a')))
+    expect(canvasUndoDepth(editor.state)).toBe(2)
+
+    undo(editor.state, (tr) => editor.dispatch(tr))
+    expect(bodyOf(editor, 'a')).toContain(' A')
+    expect(bodyOf(editor, 'a')).not.toContain(' B')
+    expect(canvasRedoDepth(editor.state)).toBe(1)
+
+    undo(editor.state, (tr) => editor.dispatch(tr))
+    expect(bodyOf(editor, 'a')).toBe(PAGE.sections[0]?.body)
+  })
+
+  it('masks and refuses an abandoned ProseMirror redo branch', () => {
+    const viewRef: { current: EditorView | null } = { current: null }
+    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 })
+    const nativeHistory: NativeHistoryCommands = {
+      undo: () => canvasHistory.undo(),
+      redo: () => canvasHistory.redo(),
+    }
+    const { view: editor } = mount(chromeWith(), nativeHistory)
+    viewRef.current = editor
+    const original = bodyOf(editor, 'a')
+    editor.dispatch(editor.state.tr.insertText(' A', endOfFirstLine(editor, 'a')))
+
+    canvasHistory.undo()
+    expect(bodyOf(editor, 'a')).toBe(original)
+    expect(canvasRedoDepth(editor.state)).toBe(1)
+    expect(canvasHistory.redoDepth()).toBe(1)
+
+    canvasHistory.startBranch()
+    expect(canvasHistory.redoDepth()).toBe(0)
+    const nativeRedo = new InputEvent('beforeinput', {
+      inputType: 'historyRedo',
+      bubbles: true,
+      cancelable: true,
+    })
+    editor.dom.dispatchEvent(nativeRedo)
+    expect(nativeRedo.defaultPrevented).toBe(true)
+    expect(bodyOf(editor, 'a')).toBe(original)
+    // ProseMirror still owns the inaccessible event internally; the adapter simply
+    // stops advertising or crossing it because a provider edit made it a stale branch.
+    expect(canvasRedoDepth(editor.state)).toBe(1)
+  })
+
+  it('routes valid native undo and redo through the unified command seam', () => {
+    const viewRef: { current: EditorView | null } = { current: null }
+    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 })
+    const routed: string[] = []
+    const nativeHistory: NativeHistoryCommands = {
+      undo: () => {
+        routed.push('undo')
+        canvasHistory.undo()
+      },
+      redo: () => {
+        routed.push('redo')
+        canvasHistory.redo()
+      },
+    }
+    const { view: editor } = mount(chromeWith(), nativeHistory)
+    viewRef.current = editor
+    const original = bodyOf(editor, 'a')
+    editor.dispatch(editor.state.tr.insertText(' A', endOfFirstLine(editor, 'a')))
+    const outsideInput = document.createElement('input')
+    document.body.append(outsideInput)
+    outsideInput.focus()
+
+    const nativeUndo = new InputEvent('beforeinput', {
+      inputType: 'historyUndo',
+      bubbles: true,
+      cancelable: true,
+    })
+    editor.dom.dispatchEvent(nativeUndo)
+    expect(nativeUndo.defaultPrevented).toBe(true)
+    expect(bodyOf(editor, 'a')).toBe(original)
+
+    const nativeRedo = new InputEvent('beforeinput', {
+      inputType: 'historyRedo',
+      bubbles: true,
+      cancelable: true,
+    })
+    editor.dom.dispatchEvent(nativeRedo)
+    expect(nativeRedo.defaultPrevented).toBe(true)
+    expect(bodyOf(editor, 'a')).toContain(' A')
+    expect(routed).toEqual(['undo', 'redo'])
+    outsideInput.remove()
   })
 
   it('walks back through the typing and the swap in the order they happened', () => {

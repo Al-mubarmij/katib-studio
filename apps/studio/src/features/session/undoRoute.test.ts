@@ -89,6 +89,7 @@ describe('reading the live handle', () => {
       readCanvasHistory({
         undoDepth: () => 4,
         redoDepth: () => 2,
+        startBranch: () => undefined,
         undo: () => undefined,
         redo: () => undefined,
       }),

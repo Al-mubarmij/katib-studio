@@ -120,19 +120,90 @@ async function openDocument(harness: Harness): Promise<string> {
 
 /** A stand-in for the canvas's history, as deep as the test needs it to be. */
 function fakeCanvas(undoDepth: number, redoDepth = 0): CanvasHistory & {
+  branched: number
   undone: number
   redone: number
 } {
   const handle = {
+    branched: 0,
     undone: 0,
     redone: 0,
     undoDepth: () => undoDepth,
     redoDepth: () => redoDepth,
+    startBranch: () => {
+      handle.branched += 1
+    },
     undo: () => {
       handle.undone += 1
     },
     redo: () => {
       handle.redone += 1
+    },
+  }
+  return handle
+}
+
+/**
+ * The smallest live model of the canvas ledger needed for provider integration tests.
+ * Unlike `fakeCanvas`, its depths and document body actually move as undo/redo runs.
+ */
+interface TimelineCanvas extends CanvasHistory {
+  branched: number
+  undone: number
+  redone: number
+  typeBody: (body: string) => void
+}
+
+function timelineCanvas(harness: Harness, sectionId: string, initialBody: string): TimelineCanvas {
+  let body = initialBody
+  const past: string[] = []
+  const future: string[] = []
+  let invalidRedo = 0
+
+  const writeBody = (historyNavigation: boolean): void => {
+    harness.studio().editSection(
+      sectionId,
+      { body },
+      { record: false, historyNavigation },
+    )
+    // The real canvas reports after every history-changing transaction. Re-registering
+    // the same live handle gives the headless provider the same render nudge.
+    harness.studio().registerCanvasHistory(handle)
+  }
+
+  const handle: TimelineCanvas = {
+    branched: 0,
+    undone: 0,
+    redone: 0,
+    undoDepth: () => past.length,
+    redoDepth: () => Math.max(0, future.length - invalidRedo),
+    startBranch: () => {
+      handle.branched += 1
+      invalidRedo = future.length
+    },
+    undo: () => {
+      const previous = past.pop()
+      if (previous === undefined) return
+      future.push(body)
+      body = previous
+      handle.undone += 1
+      writeBody(true)
+    },
+    redo: () => {
+      if (future.length <= invalidRedo) return
+      const next = future.pop()
+      if (next === undefined) return
+      past.push(body)
+      body = next
+      handle.redone += 1
+      writeBody(true)
+    },
+    typeBody: (next) => {
+      past.push(body)
+      body = next
+      future.length = 0
+      invalidRedo = 0
+      writeBody(false)
     },
   }
   return handle
@@ -319,6 +390,79 @@ describe('the canvas history, once it is registered', () => {
     expect(canvas.undone).toBe(0)
     expect(canvas.redone).toBe(0)
     expect(harness.studio().activeDocument).toBe(before)
+  })
+
+  it('undoes and redoes type A · provider move · type B in exact timeline order', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const original =
+      harness.studio().activeDocument?.sections.find((section) => section.id === sectionId)?.body ??
+      ''
+    const canvas = timelineCanvas(harness, sectionId, original)
+
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      canvas.typeBody('A')
+    })
+    act(() => {
+      harness?.studio().setStatus('revised')
+    })
+    act(() => {
+      canvas.typeBody('AB')
+    })
+    expect(canvas.branched).toBe(1)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('A')
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('A')
+    expect(harness.studio().activeDocument?.status).toBe('draft')
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe(original)
+    expect(harness.studio().activeDocument?.status).toBe('draft')
+
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('A')
+    expect(harness.studio().activeDocument?.status).toBe('draft')
+
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('A')
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('AB')
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+  })
+
+  it('abandons canvas redo when a new provider action follows a canvas undo', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const original =
+      harness.studio().activeDocument?.sections.find((section) => section.id === sectionId)?.body ??
+      ''
+    const canvas = timelineCanvas(harness, sectionId, original)
+
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      canvas.typeBody('A')
+    })
+    act(() => harness?.studio().undo())
+    expect(harness.studio().canRedo).toBe(true)
+
+    act(() => harness?.studio().setStatus('revised'))
+    expect(canvas.branched).toBe(1)
+    expect(harness.studio().canRedo).toBe(false)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.status).toBe('draft')
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe(original)
+    expect(canvas.redone).toBe(0)
+    expect(harness.studio().canRedo).toBe(false)
   })
 })
 

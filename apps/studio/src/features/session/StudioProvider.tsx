@@ -298,7 +298,7 @@ export interface StudioValue {
   /**
    * The writing canvas hands its history up here while it is mounted (and null on the
    * way out), so ⌘Z can reach it. The studio never reaches INTO the editor: it is handed
-   * four small questions and two orders (`CanvasHistory`), and that is the whole seam.
+   * two depth readings and three orders (`CanvasHistory`), and that is the whole seam.
    */
   registerCanvasHistory: (handle: CanvasHistory | null) => void
 
@@ -427,12 +427,20 @@ interface CommitOptions {
    * the same edit and a ⌘Z that undoes twice (ADR 0014 stage 3).
    */
   record?: boolean
+  /**
+   * The canvas is moving through its existing history, not creating a new edit. Its
+   * document change must not erase the provider's redo pile, though it still ends any
+   * provider-side typing run.
+   */
+  historyNavigation?: boolean
 }
 
 /** What a caller may say about an edit it is making. */
 export interface EditOptions {
   /** See `CommitOptions.record`. Only the writing canvas passes this. */
   record?: boolean
+  /** See `CommitOptions.historyNavigation`. Only the writing canvas passes this. */
+  historyNavigation?: boolean
 }
 
 export function StudioProvider({
@@ -585,22 +593,32 @@ export function StudioProvider({
    */
   const commitSnapshot = useCallback(
     (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
-      const { coalesceKey, record = true } = options
+      const { coalesceKey, record = true, historyNavigation = false } = options
       if (record) {
+        // A studio-side move is a boundary in the writer's one visible history. Close
+        // the canvas's current typing group and abandon any canvas redo branch BEFORE
+        // reading its depth, so typing on either side of this step cannot collapse into
+        // one ProseMirror event and jump across the studio move on undo.
+        canvasHistoryRef.current?.startBranch()
         undoRef.current = recordEdit(
           undoRef.current,
           { ...before, pmDepth: canvasDepth() },
           { coalesceKey },
         )
       } else {
-        // The canvas is remembering this one. Two things still have to happen here, or
-        // the two ledgers would disagree: the redo pile goes (a new edit is a new
-        // branch, whoever recorded it), and any typing run on this stack is closed, so a
-        // later studio-side edit can never fold itself into a step taken BEFORE these
-        // keystrokes and undo them by surprise.
+        // The canvas is remembering this one. A genuinely NEW canvas edit starts a new
+        // branch, so the provider redo pile goes. Undo/redo is different: it is only
+        // NAVIGATING the existing history, so that forward path must survive. Both end
+        // any provider typing run, preventing a later studio edit from folding into a
+        // step that predates the canvas change.
         const stack = undoRef.current
-        if (stack.future.length > 0 || stack.lastKey !== null) {
-          undoRef.current = { ...stack, future: [], lastKey: null, lastAt: 0 }
+        if ((!historyNavigation && stack.future.length > 0) || stack.lastKey !== null) {
+          undoRef.current = {
+            ...stack,
+            future: historyNavigation ? stack.future : [],
+            lastKey: null,
+            lastAt: 0,
+          }
         }
       }
       if (next.doc !== before.doc) {
@@ -1245,6 +1263,7 @@ export function StudioProvider({
       applyEdit((cur) => updateSection(cur, sectionId, patch), {
         coalesceKey,
         record: options?.record,
+        historyNavigation: options?.historyNavigation,
       })
     },
     [applyEdit],
@@ -1468,6 +1487,7 @@ export function StudioProvider({
       applyEdit((cur) => (cur.title === title ? cur : { ...cur, title }), {
         coalesceKey: 'document:title',
         record: options?.record,
+        historyNavigation: options?.historyNavigation,
       })
     },
     [applyEdit],

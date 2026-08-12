@@ -62,6 +62,11 @@ export interface CanvasHistoryState {
 export interface CanvasHistory {
   undoDepth: () => number
   redoDepth: () => number
+  /**
+   * A new studio-side edit is about to land. Close the canvas's current typing group
+   * and abandon any canvas redo branch before the studio timestamps its own step.
+   */
+  startBranch: () => void
   /** Take one step back inside the canvas. */
   undo: () => void
   /** Put one back. */

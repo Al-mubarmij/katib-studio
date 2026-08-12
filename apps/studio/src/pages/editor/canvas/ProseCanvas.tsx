@@ -29,13 +29,13 @@ import {
   type RefObject,
 } from 'react'
 import { type Section } from '@katib/core'
-import { useStudio } from '@/features/session/StudioProvider'
+import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
-import { useProseCanvas } from './useProseCanvas'
+import { useProseCanvas, type CanvasChangeMeta } from './useProseCanvas'
 import { type CanvasChrome, type CanvasFind } from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
@@ -110,6 +110,8 @@ export function ProseCanvas({
     editSection,
     renameActive,
     registerCanvasHistory,
+    undo,
+    redo,
     takesForSection,
   } = useStudio()
 
@@ -155,10 +157,14 @@ export function ProseCanvas({
   // cannot swallow that, because the echo is a fingerprint of the WRITING — and a
   // replace, by definition, changed the writing.
   const onChange = useCallback(
-    (next: CanvasDoc) => {
+    (next: CanvasDoc, meta: CanvasChangeMeta) => {
       const doc = activeDocument
       if (!doc) return
-      if (next.title !== doc.title) renameActive(next.title, { record: false })
+      const options: EditOptions = {
+        record: false,
+        historyNavigation: meta.historyNavigation,
+      }
+      if (next.title !== doc.title) renameActive(next.title, options)
       const before = new Map(doc.sections.map((s) => [s.id, s]))
       for (const section of next.sections) {
         const old = before.get(section.id)
@@ -170,7 +176,7 @@ export function ProseCanvas({
         if (old.title !== section.title) patch.title = section.title
         if (old.body !== section.body) patch.body = section.body
         if (patch.title !== undefined || patch.body !== undefined) {
-          editSection(section.id, patch, { record: false })
+          editSection(section.id, patch, options)
         }
       }
     },
@@ -234,6 +240,10 @@ export function ProseCanvas({
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
     // there is one visible undo and one honest Edit menu (ADR 0014 stage 3).
     onHistory: registerCanvasHistory,
+    // Native Edit-menu and platform editing gestures arrive as beforeinput rather than
+    // keydown. They still enter through the same two-ledger provider commands.
+    onHistoryUndo: undo,
+    onHistoryRedo: redo,
   })
   useEffect(() => {
     focusSectionRef.current = focusSection
