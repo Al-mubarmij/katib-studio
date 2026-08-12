@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+import {
+  KTB_EXTENSION,
+  KTB_FORMAT_VERSION,
+  KTB_MIME,
+  KtbFormatError,
+  parseKtb,
+  serializeKtb,
+  type KtbBundle,
+} from './ktb'
+import { createDocument, type MaterialItem } from './document'
+import { createProject, type Project } from './project'
+import { makeVersion } from './version'
+import { type Format } from './types'
+
+/**
+ * Minimal, valid Format built inline (never import `@katib/packs` from core —
+ * packs sits above core, ADR 0002). Mirrors the fixture in document.test.ts.
+ */
+const FORMAT: Format = {
+  id: 'test-format',
+  family: 'test',
+  label: 'Test Format',
+  lengthUnit: 'words',
+  editorSurface: 'prose',
+  structureTemplate: [
+    { role: 'hook', label: 'Hook' },
+    { role: 'body', label: 'Body' },
+  ],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+const NOW = '2026-08-12T00:00:00.000Z'
+
+/** A full, non-trivial bundle: a project of one document, shared + top-level materials, one version. */
+function makeBundle(): KtbBundle {
+  const doc = createDocument(FORMAT, { now: NOW, id: 'doc-1', title: 'Episode 1' })
+  const sharedMaterials: MaterialItem[] = [
+    { id: 'sm1', title: 'Recurring source', source: 'https://ref', body: 'shared note' },
+  ]
+  const project: Project = {
+    ...createProject({ id: 'proj-1', now: NOW, title: 'My Series' }),
+    documentIds: [doc.id],
+    sharedMaterials,
+    metadata: { note: 'a forward-compat bag' },
+  }
+  const topLevelMaterials: MaterialItem[] = [
+    { id: 'm1', title: 'Project material', source: 'https://x', body: 'body' },
+  ]
+  const version = makeVersion(doc, NOW, 'first save')
+  return {
+    ktbFormatVersion: 1,
+    app: 'katib-studio',
+    appVersion: '0.0.0',
+    project,
+    documents: [doc],
+    materials: topLevelMaterials,
+    versions: { [doc.id]: [version] },
+  }
+}
+
+describe('constants', () => {
+  it('exposes the v1 format version, mime, and extension', () => {
+    expect(KTB_FORMAT_VERSION).toBe(1)
+    expect(KTB_MIME).toBe('application/vnd.katib.project+json')
+    expect(KTB_EXTENSION).toBe('.ktb')
+  })
+})
+
+describe('serializeKtb', () => {
+  it('produces pretty, 2-space-indented JSON', () => {
+    const text = serializeKtb(makeBundle())
+    expect(text).toContain('\n  "')
+    // parseable back to an object
+    expect(() => JSON.parse(text)).not.toThrow()
+  })
+
+  it('is deterministic — the same bundle yields identical text on repeat calls', () => {
+    const bundle = makeBundle()
+    expect(serializeKtb(bundle)).toBe(serializeKtb(bundle))
+  })
+
+  it('is stable — value-equal bundles serialize identically regardless of key order', () => {
+    const project = createProject({ id: 'p', now: NOW })
+    const a = {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '1',
+      project,
+      documents: [],
+      materials: [],
+      versions: {},
+    } as KtbBundle
+    // Same values, keys inserted in reverse order.
+    const b = {
+      versions: {},
+      materials: [],
+      documents: [],
+      project,
+      appVersion: '1',
+      app: 'katib-studio',
+      ktbFormatVersion: 1,
+    } as KtbBundle
+    expect(serializeKtb(a)).toBe(serializeKtb(b))
+  })
+})
+
+describe('serializeKtb → parseKtb round-trip', () => {
+  it('preserves project, documents, materials, and versions exactly', () => {
+    const bundle = makeBundle()
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(parsed).toEqual(bundle)
+    expect(parsed.project).toEqual(bundle.project)
+    expect(parsed.documents).toEqual(bundle.documents)
+    expect(parsed.materials).toEqual(bundle.materials)
+    expect(parsed.versions).toEqual(bundle.versions)
+    // version history (with its nested snapshot) survives intact
+    expect(parsed.versions['doc-1']?.[0]?.snapshot).toEqual(bundle.documents[0])
+  })
+
+  it('preserves project.metadata and sharedMaterials', () => {
+    const bundle = makeBundle()
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(parsed.project.metadata).toEqual({ note: 'a forward-compat bag' })
+    expect(parsed.project.sharedMaterials).toEqual(bundle.project.sharedMaterials)
+  })
+})
+
+describe('parseKtb validation', () => {
+  it('throws KtbFormatError on non-JSON text', () => {
+    expect(() => parseKtb('not json at all {')).toThrow(KtbFormatError)
+  })
+
+  it('throws KtbFormatError when the top level is not an object', () => {
+    expect(() => parseKtb('[]')).toThrow(KtbFormatError)
+    expect(() => parseKtb('42')).toThrow(KtbFormatError)
+  })
+
+  it('throws KtbFormatError when ktbFormatVersion is missing', () => {
+    const text = JSON.stringify({ project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(KtbFormatError)
+  })
+
+  it('throws KtbFormatError on an unknown future version (does not silently accept)', () => {
+    const text = JSON.stringify({ ktbFormatVersion: 2, project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(KtbFormatError)
+  })
+
+  it('throws KtbFormatError when the project is missing', () => {
+    const text = JSON.stringify({ ktbFormatVersion: 1, documents: [] })
+    expect(() => parseKtb(text)).toThrow(KtbFormatError)
+  })
+
+  it('throws KtbFormatError when documents is missing (or not an array)', () => {
+    expect(() => parseKtb(JSON.stringify({ ktbFormatVersion: 1, project: {} }))).toThrow(
+      KtbFormatError,
+    )
+    expect(() =>
+      parseKtb(JSON.stringify({ ktbFormatVersion: 1, project: {}, documents: {} })),
+    ).toThrow(KtbFormatError)
+  })
+})
+
+describe('parseKtb tolerance for absent optional arrays', () => {
+  it('defaults missing materials to [] and missing versions to {}', () => {
+    const text = JSON.stringify({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: createProject({ id: 'p', now: NOW }),
+      documents: [],
+    })
+    const parsed = parseKtb(text)
+    expect(parsed.materials).toEqual([])
+    expect(parsed.versions).toEqual({})
+  })
+
+  it('defaults a missing appVersion to an empty string', () => {
+    const text = JSON.stringify({
+      ktbFormatVersion: 1,
+      project: createProject({ id: 'p', now: NOW }),
+      documents: [],
+    })
+    expect(parseKtb(text).appVersion).toBe('')
+  })
+})
