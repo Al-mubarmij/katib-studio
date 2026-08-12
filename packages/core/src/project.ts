@@ -171,6 +171,14 @@ export interface ProjectGroup<T> {
 }
 
 /**
+ * Add the one optional filing field to any caller-owned document shape without
+ * replacing that shape with a weak `{ projectId?: string }` constraint. Keeping this
+ * as an intersection lets TypeScript infer the caller's real fields first (`id`,
+ * `title`, summary metadata, and so on), then verify the optional project field.
+ */
+type ProjectFiled<T extends object> = T & { projectId?: string }
+
+/**
  * Group documents under their projects, in the given project order.
  *
  * Two rules make this lossless, and they are the reason grouping lives here rather
@@ -183,11 +191,11 @@ export interface ProjectGroup<T> {
  * Within a group the input order is preserved, so the caller's sort still decides.
  * Pure and generic over the row type (a full document or a library summary).
  */
-export function groupDocumentsByProject<T extends { projectId?: string }>(
-  documents: readonly T[],
+export function groupDocumentsByProject<T extends object>(
+  documents: readonly ProjectFiled<T>[],
   projects: readonly Project[],
-): ProjectGroup<T>[] {
-  const groups = projects.map((project) => ({ project, documents: [] as T[] }))
+): ProjectGroup<ProjectFiled<T>>[] {
+  const groups = projects.map((project) => ({ project, documents: [] as ProjectFiled<T>[] }))
   const byId = new Map(groups.map((g) => [g.project.id, g]))
   const fallback = byId.get(DEFAULT_PROJECT_ID) ?? groups[0]
 
@@ -222,12 +230,12 @@ export function renameProject(project: Project, title: string, now: string): Pro
  * different shelf is not writing, and it must not push the document to the top of a
  * "last updated" list.
  */
-export function fileDocumentInProject<T extends { projectId?: string }>(
-  doc: T,
+export function fileDocumentInProject<T extends object>(
+  doc: ProjectFiled<T>,
   projectId: string,
-): T {
+): ProjectFiled<T> {
   if (projectIdOf(doc) === projectId) return doc
-  const next = { ...doc }
+  const next: ProjectFiled<T> = { ...doc }
   if (isDefaultProject(projectId)) delete next.projectId
   else next.projectId = projectId
   return next
