@@ -1,0 +1,91 @@
+import { type ReactNode } from 'react'
+import {
+  countWords,
+  formatMinutes,
+  runtimeMinutesForText,
+  type DocStatus,
+  type Format,
+  type Section,
+} from '@katib/core'
+import { Bidi } from '@katib/ui'
+
+/**
+ * The Inspector tab — the context-sensitive Properties body (the After Effects
+ * "Properties" / Premiere "Effect Controls" convention). It reads the section the
+ * writer is currently on (the scroll-spy's `activeSectionId`) and shows plain,
+ * labelled facts about it, then the whole-document overview beneath. No scores, no
+ * colour verdicts (ADR 0004) — every value is an honest, labelled proxy.
+ */
+interface InspectorTabProps {
+  /** The section under the reader right now, or null when none is in view. */
+  section: Section | null
+  format: Format | null
+  status: DocStatus
+  /** The document-wide length readout (already Format-aware). */
+  readout: string
+  createdAt: string
+  updatedAt: string
+  /** Speaking/reading tempo for the per-section runtime proxy. */
+  tempo: number
+}
+
+const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
+
+const formatDate = (iso: string): string => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="ed-insp-row">
+      <span className="ed-insp-key">{label}</span>
+      <span className="ed-insp-val">{children}</span>
+    </div>
+  )
+}
+
+export function InspectorTab({
+  section,
+  format,
+  status,
+  readout,
+  createdAt,
+  updatedAt,
+  tempo,
+}: InspectorTabProps) {
+  return (
+    <div className="ed-insp">
+      <section className="ed-insp-card" aria-label="Selected section">
+        <h3 className="ed-insp-card-title">Section</h3>
+        {section ? (
+          <>
+            <div className="ed-insp-section-name">
+              <Bidi>{section.title || 'Untitled section'}</Bidi>
+            </div>
+            {section.role ? <Row label="Role">{section.role}</Row> : null}
+            <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
+            <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
+          </>
+        ) : (
+          <p className="ed-insp-empty">No section selected. Scroll to or click a section.</p>
+        )}
+      </section>
+
+      <section className="ed-insp-card" aria-label="Document">
+        <h3 className="ed-insp-card-title">Document</h3>
+        <Row label="Format">{format?.label ?? 'Document'}</Row>
+        <Row label="Status">{capitalize(status)}</Row>
+        <Row label="Length">{readout}</Row>
+        <Row label="Created">{formatDate(createdAt)}</Row>
+        <Row label="Updated">{formatDate(updatedAt)}</Row>
+      </section>
+    </div>
+  )
+}

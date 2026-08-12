@@ -1,0 +1,246 @@
+/*
+ * The right dock's internals — the tabbed Properties panel (Inspector · Review ·
+ * Versions). The dock FRAME (.ed-dock, header, resizer) lives in editor.css, shared
+ * with the left Sections dock; this sheet styles the tablist, the tabpanel, and the
+ * three tab bodies. Warraq tokens + logical properties only (ADR 0004 / Law 16).
+ */
+
+/* ---- tablist ----------------------------------------------------------- */
+.ed-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding-block-start: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-tab {
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-block-end: none;
+  border-start-start-radius: var(--w-radius-control);
+  border-start-end-radius: var(--w-radius-control);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+  margin-block-end: -1px;
+}
+.ed-tab:hover {
+  color: var(--w-ink-primary);
+}
+.ed-tab.is-active {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+  border-color: var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-surface-card);
+}
+.ed-tab:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- tabpanel ---------------------------------------------------------- */
+.ed-tabpanel {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--w-space-4);
+  background-color: var(--w-surface-card);
+}
+.ed-tabpanel:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- Inspector tab ----------------------------------------------------- */
+.ed-insp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+.ed-insp-card {
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-4);
+  background-color: var(--w-surface-page);
+}
+.ed-insp-card-title {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-insp-section-name {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  margin-block-end: var(--w-space-2);
+}
+.ed-insp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-1);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-insp-row:first-of-type {
+  border-block-start: none;
+}
+.ed-insp-key {
+  flex: none;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-insp-val {
+  min-inline-size: 0;
+  text-align: end;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-insp-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}
+
+/* ---- Review tab -------------------------------------------------------- */
+.ed-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.ed-review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+}
+.ed-review-count {
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-review-run {
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-accent-nile);
+  background: transparent;
+  border: 1px solid var(--w-accent-nile);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-review-run:hover {
+  background-color: var(--w-accent-nile-tint);
+}
+.ed-review-run:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-review-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}
+.ed-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.ed-review-jump {
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-review-jump:hover {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-page);
+}
+.ed-review-jump:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-review-label {
+  display: block;
+  font-size: var(--w-text-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--w-accent-nile);
+}
+.ed-review-msg {
+  display: block;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-review-snippet {
+  display: block;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+  font-style: italic;
+}
+
+/* ---- Versions tab ------------------------------------------------------ */
+.ed-versions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-versions-item {
+  padding-block: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-versions-item:first-child {
+  padding-block-start: 0;
+}
+.ed-versions-when {
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-versions-meta {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-versions-restore {
+  margin-block-start: var(--w-space-2);
+  font: inherit;
+  font-size: var(--w-text-meta);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+  color: var(--w-ink-primary);
+}
+.ed-versions-restore:hover {
+  border-color: var(--w-line-strong);
+}
+.ed-versions-restore:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-versions-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}

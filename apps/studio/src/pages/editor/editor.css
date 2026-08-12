@@ -224,34 +224,133 @@
   background-color: var(--w-surface-page);
 }
 
-/* ---- body: binder | manuscript ----------------------------------------- */
+/* ---- body: docked 3-pane workspace ------------------------------------- */
+/* The studio convention (After Effects / Premiere / Final Cut / Scrivener): a CSS
+   grid of docked panels — a left Sections dock, the centre Manuscript, a right
+   Properties dock. The side-dock widths are custom properties the dividers drag;
+   the Manuscript column is minmax(0, 1fr) so long lines never blow it out, and it
+   always keeps a column even when both docks collapse. */
 .ed-body {
   flex: 1;
   min-block-size: 0;
   display: grid;
-  grid-template-columns: var(--w-nav-expanded) 1fr;
+  grid-template-columns: var(--ed-left-w, 232px) minmax(0, 1fr) var(--ed-right-w, 322px);
 }
-/* View ▸ Show binder off — the manuscript takes the full width, still visible. */
 .ed-body.no-binder {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr) var(--ed-right-w, 322px);
+}
+.ed-body.no-properties {
+  grid-template-columns: var(--ed-left-w, 232px) minmax(0, 1fr);
+}
+.ed-body.no-binder.no-properties {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---- binder (derived section list) ------------------------------------- */
-.ed-binder {
+/* ---- dock frame (shared by the Sections + Properties docks) ------------ */
+.ed-dock {
+  position: relative;
   min-block-size: 0;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  border-inline-end: 1px solid var(--w-line-hairline);
   background-color: var(--w-surface-page);
+  overflow: hidden;
 }
-.ed-binder-head {
+.ed-dock--left {
+  border-inline-end: 1px solid var(--w-line-hairline);
+}
+.ed-dock--right {
+  border-inline-start: 1px solid var(--w-line-hairline);
+}
+/* the conventional panel title bar — panel name + a collapse control */
+.ed-dock-head {
   flex: none;
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3) var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-card);
+}
+.ed-dock-title {
+  flex: 1;
+  min-inline-size: 0;
   font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--w-ink-faint);
+}
+.ed-dock-collapse {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-dock-collapse:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-dock-collapse:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-dock-collapse svg {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+}
+
+/* ---- resizable dividers ------------------------------------------------ */
+/* A grab strip on the dock's inner edge; drag to resize (persisted). The centred
+   hairline lights up on hover/drag, the familiar docked-panel divider affordance. */
+.ed-resizer {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 7px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ed-resizer--end {
+  inset-inline-end: 0;
+}
+.ed-resizer--start {
+  inset-inline-start: 0;
+}
+.ed-resizer::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  transform: translateX(-50%);
+  background-color: transparent;
+  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-resizer:hover::after,
+.ed-resizer:active::after {
+  background-color: var(--w-accent-nile);
+}
+body.ed-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* ---- binder (derived section list, inside the left dock) --------------- */
+.ed-binder {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
 }
 .ed-binder-list {
   flex: 1;

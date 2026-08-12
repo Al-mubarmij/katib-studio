@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   DOC_STATUSES,
   exportDocument,
@@ -15,12 +22,46 @@ import { MenuBar } from './MenuBar'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
-import { ChecksPanel } from './ChecksPanel'
-import { VersionHistoryPanel } from './VersionHistoryPanel'
+import { PropertiesPanel, type PropertiesTab } from './PropertiesPanel'
 import './editor.css'
 
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
+
+/** Fallback tempo for the length proxy when a Format doesn't set one. */
+const DEFAULT_WPM = 240
+
+// Docked panel widths — sensible defaults, clamped, persisted in localStorage so the
+// writer's chosen layout survives reloads. The dividers drag within these bounds.
+const LEFT_DEFAULT = 232
+const LEFT_MIN = 180
+const LEFT_MAX = 360
+const RIGHT_DEFAULT = 322
+const RIGHT_MIN = 260
+const RIGHT_MAX = 460
+const LEFT_KEY = 'katib.editor.leftWidth'
+const RIGHT_KEY = 'katib.editor.rightWidth'
+
+const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
+
+function readWidth(key: string, fallback: number, lo: number, hi: number): number {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    const n = Number.parseInt(raw, 10)
+    return Number.isFinite(n) ? clamp(n, lo, hi) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeWidth(key: string, value: number): void {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // A blocked/full localStorage must never break the editor — layout is best-effort.
+  }
+}
 
 /** A section that was just removed and is still recoverable via the undo toast. */
 interface PendingRemoval {
@@ -29,11 +70,21 @@ interface PendingRemoval {
   atIndex: number
 }
 
+function CollapseLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /**
- * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), the
- * heart of the studio. A top toolbar, a left binder (a derived section list with
- * drag-to-reorder), and the manuscript as a centered reading column. Everything is
- * visible together; nothing gates a capability.
+ * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), laid
+ * out as the familiar creative-studio DOCKED WORKSPACE (After Effects / Premiere /
+ * Final Cut / Scrivener): a menu bar, a toolbar, then a three-pane body — a left
+ * "Sections" dock (the binder), the centre "Manuscript" that is ALWAYS visible, and
+ * a right tabbed "Properties" dock (Inspector · Review · Versions). The side docks
+ * collapse and resize; the writing never moves out of reach.
  */
 export function EditorPage() {
   const {
@@ -64,11 +115,47 @@ export function EditorPage() {
   const sectionEls = useRef(new Map<string, HTMLElement>())
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null)
 
-  // View ▸ Show binder toggles the left binder; the manuscript always stays visible.
+  // The docks. Left = Sections (binder); right = Properties (tabbed). Both collapse;
+  // the centre Manuscript never hides (ADR 0003). The Properties dock opens by default
+  // so the studio reads as "all panels open · no modes" (the mockup's premise).
   const [showBinder, setShowBinder] = useState(true)
+  const [showProperties, setShowProperties] = useState(true)
+  const [activeTab, setActiveTab] = useState<PropertiesTab>('inspector')
 
-  // File ▸ Version history opens the restore-a-past-save panel.
-  const [showVersions, setShowVersions] = useState(false)
+  // Resizable dock widths (persisted). Applied to the grid as CSS custom properties.
+  const [leftWidth, setLeftWidth] = useState(() => readWidth(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
+  const [rightWidth, setRightWidth] = useState(() =>
+    readWidth(RIGHT_KEY, RIGHT_DEFAULT, RIGHT_MIN, RIGHT_MAX),
+  )
+  useEffect(() => writeWidth(LEFT_KEY, leftWidth), [leftWidth])
+  useEffect(() => writeWidth(RIGHT_KEY, rightWidth), [rightWidth])
+
+  // Pointer-drag to resize a dock: capture the start point + width, then track moves
+  // on the window until pointer-up. A ref holds the teardown so an unmount mid-drag
+  // still detaches the listeners.
+  const resizeCleanup = useRef<(() => void) | null>(null)
+  const startResize = (which: 'left' | 'right') => (e: ReactPointerEvent) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startLeft = leftWidth
+    const startRight = rightWidth
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX
+      if (which === 'left') setLeftWidth(clamp(startLeft + dx, LEFT_MIN, LEFT_MAX))
+      else setRightWidth(clamp(startRight - dx, RIGHT_MIN, RIGHT_MAX))
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', stop)
+      document.body.classList.remove('ed-resizing')
+      resizeCleanup.current = null
+    }
+    resizeCleanup.current = stop
+    document.body.classList.add('ed-resizing')
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', stop)
+  }
+  useEffect(() => () => resizeCleanup.current?.(), [])
 
   // File ▸ Rename… drops the cursor into the title field that lives in the toolbar.
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -90,19 +177,26 @@ export function EditorPage() {
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  // Engine actions: deterministic checks (a results panel) + export to a file.
+  // Deterministic writing checks — the Review tab's data. `null` until run at least
+  // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
   const runChecksNow = useCallback(() => {
     if (activeDocument) setChecks(runChecks(activeDocument))
   }, [activeDocument])
-  // View ▸ Show review reflects whether the panel is open, and toggles it: opening
-  // runs the checks; closing simply dismisses it.
-  const toggleReview = useCallback(() => {
-    setChecks((cur) => {
-      if (cur !== null) return null
-      return activeDocument ? runChecks(activeDocument) : null
-    })
-  }, [activeDocument])
+
+  // Tools ▸ Review writing: open the dock on the Review tab and run the checks.
+  const openReview = useCallback(() => {
+    setShowProperties(true)
+    setActiveTab('review')
+    runChecksNow()
+  }, [runChecksNow])
+
+  // File ▸ Version history: open the dock on the Versions tab.
+  const openVersions = useCallback(() => {
+    setShowProperties(true)
+    setActiveTab('versions')
+  }, [])
+
   const doExport = useCallback(
     (format: ExportFormat) => {
       if (activeDocument) downloadFile(exportDocument(activeDocument, format))
@@ -175,7 +269,7 @@ export function EditorPage() {
   }, [save])
 
   // Scroll-spy: mark the section nearest the top of the manuscript as active, so
-  // the binder tracks where you are. Rebuilds when the section list changes.
+  // the binder and Inspector track where you are. Rebuilds when the list changes.
   const sectionKey = activeDocument?.sections.map((s) => s.id).join('|') ?? ''
   useEffect(() => {
     const root = scrollRef.current
@@ -201,6 +295,15 @@ export function EditorPage() {
   const unit = activeFormat?.lengthUnit ?? 'read-min'
   const readout = formatTickerReadout(wordCount, runtimeMinutes, unit)
   const backedUpAt = crashRestore.backedUpAt
+  const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
+  const activeSection = activeSectionId
+    ? (activeDocument.sections.find((s) => s.id === activeSectionId) ?? null)
+    : null
+
+  const bodyStyle = {
+    '--ed-left-w': `${leftWidth}px`,
+    '--ed-right-w': `${rightWidth}px`,
+  } as CSSProperties
 
   return (
     <div className="ed-root">
@@ -208,12 +311,12 @@ export function EditorPage() {
         activeSectionId={activeSectionId}
         showBinder={showBinder}
         onToggleBinder={() => setShowBinder((v) => !v)}
-        showReview={checks !== null}
-        onToggleReview={toggleReview}
-        onReview={runChecksNow}
+        showProperties={showProperties}
+        onToggleProperties={() => setShowProperties((v) => !v)}
+        onReview={openReview}
         onExport={doExport}
         onRename={focusTitle}
-        onVersionHistory={() => setShowVersions(true)}
+        onVersionHistory={openVersions}
       />
 
       <EditorToolbar
@@ -247,15 +350,39 @@ export function EditorPage() {
         </div>
       )}
 
-      <div className={cn('ed-body', !showBinder && 'no-binder')}>
+      <div
+        className={cn('ed-body', !showBinder && 'no-binder', !showProperties && 'no-properties')}
+        style={bodyStyle}
+      >
         {showBinder && (
-          <Binder
-            sections={activeDocument.sections}
-            activeId={activeSectionId}
-            onNavigate={scrollToSection}
-            onReorder={reorderSections}
-          />
+          <aside className="ed-dock ed-dock--left" aria-label="Sections">
+            <header className="ed-dock-head">
+              <span className="ed-dock-title">Sections</span>
+              <button
+                type="button"
+                className="ed-dock-collapse"
+                aria-label="Hide sections"
+                onClick={() => setShowBinder(false)}
+              >
+                <CollapseLeftIcon />
+              </button>
+            </header>
+            <Binder
+              sections={activeDocument.sections}
+              activeId={activeSectionId}
+              onNavigate={scrollToSection}
+              onReorder={reorderSections}
+            />
+            <div
+              className="ed-resizer ed-resizer--end"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sections"
+              onPointerDown={startResize('left')}
+            />
+          </aside>
         )}
+
         <Manuscript
           scrollRef={scrollRef}
           title={activeDocument.title}
@@ -269,6 +396,29 @@ export function EditorPage() {
           onRemove={handleRemoveSection}
           registerSection={registerSection}
         />
+
+        {showProperties && (
+          <PropertiesPanel
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onCollapse={() => setShowProperties(false)}
+            onResizeStart={startResize('right')}
+            section={activeSection}
+            format={activeFormat}
+            status={activeDocument.status}
+            readout={readout}
+            createdAt={activeDocument.createdAt}
+            updatedAt={activeDocument.updatedAt}
+            tempo={tempo}
+            findings={checks}
+            onRunChecks={runChecksNow}
+            onJump={scrollToSection}
+            versions={versions(activeDocument.id)}
+            onRestore={(id) => {
+              restoreVersion(id)
+            }}
+          />
+        )}
       </div>
 
       {removals.length > 0 && (
@@ -286,21 +436,6 @@ export function EditorPage() {
             </div>
           ))}
         </div>
-      )}
-
-      {checks !== null && (
-        <ChecksPanel findings={checks} onClose={() => setChecks(null)} onJump={scrollToSection} />
-      )}
-
-      {showVersions && (
-        <VersionHistoryPanel
-          versions={versions(activeDocument.id)}
-          onRestore={(id) => {
-            restoreVersion(id)
-            setShowVersions(false)
-          }}
-          onClose={() => setShowVersions(false)}
-        />
       )}
     </div>
   )

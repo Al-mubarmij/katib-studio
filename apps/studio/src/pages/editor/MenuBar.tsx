@@ -31,9 +31,10 @@ interface MenuBarProps {
   activeSectionId: string | null
   showBinder: boolean
   onToggleBinder: () => void
-  showReview: boolean
-  onToggleReview: () => void
-  /** Run the writing checks and open the review panel. */
+  /** Whether the right-hand Properties dock is open. */
+  showProperties: boolean
+  onToggleProperties: () => void
+  /** Open the Properties dock on the Review tab and run the writing checks. */
   onReview: () => void
   /** Export the document to a downloadable file. */
   onExport: (format: ExportFormat) => void
@@ -74,8 +75,8 @@ export function MenuBar({
   activeSectionId,
   showBinder,
   onToggleBinder,
-  showReview,
-  onToggleReview,
+  showProperties,
+  onToggleProperties,
   onReview,
   onExport,
   onRename,
@@ -196,10 +197,10 @@ export function MenuBar({
         },
         {
           kind: 'action',
-          id: 'show-review',
-          label: 'Show review',
-          run: onToggleReview,
-          checked: showReview,
+          id: 'show-properties',
+          label: 'Show properties',
+          run: onToggleProperties,
+          checked: showProperties,
         },
       ],
     },

@@ -44,7 +44,6 @@ export function Binder({ sections, activeId, onNavigate, onReorder }: BinderProp
 
   return (
     <nav className="ed-binder" aria-label="Sections">
-      <div className="ed-binder-head">Sections</div>
       <div className="ed-binder-list">
         {sections.map((section, i) => {
           const isOver = overId === section.id && draggingId !== null && draggingId !== section.id
