@@ -172,18 +172,48 @@ export function LibraryPage() {
         <h1 className="library__title">Your documents</h1>
       </header>
 
-      <div className="library-search">
-        <label htmlFor="library-search-input" className="library-search__label">
-          Search all your writing
-        </label>
+      <div className="library-search" role="search">
+        <span className="library-search__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4-4" />
+          </svg>
+        </span>
         <input
           id="library-search-input"
           type="search"
           className="library-search__input"
+          aria-label="Search all your writing"
           placeholder="Search all your writing…"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
         />
+        {searchInput.length > 0 && (
+          <button
+            type="button"
+            className="library-search__clear"
+            aria-label="Clear search"
+            onClick={() => setSearchInput('')}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {isSearchActive ? (

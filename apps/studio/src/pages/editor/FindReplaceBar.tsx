@@ -110,9 +110,21 @@ export function FindReplaceBar({
             onChange={(e) => onQueryChange(e.target.value)}
             onKeyDown={onFindKeyDown}
           />
+          {/* Count + match-case toggle sit INSIDE the field's trailing edge (the
+              VS Code find-widget shape), not as outlined chips floating outside. */}
           <span className="ed-find-count" aria-live="polite">
             {readout}
           </span>
+          <button
+            type="button"
+            className="ed-find-btn ed-find-toggle"
+            aria-label="Match case"
+            aria-pressed={caseSensitive}
+            title="Match case"
+            onClick={onToggleCase}
+          >
+            Aa
+          </button>
         </div>
         <div className="ed-find-controls">
           <button
@@ -134,16 +146,6 @@ export function FindReplaceBar({
             disabled={!hasMatches}
           >
             <ChevronDownIcon />
-          </button>
-          <button
-            type="button"
-            className="ed-find-btn ed-find-toggle"
-            aria-label="Match case"
-            aria-pressed={caseSensitive}
-            title="Match case"
-            onClick={onToggleCase}
-          >
-            Aa
           </button>
           <button
             type="button"

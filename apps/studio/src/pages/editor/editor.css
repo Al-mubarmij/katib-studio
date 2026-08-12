@@ -505,20 +505,19 @@ body.ed-resizing {
   align-items: center;
   gap: var(--w-space-2);
 }
+/* The field is FLAT — no box. Borders belong on the bar's panel edge and on the
+   buttons, NEVER on a text input; the manuscript body (.ed-section-body) already
+   proves this pattern. The input fills the field, and the "N of M" count + the
+   match-case toggle tuck into its trailing edge (the VS Code find-widget shape),
+   all on the same transparent surface. A compact max-width keeps it reading as a
+   tool, not a page-wide form band. */
 .ed-find-field {
   flex: 1;
   min-inline-size: 0;
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
-  max-inline-size: 420px;
-  padding-inline: var(--w-space-3);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-}
-.ed-find-field:focus-within {
-  border-color: var(--w-accent-nile);
+  max-inline-size: 360px;
 }
 .ed-find-input {
   flex: 1;
@@ -533,6 +532,13 @@ body.ed-resizing {
 }
 .ed-find-input:focus {
   outline: none;
+}
+/* Now that the box is gone, the input carries its own keyboard focus ring —
+   mirroring .ed-section-body, the in-house flat-field pattern. */
+.ed-find-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
 }
 .ed-find-input::placeholder {
   color: var(--w-ink-faint);

@@ -60,43 +60,90 @@
   color: var(--w-ink-faint);
 }
 
-/* ---- Search: "have I written this before?" across the whole library ---- */
+/* ---- Search: "have I written this before?" across the whole library ----
+   Icon-led + flat, matching the endorsed omni search (final-feel-mockup) and the
+   editor's find field: a magnifier on the leading edge, a single placeholder (no
+   caps label above), a recessed tinted well (not a raised card box), small type,
+   and a clear (✕) that appears only once there's something to clear. Reads as
+   chrome, not a hero form input. */
 
 .library-search {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
   margin-block-end: var(--w-space-8);
+  padding-inline: var(--w-space-3);
+  background-color: var(--w-surface-sunken);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
 }
 
-.library-search__label {
-  display: block;
-  margin-block-end: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+/* The whole well shows the focus ring while the input inside it has focus. */
+.library-search:focus-within {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-color: var(--w-accent-nile);
+}
+
+.library-search__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--w-ink-faint);
 }
 
 .library-search__input {
-  display: block;
-  inline-size: 100%;
+  flex: 1;
+  min-inline-size: 0;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-subtitle);
+  font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-3) var(--w-space-4);
+  background: transparent;
+  border: none;
+  padding-block: var(--w-space-3);
+  padding-inline: 0;
+}
+
+/* The container carries the visible focus ring (via :focus-within), so the
+   input itself doesn't draw a second one. */
+.library-search__input:focus {
+  outline: none;
 }
 
 .library-search__input::placeholder {
   color: var(--w-ink-faint);
 }
 
-.library-search__input:focus-visible {
+/* Suppress the browser's built-in search "✕" — we render our own clear button. */
+.library-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.library-search__clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: none;
+  border-radius: var(--w-radius-full);
+  cursor: pointer;
+}
+
+.library-search__clear:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+}
+
+.library-search__clear:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
-  border-color: var(--w-accent-nile);
 }
 
 /* ---- Search results ---- */
