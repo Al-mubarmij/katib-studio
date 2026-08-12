@@ -67,6 +67,9 @@ function makeBundle(): KtbBundle {
     documents: [doc],
     materials: topLevelMaterials,
     versions: { [doc.id]: [version] },
+    cuts: {},
+    takes: {},
+    savedLines: [],
     projects: [defaultProject(NOW)],
   }
 }
@@ -171,10 +174,19 @@ describe('parseKtb validation', () => {
       parseKtb(JSON.stringify({ ktbFormatVersion: 1, project: {}, documents: {} })),
     ).toThrow(KtbFormatError)
   })
+
+  it('rejects malformed nested version snapshots and mismatched document references', () => {
+    const malformed = makeBundle()
+    const version = malformed.versions['doc-1']?.[0]
+    if (!version) throw new Error('the fixture needs one version')
+    version.snapshot = { ...version.snapshot, id: 'another-document' }
+
+    expect(() => parseKtb(serializeKtb(malformed))).toThrow(KtbFormatError)
+  })
 })
 
 describe('parseKtb tolerance for absent optional arrays', () => {
-  it('defaults missing materials to [] and missing versions to {}', () => {
+  it('defaults missing optional archive state for older v1 files', () => {
     const text = JSON.stringify({
       ktbFormatVersion: 1,
       app: 'katib-studio',
@@ -185,6 +197,9 @@ describe('parseKtb tolerance for absent optional arrays', () => {
     const parsed = parseKtb(text)
     expect(parsed.materials).toEqual([])
     expect(parsed.versions).toEqual({})
+    expect(parsed.cuts).toEqual({})
+    expect(parsed.takes).toEqual({})
+    expect(parsed.savedLines).toEqual([])
   })
 
   it('defaults a missing projects list to [] — an older .ktb has no grouping', () => {
@@ -203,6 +218,35 @@ describe('parseKtb tolerance for absent optional arrays', () => {
       documents: [],
     })
     expect(parseKtb(text).appVersion).toBe('')
+  })
+})
+
+describe('back-catalogue import record archive compatibility', () => {
+  it('round-trips the factual import record on a document and its version snapshot', () => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'imported' })
+    document.importRecord = {
+      kind: 'back-catalogue', sourceTrail: 'unknown', originalFilename: 'old.md', sourceFormat: 'markdown', importedAt: NOW,
+    }
+    const version = makeVersion(document, NOW)
+    const bundle: KtbBundle = { ...makeBundle(), documents: [document], versions: { [document.id]: [version] } }
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(parsed.documents[0]?.importRecord).toEqual(document.importRecord)
+    expect(parsed.versions[document.id]?.[0]?.snapshot.importRecord).toEqual(document.importRecord)
+  })
+
+  it('rejects a malformed import record in a strict version snapshot', () => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'imported' })
+    const version = makeVersion(document, NOW)
+    const raw = {
+      ...makeBundle(), documents: [document], versions: { [document.id]: [{ ...version, snapshot: { ...version.snapshot, importRecord: { kind: 'back-catalogue' } } }] },
+    }
+    expect(() => parseKtb(JSON.stringify(raw))).toThrow(KtbFormatError)
+  })
+
+  it('rejects a malformed import record on the live document too', () => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'imported' })
+    const raw = { ...makeBundle(), documents: [{ ...document, importRecord: { kind: 'back-catalogue' } }], versions: {} }
+    expect(() => parseKtb(JSON.stringify(raw))).toThrow(KtbFormatError)
   })
 })
 

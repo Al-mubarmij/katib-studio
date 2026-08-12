@@ -72,6 +72,8 @@ interface ProseCanvasProps {
   /** Coverage — which parts rest on a source. The third read lens; same mounting. */
   coverage: boolean
   onCoverageChange: (on: boolean) => void
+  /** A temporary read-only History comparison that replaces, but never unmounts, the canvas. */
+  comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
 }
@@ -100,6 +102,7 @@ export function ProseCanvas({
   onReelsChange,
   coverage,
   onCoverageChange,
+  comparisonLens,
   findBar,
 }: ProseCanvasProps) {
   const {
@@ -128,7 +131,7 @@ export function ProseCanvas({
 
   // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
   // is one question with one answer.
-  const lensOn = skim || reels || coverage
+  const lensOn = skim || reels || coverage || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -310,6 +313,7 @@ export function ProseCanvas({
           {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
           {reels && <ReelsLens onPick={pickSection} />}
           {coverage && <CoverageView onPick={pickSection} />}
+          {comparisonLens}
 
           {!lensOn && (
             <button type="button" className="ed-add-section" onClick={() => addSection()}>

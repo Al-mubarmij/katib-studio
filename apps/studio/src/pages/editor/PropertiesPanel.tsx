@@ -59,6 +59,9 @@ interface PropertiesPanelProps {
 
   // History data (the version graph + Lock draft)
   versions: DocumentVersion[]
+  comparisonSelection: readonly string[]
+  onComparisonSelectionChange: (ids: string[]) => void
+  onCompareVersions: () => void
   onRestore: (versionId: string) => void
   onRenameVersion: (versionId: string, label: string) => void
   onLockDraft: (label: string) => void
@@ -87,6 +90,9 @@ export function PropertiesPanel({
   updatedAt,
   tempo,
   versions,
+  comparisonSelection,
+  onComparisonSelectionChange,
+  onCompareVersions,
   onRestore,
   onRenameVersion,
   onLockDraft,
@@ -124,6 +130,9 @@ export function PropertiesPanel({
         {activeTab === 'history' && (
           <VersionsTab
             versions={versions}
+            comparisonSelection={comparisonSelection}
+            onComparisonSelectionChange={onComparisonSelectionChange}
+            onCompare={onCompareVersions}
             onRestore={onRestore}
             onRename={onRenameVersion}
             onLock={onLockDraft}

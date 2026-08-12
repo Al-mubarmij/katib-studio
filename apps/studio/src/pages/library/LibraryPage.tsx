@@ -14,6 +14,7 @@ import { newTileCaption } from './library-format'
 import { ProjectHeader } from './ProjectHeader'
 import { showsProjectChrome } from './projectsView'
 import { SearchResults } from './SearchResults'
+import { BackCatalogueImport } from './BackCatalogueImport'
 import {
   ALL_FORMATS,
   applyLibraryView,
@@ -90,6 +91,9 @@ export function LibraryPage() {
     clearJustCreatedProject,
     notice,
     dismissNotice,
+    backCatalogueImportOpen,
+    closeBackCatalogueImport,
+    importBackCatalogue,
   } = useStudio()
 
   // The formats offered as filter chips, and how the grid is currently sorted/filtered.
@@ -232,6 +236,7 @@ export function LibraryPage() {
           className="library-search__input"
           aria-label="Search all your writing"
           placeholder="Search all your writing…"
+          dir="auto"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
         />
@@ -255,6 +260,15 @@ export function LibraryPage() {
           </button>
         )}
       </div>
+
+      {backCatalogueImportOpen && (
+        <BackCatalogueImport
+          projects={projects}
+          formats={formats}
+          onImport={importBackCatalogue}
+          onClose={closeBackCatalogueImport}
+        />
+      )}
 
       {isSearchActive ? (
         <section className="library__section">

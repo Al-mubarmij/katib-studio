@@ -123,6 +123,7 @@ export function AppShell() {
       close: studio.closeDocument,
       exportProject: () => void studio.exportProject(),
       importProject: () => void studio.importProject(),
+      openBackCatalogueImport: studio.openBackCatalogueImport,
       exportFile: (preset) => {
         const doc = studio.activeDocument
         if (doc) downloadFile(exportDocument(doc, preset))

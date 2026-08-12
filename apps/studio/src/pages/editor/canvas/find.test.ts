@@ -59,6 +59,20 @@ describe('mapping a match onto the document', () => {
     }
   })
 
+  it('uses raw mapped offsets after emoji, Arabic diacritics and bidi controls', () => {
+    const body = '🎬 ⁧إِنْسَان ۴٢⁩ نهاية'
+    const source = studioDoc()
+    source.sections = [{ id: 'arabic', title: 'مقدمة', body }]
+    const pmDoc = docToProse(source)
+    const [match] = findMatches(source, 'انسان 42')
+    expect(match).toBeDefined()
+    if (!match) return
+    const [range] = matchRanges(pmDoc, match)
+    expect(range).toBeDefined()
+    if (!range) return
+    expect(pmDoc.textBetween(range.from, range.to)).toBe('إِنْسَان ۴٢')
+  })
+
   it('counts an unusual blank run exactly, not as one paragraph break', () => {
     const pmDoc = docToProse(PAGE)
     // "last hook" sits after FOUR newlines, so the naive two-newline assumption would

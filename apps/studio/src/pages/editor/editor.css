@@ -205,6 +205,35 @@
   grid-area: shelf;
 }
 
+/* History comparison is a temporary, read-only centre lens. */
+.ed-version-compare {
+  padding: var(--w-space-6);
+  color: var(--w-ink-primary);
+}
+.ed-version-compare-header,
+.ed-version-compare-facts {
+  display: flex;
+  gap: var(--w-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ed-version-compare-header { border-block-end: 1px solid var(--w-line-hairline); padding-block-end: var(--w-space-4); }
+.ed-version-compare-kicker,
+.ed-version-compare-change { margin: 0; font-size: var(--w-text-meta); color: var(--w-ink-secondary); }
+.ed-version-compare-header h2 { margin: var(--w-space-1) 0 0; font: inherit; font-size: var(--w-text-subtitle); }
+.ed-version-compare-return { font: inherit; font-size: var(--w-text-body-sm); border: 1px solid var(--w-line-control); border-radius: var(--w-radius-control); background: transparent; padding: var(--w-space-1) var(--w-space-2); cursor: pointer; }
+.ed-version-compare-facts { justify-content: flex-start; padding-block: var(--w-space-4); }
+.ed-version-compare-fact { display: grid; gap: var(--w-space-1); font-size: var(--w-text-body-sm); }
+.ed-version-compare-fact time { color: var(--w-ink-secondary); font-size: var(--w-text-meta); }
+.ed-version-compare-results { display: grid; gap: var(--w-space-4); }
+.ed-version-compare-section { border-block-start: 1px solid var(--w-line-hairline); padding-block-start: var(--w-space-3); }
+.ed-version-compare-section h3 { margin: var(--w-space-2) 0 0; font: inherit; font-size: var(--w-text-body-sm); font-weight: var(--w-weight-semibold); }
+.ed-version-compare-text { margin: var(--w-space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-family: var(--w-font-reading); }
+.ed-version-compare-addition { background: color-mix(in srgb, var(--w-accent-nile) 16%, transparent); }
+.ed-version-compare-deletion { text-decoration: line-through; background: var(--w-surface-sunken); }
+.ed-version-compare-unsafe,
+.ed-version-compare-empty { margin: var(--w-space-4) 0 0; color: var(--w-ink-secondary); }
+
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
 .ed-dock {
   position: relative;

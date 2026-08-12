@@ -748,6 +748,45 @@
   color: var(--w-ink-faint);
 }
 
+.ed-versions-compare {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-3);
+  border-block: 1px solid var(--w-line-hairline);
+}
+.ed-versions-compare-copy,
+.ed-versions-compare-picked {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-versions-compare-picked {
+  display: grid;
+  gap: var(--w-space-1);
+}
+.ed-versions-compare-btn,
+.ed-versions-compare-choice {
+  justify-self: start;
+  font: inherit;
+  font-size: var(--w-text-meta);
+}
+.ed-versions-compare-btn {
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-1) var(--w-space-2);
+  color: var(--w-ink-primary);
+  background: transparent;
+  cursor: pointer;
+}
+.ed-versions-compare-btn:disabled { color: var(--w-ink-faint); cursor: default; }
+.ed-versions-compare-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin-block-end: var(--w-space-2);
+  color: var(--w-ink-secondary);
+}
+
 /* ---- Cuts tab ---------------------------------------------------------- */
 /* The "nothing is lost" tray — removed sections are never truly deleted; they persist
    here to be searched and restored (Charter). A flat search field on top, then one row

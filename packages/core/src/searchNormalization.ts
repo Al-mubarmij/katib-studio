@@ -1,0 +1,230 @@
+/**
+ * Search-only Unicode normalization with a lossless route back to the writer's text.
+ *
+ * This is deliberately narrower than linguistic normalization. It folds only the
+ * equivalences needed by concordance and Find: Arabic Alef variants, Arabic-script
+ * diacritics, the three decimal digit styles, bidi formatting controls, and optional
+ * Latin case. It does NOT use NFKC, transliterate, or fold meaning-bearing letters.
+ *
+ * All raw offsets are UTF-16 offsets, matching String.slice, textarea selections and
+ * ProseMirror text positions. Intl.Segmenter is required so a match/replacement can
+ * never cut through a grapheme cluster. The Studio's supported Node/browser runtime
+ * provides it; an older runtime fails explicitly instead of silently using unsafe
+ * code-point offsets. No normalization dependency is required.
+ */
+
+export interface SearchNormalizationOptions {
+  /** Preserve Latin upper/lower case when true. Arabic folding is unaffected. */
+  caseSensitive?: boolean
+}
+
+export interface RawSearchSpan {
+  /** Inclusive UTF-16 offset into the original string. */
+  start: number
+  /** Exclusive UTF-16 offset into the original string. */
+  end: number
+}
+
+export interface MappedSearchText {
+  /** The search-only normalized string. */
+  text: string
+  /** Raw grapheme start for each UTF-16 code unit in `text`. */
+  rawStarts: number[]
+  /** Raw grapheme end for each UTF-16 code unit in `text`. */
+  rawEnds: number[]
+  /** Safe UTF-16 code-point boundaries in normalized text, including 0 and text.length. */
+  boundaries: ReadonlySet<number>
+}
+
+const ALEF_VARIANTS: Readonly<Record<string, string>> = {
+  '\u0622': '\u0627', // ALEF WITH MADDA ABOVE
+  '\u0623': '\u0627', // ALEF WITH HAMZA ABOVE
+  '\u0625': '\u0627', // ALEF WITH HAMZA BELOW
+  '\u0671': '\u0627', // ALEF WASLA
+}
+
+const ARABIC_MARK = /\p{M}/u
+const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
+const BIDI_CONTROL = /\p{Bidi_Control}/u
+
+let sharedSegmenter: Intl.Segmenter | undefined
+
+function graphemeSegmenter(): Intl.Segmenter {
+  if (typeof Intl.Segmenter !== 'function') {
+    throw new Error('Search normalization requires Intl.Segmenter for grapheme-safe offsets.')
+  }
+  sharedSegmenter ??= new Intl.Segmenter('und', { granularity: 'grapheme' })
+  return sharedSegmenter
+}
+
+function decimalDigit(character: string): string | null {
+  const point = character.codePointAt(0)
+  if (point === undefined) return null
+  if (point >= 0x30 && point <= 0x39) return character
+  if (point >= 0x0660 && point <= 0x0669) return String(point - 0x0660)
+  if (point >= 0x06f0 && point <= 0x06f9) return String(point - 0x06f0)
+  return null
+}
+
+function normalizeGrapheme(grapheme: string): string {
+  let normalized = ''
+  // NFC keeps canonically equivalent input aligned without applying compatibility
+  // folds. Mapping remains safe because the whole output maps to this raw grapheme.
+  for (const character of grapheme.normalize('NFC')) {
+    if (BIDI_CONTROL.test(character)) continue
+    if (ARABIC_MARK.test(character) && ARABIC_SCRIPT.test(character)) continue
+
+    const digit = decimalDigit(character)
+    if (digit !== null) {
+      normalized += digit
+      continue
+    }
+
+    const alef = ALEF_VARIANTS[character]
+    if (alef !== undefined) {
+      normalized += alef
+      continue
+    }
+
+    normalized += character
+  }
+  return normalized
+}
+
+/** Normalize text and retain a UTF-16 mapping back to every source grapheme. */
+export function normalizeSearchText(
+  raw: string,
+  options: SearchNormalizationOptions = {},
+): MappedSearchText {
+  const caseSensitive = options.caseSensitive ?? false
+  const units: Array<{
+    character: string
+    rawStart: number
+    rawEnd: number
+    isGraphemeEnd: boolean
+  }> = []
+
+  for (const part of graphemeSegmenter().segment(raw)) {
+    const rawStart = part.index
+    const rawEnd = rawStart + part.segment.length
+    const characters = [...normalizeGrapheme(part.segment)]
+    for (let index = 0; index < characters.length; index += 1) {
+      const character = characters[index]
+      if (character === undefined) continue
+      units.push({ character, rawStart, rawEnd, isGraphemeEnd: index === characters.length - 1 })
+    }
+  }
+
+  const prepared = units.map((unit) => unit.character).join('')
+  // Lower the complete prepared string, exactly like the original Find implementation.
+  // This preserves Unicode-wide and context-sensitive lowercase behaviour (including
+  // Greek final sigma), rather than applying a Latin-only or per-character shortcut.
+  const text = caseSensitive ? prepared : prepared.toLowerCase()
+  const rawStarts: number[] = []
+  const rawEnds: number[] = []
+  const boundaries = new Set<number>([0])
+  let textOffset = 0
+
+  for (const unit of units) {
+    // Locale-neutral SpecialCasing changes content contextually but its contextual rule
+    // (final sigma) does not change width. Unconditional expansions such as İ are
+    // reflected by the isolated lowercase width, letting us partition `text` in order.
+    const width = caseSensitive ? unit.character.length : unit.character.toLowerCase().length
+    const output = text.slice(textOffset, textOffset + width)
+    const outputCharacters = [...output]
+    for (let index = 0; index < outputCharacters.length; index += 1) {
+      const character = outputCharacters[index]
+      if (character === undefined) continue
+      for (let unitOffset = 0; unitOffset < character.length; unitOffset += 1) {
+        rawStarts.push(unit.rawStart)
+        rawEnds.push(unit.rawEnd)
+      }
+      textOffset += character.length
+      // Matching may end inside a lowercase EXPANSION, but never inside a UTF-16
+      // surrogate pair. Mapping that partial normalized match expands it back to the
+      // complete source grapheme via rawStarts/rawEnds.
+      const isExpansionBoundary = index < outputCharacters.length - 1
+      if (isExpansionBoundary || unit.isGraphemeEnd) boundaries.add(textOffset)
+    }
+  }
+
+  return { text, rawStarts, rawEnds, boundaries }
+}
+
+/** Map one normalized half-open range to the complete source graphemes it covers. */
+export function rawSpanForNormalizedRange(
+  mapped: MappedSearchText,
+  start: number,
+  end: number,
+): RawSearchSpan | null {
+  if (
+    start < 0 ||
+    end <= start ||
+    end > mapped.text.length ||
+    !mapped.boundaries.has(start) ||
+    !mapped.boundaries.has(end)
+  ) {
+    return null
+  }
+  const rawStart = mapped.rawStarts[start]
+  const rawEnd = mapped.rawEnds[end - 1]
+  return rawStart === undefined || rawEnd === undefined ? null : { start: rawStart, end: rawEnd }
+}
+
+/**
+ * Find non-overlapping matches and return only original-text UTF-16 spans. A candidate
+ * inside a larger grapheme is rejected rather than turning replacement into data loss.
+ */
+export function findSearchSpans(
+  raw: string,
+  query: string,
+  options: SearchNormalizationOptions & { limit?: number } = {},
+): RawSearchSpan[] {
+  const haystack = normalizeSearchText(raw, options)
+  const needle = normalizeSearchText(query, options).text
+  const limit = options.limit ?? Number.POSITIVE_INFINITY
+  if (needle.length === 0 || limit <= 0) return []
+
+  const spans: RawSearchSpan[] = []
+  let from = 0
+  let lastRawEnd = -1
+  let index = haystack.text.indexOf(needle, from)
+  while (index !== -1 && spans.length < limit) {
+    const end = index + needle.length
+    const span = rawSpanForNormalizedRange(haystack, index, end)
+    if (span && span.start >= lastRawEnd) {
+      spans.push(span)
+      lastRawEnd = span.end
+    }
+    // Always advance in normalized text. When two normalized candidates expand to the
+    // same source grapheme, the raw-overlap guard above keeps only the first.
+    from = span ? end : index + 1
+    index = haystack.text.indexOf(needle, from)
+  }
+  return spans
+}
+
+/** Grapheme-safe raw bounds around a match, used to excerpt original manuscript text. */
+export function searchSnippetBounds(
+  raw: string,
+  span: RawSearchSpan,
+  padding: number,
+): RawSearchSpan {
+  const wantedStart = Math.max(0, span.start - padding)
+  const wantedEnd = Math.min(raw.length, span.end + padding)
+  let start = span.start
+  let end = span.end
+
+  for (const part of graphemeSegmenter().segment(raw)) {
+    const partStart = part.index
+    const partEnd = partStart + part.segment.length
+    if (partStart <= wantedStart && wantedStart < partEnd) start = partStart
+    if (partStart < wantedEnd && wantedEnd <= partEnd) {
+      end = partEnd
+      break
+    }
+  }
+  if (wantedStart === raw.length) start = raw.length
+  if (wantedEnd === raw.length) end = raw.length
+  return { start, end }
+}

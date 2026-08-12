@@ -36,6 +36,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     close: () => {},
     exportProject: () => {},
     importProject: () => {},
+    openBackCatalogueImport: () => {},
     exportFile: () => {},
     addSection: () => {},
     removeSection: () => {},
@@ -123,6 +124,19 @@ describe('fuzzyMatchScore', () => {
 })
 
 describe('buildCommandGroups', () => {
+  it('keeps Compare selected versions disabled until History has exactly two selections', () => {
+    const noSelection = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })
+    const ready = libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      editor: editorBridge({ canCompareVersions: true, compareVersions: () => {} }),
+    })
+    const command = (ctx: CommandContext) => resolveCommands(ctx).find((item) => item.id === 'file.compareVersions')
+    expect(command(noSelection)).toBeDefined()
+    expect(commandEnabled(command(noSelection)!, noSelection)).toBe(false)
+    expect(commandEnabled(command(ready)!, ready)).toBe(true)
+  })
+
   it('does not expose the retired canvas preview command', () => {
     const ids = resolveCommands(libraryCtx({ view: 'editor', editor: editorBridge() })).map(
       (command) => command.id,

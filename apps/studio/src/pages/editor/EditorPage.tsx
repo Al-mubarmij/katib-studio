@@ -19,6 +19,7 @@ import {
   runChecks,
   twoClocksMethod,
   type CheckFinding,
+  type DocumentVersion,
   type Section,
 } from '@katib/core'
 import { cn } from '@katib/ui'
@@ -28,6 +29,7 @@ import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDoc
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
+import { VersionComparisonLens } from './VersionComparisonLens'
 import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
 import './editor.css'
 
@@ -215,6 +217,8 @@ export interface EditorCommandBridge {
   review: () => void
   /** Open the Properties dock on History (File ▸ Version history). */
   versionHistory: () => void
+  canCompareVersions?: boolean
+  compareVersions?: () => void
   lockDraft: () => void
   findReplace: () => void
 }
@@ -320,34 +324,25 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [reelsLens, setReelsLens] = useState(false)
   // Coverage — which parts of the piece rest on a source, and which don't.
   const [coverageLens, setCoverageLens] = useState(false)
+  // History-only A/B selection; these are saved snapshots, not the live draft.
+  const [comparisonSelection, setComparisonSelection] = useState<string[]>([])
+  const [comparisonVersions, setComparisonVersions] = useState<[DocumentVersion, DocumentVersion] | null>(null)
 
-  // THE RULE, encoded once, where the lens state lives: Skim, Reels and Coverage all
-  // REPLACE the page with a read view, so only ONE of them can be up at a time —
-  // turning one on turns the others off. (Focus is a WRITE lens over the page itself,
-  // so it is independent of all three and simply has no effect while any is on.) Every
-  // handle on these switches — the header chips, the View menu, a shortcut — goes
-  // through these setters, so no route can ever leave two lenses fighting over the canvas.
-  const showSkim = useCallback((on: boolean) => {
-    setSkimLens(on)
-    if (on) {
-      setReelsLens(false)
-      setCoverageLens(false)
-    }
+  // THE one transition seam for centre read lenses. A comparison is a lens just like
+  // Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
+  // when the writer returns to the manuscript.
+  const transitionReadLens = useCallback((
+    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'comparison',
+    comparison: [DocumentVersion, DocumentVersion] | null = null,
+  ) => {
+    setSkimLens(target === 'skim')
+    setReelsLens(target === 'reels')
+    setCoverageLens(target === 'coverage')
+    setComparisonVersions(target === 'comparison' ? comparison : null)
   }, [])
-  const showReels = useCallback((on: boolean) => {
-    setReelsLens(on)
-    if (on) {
-      setSkimLens(false)
-      setCoverageLens(false)
-    }
-  }, [])
-  const showCoverage = useCallback((on: boolean) => {
-    setCoverageLens(on)
-    if (on) {
-      setSkimLens(false)
-      setReelsLens(false)
-    }
-  }, [])
+  const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
+  const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
+  const showCoverage = useCallback((on: boolean) => transitionReadLens(on ? 'coverage' : 'manuscript'), [transitionReadLens])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -513,6 +508,23 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setShowProperties(true)
     setPropertiesTab('history')
   }, [])
+
+  const historyVersions = activeDocument ? versions(activeDocument.id) : []
+  // Only an identity-set change invalidates an A/B choice. The graph can be re-laid
+  // out or its labels changed without silently clearing the writer's selection.
+  const historyVersionIdentity = [...new Set(historyVersions.map((version) => version.id))].sort().join('\u0000')
+  useEffect(() => {
+    setComparisonSelection([])
+    transitionReadLens('manuscript')
+  }, [activeDocId, historyVersionIdentity, transitionReadLens])
+  const selectedComparisonVersions = comparisonSelection
+    .map((id) => historyVersions.find((version) => version.id === id))
+    .filter((version): version is DocumentVersion => version !== undefined)
+  const canCompareVersions = selectedComparisonVersions.length === 2 && selectedComparisonVersions[0]!.id !== selectedComparisonVersions[1]!.id
+  const openComparison = useCallback(() => {
+    if (!canCompareVersions) return
+    transitionReadLens('comparison', [selectedComparisonVersions[0]!, selectedComparisonVersions[1]!])
+  }, [canCompareVersions, selectedComparisonVersions, transitionReadLens])
 
   // File ▸ Lock draft… — the same History tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
@@ -764,6 +776,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       rename: focusTitle,
       review: openReview,
       versionHistory: openVersions,
+      canCompareVersions,
+      compareVersions: openComparison,
       lockDraft: openLockDraft,
       findReplace: openFind,
     }),
@@ -790,6 +804,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       focusTitle,
       openReview,
       openVersions,
+      canCompareVersions,
+      openComparison,
       openLockDraft,
       openFind,
     ],
@@ -945,6 +961,13 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           onReelsChange={showReels}
           coverage={coverageLens}
           onCoverageChange={showCoverage}
+          comparisonLens={comparisonVersions && (
+            <VersionComparisonLens
+              before={comparisonVersions[0]}
+              after={comparisonVersions[1]}
+              onReturn={() => transitionReadLens('manuscript')}
+            />
+          )}
           findBar={findBar}
         />
 
@@ -963,7 +986,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
             tempo={tempo}
-            versions={versions(activeDocument.id)}
+            versions={historyVersions}
+            comparisonSelection={comparisonSelection}
+            onComparisonSelectionChange={setComparisonSelection}
+            onCompareVersions={openComparison}
             onRestore={(id) => {
               restoreVersion(id)
             }}
@@ -983,6 +1009,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onJump={scrollToSection}
             promises={promiseRows}
             sections={activeDocument.sections}
+            format={activeFormat}
+            document={activeDocument}
           />
         )}
       </div>

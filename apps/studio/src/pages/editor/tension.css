@@ -9,15 +9,111 @@
    strip arrives as a second row inside an existing tab, never as a third tab): the
    sentence rhythm on top, the opening strip beneath it. */
 .ed-shelf-rows {
-  block-size: 100%;
-  min-block-size: 0;
+  /* The Shelf's tabpanel remains the ONE vertical scroller. Content-sized rows let
+     configured lanes extend below the default 200px shelf instead of squeezing the
+     pre-existing Rhythm surface down to nothing. */
+  min-block-size: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--w-space-3);
 }
 .ed-shelf-rows > .ed-rhythm {
-  flex: 1;
-  min-block-size: 0;
+  flex: none;
+  min-block-size: 96px;
+}
+
+/* ---- Timeline lanes (Shelf ▸ Rhythm) ---------------------------------- */
+/* The format chooses which of these existing readings of the manuscript appear. Each
+   lane stays one compact horizontal track: the Shelf owns the vertical budget, while
+   a long manuscript scrolls sideways within the lane rather than growing a card grid. */
+.ed-timeline {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.ed-timeline-lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  padding-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-timeline-lane-title {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-timeline-track {
+  display: flex;
+  gap: var(--w-space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block-end: var(--w-space-1);
+}
+.ed-timeline-card {
+  flex: 0 0 min(13rem, 58vw);
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--w-space-2);
+  color: var(--w-ink-primary);
+  text-align: start;
+  background: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+}
+button.ed-timeline-card {
+  cursor: pointer;
+}
+button.ed-timeline-card:hover {
+  background: var(--w-surface-sunken);
+  border-color: var(--w-line-strong);
+}
+button.ed-timeline-card:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-timeline-card.is-unavailable {
+  color: var(--w-ink-faint);
+}
+.ed-timeline-card-title,
+.ed-timeline-card-line,
+.ed-timeline-card-meta {
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-timeline-card-title {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+}
+.ed-timeline-card-line,
+.ed-timeline-card-empty,
+.ed-timeline-card-meta,
+.ed-timeline-empty {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-timeline-card-meta {
+  display: flex;
+  gap: var(--w-space-1);
+}
+.ed-timeline-card-meta > bdi + bdi::before {
+  content: '·';
+  margin-inline-end: var(--w-space-1);
+}
+.ed-timeline-lane--curves .ed-tension {
+  padding-block-start: 0;
+  border-block-start: none;
 }
 
 .ed-tension {

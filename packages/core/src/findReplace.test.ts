@@ -83,6 +83,17 @@ describe('findMatches', () => {
       { sectionId: 's1', field: 'body', start: 16, end: 18 },
     ])
   })
+
+  it('returns mapped raw UTF-16 spans for Arabic matches after emoji and controls', () => {
+    const raw = '🎬 ⁧إِنْسَان ۴٢⁩'
+    const source: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: 'إِنْسَان', body: raw }],
+    }
+    const matches = findMatches(source, 'انسان 42')
+    expect(matches).toEqual([{ sectionId: 's1', field: 'body', start: 4, end: raw.length - 1 }])
+    expect(raw.slice(matches[0]?.start, matches[0]?.end)).toBe('إِنْسَان ۴٢')
+  })
 })
 
 describe('replaceAll', () => {
@@ -121,5 +132,65 @@ describe('replaceAll', () => {
     expect(JSON.stringify(original)).toBe(snapshot) // input unchanged
     expect(doc).not.toBe(original) // a new document is returned
     expect(doc.sections[0]).not.toBe(original.sections[0]) // changed section is new
+  })
+
+  it('keeps find/count/replace in parity over folded Arabic raw spans', () => {
+    const source: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: 'أمان', body: '😀 إِمَان ١٢ · ٱمان ۱۲' }],
+    }
+    const query = 'امان 12'
+    const matches = findMatches(source, query)
+    const counted = countMatches(source, query)
+    const replaced = replaceAll(source, query, 'مطابق')
+    expect(matches).toHaveLength(2)
+    expect(counted).toBe(matches.length)
+    expect(replaced.count).toBe(matches.length)
+    expect(replaced.doc.sections[0]?.body).toBe('😀 مطابق · مطابق')
+  })
+
+  it('applies match-case only to Latin while retaining Arabic folding', () => {
+    const source: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: '', body: 'ABC إِنسان · abc أنسان' }],
+    }
+    expect(countMatches(source, 'abc انسان')).toBe(2)
+    expect(countMatches(source, 'abc انسان', { caseSensitive: true })).toBe(1)
+    expect(replaceAll(source, 'abc انسان', 'X', { caseSensitive: true }).doc.sections[0]?.body).toBe(
+      'ABC إِنسان · X',
+    )
+  })
+
+  it.each([
+    ['Greek', 'ΑΛΦΑ', 'αλφα'],
+    ['Cyrillic', 'ПРИВЕТ', 'привет'],
+  ])('keeps Unicode-wide %s find/count/replace parity', (_script, upper, lower) => {
+    const source: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: '', body: `${upper} · ${lower}` }],
+    }
+    expect(findMatches(source, lower)).toHaveLength(2)
+    expect(countMatches(source, lower)).toBe(2)
+    expect(countMatches(source, lower, { caseSensitive: true })).toBe(1)
+    const replaced = replaceAll(source, lower, 'matched')
+    expect(replaced.count).toBe(2)
+    expect(replaced.doc.sections[0]?.body).toBe('matched · matched')
+  })
+
+  it('replaces a partial lowercase expansion as one complete original grapheme', () => {
+    const source: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: '', body: 'A İ B İ' }],
+    }
+    const matches = findMatches(source, 'i')
+    expect(matches).toEqual([
+      { sectionId: 's1', field: 'body', start: 2, end: 3 },
+      { sectionId: 's1', field: 'body', start: 6, end: 7 },
+    ])
+    expect(countMatches(source, 'i')).toBe(matches.length)
+    const replaced = replaceAll(source, 'i', 'x')
+    expect(replaced.count).toBe(matches.length)
+    expect(replaced.doc.sections[0]?.body).toBe('A x B x')
+    expect(countMatches(source, 'i', { caseSensitive: true })).toBe(0)
   })
 })

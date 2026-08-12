@@ -1,8 +1,9 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type Section } from '@katib/core'
+import { type CheckFinding, type Format, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
+import { TimelineLanes } from './TimelineLanes'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 
 /**
@@ -54,6 +55,10 @@ interface ShelfProps {
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
+  /** The active format alone declares which existing Timeline lanes appear. */
+  format: Format | null
+  /** The live document supplies all Timeline lane data; there is no second state model. */
+  document: StudioDocument
 }
 
 function CollapseDownIcon() {
@@ -74,6 +79,8 @@ export function Shelf({
   onJump,
   promises,
   sections,
+  format,
+  document,
 }: ShelfProps) {
   return (
     <section className="ed-shelf" aria-label="Shelf">
@@ -111,7 +118,12 @@ export function Shelf({
         {activeTab === 'rhythm' && (
           <div className="ed-shelf-rows">
             <RhythmTab sections={sections} />
-            <TensionStrip />
+            <TimelineLanes
+              document={document}
+              lanes={format?.timelineLanes ?? []}
+              onJump={onJump}
+              renderCurve={() => <TensionStrip />}
+            />
           </div>
         )}
       </TabPanel>

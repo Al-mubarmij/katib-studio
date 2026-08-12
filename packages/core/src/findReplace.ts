@@ -11,6 +11,7 @@
  * for "a.b" or "$5" matches those exact characters — no regex surprises.
  */
 import { type StudioDocument } from './document'
+import { findSearchSpans, type RawSearchSpan } from './searchNormalization'
 
 export interface FindReplaceOptions {
   /** Match upper/lower case exactly. Defaults to false (case-insensitive), the familiar default. */
@@ -32,20 +33,6 @@ export interface Match {
   end: number
 }
 
-/** Count non-overlapping, left-to-right occurrences of `needle` in `hay`. */
-function countInString(hay: string, needle: string, caseSensitive: boolean): number {
-  if (needle.length === 0) return 0
-  const h = caseSensitive ? hay : hay.toLowerCase()
-  const n = caseSensitive ? needle : needle.toLowerCase()
-  let count = 0
-  let idx = h.indexOf(n, 0)
-  while (idx !== -1) {
-    count += 1
-    idx = h.indexOf(n, idx + n.length)
-  }
-  return count
-}
-
 /**
  * Replace every non-overlapping occurrence of `needle` in `hay` with `replacement`.
  * Matching honours `caseSensitive`, but the surrounding text keeps its original
@@ -58,36 +45,21 @@ function replaceInString(
   replacement: string,
   caseSensitive: boolean,
 ): { text: string; count: number } {
-  if (needle.length === 0) return { text: hay, count: 0 }
-  const h = caseSensitive ? hay : hay.toLowerCase()
-  const n = caseSensitive ? needle : needle.toLowerCase()
+  const spans = findSearchSpans(hay, needle, { caseSensitive })
+  if (spans.length === 0) return { text: hay, count: 0 }
   let result = ''
   let last = 0
-  let count = 0
-  let idx = h.indexOf(n, 0)
-  while (idx !== -1) {
-    result += hay.slice(last, idx) + replacement
-    last = idx + n.length
-    count += 1
-    idx = h.indexOf(n, last)
+  for (const span of spans) {
+    result += hay.slice(last, span.start) + replacement
+    last = span.end
   }
-  if (count === 0) return { text: hay, count: 0 }
   result += hay.slice(last)
-  return { text: result, count }
+  return { text: result, count: spans.length }
 }
 
-/** The start offsets of every non-overlapping occurrence of `needle` in `hay`. */
-function offsetsInString(hay: string, needle: string, caseSensitive: boolean): number[] {
-  if (needle.length === 0) return []
-  const h = caseSensitive ? hay : hay.toLowerCase()
-  const n = caseSensitive ? needle : needle.toLowerCase()
-  const out: number[] = []
-  let idx = h.indexOf(n, 0)
-  while (idx !== -1) {
-    out.push(idx)
-    idx = h.indexOf(n, idx + n.length)
-  }
-  return out
+/** The raw UTF-16 spans of every non-overlapping occurrence. */
+function spansInString(hay: string, needle: string, caseSensitive: boolean): RawSearchSpan[] {
+  return findSearchSpans(hay, needle, { caseSensitive })
 }
 
 /**
@@ -108,11 +80,11 @@ export function findMatches(
   const caseSensitive = opts.caseSensitive ?? false
   const matches: Match[] = []
   for (const section of doc.sections) {
-    for (const start of offsetsInString(section.title, query, caseSensitive)) {
-      matches.push({ sectionId: section.id, field: 'title', start, end: start + query.length })
+    for (const span of spansInString(section.title, query, caseSensitive)) {
+      matches.push({ sectionId: section.id, field: 'title', ...span })
     }
-    for (const start of offsetsInString(section.body, query, caseSensitive)) {
-      matches.push({ sectionId: section.id, field: 'body', start, end: start + query.length })
+    for (const span of spansInString(section.body, query, caseSensitive)) {
+      matches.push({ sectionId: section.id, field: 'body', ...span })
     }
   }
   return matches
@@ -131,8 +103,8 @@ export function countMatches(
   const caseSensitive = opts.caseSensitive ?? false
   let total = 0
   for (const section of doc.sections) {
-    total += countInString(section.title, query, caseSensitive)
-    total += countInString(section.body, query, caseSensitive)
+    total += spansInString(section.title, query, caseSensitive).length
+    total += spansInString(section.body, query, caseSensitive).length
   }
   return total
 }

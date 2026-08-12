@@ -24,23 +24,35 @@
  */
 import {
   addDocumentToProject,
+  addSavedLine,
   createProject,
   isDefaultProject,
   KTB_EXTENSION,
   KTB_MIME,
+  KtbFormatError,
   parseKtb,
   remapLineage,
   serializeKtb,
   type DocumentRepository,
   type DocumentVersion,
+  type DocTakes,
+  type KtbCut,
   type KtbBundle,
   type Project,
   type ProjectRepository,
+  type SavedLine,
   type StoryPromise,
   type StudioDocument,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
-import { appendVersion as appendVersionToStore, listVersions as listVersionsFromStore } from './versionsStore'
+import { appendCut as appendCutToStore, listCuts as listCutsFromStore, type Cut } from './cutsStore'
+import { readSavedLines, writeSavedLines } from './savedLinesStore'
+import { readTakes, writeTakes } from './takesStore'
+import {
+  appendVersion as appendVersionToStore,
+  listAllVersions as listAllVersionsFromStore,
+  listVersions as listVersionsFromStore,
+} from './versionsStore'
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
@@ -97,6 +109,12 @@ export interface ExportLibraryOptions {
   newId?: () => string
   /** Read a document's version history — injectable for tests. Defaults to the real store. */
   listVersions?: (docId: string) => DocumentVersion[]
+  /** Read one document's kept Cuts — injectable for archive tests. */
+  listCuts?: (docId: string) => KtbCut[]
+  /** Read one document's alternate Takes — injectable for archive tests. */
+  readTakes?: (docId: string) => DocTakes
+  /** Read the library-wide saved-lines memory — injectable for archive tests. */
+  readSavedLines?: () => SavedLine[]
   /**
    * The writer's projects, written into the file so a round-trip keeps the grouping.
    * Defaults to none, which produces a file that reads exactly like the pre-projects
@@ -122,10 +140,15 @@ export async function exportLibraryToKtb(
 ): Promise<KtbBundle> {
   const newId = opts.newId ?? (() => crypto.randomUUID())
   const readVersions = opts.listVersions ?? listVersionsFromStore
+  const readCuts = opts.listCuts ?? listCutsFromStore
+  const readTakesForDocument = opts.readTakes ?? readTakes
+  const readLines = opts.readSavedLines ?? readSavedLines
 
   const summaries = await repository.list()
   const documents: StudioDocument[] = []
   const versions: Record<string, DocumentVersion[]> = {}
+  const cuts: Record<string, KtbCut[]> = {}
+  const takes: Record<string, DocTakes> = {}
   let project = createProject({
     id: opts.projectId ?? newId(),
     now: opts.now,
@@ -139,6 +162,12 @@ export async function exportLibraryToKtb(
     project = addDocumentToProject(project, doc.id)
     const history = readVersions(doc.id)
     if (history.length > 0) versions[doc.id] = history
+    const documentCuts = readCuts(doc.id)
+    if (documentCuts.length > 0) cuts[doc.id] = documentCuts
+    const documentTakes = readTakesForDocument(doc.id)
+    if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) {
+      takes[doc.id] = documentTakes
+    }
   }
 
   return {
@@ -149,6 +178,9 @@ export async function exportLibraryToKtb(
     documents,
     materials: [],
     versions,
+    cuts,
+    takes,
+    savedLines: readLines(),
     projects: [...(opts.projects ?? [])],
   }
 }
@@ -240,6 +272,12 @@ export interface RemappedDocument {
   document: StudioDocument
   /** Its version history, re-homed under the new id (fresh version ids, graph edges preserved). */
   versions: DocumentVersion[]
+  /**
+   * Re-home a section reference held by document-owned side state. It shares the
+   * same map as the live document and its versions, including sections now only kept
+   * in the Cuts tray.
+   */
+  mapSectionId: (oldId: string) => string
 }
 
 /**
@@ -322,7 +360,7 @@ export function remapImportedDocument(
     snapshot: rekeyDoc(v.snapshot),
   }))
 
-  return { document: remappedDocument, versions: remappedVersions }
+  return { document: remappedDocument, versions: remappedVersions, mapSectionId }
 }
 
 export interface ImportKtbOptions {
@@ -330,6 +368,18 @@ export interface ImportKtbOptions {
   newId?: () => string
   /** Persist a re-homed version — injectable for tests. Defaults to the real store. */
   appendVersion?: (v: DocumentVersion) => void
+  /** Read every stored version so imported version ids cannot collide with history. */
+  listAllVersions?: () => readonly DocumentVersion[]
+  /** Persist a re-homed Cut — injectable for tests. Defaults to the real store. */
+  appendCut?: (cut: Cut) => void
+  /** Read existing Cuts so fresh imported cut ids cannot collide with them. */
+  listCuts?: (docId: string) => KtbCut[]
+  /** Persist re-homed Takes under their fresh document id — injectable for tests. */
+  writeTakes?: (docId: string, takes: DocTakes) => void
+  /** Read the existing library-wide saved-lines memory before additive import. */
+  readSavedLines?: () => SavedLine[]
+  /** Persist the merged library-wide saved-lines memory after import. */
+  writeSavedLines?: (lines: readonly SavedLine[]) => void
   /**
    * Where the file's projects are recreated. Omit it and the grouping is dropped:
    * every imported document lands in the default project, which is exactly what an
@@ -364,11 +414,59 @@ export async function importKtbIntoLibrary(
   repository: DocumentRepository,
   opts: ImportKtbOptions = {},
 ): Promise<ImportKtbResult> {
-  const newId = opts.newId ?? (() => crypto.randomUUID())
+  const rawNewId = opts.newId ?? (() => crypto.randomUUID())
   const appendVersion = opts.appendVersion ?? appendVersionToStore
+  const readAllVersions = opts.listAllVersions ?? listAllVersionsFromStore
+  const appendCut = opts.appendCut ?? appendCutToStore
+  const readCuts = opts.listCuts ?? listCutsFromStore
+  const writeImportedTakes = opts.writeTakes ?? writeTakes
+  const readLines = opts.readSavedLines ?? readSavedLines
+  const writeLines = opts.writeSavedLines ?? writeSavedLines
   const projectRepository = opts.projectRepository
 
   const bundle = parseKtb(text)
+  const existingDocuments = await repository.list()
+  const existingSavedLines = readLines()
+  const reservedIds = new Set<string>([
+    ...existingDocuments.map((document) => document.id),
+    ...readAllVersions().map((version) => version.id),
+    ...existingSavedLines.map((line) => line.id),
+    ...bundle.documents.flatMap((document) => [
+      document.id,
+      ...document.sections.map((section) => section.id),
+      ...(bundle.versions[document.id] ?? []).map((version) => version.id),
+    ]),
+    ...Object.values(bundle.cuts ?? {}).flatMap((cuts) =>
+      cuts.flatMap((cut) => [cut.id, cut.section.id]),
+    ),
+    ...(bundle.savedLines ?? []).map((line) => line.id),
+  ])
+  for (const document of existingDocuments) {
+    for (const cut of readCuts(document.id)) reservedIds.add(cut.id)
+  }
+  const sourceDocumentIds = new Set<string>()
+  for (const document of bundle.documents) {
+    if (sourceDocumentIds.has(document.id)) {
+      throw new KtbFormatError('Invalid .ktb file: duplicate document ids cannot be imported safely.')
+    }
+    sourceDocumentIds.add(document.id)
+  }
+  for (const docId of [...Object.keys(bundle.cuts ?? {}), ...Object.keys(bundle.takes ?? {})]) {
+    if (!sourceDocumentIds.has(docId)) {
+      throw new KtbFormatError('Invalid .ktb file: document-owned archive state has no source document.')
+    }
+  }
+  if (projectRepository) {
+    for (const project of await projectRepository.list()) reservedIds.add(project.id)
+  }
+  const newId = (): string => {
+    const id = rawNewId()
+    if (id.length === 0 || reservedIds.has(id)) {
+      throw new KtbFormatError('Could not import: a fresh id collided with existing archive state.')
+    }
+    reservedIds.add(id)
+    return id
+  }
 
   // 1. Plan the projects: old id → new id. Nothing is written yet, because the new
   //    projects' `documentIds` can only be filled in once the documents have their
@@ -383,21 +481,82 @@ export async function importKtbIntoLibrary(
     created.push({ ...project, id: freshId, documentIds: [] })
   }
 
-  // 2. The documents, each re-keyed and re-pointed at its new project.
+  // 2. Plan every document and every side record before writing anything. This keeps
+  // a bad/repeated id source from leaving a partly imported library behind.
   const documentIds = new Map<string, string>()
-  let imported = 0
+  const remappedDocuments = new Map<
+    string,
+    { documentId: string; mapSectionId: (oldId: string) => string }
+  >()
+  const plannedDocuments: Array<{ document: StudioDocument; versions: DocumentVersion[] }> = []
   for (const doc of bundle.documents) {
     const history = bundle.versions[doc.id] ?? []
-    const { document, versions } = remapImportedDocument(doc, history, newId, projectIds)
-    await repository.save(document)
+    const { document, versions, mapSectionId } = remapImportedDocument(doc, history, newId, projectIds)
     documentIds.set(doc.id, document.id)
-    // The store keeps versions newest-first and prepends on append, so replay the
-    // history oldest-first to land it back in newest-first order under the new id.
-    for (const v of [...versions].reverse()) appendVersion(v)
-    imported += 1
+    remappedDocuments.set(doc.id, { documentId: document.id, mapSectionId })
+    plannedDocuments.push({ document, versions })
   }
 
-  // 3. Now the projects can be written with their document lists re-pointed too, so
+  // 3. The side state has no live-document store of its own, but it is still writer
+  // state. Re-home it only AFTER all document ids are known so it cannot keep an old
+  // reference or attach to an existing document that happened to have the same id.
+  const plannedCuts: Cut[] = []
+  for (const [oldDocId, documentCuts] of Object.entries(bundle.cuts ?? {})) {
+    const mapped = remappedDocuments.get(oldDocId)
+    if (!mapped) continue
+    for (const cut of documentCuts) {
+      plannedCuts.push({
+        ...cut,
+        id: newId(),
+        docId: mapped.documentId,
+        section: { ...cut.section, id: mapped.mapSectionId(cut.section.id) },
+      })
+    }
+  }
+
+  const plannedTakes: Array<{ docId: string; takes: DocTakes }> = []
+  for (const [oldDocId, documentTakes] of Object.entries(bundle.takes ?? {})) {
+    const mapped = remappedDocuments.get(oldDocId)
+    if (!mapped) continue
+    plannedTakes.push({ docId: mapped.documentId, takes: {
+      anchors: documentTakes.anchors.map((anchor) => ({
+        ...anchor,
+        sectionId:
+          anchor.sectionId === null ? null : mapped.mapSectionId(anchor.sectionId),
+      })),
+      // Take and anchor ids are only scoped inside their document. Preserve both so
+      // each Take remains attached to the same re-homed anchor.
+      takes: documentTakes.takes.map((take) => ({ ...take })),
+    } })
+  }
+
+  let savedLines = existingSavedLines
+  for (const line of bundle.savedLines ?? []) {
+    const mapped = remappedDocuments.get(line.docId)
+    // A Saved Line's source must arrive in this import. Keeping an old id can make it
+    // point at an unrelated destination document with that same id, so an orphan is
+    // deliberately skipped rather than preserved as a false attachment.
+    if (!mapped) continue
+    const importedLine: SavedLine = {
+      ...line,
+      id: newId(),
+      docId: mapped.documentId,
+      sectionId: line.sectionId === null ? null : mapped.mapSectionId(line.sectionId),
+    }
+    savedLines = addSavedLine(savedLines, importedLine)
+  }
+
+  // 4. The plan is complete and every generated id is reserved. Only now may writes
+  // begin. The store keeps versions newest-first, so replay each history oldest-first.
+  for (const { document, versions } of plannedDocuments) {
+    await repository.save(document)
+    for (const version of [...versions].reverse()) appendVersion(version)
+  }
+  for (const cut of plannedCuts) appendCut(cut)
+  for (const { docId, takes } of plannedTakes) writeImportedTakes(docId, takes)
+  if (savedLines !== existingSavedLines) writeLines(savedLines)
+
+  // 5. Now the projects can be written with their document lists re-pointed too, so
   //    the file's ORDER survives alongside its grouping.
   if (projectRepository) {
     for (const project of created) {
@@ -409,5 +568,5 @@ export async function importKtbIntoLibrary(
     }
   }
 
-  return { imported, projectsCreated: created.length }
+  return { imported: plannedDocuments.length, projectsCreated: created.length }
 }

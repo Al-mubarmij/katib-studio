@@ -54,7 +54,7 @@ export function SearchResults({
                 </span>
               )}
             </span>
-            <span className="search-result__section">{hit.sectionTitle}</span>
+            <Bidi className="search-result__section">{hit.sectionTitle}</Bidi>
             <span className="search-result__snippet">
               <Bidi>{hit.snippet}</Bidi>
             </span>

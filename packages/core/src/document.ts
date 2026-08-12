@@ -159,6 +159,18 @@ export interface StudioDocument {
    */
   projectId?: string
   /**
+   * The limited fact recorded for writing brought in from an older local archive.
+   * It deliberately says nothing about authorship, dates, sources, or provenance:
+   * the original file name is all the studio knows.
+   */
+  importRecord?: {
+    kind: 'back-catalogue'
+    sourceTrail: 'unknown'
+    originalFilename: string
+    sourceFormat: 'txt' | 'markdown'
+    importedAt: string
+  }
+  /**
    * The beats ticked off on the craft drawer's 15-beat sheet (`craft.ts`), in sheet
    * order. A checklist the writer keeps, nothing more: no score is derived from it and
    * nothing is ever rewritten because of it (ADR 0004).

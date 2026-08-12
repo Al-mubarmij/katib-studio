@@ -38,15 +38,16 @@ export function makeVersion(
   label?: string,
   parentId?: string,
 ): DocumentVersion {
-  return {
+  const version: DocumentVersion = {
     id: crypto.randomUUID(),
     docId: doc.id,
     label: label ?? createdAt,
     createdAt,
     wordCount: documentWordCount(doc),
-    parentId,
     snapshot: structuredClone(doc),
   }
+  if (parentId !== undefined) version.parentId = parentId
+  return version
 }
 
 /** One node in the version graph — a version plus the versions saved on top of it. */

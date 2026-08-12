@@ -13,18 +13,24 @@ Read this file and [`NOW.md`](NOW.md) first. The authority is the Charter, ADRs,
 5. Use honest labeled values, not fake scores or color verdicts (ADR 0004). Craft/AI stay pull-only and post-hoc.
 6. When a live browser is available, verify behavior in a fresh tab and make a functional check before any owner-led visual pass.
 
-## Verified current state — 2026-08-12
+## Verified current state — 2026-08-13
 
 - The monorepo Studio lives in `apps/studio` over `packages/core`, `packages/ui`, and `packages/packs`; packs/configuration are data-driven. The old Deewan `app/` remains separate.
+- The bounded run is checkpointed in the commit containing this record. Current files, Git status, and executable tests remain the recovery authority; verify the live branch and HEAD before continuing.
 - Core local-first writing workflow, project/archive work, Materials, Takes, Cuts, Clips, craft instruments, Two Clocks, Promise, tension, coverage, and the relevant persistence paths are implemented. Their precise scope remains the roadmap and owning ADRs.
 - ADR 0014 Stage 4 was accepted at `58519ab`: the canvas is now one ProseMirror document. The old textarea editor and preview switch were removed. Threads are edited in the selected section’s Inspector card; the per-section source-count marker remains in the canvas; Materials still use shared `autoGrow` textareas.
 - Stage 3’s accepted undo contract remains in force: ProseMirror keeps granular text history, provider-owned/non-canvas mutations remain in the provider ledger, and each provider step carries a canvas-depth stamp. Keyboard, menu, and palette commands use the registry; browser-native undo/redo is intercepted at ProseMirror’s `beforeinput` boundary and converges directly on provider undo/redo.
 - Current lineage is a many-to-many **Material↔Section** record with coverage and cautious paste attribution. It does not yet capture exact source spans or written text ranges.
-- This is automated implementation acceptance; live browser verification is unavailable in the current environment and is not claimed.
+- The `.ktb` state-integrity gate now exports, strictly validates, remaps, and restores document Cuts, Takes, library-wide Saved Lines, and History versions. Import plans and reserves IDs before any write, including destination document, Cut, Saved Line, project, and version IDs. **Limit:** these stores do not share one transaction. A failure after writes begin has no general cross-store rollback and may leave a partial additive import; preflight protects malformed input and known collisions, not every runtime storage failure.
+- The thin format-driven Timeline foundation is complete in Shelf ▸ Rhythm. It renders only existing configured lanes—Sections, Threads, Promises, Curves, and Reels—in pack order, uses existing document data and section jumps, and keeps sentence Rhythm reachable. The missing Reels configuration is resolved. It adds no new lane state or craft instrument.
+- Concordance and Find/Replace share Arabic-correct normalization for Alef variants, Arabic diacritics, Arabic/Persian/Western digits, and bidi controls. Matches map back to original UTF-16 spans and preserve complete graphemes for highlighting, snippets, and replacement.
+- Bounded back-catalogue import accepts TXT and Markdown, applies one chosen project and format to a batch, isolates per-file failures, verifies document persistence, creates the initial History version, and marks every import as having an unknown source trail.
+- History can compare exactly two chosen saved versions in a read-only lens. It shows raw section/text additions and deletions with grapheme-safe boundaries; it does not score, summarize, merge, or write to the manuscript or stores.
+- Timeline received a fresh-tab functional browser check. The Arabic search/find, batch import, and version comparison slices have automated acceptance only; no live-browser claim is made for them. The latest integrated validation before this documentation reconciliation was **401 core tests and 353 Studio tests**, both typechecks, Studio lint, and `git diff --check`.
 
-## Immediate next step
+## Stop boundary
 
-Continue with the **format-driven Timeline lane foundation** in the existing Shelf. Read `activeFormat.timelineLanes`; do not hardcode format behavior. It is distinct from shipped Thread tags/solo. ADR 0013 names Reels as a lane, while the current `TimelineLane` configuration omits it: record and resolve that planning/configuration gap before adding Reels. Then build Held Beats as the first new lane, followed by Spark, Worry Ledger, the constraint/corset family, and Obvious List. Research the familiar pattern before implementation and confirm the smallest useful slice against ADR 0013.
+The requested bounded run is complete and must stop here. Held Beats, Spark, Worry Ledger, the constraint/corset family, Obvious List, and other new craft instruments remain scheduled but unstarted. Do not begin them—or broaden any completed slice—without a new owner-approved run.
 
 ## Run and verify
 

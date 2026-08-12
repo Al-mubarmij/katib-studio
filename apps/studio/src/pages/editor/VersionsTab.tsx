@@ -17,6 +17,9 @@ import { buildVersionTree, type DocumentVersion, type VersionNode } from '@katib
  */
 interface VersionsTabProps {
   versions: DocumentVersion[]
+  comparisonSelection: readonly string[]
+  onComparisonSelectionChange: (ids: string[]) => void
+  onCompare: () => void
   onRestore: (versionId: string) => void
   onRename: (versionId: string, label: string) => void
   onLock: (label: string) => void
@@ -62,11 +65,13 @@ function LockGlyph() {
 
 interface VersionRowProps {
   node: VersionNode
+  comparisonIndex: number
+  onComparisonToggle: (versionId: string) => void
   onRestore: (versionId: string) => void
   onRename: (versionId: string, label: string) => void
 }
 
-function VersionRow({ node, onRestore, onRename }: VersionRowProps) {
+function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRename }: VersionRowProps) {
   const v = node.version
   const milestone = isMilestone(v)
   const [editing, setEditing] = useState(false)
@@ -117,6 +122,15 @@ function VersionRow({ node, onRestore, onRename }: VersionRowProps) {
 
   return (
     <li className="ed-versions-item" style={style}>
+      <label className="ed-versions-compare-choice">
+        <input
+          type="checkbox"
+          checked={comparisonIndex !== -1}
+          aria-label={`Select ${v.label} for comparison`}
+          onChange={() => onComparisonToggle(v.id)}
+        />
+        <span>{comparisonIndex === 0 ? 'A' : comparisonIndex === 1 ? 'B' : 'Select'}</span>
+      </label>
       {milestone &&
         (editing ? (
           <input
@@ -183,11 +197,40 @@ function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
   )
 }
 
-export function VersionsTab({ versions, onRestore, onRename, onLock }: VersionsTabProps) {
+export function VersionsTab({
+  versions,
+  comparisonSelection,
+  onComparisonSelectionChange,
+  onCompare,
+  onRestore,
+  onRename,
+  onLock,
+}: VersionsTabProps) {
   const rows = flatten(buildVersionTree(versions))
+  const selectedVersions = comparisonSelection
+    .map((id) => versions.find((version) => version.id === id))
+    .filter((version): version is DocumentVersion => version !== undefined)
+  const compareReady = selectedVersions.length === 2 && selectedVersions[0]!.id !== selectedVersions[1]!.id
+  function toggleComparison(versionId: string) {
+    if (comparisonSelection.includes(versionId)) {
+      onComparisonSelectionChange(comparisonSelection.filter((id) => id !== versionId))
+    } else if (comparisonSelection.length < 2) {
+      onComparisonSelectionChange([...comparisonSelection, versionId])
+    }
+  }
   return (
     <div className="ed-versions">
       <LockDraftBar onLock={onLock} />
+      <div className="ed-versions-compare" aria-label="Compare saved versions">
+        <p className="ed-versions-compare-copy">Choose two saved versions to compare exact text.</p>
+        <div className="ed-versions-compare-picked">
+          <span>{selectedVersions[0] ? `A: ${selectedVersions[0].label}` : 'A: not chosen'}</span>
+          <span>{selectedVersions[1] ? `B: ${selectedVersions[1].label}` : 'B: not chosen'}</span>
+        </div>
+        <button type="button" className="ed-versions-compare-btn" disabled={!compareReady} onClick={onCompare}>
+          Compare A and B
+        </button>
+      </div>
       {rows.length === 0 ? (
         <p className="ed-versions-empty">
           No saved versions yet. Each time you save, a version is kept here — or lock a
@@ -199,6 +242,8 @@ export function VersionsTab({ versions, onRestore, onRename, onLock }: VersionsT
             <VersionRow
               key={node.version.id}
               node={node}
+              comparisonIndex={comparisonSelection.indexOf(node.version.id)}
+              onComparisonToggle={toggleComparison}
               onRestore={onRestore}
               onRename={onRename}
             />

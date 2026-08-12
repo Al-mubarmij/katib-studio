@@ -9,9 +9,9 @@ Then read only the authority relevant to the decision at hand: [`product/CHARTER
 
 _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-12/`._
 
-## Current state (2026-08-12)
+## Current state (2026-08-13)
 
-Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The old textarea canvas, preview switch, `Manuscript`, and `SectionBlock` stack are gone. See `NOW.md` for the bounded current truth and next work.
+Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md). Verify the live branch and HEAD before making Git claims. Do not automatically continue into Held Beats or later craft instruments; they require a new owner-approved run.
 
 ## Working rules
 

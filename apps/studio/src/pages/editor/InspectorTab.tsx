@@ -578,6 +578,13 @@ function TwoClocksRow() {
   )
 }
 
+function ImportFactRow() {
+  const { activeDocument } = useStudio()
+  const record = activeDocument?.importRecord
+  if (!record) return null
+  return <Row label="Imported"><><Bidi>{record.originalFilename}</Bidi> — source trail unknown</></Row>
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ed-insp-row">
@@ -644,6 +651,7 @@ export function InspectorTab({
           </div>
         </div>
         <Row label="Length">{readout}</Row>
+        <ImportFactRow />
         <TwoClocksRow />
         <Row label="Created">{formatDate(createdAt)}</Row>
         <Row label="Updated">{formatDate(updatedAt)}</Row>

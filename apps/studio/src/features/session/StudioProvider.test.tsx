@@ -15,13 +15,22 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  createDocument,
+  createProject,
+  serializeKtb,
+  type DocumentVersion,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import {
+  persistBackCatalogueDocument,
+  StudioProvider,
+  useStudio,
+  type StudioValue,
+} from './StudioProvider'
 import { type CanvasHistory } from './undoRoute'
 
 declare global {
@@ -75,8 +84,7 @@ interface Harness {
   container: HTMLElement
 }
 
-function mountStudio(): Harness {
-  const repository = new MemoryDocuments()
+function mountStudio(repository: MemoryDocuments = new MemoryDocuments()): Harness {
   let latest: StudioValue | null = null
 
   function Probe() {
@@ -510,6 +518,151 @@ describe('the canvas history, once it is registered', () => {
 })
 
 describe('nothing else moved', () => {
+  it('rolls back both stores when making the initial History version fails', async () => {
+    const document = createDocument(listFormats()[0]!, { id: 'history-make-failure' })
+    const documents = new Map<string, StudioDocument>()
+    const versions: DocumentVersion[] = [{ id: 'old', docId: document.id, label: '', createdAt: '', wordCount: 0, snapshot: document }]
+    const result = await persistBackCatalogueDocument(document, {
+      saveDocument: (next) => { documents.set(next.id, next); return Promise.resolve() },
+      getDocument: (id) => Promise.resolve(documents.get(id)),
+      deleteDocument: (id) => { documents.delete(id); return Promise.resolve() },
+      makeInitialVersion: () => { throw new Error('make failed') },
+      appendVersion: () => undefined,
+      listVersions: () => Promise.resolve(versions),
+      clearVersions: () => { versions.length = 0; return Promise.resolve() },
+    })
+    expect(result.imported).toBe(false)
+    expect(result.reason).toContain('were removed')
+    expect(documents.get(document.id)).toBeUndefined()
+    expect(versions).toEqual([])
+  })
+
+  it('removes an appended orphan when History verification fails', async () => {
+    const document = createDocument(listFormats()[0]!, { id: 'history-verify-failure' })
+    const documents = new Map<string, StudioDocument>()
+    const storedVersions: DocumentVersion[] = []
+    let clearCount = 0
+    const result = await persistBackCatalogueDocument(document, {
+      saveDocument: (next) => { documents.set(next.id, next); return Promise.resolve() },
+      getDocument: (id) => Promise.resolve(documents.get(id)),
+      deleteDocument: (id) => { documents.delete(id); return Promise.resolve() },
+      makeInitialVersion: (next) => ({ id: 'appended', docId: next.id, label: '', createdAt: '', wordCount: 0, snapshot: next }),
+      appendVersion: (version) => { storedVersions.push(version) },
+      listVersions: () => Promise.resolve(clearCount === 0 ? [] : storedVersions),
+      clearVersions: () => { clearCount += 1; storedVersions.length = 0; return Promise.resolve() },
+    })
+    expect(result.imported).toBe(false)
+    expect(result.reason).toContain('were removed')
+    expect(storedVersions).toEqual([])
+    expect(documents.get(document.id)).toBeUndefined()
+  })
+
+  it('says imported data may remain when rollback cannot be verified', async () => {
+    const document = createDocument(listFormats()[0]!, { id: 'history-rollback-failure' })
+    const documents = new Map<string, StudioDocument>()
+    const result = await persistBackCatalogueDocument(document, {
+      saveDocument: (next) => { documents.set(next.id, next); return Promise.resolve() },
+      getDocument: (id) => Promise.resolve(documents.get(id)),
+      deleteDocument: () => Promise.resolve(),
+      makeInitialVersion: () => { throw new Error('make failed') },
+      appendVersion: () => undefined,
+      listVersions: () => Promise.resolve([]),
+      clearVersions: () => Promise.resolve(),
+    })
+    expect(result.imported).toBe(false)
+    expect(result.reason).toContain('may remain')
+    expect(documents.get(document.id)).toEqual(document)
+  })
+
+  it('imports a mixed batch in order, verifies each document, and starts History only after verification', async () => {
+    harness = mountStudio()
+    const files = [
+      { name: 'one.txt', text: () => Promise.resolve('قبل إنسان بعد') },
+      { name: 'bad.pdf', text: () => Promise.resolve('not accepted') },
+      { name: 'two.md', text: () => Promise.resolve('# Two\n## Part\ntext') },
+    ] as unknown as File[]
+    let result: Awaited<ReturnType<StudioValue['importBackCatalogue']>> = []
+    await act(async () => {
+      result = await harness?.studio().importBackCatalogue(files, { formatId: 'format.long-video', projectId: 'default' }) ?? []
+    })
+    expect(result).toEqual([
+      { filename: 'one.txt', imported: true },
+      { filename: 'bad.pdf', imported: false, reason: 'Not a .txt or Markdown file.' },
+      { filename: 'two.md', imported: true },
+    ])
+    expect(harness.repository.docs.size).toBe(2)
+    for (const document of harness.repository.docs.values()) {
+      expect(document.importRecord?.sourceTrail).toBe('unknown')
+      expect(harness.studio().versions(document.id)).toHaveLength(1)
+    }
+  })
+
+  it('does not count a file whose durable read-back cannot be verified', async () => {
+    class UnverifiableDocuments extends MemoryDocuments {
+      override get(): Promise<StudioDocument | undefined> { return Promise.resolve(undefined) }
+    }
+    harness = mountStudio(new UnverifiableDocuments())
+    let result: Awaited<ReturnType<StudioValue['importBackCatalogue']>> = []
+    await act(async () => {
+      result = await harness?.studio().importBackCatalogue(
+        [{ name: 'one.txt', text: () => Promise.resolve('words') } as unknown as File],
+        { formatId: 'format.long-video', projectId: 'default' },
+      ) ?? []
+    })
+    expect(result[0]?.imported).toBe(false)
+    expect(harness.repository.docs.size).toBe(0)
+  })
+
+  it('shows Saved Lines from an imported archive without requiring a reload', async () => {
+    harness = mountStudio()
+    const format = listFormats()[0]
+    if (!format) throw new Error('no format available for archive fixture')
+    const document = createDocument(format, {
+      id: 'imported-saved-line-document',
+      now: '2026-08-13T00:00:00.000Z',
+      title: 'Imported memory source',
+    })
+    const section = document.sections[0]
+    if (!section) throw new Error('archive fixture needs one section')
+    const archive = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: createProject({ id: 'archive-project', now: '2026-08-13T00:00:00.000Z' }),
+      documents: [document],
+      materials: [],
+      versions: {},
+      savedLines: [
+        {
+          id: 'imported-saved-line',
+          text: 'Remember this after import.',
+          docId: document.id,
+          docTitle: document.title,
+          sectionId: section.id,
+          sectionTitle: section.title,
+          savedAt: '2026-08-13T00:00:00.000Z',
+        },
+      ],
+    })
+    const priorPicker = Object.getOwnPropertyDescriptor(window, 'showOpenFilePicker')
+    Object.defineProperty(window, 'showOpenFilePicker', {
+      configurable: true,
+      value: () => Promise.resolve([{ getFile: () => Promise.resolve({ text: () => Promise.resolve(archive) }) }]),
+    })
+
+    try {
+      await act(async () => {
+        await harness?.studio().importProject()
+      })
+    } finally {
+      if (priorPicker) Object.defineProperty(window, 'showOpenFilePicker', priorPicker)
+      else delete (window as Window & { showOpenFilePicker?: unknown }).showOpenFilePicker
+    }
+
+    expect(harness.studio().savedLines).toHaveLength(1)
+    expect(harness.studio().savedLines[0]).toMatchObject({ text: 'Remember this after import.' })
+  })
+
   it('keeps a thread assignment as one ordinary undoable provider step', async () => {
     harness = mountStudio()
     const sectionId = await openDocument(harness)

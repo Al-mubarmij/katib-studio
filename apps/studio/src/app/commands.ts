@@ -72,6 +72,7 @@ export interface CommandContext {
   close: () => void
   exportProject: () => void
   importProject: () => void
+  openBackCatalogueImport: () => void
   /** Write the open document out as a file (File ▸ Export ▸ …). */
   exportFile: (preset: ExportPresetId) => void
   addSection: (afterId?: string) => void
@@ -217,11 +218,25 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.importProject(),
   },
   {
+    id: 'file.importWriting',
+    label: 'Import older writing (.txt, .md)…',
+    menu: ['File'],
+    enabled: (c) => c.view === 'library',
+    run: (c) => c.openBackCatalogueImport(),
+  },
+  {
     id: 'file.versionHistory',
     label: 'Version history',
     menu: ['File'],
     enabled: inEditor,
     run: (c) => c.editor?.versionHistory(),
+  },
+  {
+    id: 'file.compareVersions',
+    label: 'Compare selected versions',
+    menu: ['File'],
+    enabled: (c) => c.editor?.canCompareVersions === true,
+    run: (c) => c.editor?.compareVersions?.(),
   },
   {
     id: 'file.lockDraft',

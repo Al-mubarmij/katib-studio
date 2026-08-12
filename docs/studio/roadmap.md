@@ -21,8 +21,8 @@ Engine:
 - [x] Version history (snapshots — nothing lost) · Lock Draft (named milestone) **+ ↩ recovered — the Versions graph: branch from any past node.** _(2026-08-12 `743e730`: named milestones + branch-from-any-node graph, browser-verified.)_
 - [x] Honest runtime/length clock (Arabic-correct) **+ ↩ recovered — Two Clocks: reading and speaking time side by side** (catches "reads short, plays long"). _(ADR 0015: both values are real existing readings; no invented “felt time” proxy.)_
 - [x] **↩ recovered — Threads as lanes, with solo-to-read** (tag/POV/motif filters as lanes; solo one to read just it). _(2026-08-12 `78ca28d`: section-level `Section.threads[]`, a "+ thread" tagger per section, a "Lanes" solo dropdown that dims off-lane sections. The "play just it" reel-preview half comes with reel markers, Phase 3.)_
-- [ ] **Format-driven Timeline lane foundation in the existing Shelf** — render only the lanes declared by `activeFormat.timelineLanes`, with no hardcoded format behavior. This is distinct from the shipped section Thread tags/solo view. ADR 0013 names Threads, Promises, Reels, Held Beats, and Curves as timeline lanes; current `TimelineLane` configuration has sections/threads/promises/curves but no Reels, so resolve that planning/configuration gap before adding the Reels lane. **Then Held Beats is the first new lane.**
-- [x] **↩ reclaimed (ADR 0009) — "Have I written this before?" concordance** — back-catalogue full-text search. _(Shipped earlier this session as the library back-catalogue search.)_
+- [x] **Format-driven Timeline lane foundation in the existing Shelf** — reads `activeFormat.timelineLanes` and renders only existing Sections, Threads, Promises, Curves, and Reels in configured order; read-only, jumpable, and horizontally scrollable without replacing sentence Rhythm. The Reels type/configuration gap is resolved. _(2026-08-13: automated coverage plus a fresh-tab functional browser check. No Held Beats or other new lane instrument was added.)_
+- [x] **↩ reclaimed (ADR 0009) — "Have I written this before?" concordance** — back-catalogue full-text search, now sharing Arabic-correct matching with Find/Replace. _(2026-08-13: Alef variants, Arabic diacritics, Arabic/Persian/Western digits, and bidi controls fold for matching while results map back to original UTF-16, grapheme-safe spans.)_
 
 Cheap craft tools pulled in **now**:
 - [x] **Skim lens** ✓ (`bd903ab`) · sentence **rhythm strip** ✓ (`4875a61`) · **Tension / Spine Drift** (↩ recovered; labeled method, never a score) · on-demand checks: filler, echoes, clichés, filter-words, weak opening, number-check, **coverage** ✓ · **Promise** setup→payoff tracker + leak-check. Plus **Focus mode** ✓ (`d05c1d9`, distraction-free dim). _(Tension / Spine Drift, Promise, and Two Clocks are decided in ADR 0015.)_
@@ -41,12 +41,13 @@ Cheap craft tools pulled in **now**:
 - [ ] **Optional repurposing** — turn a whole piece into another format on demand (long → newsletter) **+ ↩ recovered — a stale-output guard** (a derived piece flags stale when the source changes, so it can't quietly misrepresent it).
 - [ ] **DOCX round-trip** (the "adoption wedge") **+ cross-panel drag-to-link** (drag a source onto a line to link it, no mode switch).
 - [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** (assembled from your material + back-catalogue before you start) · a **title/hook + thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide check** (against your own banned-terms/tone list) · a **motif/callback tracker** with rest rules · light **sourcing-status** labels (provenance, never a verdict).
-- [ ] **↩ recovered by the 281-capability reconciliation (2026-08-12, `reference/feature-reconciliation-2026-08-12.md`) — the 5 sharpest gaps found when the FULL archive was checked against this plan for the first time, not just against its own already-curated summary:**
-  - **Bulk back-catalogue import** — the "have I written this before?" search shipped with nothing to search; the way to bring your old writing in was left behind.
-  - **Comparing two saved versions side by side** — version history + the branch graph are built; there is no diff.
-  - **Arabic-correct matching in that search** — أ/إ/ا and diacritic variants must count as the same word, or the search silently misses most real matches.
-  - **A names/terms index for your own work** — one page per person/place/thing, agreed spelling, every mention listed automatically; nothing schedules it, yet the Phase-4 lexicon and the sources block both assume it exists.
-  - **Comments and margin notes on your own draft** — leave a note without editing the line, see every open one in a list, click straight to it. The single biggest plain gap; DOCX round-trip above already assumes comments exist.
+**↩ recovered by the 281-capability reconciliation (2026-08-12, `reference/feature-reconciliation-2026-08-12.md`) — the 5 sharpest gaps found when the FULL archive was checked against this plan for the first time:**
+
+- [x] **Bounded back-catalogue import** — TXT and Markdown batches use one chosen project/format, isolate bad files, verify persistence plus initial History, and label the source trail unknown. _(2026-08-13; automated acceptance only. Rich formats and known provenance are not claimed.)_
+- [x] **Compare two saved versions** — select exactly two History snapshots and read raw section/text additions and deletions. _(2026-08-13; grapheme-safe, read-only, no scores, summaries, merging, or writes; automated acceptance only.)_
+- [x] **Arabic-correct matching in concordance and Find/Replace** — shared Alef/diacritic/digit/bidi-control folding with original-text mapped spans. _(2026-08-13; automated acceptance only.)_
+- [ ] **A names/terms index for your own work** — one page per person/place/thing, agreed spelling, every mention listed automatically; nothing schedules it, yet the Phase-4 lexicon and the sources block both assume it exists.
+- [ ] **Comments and margin notes on your own draft** — leave a note without editing the line, see every open one in a list, click straight to it. The single biggest plain gap; DOCX round-trip above already assumes comments exist.
 
 **Production handoff — the writing→production bridge (ADR 0009; Katib Studio's headline bet).** The differentiator, confirmed by the research: production tools today make you *re-upload a finished script* into a separate app, throwing away the structure you already built. Katib assembles the packet **from the script itself.**
 - [ ] **One-click Production Packet** — assembles the artifacts below into one deliverable; a Format pack decides which apply.
@@ -66,7 +67,8 @@ Cheap craft tools pulled in **now**:
 
 ## Phase 4 — Arabic depth + polish
 - [ ] Exact-quote protection · per-show word list (lexicon) · dialect/register profiles with a validation gate · the Arabic-typing qualification check.
-- [ ] Accessibility (keyboard-complete, non-color status) · backup + restore.
+- [ ] Accessibility (keyboard-complete, non-color status).
+- [x] **Portable `.ktb` backup + restore state-integrity gate** — preserves the existing document/project archive and now recovers and strictly validates Cuts, Takes, Saved Lines, and History versions; remaps additive imports and preflights known ID collisions. _(2026-08-13. Multi-store import is not transactional: an unexpected failure after writes begin has no general rollback and may leave a partial additive import.)_
 
 ## Phase 5 — Deewan (the separate YouTube-intelligence tool, ADR 0009)
 - [ ] The **"how the audience received it"** half only, on the real backend: **claims/receipts ledger** · **audience-comment intelligence** (themes, debate map, misunderstanding detector, mailbag) · **view velocity + peer-channel radar** · prediction. Its own app (`apps/deewan`), sharing the same engine.

@@ -31,6 +31,7 @@ import {
   clockTempos,
   createDocument,
   createProject as createProjectPure,
+  backCatalogueFailureMessage,
   DEFAULT_WPM,
   cutTake as cutTakePure,
   DEFAULT_PROJECT_ID,
@@ -63,6 +64,7 @@ import {
   reorderSections as reorderSectionsPure,
   restoreTake as restoreTakePure,
   searchDocuments,
+  prepareBackCatalogueFile,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
   toggleSectionReel,
@@ -158,6 +160,93 @@ export interface CrashRestore {
   onDismiss: () => void
 }
 
+export interface BackCatalogueFileResult {
+  filename: string
+  imported: boolean
+  reason?: string
+}
+
+/** The small persistence seam is injectable so every failure point can be proved. */
+export interface BackCataloguePersistence {
+  saveDocument: (document: StudioDocument) => Promise<void>
+  getDocument: (id: string) => Promise<StudioDocument | undefined>
+  deleteDocument: (id: string) => Promise<void>
+  makeInitialVersion: (document: StudioDocument) => DocumentVersion
+  appendVersion: (version: DocumentVersion) => void | Promise<void>
+  listVersions: (docId: string) => DocumentVersion[] | Promise<DocumentVersion[]>
+  clearVersions: (docId: string) => void | Promise<void>
+}
+
+async function rollbackBackCatalogueDocument(
+  document: StudioDocument,
+  persistence: BackCataloguePersistence,
+): Promise<boolean> {
+  // Both durable stores are attempted even if the other cleanup fails. A result only
+  // calls rollback complete after fresh reads prove both are empty.
+  try { await persistence.clearVersions(document.id) } catch { /* verify below */ }
+  try { await persistence.deleteDocument(document.id) } catch { /* verify below */ }
+  try {
+    const [stored, versions] = await Promise.all([
+      persistence.getDocument(document.id), persistence.listVersions(document.id),
+    ])
+    return stored === undefined && versions.length === 0
+  } catch {
+    return false
+  }
+}
+
+function rollbackReason(action: string, rolledBack: boolean): string {
+  return rolledBack
+    ? `${action} The saved document and its History version were removed.`
+    : `${action} Imported data may remain.`
+}
+
+/** Persist one prepared import with a verified document plus initial History pair. */
+export async function persistBackCatalogueDocument(
+  document: StudioDocument,
+  persistence: BackCataloguePersistence,
+): Promise<{ imported: boolean; reason?: string }> {
+  try {
+    await persistence.saveDocument(document)
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason('Could not save this file.', await rollbackBackCatalogueDocument(document, persistence)),
+    }
+  }
+
+  try {
+    const stored = await persistence.getDocument(document.id)
+    if (JSON.stringify(stored) !== JSON.stringify(document)) {
+      return {
+        imported: false,
+        reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
+      }
+    }
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
+    }
+  }
+
+  try {
+    const version = persistence.makeInitialVersion(document)
+    await persistence.appendVersion(version)
+    const versions = await persistence.listVersions(document.id)
+    if (!versions.some((stored) => stored.id === version.id)) throw new Error('initial version missing')
+    return { imported: true }
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason(
+        'Could not create or verify its initial History version.',
+        await rollbackBackCatalogueDocument(document, persistence),
+      ),
+    }
+  }
+}
+
 export interface StudioValue {
   // Library
   documents: DocumentSummary[]
@@ -185,6 +274,15 @@ export interface StudioValue {
   exportProject: () => Promise<void>
   /** Add the documents from a picked `.ktb` file into the library (always additive). */
   importProject: () => Promise<void>
+  /** Open the Library-only TXT/Markdown back-catalogue import work area. */
+  openBackCatalogueImport: () => void
+  closeBackCatalogueImport: () => void
+  backCatalogueImportOpen: boolean
+  /** Read and persist files one at a time; each success is read-back verified. */
+  importBackCatalogue: (
+    files: readonly File[],
+    choice: { formatId: string; projectId: string },
+  ) => Promise<BackCatalogueFileResult[]>
 
   // Projects — one level of grouping above documents, never nested (ADR 0012, surface
   // brief 003). Every document belongs to exactly one; anything never filed belongs to
@@ -473,6 +571,7 @@ export function StudioProvider({
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
   // Documents inside their undo window: still on disk, but hidden from the library
   // as if already gone. Undo just takes an id back out of this set.
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(new Set())
@@ -1056,6 +1155,10 @@ export function StudioProvider({
       })
       await refreshLibrary()
       await refreshProjects()
+      // Saved Lines live outside the document store, so an additive archive import
+      // updates their durable store directly. Refresh this in-memory mirror too; the
+      // newly recovered memory should be available now, not only after an app reload.
+      setSavedLines(readSavedLines())
       const projectsPart =
         projectsCreated > 0
           ? ` into ${projectsCreated} new project${projectsCreated === 1 ? '' : 's'}`
@@ -1075,6 +1178,51 @@ export function StudioProvider({
       )
     }
   }, [repository, refreshLibrary, projectsRepo, refreshProjects])
+
+  const openBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(true), [])
+  const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
+
+  // Deliberately sequential: a large older archive must report exactly which file
+  // made it through. This is not a transaction across browser stores; if verification
+  // fails we try to remove the just-written document, but say it may remain if that
+  // rollback itself cannot be confirmed.
+  const importBackCatalogue = useCallback(async (
+    files: readonly File[],
+    choice: { formatId: string; projectId: string },
+  ): Promise<BackCatalogueFileResult[]> => {
+    const results: BackCatalogueFileResult[] = []
+    for (const file of files) {
+      let text: string
+      try {
+        text = await file.text()
+      } catch {
+        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+        continue
+      }
+      const prepared = prepareBackCatalogueFile({ filename: file.name, text }, {
+        ...choice,
+        importedAt: nowIso(),
+        newId: () => crypto.randomUUID(),
+      })
+      if (prepared.kind === 'rejected') {
+        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
+        continue
+      }
+      const document = prepared.document
+      const persisted = await persistBackCatalogueDocument(document, {
+        saveDocument: (next) => repository.save(next),
+        getDocument: (id) => repository.get(id),
+        deleteDocument: (id) => repository.delete(id),
+        makeInitialVersion: (next) => makeVersion(next, next.importRecord?.importedAt ?? next.createdAt),
+        appendVersion,
+        listVersions,
+        clearVersions,
+      })
+      results.push({ filename: file.name, ...persisted })
+    }
+    await refreshLibrary()
+    return results
+  }, [repository, refreshLibrary])
 
   // ---- Projects (surface brief 003) ---------------------------------------
   // Same two rules as every other async action here: the failure becomes a visible
@@ -1938,6 +2086,10 @@ export function StudioProvider({
       searchLibrary,
       exportProject,
       importProject,
+      openBackCatalogueImport,
+      closeBackCatalogueImport,
+      backCatalogueImportOpen,
+      importBackCatalogue,
       projects,
       createProject: createProjectAction,
       renameProject: renameProjectAction,
@@ -2019,6 +2171,10 @@ export function StudioProvider({
       searchLibrary,
       exportProject,
       importProject,
+      openBackCatalogueImport,
+      closeBackCatalogueImport,
+      backCatalogueImportOpen,
+      importBackCatalogue,
       projects,
       createProjectAction,
       renameProjectAction,

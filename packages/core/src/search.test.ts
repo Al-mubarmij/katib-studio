@@ -49,4 +49,23 @@ describe('concordance search across all documents', () => {
     }
     expect(searchDocuments([d], 'budget')).toEqual([])
   })
+
+  it('finds Arabic across Alef, diacritic, digit-style and bidi-control differences while preserving the original snippet', () => {
+    const body = 'قبل 🎬 ⁧إِنْسَان ۲٠۲٦⁩ بعد'
+    const hits = searchDocuments([doc('a', '2026-01-01T00:00:00Z', body)], 'انسان 2026')
+    expect(hits).toHaveLength(1)
+    expect(hits[0]?.snippet).toContain('⁧إِنْسَان ۲٠۲٦⁩')
+    expect(hits[0]?.snippet).toContain('🎬')
+  })
+
+  it('keeps section order and caps each section at five original-text hits', () => {
+    const source = doc('a', '2026-01-01T00:00:00Z', 'إِنْسَان '.repeat(7))
+    source.sections.push({ id: 'a-s2', title: 'Second', body: 'إنسان إنسان' })
+    const hits = searchDocuments([source], 'انسان')
+    expect(hits).toHaveLength(7)
+    expect(hits.map((hit) => hit.sectionId)).toEqual([
+      'a-s1', 'a-s1', 'a-s1', 'a-s1', 'a-s1', 'a-s2', 'a-s2',
+    ])
+    expect(hits.every((hit) => hit.snippet.includes('إ'))).toBe(true)
+  })
 })

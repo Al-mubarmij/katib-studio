@@ -44,6 +44,11 @@ export function listVersions(docId: string): DocumentVersion[] {
   return readAll()[docId] ?? []
 }
 
+/** Every stored version, across the library. Used only to reserve archive import ids. */
+export function listAllVersions(): DocumentVersion[] {
+  return Object.values(readAll()).flat()
+}
+
 /** A single version by id, regardless of which document it belongs to. */
 export function getVersion(id: string): DocumentVersion | undefined {
   const all = readAll()

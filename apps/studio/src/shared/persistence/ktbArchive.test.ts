@@ -1,24 +1,36 @@
+import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import {
+  createDocument,
   createProject,
   DEFAULT_PROJECT_ID,
   groupDocumentsByProject,
+  KtbFormatError,
   parseKtb,
   serializeKtb,
   withDefaultProject,
   type DocumentRepository,
   type DocumentSummary,
   type DocumentVersion,
+  type DocTakes,
+  type Format,
+  type KtbCut,
   type Project,
   type ProjectRepository,
+  type SavedLine,
   type StudioDocument,
 } from '@katib/core'
+import { appendCut, listCuts, makeCut } from './cutsStore'
+import { createIndexedDbRepository } from './indexeddbRepo'
 import {
   exportLibraryToKtb,
   importKtbIntoLibrary,
   remapImportedDocument,
   suggestedKtbFileName,
 } from './ktbArchive'
+import { readSavedLines, writeSavedLines } from './savedLinesStore'
+import { readTakes, writeTakes } from './takesStore'
+import { appendVersion, listVersions } from './versionsStore'
 
 /** A tiny in-memory repository so the archive logic is tested without any browser storage. */
 function memoryRepo(seed: StudioDocument[] = []): DocumentRepository {
@@ -78,6 +90,20 @@ function makeVersion(docId: string, id: string, parentId?: string): DocumentVers
     parentId,
     snapshot: makeDoc({ id: docId }),
   }
+}
+
+const ARCHIVE_FORMAT: Format = {
+  id: 'archive-test-format',
+  family: 'test',
+  label: 'Archive test',
+  lengthUnit: 'words',
+  editorSurface: 'prose',
+  structureTemplate: [{ role: 'opening', label: 'Opening' }],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: [],
+  methodTags: [],
 }
 
 /** A deterministic id source so remap output is predictable in tests. */
@@ -280,6 +306,481 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     await expect(importKtbIntoLibrary('not json at all', repo)).rejects.toThrow(
       /not valid JSON/i,
     )
+  })
+})
+
+describe('import preflight', () => {
+  const validIncoming = () => ({
+    ktbFormatVersion: 1 as const,
+    app: 'katib-studio' as const,
+    appVersion: '0.0.0',
+    project: createProject({ id: 'archive-project', now: '2026-08-13T00:00:00.000Z' }),
+    documents: [makeDoc({ id: 'incoming' })],
+    materials: [],
+    versions: {},
+  })
+
+  it.each([
+    ['cuts', { cuts: { incoming: [{ id: 'cut', docId: 'incoming', section: { id: 1 } }] } }],
+    ['takes', { takes: { incoming: { anchors: 'not an array', takes: [] } } }],
+    [
+      'savedLines',
+      {
+        savedLines: [
+          {
+            id: 'line',
+            text: 'Kept line',
+            docId: 'incoming',
+            docTitle: 'Incoming',
+            sectionId: null,
+            sectionTitle: '',
+            savedAt: 1,
+          },
+        ],
+      },
+    ],
+    [
+      'versions',
+      {
+        versions: {
+          incoming: [
+            {
+              id: 'bad-version',
+              docId: 'incoming',
+              label: 'Broken snapshot',
+              createdAt: '2026-08-13T00:00:00.000Z',
+              wordCount: 0,
+              snapshot: { id: 'wrong-document' },
+            },
+          ],
+        },
+      },
+    ],
+  ])('rejects malformed %s before any destination store changes', async (_field, malformed) => {
+    const existing = makeDoc({ id: 'existing', title: 'Keep me' })
+    const documents = memoryRepo([existing])
+    const projects = memoryProjects([createProject({ id: 'existing-project', now: '2026-08-13T00:00:00.000Z' })])
+    const versions = [makeVersion('existing', 'existing-version')]
+    const cuts: KtbCut[] = [
+      {
+        id: 'existing-cut',
+        docId: 'existing',
+        section: { id: 'existing-section', title: 'Kept cut', body: 'Still here' },
+        title: 'Kept cut',
+        preview: 'Still here',
+        cutAt: '2026-08-13T00:00:00.000Z',
+      },
+    ]
+    const takesByDocument = new Map<string, DocTakes>([['existing', { anchors: [], takes: [] }]])
+    const savedLines: SavedLine[] = [
+      {
+        id: 'existing-line',
+        text: 'Existing memory',
+        docId: 'existing',
+        docTitle: 'Keep me',
+        sectionId: null,
+        sectionTitle: '',
+        savedAt: '2026-08-13T00:00:00.000Z',
+      },
+    ]
+
+    await expect(
+      importKtbIntoLibrary(JSON.stringify({ ...validIncoming(), ...malformed }), documents, {
+        newId: sequentialIds('fresh'),
+        appendVersion: (version) => versions.push(version),
+        appendCut: (cut) => cuts.push(cut),
+        writeTakes: (docId, takes) => takesByDocument.set(docId, takes),
+        readSavedLines: () => savedLines,
+        writeSavedLines: (lines) => savedLines.splice(0, savedLines.length, ...lines),
+        projectRepository: projects,
+      }),
+    ).rejects.toThrow(KtbFormatError)
+
+    expect(await documents.get('existing')).toEqual(existing)
+    expect(await documents.list()).toHaveLength(1)
+    expect(versions).toHaveLength(1)
+    expect(cuts).toHaveLength(1)
+    expect(takesByDocument).toEqual(new Map([['existing', { anchors: [], takes: [] }]]))
+    expect(savedLines).toHaveLength(1)
+    expect((await projects.list()).map((project) => project.id)).toEqual(['existing-project'])
+  })
+
+  it('fails before writes when a minted document id already exists at the destination', async () => {
+    const existing = makeDoc({ id: 'already-here', title: 'Keep me' })
+    const documents = memoryRepo([existing])
+    const versions: DocumentVersion[] = []
+    await expect(
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+        newId: () => 'already-here',
+        appendVersion: (version) => versions.push(version),
+      }),
+    ).rejects.toThrow(/fresh id collided/i)
+    expect(await documents.get(existing.id)).toEqual(existing)
+    expect(await documents.list()).toHaveLength(1)
+    expect(versions).toEqual([])
+  })
+
+  it('fails before writes when a mint repeats inside the import plan', async () => {
+    const documents = memoryRepo()
+    await expect(
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+        newId: () => 'repeated-id',
+      }),
+    ).rejects.toThrow(/fresh id collided/i)
+    expect(await documents.list()).toEqual([])
+  })
+
+  it('rejects document-owned archive state whose source document is absent', async () => {
+    const documents = memoryRepo()
+    const bundle = {
+      ...validIncoming(),
+      takes: { missing: { anchors: [], takes: [] } },
+    }
+    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents)).rejects.toThrow(KtbFormatError)
+    expect(await documents.list()).toEqual([])
+  })
+
+  it('reserves existing Cut ids before planning imported Cuts', async () => {
+    const existing = makeDoc({ id: 'existing-document' })
+    const documents = memoryRepo([existing])
+    const existingCut: KtbCut = {
+      id: 'existing-cut-id',
+      docId: existing.id,
+      section: { id: 'existing-cut-section', title: 'Kept cut', body: 'Still here' },
+      title: 'Kept cut',
+      preview: 'Still here',
+      cutAt: '2026-08-13T00:00:00.000Z',
+    }
+    const bundle = {
+      ...validIncoming(),
+      cuts: {
+        incoming: [
+          {
+            id: 'incoming-cut',
+            docId: 'incoming',
+            section: { id: 'removed', title: 'Removed', body: 'Cut body' },
+            title: 'Removed',
+            preview: 'Cut body',
+            cutAt: '2026-08-13T00:00:00.000Z',
+          },
+        ],
+      },
+    }
+    const minted = ['new-document', 'new-section', 'existing-cut-id']
+    await expect(
+      importKtbIntoLibrary(JSON.stringify(bundle), documents, {
+        newId: () => minted.shift() ?? 'unexpected-id',
+        listCuts: (id) => (id === existing.id ? [existingCut] : []),
+      }),
+    ).rejects.toThrow(/fresh id collided/i)
+    expect(await documents.get(existing.id)).toEqual(existing)
+    expect(await documents.list()).toHaveLength(1)
+  })
+
+  it('reserves existing version ids before planning imported history', async () => {
+    const existing = makeDoc({ id: 'existing-document' })
+    const documents = memoryRepo([existing])
+    const existingVersion = makeVersion(existing.id, 'existing-version-id')
+    const bundle = {
+      ...validIncoming(),
+      versions: { incoming: [makeVersion('incoming', 'archive-version')] },
+    }
+    const minted = ['new-document', 'new-section-1', 'new-section-2', existingVersion.id]
+    const importedVersions: DocumentVersion[] = []
+
+    await expect(
+      importKtbIntoLibrary(JSON.stringify(bundle), documents, {
+        newId: () => minted.shift() ?? 'unexpected-id',
+        listAllVersions: () => [existingVersion],
+        appendVersion: (version) => importedVersions.push(version),
+      }),
+    ).rejects.toThrow(/fresh id collided/i)
+
+    expect(await documents.get(existing.id)).toEqual(existing)
+    expect(await documents.list()).toHaveLength(1)
+    expect(importedVersions).toEqual([])
+  })
+
+  it('skips an unresolved Saved Line rather than attaching it to a same-id destination document', async () => {
+    const destination = makeDoc({ id: 'destination-only', title: 'Do not attach this line' })
+    const documents = memoryRepo([destination])
+    const bundle = {
+      ...validIncoming(),
+      savedLines: [
+        {
+          id: 'orphan-line',
+          text: 'This must not attach to destination-only.',
+          docId: destination.id,
+          docTitle: destination.title,
+          sectionId: destination.sections[0]?.id ?? null,
+          sectionTitle: destination.sections[0]?.title ?? '',
+          savedAt: '2026-08-13T00:00:00.000Z',
+        },
+      ],
+    }
+    let restoredLines: SavedLine[] = []
+
+    await importKtbIntoLibrary(JSON.stringify(bundle), documents, {
+      newId: sequentialIds('fresh'),
+      readSavedLines: () => restoredLines,
+      writeSavedLines: (lines) => {
+        restoredLines = [...lines]
+      },
+    })
+
+    expect(restoredLines).toEqual([])
+    expect(await documents.get(destination.id)).toEqual(destination)
+  })
+})
+
+describe('state-integrity archive gate', () => {
+  it('recovers a newly created rich document and every current writer-state category without overwriting', async () => {
+    const created = createDocument(ARCHIVE_FORMAT, {
+      id: 'doc-source',
+      now: '2026-08-13T00:00:00.000Z',
+      title: 'Newly created piece',
+    })
+    const opening = created.sections[0]
+    if (!opening) throw new Error('the fixture format must create an opening')
+    const document: StudioDocument = {
+      ...created,
+      sections: [
+        {
+          ...opening,
+          body: 'The line that survives every recovery path.',
+          threads: ['Main thread'],
+          reel: true,
+        },
+      ],
+      materials: [{ id: 'material-1', title: 'Source', source: 'archive://source', body: 'Evidence' }],
+      links: [
+        {
+          id: 'link-1',
+          materialId: 'material-1',
+          sectionId: opening.id,
+          createdAt: '2026-08-13T00:00:00.000Z',
+        },
+      ],
+      promises: [
+        {
+          id: 'promise-1',
+          setupSectionId: opening.id,
+          payoffSectionId: opening.id,
+          setupText: 'The line that survives every recovery path.',
+          createdAt: '2026-08-13T00:00:00.000Z',
+        },
+      ],
+    }
+    const version = makeVersion(document.id, 'version-1')
+    version.snapshot = document
+    const cut: KtbCut = {
+      id: 'cut-1',
+      docId: document.id,
+      section: { id: 'removed-section', title: 'Removed', body: 'Still recoverable.' },
+      title: 'Removed',
+      preview: 'Still recoverable.',
+      cutAt: '2026-08-13T00:01:00.000Z',
+    }
+    const takes: DocTakes = {
+      anchors: [
+        {
+          id: 'anchor-1',
+          sectionId: opening.id,
+          text: `${opening.title}\n\n${document.sections[0]?.body ?? ''}`.trim(),
+        },
+      ],
+      takes: [
+        {
+          id: 'take-1',
+          anchorId: 'anchor-1',
+          text: 'An alternate that survives.',
+          preview: 'An alternate that survives.',
+          createdAt: '2026-08-13T00:02:00.000Z',
+          state: 'kept',
+        },
+      ],
+    }
+    const savedLine: SavedLine = {
+      id: 'saved-line-1',
+      text: 'The line that survives every recovery path.',
+      docId: document.id,
+      docTitle: document.title,
+      sectionId: opening.id,
+      sectionTitle: opening.title,
+      savedAt: '2026-08-13T00:03:00.000Z',
+    }
+    const source = memoryRepo([document])
+
+    const bundle = await exportLibraryToKtb(source, {
+      now: '2026-08-13T00:04:00.000Z',
+      appVersion: '0.0.0',
+      listVersions: (id) => (id === document.id ? [version] : []),
+      listCuts: (id) => (id === document.id ? [cut] : []),
+      readTakes: (id) => (id === document.id ? takes : { anchors: [], takes: [] }),
+      readSavedLines: () => [savedLine],
+    })
+    expect(bundle.cuts).toEqual({ [document.id]: [cut] })
+    expect(bundle.takes).toEqual({ [document.id]: takes })
+    expect(bundle.savedLines).toEqual([savedLine])
+
+    const existing = makeDoc({ id: document.id, title: 'Existing — keep me' })
+    const destination = memoryRepo([existing])
+    const restoredVersions: DocumentVersion[] = []
+    const restoredCuts: KtbCut[] = []
+    const restoredTakes = new Map<string, DocTakes>()
+    const existingSavedLine: SavedLine = {
+      ...savedLine,
+      id: 'saved-line-existing',
+      docId: 'an-existing-document',
+      text: 'Keep this existing memory.',
+    }
+    let restoredLines: SavedLine[] = [existingSavedLine]
+
+    await importKtbIntoLibrary(serializeKtb(bundle), destination, {
+      newId: sequentialIds('import'),
+      appendVersion: (item) => restoredVersions.unshift(item),
+      appendCut: (item) => restoredCuts.push(item),
+      writeTakes: (docId, item) => restoredTakes.set(docId, item),
+      readSavedLines: () => restoredLines,
+      writeSavedLines: (items) => {
+        restoredLines = [...items]
+      },
+    })
+
+    expect(await destination.get(document.id)).toEqual(existing)
+    const [importedSummary] = (await destination.list()).filter((item) => item.id !== document.id)
+    if (!importedSummary) throw new Error('the imported document is missing')
+    const imported = await destination.get(importedSummary.id)
+    if (!imported) throw new Error('the imported document could not be opened')
+    const importedOpening = imported.sections[0]
+    if (!importedOpening) throw new Error('the imported opening is missing')
+
+    expect(imported.id).not.toBe(document.id)
+    expect(importedOpening.id).not.toBe(opening.id)
+    expect(importedOpening).toMatchObject({
+      body: 'The line that survives every recovery path.',
+      threads: ['Main thread'],
+      reel: true,
+    })
+    expect(imported.links?.[0]?.sectionId).toBe(importedOpening.id)
+    expect(imported.promises?.[0]).toMatchObject({
+      setupSectionId: importedOpening.id,
+      payoffSectionId: importedOpening.id,
+    })
+    expect(restoredVersions[0]?.docId).toBe(imported.id)
+    expect(restoredVersions[0]?.snapshot.sections[0]?.id).toBe(importedOpening.id)
+
+    expect(restoredCuts).toHaveLength(1)
+    expect(restoredCuts[0]).toMatchObject({ docId: imported.id, title: 'Removed' })
+    expect(restoredCuts[0]?.id).not.toBe(cut.id)
+    expect(restoredCuts[0]?.section.id).not.toBe(cut.section.id)
+
+    const importedTakes = restoredTakes.get(imported.id)
+    expect(importedTakes?.anchors[0]).toMatchObject({ id: 'anchor-1', sectionId: importedOpening.id })
+    expect(importedTakes?.takes[0]).toMatchObject({ id: 'take-1', anchorId: 'anchor-1' })
+
+    expect(restoredLines).toHaveLength(2)
+    const importedLine = restoredLines.find((line) => line.text === savedLine.text)
+    expect(importedLine).toMatchObject({ docId: imported.id, sectionId: importedOpening.id })
+    expect(importedLine?.id).not.toBe(savedLine.id)
+  })
+
+  it('round-trips the same state through IndexedDB and the production side stores', async () => {
+    const repository = createIndexedDbRepository()
+    const clearRepository = async () => {
+      for (const summary of await repository.list()) await repository.delete(summary.id)
+    }
+    await clearRepository()
+    localStorage.clear()
+
+    try {
+      const source = makeDoc({
+        id: 'production-source',
+        title: 'Production source',
+        sections: [
+          {
+            id: 'production-section',
+            title: 'Opening',
+            body: 'A durable production-store round trip.',
+            threads: ['Main thread'],
+            reel: true,
+          },
+        ],
+      })
+      const sourceSection = source.sections[0]
+      if (!sourceSection) throw new Error('the production fixture needs one section')
+      await repository.save(source)
+      const version = makeVersion(source.id, 'production-version')
+      version.snapshot = source
+      appendVersion(version)
+      appendCut(makeCut(source.id, { id: 'removed-production-section', title: 'Removed', body: 'Cut text' }, '2026-08-13T00:00:00.000Z'))
+      const takes: DocTakes = {
+        anchors: [
+          {
+            id: 'production-anchor',
+            sectionId: sourceSection.id,
+            text: `${sourceSection.title}\n\n${sourceSection.body}`,
+          },
+        ],
+        takes: [
+          {
+            id: 'production-take',
+            anchorId: 'production-anchor',
+            text: 'Alternate production text',
+            preview: 'Alternate production text',
+            createdAt: '2026-08-13T00:00:00.000Z',
+            state: 'kept',
+          },
+        ],
+      }
+      writeTakes(source.id, takes)
+      writeSavedLines([
+        {
+          id: 'production-line',
+          text: sourceSection.body,
+          docId: source.id,
+          docTitle: source.title,
+          sectionId: sourceSection.id,
+          sectionTitle: sourceSection.title,
+          savedAt: '2026-08-13T00:00:00.000Z',
+        },
+      ])
+
+      const archive = await exportLibraryToKtb(repository, {
+        now: '2026-08-13T00:01:00.000Z',
+        appVersion: '0.0.0',
+      })
+
+      await clearRepository()
+      localStorage.clear()
+      const existing = makeDoc({ id: source.id, title: 'Existing destination document' })
+      await repository.save(existing)
+
+      await importKtbIntoLibrary(serializeKtb(archive), repository, {
+        newId: sequentialIds('production-import'),
+      })
+
+      expect(await repository.get(source.id)).toEqual(existing)
+      const importedSummary = (await repository.list()).find((summary) => summary.id !== source.id)
+      if (!importedSummary) throw new Error('the production import is missing')
+      const imported = await repository.get(importedSummary.id)
+      if (!imported) throw new Error('the imported production document cannot be opened')
+      const importedSection = imported.sections[0]
+      if (!importedSection) throw new Error('the imported production section is missing')
+
+      expect(listVersions(imported.id)).toHaveLength(1)
+      expect(listVersions(imported.id)[0]?.snapshot.id).toBe(imported.id)
+      expect(listCuts(imported.id)[0]).toMatchObject({ docId: imported.id, title: 'Removed' })
+      expect(listCuts(imported.id)[0]?.section.id).not.toBe('removed-production-section')
+      expect(readTakes(imported.id).anchors[0]?.sectionId).toBe(importedSection.id)
+      expect(readTakes(imported.id).takes[0]).toMatchObject({ id: 'production-take', anchorId: 'production-anchor' })
+      expect(readSavedLines()).toMatchObject([
+        { docId: imported.id, sectionId: importedSection.id, text: sourceSection.body },
+      ])
+    } finally {
+      await clearRepository()
+      localStorage.clear()
+    }
   })
 })
 

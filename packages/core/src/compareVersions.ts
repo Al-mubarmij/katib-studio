@@ -1,0 +1,200 @@
+/**
+ * A deliberately small, read-only comparison between two saved snapshots.
+ *
+ * This is not a writing aid: it only names exact section/text additions and
+ * deletions.  Section ids are the alignment contract.  If that contract cannot be
+ * trusted, the result is explicitly unsafe rather than guessing by title or order.
+ */
+import { type Section } from './document'
+import { type DocumentVersion } from './version'
+
+export const MAX_VERSION_DIFF_CELLS = 250_000
+
+export type DiffPart =
+  | { kind: 'unchanged'; text: string }
+  | { kind: 'addition'; text: string }
+  | { kind: 'deletion'; text: string }
+
+export interface TextDifference {
+  before: string
+  after: string
+  /** Exact source text, including unchanged context, in reading order. */
+  parts: DiffPart[]
+}
+
+export interface ChangedSection {
+  id: string
+  before: Section
+  after: Section
+  title?: TextDifference
+  body?: TextDifference
+}
+
+export interface SafeVersionComparison {
+  kind: 'comparison'
+  before: DocumentVersion
+  after: DocumentVersion
+  addedSections: Section[]
+  removedSections: Section[]
+  changedSections: ChangedSection[]
+}
+
+export interface UnsafeVersionComparison {
+  kind: 'unsafe'
+  /** Plain copy for a writer; callers must not attempt a partial comparison. */
+  reason: string
+}
+
+export type VersionComparison = SafeVersionComparison | UnsafeVersionComparison
+
+let sharedSegmenter: Intl.Segmenter | undefined
+
+/** Same explicit runtime guard used by search normalization: never fall back to code units. */
+function graphemeSegmenter(): Intl.Segmenter {
+  if (typeof Intl.Segmenter !== 'function') {
+    throw new Error('Version comparison requires Intl.Segmenter for grapheme-safe text.')
+  }
+  sharedSegmenter ??= new Intl.Segmenter('und', { granularity: 'grapheme' })
+  return sharedSegmenter
+}
+
+/** Input with an unpaired surrogate cannot be represented as safe display text. */
+function hasLoneSurrogate(text: string): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(index + 1)
+      if (next < 0xdc00 || next > 0xdfff) return true
+      index += 1
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true
+    }
+  }
+  return false
+}
+
+function graphemes(text: string): string[] | UnsafeVersionComparison {
+  if (hasLoneSurrogate(text)) return unsafe('one changed field contains invalid text.')
+  return [...graphemeSegmenter().segment(text)].map((part) => part.segment)
+}
+
+function unsafe(reason: string): UnsafeVersionComparison {
+  return { kind: 'unsafe', reason: `Cannot compare these versions safely: ${reason}` }
+}
+
+function sectionMap(sections: unknown, side: 'A' | 'B'): Map<string, Section> | UnsafeVersionComparison {
+  if (!Array.isArray(sections)) return unsafe(`version ${side} has no valid section list.`)
+  const found = new Map<string, Section>()
+  for (const section of sections) {
+    if (
+      !section ||
+      typeof section !== 'object' ||
+      typeof (section as Section).id !== 'string' ||
+      (section as Section).id.trim() === '' ||
+      typeof (section as Section).title !== 'string' ||
+      typeof (section as Section).body !== 'string'
+    ) {
+      return unsafe(`version ${side} has a section without a valid id, title, or body.`)
+    }
+    const id = (section as Section).id
+    if (found.has(id)) return unsafe(`version ${side} has duplicate section id "${id}".`)
+    found.set(id, section as Section)
+  }
+  return found
+}
+
+function isUnsafe(value: unknown): value is UnsafeVersionComparison {
+  return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'unsafe'
+}
+
+/** Combine neighbouring pieces so the renderer receives useful, exact text runs. */
+function pushPart(parts: DiffPart[], kind: DiffPart['kind'], text: string): void {
+  if (!text) return
+  const previous = parts[parts.length - 1]
+  if (previous && previous.kind === kind) previous.text += text
+  else parts.push({ kind, text })
+}
+
+/**
+ * Grapheme LCS with a hard cell budget. The bound prevents a pathological pair of
+ * snapshots from turning a local History view into an unbounded quadratic operation.
+ * It intentionally works on raw JS text: no case, Arabic, digit, bidi, or whitespace
+ * normalization is performed.
+ */
+function diffText(before: string, after: string): TextDifference | UnsafeVersionComparison {
+  const beforeTokens = graphemes(before)
+  if (isUnsafe(beforeTokens)) return beforeTokens
+  const afterTokens = graphemes(after)
+  if (isUnsafe(afterTokens)) return afterTokens
+  const cells = (beforeTokens.length + 1) * (afterTokens.length + 1)
+  if (!Number.isSafeInteger(cells) || cells > MAX_VERSION_DIFF_CELLS) {
+    return unsafe('one changed field is too large for this local comparison.')
+  }
+
+  const width = afterTokens.length + 1
+  const table = new Uint32Array(cells)
+  for (let i = beforeTokens.length - 1; i >= 0; i -= 1) {
+    for (let j = afterTokens.length - 1; j >= 0; j -= 1) {
+      const at = i * width + j
+      table[at] = beforeTokens[i] === afterTokens[j]
+        ? table[(i + 1) * width + j + 1]! + 1
+        : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!)
+    }
+  }
+
+  const parts: DiffPart[] = []
+  let i = 0
+  let j = 0
+  while (i < beforeTokens.length && j < afterTokens.length) {
+    if (beforeTokens[i] === afterTokens[j]) {
+      pushPart(parts, 'unchanged', beforeTokens[i]!)
+      i += 1
+      j += 1
+    } else if (table[(i + 1) * width + j]! >= table[i * width + j + 1]!) {
+      pushPart(parts, 'deletion', beforeTokens[i]!)
+      i += 1
+    } else {
+      pushPart(parts, 'addition', afterTokens[j]!)
+      j += 1
+    }
+  }
+  while (i < beforeTokens.length) pushPart(parts, 'deletion', beforeTokens[i++]!)
+  while (j < afterTokens.length) pushPart(parts, 'addition', afterTokens[j++]!)
+  return { before, after, parts }
+}
+
+/**
+ * Compare two selected History snapshots.  A is the earlier/reference text and B is
+ * the later/compared text; the caller chooses their dates, not this function.
+ */
+export function compareVersions(before: DocumentVersion, after: DocumentVersion): VersionComparison {
+  const beforeById = sectionMap(before?.snapshot?.sections, 'A')
+  if (isUnsafe(beforeById)) return beforeById
+  const afterById = sectionMap(after?.snapshot?.sections, 'B')
+  if (isUnsafe(afterById)) return afterById
+
+  const addedSections = after.snapshot.sections.filter((section) => !beforeById.has(section.id))
+  const removedSections = before.snapshot.sections.filter((section) => !afterById.has(section.id))
+  const changedSections: ChangedSection[] = []
+
+  // Iterate A's section order so a pure reorder produces no changes at all.
+  for (const beforeSection of before.snapshot.sections) {
+    const afterSection = afterById.get(beforeSection.id)
+    if (!afterSection) continue
+    let title: TextDifference | undefined
+    let body: TextDifference | undefined
+    if (beforeSection.title !== afterSection.title) {
+      const diff = diffText(beforeSection.title, afterSection.title)
+      if (isUnsafe(diff)) return diff
+      title = diff
+    }
+    if (beforeSection.body !== afterSection.body) {
+      const diff = diffText(beforeSection.body, afterSection.body)
+      if (isUnsafe(diff)) return diff
+      body = diff
+    }
+    if (title || body) changedSections.push({ id: beforeSection.id, before: beforeSection, after: afterSection, title, body })
+  }
+
+  return { kind: 'comparison', before, after, addedSections, removedSections, changedSections }
+}
