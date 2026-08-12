@@ -97,6 +97,21 @@ export interface ProseCanvasWiring {
   onHistory?: (handle: CanvasHistory | null) => void
 }
 
+/**
+ * After an undo, put the writer back in the writing — the change happened there, and
+ * ⌘Z may well have come from the menu bar. The one exception is a writer who is typing
+ * somewhere else (the find field, a panel): taking their focus away mid-search would be
+ * a worse surprise than the caret not moving.
+ */
+function focusBackIntoWriting(view: EditorView): void {
+  const active = document.activeElement
+  const typingElsewhere =
+    active instanceof HTMLElement &&
+    !view.dom.contains(active) &&
+    (active.isContentEditable || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
+  if (!typingElsewhere) view.focus()
+}
+
 /** Which section the caret is in, so the Inspector can follow it. */
 function sectionIdAt(state: EditorState): string | null {
   const $from = state.selection.$from
@@ -167,14 +182,13 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       const view = viewRef.current
       if (!view) return
       undo(view.state, (tr) => view.dispatch(tr))
-      // ⌘Z can come from the menu bar, so put the writer back where the change landed.
-      view.focus()
+      focusBackIntoWriting(view)
     },
     redo: () => {
       const view = viewRef.current
       if (!view) return
       redo(view.state, (tr) => view.dispatch(tr))
-      view.focus()
+      focusBackIntoWriting(view)
     },
   })
 

@@ -182,11 +182,13 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
   })
 
   it('carries the source→line links across, re-pointed at the new section ids', () => {
-    const doc = makeDoc({
-      id: 'a',
-      links: [{ id: 'k1', materialId: 'm1', sectionId: 's2', createdAt: '2026-01-01T00:00:00.000Z' }],
-    })
-    const versions = [makeVersion('a', 'v1')]
+    const links = [
+      { id: 'k1', materialId: 'm1', sectionId: 's2', createdAt: '2026-01-01T00:00:00.000Z' },
+    ]
+    const doc = makeDoc({ id: 'a', links })
+    // The history holds the same links, so the shared maps can be checked: one link is
+    // ONE link across the document and its snapshots, pointing at one section.
+    const versions = [{ ...makeVersion('a', 'v1'), snapshot: makeDoc({ id: 'a', links }) }]
     const { document, versions: out } = remapImportedDocument(doc, versions, sequentialIds())
 
     const link = document.links?.[0]
@@ -196,11 +198,11 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     expect(link?.sectionId).toBe(document.sections[1]?.id)
     expect(link?.sectionId).not.toBe('s2')
     expect(link?.id).not.toBe('k1')
+    // The snapshot in history got the SAME re-keyed link, not a second one.
+    expect(out[0]?.snapshot.links).toEqual(document.links)
     // A document with no links stays without the key — no residue is invented.
     const { document: bare } = remapImportedDocument(makeDoc({ id: 'b' }), [], sequentialIds())
     expect('links' in bare).toBe(false)
-    // The version snapshot's links are the SAME re-keyed links, not a second set.
-    expect(out[0]?.snapshot.links).toBeUndefined()
   })
 })
 
