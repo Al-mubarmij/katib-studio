@@ -53,10 +53,17 @@ After the owner pushed hard ("still a simple text editor… research first, then
 - **The five-container workspace:** Navigator (Sections · Materials · Cuts) · Manuscript + lenses (menu ⇧⌘F/⇧⌘K = chips) · bottom Shelf ⌘J (**Findings** = all checks, filterable, click-to-jump; **Rhythm** horizontal) · Properties = **Inspector · History** only · canvas de-chromed (no badge, no doubled eyebrows, one placeholder, no field outlines on the stage).
 - **Takes + comping** on the anchor matcher (the one-way door, brief `surfaces/001-takes.md`): four-tier re-anchoring on open/save, lost takes LOUD + kept, Inspector Takes group, all one-⌘Z-step. **⌘K command palette** (+ View menu row). **Law in lint:** stylelint raw-color + border-on-fields bans, FSD layer boundaries — enforced, proven to fire.
 
-**NEXT, in order (ADR 0013 build order):**
-1. **The model-backed editor** (ProseMirror/TipTap/Lexical; schema title/heading/paragraph) — the remaining DEEP fix ("N form fields, not one document"): cross-section selection, inline find highlights, real bidi runs. Multi-day; run it as its OWN dedicated effort in careful verified stages; acceptance = zero visible regression first, then caret-driven focus dim.
-2. Cuts tray lists removed takes too (currently parked flagged in the takes store — the noted follow-up); reel/clip markers + source→line lineage on the same anchors (Timeline lanes grow in the Shelf); Projects in the library UI (ADR 0012).
-3. Promise tracker, Threads-as-lanes deepening. (Two Clocks still needs an owner steer — no invented metric, ADR 0004.)
+**SHIPPED since (rounds 3–4, commits `aa6bc31` + `94157a8`):**
+- **ProseMirror canvas stages 1–2 (ADR 0014)** behind View ▸ "New editor (preview)": real document schema + id-preserving sync, typing/bidi/placeholders, find as inline decorations, per-section tools as widgets, **caret-driven paragraph Focus**, lens seam, 75+ canvas tests. **Stage 3 (undo unification + incremental sync + rename seam) IN FLIGHT** — then stage 4 = flip default, delete the textarea stack + autoGrow.
+- **Reel markers + Clips + Reels lens** (brief 002; ADR 0007/0008 pair complete): mark from Inspector/menu/palette, Clips tab in Navigator, read-the-marked-sequence lens with honest runtime; residue-free `reel` flag in core.
+- **Cuts tray lists removed takes** ("Put back" restores as alternate).
+- **Projects in the library** (brief 003, ADR 0012 step 1): zero-state invisible, read-time lossless migration, grouped headers/rename/Move-to (undoable), New project…, `.ktb` carries grouping, IndexedDB v2.
+
+**NEXT, in order:**
+1. Land canvas stage 3 → then **stage 4: the swap** (preview becomes the only canvas; delete textareas + autoGrow; caret-focus becomes the Focus lens everywhere).
+2. **Timeline lanes in the Shelf** (threads/promises/reels as lanes per ADR 0013) → then the **Promise tracker** (setup→payoff arcs + Findings leak-check).
+3. **Source→line lineage** (drag a Material onto a line; paste-with-provenance) on the anchor system — block-level anchors become possible once the PM canvas is default.
+4. Production packet (Deliverables view), craft drawer, Arabic depth (roadmap Phases 3–4). Two Clocks still needs an owner steer (ADR 0004).
 
 **Note for the owner:** function-first still holds — your ONE look/feel pass is now genuinely worthwhile (the structure underneath is final-shaped). Small follow-up: vendor Fraunces locally (still Google CDN).
 
