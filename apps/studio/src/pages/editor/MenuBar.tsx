@@ -6,7 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
 } from 'react'
-import { type ExportFormat } from '@katib/core'
+import { exportMenuEntries, type ExportPresetId } from '@katib/core'
 import { listFormats } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -47,7 +47,7 @@ interface MenuBarProps {
   /** Open the Properties dock on the Review tab and run the writing checks. */
   onReview: () => void
   /** Export the document to a downloadable file. */
-  onExport: (format: ExportFormat) => void
+  onExport: (preset: ExportPresetId) => void
   /** Put the cursor in the document-title field (File ▸ Rename…). */
   onRename: () => void
   /** Make a copy of the document (File ▸ Duplicate). */
@@ -112,6 +112,7 @@ export function MenuBar({
     addSection,
     removeSection,
     activeDocument,
+    activeFormat,
   } = useStudio()
 
   const [openTop, setOpenTop] = useState<string | null>(null)
@@ -162,10 +163,19 @@ export function MenuBar({
           kind: 'submenu',
           id: 'export',
           label: 'Export',
-          items: [
-            { kind: 'action', id: 'txt', label: 'Plain text (.txt)', run: () => onExport('text') },
-            { kind: 'action', id: 'md', label: 'Markdown (.md)', run: () => onExport('markdown') },
-          ],
+          // Format-aware: the rows come from the active format's `shipPresets`
+          // (DATA) resolved to serializers, plus the universals every document
+          // can produce. A non-runnable preset (e.g. captions, which needs a
+          // timing layer we don't have) renders disabled, never faked.
+          items: exportMenuEntries(activeFormat).map((entry) => ({
+            kind: 'action',
+            id: entry.id,
+            label: entry.label,
+            disabled: entry.disabled,
+            run: () => {
+              if (entry.preset) onExport(entry.preset)
+            },
+          })),
         },
         {
           kind: 'action',

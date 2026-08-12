@@ -15,7 +15,7 @@ import {
   replaceAll,
   runChecks,
   type CheckFinding,
-  type ExportFormat,
+  type ExportPresetId,
   type Section,
 } from '@katib/core'
 import { cn } from '@katib/ui'
@@ -407,8 +407,8 @@ export function EditorPage() {
   }, [findOpen, curSectionId, curField, curStart, curEnd])
 
   const doExport = useCallback(
-    (format: ExportFormat) => {
-      if (activeDocument) downloadFile(exportDocument(activeDocument, format))
+    (preset: ExportPresetId) => {
+      if (activeDocument) downloadFile(exportDocument(activeDocument, preset))
     },
     [activeDocument],
   )

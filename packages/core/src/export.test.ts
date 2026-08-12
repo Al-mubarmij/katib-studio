@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { exportDocument, toMarkdown, toPlainText } from './export'
-import { type Section, type StudioDocument } from './document'
+import {
+  exportDocument,
+  exportMenuEntries,
+  toAutocue,
+  toEmailHtml,
+  toMarkdown,
+  toPlainText,
+  toScriptWithSources,
+} from './export'
+import { type MaterialItem, type Section, type StudioDocument } from './document'
+import { type Format } from './types'
 
 const NOW = '2026-08-12T00:00:00.000Z'
 
@@ -127,50 +136,310 @@ describe('toMarkdown', () => {
 })
 
 describe('exportDocument', () => {
-  it('returns .txt / text/plain content matching toPlainText for format "text"', () => {
+  it('returns .txt / text/plain content matching toPlainText for "export.plaintext"', () => {
     const doc = makeDoc()
-    const file = exportDocument(doc, 'text')
+    const file = exportDocument(doc, 'export.plaintext')
     expect(file.mime).toBe('text/plain')
     expect(file.filename).toBe('my-great-piece.txt')
     expect(file.content).toBe(toPlainText(doc))
   })
 
-  it('returns .md / text/markdown content matching toMarkdown for format "markdown"', () => {
+  it('returns .md / text/markdown content matching toMarkdown for "export.markdown"', () => {
     const doc = makeDoc()
-    const file = exportDocument(doc, 'markdown')
+    const file = exportDocument(doc, 'export.markdown')
     expect(file.mime).toBe('text/markdown')
     expect(file.filename).toBe('my-great-piece.md')
     expect(file.content).toBe(toMarkdown(doc))
   })
 
+  it('returns .txt / text/plain content matching toAutocue for "export.autocue"', () => {
+    const doc = makeDoc()
+    const file = exportDocument(doc, 'export.autocue')
+    expect(file.mime).toBe('text/plain')
+    expect(file.filename).toBe('my-great-piece.txt')
+    expect(file.content).toBe(toAutocue(doc))
+  })
+
+  it('returns .html / text/html content matching toEmailHtml for "export.email-html"', () => {
+    const doc = makeDoc()
+    const file = exportDocument(doc, 'export.email-html')
+    expect(file.mime).toBe('text/html')
+    expect(file.filename).toBe('my-great-piece.html')
+    expect(file.content).toBe(toEmailHtml(doc))
+  })
+
+  it('returns .md / text/markdown content matching toScriptWithSources for "export.script-sources"', () => {
+    const doc = makeDoc({
+      materials: [{ id: 'm1', title: 'Study', source: 'example.com', body: 'A finding.' }],
+    })
+    const file = exportDocument(doc, 'export.script-sources')
+    expect(file.mime).toBe('text/markdown')
+    expect(file.filename).toBe('my-great-piece.md')
+    expect(file.content).toBe(toScriptWithSources(doc))
+  })
+
   it('slugifies the title: lowercase, spaces collapsed to single hyphens', () => {
     const doc = makeDoc({ title: '  My   Great    Piece  ' })
-    expect(exportDocument(doc, 'text').filename).toBe('my-great-piece.txt')
+    expect(exportDocument(doc, 'export.plaintext').filename).toBe('my-great-piece.txt')
   })
 
   it('strips unsafe/punctuation characters out of the filename', () => {
     const doc = makeDoc({ title: 'Episode #3: The "Big" Reveal! (Draft)' })
-    expect(exportDocument(doc, 'text').filename).toBe('episode-3-the-big-reveal-draft.txt')
+    expect(exportDocument(doc, 'export.plaintext').filename).toBe('episode-3-the-big-reveal-draft.txt')
   })
 
   it('falls back to "untitled" when the title is empty', () => {
     const doc = makeDoc({ title: '' })
-    expect(exportDocument(doc, 'text').filename).toBe('untitled.txt')
+    expect(exportDocument(doc, 'export.plaintext').filename).toBe('untitled.txt')
   })
 
   it('falls back to "untitled" when the title is whitespace-only', () => {
     const doc = makeDoc({ title: '   \n\t  ' })
-    expect(exportDocument(doc, 'markdown').filename).toBe('untitled.md')
+    expect(exportDocument(doc, 'export.markdown').filename).toBe('untitled.md')
   })
 
   it('falls back to "untitled" when the title has no safe characters left after stripping', () => {
     const doc = makeDoc({ title: '!!! ??? *** ///' })
-    expect(exportDocument(doc, 'text').filename).toBe('untitled.txt')
+    expect(exportDocument(doc, 'export.plaintext').filename).toBe('untitled.txt')
   })
 
   it('is deterministic (same input yields identical output every call)', () => {
     const doc = makeDoc()
-    expect(exportDocument(doc, 'text')).toEqual(exportDocument(doc, 'text'))
-    expect(exportDocument(doc, 'markdown')).toEqual(exportDocument(doc, 'markdown'))
+    expect(exportDocument(doc, 'export.plaintext')).toEqual(exportDocument(doc, 'export.plaintext'))
+    expect(exportDocument(doc, 'export.markdown')).toEqual(exportDocument(doc, 'export.markdown'))
+  })
+})
+
+describe('toAutocue', () => {
+  it('splits each section body into one sentence per line under a bracketed cue header', () => {
+    const doc = makeDoc({
+      sections: [
+        { id: 's1', title: 'Hook', body: 'Open strong. Stay sharp!' },
+        { id: 's2', title: 'CTA', body: 'Subscribe now.' },
+      ],
+    })
+    expect(toAutocue(doc)).toBe('[Hook]\nOpen strong.\nStay sharp!\n\n[CTA]\nSubscribe now.\n')
+  })
+
+  it('collapses internal newlines/whitespace so each thought lands on its own line', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Beat', body: 'First thought.\n\n  Second   thought?  Third.' }],
+    })
+    expect(toAutocue(doc)).toBe('[Beat]\nFirst thought.\nSecond thought?\nThird.\n')
+  })
+
+  it('uses the section role as the cue header when there is no title', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', role: 'cold-open', title: '', body: 'Go.' }],
+    })
+    expect(toAutocue(doc)).toBe('[cold-open]\nGo.\n')
+  })
+
+  it('renders a title-only section as just its cue header, and a body-only section as just its lines', () => {
+    const doc = makeDoc({
+      sections: [
+        { id: 's1', title: 'Turn', body: '' },
+        { id: 's2', title: '', body: 'Land it.' },
+      ],
+    })
+    expect(toAutocue(doc)).toBe('[Turn]\n\nLand it.\n')
+  })
+
+  it('skips empty sections and returns "" for a document with nothing to say', () => {
+    const doc = makeDoc({ sections: [{ id: 's1', title: '   ', body: '  \n ' }] })
+    expect(toAutocue(doc)).toBe('')
+  })
+
+  it('excludes materials (the spoken script is the manuscript only)', () => {
+    const bare = toAutocue(makeDoc())
+    const withMaterials = toAutocue(
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+    )
+    expect(withMaterials).toBe(bare)
+    expect(withMaterials).not.toContain('private research')
+  })
+})
+
+describe('toEmailHtml', () => {
+  it('renders the title as an inline-styled <h1>, section titles as <h2>, bodies as <p>', () => {
+    const html = toEmailHtml(makeDoc())
+    expect(html).toContain('<h1 style="')
+    expect(html).toContain('My Great Piece</h1>')
+    expect(html).toContain('<h2 style="')
+    expect(html).toContain('>Hook</h2>')
+    expect(html).toContain('<p style="')
+    expect(html).toContain('>Open strong.</p>')
+  })
+
+  it('carries INLINE styles on every element (email clients strip external/embedded CSS)', () => {
+    const html = toEmailHtml(makeDoc())
+    // No <style> block and no external stylesheet — styling rides on style="" only.
+    expect(html).not.toContain('<style')
+    expect(html).not.toContain('<link')
+    expect(html).toContain('style=')
+  })
+
+  it('escapes HTML-special characters in the title and body', () => {
+    const doc = makeDoc({
+      title: 'A & B <live>',
+      sections: [{ id: 's1', title: 'Q & A', body: 'Use <b> & "quotes".' }],
+    })
+    const html = toEmailHtml(doc)
+    expect(html).toContain('A &amp; B &lt;live&gt;')
+    expect(html).toContain('Q &amp; A')
+    expect(html).toContain('Use &lt;b&gt; &amp; &quot;quotes&quot;.')
+    // The escaped body must not leak a raw, unintended tag into the markup.
+    expect(html).not.toContain('Use <b>')
+  })
+
+  it('splits a body on blank lines into separate <p> paragraphs', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Dek', body: 'First para.\n\nSecond para.' }],
+    })
+    const html = toEmailHtml(doc)
+    expect(html).toContain('>First para.</p>')
+    expect(html).toContain('>Second para.</p>')
+  })
+
+  it('excludes materials', () => {
+    const html = toEmailHtml(
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+    )
+    expect(html).not.toContain('private research')
+  })
+})
+
+describe('toScriptWithSources', () => {
+  const materials: MaterialItem[] = [
+    { id: 'm1', title: 'The 2020 Report', source: 'https://example.com/report', body: 'Growth was 12%.' },
+    { id: 'm2', title: 'Interview', source: '', body: '' },
+  ]
+
+  it('is the manuscript markdown PLUS a trailing ## Sources list built from materials', () => {
+    const doc = makeDoc({ materials })
+    const out = toScriptWithSources(doc)
+    expect(out.startsWith(toMarkdown(doc))).toBe(true)
+    expect(out).toContain('\n## Sources\n\n')
+    expect(out).toContain('- **The 2020 Report** — https://example.com/report — Growth was 12%.')
+    expect(out).toContain('- **Interview**')
+  })
+
+  it('omits empty parts of a source line and drops a wholly-empty material', () => {
+    const doc = makeDoc({
+      materials: [
+        { id: 'm1', title: '', source: 'just-a-source.com', body: '' },
+        { id: 'm2', title: '', source: '', body: '' },
+      ],
+    })
+    const out = toScriptWithSources(doc)
+    expect(out).toContain('- just-a-source.com')
+    // Only the one non-empty source line is present.
+    expect(out.match(/^- /gm)?.length).toBe(1)
+  })
+
+  it('collapses newlines/whitespace inside a source body onto one bullet line', () => {
+    const doc = makeDoc({
+      materials: [{ id: 'm1', title: 'Note', source: '', body: 'line one\n\nline   two' }],
+    })
+    expect(toScriptWithSources(doc)).toContain('- **Note** — line one line two')
+  })
+
+  it('equals toMarkdown when there are no materials (additive, nothing forced)', () => {
+    const doc = makeDoc({ materials: [] })
+    expect(toScriptWithSources(doc)).toBe(toMarkdown(doc))
+    const noField = makeDoc()
+    delete (noField as Partial<StudioDocument>).materials
+    expect(toScriptWithSources(noField)).toBe(toMarkdown(noField))
+  })
+
+  it('keeps materials OUT of the plain .txt and .md exports (only script-sources includes them)', () => {
+    const doc = makeDoc({ materials })
+    expect(toPlainText(doc)).not.toContain('The 2020 Report')
+    expect(toMarkdown(doc)).not.toContain('## Sources')
+    expect(toMarkdown(doc)).not.toContain('The 2020 Report')
+  })
+})
+
+describe('exportMenuEntries (format-aware Export menu)', () => {
+  function makeFormat(shipPresets: string[]): Format {
+    return {
+      id: 'format.test',
+      family: 'test',
+      label: 'Test',
+      lengthUnit: 'words',
+      editorSurface: 'prose',
+      structureTemplate: [],
+      timelineLanes: ['sections'],
+      previewLenses: [],
+      shipPresets,
+      repurposeTargets: [],
+      methodTags: [],
+    }
+  }
+
+  it('resolves a long-video format to autocue + a disabled captions row + the universals', () => {
+    const entries = exportMenuEntries(
+      makeFormat(['export.autocue', 'export.captions-srt', 'export.plaintext']),
+    )
+    expect(entries.map((e) => e.id)).toEqual([
+      'export.autocue',
+      'export.captions-srt',
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
+    const captions = entries.find((e) => e.id === 'export.captions-srt')
+    expect(captions?.disabled).toBe(true)
+    expect(captions?.preset).toBeUndefined()
+    expect(captions?.label.toLowerCase()).toContain('later')
+    // Every non-captions row is runnable (has a preset) and enabled.
+    for (const e of entries) {
+      if (e.id === 'export.captions-srt') continue
+      expect(e.preset).toBe(e.id)
+      expect(e.disabled).toBeFalsy()
+    }
+  })
+
+  it('resolves a newsletter format to email-html + the universals (no captions)', () => {
+    const entries = exportMenuEntries(makeFormat(['export.email-html', 'export.plaintext']))
+    expect(entries.map((e) => e.id)).toEqual([
+      'export.email-html',
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
+    expect(entries.every((e) => e.disabled !== true)).toBe(true)
+  })
+
+  it('never lists a universal preset twice even when shipPresets repeats it', () => {
+    const entries = exportMenuEntries(makeFormat(['export.plaintext', 'export.markdown']))
+    expect(entries.map((e) => e.id)).toEqual([
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
+  })
+
+  it('ignores unknown/dangling shipPreset ids', () => {
+    const entries = exportMenuEntries(makeFormat(['export.made-up', 'export.autocue']))
+    expect(entries.map((e) => e.id)).toEqual([
+      'export.autocue',
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
+  })
+
+  it('offers just the universals when there is no format', () => {
+    expect(exportMenuEntries(null).map((e) => e.id)).toEqual([
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
+    expect(exportMenuEntries(undefined).map((e) => e.id)).toEqual([
+      'export.plaintext',
+      'export.markdown',
+      'export.script-sources',
+    ])
   })
 })

@@ -1,20 +1,42 @@
 /**
- * Katib core — document export as pure serializers (plain text / markdown).
+ * Katib core — document export as pure serializers.
  *
  * No I/O here: turning the serialized string into a browser download (or a
  * saved file) is wired in the UI layer later. These functions only turn a
  * StudioDocument into a string, and a filename/mime pair to go with it —
  * deterministically, with no side effects.
+ *
+ * Each serializer is keyed by the Format model's `shipPresets` ids (DATA, in
+ * `@katib/packs`), so the Export menu can be format-aware: it reads a format's
+ * `shipPresets`, resolves them to the serializers below, and offers only those
+ * (plus the universals every document can always produce). See
+ * `exportMenuEntries`.
  */
-import { type Section, type StudioDocument } from './document'
+import { type MaterialItem, type Section, type StudioDocument } from './document'
+import { type Format } from './types'
 
-export type ExportFormat = 'text' | 'markdown'
+/**
+ * The id of an export preset that actually produces a file. These match the
+ * `export.*` ids a Format lists in `shipPresets`, plus the universals every
+ * document can always produce (`export.markdown`, `export.script-sources`).
+ *
+ * Note `export.captions-srt` is deliberately NOT here: captions need a timing
+ * layer the studio does not have yet, so there is no serializer to fake it.
+ */
+export type ExportPresetId =
+  | 'export.plaintext'
+  | 'export.markdown'
+  | 'export.autocue'
+  | 'export.email-html'
+  | 'export.script-sources'
 
 export interface ExportedFile {
   filename: string
   mime: string
   content: string
 }
+
+/* ---- Manuscript serializers (materials excluded) ------------------------- */
 
 /**
  * Plain-text rendering: the document title, then each section as its title
@@ -56,19 +78,182 @@ function markdownSectionBlock(section: Section): string | null {
   return `## ${title}\n\n${body}`
 }
 
+/* ---- Autocue / teleprompter (export.autocue) ----------------------------- */
+
+/**
+ * Teleprompter/autocue plain text. Per teleprompter script guidance the reader
+ * scans one complete thought at a time, so each section's body is split into
+ * sentences, one per line, under a short bracketed cue header (the section's
+ * title, falling back to its role). Sections are separated by a blank line.
+ *
+ * Plain `text/plain` — a teleprompter reads unadorned text. Materials are not
+ * part of the spoken script, so they are excluded (like every manuscript export).
+ */
+export function toAutocue(doc: StudioDocument): string {
+  const blocks = doc.sections.map(autocueSectionBlock).filter(isNonEmpty)
+  if (blocks.length === 0) return ''
+  return `${blocks.join('\n\n')}\n`
+}
+
+function autocueSectionBlock(section: Section): string | null {
+  const header = section.title.trim() || section.role?.trim() || ''
+  const lines = splitSentences(section.body)
+  if (!header && lines.length === 0) return null
+  return (header ? [`[${header}]`, ...lines] : lines).join('\n')
+}
+
+/**
+ * Split prose into one-thought-per-line sentences. Internal whitespace/newlines
+ * are collapsed to single spaces first, then the text is cut after each run of
+ * sentence-ending punctuation (`.`/`!`/`?`, keeping the punctuation on the line).
+ * No lookbehind is used, so it runs on every target the studio builds for.
+ */
+function splitSentences(text: string): string[] {
+  const collapsed = text.replace(/\s+/g, ' ').trim()
+  if (!collapsed) return []
+  const parts = collapsed.match(/[^.!?]+(?:[.!?]+|$)/g)
+  if (!parts) return [collapsed]
+  return parts.map((s) => s.trim()).filter((s) => s.length > 0)
+}
+
+/* ---- Email HTML (export.email-html) -------------------------------------- */
+
+// Inline styles only — email clients strip <style> blocks and external CSS, so
+// every visual choice rides on a `style=""` attribute. Kept intentionally plain.
+const EMAIL_BODY_STYLE = 'margin:0; padding:0; background-color:#ffffff;'
+const EMAIL_CONTAINER_STYLE =
+  "max-width:600px; margin:0 auto; padding:24px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#333333;"
+const EMAIL_H1_STYLE = 'margin:0 0 16px; font-size:28px; line-height:1.25; font-weight:700; color:#111111;'
+const EMAIL_H2_STYLE = 'margin:28px 0 12px; font-size:20px; line-height:1.3; font-weight:600; color:#111111;'
+const EMAIL_P_STYLE = 'margin:0 0 16px; font-size:16px; line-height:1.6; color:#333333;'
+
+/**
+ * Email-friendly HTML (the Newsletter ship preset). A complete, self-contained
+ * document whose every element carries INLINE styles (see the note above): the
+ * document title as an `<h1>`, each section title as an `<h2>`, and each body
+ * paragraph as a `<p>`. Text is HTML-escaped; blank lines split a body into
+ * paragraphs and single line breaks become `<br>`. Materials are excluded.
+ */
+export function toEmailHtml(doc: StudioDocument): string {
+  const parts: string[] = [`<h1 style="${EMAIL_H1_STYLE}">${escapeHtml(doc.title)}</h1>`]
+  for (const section of doc.sections) {
+    const title = section.title.trim()
+    const paragraphs = toParagraphs(section.body)
+    if (!title && paragraphs.length === 0) continue
+    if (title) parts.push(`<h2 style="${EMAIL_H2_STYLE}">${escapeHtml(title)}</h2>`)
+    for (const p of paragraphs) {
+      parts.push(`<p style="${EMAIL_P_STYLE}">${escapeHtml(p).replace(/\n/g, '<br>\n')}</p>`)
+    }
+  }
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    `<title>${escapeHtml(doc.title)}</title>`,
+    '</head>',
+    `<body style="${EMAIL_BODY_STYLE}">`,
+    `<div style="${EMAIL_CONTAINER_STYLE}">`,
+    parts.join('\n'),
+    '</div>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n')
+}
+
+/** Split a body into paragraphs on blank lines; each paragraph keeps its single line breaks. */
+function toParagraphs(body: string): string[] {
+  return body
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/* ---- Script + sources (export.script-sources) ---------------------------- */
+
+/**
+ * The manuscript markdown PLUS a trailing `## Sources` list built from the
+ * document's `materials[]` — so the citations the writer gathered ship with the
+ * script instead of being dropped. Additive: the manuscript part is exactly
+ * `toMarkdown`, and when there are no materials the output equals `toMarkdown`
+ * (the plain `.md`/`.txt` exports still leave materials out). Each source line is
+ * `- **Title** — source — body`, with any empty part omitted.
+ */
+export function toScriptWithSources(doc: StudioDocument): string {
+  const manuscript = toMarkdown(doc)
+  const sources = (doc.materials ?? []).map(sourceLine).filter(isNonEmpty)
+  if (sources.length === 0) return manuscript
+  return `${manuscript}\n## Sources\n\n${sources.join('\n')}\n`
+}
+
+function sourceLine(material: MaterialItem): string | null {
+  const title = material.title.trim()
+  const source = material.source.trim().replace(/\s+/g, ' ')
+  const body = material.body.trim().replace(/\s+/g, ' ')
+  const parts: string[] = []
+  if (title) parts.push(`**${title}**`)
+  if (source) parts.push(source)
+  if (body) parts.push(body)
+  if (parts.length === 0) return null
+  return `- ${parts.join(' — ')}`
+}
+
 function isNonEmpty(block: string | null): block is string {
   return block !== null
 }
 
-interface ExportFormatInfo {
+/* ---- The one entry point + preset registry ------------------------------- */
+
+interface ExportPresetInfo {
   extension: string
   mime: string
+  /** Plain user-facing menu label (never an internal id). */
+  label: string
   serialize: (doc: StudioDocument) => string
 }
 
-const EXPORT_FORMATS: Record<ExportFormat, ExportFormatInfo> = {
-  text: { extension: 'txt', mime: 'text/plain', serialize: toPlainText },
-  markdown: { extension: 'md', mime: 'text/markdown', serialize: toMarkdown },
+const EXPORT_PRESETS: Record<ExportPresetId, ExportPresetInfo> = {
+  'export.plaintext': {
+    extension: 'txt',
+    mime: 'text/plain',
+    label: 'Plain text (.txt)',
+    serialize: toPlainText,
+  },
+  'export.markdown': {
+    extension: 'md',
+    mime: 'text/markdown',
+    label: 'Markdown (.md)',
+    serialize: toMarkdown,
+  },
+  'export.autocue': {
+    extension: 'txt',
+    mime: 'text/plain',
+    label: 'Teleprompter script (.txt)',
+    serialize: toAutocue,
+  },
+  'export.email-html': {
+    extension: 'html',
+    mime: 'text/html',
+    label: 'Email HTML (.html)',
+    serialize: toEmailHtml,
+  },
+  'export.script-sources': {
+    extension: 'md',
+    mime: 'text/markdown',
+    label: 'Script + sources (.md)',
+    serialize: toScriptWithSources,
+  },
 }
 
 /**
@@ -89,14 +274,79 @@ function slugify(title: string): string {
 }
 
 /**
- * Serialize `doc` in `format` and package it with a ready-to-save filename
- * and mime type. Pure — no download is triggered here.
+ * Serialize `doc` with the given preset and package it with a ready-to-save
+ * filename and mime type. Pure — no download is triggered here.
  */
-export function exportDocument(doc: StudioDocument, format: ExportFormat): ExportedFile {
-  const info = EXPORT_FORMATS[format]
+export function exportDocument(doc: StudioDocument, preset: ExportPresetId): ExportedFile {
+  const info = EXPORT_PRESETS[preset]
   return {
     filename: `${slugify(doc.title)}.${info.extension}`,
     mime: info.mime,
     content: info.serialize(doc),
   }
+}
+
+/* ---- Format-aware Export menu -------------------------------------------- */
+
+/** A single row in the Export submenu, resolved from a Format's `shipPresets`. */
+export interface ExportMenuEntry {
+  /** Stable id for the menu row (a preset id, or `export.captions-srt` for the disabled row). */
+  id: string
+  /** Plain user-facing label. For the captions row it also carries the "why disabled" hint. */
+  label: string
+  /** The preset to run when clicked. Absent → the row is informational only (disabled). */
+  preset?: ExportPresetId
+  /** True when the row is shown but not runnable. */
+  disabled?: boolean
+}
+
+/**
+ * The presets every document can always produce, regardless of its Format —
+ * appended after the format-specific ones so the menu always offers a plain
+ * text, a markdown, and the citations-inclusive "Script + sources" export.
+ */
+const UNIVERSAL_PRESETS: ExportPresetId[] = ['export.plaintext', 'export.markdown', 'export.script-sources']
+
+function isExportPreset(id: string): id is ExportPresetId {
+  return Object.prototype.hasOwnProperty.call(EXPORT_PRESETS, id)
+}
+
+function presetEntry(id: ExportPresetId): ExportMenuEntry {
+  return { id, label: EXPORT_PRESETS[id].label, preset: id }
+}
+
+/**
+ * Resolve the Export submenu for a Format from its `shipPresets` (DATA): the
+ * format-specific serializers first, in the order the format declares them,
+ * then the universals (skipping any already shown). Two special cases:
+ *
+ *  - `export.captions-srt` becomes a DISABLED row with a plain hint — captions
+ *    need a scene-timing layer the studio does not have yet, and we never fake
+ *    timestamps.
+ *  - universal ids (and any dangling/unknown id) in `shipPresets` are skipped
+ *    here; the universals are appended once, at the end.
+ */
+export function exportMenuEntries(format?: Format | null): ExportMenuEntry[] {
+  const universal = new Set<ExportPresetId>(UNIVERSAL_PRESETS)
+  const added = new Set<ExportPresetId>()
+  const entries: ExportMenuEntry[] = []
+  for (const id of format?.shipPresets ?? []) {
+    if (id === 'export.captions-srt') {
+      entries.push({
+        id,
+        label: 'Captions (.srt) — needs scene timings (coming later)',
+        disabled: true,
+      })
+    } else if (isExportPreset(id) && !universal.has(id) && !added.has(id)) {
+      added.add(id)
+      entries.push(presetEntry(id))
+    }
+    // universal ids + unknown/dangling ids: intentionally skipped here.
+  }
+  for (const id of UNIVERSAL_PRESETS) {
+    if (added.has(id)) continue
+    added.add(id)
+    entries.push(presetEntry(id))
+  }
+  return entries
 }
