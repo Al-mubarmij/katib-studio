@@ -231,6 +231,10 @@
   display: grid;
   grid-template-columns: var(--w-nav-expanded) 1fr;
 }
+/* View ▸ Show binder off — the manuscript takes the full width, still visible. */
+.ed-body.no-binder {
+  grid-template-columns: 1fr;
+}
 
 /* ---- binder (derived section list) ------------------------------------- */
 .ed-binder {

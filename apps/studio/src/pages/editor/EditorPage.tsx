@@ -8,12 +8,15 @@ import {
   type ExportFormat,
   type Section,
 } from '@katib/core'
+import { cn } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { useStudio } from '@/features/session/StudioProvider'
+import { MenuBar } from './MenuBar'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
 import { ChecksPanel } from './ChecksPanel'
+import { VersionHistoryPanel } from './VersionHistoryPanel'
 import './editor.css'
 
 /** How long a removed section stays reversible before the removal simply stands. */
@@ -51,6 +54,8 @@ export function EditorPage() {
     runtimeMinutes,
     crashRestore,
     lastSavedAt,
+    versions,
+    restoreVersion,
   } = useStudio()
 
   // The manuscript scroll container + a live map of section-id → element, shared
@@ -58,6 +63,22 @@ export function EditorPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null)
+
+  // View ▸ Show binder toggles the left binder; the manuscript always stays visible.
+  const [showBinder, setShowBinder] = useState(true)
+
+  // File ▸ Version history opens the restore-a-past-save panel.
+  const [showVersions, setShowVersions] = useState(false)
+
+  // File ▸ Rename… drops the cursor into the title field that lives in the toolbar.
+  const titleInputRef = useRef<HTMLInputElement>(null)
+  const focusTitle = useCallback(() => {
+    const el = titleInputRef.current
+    if (el) {
+      el.focus()
+      el.select()
+    }
+  }, [])
 
   const registerSection = useCallback((id: string, el: HTMLElement | null) => {
     if (el) sectionEls.current.set(id, el)
@@ -73,6 +94,14 @@ export function EditorPage() {
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
   const runChecksNow = useCallback(() => {
     if (activeDocument) setChecks(runChecks(activeDocument))
+  }, [activeDocument])
+  // View ▸ Show review reflects whether the panel is open, and toggles it: opening
+  // runs the checks; closing simply dismisses it.
+  const toggleReview = useCallback(() => {
+    setChecks((cur) => {
+      if (cur !== null) return null
+      return activeDocument ? runChecks(activeDocument) : null
+    })
   }, [activeDocument])
   const doExport = useCallback(
     (format: ExportFormat) => {
@@ -175,8 +204,21 @@ export function EditorPage() {
 
   return (
     <div className="ed-root">
+      <MenuBar
+        activeSectionId={activeSectionId}
+        showBinder={showBinder}
+        onToggleBinder={() => setShowBinder((v) => !v)}
+        showReview={checks !== null}
+        onToggleReview={toggleReview}
+        onReview={runChecksNow}
+        onExport={doExport}
+        onRename={focusTitle}
+        onVersionHistory={() => setShowVersions(true)}
+      />
+
       <EditorToolbar
         title={activeDocument.title}
+        titleInputRef={titleInputRef}
         onRename={renameActive}
         status={activeDocument.status}
         statuses={DOC_STATUSES}
@@ -188,37 +230,6 @@ export function EditorPage() {
         onBack={closeDocument}
         lastSavedAt={lastSavedAt}
       />
-
-      <div className="ed-engine-actions">
-        <button type="button" onClick={runChecksNow}>
-          Review
-        </button>
-        <details className="ed-export">
-          <summary>Export</summary>
-          <div className="ed-export-menu" role="menu">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={(e) => {
-                doExport('text')
-                e.currentTarget.closest('details')?.removeAttribute('open')
-              }}
-            >
-              Plain text (.txt)
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={(e) => {
-                doExport('markdown')
-                e.currentTarget.closest('details')?.removeAttribute('open')
-              }}
-            >
-              Markdown (.md)
-            </button>
-          </div>
-        </details>
-      </div>
 
       {crashRestore.available && (
         <div className="ed-banner" role="status">
@@ -236,13 +247,15 @@ export function EditorPage() {
         </div>
       )}
 
-      <div className="ed-body">
-        <Binder
-          sections={activeDocument.sections}
-          activeId={activeSectionId}
-          onNavigate={scrollToSection}
-          onReorder={reorderSections}
-        />
+      <div className={cn('ed-body', !showBinder && 'no-binder')}>
+        {showBinder && (
+          <Binder
+            sections={activeDocument.sections}
+            activeId={activeSectionId}
+            onNavigate={scrollToSection}
+            onReorder={reorderSections}
+          />
+        )}
         <Manuscript
           scrollRef={scrollRef}
           title={activeDocument.title}
@@ -277,6 +290,17 @@ export function EditorPage() {
 
       {checks !== null && (
         <ChecksPanel findings={checks} onClose={() => setChecks(null)} onJump={scrollToSection} />
+      )}
+
+      {showVersions && (
+        <VersionHistoryPanel
+          versions={versions(activeDocument.id)}
+          onRestore={(id) => {
+            restoreVersion(id)
+            setShowVersions(false)
+          }}
+          onClose={() => setShowVersions(false)}
+        />
       )}
     </div>
   )

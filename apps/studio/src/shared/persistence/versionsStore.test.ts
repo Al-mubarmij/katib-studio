@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { type DocumentVersion, type StudioDocument } from '@katib/core'
+import { appendVersion, clearVersions, getVersion, listVersions } from './versionsStore'
+
+function baseDoc(id: string): StudioDocument {
+  return {
+    id,
+    title: `Doc ${id}`,
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [{ id: `${id}-s1`, title: 'Hook', body: '' }],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }
+}
+
+function version(docId: string, createdAt: string, label?: string): DocumentVersion {
+  return {
+    id: `${docId}-${createdAt}`,
+    docId,
+    label: label ?? createdAt,
+    createdAt,
+    wordCount: 0,
+    snapshot: baseDoc(docId),
+  }
+}
+
+describe('versionsStore (the version-history checkpoint list)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('lists newest first after appending in chronological order', () => {
+    appendVersion(version('a', '2026-01-01T00:00:00.000Z'))
+    appendVersion(version('a', '2026-01-02T00:00:00.000Z'))
+    appendVersion(version('a', '2026-01-03T00:00:00.000Z'))
+
+    const list = listVersions('a')
+    expect(list.map((v) => v.createdAt)).toEqual([
+      '2026-01-03T00:00:00.000Z',
+      '2026-01-02T00:00:00.000Z',
+      '2026-01-01T00:00:00.000Z',
+    ])
+  })
+
+  it('returns an empty array for a document with no versions', () => {
+    expect(listVersions('nope')).toEqual([])
+  })
+
+  it('keeps versions for different documents isolated from each other', () => {
+    appendVersion(version('a', '2026-01-01T00:00:00.000Z'))
+    appendVersion(version('b', '2026-01-01T00:00:00.000Z'))
+    appendVersion(version('b', '2026-01-02T00:00:00.000Z'))
+
+    expect(listVersions('a')).toHaveLength(1)
+    expect(listVersions('b')).toHaveLength(2)
+    expect(listVersions('a').every((v) => v.docId === 'a')).toBe(true)
+    expect(listVersions('b').every((v) => v.docId === 'b')).toBe(true)
+  })
+
+  it('caps at 50 versions per document, dropping the oldest first', () => {
+    for (let i = 0; i < 55; i++) {
+      const iso = new Date(2026, 0, 1, 0, 0, i).toISOString()
+      appendVersion(version('a', iso))
+    }
+    const list = listVersions('a')
+    expect(list).toHaveLength(50)
+    // newest (i=54) survives, oldest 5 (i=0..4) were dropped
+    const newestIso = new Date(2026, 0, 1, 0, 0, 54).toISOString()
+    const droppedIso = new Date(2026, 0, 1, 0, 0, 0).toISOString()
+    expect(list[0]?.createdAt).toBe(newestIso)
+    expect(list.some((v) => v.createdAt === droppedIso)).toBe(false)
+  })
+
+  it('gets a single version by id regardless of which document it belongs to', () => {
+    const v1 = version('a', '2026-01-01T00:00:00.000Z')
+    const v2 = version('b', '2026-01-02T00:00:00.000Z')
+    appendVersion(v1)
+    appendVersion(v2)
+
+    expect(getVersion(v1.id)).toEqual(v1)
+    expect(getVersion(v2.id)).toEqual(v2)
+    expect(getVersion('missing-id')).toBeUndefined()
+  })
+
+  it('clears all versions for one document without touching others', () => {
+    appendVersion(version('a', '2026-01-01T00:00:00.000Z'))
+    appendVersion(version('b', '2026-01-01T00:00:00.000Z'))
+
+    clearVersions('a')
+
+    expect(listVersions('a')).toEqual([])
+    expect(listVersions('b')).toHaveLength(1)
+  })
+
+  it('clearing a document with no versions is a harmless no-op', () => {
+    expect(() => clearVersions('nope')).not.toThrow()
+    expect(listVersions('nope')).toEqual([])
+  })
+})

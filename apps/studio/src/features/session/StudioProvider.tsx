@@ -25,6 +25,7 @@ import {
   documentRuntimeMinutes,
   documentWordCount,
   insertSectionAt,
+  makeVersion,
   removeSection as removeSectionPure,
   reorderSections as reorderSectionsPure,
   searchDocuments,
@@ -32,6 +33,7 @@ import {
   type DocStatus,
   type DocumentRepository,
   type DocumentSummary,
+  type DocumentVersion,
   type Format,
   type SearchHit,
   type Section,
@@ -39,6 +41,12 @@ import {
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import {
+  appendVersion,
+  clearVersions,
+  getVersion,
+  listVersions,
+} from '@/shared/persistence/versionsStore'
 
 const DEFAULT_WPM = 240
 
@@ -88,6 +96,12 @@ export interface StudioValue {
   saving: boolean
   save: () => Promise<void>
   lastSavedAt: string | null
+
+  // Version history (a snapshot recorded on each explicit save)
+  /** Restorable snapshots for a document, newest first. */
+  versions: (docId: string) => DocumentVersion[]
+  /** Load a past version's snapshot as the working doc (dirty until saved). */
+  restoreVersion: (versionId: string) => void
 
   // Crash recovery
   crashRestore: CrashRestore
@@ -212,6 +226,7 @@ export function StudioProvider({
     async (id: string) => {
       await repository.delete(id)
       clearBackup(id)
+      clearVersions(id)
       if (activeDocRef.current?.id === id) {
         setActiveDocument(null)
         setView('library')
@@ -325,6 +340,12 @@ export function StudioProvider({
     setSaving(true)
     const stamped = { ...doc, updatedAt: nowIso() }
     await repository.save(stamped)
+    // Record a restorable version — but skip it if nothing changed since the last
+    // one (so a stray ⌘S on a clean doc doesn't spam the history).
+    const latest = listVersions(stamped.id)[0]
+    if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(stamped)) {
+      appendVersion(makeVersion(stamped, stamped.updatedAt))
+    }
     setLastSavedAt(stamped.updatedAt)
     // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
     // Keep those newer edits instead of clobbering them with the snapshot, and leave
@@ -356,6 +377,16 @@ export function StudioProvider({
     const id = activeDocRef.current?.id
     if (id) clearBackup(id)
     setBackup(null)
+  }, [])
+
+  const versions = useCallback((docId: string): DocumentVersion[] => listVersions(docId), [])
+
+  const restoreVersion = useCallback((versionId: string) => {
+    const v = getVersion(versionId)
+    if (!v) return
+    editSeqRef.current += 1
+    setActiveDocument(v.snapshot)
+    setDirty(true) // restoring a past version is an edit; explicit save commits it
   }, [])
 
   const activeFormat = useMemo(
@@ -397,6 +428,8 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      versions,
+      restoreVersion,
       crashRestore: {
         available: backup !== null,
         backedUpAt: backup?.backedUpAt ?? null,
@@ -430,6 +463,8 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      versions,
+      restoreVersion,
       backup,
       onRestore,
       onDismiss,

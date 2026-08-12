@@ -1,3 +1,4 @@
+import { type RefObject } from 'react'
 import { type DocStatus } from '@katib/core'
 import { cn } from '@katib/ui'
 
@@ -8,6 +9,8 @@ import { cn } from '@katib/ui'
  */
 interface EditorToolbarProps {
   title: string
+  /** Lets File ▸ Rename… move the cursor into the title field. */
+  titleInputRef?: RefObject<HTMLInputElement | null>
   onRename: (title: string) => void
   status: DocStatus
   statuses: readonly DocStatus[]
@@ -39,6 +42,7 @@ function ClockIcon() {
 
 export function EditorToolbar({
   title,
+  titleInputRef,
   onRename,
   status,
   statuses,
@@ -61,6 +65,7 @@ export function EditorToolbar({
       <span className="ed-sep" aria-hidden="true" />
 
       <input
+        ref={titleInputRef}
         className="ed-title-input"
         aria-label="Document title"
         value={title}

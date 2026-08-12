@@ -1,0 +1,62 @@
+import { type DocumentVersion } from '@katib/core'
+
+/**
+ * Version-history store — the "File → Version history" checkpoint list, kept in
+ * localStorage under its OWN key so it stays independent of the document store
+ * (`localStorageRepo.ts`) and of whichever adapter (localStorage/IndexedDB) holds
+ * the live documents. Mirrors `localStorageRepo.ts`'s single-key/try-catch style:
+ * a full or blocked localStorage must never throw and must never break editing —
+ * version history is best-effort by design (same posture as `crashBackup.ts`).
+ */
+const KEY = 'katib.versions.v1'
+
+/** Newest versions are kept first (index 0); older ones are dropped past this cap. */
+const MAX_VERSIONS_PER_DOC = 50
+
+function readAll(): Record<string, DocumentVersion[]> {
+  try {
+    const raw = localStorage.getItem(KEY)
+    return raw ? (JSON.parse(raw) as Record<string, DocumentVersion[]>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeAll(map: Record<string, DocumentVersion[]>): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(map))
+  } catch {
+    // A full or blocked localStorage must never break editing — the durable
+    // document save already protects the work; version history is best-effort.
+  }
+}
+
+/** Record a new version, newest-first, capped at MAX_VERSIONS_PER_DOC (oldest dropped). */
+export function appendVersion(v: DocumentVersion): void {
+  const all = readAll()
+  const existing = all[v.docId] ?? []
+  all[v.docId] = [v, ...existing].slice(0, MAX_VERSIONS_PER_DOC)
+  writeAll(all)
+}
+
+/** All versions for a document, newest first. Empty array if none exist. */
+export function listVersions(docId: string): DocumentVersion[] {
+  return readAll()[docId] ?? []
+}
+
+/** A single version by id, regardless of which document it belongs to. */
+export function getVersion(id: string): DocumentVersion | undefined {
+  const all = readAll()
+  for (const docId in all) {
+    const found = all[docId]?.find((v) => v.id === id)
+    if (found) return found
+  }
+  return undefined
+}
+
+/** Drop every version for a document — used when the document itself is deleted. */
+export function clearVersions(docId: string): void {
+  const all = readAll()
+  delete all[docId]
+  writeAll(all)
+}
