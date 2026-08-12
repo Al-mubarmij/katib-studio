@@ -25,20 +25,25 @@ Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit
 
 **Library project-browser treatment (2026-08-12, commit `fe2480d`):** the documents grid gained the familiar sort + filter of a project browser (Finder / Drive / Docs). Sort dropdown (Last updated · Name A–Z · Word count · Format, deterministic tie-breaks) + Drive-style format filter chips (All + one per format, labels from the pack). Choice persists in localStorage; a saved filter for a now-gone format falls back to All. Distinct states: loading · "No documents yet" · "No documents match this filter" · the list. Pure logic in `sortFilter.ts` (14 tests). No scores, status label stays plain (ADR 0004). Browser-verified (all four sorts, filter, empty state, reload persistence).
 
-**Notes tab (2026-08-12, commit `8c10c28`):** a "Notes" tab in the Properties dock (Inspector · Notes · Review · Versions) — the familiar Scrivener "Document Notes" pane for research/links attached to the draft. `StudioDocument` gained an optional `notes` field (old docs → ''); provider `editNotes()` mirrors `renameActive`, so save/crash-backup/versions carry it. **Notes are NOT the manuscript** — excluded from word count, runtime readout, export, and back-catalogue search (each exclusion tested). Browser-verified (excluded from length; persists across save + reload).
+**Notes tab (2026-08-12, commit `8c10c28`) — SUPERSEDED (see below):** shipped a generic "Notes" bin, which the roadmap Phase-1 item explicitly forbids ("NOT a generic notes bin"). Corrected in `a269738` (Notes → Materials sibling).
 
 **Duplicate ("Make a copy") (2026-08-12, commit `df04727`):** the familiar Finder/Word/Drive action, from two entry points — the Library card (a duplicate icon by Rename/Delete) and the editor File menu (after Rename…). Pure core `duplicateDocument()` regenerates the doc id + every section id, titles it "<name> (copy)", carries over status + notes; provider copies the LAST-SAVED doc and opens the clean copy (same end-state as New). Browser-verified from both entry points.
 
-**Tally: 129 tests green (core 94 · studio 35); typecheck · lint (0 warnings) · build all pass.**
+**COURSE-CORRECTION (2026-08-12) — followed the WRITTEN plan, cut the root cause (memory `owner-follow-the-written-plan`).** The owner called out (10th time) that Claude drifts from the plan / grants mid-plan wishes, and that "pattern" means the ROOT CAUSE not individual cases. Re-anchored to `roadmap.md`. Then, at the owner's "look first" steer, conformed the UI to the endorsed mockup at the pattern level (not case-by-case) and closed the two real Phase-1 items:
+- **Field conformance (`11e812d`)** — the root cause both UI audits found: borders were on individual text FIELDS (the "bootstrap" look). Rule enforced: borders on panels/cards, never on fields. Find-bar fields flattened (count + Aa inside the field, VS Code shape); library search flattened + icon-led with the DOUBLED LABEL killed.
+- **Materials sibling (`a269738`)** — replaced the wrong Notes bin with the plan's "first-class linked sibling": addressable research items (title · source · body), old notes migrated losslessly, excluded from word count/runtime/export/search.
+- **Editor chrome → mockup (`c5cf585`)** — bottom **status bar** (format · save-state · length); **status moved into the Inspector** (editable); toolbar de-cluttered. Explicit-save model (ADR 0011) untouched.
+- **Saveable panel layouts (`6bec18f`)** — View ▸ Default / Focus / Save current / Restore saved (AE/Premiere "Workspaces", non-modal). **← closes Phase 1.**
+
+All browser-verified in a clean tab. **Tally: 143 tests green (core 108 · studio 35); typecheck · lint (0 warnings) · build all pass.**
 
 ## Immediate next step (do this next)
-Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** — map each to the docked studio layout (a dock/tab), never invent, never surface internal feature names (memory `owner-familiar-patterns-no-inventing`, `owner-ui-design-principles`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
-- **Undo/redo across structural edits** (reorder / add / remove / replace-all) — high-ROI but the UX model (text-undo vs structural-undo, edit coalescing) is worth an owner steer before building; not a silent autonomous call.
-- **Takes / Cuts** (alternate lines / kept-but-removed text) — the bigger craft feature. **Guardrail:** this is anchor-based, so it MUST ship together with the re-anchoring matcher (the first anchor-pinning feature carries that debt). Present only with familiar UI.
-- **Focus / distraction-free view** (View menu) — modest; collapses both docks for a clean writing surface.
-- Or: **the owner's ONE look/feel pass** may be due — five slices have landed function-first with no aesthetic polish, by design (memory `owner-autonomous-subagent-mode`). Worth offering.
+**Phase 1 is CLOSED.** Per `roadmap.md`, the next work is **Phase 2 (the shared engine + cheap craft tools)** — build it in the roadmap's listed order, do NOT improvise features (memory `owner-follow-the-written-plan`). First up in Phase 2's engine list:
+- **Sections as a *derived* view · format-as-data + a small registry · EN/AR bidi editor.**
+- **⚠ THE ONE-WAY DOOR:** stable block/anchor IDs decided **together with** the re-anchoring matcher (exact → similarity → mint on save) + a loud never-silent re-pin prompt. Everything after (Takes, Cuts, reel markers, the lineage connector to Materials) attaches to these anchors — the ID scheme MUST NOT ship without the matcher (ADR 0008; roadmap Phase 2).
+- Then the cheap craft tools + the "have I written this before?" concordance (already shipped as back-catalogue search — reconcile).
 
-_Done this session: **Find & replace** (`39de970`), **Library sort + filter** (`fe2480d`), **Notes tab** (`8c10c28`), **Duplicate** (`df04727`). The **selection-driven Inspector** was already complete (scroll-spy feeds per-section stats + the document overview) — nothing to add there._
+**Note for the owner:** the whole UI is now conformed to the mockup pattern but still un-polished by design — **a look/feel pass driven by you is a good idea before Phase 2 piles on.** Off-plan extras still present from earlier drift: library **sort/filter** + **Duplicate** (harmless; pull them if you want the plan-only surface).
 
 **Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 

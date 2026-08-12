@@ -10,9 +10,9 @@ _Rebuilt 2026-08-12 to **carry the good salvaged ideas by name**, not shelve the
 - [x] Documents: create / open / rename / list / delete. _(2026-08-12 — rename inline, delete with undo.)_
 - [x] One continuous editable page (ADR 0003) · non-modal shell · real save + crash-backup · drag-and-drop reorder · plain status labels (ADR 0004). _(Built + browser-verified: IndexedDB persistence survives reload; live length readout; ⌘S save; binder drag-reorder; ADR 0011.)_
 - [x] Start ANY format from blank — a Short, newsletter, or long video are all valid starting points (ADR 0007). _(Three equal "New" tiles, seeded from each Format's structure template.)_
-- [ ] **↩ recovered — the always-present, selection-driven Inspector** (every panel below presents through it), **a menu bar**, and **saveable panel layouts** (the concrete "collapsible nav / context panels" mechanics; ADR 0003). _(REMAINING Phase-1 work — not yet built.)_
-- [ ] **↩ recovered — Materials/research as a first-class *linked* sibling of the draft** (not a generic notes bin) — the thing the lineage connector later links *to*. _(REMAINING Phase-1 work — not yet built.)_
-- **Done =** create, write a whole document on one page, save, reopen, rearrange — and start a short or a long from scratch. **← the core of this is DONE and verified (2026-08-12); the two ↩ recovered items above remain before Phase 1 fully closes.**
+- [x] **↩ recovered — the always-present, selection-driven Inspector** (every panel presents through it), **a menu bar**, and **saveable panel layouts** (View ▸ Default / Focus / Save current / Restore saved — the AE/Premiere "Workspaces" idea, non-modal; ADR 0003). _(Built + browser-verified 2026-08-12: `6bec18f` saveable layouts; Inspector + menu bar earlier.)_
+- [x] **↩ recovered — Materials/research as a first-class *linked* sibling of the draft** (NOT a generic notes bin) — the thing the lineage connector later links *to*. _(Built + verified 2026-08-12, `a269738`: addressable research items — title · source · body — replacing the mis-built Notes bin; old notes migrated losslessly. Line↔material linking stays Phase 3.)_
+- **Done =** create, write a whole document on one page, save, reopen, rearrange — and start a short or a long from scratch. **← PHASE 1 CLOSED (2026-08-12), on a UI conformed to the studio mockup (flat fields, bottom status bar, status in the Inspector).**
 
 ## Phase 2 — The shared engine + the cheap craft tools (editor-only, no AI, no show backend)
 Engine:
