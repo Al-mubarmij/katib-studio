@@ -90,6 +90,8 @@ export interface StudioValue {
   restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
   renameActive: (title: string) => void
+  /** Edit the document's freeform research/notes (attached to the draft, not the manuscript). */
+  editNotes: (notes: string) => void
 
   // Save
   dirty: boolean
@@ -333,6 +335,12 @@ export function StudioProvider({
     setDirty(true)
   }, [])
 
+  const editNotes = useCallback((notes: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => (cur ? { ...cur, notes, updatedAt: nowIso() } : cur))
+    setDirty(true)
+  }, [])
+
   const save = useCallback(async () => {
     const doc = activeDocRef.current
     if (!doc) return
@@ -424,6 +432,7 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
+      editNotes,
       dirty,
       saving,
       save,
@@ -459,6 +468,7 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
+      editNotes,
       dirty,
       saving,
       save,

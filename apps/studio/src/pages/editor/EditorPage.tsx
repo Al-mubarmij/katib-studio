@@ -105,6 +105,7 @@ export function EditorPage() {
     restoreSection,
     setStatus,
     renameActive,
+    editNotes,
     wordCount,
     runtimeMinutes,
     crashRestore,
@@ -551,6 +552,8 @@ export function EditorPage() {
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
             tempo={tempo}
+            notes={activeDocument.notes ?? ''}
+            onEditNotes={editNotes}
             findings={checks}
             onRunChecks={runChecksNow}
             onJump={scrollToSection}

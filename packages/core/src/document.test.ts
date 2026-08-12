@@ -69,6 +69,11 @@ describe('createDocument', () => {
     expect(doc.status).toBe('draft')
   })
 
+  it('initializes notes to an empty string', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(doc.notes).toBe('')
+  })
+
   it('mints non-empty, unique ids for the doc and every section', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     expect(doc.id.length).toBeGreaterThan(0)
@@ -167,6 +172,16 @@ describe('documentWordCount', () => {
 
     expect(documentWordCount(withBodies)).toBe(5)
   })
+
+  it('ignores the document notes (notes are not the manuscript)', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    if (!first) throw new Error('unreachable')
+    const withBody = updateSection(doc, first.id, { body: 'one two three' })
+    const before = documentWordCount(withBody)
+    const withNotes = { ...withBody, notes: 'these notes have several extra words in them' }
+    expect(documentWordCount(withNotes)).toBe(before)
+  })
 })
 
 describe('documentRuntimeMinutes', () => {
@@ -188,6 +203,16 @@ describe('documentRuntimeMinutes', () => {
     const longerMinutes = documentRuntimeMinutes(longer, 240)
     expect(shortMinutes).toBeGreaterThanOrEqual(0)
     expect(longerMinutes).toBeGreaterThan(shortMinutes)
+  })
+
+  it('ignores the document notes (notes are not the manuscript)', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    if (!first) throw new Error('unreachable')
+    const withBody = updateSection(doc, first.id, { body: 'one two three four five' })
+    const before = documentRuntimeMinutes(withBody, 240)
+    const withNotes = { ...withBody, notes: 'notes that would add runtime if they counted' }
+    expect(documentRuntimeMinutes(withNotes, 240)).toBe(before)
   })
 })
 

@@ -113,6 +113,38 @@
   color: var(--w-ink-faint);
 }
 
+/* ---- Notes tab --------------------------------------------------------- */
+/* A plain, full-height research pad. It fills the tabpanel and scrolls its own
+   overflow — the tabpanel itself already scrolls, so the field is sized to the
+   panel and never pushes the layout. */
+.ed-notes {
+  display: flex;
+  min-block-size: 100%;
+}
+.ed-notes-field {
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 60vh;
+  margin: 0;
+  padding: var(--w-space-3);
+  font: inherit;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-reading-leading);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  resize: none;
+}
+.ed-notes-field::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-notes-field:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 /* ---- Review tab -------------------------------------------------------- */
 .ed-review {
   display: flex;

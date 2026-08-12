@@ -34,6 +34,14 @@ export interface StudioDocument {
   formatId: string
   status: DocStatus
   sections: Section[]
+  /**
+   * Freeform research/notes attached to the draft (the Scrivener "Document Notes"
+   * side-pane). NOT the manuscript: it is deliberately excluded from the word count,
+   * the runtime readout, export, and the back-catalogue search — those read only
+   * section title/body. Optional so documents saved before this field load fine;
+   * treat a missing value as `''` everywhere it is read.
+   */
+  notes?: string
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -69,6 +77,7 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
     formatId: format.id,
     status: 'draft',
     sections,
+    notes: '',
     createdAt: now,
     updatedAt: now,
   }

@@ -67,6 +67,13 @@ describe('toPlainText', () => {
     const doc = makeDoc()
     expect(toPlainText(doc)).toBe(toPlainText(doc))
   })
+
+  it('excludes the document notes (notes are not the manuscript)', () => {
+    const plain = toPlainText(makeDoc())
+    const withNotes = toPlainText(makeDoc({ notes: 'private research: do not export this' }))
+    expect(withNotes).toBe(plain)
+    expect(withNotes).not.toContain('private research')
+  })
 })
 
 describe('toMarkdown', () => {

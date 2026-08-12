@@ -8,15 +8,17 @@ import {
 } from '@katib/core'
 import { cn } from '@katib/ui'
 import { InspectorTab } from './InspectorTab'
+import { NotesTab } from './NotesTab'
 import { ReviewTab } from './ReviewTab'
 import { VersionsTab } from './VersionsTab'
 import './properties.css'
 
-/** The three docked tabs. The active one names the visible tabpanel. */
-export type PropertiesTab = 'inspector' | 'review' | 'versions'
+/** The docked tabs. The active one names the visible tabpanel. */
+export type PropertiesTab = 'inspector' | 'notes' | 'review' | 'versions'
 
 const TABS: { id: PropertiesTab; label: string }[] = [
   { id: 'inspector', label: 'Inspector' },
+  { id: 'notes', label: 'Notes' },
   { id: 'review', label: 'Review' },
   { id: 'versions', label: 'Versions' },
 ]
@@ -44,6 +46,10 @@ interface PropertiesPanelProps {
   createdAt: string
   updatedAt: string
   tempo: number
+
+  // Notes data (freeform research attached to the draft, not the manuscript)
+  notes: string
+  onEditNotes: (notes: string) => void
 
   // Review data
   findings: CheckFinding[] | null
@@ -75,6 +81,8 @@ export function PropertiesPanel({
   createdAt,
   updatedAt,
   tempo,
+  notes,
+  onEditNotes,
   findings,
   onRunChecks,
   onJump,
@@ -170,6 +178,7 @@ export function PropertiesPanel({
             tempo={tempo}
           />
         )}
+        {activeTab === 'notes' && <NotesTab notes={notes} onChange={onEditNotes} />}
         {activeTab === 'review' && (
           <ReviewTab findings={findings} onRun={onRunChecks} onJump={onJump} />
         )}
