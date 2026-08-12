@@ -1,6 +1,5 @@
 import { type ReactNode, type RefObject } from 'react'
 import { type Section } from '@katib/core'
-import { Bidi } from '@katib/ui'
 import { SectionBlock } from './SectionBlock'
 
 /**
@@ -17,6 +16,13 @@ import { SectionBlock } from './SectionBlock'
 interface ManuscriptProps {
   scrollRef: RefObject<HTMLDivElement | null>
   title: string
+  /**
+   * Ref to the manuscript title field, so File ▸ Rename… can drop the cursor into
+   * it. The title is edited HERE and only here (the toolbar shows it read-only).
+   */
+  titleInputRef?: RefObject<HTMLInputElement | null>
+  /** Rename the document — the title is the editable first line of the manuscript. */
+  onRename: (title: string) => void
   formatLabel: string
   /**
    * The honest length readout. Still accepted so the caller (EditorPage) stays
@@ -47,6 +53,8 @@ function PlusIcon() {
 export function Manuscript({
   scrollRef,
   title,
+  titleInputRef,
+  onRename,
   formatLabel,
   sections,
   onEditTitle,
@@ -66,9 +74,19 @@ export function Manuscript({
             <div className="ed-ms-kicker">
               <span className="ed-ms-tag">{formatLabel}</span>
             </div>
-            <h1 className="ed-ms-title">
-              <Bidi>{title || 'Untitled'}</Bidi>
-            </h1>
+            {/* The title is the editable first line of the manuscript (the Notion/Bear
+                model) — a flat, borderless field in the display serif that reads as the
+                page's H1. The toolbar shows the same title READ-ONLY, so it is edited in
+                exactly one place. `dir="auto"` gives real bidi for Arabic titles. */}
+            <input
+              ref={titleInputRef}
+              className="ed-ms-title"
+              aria-label="Document title"
+              value={title}
+              dir="auto"
+              placeholder="Untitled"
+              onChange={(e) => onRename(e.target.value)}
+            />
           </header>
 
           {sections.length === 0 ? (

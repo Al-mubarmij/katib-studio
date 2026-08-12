@@ -255,7 +255,8 @@ export function EditorPage() {
   }
   useEffect(() => () => resizeCleanup.current?.(), [])
 
-  // File ▸ Rename… drops the cursor into the title field that lives in the toolbar.
+  // File ▸ Rename… drops the cursor into the manuscript title field — the one place
+  // the title is edited (the toolbar shows it read-only).
   const titleInputRef = useRef<HTMLInputElement>(null)
   const focusTitle = useCallback(() => {
     const el = titleInputRef.current
@@ -553,8 +554,6 @@ export function EditorPage() {
 
       <EditorToolbar
         title={activeDocument.title}
-        titleInputRef={titleInputRef}
-        onRename={renameActive}
         dirty={dirty}
         saving={saving}
         onSave={() => void save()}
@@ -613,6 +612,8 @@ export function EditorPage() {
         <Manuscript
           scrollRef={scrollRef}
           title={activeDocument.title}
+          titleInputRef={titleInputRef}
+          onRename={renameActive}
           formatLabel={activeFormat?.label ?? 'Document'}
           readout={readout}
           sections={activeDocument.sections}
