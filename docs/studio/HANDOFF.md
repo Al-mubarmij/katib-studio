@@ -28,10 +28,10 @@ Built this session, in order (commits `fa5d700` → `fdb6669`):
 - **Conventional menu bar** (File / Edit / View / Tools).
 - **Export** (.txt / .md), **Review** (deterministic checks: filler/echoes/clichés/filter-words/numbers/weak-opening), **back-catalogue search** ("have I said this before"), **version history** (snapshot each save + restore).
 - **Newsreader serif + terracotta accent** (owner's two design calls, applied).
-- **Find & replace CORE** built + tested (`packages/core/src/findReplace.ts`) — **its UI is not placed yet** (drop a Docs-style find/replace bar into the docked editor).
-- **89–99 tests green**, typecheck, lint, build all pass; browser-verified.
+- **Find & replace** — a Docs-style bar in the docked editor (Edit ▸ Find and replace / ⌘F): live "N of M", previous/next, match-case, Replace / Replace all across titles + bodies. Core `findMatches()` + tests (commit `39de970`).
+- **104 tests green** (core 83 · studio 21), typecheck, lint, build all pass; browser-verified.
 
-Not built yet (the roadmap continues): Takes/Cuts, rhythm/skim lenses, reel markers, source→line lineage, read-aloud, production handoff (quote cards / shot lists / captions / chapters / pronunciation), Arabic depth, and the separate Deewan app. See `roadmap.md`. The Library screen is still a plain list — it deserves the same studio treatment.
+Not built yet (the roadmap continues): the **Library studio treatment** (still a plain list — next up: sort + format filter, project-browser feel), Takes/Cuts, rhythm/skim lenses, reel markers, source→line lineage, read-aloud, production handoff (quote cards / shot lists / captions / chapters / pronunciation), Arabic depth, and the separate Deewan app. See `roadmap.md`.
 
 ## Run it
 - **Studio:** `pnpm --filter @katib/studio dev` → http://localhost:5175 (or `npm run studio:dev`). No login. Widen the browser to ~1360px to see all three docks.

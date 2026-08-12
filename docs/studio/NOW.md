@@ -21,12 +21,16 @@ Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit
 
 **Editor rebuilt into the DOCKED STUDIO WORKSPACE (2026-08-12, commit `3b69400`):** Sections dock (left) · Manuscript (centre, always visible) · a tabbed **Properties** dock (Inspector · Review · Versions) — resizable/collapsible/persisted, modelled on the mockup + the After Effects/Premiere/Final Cut/Scrivener convention (owner directive: map features to the familiar studio panel layout, do NOT build a scrolling page with slide-in overlays). Inspector is context-sensitive. 99 tests green. **THIS is the layout pattern to keep extending — new panels become tabs/docks, never overlays.**
 
+**Find & replace bar PLACED (2026-08-12, commit `39de970`):** the familiar find-bar micro-pattern (browser Ctrl+F / VS Code / Docs) — a compact bar pinned to the manuscript top, opened from Edit ▸ Find and replace or ⌘F. Find row (query · live "N of M" · previous/next · match-case · close) over a Replace row (Replace current · Replace all). Enter=next, Shift+Enter=previous, Escape=close; reopening keeps + selects the last query. Walks every section title AND body in reading order; current match shows as the field's native selection + scrolls into view. Replace reuses `editSection`, so dirty/crash-backup/versions all flow through. Core gained `findMatches()` (ordered positions) with tests. 104 tests green (core 83 · studio 21), browser-verified end-to-end.
+
 ## Immediate next step (do this next)
 Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** — map each to the docked studio layout (a dock/tab), never invent, never surface internal feature names (memory `owner-familiar-patterns-no-inventing`, `owner-ui-design-principles`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
-- **Find & replace UI** — the core is committed + tested (`packages/core/src/findReplace.ts`); place a Docs-style find/replace bar into the docked editor (Edit ▸ Find and replace).
-- **Selection-driven Inspector** (right panel: document + current-section info) — the recovered Phase-1 item; the menu-bar half of that pair is now done.
+- **Library studio treatment** — the Library is still a plain list; give it a familiar project-browser feel (Finder / Drive / Docs start screen): sort (last updated / name / word count / format) + a format filter, keeping the paper theme + cards. Function-first; owner does the look pass. ← next up.
+- **Selection-driven Inspector** (right panel: document + current-section info) — largely in place (scroll-spy feeds the Inspector); confirm/round out.
 - **Materials/research as a linked sibling** of the draft.
 - Takes / Cuts, rhythm / skim lenses — only with familiar presentations.
+
+_Done: **Find & replace UI** (commit `39de970`) — Docs-style bar in the docked editor, core `findMatches()` + tests._
 
 **Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 
