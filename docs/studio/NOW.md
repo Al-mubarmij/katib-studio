@@ -43,9 +43,9 @@ After the owner pushed hard ("still a simple text editor… research first, then
 - **Production exports** (`f109bc1`) — format-aware Export menu off each Format's `shipPresets`: teleprompter/autocue, inline email-HTML, **Script + sources** (uses the Materials citations); captions shown disabled (need a timing layer). Deferred: SRT/VTT + YouTube chapters (Tier-2, need timing).
 - **Projects + `.ktb`** — **ADR 0012** (project container; `.ktb` portable file, JSON now / ZIP when assets land; IndexedDB stays live). Built: the pure **Project + `.ktb` core** (`15118b8`) and **Export/Import project (.ktb)** (`a180a68`) — non-destructive backup/transfer (File System Access + download fallback).
 - **THE ONE-WAY DOOR core** (`ad1de45`) — block-anchor model + **re-anchoring matcher** (exact → Dice-similarity → mint; returns a `lost` list = the never-silent re-pin). Pure/tested; **unblocks Takes / Cuts-at-line-level / reel markers / lineage.** Persistence integration ships WITH the first feature that uses it (ADR 0008).
-- **Cheap craft tools:** **Rhythm strip** (`4875a61`), **Skim lens** (`bd903ab`), **Focus mode** (`d05c1d9`), **Cuts tray** (`cf40aa7`, section-level "nothing is lost" + restore), **coverage check** (`022463e`). Earlier the session also shipped **Lock Draft + Versions graph** (`743e730`), Find & replace, Library sort/filter, Duplicate.
+- **Cheap craft tools:** **Rhythm strip** (`4875a61`), **Skim lens** (`bd903ab`), **Focus mode** (`d05c1d9`), **Cuts tray** (`cf40aa7`, section-level "nothing is lost" + restore), **coverage check** (`022463e`), **Threads as lanes** (`78ca28d`, tag sections by POV/motif + solo-to-read). Earlier the session also shipped **Lock Draft + Versions graph** (`743e730`), Find & replace, Library sort/filter, Duplicate.
 
-**Tally now: ~256 tests green (core 194 · studio ~62); typecheck · lint (0 warnings) · build all pass.** Multiple 3-way parallel subagent batches on strictly disjoint files.
+**Tally now: 262 tests green (core 200 · studio 62); typecheck · lint (0 warnings) · build all pass.** Multiple 3-way parallel subagent batches on strictly disjoint files.
 
 ## Immediate next step (do this next)
 The differentiated studio features are landing. Biggest remaining, in rough ROI order:
