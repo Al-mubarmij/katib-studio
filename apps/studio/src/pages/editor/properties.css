@@ -379,18 +379,134 @@
 }
 
 /* ---- Versions tab ------------------------------------------------------ */
+/* The version GRAPH: a Lock-draft bar on top, then the saved versions indented by
+   their depth in the tree so branches read at a glance. A named milestone is set
+   apart by a lock glyph + weight — never a colour dot (ADR 0004). */
+.ed-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+
+/* Lock draft — a non-modal inline field + button to name the current state as a
+   milestone. Same affordance weight as .ed-materials-add; the field stays flat. */
+.ed-versions-lockbar {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ed-versions-lock-input {
+  flex: 1;
+  min-inline-size: 0;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+}
+.ed-versions-lock-input::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-versions-lock-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-versions-lock-btn {
+  flex: none;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-accent-nile);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-versions-lock-btn:hover {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-page);
+}
+.ed-versions-lock-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 .ed-versions-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+/* Each row indents by its depth in the graph; the row stays full-width so its
+   separator still spans the panel (padding, not margin). */
 .ed-versions-item {
   padding-block: var(--w-space-3);
+  padding-inline-start: calc(var(--ed-v-depth, 0) * var(--w-space-4));
   border-block-end: 1px solid var(--w-line-hairline);
 }
 .ed-versions-item:first-child {
   padding-block-start: 0;
 }
+
+/* A named milestone: the lock glyph + its inline-editable name (click to edit). */
+.ed-versions-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  max-inline-size: 100%;
+  margin-block-end: var(--w-space-1);
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  text-align: start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: text;
+}
+.ed-versions-name:hover {
+  color: var(--w-accent-nile);
+}
+.ed-versions-name:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.ed-versions-lock {
+  flex: none;
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+  color: var(--w-ink-faint);
+}
+.ed-versions-name-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-versions-name-input {
+  inline-size: 100%;
+  margin-block-end: var(--w-space-1);
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+}
+.ed-versions-name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 .ed-versions-when {
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);

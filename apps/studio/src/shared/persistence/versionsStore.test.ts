@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { type DocumentVersion, type StudioDocument } from '@katib/core'
-import { appendVersion, clearVersions, getVersion, listVersions } from './versionsStore'
+import {
+  appendVersion,
+  clearVersions,
+  getVersion,
+  listVersions,
+  updateVersionLabel,
+} from './versionsStore'
 
 function baseDoc(id: string): StudioDocument {
   return {
@@ -96,5 +102,25 @@ describe('versionsStore (the version-history checkpoint list)', () => {
   it('clearing a document with no versions is a harmless no-op', () => {
     expect(() => clearVersions('nope')).not.toThrow()
     expect(listVersions('nope')).toEqual([])
+  })
+
+  it('renames a stored version by id, leaving the rest untouched', () => {
+    const v1 = version('a', '2026-01-01T00:00:00.000Z')
+    const v2 = version('a', '2026-01-02T00:00:00.000Z')
+    appendVersion(v1)
+    appendVersion(v2)
+
+    updateVersionLabel(v1.id, 'Act one done')
+
+    expect(getVersion(v1.id)?.label).toBe('Act one done')
+    expect(getVersion(v2.id)?.label).toBe(v2.label)
+    // Other fields on the renamed version are preserved.
+    expect(getVersion(v1.id)?.createdAt).toBe(v1.createdAt)
+  })
+
+  it('renaming an unknown id is a harmless no-op', () => {
+    appendVersion(version('a', '2026-01-01T00:00:00.000Z'))
+    expect(() => updateVersionLabel('missing-id', 'x')).not.toThrow()
+    expect(listVersions('a')).toHaveLength(1)
   })
 })

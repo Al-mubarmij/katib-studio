@@ -54,6 +54,24 @@ export function getVersion(id: string): DocumentVersion | undefined {
   return undefined
 }
 
+/** Rename a stored version's label (naming a milestone). No-op if the id is unknown. */
+export function updateVersionLabel(id: string, label: string): void {
+  const all = readAll()
+  for (const docId in all) {
+    const list = all[docId]
+    if (!list) continue
+    const idx = list.findIndex((v) => v.id === id)
+    if (idx !== -1) {
+      const found = list[idx]
+      if (found) {
+        list[idx] = { ...found, label }
+        writeAll(all)
+      }
+      return
+    }
+  }
+}
+
 /** Drop every version for a document — used when the document itself is deleted. */
 export function clearVersions(docId: string): void {
   const all = readAll()

@@ -64,6 +64,8 @@ interface PropertiesPanelProps {
   // Versions data
   versions: DocumentVersion[]
   onRestore: (versionId: string) => void
+  onRenameVersion: (versionId: string, label: string) => void
+  onLockDraft: (label: string) => void
 }
 
 function CollapseIcon() {
@@ -97,6 +99,8 @@ export function PropertiesPanel({
   onJump,
   versions,
   onRestore,
+  onRenameVersion,
+  onLockDraft,
 }: PropertiesPanelProps) {
   const tabRefs = useRef(new Map<PropertiesTab, HTMLButtonElement | null>())
 
@@ -200,7 +204,14 @@ export function PropertiesPanel({
         {activeTab === 'review' && (
           <ReviewTab findings={findings} onRun={onRunChecks} onJump={onJump} />
         )}
-        {activeTab === 'versions' && <VersionsTab versions={versions} onRestore={onRestore} />}
+        {activeTab === 'versions' && (
+          <VersionsTab
+            versions={versions}
+            onRestore={onRestore}
+            onRename={onRenameVersion}
+            onLock={onLockDraft}
+          />
+        )}
       </div>
 
       <div

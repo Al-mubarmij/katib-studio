@@ -52,6 +52,7 @@ import {
   clearVersions,
   getVersion,
   listVersions,
+  updateVersionLabel,
 } from '@/shared/persistence/versionsStore'
 
 const DEFAULT_WPM = 240
@@ -116,6 +117,10 @@ export interface StudioValue {
   versions: (docId: string) => DocumentVersion[]
   /** Load a past version's snapshot as the working doc (dirty until saved). */
   restoreVersion: (versionId: string) => void
+  /** Snapshot the current state as a NAMED milestone ("Lock draft") — no save needed. */
+  lockDraft: (label: string) => void
+  /** Rename a stored version's label (naming a milestone). */
+  renameVersion: (versionId: string, label: string) => void
 
   // Crash recovery
   crashRestore: CrashRestore
@@ -161,6 +166,17 @@ export function StudioProvider({
   }, [dirty])
   const editSeqRef = useRef(0)
 
+  // The version this document is currently sitting on — the parent for the NEXT saved
+  // snapshot. It starts null (a fresh save is a root), advances to each new save, and
+  // is reset to a past version when one is restored — so saving after a restore
+  // BRANCHES from that node instead of continuing the old line (the version graph).
+  const currentVersionIdRef = useRef<string | null>(null)
+  // A plain counter bumped when the versions store changes WITHOUT a document-state
+  // change (Lock draft, rename). Feeding it into the context value forces the Versions
+  // tab to re-read the store; ordinary saves already re-render via document state.
+  const [versionsRev, setVersionsRev] = useState(0)
+  const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
+
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
   // so even a hard close is recoverable ("nothing is lost" — Charter).
   useEffect(() => {
@@ -199,6 +215,7 @@ export function StudioProvider({
     async (formatId: string) => {
       const doc = createDocument(formatFor(formatId), { now: nowIso() })
       await repository.save(doc)
+      currentVersionIdRef.current = null // a fresh document: its first save is a root
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
       setDirty(false)
@@ -219,6 +236,8 @@ export function StudioProvider({
       const doc = migrateLegacyNotes(loaded)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
+      // Continue this document's own line: the next save chains from its newest version.
+      currentVersionIdRef.current = listVersions(id)[0]?.id ?? null
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
       setDirty(false)
@@ -233,6 +252,7 @@ export function StudioProvider({
     // restored on reopen — the explicit-save model must still never lose work (S2).
     const doc = activeDocRef.current
     if (doc && dirtyRef.current) writeBackup(doc, doc.updatedAt)
+    currentVersionIdRef.current = null
     setActiveDocument(null)
     setView('library')
     setDirty(false)
@@ -246,6 +266,7 @@ export function StudioProvider({
       clearBackup(id)
       clearVersions(id)
       if (activeDocRef.current?.id === id) {
+        currentVersionIdRef.current = null
         setActiveDocument(null)
         setView('library')
         setDirty(false)
@@ -287,6 +308,7 @@ export function StudioProvider({
         sectionId: () => crypto.randomUUID(),
       })
       await repository.save(copy)
+      currentVersionIdRef.current = null // the copy is a fresh line of its own
       // Land the writer in the fresh copy, clean + saved (same end-state as New).
       setActiveDocument(copy)
       setLastSavedAt(copy.updatedAt)
@@ -415,10 +437,19 @@ export function StudioProvider({
     const stamped = { ...doc, updatedAt: nowIso() }
     await repository.save(stamped)
     // Record a restorable version — but skip it if nothing changed since the last
-    // one (so a stray ⌘S on a clean doc doesn't spam the history).
+    // one (so a stray ⌘S on a clean doc doesn't spam the history). The new snapshot
+    // chains from the version we're currently on, then becomes the current one — so
+    // a save after a restore branches from the restored node (the version graph).
     const latest = listVersions(stamped.id)[0]
     if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(stamped)) {
-      appendVersion(makeVersion(stamped, stamped.updatedAt))
+      const version = makeVersion(
+        stamped,
+        stamped.updatedAt,
+        undefined,
+        currentVersionIdRef.current ?? undefined,
+      )
+      appendVersion(version)
+      currentVersionIdRef.current = version.id
     }
     setLastSavedAt(stamped.updatedAt)
     // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
@@ -453,15 +484,51 @@ export function StudioProvider({
     setBackup(null)
   }, [])
 
-  const versions = useCallback((docId: string): DocumentVersion[] => listVersions(docId), [])
+  // `versionsRev` is a deliberate memo key, not used inside the reader: Lock draft and
+  // rename write to the store WITHOUT changing document state, so they bump it to rebind
+  // this reader (and thus the context value) and re-render the Versions tab. Ordinary
+  // saves already re-render through document state.
+  const versions = useCallback(
+    (docId: string): DocumentVersion[] => listVersions(docId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- versionsRev is a memo-bust key
+    [versionsRev],
+  )
 
   const restoreVersion = useCallback((versionId: string) => {
     const v = getVersion(versionId)
     if (!v) return
     editSeqRef.current += 1
     setActiveDocument(v.snapshot)
+    // Sit on the restored node so the next save BRANCHES from it, not from the newest
+    // save — this is "branch from any past node".
+    currentVersionIdRef.current = versionId
     setDirty(true) // restoring a past version is an edit; explicit save commits it
   }, [])
+
+  // Lock draft — snapshot the current state as a NAMED milestone in the graph, without
+  // changing dirty/save state. It chains from the current node and becomes current, so
+  // the next save continues from the milestone.
+  const lockDraft = useCallback(
+    (label: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const version = makeVersion(doc, nowIso(), label, currentVersionIdRef.current ?? undefined)
+      appendVersion(version)
+      currentVersionIdRef.current = version.id
+      bumpVersions()
+    },
+    [bumpVersions],
+  )
+
+  // Rename a stored version's label (naming a milestone). A store-only change, so it
+  // bumps the versions revision to re-render the tab.
+  const renameVersion = useCallback(
+    (versionId: string, label: string) => {
+      updateVersionLabel(versionId, label)
+      bumpVersions()
+    },
+    [bumpVersions],
+  )
 
   const activeFormat = useMemo(
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
@@ -508,6 +575,8 @@ export function StudioProvider({
       lastSavedAt,
       versions,
       restoreVersion,
+      lockDraft,
+      renameVersion,
       crashRestore: {
         available: backup !== null,
         backedUpAt: backup?.backedUpAt ?? null,
@@ -547,6 +616,8 @@ export function StudioProvider({
       lastSavedAt,
       versions,
       restoreVersion,
+      lockDraft,
+      renameVersion,
       backup,
       onRestore,
       onDismiss,

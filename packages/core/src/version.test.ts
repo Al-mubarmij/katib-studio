@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeVersion } from './version'
+import { buildVersionTree, makeVersion } from './version'
 import { createDocument, updateSection } from './document'
 import { type Format } from './types'
 
@@ -80,5 +80,74 @@ describe('makeVersion', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     const version = makeVersion(doc, NOW)
     expect(version.snapshot).toEqual(doc)
+  })
+
+  it('records the parentId when given, and omits it (undefined) when not', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const root = makeVersion(doc, NOW)
+    expect(root.parentId).toBeUndefined()
+    const child = makeVersion(doc, NOW, undefined, root.id)
+    expect(child.parentId).toBe(root.id)
+  })
+})
+
+describe('buildVersionTree', () => {
+  const doc = createDocument(FORMAT, { now: NOW })
+  const at = (n: number) => `2026-08-1${n}T00:00:00.000Z`
+
+  it('nests a linear chain deepest-last, each step one level down', () => {
+    const v1 = makeVersion(doc, at(1), 'first')
+    const v2 = makeVersion(doc, at(2), undefined, v1.id)
+    const v3 = makeVersion(doc, at(3), undefined, v2.id)
+
+    // Passed newest-first, the way the store keeps them.
+    const tree = buildVersionTree([v3, v2, v1])
+    expect(tree).toHaveLength(1)
+    const root = tree[0]!
+    expect(root.version.id).toBe(v1.id)
+    expect(root.depth).toBe(0)
+    expect(root.children).toHaveLength(1)
+    const mid = root.children[0]!
+    expect(mid.version.id).toBe(v2.id)
+    expect(mid.depth).toBe(1)
+    expect(mid.children).toHaveLength(1)
+    const leaf = mid.children[0]!
+    expect(leaf.version.id).toBe(v3.id)
+    expect(leaf.depth).toBe(2)
+    expect(leaf.children).toHaveLength(0)
+  })
+
+  it('branches: one node with two children, siblings newest first', () => {
+    const root = makeVersion(doc, at(1), 'root')
+    const older = makeVersion(doc, at(2), 'branch A', root.id)
+    const newer = makeVersion(doc, at(3), 'branch B', root.id)
+
+    const tree = buildVersionTree([newer, older, root])
+    expect(tree).toHaveLength(1)
+    const r = tree[0]!
+    expect(r.version.id).toBe(root.id)
+    expect(r.children.map((c) => c.version.id)).toEqual([newer.id, older.id])
+    expect(r.children.every((c) => c.depth === 1)).toBe(true)
+  })
+
+  it('treats a version whose parentId matches nothing as a root', () => {
+    const orphan = makeVersion(doc, at(2), 'orphan', 'does-not-exist')
+    const tree = buildVersionTree([orphan])
+    expect(tree).toHaveLength(1)
+    expect(tree[0]!.version.id).toBe(orphan.id)
+    expect(tree[0]!.depth).toBe(0)
+  })
+
+  it('orders roots newest first regardless of input order', () => {
+    const a = makeVersion(doc, at(1), 'a')
+    const b = makeVersion(doc, at(2), 'b')
+    const c = makeVersion(doc, at(3), 'c')
+
+    const tree = buildVersionTree([a, c, b])
+    expect(tree.map((n) => n.version.id)).toEqual([c.id, b.id, a.id])
+  })
+
+  it('returns an empty list for no versions', () => {
+    expect(buildVersionTree([])).toEqual([])
   })
 })

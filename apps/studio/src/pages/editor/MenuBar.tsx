@@ -173,6 +173,13 @@ export function MenuBar({
           label: 'Version history',
           run: onVersionHistory,
         },
+        {
+          kind: 'action',
+          id: 'lock-draft',
+          label: 'Lock draft',
+          // Opens the Versions tab, where a named draft is locked in place (non-modal).
+          run: onVersionHistory,
+        },
         { kind: 'separator', id: 'sep-file' },
         {
           kind: 'action',

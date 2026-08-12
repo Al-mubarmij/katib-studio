@@ -169,6 +169,8 @@ export function EditorPage() {
     lastSavedAt,
     versions,
     restoreVersion,
+    lockDraft,
+    renameVersion,
   } = useStudio()
 
   // The manuscript scroll container + a live map of section-id → element, shared
@@ -668,6 +670,8 @@ export function EditorPage() {
             onRestore={(id) => {
               restoreVersion(id)
             }}
+            onRenameVersion={renameVersion}
+            onLockDraft={lockDraft}
           />
         )}
       </div>
