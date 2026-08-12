@@ -10,19 +10,15 @@ import {
 import {
   DOC_STATUSES,
   documentThreads,
-  exportDocument,
   findMatches,
   formatTickerReadout,
   replaceAll,
   runChecks,
   type CheckFinding,
-  type ExportPresetId,
   type Section,
 } from '@katib/core'
 import { cn } from '@katib/ui'
-import { downloadFile } from '@/shared/download'
 import { useStudio } from '@/features/session/StudioProvider'
-import { MenuBar } from './MenuBar'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
@@ -148,19 +144,59 @@ function CollapseLeftIcon() {
 }
 
 /**
+ * What the editor screen contributes to the app-wide command registry: the state and
+ * the callbacks only THIS screen can know about (which docks are open, which lens is
+ * on, which section the writer is working in). The shell folds it into the command
+ * context, so a menu row, a keyboard shortcut and an on-screen chip are three handles
+ * on the same switch. In the library it is simply absent, and every editor-only
+ * command greys out.
+ */
+export interface EditorCommandBridge {
+  /** The section the writer is working IN — what the section commands act on. */
+  selectedSection: { id: string; title: string } | null
+  showSections: boolean
+  showProperties: boolean
+  hasSavedLayout: boolean
+  focusLens: boolean
+  skimLens: boolean
+  toggleSections: () => void
+  toggleProperties: () => void
+  toggleFocusLens: () => void
+  toggleSkimLens: () => void
+  defaultLayout: () => void
+  hidePanels: () => void
+  saveLayout: () => void
+  restoreLayout: () => void
+  /** Put the cursor in the document-title field (File ▸ Rename…). */
+  rename: () => void
+  /** Open the Properties dock on Review and run the writing checks. */
+  review: () => void
+  versionHistory: () => void
+  lockDraft: () => void
+  findReplace: () => void
+}
+
+interface EditorPageProps {
+  /**
+   * Hand this screen's commands up to the shell (and null on the way out). Optional so
+   * the editor still stands on its own in a test.
+   */
+  onCommandBridge?: (bridge: EditorCommandBridge | null) => void
+}
+
+/**
  * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), laid
  * out as the familiar creative-studio DOCKED WORKSPACE (After Effects / Premiere /
- * Final Cut / Scrivener): a menu bar, a toolbar, then a three-pane body — a left
- * "Sections" dock (the binder), the centre "Manuscript" that is ALWAYS visible, and
- * a right tabbed "Properties" dock (Inspector · Review · Versions). The side docks
+ * Final Cut / Scrivener): a toolbar under the app menu bar, then a three-pane body —
+ * a left "Sections" dock (the binder), the centre "Manuscript" that is ALWAYS visible,
+ * and a right tabbed "Properties" dock (Inspector · Review · Versions). The side docks
  * collapse and resize; the writing never moves out of reach.
  */
-export function EditorPage() {
+export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const {
     activeDocument,
     activeFormat,
     closeDocument,
-    duplicateDocument,
     save,
     dirty,
     saving,
@@ -221,6 +257,13 @@ export function EditorPage() {
   const [showBinder, setShowBinder] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
   const [activeTab, setActiveTab] = useState<PropertiesTab>('inspector')
+
+  // The reading/writing LENSES over the manuscript — Focus (dim everything but the
+  // paragraph being written) and Skim (collapse the piece to its shape). They live
+  // here, not inside the manuscript, because three things drive them now: the header
+  // chips, the View menu and a keyboard shortcut. One state, three handles.
+  const [focusLens, setFocusLens] = useState(false)
+  const [skimLens, setSkimLens] = useState(false)
 
   // Resizable dock widths (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readWidth(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -489,13 +532,6 @@ export function EditorPage() {
     fieldEl.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [findOpen, curSectionId, curField, curStart, curEnd])
 
-  const doExport = useCallback(
-    (preset: ExportPresetId) => {
-      if (activeDocument) downloadFile(exportDocument(activeDocument, preset))
-    },
-    [activeDocument],
-  )
-
   // Reversible remove (nothing-lost, mirrors the library's undo-toast). Removing a
   // section takes effect at once, but we capture the whole Section object and its
   // index and keep a toast open for a few seconds; Undo re-inserts it exactly where
@@ -559,25 +595,72 @@ export function EditorPage() {
     return () => window.clearTimeout(t)
   }, [notice, noticeIsSticky, dismissNotice])
 
-  // ⌘S / Ctrl+S saves; ⌘F / Ctrl+F opens Find and replace (the familiar keys).
-  // Real listeners, cleaned up on unmount.
+  // Resolve the selection against the LIVE document, so an id left over from a section
+  // that has since gone simply reads as "nothing selected" — the commands grey out
+  // instead of quietly aiming at thin air.
+  const selectedSection = useMemo(
+    () =>
+      selectedSectionId && activeDocument
+        ? (activeDocument.sections.find((s) => s.id === selectedSectionId) ?? null)
+        : null,
+    [activeDocument, selectedSectionId],
+  )
+
+  // ---- what this screen contributes to the command registry ---------------
+  // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
+  // registry, so ⌘S and ⌘F can never say something different from the File and Edit
+  // rows they belong to. This screen just hands up its own state and callbacks.
+  // Named down to plain values first, so the bridge is only rebuilt when something a
+  // command can actually see has changed (not on every keystroke).
+  const selectedId = selectedSection?.id ?? null
+  const selectedTitle = selectedSection?.title ?? ''
+  const commandBridge = useMemo<EditorCommandBridge>(
+    () => ({
+      selectedSection: selectedId ? { id: selectedId, title: selectedTitle } : null,
+      showSections: showBinder,
+      showProperties,
+      hasSavedLayout,
+      focusLens,
+      skimLens,
+      toggleSections: () => setShowBinder((v) => !v),
+      toggleProperties: () => setShowProperties((v) => !v),
+      toggleFocusLens: () => setFocusLens((v) => !v),
+      toggleSkimLens: () => setSkimLens((v) => !v),
+      defaultLayout: applyDefaultLayout,
+      hidePanels: applyFocusLayout,
+      saveLayout: saveCurrentLayout,
+      restoreLayout: restoreSavedLayout,
+      rename: focusTitle,
+      review: openReview,
+      versionHistory: openVersions,
+      lockDraft: openLockDraft,
+      findReplace: openFind,
+    }),
+    [
+      selectedId,
+      selectedTitle,
+      showBinder,
+      showProperties,
+      hasSavedLayout,
+      focusLens,
+      skimLens,
+      applyDefaultLayout,
+      applyFocusLayout,
+      saveCurrentLayout,
+      restoreSavedLayout,
+      focusTitle,
+      openReview,
+      openVersions,
+      openLockDraft,
+      openFind,
+    ],
+  )
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey
-      if (mod && e.key.toLowerCase() === 's') {
-        e.preventDefault()
-        // The keyboard and the menu must tell the same story: File ▸ Save is greyed
-        // out on a document with nothing to save, so ⌘S does nothing there either
-        // (and never fires a second save on top of one still in flight).
-        if (dirty && !saving) void save()
-      } else if (mod && e.key.toLowerCase() === 'f') {
-        e.preventDefault()
-        openFind()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [save, openFind, dirty, saving])
+    onCommandBridge?.(commandBridge)
+  }, [commandBridge, onCommandBridge])
+  // Leaving the editor takes these commands with it — in the library they grey out
+  // rather than pointing at a screen that isn't there.
+  useEffect(() => () => onCommandBridge?.(null), [onCommandBridge])
 
   // Scroll-spy: mark the section nearest the top of the manuscript as active, so
   // the binder and Inspector track where you are. Rebuilds when the list changes.
@@ -618,12 +701,6 @@ export function EditorPage() {
         : ''
   const backedUpAt = crashRestore.backedUpAt
   const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
-  // Resolve the selection against the LIVE document, so an id left over from a section
-  // that has since gone simply reads as "nothing selected" — the commands grey out
-  // instead of quietly aiming at thin air.
-  const selectedSection = selectedSectionId
-    ? (activeDocument.sections.find((s) => s.id === selectedSectionId) ?? null)
-    : null
 
   // The removal toasts: show the newest few, collapse the rest into one line.
   const shownRemovals = removals.slice(-MAX_VISIBLE_TOASTS)
@@ -636,26 +713,6 @@ export function EditorPage() {
 
   return (
     <div className="ed-root">
-      <MenuBar
-        selectedSectionId={selectedSection?.id ?? null}
-        showBinder={showBinder}
-        onToggleBinder={() => setShowBinder((v) => !v)}
-        showProperties={showProperties}
-        onToggleProperties={() => setShowProperties((v) => !v)}
-        onDefaultLayout={applyDefaultLayout}
-        onFocusLayout={applyFocusLayout}
-        onSaveLayout={saveCurrentLayout}
-        onRestoreLayout={restoreSavedLayout}
-        hasSavedLayout={hasSavedLayout}
-        onReview={openReview}
-        onExport={doExport}
-        onRename={focusTitle}
-        onDuplicate={() => void duplicateDocument(activeDocument.id)}
-        onVersionHistory={openVersions}
-        onLockDraft={openLockDraft}
-        onFindReplace={openFind}
-      />
-
       <EditorToolbar
         title={activeDocument.title}
         dirty={dirty}
@@ -729,6 +786,10 @@ export function EditorPage() {
           registerSection={registerSection}
           threads={threads}
           onSetSectionThreads={setSectionThreads}
+          focus={focusLens}
+          onFocusChange={setFocusLens}
+          skim={skimLens}
+          onSkimChange={setSkimLens}
           findBar={
             findOpen ? (
               <FindReplaceBar

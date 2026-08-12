@@ -72,6 +72,16 @@ import {
   type Cut,
 } from '@/shared/persistence/cutsStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
+import {
+  canRedo as stackCanRedo,
+  canUndo as stackCanUndo,
+  emptyUndoStack,
+  recordEdit,
+  redo as redoStep,
+  undo as undoStep,
+  type UndoResult,
+  type UndoStack,
+} from './undoStack'
 
 export type { Notice } from './notice'
 
@@ -153,6 +163,16 @@ export interface StudioValue {
   editMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
   /** Remove a material by id. */
   removeMaterial: (id: string) => void
+
+  // Undo / redo (document-level, in memory — the working copy, not the saved file).
+  // A run of typing in one field is ONE step; every structural move is its own step.
+  // History belongs to the open document and is emptied when one is opened or closed.
+  /** Step the document back one edit. Silently does nothing when `canUndo` is false. */
+  undo: () => void
+  /** Put back an edit that was taken away. Silently does nothing when `canRedo` is false. */
+  redo: () => void
+  canUndo: boolean
+  canRedo: boolean
 
   // Save
   dirty: boolean
@@ -245,6 +265,50 @@ export function StudioProvider({
   }, [dirty])
   const editSeqRef = useRef(0)
 
+  // Undo history for the OPEN document. The stack itself lives in a ref because every
+  // edit must read the very latest one synchronously (two edits can land in one tick,
+  // before React has re-rendered); only the two booleans the UI actually needs are
+  // mirrored into state, and only when they flip — so typing does not re-render the
+  // menu bar on every keystroke.
+  const undoRef = useRef<UndoStack<StudioDocument>>(emptyUndoStack())
+  const [undoFlags, setUndoFlags] = useState({ canUndo: false, canRedo: false })
+  const syncUndoFlags = useCallback(() => {
+    const next = {
+      canUndo: stackCanUndo(undoRef.current),
+      canRedo: stackCanRedo(undoRef.current),
+    }
+    setUndoFlags((cur) =>
+      cur.canUndo === next.canUndo && cur.canRedo === next.canRedo ? cur : next,
+    )
+  }, [])
+
+  // Opening, closing, creating or duplicating a document starts a clean history: undo
+  // must never reach back across documents into work that is no longer on screen.
+  const resetHistory = useCallback(() => {
+    undoRef.current = emptyUndoStack()
+    syncUndoFlags()
+  }, [syncUndoFlags])
+
+  /**
+   * The ONE door every in-memory document change goes through: record the outgoing
+   * snapshot in the undo history, move to the new one, mark the document dirty.
+   *
+   * It writes `activeDocRef` synchronously as well as setting state, because two edits
+   * can land in the same tick (a remove followed by its restore, a fast key repeat) and
+   * the second must see what the first did — the ref-sync effect only runs after render.
+   */
+  const commitEdit = useCallback(
+    (before: StudioDocument, next: StudioDocument, coalesceKey?: string) => {
+      undoRef.current = recordEdit(undoRef.current, before, { coalesceKey })
+      activeDocRef.current = next
+      editSeqRef.current += 1
+      setActiveDocument(next)
+      setDirty(true)
+      syncUndoFlags()
+    },
+    [syncUndoFlags],
+  )
+
   // The version this document is currently sitting on — the parent for the NEXT saved
   // snapshot. It starts null (a fresh save is a root), advances to each new save, and
   // is reset to a past version when one is restored — so saving after a restore
@@ -313,6 +377,8 @@ export function StudioProvider({
         const doc = createDocument(formatFor(formatId), { now: nowIso() })
         await repository.save(doc)
         currentVersionIdRef.current = null // a fresh document: its first save is a root
+        resetHistory()
+        activeDocRef.current = doc
         setActiveDocument(doc)
         setLastSavedAt(doc.updatedAt)
         setDirty(false)
@@ -325,7 +391,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary],
+    [repository, refreshLibrary, resetHistory],
   )
 
   const openDocument = useCallback(
@@ -352,13 +418,15 @@ export function StudioProvider({
       const found = readBackup(id)
       // Continue this document's own line: the next save chains from its newest version.
       currentVersionIdRef.current = listVersions(id)[0]?.id ?? null
+      resetHistory()
+      activeDocRef.current = doc
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
       setDirty(false)
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary],
+    [repository, refreshLibrary, resetHistory],
   )
 
   // Leave the editor and drop every piece of per-document state. Shared by an ordinary
@@ -366,11 +434,13 @@ export function StudioProvider({
   // editor and leave it half-wired to something that no longer exists.
   const closeActive = useCallback(() => {
     currentVersionIdRef.current = null
+    resetHistory()
+    activeDocRef.current = null
     setActiveDocument(null)
     setView('library')
     setDirty(false)
     setBackup(null)
-  }, [])
+  }, [resetHistory])
 
   const closeDocument = useCallback(() => {
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
@@ -481,7 +551,9 @@ export function StudioProvider({
         const active = activeDocRef.current
         if (active?.id === id) {
           const stamped = { ...active, title, updatedAt: nowIso() }
-          setActiveDocument(stamped)
+          // Renaming a document that is OPEN is still an edit to the working copy, so it
+          // goes through the undo door like any other — ⌘Z can take the old name back.
+          commitEdit(active, stamped)
           await repository.save(stamped)
           setDirty(false)
           setLastSavedAt(stamped.updatedAt)
@@ -499,7 +571,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary],
+    [repository, refreshLibrary, commitEdit],
   )
 
   const duplicateDocument = useCallback(
@@ -520,7 +592,9 @@ export function StudioProvider({
         })
         await repository.save(copy)
         currentVersionIdRef.current = null // the copy is a fresh line of its own
+        resetHistory()
         // Land the writer in the fresh copy, clean + saved (same end-state as New).
+        activeDocRef.current = copy
         setActiveDocument(copy)
         setLastSavedAt(copy.updatedAt)
         setDirty(false)
@@ -532,7 +606,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary],
+    [repository, refreshLibrary, resetHistory],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -597,57 +671,73 @@ export function StudioProvider({
     }
   }, [repository, refreshLibrary])
 
+  /**
+   * Edit the open document with a pure @katib/core function. The updater must return the
+   * SAME object when it changes nothing — that no-op is then dropped, so a patch that
+   * makes no difference never lands a hollow step in the undo history.
+   *
+   * `coalesceKey` names the logical field being typed into, e.g. `section:<id>:body`.
+   * Pass it for text a writer types character by character; leave it off for anything
+   * structural (add / remove / reorder, status, threads) so it cuts its own step.
+   */
+  const applyEdit = useCallback(
+    (updater: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => {
+      const cur = activeDocRef.current
+      if (!cur) return
+      const next = updater(cur)
+      if (next === cur) return
+      commitEdit(cur, { ...next, updatedAt: nowIso() }, coalesceKey)
+    },
+    [commitEdit],
+  )
+
   const editSection = useCallback(
     (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => {
-      editSeqRef.current += 1
-      setActiveDocument((cur) => {
-        if (!cur) return cur
-        const next = updateSection(cur, sectionId, patch)
-        if (next === cur) return cur
-        return { ...next, updatedAt: nowIso() }
-      })
-      setDirty(true)
+      // Typing runs merge per field, so ⌘Z takes back a phrase rather than a letter —
+      // but only for plain text. A patch that touches threads is structural: its own step.
+      let coalesceKey: string | undefined
+      if (patch.threads === undefined) {
+        if (patch.body !== undefined && patch.title === undefined) {
+          coalesceKey = `section:${sectionId}:body`
+        } else if (patch.title !== undefined && patch.body === undefined) {
+          coalesceKey = `section:${sectionId}:title`
+        }
+      }
+      applyEdit((cur) => updateSection(cur, sectionId, patch), coalesceKey)
     },
-    [],
+    [applyEdit],
   )
 
   // Tagging from the manuscript: replace a section's set of named threads. Marks dirty
   // and stamps updatedAt like every other section edit (reuses the pure updateSection).
-  const setSectionThreads = useCallback((sectionId: string, threads: string[]) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => {
-      if (!cur) return cur
-      const next = updateSection(cur, sectionId, { threads })
-      if (next === cur) return cur
-      return { ...next, updatedAt: nowIso() }
-    })
-    setDirty(true)
-  }, [])
+  const setSectionThreads = useCallback(
+    (sectionId: string, threads: string[]) => {
+      applyEdit((cur) => updateSection(cur, sectionId, { threads }))
+    },
+    [applyEdit],
+  )
 
-  const reorderSections = useCallback((fromId: string, toId: string) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => {
-      if (!cur) return cur
-      const next = reorderSectionsPure(cur, fromId, toId)
-      if (next === cur) return cur
-      return { ...next, updatedAt: nowIso() }
-    })
-    setDirty(true)
-  }, [])
+  const reorderSections = useCallback(
+    (fromId: string, toId: string) => {
+      applyEdit((cur) => reorderSectionsPure(cur, fromId, toId))
+    },
+    [applyEdit],
+  )
 
-  const addSection = useCallback((afterId?: string) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => {
-      if (!cur) return cur
-      const at = afterId ? cur.sections.findIndex((s) => s.id === afterId) + 1 : cur.sections.length
-      return { ...insertSectionAt(cur, blankSection(), at), updatedAt: nowIso() }
-    })
-    setDirty(true)
-  }, [])
+  const addSection = useCallback(
+    (afterId?: string) => {
+      applyEdit((cur) => {
+        const at = afterId
+          ? cur.sections.findIndex((s) => s.id === afterId) + 1
+          : cur.sections.length
+        return insertSectionAt(cur, blankSection(), at)
+      })
+    },
+    [applyEdit],
+  )
 
   const removeSection = useCallback(
     (id: string) => {
-      editSeqRef.current += 1
       // Capture the whole section BEFORE it leaves the document and keep it in the Cuts
       // tray — a removed section is never truly deleted (Charter "nothing is lost"). Read
       // it from the ref (not inside the updater), so this side effect runs exactly once.
@@ -657,23 +747,14 @@ export function StudioProvider({
         appendCut(makeCut(doc.id, removed, nowIso()))
         bumpCuts()
       }
-      setActiveDocument((cur) => {
-        if (!cur) return cur
-        const next = removeSectionPure(cur, id)
-        if (next === cur) return cur
-        return { ...next, updatedAt: nowIso() }
-      })
-      setDirty(true)
+      applyEdit((cur) => removeSectionPure(cur, id))
     },
-    [bumpCuts],
+    [applyEdit, bumpCuts],
   )
 
   const restoreSection = useCallback(
     (section: Section, atIndex: number) => {
-      editSeqRef.current += 1
-      setActiveDocument((cur) =>
-        cur ? { ...insertSectionAt(cur, section, atIndex), updatedAt: nowIso() } : cur,
-      )
+      applyEdit((cur) => insertSectionAt(cur, section, atIndex))
       // This is the 6-second undo bringing the section straight back, so drop the Cut we
       // just recorded for it — otherwise the tray would still offer to restore a section
       // that is already back in place (the toast and the tray must not duplicate it).
@@ -688,55 +769,84 @@ export function StudioProvider({
         }
         if (dropped) bumpCuts()
       }
-      setDirty(true)
     },
-    [bumpCuts],
+    [applyEdit, bumpCuts],
   )
 
-  const setStatus = useCallback((status: DocStatus) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => (cur ? { ...cur, status, updatedAt: nowIso() } : cur))
-    setDirty(true)
-  }, [])
+  const setStatus = useCallback(
+    (status: DocStatus) => {
+      applyEdit((cur) => (cur.status === status ? cur : { ...cur, status }))
+    },
+    [applyEdit],
+  )
 
-  const renameActive = useCallback((title: string) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => (cur ? { ...cur, title, updatedAt: nowIso() } : cur))
-    setDirty(true)
-  }, [])
+  const renameActive = useCallback(
+    (title: string) => {
+      // The masthead title is a plain text field the writer types into, so a run of
+      // typing there is one step — the same treatment as a section title.
+      applyEdit((cur) => (cur.title === title ? cur : { ...cur, title }), 'document:title')
+    },
+    [applyEdit],
+  )
 
   const addMaterial = useCallback(() => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) =>
-      cur ? { ...addMaterialPure(cur, blankMaterial()), updatedAt: nowIso() } : cur,
-    )
-    setDirty(true)
-  }, [])
+    applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
+  }, [applyEdit])
 
   const editMaterial = useCallback(
     (id: string, patch: { title?: string; source?: string; body?: string }) => {
-      editSeqRef.current += 1
-      setActiveDocument((cur) => {
-        if (!cur) return cur
-        const next = updateMaterialPure(cur, id, patch)
-        if (next === cur) return cur
-        return { ...next, updatedAt: nowIso() }
-      })
-      setDirty(true)
+      // Materials are typed into field by field, so each field coalesces on its own.
+      const fields = (['title', 'source', 'body'] as const).filter(
+        (f) => patch[f] !== undefined,
+      )
+      const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
+      applyEdit((cur) => updateMaterialPure(cur, id, patch), coalesceKey)
     },
-    [],
+    [applyEdit],
   )
 
-  const removeMaterial = useCallback((id: string) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => {
-      if (!cur) return cur
-      const next = removeMaterialPure(cur, id)
-      if (next === cur) return cur
-      return { ...next, updatedAt: nowIso() }
-    })
-    setDirty(true)
-  }, [])
+  const removeMaterial = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeMaterialPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * Land on a snapshot the history handed back. A null step means there was nothing to
+   * go to, and that is a SILENT no-op — a reflexive ⌘Z on a fresh document should do
+   * nothing, not complain.
+   *
+   * Moving through history is an ordinary document change, so everything already built
+   * on that keeps working with no special case: the editor is fully controlled and
+   * re-renders straight from the new document (no caret restoring, no input fighting),
+   * and the doc goes dirty — it now differs from the last save — which arms the
+   * debounced crash-backup exactly as typing does.
+   */
+  const stepTo = useCallback(
+    (step: UndoResult<StudioDocument> | null) => {
+      if (!step) return
+      undoRef.current = step.stack
+      activeDocRef.current = step.value
+      editSeqRef.current += 1
+      setActiveDocument(step.value)
+      setDirty(true)
+      syncUndoFlags()
+    },
+    [syncUndoFlags],
+  )
+
+  /** Undo — step the working document back one edit. */
+  const undo = useCallback(() => {
+    const cur = activeDocRef.current
+    if (cur) stepTo(undoStep(undoRef.current, cur))
+  }, [stepTo])
+
+  /** Redo — put back an edit that was taken away. The mirror image of `undo`. */
+  const redo = useCallback(() => {
+    const cur = activeDocRef.current
+    if (cur) stepTo(redoStep(undoRef.current, cur))
+  }, [stepTo])
 
   const save = useCallback(async () => {
     const doc = activeDocRef.current
@@ -798,17 +908,19 @@ export function StudioProvider({
   }, [save])
 
   const onRestore = useCallback(() => {
-    const id = activeDocRef.current?.id
-    if (!id) return
-    const found = readBackup(id)
+    const cur = activeDocRef.current
+    if (!cur) return
+    const found = readBackup(cur.id)
     if (!found) {
       setBackup(null)
       return
     }
-    setActiveDocument(found.doc)
-    setDirty(true) // restored unsaved changes still need an explicit save
+    // Pulling back a crash-backup is ONE undoable step: a writer who restores by mistake
+    // gets ⌘Z back to what was on screen. It also marks dirty — restored unsaved changes
+    // still need an explicit save.
+    commitEdit(cur, found.doc)
     setBackup(null)
-  }, [])
+  }, [commitEdit])
 
   const onDismiss = useCallback(() => {
     const id = activeDocRef.current?.id
@@ -826,16 +938,23 @@ export function StudioProvider({
     [versionsRev],
   )
 
-  const restoreVersion = useCallback((versionId: string) => {
-    const v = getVersion(versionId)
-    if (!v) return
-    editSeqRef.current += 1
-    setActiveDocument(v.snapshot)
-    // Sit on the restored node so the next save BRANCHES from it, not from the newest
-    // save — this is "branch from any past node".
-    currentVersionIdRef.current = versionId
-    setDirty(true) // restoring a past version is an edit; explicit save commits it
-  }, [])
+  const restoreVersion = useCallback(
+    (versionId: string) => {
+      // Restoring is only ever done from the open editor, so there is always a document
+      // to step back FROM — and that is what makes the restore itself undoable.
+      const cur = activeDocRef.current
+      if (!cur) return
+      const v = getVersion(versionId)
+      if (!v) return
+      // One undoable step, and dirty: restoring a past version is an edit like any
+      // other, and an explicit save is what commits it.
+      commitEdit(cur, v.snapshot)
+      // Sit on the restored node so the next save BRANCHES from it, not from the newest
+      // save — this is "branch from any past node".
+      currentVersionIdRef.current = versionId
+    },
+    [commitEdit],
+  )
 
   // Lock draft — snapshot the current state as a NAMED milestone in the graph, without
   // changing dirty/save state. It chains from the current node and becomes current, so
@@ -879,17 +998,12 @@ export function StudioProvider({
       if (!doc) return
       const cut = listCuts(doc.id).find((c) => c.id === cutId)
       if (!cut) return
-      editSeqRef.current += 1
-      setActiveDocument((cur) =>
-        cur
-          ? { ...insertSectionAt(cur, cut.section, cur.sections.length), updatedAt: nowIso() }
-          : cur,
-      )
+      // One undoable step, like every other structural move.
+      applyEdit((cur) => insertSectionAt(cur, cut.section, cur.sections.length))
       removeCut(cutId)
       bumpCuts()
-      setDirty(true)
     },
-    [bumpCuts],
+    [applyEdit, bumpCuts],
   )
 
   // What the library actually shows: everything except the documents inside an undo
@@ -947,6 +1061,10 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      undo,
+      redo,
+      canUndo: undoFlags.canUndo,
+      canRedo: undoFlags.canRedo,
       dirty,
       saving,
       save,
@@ -996,6 +1114,9 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      undo,
+      redo,
+      undoFlags,
       dirty,
       saving,
       save,

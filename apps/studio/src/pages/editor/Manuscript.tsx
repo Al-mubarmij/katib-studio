@@ -43,6 +43,15 @@ interface ManuscriptProps {
   threads: string[]
   /** Set a section's threads (tagging from the manuscript). */
   onSetSectionThreads: (id: string, threads: string[]) => void
+  /**
+   * The lenses. Owned by the page above, because the View menu, a keyboard shortcut
+   * and the header chips all drive the SAME switch — the chips here are one handle on
+   * it, not the owner of it.
+   */
+  focus: boolean
+  onFocusChange: (on: boolean) => void
+  skim: boolean
+  onSkimChange: (on: boolean) => void
   /** Optional bar pinned to the manuscript top (e.g. Find and replace). */
   findBar?: ReactNode
 }
@@ -114,18 +123,18 @@ export function Manuscript({
   registerSection,
   threads,
   onSetSectionThreads,
+  focus,
+  onFocusChange,
+  skim,
+  onSkimChange,
   findBar,
 }: ManuscriptProps) {
-  // The Skim lens is a LOCAL read view over this manuscript — a derived overview,
-  // not a mode that gates editing (ADR 0003). It stays owned here (not lifted to
-  // the page shell), so it swaps only the manuscript body.
-  const [skim, setSkim] = useState(false)
-
-  // Focus is a LOCAL, distraction-free write lens (the iA Writer / Ulysses
-  // convention): dim every section except the one being edited. It is CSS-driven
-  // off :focus-within — no active-section tracking here. Independent of Skim; while
+  // Skim is a read view over this manuscript — a derived overview, not a mode that
+  // gates editing (ADR 0003). Focus is the distraction-free write lens (the iA Writer
+  // / Ulysses convention): dim every section except the one being edited, CSS-driven
+  // off :focus-within, no active-section tracking here. Independent of Skim; while
   // Skim is on (a read lens) Focus simply has no effect (we don't apply its class).
-  const [focus, setFocus] = useState(false)
+  // Both are now owned one level up — see the props above.
 
   // Solo a lane: a LOCAL read lens (like Skim/Focus) that dims every section NOT
   // tagged with the chosen thread, so the writer reads just that lane. `null` = All.
@@ -158,10 +167,13 @@ export function Manuscript({
   // The editable sections only re-mount once skim is off, so the scroll waits for
   // that render (a ref, so clearing it never re-fires the effect and cancels itself).
   const pendingScrollRef = useRef<string | null>(null)
-  const pickSection = useCallback((id: string) => {
-    pendingScrollRef.current = id
-    setSkim(false)
-  }, [])
+  const pickSection = useCallback(
+    (id: string) => {
+      pendingScrollRef.current = id
+      onSkimChange(false)
+    },
+    [onSkimChange],
+  )
 
   useEffect(() => {
     if (skim) return
@@ -254,7 +266,7 @@ export function Manuscript({
                   type="button"
                   className="ed-skim-toggle ed-focus-toggle"
                   aria-pressed={focus}
-                  onClick={() => setFocus((on) => !on)}
+                  onClick={() => onFocusChange(!focus)}
                 >
                   <FocusIcon />
                   <span>Focus</span>
@@ -263,7 +275,7 @@ export function Manuscript({
                   type="button"
                   className="ed-skim-toggle"
                   aria-pressed={skim}
-                  onClick={() => setSkim((on) => !on)}
+                  onClick={() => onSkimChange(!skim)}
                 >
                   <EyeIcon />
                   <span>Skim</span>

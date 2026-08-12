@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { type DocumentSummary, type SearchHit } from '@katib/core'
+import { type SearchHit } from '@katib/core'
 import { formatFor, listFormats } from '@katib/packs'
-import { Bidi, cn } from '@katib/ui'
+import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { DocumentCard } from './DocumentCard'
 import { newTileCaption } from './library-format'
@@ -15,8 +15,8 @@ import {
 } from './sortFilter'
 import './library.css'
 
-/** How long a deleted document stays reversible before it is actually removed. */
-const UNDO_WINDOW_MS = 6000
+/** How long a passing (non-sticky) status line stays on screen before it clears. */
+const NOTICE_WINDOW_MS = 6000
 
 /** Wait for a pause in typing before hitting the search index. */
 const SEARCH_DEBOUNCE_MS = 250
@@ -56,15 +56,12 @@ function writeView(view: LibraryView): void {
   }
 }
 
-interface PendingDelete {
-  title: string
-}
-
 /**
  * The Library — the studio's home screen. Every format starts blank here as an
  * equal peer (ADR 0007: "New" has no single "source" format). Deleting a document
- * is reversible for a few seconds (an undo toast) rather than a heavy confirm
- * modal — minimal ceremony on a destructive action, still safe.
+ * is reversible for a few seconds rather than a heavy confirm modal — the ONE
+ * app-wide deferred delete (the provider's requestDeleteDocument, same path the
+ * File menu uses), surfaced through the provider's notice with its Undo action.
  */
 export function LibraryPage() {
   const {
@@ -72,13 +69,13 @@ export function LibraryPage() {
     loadingLibrary,
     createDocument,
     openDocument,
-    deleteDocument,
+    requestDeleteDocument,
     renameDocument,
     duplicateDocument,
     searchLibrary,
+    notice,
+    dismissNotice,
   } = useStudio()
-  const [pending, setPending] = useState<Record<string, PendingDelete>>({})
-  const deleteTimers = useRef<Map<string, number>>(new Map())
 
   // The formats offered as filter chips, and how the grid is currently sorted/filtered.
   const formats = useMemo(() => listFormats(), [])
@@ -117,53 +114,22 @@ export function LibraryPage() {
     return () => window.clearTimeout(timerId)
   }, [trimmedQuery, searchLibrary])
 
-  function requestDelete(doc: DocumentSummary) {
-    setPending((cur) => ({ ...cur, [doc.id]: { title: doc.title } }))
-    const timerId = window.setTimeout(() => {
-      deleteTimers.current.delete(doc.id)
-      setPending((cur) => {
-        const next = { ...cur }
-        delete next[doc.id]
-        return next
-      })
-      void deleteDocument(doc.id)
-    }, UNDO_WINDOW_MS)
-    deleteTimers.current.set(doc.id, timerId)
-  }
-
-  function undoDelete(id: string) {
-    const timerId = deleteTimers.current.get(id)
-    if (timerId !== undefined) {
-      window.clearTimeout(timerId)
-      deleteTimers.current.delete(id)
-    }
-    setPending((cur) => {
-      const next = { ...cur }
-      delete next[id]
-      return next
-    })
-  }
-
-  // On unmount (e.g. the user opens a document within the undo window), any
-  // still-pending deletes must not be left to fire a `setPending` on a gone
-  // component. Honor the user's delete intent immediately instead of waiting
-  // for the timer, and clear every timer so none of them fire later.
+  // The studio's one status line, shown here too — the menu bar now works from the
+  // library (File ▸ Import project, Export project, Delete…), so its results must be
+  // visible on this screen and not only in the editor. A plain status line is a
+  // passing remark and clears itself; anything that went WRONG, or that offers a way
+  // back (an Undo), stays until it is dismissed.
+  const noticeIsSticky = notice ? notice.kind === 'error' || notice.sticky === true : false
   useEffect(() => {
-    const timers = deleteTimers.current
-    return () => {
-      for (const [id, timerId] of timers) {
-        window.clearTimeout(timerId)
-        void deleteDocument(id)
-      }
-      timers.clear()
-    }
-  }, [deleteDocument])
+    if (!notice || noticeIsSticky) return
+    const t = window.setTimeout(() => dismissNotice(), NOTICE_WINDOW_MS)
+    return () => window.clearTimeout(t)
+  }, [notice, noticeIsSticky, dismissNotice])
 
-  // Everything not mid-undo-delete, then the sort + format filter on top (search
-  // results are handled separately and are never sorted/filtered here).
-  const activeDocuments = documents.filter((doc) => !(doc.id in pending))
+  // The provider already excludes documents inside an undo window; here it's just
+  // the sort + format filter (search results are handled separately, unfiltered).
+  const activeDocuments = documents
   const visibleDocuments = applyLibraryView(activeDocuments, view, (id) => formatFor(id).label)
-  const pendingEntries = Object.entries(pending)
 
   return (
     <main className="library">
@@ -337,7 +303,7 @@ export function LibraryPage() {
                     onOpen={(id) => void openDocument(id)}
                     onRename={(id, title) => void renameDocument(id, title)}
                     onDuplicate={(id) => void duplicateDocument(id)}
-                    onDelete={() => requestDelete(doc)}
+                    onDelete={() => requestDeleteDocument(doc.id)}
                   />
                 ))}
               </ul>
@@ -346,18 +312,27 @@ export function LibraryPage() {
         </>
       )}
 
-      {pendingEntries.length > 0 && (
+      {notice && (
         <div className="toast-stack" role="status" aria-live="polite">
-          {pendingEntries.map(([id, info]) => (
-            <div key={id} className="toast">
-              <span className="toast__text">
-                Deleted <Bidi>{info.title}</Bidi>
-              </span>
-              <button type="button" className="toast__undo" onClick={() => undoDelete(id)}>
-                Undo
+          <div className={cn('toast', notice.kind === 'error' && 'is-error')}>
+            <span className="toast__text">{notice.text}</span>
+            {/* The way back out, when the message carries one (Undo, Retry). The
+                notice's owner decides what it does — and when it goes away. */}
+            {notice.action && (
+              <button type="button" className="toast__undo" onClick={notice.action.run}>
+                {notice.action.label}
               </button>
-            </div>
-          ))}
+            )}
+            <button
+              type="button"
+              className="toast__dismiss"
+              aria-label="Dismiss"
+              title="Dismiss"
+              onClick={dismissNotice}
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
     </main>

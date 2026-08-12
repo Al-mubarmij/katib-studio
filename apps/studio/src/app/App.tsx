@@ -1,13 +1,11 @@
-import { EditorPage } from '@/pages/editor/EditorPage'
-import { LibraryPage } from '@/pages/library/LibraryPage'
-import { useStudio } from '@/features/session/StudioProvider'
+import { AppShell } from './AppShell'
 
 /**
- * Root view switch. Non-modal (ADR 0003): this chooses which SCREEN is shown
- * (your library vs. an open document), it never gates a capability. Real routing
- * with URLs can come later; state-based switching keeps the walking skeleton boring.
+ * The app root. Everything the writer sees sits inside the shell — the always-present
+ * menu bar plus whichever screen is showing (your library vs. an open document).
+ * Non-modal (ADR 0003): the shell chooses a SCREEN, it never gates a capability. Real
+ * routing with URLs can come later; state-based switching keeps the skeleton boring.
  */
 export function App() {
-  const { view } = useStudio()
-  return view === 'editor' ? <EditorPage /> : <LibraryPage />
+  return <AppShell />
 }

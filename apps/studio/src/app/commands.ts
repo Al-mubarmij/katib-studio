@@ -1,0 +1,538 @@
+/**
+ * The command registry — ONE list of everything the studio can do.
+ *
+ * Before this file, every action was hand-wired per surface: the menu bar knew how to
+ * save, the editor page knew that ⌘S saves, and nothing knew what a menu row's keyboard
+ * shortcut was. Three places to change for one action, so they drifted apart.
+ *
+ * Now there is one list. A command says what it is called, where it lives in the menus,
+ * what key runs it, when it applies, and what it does — and every surface READS that
+ * list instead of repeating it:
+ *
+ *  - the menu bar renders the rows (labels, ✓ toggles, greyed-out items, accelerators),
+ *  - the app shell listens once for the keyboard and runs the matching command,
+ *  - anything later (a command palette, a context menu) plugs into the same list.
+ *
+ * Two things the list must handle that a plain array cannot:
+ *  - rows that come from DATA, not code — File ▸ New (one row per format) and
+ *    File ▸ Export (one row per the active format's presets). A registry entry may
+ *    therefore be a FUNCTION that contributes rows from the live context.
+ *  - labels that name what they act on ("Delete \"My essay\"") — a label may be a
+ *    function of the context too.
+ *
+ * Layering (ADR 0002): this is the `app` layer, so it may read the types of the screens
+ * below it. Nothing below imports from here — the menu bar is handed plain data.
+ */
+import { type ExportMenuEntry, type ExportPresetId } from '@katib/core'
+import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+
+/** Which screen is showing. Not a mode (ADR 0003) — just where the writer is. */
+export type CommandView = 'library' | 'editor'
+
+/** How much of a title a menu label shows before it trails off. */
+const MAX_TARGET_CHARS = 24
+
+/** Fit a title into a menu label without letting it run off the menu. */
+function shortenForLabel(text: string): string {
+  const trimmed = text.trim()
+  if (trimmed.length <= MAX_TARGET_CHARS) return trimmed
+  return `${trimmed.slice(0, MAX_TARGET_CHARS - 1).trimEnd()}…`
+}
+
+/**
+ * Everything a command may need, assembled once per render by the AppShell from
+ * `useStudio()` plus whatever the open screen contributes (`editor`, null in the
+ * library). Commands never reach for state themselves — they are handed it.
+ */
+export interface CommandContext {
+  view: CommandView
+  /** Is a document open at all (the library has none). */
+  hasDocument: boolean
+  /** The open document's title, for labels that name what they act on. */
+  documentTitle: string | null
+  dirty: boolean
+  saving: boolean
+  canUndo: boolean
+  canRedo: boolean
+  /** The formats that can be started — DATA, so File ▸ New is never hardcoded. */
+  formats: readonly { id: string; label: string }[]
+  /** The active format's export rows — DATA, so File ▸ Export follows the format. */
+  exportEntries: readonly ExportMenuEntry[]
+  /** What the editor screen contributes; null while the library is showing. */
+  editor: EditorCommandBridge | null
+
+  // The studio actions themselves (all from the provider, wired by the AppShell).
+  newDocument: (formatId: string) => void
+  save: () => void
+  duplicate: () => void
+  deleteDocument: () => void
+  close: () => void
+  exportProject: () => void
+  importProject: () => void
+  /** Write the open document out as a file (File ▸ Export ▸ …). */
+  exportFile: (preset: ExportPresetId) => void
+  addSection: (afterId?: string) => void
+  removeSection: (id: string) => void
+  undo: () => void
+  redo: () => void
+}
+
+export interface Command {
+  /** Stable identity, e.g. 'file.save'. Also the menu row's key. */
+  id: string
+  /** Plain user language. A function when the label names what it acts on. */
+  label: string | ((ctx: CommandContext) => string)
+  /** Where it lives: ['File'] or ['File', 'New'] for a submenu row. [] = unlisted. */
+  menu: string[]
+  /** Platform-neutral, e.g. 'Mod+S' — ONE formatter turns it into ⌘S / Ctrl+S. */
+  shortcut?: string
+  /** Rows sharing a group sit together; a separator is drawn where the group changes. */
+  group?: string
+  /** Default true. A command that doesn't apply is GREYED, never hidden. */
+  enabled?: (ctx: CommandContext) => boolean
+  /** Default true. Use sparingly — prefer disabled over hidden. */
+  visible?: (ctx: CommandContext) => boolean
+  /** When set, the row renders as a checkable toggle (a ✓ when true). */
+  checked?: (ctx: CommandContext) => boolean
+  run: (ctx: CommandContext) => void
+}
+
+/**
+ * A registry entry: one command, or a contributor that builds commands from the live
+ * context (the format list, the active format's export presets).
+ */
+export type CommandEntry = Command | ((ctx: CommandContext) => Command[])
+
+/** In the editor and nowhere else — the library greys these out rather than hiding them. */
+const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
+
+/**
+ * THE REGISTRY. Order here is the order on screen: within a menu, rows appear in this
+ * order, and a top-level menu appears when its first command does (File · Edit · View ·
+ * Tools). Labels are plain user language, not internal feature names.
+ */
+const REGISTRY: CommandEntry[] = [
+  // ---- File --------------------------------------------------------------
+  // Every format is an equal starting point (ADR 0007), and the rows come from the
+  // pack DATA — adding a format adds a row, with no code change here.
+  (ctx) =>
+    ctx.formats.map((format) => ({
+      id: `file.new.${format.id}`,
+      label: format.label,
+      menu: ['File', 'New'],
+      run: (c: CommandContext) => c.newDocument(format.id),
+    })),
+  {
+    id: 'file.save',
+    label: 'Save',
+    menu: ['File'],
+    shortcut: 'Mod+S',
+    // The key and the menu tell the same story: nothing to save, nothing happens
+    // (and never a second save on top of one still in flight).
+    enabled: (c) => c.dirty && !c.saving,
+    run: (c) => c.save(),
+  },
+  {
+    id: 'file.rename',
+    label: 'Rename…',
+    menu: ['File'],
+    enabled: inEditor,
+    run: (c) => c.editor?.rename(),
+  },
+  {
+    id: 'file.duplicate',
+    label: 'Duplicate',
+    menu: ['File'],
+    shortcut: 'Mod+D',
+    enabled: (c) => c.hasDocument,
+    run: (c) => c.duplicate(),
+  },
+  // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved
+  // to serializers, plus the universals every document can produce. A non-runnable
+  // preset renders disabled, never faked.
+  (ctx) =>
+    ctx.exportEntries.map((entry) => ({
+      // `entry.id` is already 'export.markdown' & co, so this reads 'file.export.markdown'.
+      id: `file.${entry.id}`,
+      label: entry.label,
+      menu: ['File', 'Export'],
+      enabled: (c: CommandContext) => c.hasDocument && !entry.disabled && entry.preset !== undefined,
+      run: (c: CommandContext) => {
+        if (entry.preset) c.exportFile(entry.preset)
+      },
+    })),
+  {
+    id: 'file.exportProject',
+    label: 'Export project (.ktb)…',
+    menu: ['File'],
+    run: (c) => c.exportProject(),
+  },
+  {
+    id: 'file.importProject',
+    label: 'Import project (.ktb)…',
+    menu: ['File'],
+    run: (c) => c.importProject(),
+  },
+  {
+    id: 'file.versionHistory',
+    label: 'Version history',
+    menu: ['File'],
+    enabled: inEditor,
+    run: (c) => c.editor?.versionHistory(),
+  },
+  {
+    id: 'file.lockDraft',
+    // The "…" is the promise every menu makes: this one doesn't lock anything on the
+    // spot, it opens the Versions tab with the cursor in the name field (non-modal).
+    label: 'Lock draft…',
+    menu: ['File'],
+    enabled: inEditor,
+    run: (c) => c.editor?.lockDraft(),
+  },
+  {
+    id: 'file.delete',
+    // Says which document — and it is undoable (a sticky Undo notice), so it needs no
+    // "are you sure?" gate in front of it.
+    label: (c) => (c.documentTitle ? `Delete "${shortenForLabel(c.documentTitle)}"` : 'Delete'),
+    menu: ['File'],
+    group: 'close',
+    enabled: (c) => c.hasDocument,
+    run: (c) => c.deleteDocument(),
+  },
+  {
+    id: 'file.close',
+    label: 'Close',
+    menu: ['File'],
+    group: 'close',
+    shortcut: 'Mod+W',
+    enabled: (c) => c.view === 'editor',
+    run: (c) => c.close(),
+  },
+
+  // ---- Edit --------------------------------------------------------------
+  {
+    id: 'edit.undo',
+    label: 'Undo',
+    menu: ['Edit'],
+    shortcut: 'Mod+Z',
+    enabled: (c) => c.canUndo,
+    run: (c) => c.undo(),
+  },
+  {
+    id: 'edit.redo',
+    label: 'Redo',
+    menu: ['Edit'],
+    shortcut: 'Mod+Shift+Z',
+    enabled: (c) => c.canRedo,
+    run: (c) => c.redo(),
+  },
+  {
+    id: 'edit.addSection',
+    // Both section commands act on the section you are working IN, so both say which
+    // one that is. With nothing selected, Add still has an honest home (the end of the
+    // piece) and Remove has nothing to aim at, so it greys out.
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Add section after "${shown}"` : 'Add section at end'
+    },
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: inEditor,
+    run: (c) => c.addSection(c.editor?.selectedSection?.id),
+  },
+  {
+    id: 'edit.removeSection',
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Remove "${shown}"` : 'Remove section'
+    },
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: (c) => c.editor?.selectedSection != null,
+    run: (c) => {
+      const id = c.editor?.selectedSection?.id
+      if (id) c.removeSection(id)
+    },
+  },
+  {
+    id: 'edit.findReplace',
+    label: 'Find and replace',
+    menu: ['Edit'],
+    group: 'find',
+    shortcut: 'Mod+F',
+    enabled: inEditor,
+    run: (c) => c.editor?.findReplace(),
+  },
+
+  // ---- View --------------------------------------------------------------
+  {
+    id: 'view.toggleSections',
+    // The panel calls itself "Sections", so the menu does too. "Binder" is our word
+    // for it in the code, not the writer's.
+    label: 'Show sections',
+    menu: ['View'],
+    shortcut: 'Mod+B',
+    enabled: inEditor,
+    checked: (c) => c.editor?.showSections ?? false,
+    run: (c) => c.editor?.toggleSections(),
+  },
+  {
+    id: 'view.toggleProperties',
+    label: 'Show properties',
+    menu: ['View'],
+    shortcut: 'Mod+Alt+B',
+    enabled: inEditor,
+    checked: (c) => c.editor?.showProperties ?? false,
+    run: (c) => c.editor?.toggleProperties(),
+  },
+  {
+    id: 'view.lens.focus',
+    // The reading/writing LENSES — the same state the manuscript header's chips drive,
+    // so menu, key and chip are three handles on one switch.
+    label: 'Focus lens',
+    menu: ['View'],
+    group: 'lenses',
+    shortcut: 'Mod+Shift+F',
+    enabled: inEditor,
+    checked: (c) => c.editor?.focusLens ?? false,
+    run: (c) => c.editor?.toggleFocusLens(),
+  },
+  {
+    id: 'view.lens.skim',
+    label: 'Skim',
+    menu: ['View'],
+    group: 'lenses',
+    shortcut: 'Mod+Shift+K',
+    enabled: inEditor,
+    checked: (c) => c.editor?.skimLens ?? false,
+    run: (c) => c.editor?.toggleSkimLens(),
+  },
+  {
+    id: 'view.defaultLayout',
+    label: 'Default layout',
+    menu: ['View'],
+    group: 'layout',
+    enabled: inEditor,
+    run: (c) => c.editor?.defaultLayout(),
+  },
+  {
+    id: 'view.hidePanels',
+    // Named for what it does to the LAYOUT. "Focus" belongs to the writing lens above —
+    // two different features must not share one word.
+    label: 'Hide panels',
+    menu: ['View'],
+    group: 'layout',
+    enabled: inEditor,
+    run: (c) => c.editor?.hidePanels(),
+  },
+  {
+    id: 'view.saveLayout',
+    label: 'Save current layout',
+    menu: ['View'],
+    group: 'layout',
+    enabled: inEditor,
+    run: (c) => c.editor?.saveLayout(),
+  },
+  {
+    id: 'view.restoreLayout',
+    label: 'Restore saved layout',
+    menu: ['View'],
+    group: 'layout',
+    enabled: (c) => c.editor !== null && c.editor.hasSavedLayout,
+    run: (c) => c.editor?.restoreLayout(),
+  },
+
+  // ---- Tools -------------------------------------------------------------
+  {
+    id: 'tools.review',
+    label: 'Review writing',
+    menu: ['Tools'],
+    enabled: inEditor,
+    run: (c) => c.editor?.review(),
+  },
+]
+
+/** Every command that applies right now, in registry order (contributors expanded). */
+export function resolveCommands(ctx: CommandContext): Command[] {
+  const out: Command[] = []
+  for (const entry of REGISTRY) {
+    const produced = typeof entry === 'function' ? entry(ctx) : [entry]
+    for (const command of produced) {
+      if (command.visible?.(ctx) === false) continue
+      out.push(command)
+    }
+  }
+  return out
+}
+
+export function commandLabel(command: Command, ctx: CommandContext): string {
+  return typeof command.label === 'function' ? command.label(ctx) : command.label
+}
+
+export function commandEnabled(command: Command, ctx: CommandContext): boolean {
+  return command.enabled?.(ctx) ?? true
+}
+
+// ---- keyboard shortcuts ---------------------------------------------------
+
+interface ShortcutSpec {
+  /** The platform's command key: ⌘ on a Mac, Ctrl everywhere else. */
+  mod: boolean
+  shift: boolean
+  alt: boolean
+  key: string
+}
+
+/** Mac-style keyboard? Decides both how a shortcut READS and which key runs it. */
+function onMac(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
+}
+
+function parseShortcut(shortcut: string): ShortcutSpec {
+  const spec: ShortcutSpec = { mod: false, shift: false, alt: false, key: '' }
+  for (const raw of shortcut.split('+')) {
+    const part = raw.trim()
+    const lower = part.toLowerCase()
+    if (lower === 'mod') spec.mod = true
+    else if (lower === 'shift') spec.shift = true
+    else if (lower === 'alt' || lower === 'option') spec.alt = true
+    else spec.key = part
+  }
+  return spec
+}
+
+/**
+ * The ONE place a shortcut is turned into something a writer reads: the familiar
+ * glyphs on a Mac (in Apple's own order ⌃⌥⇧⌘), spelled-out names everywhere else.
+ */
+export function formatShortcut(shortcut: string): string {
+  const { mod, shift, alt, key } = parseShortcut(shortcut)
+  const label = key.length === 1 ? key.toUpperCase() : key
+  if (onMac()) {
+    return `${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${label}`
+  }
+  const parts: string[] = []
+  if (mod) parts.push('Ctrl')
+  if (alt) parts.push('Alt')
+  if (shift) parts.push('Shift')
+  parts.push(label)
+  return parts.join('+')
+}
+
+/** Is the writer typing into a field right now? */
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
+function matchesEvent(spec: ShortcutSpec, event: KeyboardEvent): boolean {
+  const mac = onMac()
+  const mod = mac ? event.metaKey : event.ctrlKey
+  const otherMod = mac ? event.ctrlKey : event.metaKey
+  if (spec.mod !== mod || otherMod) return false
+  if (spec.shift !== event.shiftKey) return false
+  if (spec.alt !== event.altKey) return false
+  // Letters are matched by their PHYSICAL key, so ⌥⌘B still reads as "B" (on a Mac,
+  // holding ⌥ changes the character the key produces).
+  if (/^[a-z]$/i.test(spec.key)) return event.code === `Key${spec.key.toUpperCase()}`
+  return event.key.toLowerCase() === spec.key.toLowerCase()
+}
+
+/**
+ * The command this keypress means, or null. Typing must never be swallowed: inside a
+ * text field only CHORDED shortcuts (the command key held) count.
+ */
+export function commandForEvent(event: KeyboardEvent, ctx: CommandContext): Command | null {
+  const typing = isTextEntry(event.target)
+  for (const command of resolveCommands(ctx)) {
+    if (!command.shortcut) continue
+    const spec = parseShortcut(command.shortcut)
+    if (typing && !spec.mod) continue
+    if (matchesEvent(spec, event)) return command
+  }
+  return null
+}
+
+// ---- the menu model -------------------------------------------------------
+
+/** 'File' → 'file'. Menu ids are stable handles for the bar's keyboard navigation. */
+const menuId = (label: string): string => label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/**
+ * Turn the registry into the plain data the menu bar renders: top-level menus in the
+ * order their first command appears, submenus where a command names one, and a
+ * separator wherever the `group` changes. The bar knows nothing about commands.
+ */
+export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
+  const menus: MenuBarMenu[] = []
+  const submenus = new Map<string, MenuBarSubmenu>()
+  const lastGroup = new Map<string, string>()
+
+  for (const command of resolveCommands(ctx)) {
+    const [topLabel, subLabel] = command.menu
+    if (!topLabel) continue // unlisted: a shortcut with no home in the menus
+
+    let top = menus.find((m) => m.label === topLabel)
+    if (!top) {
+      top = { id: menuId(topLabel), label: topLabel, items: [] }
+      menus.push(top)
+    }
+
+    const enabled = commandEnabled(command, ctx)
+    const item: MenuBarAction = {
+      kind: 'action',
+      id: command.id,
+      label: commandLabel(command, ctx),
+      shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
+      disabled: !enabled,
+      checked: command.checked ? command.checked(ctx) : undefined,
+      run: () => {
+        if (commandEnabled(command, ctx)) command.run(ctx)
+      },
+    }
+
+    // A separator marks where one group of rows ends and the next begins.
+    const key = `${top.id}/${subLabel ?? ''}`
+    const group = command.group ?? ''
+    const previous = lastGroup.get(key)
+    const changedGroup = previous !== undefined && previous !== group
+
+    if (subLabel) {
+      let sub = submenus.get(key)
+      if (!sub) {
+        sub = { kind: 'submenu', id: menuId(subLabel), label: subLabel, items: [] }
+        submenus.set(key, sub)
+        // The submenu takes its place in the parent where its FIRST row was declared.
+        const parentGroup = lastGroup.get(`${top.id}/`)
+        if (parentGroup !== undefined && parentGroup !== group) {
+          top.items.push({ kind: 'separator', id: `sep-${top.id}-${top.items.length}` })
+        }
+        lastGroup.set(`${top.id}/`, group)
+        top.items.push(sub)
+      }
+      // Submenus are one flat run of rows (New ▸ formats, Export ▸ presets) — no
+      // groups inside them, so no separators to draw.
+      sub.items.push(item)
+    } else {
+      if (changedGroup) {
+        top.items.push({ kind: 'separator', id: `sep-${top.id}-${top.items.length}` })
+      }
+      top.items.push(item)
+    }
+    lastGroup.set(key, group)
+  }
+
+  // A submenu with nothing runnable in it greys out as a whole (still there, never
+  // absent) — that is what File ▸ Export looks like from the library.
+  for (const sub of submenus.values()) {
+    sub.disabled = sub.items.length > 0 && sub.items.every((it) => it.disabled === true)
+  }
+
+  return menus
+}

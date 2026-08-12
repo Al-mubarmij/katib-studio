@@ -6,16 +6,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
 } from 'react'
-import { exportMenuEntries, type ExportPresetId } from '@katib/core'
-import { listFormats } from '@katib/packs'
 import { cn } from '@katib/ui'
-import { useStudio } from '@/features/session/StudioProvider'
 import './menubar.css'
 
 /**
- * The editor menu bar — the standard, familiar application menu every document
- * editor has (modelled on Google Docs / Word): File · Edit · View · Tools. It is
- * the conventional pattern, deliberately unsurprising:
+ * The application menu bar — the standard, familiar menu every document editor has
+ * (modelled on Google Docs / Word): File · Edit · View · Tools. It is the conventional
+ * pattern, deliberately unsurprising:
  *
  *  - click a top-level menu to open its dropdown; clicking another switches to it,
  *    and while one is open, simply MOVING THE POINTER onto another switches to that
@@ -23,125 +20,65 @@ import './menubar.css'
  *  - click-outside or Escape closes,
  *  - Up/Down move within a menu, Left/Right move between menus, Enter/Space activate,
  *  - a submenu (New ▸, Export ▸) opens with Right/Enter and closes with Left,
- *  - items that don't apply are disabled (greyed), never hidden.
+ *  - items that don't apply are disabled (greyed), never hidden,
+ *  - each row shows its keyboard shortcut in a quiet trailing column.
  *
- * Every item is wired to the real studio action. Labels are plain user language,
- * not internal feature names — and an item that acts on ONE thing says which thing
- * ("Remove \"Hook\"", "Delete \"My essay\""), so nothing is ever removed by surprise.
+ * This file RENDERS; it decides nothing. The rows — their labels, their greyed-out
+ * state, their ✓ toggles, their already-formatted shortcuts and what they do — are
+ * handed in as plain data, built from the one command registry (`app/commands.ts`)
+ * so the same bar serves the library and the editor and can never drift from the
+ * keyboard.
  */
 
-/** How much of a title a menu label shows before it trails off. */
-const MAX_TARGET_CHARS = 24
-
-/** Fit a title into a menu label without letting it run off the menu. */
-function shortenForLabel(text: string): string {
-  const trimmed = text.trim()
-  if (trimmed.length <= MAX_TARGET_CHARS) return trimmed
-  return `${trimmed.slice(0, MAX_TARGET_CHARS - 1).trimEnd()}…`
-}
-
-interface MenuBarProps {
-  /**
-   * The section the writer is working IN — where the cursor last was, or the binder
-   * row they clicked. This, not whatever the scroll happens to show, is the target
-   * for Add section after / Remove section.
-   */
-  selectedSectionId: string | null
-  showBinder: boolean
-  onToggleBinder: () => void
-  /** Whether the right-hand Properties dock is open. */
-  showProperties: boolean
-  onToggleProperties: () => void
-  /** Reset to the strong default layout (both docks open at default widths). */
-  onDefaultLayout: () => void
-  /** Switch to the distraction-free Focus layout (hide both side docks). */
-  onFocusLayout: () => void
-  /** Save the current panel layout as the one saveable workspace. */
-  onSaveLayout: () => void
-  /** Restore the previously saved workspace layout. */
-  onRestoreLayout: () => void
-  /** Whether a saved layout exists (gates "Restore saved layout"). */
-  hasSavedLayout: boolean
-  /** Open the Properties dock on the Review tab and run the writing checks. */
-  onReview: () => void
-  /** Export the document to a downloadable file. */
-  onExport: (preset: ExportPresetId) => void
-  /** Put the cursor in the document-title field (File ▸ Rename…). */
-  onRename: () => void
-  /** Make a copy of the document (File ▸ Duplicate). */
-  onDuplicate: () => void
-  /** Open the version history panel (File ▸ Version history). */
-  onVersionHistory: () => void
-  /** Open Versions AND start naming a locked draft (File ▸ Lock draft…). */
-  onLockDraft: () => void
-  /** Open the Find and replace bar (Edit ▸ Find and replace). */
-  onFindReplace: () => void
-}
-
-interface ActionItem {
+/** One runnable row. `shortcut` is already formatted for this platform (⌘S / Ctrl+S). */
+export interface MenuBarAction {
   kind: 'action'
   id: string
   label: string
-  run: () => void
+  shortcut?: string
   disabled?: boolean
-  /** When defined the item renders as a checkable toggle (a ✓ when true). */
+  /** When defined the row renders as a checkable toggle (a ✓ when true). */
   checked?: boolean
+  run: () => void
 }
-interface SubmenuItem {
+
+/** A row that opens a flyout of further rows (New ▸, Export ▸). */
+export interface MenuBarSubmenu {
   kind: 'submenu'
   id: string
   label: string
-  items: ActionItem[]
+  items: MenuBarAction[]
   disabled?: boolean
 }
-interface SeparatorItem {
+
+export interface MenuBarSeparator {
   kind: 'separator'
   id: string
 }
-type MenuItem = ActionItem | SubmenuItem | SeparatorItem
-interface TopMenu {
+
+export type MenuBarItem = MenuBarAction | MenuBarSubmenu | MenuBarSeparator
+
+/** One top-level menu and everything under it. */
+export interface MenuBarMenu {
   id: string
   label: string
-  items: MenuItem[]
+  items: MenuBarItem[]
 }
 
-export function MenuBar({
-  selectedSectionId,
-  showBinder,
-  onToggleBinder,
-  showProperties,
-  onToggleProperties,
-  onDefaultLayout,
-  onFocusLayout,
-  onSaveLayout,
-  onRestoreLayout,
-  hasSavedLayout,
-  onReview,
-  onExport,
-  onRename,
-  onDuplicate,
-  onVersionHistory,
-  onLockDraft,
-  onFindReplace,
-}: MenuBarProps) {
-  const {
-    createDocument,
-    save,
-    dirty,
-    requestDeleteDocument,
-    closeDocument,
-    addSection,
-    removeSection,
-    activeDocument,
-    activeFormat,
-    exportProject,
-    importProject,
-  } = useStudio()
+interface MenuBarProps {
+  menus: MenuBarMenu[]
+  /**
+   * Told whenever a menu opens or closes, so the app-wide keyboard listener can stand
+   * aside while a menu has the keyboard (menus run their own key handling).
+   */
+  onOpenChange?: (open: boolean) => void
+}
 
+export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
   const [openSub, setOpenSub] = useState<string | null>(null)
   // Which top menu is the menu bar's single tab stop (roving tabindex).
-  const [tabStop, setTabStop] = useState<string>('file')
+  const [tabStop, setTabStop] = useState<string>(() => menus[0]?.id ?? '')
 
   const rootRef = useRef<HTMLDivElement>(null)
   const topRefs = useRef(new Map<string, HTMLButtonElement | null>())
@@ -161,178 +98,11 @@ export function MenuBar({
     if (key) itemRefs.current.get(key)?.focus()
   }, [focusBump])
 
-  // The menu model — plain user language, each item wired to the real action.
-  const formats = listFormats()
+  useEffect(() => {
+    onOpenChange?.(openTop !== null)
+  }, [openTop, onOpenChange])
 
-  // The two things the targeted items act on, named in their own labels so the writer
-  // reads WHAT will happen before it does. The section is resolved against the live
-  // document, so a stale selection simply greys the section commands out.
-  const selectedSection = selectedSectionId
-    ? (activeDocument?.sections.find((s) => s.id === selectedSectionId) ?? null)
-    : null
-  const selectedName = selectedSection
-    ? shortenForLabel(selectedSection.title || 'Untitled section')
-    : null
-  const documentName = activeDocument ? shortenForLabel(activeDocument.title || 'Untitled') : null
-  const menus: TopMenu[] = [
-    {
-      id: 'file',
-      label: 'File',
-      items: [
-        {
-          kind: 'submenu',
-          id: 'new',
-          label: 'New',
-          items: formats.map((f) => ({
-            kind: 'action',
-            id: f.id,
-            label: f.label,
-            run: () => void createDocument(f.id),
-          })),
-        },
-        { kind: 'action', id: 'save', label: 'Save', run: () => void save(), disabled: !dirty },
-        { kind: 'action', id: 'rename', label: 'Rename…', run: onRename },
-        { kind: 'action', id: 'duplicate', label: 'Duplicate', run: onDuplicate },
-        {
-          kind: 'submenu',
-          id: 'export',
-          label: 'Export',
-          // Format-aware: the rows come from the active format's `shipPresets`
-          // (DATA) resolved to serializers, plus the universals every document
-          // can produce. A non-runnable preset (e.g. captions, which needs a
-          // timing layer we don't have) renders disabled, never faked.
-          items: exportMenuEntries(activeFormat).map((entry) => ({
-            kind: 'action',
-            id: entry.id,
-            label: entry.label,
-            disabled: entry.disabled,
-            run: () => {
-              if (entry.preset) onExport(entry.preset)
-            },
-          })),
-        },
-        {
-          kind: 'action',
-          id: 'export-project',
-          label: 'Export project (.ktb)…',
-          run: () => void exportProject(),
-        },
-        {
-          kind: 'action',
-          id: 'import-project',
-          label: 'Import project (.ktb)…',
-          run: () => void importProject(),
-        },
-        {
-          kind: 'action',
-          id: 'version-history',
-          label: 'Version history',
-          run: onVersionHistory,
-        },
-        {
-          kind: 'action',
-          id: 'lock-draft',
-          // The "…" is the promise every menu makes: this one doesn't lock anything
-          // on the spot, it opens the Versions tab with the cursor in the name field,
-          // ready for you to name the draft (non-modal).
-          label: 'Lock draft…',
-          run: onLockDraft,
-        },
-        { kind: 'separator', id: 'sep-file' },
-        {
-          kind: 'action',
-          id: 'delete',
-          // Says which document — and it is undoable now (a sticky Undo notice), so
-          // it needs no "are you sure?" gate in front of it.
-          label: documentName ? `Delete "${documentName}"` : 'Delete',
-          run: () => {
-            if (activeDocument) requestDeleteDocument(activeDocument.id)
-          },
-          disabled: activeDocument === null,
-        },
-        { kind: 'action', id: 'close', label: 'Close', run: closeDocument },
-      ],
-    },
-    {
-      id: 'edit',
-      label: 'Edit',
-      items: [
-        {
-          kind: 'action',
-          id: 'add-section',
-          // Both of these act on the section you are working in, so both say which
-          // one that is. With nothing selected, Add still has an honest home (the end
-          // of the piece) and Remove has nothing to aim at, so it greys out.
-          label: selectedName ? `Add section after "${selectedName}"` : 'Add section at end',
-          run: () => addSection(selectedSection?.id ?? undefined),
-        },
-        {
-          kind: 'action',
-          id: 'remove-section',
-          label: selectedName ? `Remove "${selectedName}"` : 'Remove section',
-          run: () => {
-            if (selectedSection) removeSection(selectedSection.id)
-          },
-          disabled: selectedSection === null,
-        },
-        { kind: 'separator', id: 'sep-edit' },
-        { kind: 'action', id: 'find-replace', label: 'Find and replace', run: onFindReplace },
-      ],
-    },
-    {
-      id: 'view',
-      label: 'View',
-      items: [
-        {
-          kind: 'action',
-          id: 'show-binder',
-          // The panel calls itself "Sections", so the menu does too. "Binder" is our
-          // word for it in the code, not the writer's.
-          label: 'Show sections',
-          run: onToggleBinder,
-          checked: showBinder,
-        },
-        {
-          kind: 'action',
-          id: 'show-properties',
-          label: 'Show properties',
-          run: onToggleProperties,
-          checked: showProperties,
-        },
-        { kind: 'separator', id: 'sep-view' },
-        { kind: 'action', id: 'default-layout', label: 'Default layout', run: onDefaultLayout },
-        {
-          kind: 'action',
-          id: 'focus-layout',
-          // Named for what it does to the LAYOUT. "Focus" belongs to the writing lens
-          // in the manuscript header (dim everything but the paragraph you're in) —
-          // two different features must not share one word.
-          label: 'Hide panels',
-          run: onFocusLayout,
-        },
-        {
-          kind: 'action',
-          id: 'save-layout',
-          label: 'Save current layout',
-          run: onSaveLayout,
-        },
-        {
-          kind: 'action',
-          id: 'restore-layout',
-          label: 'Restore saved layout',
-          run: onRestoreLayout,
-          disabled: !hasSavedLayout,
-        },
-      ],
-    },
-    {
-      id: 'tools',
-      label: 'Tools',
-      items: [{ kind: 'action', id: 'review', label: 'Review writing', run: onReview }],
-    },
-  ]
-
-  const menuById = (id: string): TopMenu | undefined => menus.find((m) => m.id === id)
+  const menuById = (id: string): MenuBarMenu | undefined => menus.find((m) => m.id === id)
   const adjacentTop = (id: string, dir: 1 | -1): string => {
     const i = menus.findIndex((m) => m.id === id)
     const n = (i + dir + menus.length) % menus.length
@@ -345,7 +115,7 @@ export function MenuBar({
     if (!menu) return []
     if (subId) {
       const sub = menu.items.find(
-        (it): it is SubmenuItem => it.kind === 'submenu' && it.id === subId,
+        (it): it is MenuBarSubmenu => it.kind === 'submenu' && it.id === subId,
       )
       if (!sub) return []
       return sub.items.filter((it) => !it.disabled).map((it) => `${topId}/${subId}/${it.id}`)
@@ -373,7 +143,7 @@ export function MenuBar({
     if (focusFirst) requestFocus(levelKeys(topId, subId)[0] ?? null)
   }
 
-  const activate = (topId: string, item: ActionItem) => {
+  const activate = (topId: string, item: MenuBarAction) => {
     if (item.disabled) return
     close()
     // Return focus to the menu bar before running — actions that move focus on
@@ -438,7 +208,7 @@ export function MenuBar({
   }
 
   const onItemKeyDown = (
-    ctx: { topId: string; subId?: string; item: ActionItem | SubmenuItem },
+    ctx: { topId: string; subId?: string; item: MenuBarAction | MenuBarSubmenu },
     e: ReactKeyboardEvent<HTMLButtonElement>,
   ) => {
     const { topId, subId, item } = ctx
@@ -513,7 +283,7 @@ export function MenuBar({
     if (rootRef.current && !rootRef.current.contains(e.relatedTarget)) close()
   }
 
-  const renderAction = (topId: string, subId: string | undefined, item: ActionItem) => {
+  const renderAction = (topId: string, subId: string | undefined, item: MenuBarAction) => {
     const key = subId ? `${topId}/${subId}/${item.id}` : `${topId}/${item.id}`
     const checkable = item.checked !== undefined
     return (
@@ -522,6 +292,7 @@ export function MenuBar({
         type="button"
         role={checkable ? 'menuitemcheckbox' : 'menuitem'}
         aria-checked={checkable ? item.checked : undefined}
+        aria-keyshortcuts={item.shortcut}
         className="ed-menu-item"
         tabIndex={-1}
         disabled={item.disabled}
@@ -540,18 +311,27 @@ export function MenuBar({
           </span>
         ) : null}
         <span className="ed-menu-label">{item.label}</span>
+        {/* The accelerator column. Rows without a shortcut simply leave it empty —
+            the label takes the space, so nothing shifts. */}
+        {item.shortcut ? (
+          <span className="ed-menu-shortcut" aria-hidden="true">
+            {item.shortcut}
+          </span>
+        ) : null}
       </button>
     )
   }
 
-  const renderSubmenu = (topId: string, item: SubmenuItem) => {
+  const renderSubmenu = (topId: string, item: MenuBarSubmenu) => {
     const key = `${topId}/${item.id}`
     const isOpen = openSub === item.id
     return (
       <div
         key={item.id}
         className="ed-submenu"
-        onMouseEnter={() => openSubmenu(topId, item.id, false)}
+        onMouseEnter={() => {
+          if (!item.disabled) openSubmenu(topId, item.id, false)
+        }}
       >
         <button
           type="button"
@@ -581,7 +361,7 @@ export function MenuBar({
     )
   }
 
-  const renderItem = (topId: string, item: MenuItem): ReactElement => {
+  const renderItem = (topId: string, item: MenuBarItem): ReactElement => {
     switch (item.kind) {
       case 'separator':
         return <div key={item.id} className="ed-menu-sep" role="separator" />
@@ -597,7 +377,7 @@ export function MenuBar({
       ref={rootRef}
       className="ed-menubar"
       role="menubar"
-      aria-label="Editor menu"
+      aria-label="Main menu"
       onBlur={onRootBlur}
     >
       {menus.map((menu) => {

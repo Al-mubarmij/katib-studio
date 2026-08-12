@@ -111,6 +111,25 @@
   color: var(--w-ink-faint);
 }
 
+/* The accelerator column — the keyboard shortcut, right where every menu in every
+   app puts it: the row's trailing edge, quiet, in the mono face so ⌘⇧Z / Ctrl+Shift+Z
+   line up down the menu. The label above is flex:1, so a row with no shortcut simply
+   leaves this column empty. */
+.ed-menu-shortcut {
+  flex: none;
+  margin-inline-start: var(--w-space-6);
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  text-align: end;
+  white-space: nowrap;
+}
+/* A greyed row greys as ONE thing — the shortcut must not stay darker than its label. */
+.ed-menu-item:disabled .ed-menu-shortcut {
+  color: var(--w-ink-faint);
+  opacity: 0.7;
+}
+
 .ed-menu-sep {
   block-size: 1px;
   margin-block: var(--w-space-1);
