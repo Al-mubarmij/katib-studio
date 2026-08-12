@@ -43,6 +43,8 @@ interface PropertiesPanelProps {
   section: Section | null
   format: Format | null
   status: DocStatus
+  statuses: readonly DocStatus[]
+  onSetStatus: (status: DocStatus) => void
   readout: string
   createdAt: string
   updatedAt: string
@@ -80,6 +82,8 @@ export function PropertiesPanel({
   section,
   format,
   status,
+  statuses,
+  onSetStatus,
   readout,
   createdAt,
   updatedAt,
@@ -177,6 +181,8 @@ export function PropertiesPanel({
             section={section}
             format={format}
             status={status}
+            statuses={statuses}
+            onSetStatus={onSetStatus}
             readout={readout}
             createdAt={createdAt}
             updatedAt={updatedAt}

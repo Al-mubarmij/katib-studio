@@ -67,6 +67,13 @@ function writeWidth(key: string, value: number): void {
   }
 }
 
+/** A short local clock time for the status bar's "Saved …" readout. */
+function formatSavedAt(iso: string): string {
+  const time = new Date(iso)
+  if (Number.isNaN(time.getTime())) return ''
+  return time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
 /** A section that was just removed and is still recoverable via the undo toast. */
 interface PendingRemoval {
   key: string
@@ -418,6 +425,17 @@ export function EditorPage() {
 
   const unit = activeFormat?.lengthUnit ?? 'read-min'
   const readout = formatTickerReadout(wordCount, runtimeMinutes, unit)
+  const formatLabel = activeFormat?.label ?? 'Document'
+  // The passive save-state readout for the status bar (the explicit-save model,
+  // ADR 0011 — this only REPORTS state; the Save action stays in the toolbar).
+  const savedAt = lastSavedAt ? formatSavedAt(lastSavedAt) : ''
+  const saveState = saving
+    ? 'Saving…'
+    : dirty
+      ? 'Unsaved changes'
+      : savedAt
+        ? `Saved ${savedAt}`
+        : ''
   const backedUpAt = crashRestore.backedUpAt
   const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
   const activeSection = activeSectionId
@@ -449,15 +467,10 @@ export function EditorPage() {
         title={activeDocument.title}
         titleInputRef={titleInputRef}
         onRename={renameActive}
-        status={activeDocument.status}
-        statuses={DOC_STATUSES}
-        onSetStatus={setStatus}
-        readout={readout}
         dirty={dirty}
         saving={saving}
         onSave={() => void save()}
         onBack={closeDocument}
-        lastSavedAt={lastSavedAt}
       />
 
       {crashRestore.available && (
@@ -552,6 +565,8 @@ export function EditorPage() {
             section={activeSection}
             format={activeFormat}
             status={activeDocument.status}
+            statuses={DOC_STATUSES}
+            onSetStatus={setStatus}
             readout={readout}
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
@@ -587,6 +602,20 @@ export function EditorPage() {
           ))}
         </div>
       )}
+
+      {/* The bottom status bar — passive readouts only (the mockup's `.statusbar`):
+          format · save-state · length. No buttons; the Save action stays in the
+          toolbar (explicit-save model, ADR 0011). */}
+      <footer className="ed-statusbar">
+        <span className="ed-statusbar-item">{formatLabel}</span>
+        {saveState ? (
+          <>
+            <span className="ed-statusbar-sep" aria-hidden="true" />
+            <span className="ed-statusbar-item ed-statusbar-saved">{saveState}</span>
+          </>
+        ) : null}
+        <span className="ed-statusbar-item ed-statusbar-length">{readout}</span>
+      </footer>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import {
   type Format,
   type Section,
 } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, cn } from '@katib/ui'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -21,6 +21,10 @@ interface InspectorTabProps {
   section: Section | null
   format: Format | null
   status: DocStatus
+  /** The document's status choices, in order — a labelled value, no colour (ADR 0004). */
+  statuses: readonly DocStatus[]
+  /** Set the document status (the same explicit action the toolbar used to hold). */
+  onSetStatus: (status: DocStatus) => void
   /** The document-wide length readout (already Format-aware). */
   readout: string
   createdAt: string
@@ -55,6 +59,8 @@ export function InspectorTab({
   section,
   format,
   status,
+  statuses,
+  onSetStatus,
   readout,
   createdAt,
   updatedAt,
@@ -81,7 +87,22 @@ export function InspectorTab({
       <section className="ed-insp-card" aria-label="Document">
         <h3 className="ed-insp-card-title">Document</h3>
         <Row label="Format">{format?.label ?? 'Document'}</Row>
-        <Row label="Status">{capitalize(status)}</Row>
+        <div className="ed-insp-row">
+          <span className="ed-insp-key">Status</span>
+          <div className="ed-status" role="group" aria-label="Status">
+            {statuses.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={cn('ed-status-btn', s === status && 'is-active')}
+                aria-pressed={s === status}
+                onClick={() => onSetStatus(s)}
+              >
+                {capitalize(s)}
+              </button>
+            ))}
+          </div>
+        </div>
         <Row label="Length">{readout}</Row>
         <Row label="Created">{formatDate(createdAt)}</Row>
         <Row label="Updated">{formatDate(updatedAt)}</Row>
