@@ -31,9 +31,10 @@ Built this session, in order (commits `fa5d700` → `fdb6669`):
 - **Find & replace** — a Docs-style bar in the docked editor (Edit ▸ Find and replace / ⌘F): live "N of M", previous/next, match-case, Replace / Replace all across titles + bodies. Core `findMatches()` + tests (commit `39de970`).
 - **Library — project-browser treatment** (commit `fe2480d`): sort (Last updated / Name / Word count / Format) + Drive-style format filter chips, persisted; distinct empty-filter state. Pure `sortFilter.ts` + tests.
 - **Notes tab** (commit `8c10c28`): a per-document research pane (Properties dock: Inspector · Notes · Review · Versions), Scrivener-style. Kept OUT of word count / runtime / export / search — it's not the manuscript.
-- **123 tests green** (core 88 · studio 35), typecheck, lint, build all pass; browser-verified.
+- **Duplicate ("Make a copy")** (commit `df04727`): the familiar copy action from the Library card + the File menu; opens the fresh "<name> (copy)", content + notes carried over.
+- **129 tests green** (core 94 · studio 35), typecheck, lint, build all pass; browser-verified.
 
-Not built yet (the roadmap continues): Duplicate ("Make a copy"), Takes/Cuts (anchor-based — must ship with the re-anchoring matcher), rhythm/skim lenses, reel markers, source→line lineage, read-aloud, production handoff (quote cards / shot lists / captions / chapters / pronunciation), Arabic depth, and the separate Deewan app. See `roadmap.md` + `NOW.md` for the next-up shortlist.
+Not built yet (the roadmap continues): undo/redo across structural edits, Takes/Cuts (anchor-based — must ship with the re-anchoring matcher), rhythm/skim lenses, reel markers, source→line lineage, read-aloud, production handoff (quote cards / shot lists / captions / chapters / pronunciation), Arabic depth, and the separate Deewan app. Five slices this session landed function-first with NO aesthetic polish by design — **the owner's ONE look/feel pass may be due.** See `roadmap.md` + `NOW.md`.
 
 ## Run it
 - **Studio:** `pnpm --filter @katib/studio dev` → http://localhost:5175 (or `npm run studio:dev`). No login. Widen the browser to ~1360px to see all three docks.

@@ -27,16 +27,18 @@ Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit
 
 **Notes tab (2026-08-12, commit `8c10c28`):** a "Notes" tab in the Properties dock (Inspector · Notes · Review · Versions) — the familiar Scrivener "Document Notes" pane for research/links attached to the draft. `StudioDocument` gained an optional `notes` field (old docs → ''); provider `editNotes()` mirrors `renameActive`, so save/crash-backup/versions carry it. **Notes are NOT the manuscript** — excluded from word count, runtime readout, export, and back-catalogue search (each exclusion tested). Browser-verified (excluded from length; persists across save + reload).
 
-**Tally: 123 tests green (core 88 · studio 35); typecheck · lint (0 warnings) · build all pass.**
+**Duplicate ("Make a copy") (2026-08-12, commit `df04727`):** the familiar Finder/Word/Drive action, from two entry points — the Library card (a duplicate icon by Rename/Delete) and the editor File menu (after Rename…). Pure core `duplicateDocument()` regenerates the doc id + every section id, titles it "<name> (copy)", carries over status + notes; provider copies the LAST-SAVED doc and opens the clean copy (same end-state as New). Browser-verified from both entry points.
+
+**Tally: 129 tests green (core 94 · studio 35); typecheck · lint (0 warnings) · build all pass.**
 
 ## Immediate next step (do this next)
 Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** — map each to the docked studio layout (a dock/tab), never invent, never surface internal feature names (memory `owner-familiar-patterns-no-inventing`, `owner-ui-design-principles`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
-- **Duplicate document ("Make a copy")** — the familiar Docs/Drive action; safe + purely additive (a core `duplicateDocument` + a provider action + a card/File-menu entry). Good easy next.
-- **Takes / Cuts** (alternate lines / kept-but-removed text) — the bigger craft feature. **Guardrail:** this is anchor-based, so it MUST ship together with the re-anchoring matcher (the first anchor-pinning feature carries that debt — see below). Present only with familiar UI.
 - **Undo/redo across structural edits** (reorder / add / remove / replace-all) — high-ROI but the UX model (text-undo vs structural-undo, edit coalescing) is worth an owner steer before building; not a silent autonomous call.
+- **Takes / Cuts** (alternate lines / kept-but-removed text) — the bigger craft feature. **Guardrail:** this is anchor-based, so it MUST ship together with the re-anchoring matcher (the first anchor-pinning feature carries that debt). Present only with familiar UI.
 - **Focus / distraction-free view** (View menu) — modest; collapses both docks for a clean writing surface.
+- Or: **the owner's ONE look/feel pass** may be due — five slices have landed function-first with no aesthetic polish, by design (memory `owner-autonomous-subagent-mode`). Worth offering.
 
-_Done this session: **Find & replace** (`39de970`), **Library sort + filter** (`fe2480d`), **Notes tab** (`8c10c28`). The **selection-driven Inspector** was already complete (scroll-spy feeds per-section stats + the document overview) — nothing to add there._
+_Done this session: **Find & replace** (`39de970`), **Library sort + filter** (`fe2480d`), **Notes tab** (`8c10c28`), **Duplicate** (`df04727`). The **selection-driven Inspector** was already complete (scroll-spy feeds per-section stats + the document overview) — nothing to add there._
 
 **Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 
