@@ -152,26 +152,57 @@
   background-color: var(--w-surface-page);
 }
 
-/* ---- body: docked 3-pane workspace ------------------------------------- */
-/* The studio convention (After Effects / Premiere / Final Cut / Scrivener): a CSS
-   grid of docked panels — a left Sections dock, the centre Manuscript, a right
-   Properties dock. The side-dock widths are custom properties the dividers drag;
-   the Manuscript column is minmax(0, 1fr) so long lines never blow it out, and it
-   always keeps a column even when both docks collapse. */
+/* ---- body: the four-container workspace -------------------------------- */
+/* The studio convention (After Effects / Premiere / Final Cut / VS Code): a CSS grid
+   of docked panels — the left NAVIGATOR, the centre MANUSCRIPT, the right PROPERTIES
+   dock, and the bottom SHELF (ADR 0013). Named areas rather than column numbers, so
+   collapsing any container is one rule change and nothing has to be renumbered.
+
+   The Navigator runs the full height (Premiere's project panel / the Scrivener
+   binder), and the shelf spans the writing + properties beneath them. The Manuscript
+   column is minmax(0, 1fr) so long lines never blow it out, and it always keeps a
+   column even when every dock is collapsed. The sizes are custom properties the
+   dividers drag; the shelf row is `auto` and simply collapses to nothing when the
+   shelf is down. */
 .ed-body {
   flex: 1;
   min-block-size: 0;
   display: grid;
   grid-template-columns: var(--ed-left-w, 232px) minmax(0, 1fr) var(--ed-right-w, 322px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nav stage props'
+    'nav shelf shelf';
 }
-.ed-body.no-binder {
+.ed-body.no-navigator {
   grid-template-columns: minmax(0, 1fr) var(--ed-right-w, 322px);
+  grid-template-areas:
+    'stage props'
+    'shelf shelf';
 }
 .ed-body.no-properties {
   grid-template-columns: var(--ed-left-w, 232px) minmax(0, 1fr);
+  grid-template-areas:
+    'nav stage'
+    'nav shelf';
 }
-.ed-body.no-binder.no-properties {
+.ed-body.no-navigator.no-properties {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'stage'
+    'shelf';
+}
+.ed-dock--left {
+  grid-area: nav;
+}
+.ed-manuscript {
+  grid-area: stage;
+}
+.ed-dock--right {
+  grid-area: props;
+}
+.ed-shelf {
+  grid-area: shelf;
 }
 
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
@@ -268,9 +299,67 @@
 .ed-resizer:active::after {
   background-color: var(--w-accent-nile);
 }
+/* The shelf's divider is the same strip turned the other way: it lies along the
+   shelf's top edge and drags up and down. */
+.ed-resizer--block-start {
+  inset-block: auto;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inline-size: auto;
+  block-size: 7px;
+  cursor: row-resize;
+}
+.ed-resizer--block-start::after {
+  inset-block: auto;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  inline-size: auto;
+  block-size: 1px;
+  transform: translateY(-50%);
+}
 body.ed-resizing {
   cursor: col-resize;
   user-select: none;
+}
+body.ed-resizing-rows {
+  cursor: row-resize;
+  user-select: none;
+}
+
+/* ---- the bottom shelf -------------------------------------------------- */
+/* The fourth container (ADR 0013): Premiere's timeline row, VS Code's panel. It sits
+   under the writing, spans the width of the stage + the right dock, and drags taller
+   or shorter from its top edge. Its header IS the tab strip — the panel convention —
+   with the collapse control at the trailing end, so nothing repeats the tab names.
+   The frame borrows the docks' own surfaces and hairlines; only the orientation is
+   new. */
+.ed-shelf {
+  position: relative;
+  min-inline-size: 0;
+  block-size: var(--ed-shelf-h, 200px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--w-surface-page);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-shelf-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--w-space-2);
+  padding-inline-end: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+/* The strip carries the head's hairline for it, so the active tab's -1px overlap
+   still joins tab to panel the way it does in the docks. */
+.ed-shelf-head .ed-tabs {
+  flex: 1;
+  min-inline-size: 0;
+  border-block-end: none;
+}
+.ed-shelf-head .ed-dock-collapse {
+  margin-block-end: var(--w-space-1);
 }
 
 /* ---- binder (derived section list, inside the left dock) --------------- */
@@ -506,8 +595,9 @@ body.ed-resizing {
 .ed-find-input:focus {
   outline: none;
 }
-/* Now that the box is gone, the input carries its own keyboard focus ring —
-   mirroring .ed-section-body, the in-house flat-field pattern. */
+/* Now that the box is gone, the input carries its own keyboard focus ring. It is
+   CHROME, so it keeps the ring — only the canvas fields go ringless (see the
+   de-chrome block above). */
 .ed-find-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
@@ -607,14 +697,23 @@ body.ed-resizing {
   text-transform: uppercase;
   color: var(--w-ink-faint);
 }
-.ed-ms-tag {
-  color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
-  padding-block: 2px;
-  padding-inline: var(--w-space-2);
-  border-radius: var(--w-radius-control);
-  letter-spacing: 0.06em;
+/* ---- the stage is de-chromed (ADR 0013) --------------------------------- */
+/* On the CANVAS the caret is the focus indicator, the way it is in iA Writer, Ulysses
+   and any word processor: a page of text does not draw a box round the paragraph you
+   happen to be in. These three are the writing fields — the title masthead, and each
+   section's heading and body — and they alone drop the focus ring. Every field in the
+   CHROME (find bar, navigator, panels, shelf) keeps its ring, because there the ring
+   is the only thing that says where you are (WCAG 2.4.11). */
+.ed-ms-title:focus,
+.ed-ms-title:focus-visible,
+.ed-section-title:focus,
+.ed-section-title:focus-visible,
+.ed-section-body:focus,
+.ed-section-body:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
+
 /* The document title is the editable FIRST LINE of the manuscript (the Notion/Bear
    model) — a flat, borderless field that looks exactly like the page's H1, not a
    boxed form input. It carries the DISPLAY serif (Fraunces) — distinct from the
@@ -634,11 +733,6 @@ body.ed-resizing {
   background: transparent;
   border: none;
   padding: 0;
-}
-.ed-ms-title:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
 }
 .ed-ms-title::placeholder {
   color: var(--w-ink-faint);
@@ -801,11 +895,6 @@ body.ed-resizing {
   border: none;
   padding: 0;
 }
-.ed-section-title:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
 .ed-section-body {
   display: block;
   inline-size: 100%;
@@ -822,11 +911,6 @@ body.ed-resizing {
   border: none;
   resize: none;
   overflow: hidden; /* it grows to fit — the whole piece reads as one page */
-}
-.ed-section-body:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
 }
 .ed-section-title::placeholder,
 .ed-section-body::placeholder {

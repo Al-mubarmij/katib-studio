@@ -24,7 +24,6 @@ interface ManuscriptProps {
   titleInputRef?: RefObject<HTMLInputElement | null>
   /** Rename the document — the title is the editable first line of the manuscript. */
   onRename: (title: string) => void
-  formatLabel: string
   /**
    * The honest length readout. Still accepted so the caller (EditorPage) stays
    * unchanged, but it is NO LONGER printed in the header — the same fact lives once
@@ -113,7 +112,6 @@ export function Manuscript({
   title,
   titleInputRef,
   onRename,
-  formatLabel,
   sections,
   onEditTitle,
   onEditBody,
@@ -199,8 +197,11 @@ export function Manuscript({
             on (skim swaps out the sections, so it's a read lens, not a write one). */}
         <div className={focus && !skim ? 'ed-column is-focus' : 'ed-column'}>
           <header className="ed-ms-head">
+            {/* The stage carries the writing and nothing else (ADR 0013): the format
+                is a fact about the document, and it lives once — in the status bar.
+                Only the lens chips stay here, because they are mirrors of a switch
+                the writer flips while writing. */}
             <div className="ed-ms-kicker">
-              <span className="ed-ms-tag">{formatLabel}</span>
               {/* The lens toggles, pinned to the trailing edge. Focus dims every
                   section except the one being edited (distraction-free); Skim
                   collapses the piece to its shape. Both read as pressed while on.

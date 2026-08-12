@@ -6,7 +6,34 @@ import { downloadFile } from '@/shared/download'
 import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { LibraryPage } from '@/pages/library/LibraryPage'
+import { CommandPalette } from './CommandPalette'
 import { buildMenus, commandEnabled, commandForEvent, type CommandContext } from './commands'
+
+/** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
+function onMac(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
+}
+
+/**
+ * ⌘K / Ctrl+K, the ONE way the command palette opens — kept out of the `commands.ts`
+ * registry itself (it doesn't run a command, it opens a way to find one), though a
+ * `view.commandPalette` registry ROW exists too, purely so it shows up on the View
+ * menu and inside the palette's own list — see the AppShell doc comment below.
+ *
+ * Matched on `event.key`, not `event.code`: a physical-key match (`code === 'KeyK'`)
+ * only fires when the dispatcher also sets `code`, which most synthetic dispatches
+ * (`new KeyboardEvent('keydown', { key: 'k', metaKey: true })`) don't — `code` then
+ * defaults to `''` and silently never equals `'KeyK'`. `commands.ts` matches letters
+ * by `code` on purpose, to keep ⌥-chorded shortcuts reading as the un-shifted letter;
+ * this shortcut never combines with Alt, so there's no such case to protect against.
+ */
+export function isPaletteShortcut(event: KeyboardEvent): boolean {
+  const mac = onMac()
+  const mod = mac ? event.metaKey : event.ctrlKey
+  const otherMod = mac ? event.ctrlKey : event.metaKey
+  return mod && !otherMod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k'
+}
 
 /**
  * The application shell — the chrome that is always there, wrapped around whichever
@@ -33,6 +60,19 @@ export function AppShell() {
   // The formats are DATA (the packs), read once — File ▸ New is never hardcoded.
   const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
+
+  // The command palette (⌘K) — the same floating surface everywhere, opened the same
+  // way whether the library or the editor is showing. It reads `ctx` (below) itself;
+  // this only owns whether it's on screen. Declared before `ctx` so `ctx.openPalette`
+  // (below) can close over `setPaletteOpen` — the registry's `view.commandPalette`
+  // row is the mouse/menu way in; ⌘K (the keyboard listener, further down) still
+  // calls `setPaletteOpen` directly rather than going through the registry — see the
+  // comment on that listener for why.
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const paletteOpenRef = useRef(false)
+  useEffect(() => {
+    paletteOpenRef.current = paletteOpen
+  }, [paletteOpen])
 
   const ctx = useMemo<CommandContext>(
     () => ({
@@ -65,8 +105,10 @@ export function AppShell() {
       },
       addSection: studio.addSection,
       removeSection: studio.removeSection,
+      addTake: studio.addTake,
       undo: studio.undo,
       redo: studio.redo,
+      openPalette: () => setPaletteOpen(true),
     }),
     [studio, formats, exportEntries, editorBridge],
   )
@@ -91,7 +133,24 @@ export function AppShell() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (menuOpenRef.current) return
+      // DESIGN CHOICE: ⌘K keeps its own direct intercept here rather than moving into
+      // the registry dispatch below. Claimed first, and unconditionally, so it opens
+      // the palette from anywhere — menu open or not, mid-type or not — "same
+      // everywhere" per the palette's own rule. Routing it through the registry
+      // instead would mean going through the `menuOpenRef.current || paletteOpenRef
+      // .current` guard a few lines down, which stands aside for every OTHER shortcut
+      // while a menu is open — exactly the case ⌘K must not stand aside for. The
+      // `view.commandPalette` registry row still exists (commands.ts) so the palette
+      // has a mouse/menu entry point and lists itself, but its `run` is only reached
+      // by a click; this listener is what ⌘K itself actually runs.
+      if (isPaletteShortcut(event)) {
+        event.preventDefault()
+        setPaletteOpen(true)
+        return
+      }
+      // While a menu or the palette owns the keyboard, the app-wide shortcuts stand
+      // aside — each surface runs its own Escape/arrows/Enter handling.
+      if (menuOpenRef.current || paletteOpenRef.current) return
       const context = ctxRef.current
       const command = commandForEvent(event, context)
       if (!command) return
@@ -116,6 +175,7 @@ export function AppShell() {
           <LibraryPage />
         )}
       </div>
+      <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
     </div>
   )
 }

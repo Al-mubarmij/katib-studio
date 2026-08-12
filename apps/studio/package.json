@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "lint": "eslint . --max-warnings 0",
+    "lint:css": "stylelint \"src/**/*.css\" \"../../packages/ui/src/**/*.css\"",
+    "lint": "eslint . --max-warnings 0 && pnpm run lint:css",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
@@ -21,7 +22,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",
-    "fake-indexeddb": "^6.0.0",
     "@tailwindcss/vite": "^4.0.6",
     "@types/node": "^22.13.1",
     "@types/react": "^19.0.8",
@@ -30,8 +30,10 @@
     "eslint": "^9.20.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.19",
+    "fake-indexeddb": "^6.0.0",
     "globals": "^15.15.0",
     "jsdom": "^26.0.0",
+    "stylelint": "^17.14.1",
     "tailwindcss": "^4.0.6",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.24.0",

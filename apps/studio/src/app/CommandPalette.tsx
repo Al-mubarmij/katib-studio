@@ -1,0 +1,261 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import {
+  commandEnabled,
+  commandLabel,
+  formatShortcut,
+  resolveCommands,
+  type Command,
+  type CommandContext,
+} from './commands'
+
+/**
+ * The ⌘K command palette — the VS Code / Linear pattern: every command the studio
+ * can run, one search box away, from anywhere. It runs on the SAME registry as the
+ * menu bar (`commands.ts`): nothing here decides what a command is called, when it
+ * applies, or what it does — it only searches and lists what the registry already
+ * resolved against the live context, then runs whichever row is chosen.
+ *
+ * It is the one sanctioned floating surface besides menus and toasts — a menu, in
+ * the pro sense: a centered, top-third panel over whichever screen is showing
+ * (library or editor), opened the same way everywhere (⌘K, wired once in AppShell).
+ */
+
+interface PaletteRow {
+  command: Command
+  label: string
+}
+
+interface PaletteGroup {
+  /** The command's menu path, joined for display: 'File', 'File ▸ New', … */
+  path: string
+  rows: PaletteRow[]
+}
+
+/** Escape a string for use inside a RegExp — the query is user text, not a pattern. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * A simple, dependency-free "fuzzy-ish" match: an exact prefix beats a word-boundary
+ * prefix beats a plain substring beats a scattered subsequence. Lower is a better
+ * match; `null` means the query doesn't match at all, so the row drops out.
+ */
+export function fuzzyMatchScore(query: string, target: string): number | null {
+  const q = query.trim().toLowerCase()
+  if (!q) return 0
+  const text = target.toLowerCase()
+
+  if (text.startsWith(q)) return 0
+  if (new RegExp(`\\b${escapeRegExp(q)}`).test(text)) return 1
+
+  const idx = text.indexOf(q)
+  if (idx !== -1) return 2 + idx / 1000
+
+  // Subsequence fallback: every character of the query appears in order, however
+  // scattered — score by how spread out the match is (tighter reads as closer).
+  let ti = 0
+  let qi = 0
+  let first = -1
+  while (ti < text.length && qi < q.length) {
+    if (text[ti] === q[qi]) {
+      if (first === -1) first = ti
+      qi += 1
+    }
+    ti += 1
+  }
+  if (qi < q.length) return null
+  return 100 + (ti - first)
+}
+
+/** The menu path a command lives at, for display: ['File', 'New'] → 'File ▸ New'. */
+function groupPath(command: Command): string {
+  return command.menu.join(' ▸ ')
+}
+
+/**
+ * Every command the palette may show right now, filtered and grouped by menu path,
+ * in registry order. Only enabled + visible commands appear: `resolveCommands`
+ * already drops the invisible ones, and disabled ones are dropped here — unlike the
+ * menus, the palette never shows a greyed row, it simply doesn't list it. Unlisted
+ * commands (`menu: []`, no home in the menus) have nowhere to group under, so they
+ * sit out of the palette too — none exist in the registry today.
+ */
+export function buildCommandGroups(ctx: CommandContext, query: string): PaletteGroup[] {
+  const groups = new Map<string, PaletteGroup>()
+  for (const command of resolveCommands(ctx)) {
+    if (command.menu.length === 0) continue
+    if (!commandEnabled(command, ctx)) continue
+
+    const label = commandLabel(command, ctx)
+    const path = groupPath(command)
+    // Search the group path too, so typing "export" finds File ▸ Export's rows even
+    // when a preset's own label ("Markdown (.md)") never says the word.
+    const score = fuzzyMatchScore(query, `${path} ${label}`)
+    if (score === null) continue
+
+    let group = groups.get(path)
+    if (!group) {
+      group = { path, rows: [] }
+      groups.set(path, group)
+    }
+    group.rows.push({ command, label })
+  }
+  return [...groups.values()]
+}
+
+/** Every row across every group, in display order — what arrow keys move through. */
+function flattenRows(groups: PaletteGroup[]): PaletteRow[] {
+  return groups.flatMap((g) => g.rows)
+}
+
+const optionId = (id: string): string => `cmdk-option-${id}`
+
+export interface CommandPaletteProps {
+  open: boolean
+  ctx: CommandContext
+  onClose: () => void
+}
+
+export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
+  const [query, setQuery] = useState('')
+  const [highlighted, setHighlighted] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const rowRefs = useRef(new Map<string, HTMLDivElement | null>())
+  // Where the keyboard was BEFORE we took it — so closing (however it happens) can
+  // give it back. Captured on open, before we steal focus for the input.
+  const previouslyFocused = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    previouslyFocused.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setQuery('')
+    setHighlighted(0)
+    inputRef.current?.focus()
+  }, [open])
+
+  const groups = useMemo(() => (open ? buildCommandGroups(ctx, query) : []), [open, ctx, query])
+  const rows = useMemo(() => flattenRows(groups), [groups])
+
+  // Typing (or the context changing under us) can shrink the list out from under
+  // whichever row was highlighted.
+  useEffect(() => {
+    setHighlighted((h) => Math.min(h, Math.max(rows.length - 1, 0)))
+  }, [rows.length])
+
+  useEffect(() => {
+    const row = rows[highlighted]
+    if (row) rowRefs.current.get(row.command.id)?.scrollIntoView({ block: 'nearest' })
+  }, [highlighted, rows])
+
+  if (!open) return null
+
+  // Close, THEN hand focus back where it came from — the same discipline the menu
+  // bar uses for Rename: focus is restored first, so a command that means to move it
+  // on purpose (Rename → the title field) still wins.
+  const close = (after?: () => void) => {
+    onClose()
+    previouslyFocused.current?.focus()
+    after?.()
+  }
+
+  const runRow = (row: PaletteRow | undefined) => {
+    if (!row || !commandEnabled(row.command, ctx)) return
+    close(() => row.command.run(ctx))
+  }
+
+  const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault()
+        close()
+        break
+      case 'ArrowDown':
+        event.preventDefault()
+        setHighlighted((h) => Math.min(h + 1, rows.length - 1))
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        setHighlighted((h) => Math.max(h - 1, 0))
+        break
+      case 'Enter':
+        event.preventDefault()
+        runRow(rows[highlighted])
+        break
+      default:
+        break
+    }
+  }
+
+  const activeRow = rows[highlighted]
+
+  return (
+    <div
+      className="cmdk-backdrop"
+      onMouseDown={(event) => {
+        // Only the backdrop itself dismisses — a click that lands on the panel (or
+        // bubbles up from it) must not close from under the writer's cursor.
+        if (event.target === event.currentTarget) close()
+      }}
+    >
+      <div className="cmdk-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+        <input
+          ref={inputRef}
+          className="cmdk-input"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="cmdk-listbox"
+          aria-autocomplete="list"
+          aria-activedescendant={activeRow ? optionId(activeRow.command.id) : undefined}
+          placeholder="Type a command…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onInputKeyDown}
+        />
+        <div id="cmdk-listbox" className="cmdk-list" role="listbox" aria-label="Commands">
+          {rows.length === 0 ? (
+            <div className="cmdk-empty">No matching commands</div>
+          ) : (
+            groups.map((group) => (
+              <div key={group.path} className="cmdk-group">
+                <div className="cmdk-group-label">{group.path}</div>
+                {group.rows.map((row) => {
+                  const isActive = activeRow?.command.id === row.command.id
+                  return (
+                    <div
+                      key={row.command.id}
+                      id={optionId(row.command.id)}
+                      ref={(el) => {
+                        rowRefs.current.set(row.command.id, el)
+                      }}
+                      role="option"
+                      aria-selected={isActive}
+                      className={isActive ? 'cmdk-row is-active' : 'cmdk-row'}
+                      onMouseEnter={() => setHighlighted(rows.indexOf(row))}
+                      onClick={() => runRow(row)}
+                    >
+                      <span className="cmdk-row-label">{row.label}</span>
+                      {row.command.shortcut ? (
+                        <span className="cmdk-row-shortcut">
+                          {formatShortcut(row.command.shortcut)}
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

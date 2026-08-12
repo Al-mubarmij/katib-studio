@@ -20,10 +20,11 @@ import {
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
-import { Binder } from './Binder'
+import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDock'
 import { Manuscript } from './Manuscript'
 import { FindReplaceBar } from './FindReplaceBar'
-import { PropertiesPanel, type PropertiesTab } from './PropertiesPanel'
+import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
+import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
 import './editor.css'
 
 /** How long a removed section stays reversible before the removal simply stands. */
@@ -42,7 +43,7 @@ const MAX_VISIBLE_TOASTS = 3
 /** Fallback tempo for the length proxy when a Format doesn't set one. */
 const DEFAULT_WPM = 240
 
-// Docked panel widths — sensible defaults, clamped, persisted in localStorage so the
+// Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
 const LEFT_DEFAULT = 232
 const LEFT_MIN = 180
@@ -50,33 +51,55 @@ const LEFT_MAX = 360
 const RIGHT_DEFAULT = 322
 const RIGHT_MIN = 260
 const RIGHT_MAX = 460
+const SHELF_DEFAULT = 200
+const SHELF_MIN = 120
+const SHELF_MAX = 420
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
+const SHELF_KEY = 'katib.editor.shelfHeight'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
 
-/** The saveable panel arrangement: which docks are open and how wide the side docks are. */
+/**
+ * The saveable panel arrangement: which containers are open, how big they are, and
+ * which tab each tabbed container is showing (ADR 0013 — a workspace is the whole
+ * arrangement, not just the widths).
+ */
 interface LayoutState {
-  showBinder: boolean
+  showNavigator: boolean
   showProperties: boolean
+  showShelf: boolean
   leftWidth: number
   rightWidth: number
+  shelfHeight: number
+  navigatorTab: NavigatorTab
+  propertiesTab: PropertiesTab
+  shelfTab: ShelfTab
 }
 
+const readBool = (value: unknown, fallback: boolean): boolean =>
+  typeof value === 'boolean' ? value : fallback
+
+const readNum = (value: unknown, fallback: number, lo: number, hi: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? clamp(value, lo, hi) : fallback
+
 /**
- * Read the one saved layout, widths CLAMPED to the current bounds. Returns null when
+ * Read the one saved layout, sizes CLAMPED to the current bounds. Returns null when
  * nothing is saved or the stored value is unusable — a bad/blocked store never throws.
+ *
+ * The shape GREW when the workspace did (the shelf, the tabs). A layout saved by an
+ * older build simply has no shelf in it, so those fields read as today's defaults
+ * rather than the writer's saved arrangement being thrown away.
  */
 function readSavedLayout(): LayoutState | null {
   try {
     const raw = localStorage.getItem(SAVED_LAYOUT_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<LayoutState>
+    const parsed = JSON.parse(raw) as Record<string, unknown>
     if (
-      typeof parsed.showBinder !== 'boolean' ||
       typeof parsed.showProperties !== 'boolean' ||
       typeof parsed.leftWidth !== 'number' ||
       typeof parsed.rightWidth !== 'number'
@@ -84,10 +107,16 @@ function readSavedLayout(): LayoutState | null {
       return null
     }
     return {
-      showBinder: parsed.showBinder,
+      // `showBinder` is what the left dock was called before it became the Navigator.
+      showNavigator: readBool(parsed.showNavigator ?? parsed.showBinder, true),
       showProperties: parsed.showProperties,
+      showShelf: readBool(parsed.showShelf, false),
       leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
       rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
+      shelfHeight: readNum(parsed.shelfHeight, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
+      navigatorTab: isNavigatorTab(parsed.navigatorTab) ? parsed.navigatorTab : 'sections',
+      propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
+      shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
     }
   } catch {
     return null
@@ -102,7 +131,7 @@ function writeSavedLayout(layout: LayoutState): void {
   }
 }
 
-function readWidth(key: string, fallback: number, lo: number, hi: number): number {
+function readSize(key: string, fallback: number, lo: number, hi: number): number {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return fallback
@@ -113,7 +142,7 @@ function readWidth(key: string, fallback: number, lo: number, hi: number): numbe
   }
 }
 
-function writeWidth(key: string, value: number): void {
+function writeSize(key: string, value: number): void {
   try {
     localStorage.setItem(key, String(value))
   } catch {
@@ -135,14 +164,6 @@ interface PendingRemoval {
   atIndex: number
 }
 
-function CollapseLeftIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 /**
  * What the editor screen contributes to the app-wide command registry: the state and
  * the callbacks only THIS screen can know about (which docks are open, which lens is
@@ -153,14 +174,18 @@ function CollapseLeftIcon() {
  */
 export interface EditorCommandBridge {
   /** The section the writer is working IN — what the section commands act on. */
-  selectedSection: { id: string; title: string } | null
+  selectedSection: { id: string; title: string; body: string } | null
+  /** Is the left Navigator dock open (Sections · Materials · Cuts)? */
   showSections: boolean
   showProperties: boolean
+  /** Is the bottom shelf open (Findings · Rhythm)? */
+  showShelf: boolean
   hasSavedLayout: boolean
   focusLens: boolean
   skimLens: boolean
   toggleSections: () => void
   toggleProperties: () => void
+  toggleShelf: () => void
   toggleFocusLens: () => void
   toggleSkimLens: () => void
   defaultLayout: () => void
@@ -169,8 +194,9 @@ export interface EditorCommandBridge {
   restoreLayout: () => void
   /** Put the cursor in the document-title field (File ▸ Rename…). */
   rename: () => void
-  /** Open the Properties dock on Review and run the writing checks. */
+  /** Open the shelf on Findings and run the writing checks (Tools ▸ Review writing). */
   review: () => void
+  /** Open the Properties dock on History (File ▸ Version history). */
   versionHistory: () => void
   lockDraft: () => void
   findReplace: () => void
@@ -185,12 +211,17 @@ interface EditorPageProps {
 }
 
 /**
- * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), laid
- * out as the familiar creative-studio DOCKED WORKSPACE (After Effects / Premiere /
- * Final Cut / Scrivener): a toolbar under the app menu bar, then a three-pane body —
- * a left "Sections" dock (the binder), the centre "Manuscript" that is ALWAYS visible,
- * and a right tabbed "Properties" dock (Inspector · Review · Versions). The side docks
- * collapse and resize; the writing never moves out of reach.
+ * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), laid out
+ * as the familiar creative-studio DOCKED WORKSPACE and, since ADR 0013, in exactly four
+ * containers with hard budgets, so nothing new ever has to become "another tab":
+ *
+ *  · left    — NAVIGATOR: the lists you jump to (Sections · Materials · Cuts).
+ *  · centre  — MANUSCRIPT: the writing, always visible, carrying nothing but the page.
+ *  · right   — PROPERTIES: what is selected, and time (Inspector · History).
+ *  · bottom  — SHELF: what runs along the piece (Findings · Rhythm).
+ *
+ * Every container collapses and resizes, and the arrangement can be saved (View ▸ Save
+ * current layout). The writing never moves out of reach.
  */
 export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const {
@@ -251,12 +282,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setPickedSectionId(null)
   }, [activeDocId])
 
-  // The docks. Left = Sections (binder); right = Properties (tabbed). Both collapse;
-  // the centre Manuscript never hides (ADR 0003). The Properties dock opens by default
-  // so the studio reads as "all panels open · no modes" (the mockup's premise).
-  const [showBinder, setShowBinder] = useState(true)
+  // The containers. Left = Navigator, right = Properties, bottom = Shelf; all three
+  // collapse, the centre Manuscript never hides (ADR 0003). The side docks open by
+  // default so the studio reads as "all panels open · no modes" (the mockup's premise);
+  // the shelf starts closed and comes up when it is asked for — the writing checks and
+  // the rhythm strip are things you pull, never things that lead (Charter).
+  const [showNavigator, setShowNavigator] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
-  const [activeTab, setActiveTab] = useState<PropertiesTab>('inspector')
+  const [showShelf, setShowShelf] = useState(false)
+  const [navigatorTab, setNavigatorTab] = useState<NavigatorTab>('sections')
+  const [propertiesTab, setPropertiesTab] = useState<PropertiesTab>('inspector')
+  const [shelfTab, setShelfTab] = useState<ShelfTab>('findings')
 
   // The reading/writing LENSES over the manuscript — Focus (dim everything but the
   // paragraph being written) and Skim (collapse the piece to its shape). They live
@@ -265,70 +301,111 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [focusLens, setFocusLens] = useState(false)
   const [skimLens, setSkimLens] = useState(false)
 
-  // Resizable dock widths (persisted). Applied to the grid as CSS custom properties.
-  const [leftWidth, setLeftWidth] = useState(() => readWidth(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
+  // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
+  const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
   const [rightWidth, setRightWidth] = useState(() =>
-    readWidth(RIGHT_KEY, RIGHT_DEFAULT, RIGHT_MIN, RIGHT_MAX),
+    readSize(RIGHT_KEY, RIGHT_DEFAULT, RIGHT_MIN, RIGHT_MAX),
   )
-  useEffect(() => writeWidth(LEFT_KEY, leftWidth), [leftWidth])
-  useEffect(() => writeWidth(RIGHT_KEY, rightWidth), [rightWidth])
+  const [shelfHeight, setShelfHeight] = useState(() =>
+    readSize(SHELF_KEY, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
+  )
+  useEffect(() => writeSize(LEFT_KEY, leftWidth), [leftWidth])
+  useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
+  useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
 
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
   // the writer saves, so "Restore saved layout" only lights up once a layout exists.
   const [hasSavedLayout, setHasSavedLayout] = useState(() => readSavedLayout() !== null)
 
-  // The strong default arrangement: both docks open at their default widths.
+  // The strong default arrangement: both side docks open at their default sizes, the
+  // shelf down — the arrangement a writer should land in.
   const applyDefaultLayout = useCallback(() => {
-    setShowBinder(true)
+    setShowNavigator(true)
     setShowProperties(true)
+    setShowShelf(false)
     setLeftWidth(LEFT_DEFAULT)
     setRightWidth(RIGHT_DEFAULT)
+    setShelfHeight(SHELF_DEFAULT)
   }, [])
 
-  // Distraction-free writing: hide both side docks, leave the widths as they are so
-  // returning to them keeps the writer's chosen sizes.
+  // Distraction-free writing: hide everything around the page, leave the sizes as they
+  // are so returning to them keeps the writer's chosen arrangement.
   const applyFocusLayout = useCallback(() => {
-    setShowBinder(false)
+    setShowNavigator(false)
     setShowProperties(false)
+    setShowShelf(false)
   }, [])
 
   const saveCurrentLayout = useCallback(() => {
-    writeSavedLayout({ showBinder, showProperties, leftWidth, rightWidth })
+    writeSavedLayout({
+      showNavigator,
+      showProperties,
+      showShelf,
+      leftWidth,
+      rightWidth,
+      shelfHeight,
+      navigatorTab,
+      propertiesTab,
+      shelfTab,
+    })
     setHasSavedLayout(true)
-  }, [showBinder, showProperties, leftWidth, rightWidth])
+  }, [
+    showNavigator,
+    showProperties,
+    showShelf,
+    leftWidth,
+    rightWidth,
+    shelfHeight,
+    navigatorTab,
+    propertiesTab,
+    shelfTab,
+  ])
 
   const restoreSavedLayout = useCallback(() => {
     const layout = readSavedLayout()
     if (!layout) return
-    setShowBinder(layout.showBinder)
+    setShowNavigator(layout.showNavigator)
     setShowProperties(layout.showProperties)
+    setShowShelf(layout.showShelf)
     setLeftWidth(layout.leftWidth)
     setRightWidth(layout.rightWidth)
+    setShelfHeight(layout.shelfHeight)
+    setNavigatorTab(layout.navigatorTab)
+    setPropertiesTab(layout.propertiesTab)
+    setShelfTab(layout.shelfTab)
   }, [])
 
-  // Pointer-drag to resize a dock: capture the start point + width, then track moves
-  // on the window until pointer-up. A ref holds the teardown so an unmount mid-drag
-  // still detaches the listeners.
+  // Pointer-drag to resize a container: capture the start point + size, then track
+  // moves on the window until pointer-up. The side docks drag across (width), the
+  // shelf drags up and down (height) from its top edge. A ref holds the teardown so
+  // an unmount mid-drag still detaches the listeners.
   const resizeCleanup = useRef<(() => void) | null>(null)
-  const startResize = (which: 'left' | 'right') => (e: ReactPointerEvent) => {
+  const startResize = (which: 'left' | 'right' | 'shelf') => (e: ReactPointerEvent) => {
     e.preventDefault()
     const startX = e.clientX
+    const startY = e.clientY
     const startLeft = leftWidth
     const startRight = rightWidth
+    const startShelf = shelfHeight
     const onMove = (ev: PointerEvent) => {
-      const dx = ev.clientX - startX
-      if (which === 'left') setLeftWidth(clamp(startLeft + dx, LEFT_MIN, LEFT_MAX))
-      else setRightWidth(clamp(startRight - dx, RIGHT_MIN, RIGHT_MAX))
+      if (which === 'left') {
+        setLeftWidth(clamp(startLeft + (ev.clientX - startX), LEFT_MIN, LEFT_MAX))
+      } else if (which === 'right') {
+        setRightWidth(clamp(startRight - (ev.clientX - startX), RIGHT_MIN, RIGHT_MAX))
+      } else {
+        setShelfHeight(clamp(startShelf - (ev.clientY - startY), SHELF_MIN, SHELF_MAX))
+      }
     }
+    const cursorClass = which === 'shelf' ? 'ed-resizing-rows' : 'ed-resizing'
     const stop = () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', stop)
-      document.body.classList.remove('ed-resizing')
+      document.body.classList.remove(cursorClass)
       resizeCleanup.current = null
     }
     resizeCleanup.current = stop
-    document.body.classList.add('ed-resizing')
+    document.body.classList.add(cursorClass)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', stop)
   }
@@ -382,20 +459,20 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     if (activeDocument) setChecks(runChecks(activeDocument))
   }, [activeDocument])
 
-  // Tools ▸ Review writing: open the dock on the Review tab and run the checks.
+  // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
-    setShowProperties(true)
-    setActiveTab('review')
+    setShowShelf(true)
+    setShelfTab('findings')
     runChecksNow()
   }, [runChecksNow])
 
-  // File ▸ Version history: open the dock on the Versions tab.
+  // File ▸ Version history: open the Properties dock on History.
   const openVersions = useCallback(() => {
     setShowProperties(true)
-    setActiveTab('versions')
+    setPropertiesTab('history')
   }, [])
 
-  // File ▸ Lock draft… — the same Versions tab, but the menu item must actually START
+  // File ▸ Lock draft… — the same History tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
   // The field lives inside the Properties dock, so we reach it by its DOM marker once
   // the tab has rendered (the way the manuscript reaches a section by data-section-id).
@@ -403,7 +480,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [lockFocusBump, setLockFocusBump] = useState(0)
   const openLockDraft = useCallback(() => {
     setShowProperties(true)
-    setActiveTab('versions')
+    setPropertiesTab('history')
     setLockFocusBump((n) => n + 1)
   }, [])
   useEffect(() => {
@@ -614,16 +691,19 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   // command can actually see has changed (not on every keystroke).
   const selectedId = selectedSection?.id ?? null
   const selectedTitle = selectedSection?.title ?? ''
+  const selectedBody = selectedSection?.body ?? ''
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
-      selectedSection: selectedId ? { id: selectedId, title: selectedTitle } : null,
-      showSections: showBinder,
+      selectedSection: selectedId ? { id: selectedId, title: selectedTitle, body: selectedBody } : null,
+      showSections: showNavigator,
       showProperties,
+      showShelf,
       hasSavedLayout,
       focusLens,
       skimLens,
-      toggleSections: () => setShowBinder((v) => !v),
+      toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
+      toggleShelf: () => setShowShelf((v) => !v),
       toggleFocusLens: () => setFocusLens((v) => !v),
       toggleSkimLens: () => setSkimLens((v) => !v),
       defaultLayout: applyDefaultLayout,
@@ -639,8 +719,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     [
       selectedId,
       selectedTitle,
-      showBinder,
+      selectedBody,
+      showNavigator,
       showProperties,
+      showShelf,
       hasSavedLayout,
       focusLens,
       skimLens,
@@ -709,6 +791,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const bodyStyle = {
     '--ed-left-w': `${leftWidth}px`,
     '--ed-right-w': `${rightWidth}px`,
+    '--ed-shelf-h': `${shelfHeight}px`,
   } as CSSProperties
 
   return (
@@ -737,37 +820,33 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         </div>
       )}
 
+      {/* The shelf needs no class of its own: its grid row is `auto`, so when the
+          shelf is down the row simply has nothing in it and takes no height. */}
       <div
-        className={cn('ed-body', !showBinder && 'no-binder', !showProperties && 'no-properties')}
+        className={cn(
+          'ed-body',
+          !showNavigator && 'no-navigator',
+          !showProperties && 'no-properties',
+        )}
         style={bodyStyle}
       >
-        {showBinder && (
-          <aside className="ed-dock ed-dock--left" aria-label="Sections">
-            <header className="ed-dock-head">
-              <span className="ed-dock-title">Sections</span>
-              <button
-                type="button"
-                className="ed-dock-collapse"
-                aria-label="Hide sections"
-                onClick={() => setShowBinder(false)}
-              >
-                <CollapseLeftIcon />
-              </button>
-            </header>
-            <Binder
-              sections={activeDocument.sections}
-              activeId={visibleSectionId}
-              onNavigate={scrollToSection}
-              onReorder={reorderSections}
-            />
-            <div
-              className="ed-resizer ed-resizer--end"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize sections"
-              onPointerDown={startResize('left')}
-            />
-          </aside>
+        {showNavigator && (
+          <NavigatorDock
+            activeTab={navigatorTab}
+            onTabChange={setNavigatorTab}
+            onCollapse={() => setShowNavigator(false)}
+            onResizeStart={startResize('left')}
+            sections={activeDocument.sections}
+            visibleSectionId={visibleSectionId}
+            onNavigate={scrollToSection}
+            onReorder={reorderSections}
+            materials={activeDocument.materials ?? []}
+            onAddMaterial={addMaterial}
+            onEditMaterial={editMaterial}
+            onRemoveMaterial={removeMaterial}
+            cuts={cuts(activeDocument.id)}
+            onRestoreCut={restoreCut}
+          />
         )}
 
         <Manuscript
@@ -775,7 +854,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           title={activeDocument.title}
           titleInputRef={titleInputRef}
           onRename={renameActive}
-          formatLabel={activeFormat?.label ?? 'Document'}
           readout={readout}
           sections={activeDocument.sections}
           onEditTitle={(id, title) => editSection(id, { title })}
@@ -814,8 +892,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
 
         {showProperties && (
           <PropertiesPanel
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
+            activeTab={propertiesTab}
+            onTabChange={setPropertiesTab}
             onCollapse={() => setShowProperties(false)}
             onResizeStart={startResize('right')}
             section={selectedSection}
@@ -827,22 +905,25 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
             tempo={tempo}
-            materials={activeDocument.materials ?? []}
-            onAddMaterial={addMaterial}
-            onEditMaterial={editMaterial}
-            onRemoveMaterial={removeMaterial}
-            sections={activeDocument.sections}
-            findings={checks}
-            onRunChecks={runChecksNow}
-            onJump={scrollToSection}
             versions={versions(activeDocument.id)}
             onRestore={(id) => {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
             onLockDraft={lockDraft}
-            cuts={cuts(activeDocument.id)}
-            onRestoreCut={restoreCut}
+          />
+        )}
+
+        {showShelf && (
+          <Shelf
+            activeTab={shelfTab}
+            onTabChange={setShelfTab}
+            onCollapse={() => setShowShelf(false)}
+            onResizeStart={startResize('shelf')}
+            findings={checks}
+            onRunChecks={runChecksNow}
+            onJump={scrollToSection}
+            sections={activeDocument.sections}
           />
         )}
       </div>

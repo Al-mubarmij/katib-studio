@@ -51,4 +51,85 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },
+
+  // FSD layer boundaries (ADR 0002 — Feature-Sliced Design; ADR 0013 build step 5,
+  // "Token/layer enforcement in CI"). Layers, top to bottom: app > pages > features
+  // > shared. A layer may only import from itself or a layer below it. Enforced
+  // with eslint's built-in no-restricted-imports (patterns matched against the
+  // import specifier text) rather than eslint-plugin-import's path-boundary rule,
+  // to avoid a heavier dependency for three path patterns.
+  //
+  // Each of the three blocks below targets one layer's own files and lists that
+  // layer's FULL forbidden set (not just what's "new" versus the layer above it).
+  // This is deliberate: flat config merges same-named rules per matching file by
+  // replacing the value from the last-matching config, not by combining `patterns`
+  // arrays — so a features-only block and a pages+features+shared block would
+  // silently clobber each other for files under src/features. Keeping the three
+  // `files` globs disjoint (pages/features/shared never overlap) avoids that trap.
+  {
+    files: ['src/pages/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app', '@/app/*', '**/app', '**/app/*'],
+              message:
+                "FSD layering (ADR 0002): app is the top layer — pages may not import from app/. Move the shared code down into shared/features, or move the caller up into app/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app', '@/app/*', '**/app', '**/app/*'],
+              message:
+                "FSD layering (ADR 0002): app is the top layer — features may not import from app/. Move the shared code down into shared/, or move the caller up into app/.",
+            },
+            {
+              group: ['@/pages', '@/pages/*', '**/pages', '**/pages/*'],
+              message:
+                "FSD layering (ADR 0002): features sit below pages — features may not import from pages/. Move the code down into features/ or shared/, or move the caller up into pages/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app', '@/app/*', '**/app', '**/app/*'],
+              message:
+                "FSD layering (ADR 0002): app is the top layer — shared may not import from app/. Move the shared code down into shared/, or move the caller up into app/.",
+            },
+            {
+              group: ['@/features', '@/features/*', '**/features', '**/features/*'],
+              message:
+                "FSD layering (ADR 0002): shared sits below features — shared may not import from features/. Move the code down into shared/, or move the caller up into features/.",
+            },
+            {
+              group: ['@/pages', '@/pages/*', '**/pages', '**/pages/*'],
+              message:
+                "FSD layering (ADR 0002): shared sits below pages — shared may not import from pages/. Move the code down into shared/, or move the caller up into pages/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 )

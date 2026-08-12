@@ -1,13 +1,20 @@
 import { type ReactNode } from 'react'
 import {
+  anchorForSection,
   countWords,
+  cutTakesFor,
   formatMinutes,
+  lostTakes,
   runtimeMinutesForText,
+  takePreview,
   type DocStatus,
   type Format,
   type Section,
+  type Take,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
+import './takes.css'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -50,9 +57,33 @@ const titleCase = (s: string): string =>
  * up the Format's own human label for that slot; if the Format is missing or the
  * role isn't one of its slots, fall back to title-casing the id rather than ever
  * rendering the raw lowercase value.
+ *
+ * Exported because the manuscript's section heading needs the very same answer:
+ * it only shows the role marker when the writer's title says something DIFFERENT
+ * from it (see `SectionBlock`), and "different" can only be judged against the
+ * human label, never the raw id.
  */
-const roleLabel = (role: string, format: Format | null): string =>
+export const roleLabel = (role: string, format: Format | null): string =>
   format?.structureTemplate.find((slot) => slot.role === role)?.label ?? titleCase(role)
+
+/**
+ * "3 minutes ago" — a plain relative time, computed at render (no live ticking).
+ * Mirrors the Cuts tray's readout, so every "when did this happen" line in the
+ * docks reads the same way.
+ */
+function relativeTime(iso: string): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ''
+  const seconds = Math.round((Date.now() - then) / 1000)
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+  if (seconds < 60) return rtf.format(-seconds, 'second')
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return rtf.format(-minutes, 'minute')
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return rtf.format(-hours, 'hour')
+  const days = Math.round(hours / 24)
+  return rtf.format(-days, 'day')
+}
 
 const formatDate = (iso: string): string => {
   const d = new Date(iso)
@@ -63,6 +94,174 @@ const formatDate = (iso: string): string => {
     hour: 'numeric',
     minute: '2-digit',
   })
+}
+
+/**
+ * The TAKES group — the studio's take folder (surface brief 001), living as a group
+ * inside the Inspector rather than as a tab of its own (ADR 0013: new selection
+ * capabilities arrive as groups here).
+ *
+ * What a writer sees: the version of this section that is live right now, the other
+ * versions stacked under it (newest first, first line, how long ago), and one action —
+ * "Add take" — that keeps the current version and lets them carry on writing over it.
+ * Clicking a stacked version puts it in the section; whatever it replaced joins the
+ * stack, so trying an alternative can never cost you the one you had.
+ *
+ * Nothing here is ceremonial: every action is one ⌘Z step, removing a take keeps its
+ * words, and a section with only one version shows nothing but the button.
+ */
+function TakesGroup({ section }: { section: Section | null }) {
+  const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake } = useStudio()
+
+  const anchor = section ? anchorForSection(takes, section.id) : undefined
+  const alternates = section ? takesForSection(section.id) : []
+  const removed = anchor ? cutTakesFor(takes, anchor.id) : []
+  // Takes whose section is gone. They belong to no selection, so they are shown
+  // whatever is selected — never quietly dropped (ADR 0008: never silent).
+  const orphaned = lostTakes(takes)
+
+  // Nothing to select and nothing adrift: the group leaves no residue at all.
+  if (!section && orphaned.length === 0) return null
+
+  const liveLabel = section ? takePreview(section.body) : ''
+
+  return (
+    <section className="ed-insp-card" aria-label="Takes">
+      <h3 className="ed-insp-card-title">Takes</h3>
+
+      {section ? (
+        <>
+          {alternates.length > 0 && (
+            <ul className="ed-takes-list">
+              <li className="ed-takes-item is-live">
+                <span className="ed-takes-live-tag">In the section now</span>
+                <span className="ed-takes-preview" dir="auto">
+                  {liveLabel || 'Empty'}
+                </span>
+              </li>
+              {alternates.map((take) => (
+                <li key={take.id} className="ed-takes-item">
+                  <button
+                    type="button"
+                    className="ed-takes-pick"
+                    title="Use this take"
+                    aria-label={`Use this take: ${take.preview}`}
+                    onClick={() => chooseTake(section.id, take.id)}
+                  >
+                    <span className="ed-takes-preview" dir="auto">
+                      {take.preview || '—'}
+                    </span>
+                    <span className="ed-takes-when">{relativeTime(take.createdAt)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-takes-drop"
+                    aria-label={`Remove take: ${take.preview}`}
+                    onClick={() => removeTake(take.id)}
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <button
+            type="button"
+            className="ed-takes-add"
+            disabled={section.body.trim().length === 0}
+            onClick={() => addTake(section.id)}
+          >
+            Add take
+          </button>
+
+          {removed.length > 0 && (
+            <>
+              <p className="ed-takes-sub">Removed</p>
+              <ul className="ed-takes-list">
+                {removed.map((take) => (
+                  <li key={take.id} className="ed-takes-item">
+                    <span className="ed-takes-preview is-muted" dir="auto">
+                      {take.preview || '—'}
+                    </span>
+                    <button
+                      type="button"
+                      className="ed-takes-drop"
+                      aria-label={`Put back take: ${take.preview}`}
+                      onClick={() => restoreTake(take.id)}
+                    >
+                      Put back
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      ) : (
+        <p className="ed-insp-empty">No section selected.</p>
+      )}
+
+      {orphaned.length > 0 && (
+        <div className="ed-takes-adrift">
+          <p className="ed-takes-sub">Lost their place</p>
+          <p className="ed-takes-note">
+            The section these belonged to is gone. Their text is kept here — select a
+            section to put one back into the page.
+          </p>
+          <ul className="ed-takes-list">
+            {orphaned.map((take) => (
+              <LostTakeRow
+                key={take.id}
+                take={take}
+                sectionId={section?.id ?? null}
+                onUse={chooseTake}
+                onRemove={removeTake}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** One take that lost its section: readable, recoverable into whatever is selected. */
+function LostTakeRow({
+  take,
+  sectionId,
+  onUse,
+  onRemove,
+}: {
+  take: Take
+  sectionId: string | null
+  onUse: (sectionId: string, takeId: string) => void
+  onRemove: (takeId: string) => void
+}) {
+  return (
+    <li className="ed-takes-item">
+      <span className="ed-takes-preview" dir="auto">
+        {take.preview || '—'}
+      </span>
+      <button
+        type="button"
+        className="ed-takes-drop"
+        disabled={sectionId === null}
+        aria-label={`Use this take in the selected section: ${take.preview}`}
+        onClick={() => sectionId && onUse(sectionId, take.id)}
+      >
+        Use here
+      </button>
+      <button
+        type="button"
+        className="ed-takes-drop"
+        aria-label={`Remove take: ${take.preview}`}
+        onClick={() => onRemove(take.id)}
+      >
+        Remove
+      </button>
+    </li>
+  )
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -102,6 +301,8 @@ export function InspectorTab({
           <p className="ed-insp-empty">No section selected. Scroll to or click a section.</p>
         )}
       </section>
+
+      <TakesGroup section={section} />
 
       <section className="ed-insp-card" aria-label="Document">
         <h3 className="ed-insp-card-title">Document</h3>

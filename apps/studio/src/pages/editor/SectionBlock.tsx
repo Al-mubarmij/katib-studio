@@ -6,7 +6,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { toggleSectionThread, type Section } from '@katib/core'
+import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
+import { roleLabel } from './InspectorTab'
+import './takes.css'
 
 /**
  * One section of the continuous page: an editable heading and an auto-growing
@@ -14,9 +17,11 @@ import { useAutoGrow } from '@/shared/autoGrow'
  * every section stacks into one vertical scroll (ADR 0003). `dir="auto"` makes
  * both fields flip to right-to-left for Arabic content — the studio's sharp edge.
  *
- * Each section also carries a quiet, hover/focus-revealed tool pair: add a blank
- * section right after this one, or remove this one (reversibly — the toast lives in
- * the shell). Both are real buttons with labels, so they work by keyboard too.
+ * Each section also carries a quiet, hover/focus-revealed tool row: the count of the
+ * other versions kept for this section when there are any ("3 takes" — surface brief
+ * 001), then add a blank section right after this one, or remove this one (reversibly
+ * — the toast lives in the shell). All are real buttons with labels, so they work by
+ * keyboard too.
  */
 interface SectionBlockProps {
   section: Section
@@ -63,6 +68,7 @@ export function SectionBlock({
   offLane,
 }: SectionBlockProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const { activeDocument, activeFormat, takesForSection } = useStudio()
 
   // Auto-grow to fit content — mount, content change, width change, window resize,
   // and late font load all refit through the ONE shared observer/listener (not a
@@ -124,6 +130,30 @@ export function SectionBlock({
 
   const label = section.title || 'Untitled section'
 
+  // ---- takes (the other versions of this section) -------------------------
+  // A count marker, the way Final Cut badges a clip that holds an audition. It shows
+  // only when there IS something to flip between — one version is just the section.
+  // The count includes the live version, because that is what a writer counts.
+  const alternates = takesForSection(section.id)
+  const takeCount = alternates.length > 0 ? alternates.length + 1 : 0
+  // The Inspector already follows the caret, so the marker just puts the writer in
+  // this section and the Takes group is looking at it by the time they get there.
+  const focusThisSection = useCallback(() => bodyRef.current?.focus(), [])
+
+  // ---- what the heading shows (canvas calm, ADR 0013) ---------------------
+  // The role marker (HOOK, COLD OPEN) earns its place only when the writer's own
+  // title says something different. An untouched section titled "Hook" would
+  // otherwise read "— HOOK Hook", twice over, down the whole page.
+  const role = section.role ? roleLabel(section.role, activeFormat) : null
+  const showRole =
+    role !== null && role.trim().toLowerCase() !== section.title.trim().toLowerCase()
+
+  // One "Write…" prompt per page, not one per empty section: the invitation belongs
+  // to the FIRST place there is nothing, and a page of empty sections should read as
+  // a quiet page, not a column of the same nudge repeated.
+  const firstEmptyIndex =
+    activeDocument?.sections.findIndex((s) => s.body.trim().length === 0) ?? -1
+
   return (
     <section
       className={offLane ? 'ed-section is-off-lane' : 'ed-section'}
@@ -132,6 +162,16 @@ export function SectionBlock({
       ref={registerRef}
     >
       <div className="ed-section-tools">
+        {takeCount > 0 && (
+          <button
+            type="button"
+            className="ed-takes-chip"
+            aria-label={`${takeCount} takes in ${label} — show them in the Inspector`}
+            onClick={focusThisSection}
+          >
+            {takeCount} takes
+          </button>
+        )}
         <button
           type="button"
           className="ed-section-tool"
@@ -155,7 +195,7 @@ export function SectionBlock({
           small-caps, letter-spaced accent marker with a short leading rule, and the
           editable title sits on the same line in the display serif. */}
       <div className="ed-section-heading">
-        {section.role ? <span className="ed-section-marker">{section.role}</span> : null}
+        {showRole ? <span className="ed-section-marker">{role}</span> : null}
         <input
           className="ed-section-title"
           aria-label="Section title"
@@ -223,7 +263,7 @@ export function SectionBlock({
         value={section.body}
         dir="auto"
         rows={1}
-        placeholder="Write…"
+        placeholder={index === firstEmptyIndex ? 'Write…' : undefined}
         onChange={(e) => onEditBody(section.id, e.target.value)}
       />
     </section>

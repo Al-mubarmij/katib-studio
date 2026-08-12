@@ -1,14 +1,15 @@
 /*
- * The right dock's internals — the tabbed Properties panel (Inspector · Review ·
- * Versions). The dock FRAME (.ed-dock, header, resizer) lives in editor.css, shared
- * with the left Sections dock; this sheet styles the tablist, the tabpanel, and the
- * three tab bodies. Warraq tokens + logical properties only (ADR 0004 / Law 16).
+ * The tabbed containers' internals — the strip, the panel, and every tab body in the
+ * workspace (ADR 0013: Navigator = Sections · Materials · Cuts; Properties = Inspector
+ * · History; Shelf = Findings · Rhythm). The container FRAMES (.ed-dock, .ed-shelf,
+ * their headers and resizers) live in editor.css; this sheet styles what goes inside
+ * them. Warraq tokens + logical properties only (ADR 0004 / Law 16).
  */
 
-/* ---- tablist ----------------------------------------------------------- */
-/* With 6 tabs, the strip is wider than the dock at the default width. It is the
-   ONLY horizontally scrollable element in the dock — never the dock frame, never
-   the tabpanel below — so the header and panel content can never be clipped. A
+/* ---- tablist (shared by all three containers) -------------------------- */
+/* Narrow docks can still be dragged narrower than their tab strip, so the strip is
+   the ONLY horizontally scrollable element in a container — never the frame, never
+   the tabpanel below — and the header and panel content can never be clipped. A
    thin/near-invisible scrollbar keeps it reading as chrome, not a page scrollbar;
    the tabs stay individually focusable (overflow: auto never removes elements
    from the a11y tree or tab order), so keyboard/arrow-key tab navigation still
@@ -85,6 +86,14 @@
 .ed-tabpanel:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
+}
+/* Some bodies bring their own padding and their own scrolling — the binder does, and
+   two nested scrollers is a bug, not a layout. The flush panel just holds the space. */
+.ed-tabpanel.is-flush {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 /* ---- Inspector tab ----------------------------------------------------- */
@@ -344,45 +353,63 @@
   outline-offset: 2px;
 }
 
-/* ---- Rhythm tab -------------------------------------------------------- */
-/* The sentence rhythm strip — one small bar per sentence, its length proportional
-   to that sentence's word count, so flat vs. varied rhythm reads at a glance. A
-   neutral VISUALISATION, never a verdict (ADR 0004): one soft colour for every bar,
-   only length varies; the plain counts sit beneath. Flat — no bordered boxes; a
-   hairline separates each section. */
+/* ---- Rhythm (shelf tab) ------------------------------------------------ */
+/* The sentence rhythm strip, laid out ALONG the shelf: one small bar per sentence,
+   its HEIGHT proportional to that sentence's word count, sections running left to
+   right. Flat vs. varied rhythm reads at a glance the way a waveform does — which is
+   why it reads better wide than tall, and why it left the narrow right dock (ADR
+   0013). A neutral VISUALISATION, never a verdict (ADR 0004): one soft colour for
+   every bar, only height varies; the plain counts sit beneath. Flat — no bordered
+   boxes; a hairline separates each section. */
 .ed-rhythm {
+  block-size: 100%;
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
   gap: var(--w-space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ed-rhythm.is-empty {
+  display: block;
 }
 .ed-rhythm-section {
+  flex: none;
+  min-inline-size: 96px;
+  max-inline-size: 420px;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: var(--w-space-2);
-  padding-block-end: var(--w-space-3);
-  border-block-end: 1px solid var(--w-line-hairline);
+  padding-inline-end: var(--w-space-4);
+  border-inline-end: 1px solid var(--w-line-hairline);
 }
 .ed-rhythm-section:last-child {
-  padding-block-end: 0;
-  border-block-end: none;
+  padding-inline-end: 0;
+  border-inline-end: none;
 }
 .ed-rhythm-title {
   margin: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-primary);
 }
-/* The strip: bars wrap within the narrow dock rather than overflow it. */
+/* The bars stand on a shared baseline — the waveform read. They keep their own
+   width and wrap nowhere: a long section simply scrolls with the shelf. */
 .ed-rhythm-strip {
+  flex: 1;
+  min-block-size: var(--w-space-8);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--w-space-1);
+  align-items: flex-end;
+  gap: 2px;
 }
 .ed-rhythm-bar {
   flex: none;
-  block-size: var(--w-space-3);
+  inline-size: 4px;
   border-radius: var(--w-radius-control);
   background-color: var(--w-accent-nile);
   opacity: 0.5;
@@ -391,6 +418,7 @@
   margin: 0;
   font-size: var(--w-text-caption);
   color: var(--w-ink-faint);
+  white-space: nowrap;
 }
 .ed-rhythm-note,
 .ed-rhythm-empty {
@@ -399,23 +427,27 @@
   color: var(--w-ink-faint);
 }
 
-/* ---- Review tab -------------------------------------------------------- */
-.ed-review {
+/* ---- Findings (shelf tab) ---------------------------------------------- */
+/* Every writing check in one flat list, filtered by kind, each row jumping to the
+   place it was found — the VS Code "Problems" grammar (ADR 0013). One row is ONE
+   line across the wide shelf: kind · what was noticed · the words · where. Honest
+   observations, never grades (ADR 0004) — the chips count, they do not judge. */
+.ed-findings {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-3);
 }
-.ed-review-bar {
+.ed-findings-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--w-space-3);
 }
-.ed-review-count {
+.ed-findings-count {
   font-size: var(--w-text-caption);
   color: var(--w-ink-faint);
 }
-.ed-review-run {
+.ed-findings-run {
+  margin-inline-start: auto;
   font: inherit;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-medium);
@@ -427,65 +459,132 @@
   padding-inline: var(--w-space-3);
   cursor: pointer;
 }
-.ed-review-run:hover {
+.ed-findings-run:hover {
   background-color: var(--w-accent-nile-tint);
 }
-.ed-review-run:focus-visible {
+.ed-findings-run:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.ed-review-empty {
+
+/* The filter chips: one per kind that actually has findings, plus All. A pressed
+   chip is the current filter — the same flat toggle shape as the lens chips. */
+.ed-findings-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1);
+}
+.ed-findings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-chip-height);
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background-color: var(--w-surface-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-full);
+  padding-block: 2px;
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-findings-chip:hover {
+  color: var(--w-ink-primary);
+}
+.ed-findings-chip.is-active {
+  color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+  border-color: var(--w-accent-nile);
+}
+.ed-findings-chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-findings-chip-count {
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+.ed-findings-chip.is-active .ed-findings-chip-count {
+  color: inherit;
+}
+
+.ed-findings-empty {
   margin: 0;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-faint);
 }
-.ed-review-list {
+.ed-findings-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
 }
-.ed-review-jump {
-  display: block;
+/* A flat row, hairline-separated — a list you scan, not a stack of cards. The four
+   columns hold their places down the list so the eye can run one column at a time. */
+.ed-findings-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1.2fr) minmax(0, 1fr) 10rem;
+  align-items: baseline;
+  gap: var(--w-space-3);
   inline-size: 100%;
   text-align: start;
+  font: inherit;
   background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
+  border: none;
+  border-block-end: 1px solid var(--w-line-hairline);
   padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
+  padding-inline: var(--w-space-1);
   cursor: pointer;
 }
-.ed-review-jump:hover {
-  border-color: var(--w-line-strong);
+.ed-findings-row:hover {
   background-color: var(--w-surface-page);
 }
-.ed-review-jump:focus-visible {
+.ed-findings-row:focus-visible {
   outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
-.ed-review-label {
-  display: block;
+.ed-findings-kind {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--w-text-caption);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--w-accent-nile);
 }
-.ed-review-msg {
+.ed-findings-msg {
   display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);
 }
-.ed-review-snippet {
+.ed-findings-snippet {
   display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
   font-style: italic;
+  color: var(--w-ink-secondary);
+}
+.ed-findings-where {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: end;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
 }
 
-/* ---- Versions tab ------------------------------------------------------ */
+/* ---- History (the version graph) --------------------------------------- */
 /* The version GRAPH: a Lock-draft bar on top, then the saved versions indented by
    their depth in the tree so branches read at a glance. A named milestone is set
    apart by a lock glyph + weight — never a colour dot (ADR 0004). */

@@ -21,23 +21,32 @@ import {
 } from 'react'
 import {
   addMaterial as addMaterialPure,
+  addTakeForSection,
+  anchorForSection,
   blankMaterial,
   blankSection,
+  chooseTakeForSection,
   createDocument,
+  cutTake as cutTakePure,
   documentRuntimeMinutes,
   documentWordCount,
   duplicateDocument as duplicateDocumentPure,
+  emptyTakes,
   insertSectionAt,
+  keptTakesFor,
   KtbFormatError,
   makeVersion,
   migrateLegacyNotes,
+  reanchorTakes,
   removeMaterial as removeMaterialPure,
   removeSection as removeSectionPure,
   reorderSections as reorderSectionsPure,
+  restoreTake as restoreTakePure,
   searchDocuments,
   updateMaterial as updateMaterialPure,
   updateSection,
   type DocStatus,
+  type DocTakes,
   type DocumentRepository,
   type DocumentSummary,
   type DocumentVersion,
@@ -45,6 +54,7 @@ import {
   type SearchHit,
   type Section,
   type StudioDocument,
+  type Take,
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
@@ -71,6 +81,12 @@ import {
   removeCut,
   type Cut,
 } from '@/shared/persistence/cutsStore'
+import {
+  clearTakes,
+  lostTakesMessage,
+  readTakes,
+  writeTakes,
+} from '@/shared/persistence/takesStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
   canRedo as stackCanRedo,
@@ -198,6 +214,23 @@ export interface StudioValue {
   /** Re-insert a cut section at the end of the active doc, then drop it from the tray. */
   restoreCut: (cutId: string) => void
 
+  // Takes — the stacked alternate versions of a section (surface brief 001). The LIVE
+  // take is the section's own body; everything below is the alternates stacked under
+  // it. Every action here is one undoable step, and every one of them keeps the words:
+  // switching parks the outgoing body as a take, removing one only flags it.
+  /** Everything filed against the open document: its alternates and where each is pinned. */
+  takes: DocTakes
+  /** The alternates for one section, newest first. The live body is NOT among them. */
+  takesForSection: (sectionId: string) => Take[]
+  /** Keep the section's current body as an alternate and carry on writing in the live one. */
+  addTake: (sectionId: string) => void
+  /** Make an alternate live. The body it replaces becomes an alternate in its place. */
+  chooseTake: (sectionId: string, takeId: string) => void
+  /** Take an alternate out of the list. It is kept, not deleted. */
+  removeTake: (takeId: string) => void
+  /** Put a removed alternate back in its list. */
+  restoreTake: (takeId: string) => void
+
   // Crash recovery
   crashRestore: CrashRestore
 
@@ -209,6 +242,23 @@ export interface StudioValue {
 const StudioContext = createContext<StudioValue | null>(null)
 
 const nowIso = () => new Date().toISOString()
+
+/** The clock + id source the pure takes operations ask for (they mint nothing themselves). */
+const takeStamp = () => ({ now: nowIso(), mint: () => crypto.randomUUID() })
+
+/**
+ * What ONE undo step restores. The document is the obvious half; the takes filed
+ * against it are the other, because "keep this version" and "use that one instead"
+ * are edits a writer expects ⌘Z to take back exactly like any other. They travel
+ * together in one snapshot so a single step can never leave the two disagreeing —
+ * e.g. an undone swap putting the old body back but leaving it filed as a take too.
+ *
+ * Both halves are shared immutable references, so a step still costs two pointers.
+ */
+interface EditSnapshot {
+  doc: StudioDocument
+  takes: DocTakes
+}
 
 export function StudioProvider({
   repository,
@@ -229,6 +279,12 @@ export function StudioProvider({
   // Documents inside their undo window: still on disk, but hidden from the library
   // as if already gone. Undo just takes an id back out of this set.
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(new Set())
+
+  // The takes filed against the OPEN document (alternates + where each is pinned).
+  // Like the document itself it is held in state for rendering and mirrored into a ref
+  // so an action can read the very latest value synchronously.
+  const [takes, setTakes] = useState<DocTakes>(emptyTakes)
+  const takesRef = useRef<DocTakes>(takes)
 
   // A ref to the latest active doc, so save()/delete() can read it without being
   // re-created on every keystroke (which would re-bind every editor handler).
@@ -270,7 +326,7 @@ export function StudioProvider({
   // before React has re-rendered); only the two booleans the UI actually needs are
   // mirrored into state, and only when they flip — so typing does not re-render the
   // menu bar on every keystroke.
-  const undoRef = useRef<UndoStack<StudioDocument>>(emptyUndoStack())
+  const undoRef = useRef<UndoStack<EditSnapshot>>(emptyUndoStack())
   const [undoFlags, setUndoFlags] = useState({ canUndo: false, canRedo: false })
   const syncUndoFlags = useCallback(() => {
     const next = {
@@ -290,23 +346,48 @@ export function StudioProvider({
   }, [syncUndoFlags])
 
   /**
-   * The ONE door every in-memory document change goes through: record the outgoing
-   * snapshot in the undo history, move to the new one, mark the document dirty.
+   * The ONE door every in-memory change goes through — document, takes, or both:
+   * record the outgoing snapshot in the undo history, move to the new one, and tell
+   * the rest of the studio what actually moved.
    *
-   * It writes `activeDocRef` synchronously as well as setting state, because two edits
-   * can land in the same tick (a remove followed by its restore, a fast key repeat) and
-   * the second must see what the first did — the ref-sync effect only runs after render.
+   * It writes `activeDocRef` / `takesRef` synchronously as well as setting state,
+   * because two edits can land in the same tick (a remove followed by its restore, a
+   * fast key repeat) and the second must see what the first did — the ref-sync effect
+   * only runs after render.
+   *
+   * Two deliberate asymmetries between the halves:
+   *  - Only a DOCUMENT change marks the manuscript dirty and bumps the edit counter.
+   *    Takes have their own durable store and are written through below, so filing one
+   *    does not put an "Unsaved changes" badge on prose nobody touched.
+   *  - Takes are persisted immediately (like the Cuts tray), because "nothing is lost"
+   *    must not depend on remembering to save.
    */
-  const commitEdit = useCallback(
-    (before: StudioDocument, next: StudioDocument, coalesceKey?: string) => {
+  const commitSnapshot = useCallback(
+    (before: EditSnapshot, next: EditSnapshot, coalesceKey?: string) => {
       undoRef.current = recordEdit(undoRef.current, before, { coalesceKey })
-      activeDocRef.current = next
-      editSeqRef.current += 1
-      setActiveDocument(next)
-      setDirty(true)
+      if (next.doc !== before.doc) {
+        activeDocRef.current = next.doc
+        editSeqRef.current += 1
+        setActiveDocument(next.doc)
+        setDirty(true)
+      }
+      if (next.takes !== before.takes) {
+        takesRef.current = next.takes
+        setTakes(next.takes)
+        writeTakes(next.doc.id, next.takes)
+      }
       syncUndoFlags()
     },
     [syncUndoFlags],
+  )
+
+  /** The document-only door — the shape almost every edit uses. */
+  const commitEdit = useCallback(
+    (before: StudioDocument, next: StudioDocument, coalesceKey?: string) => {
+      const filed = takesRef.current
+      commitSnapshot({ doc: before, takes: filed }, { doc: next, takes: filed }, coalesceKey)
+    },
+    [commitSnapshot],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -325,6 +406,29 @@ export function StudioProvider({
   // the tab correct even for a store-only change.)
   const [cutsRev, setCutsRev] = useState(0)
   const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
+
+  /**
+   * Re-pin every take to a section and say so when one could not be placed. Run on
+   * document OPEN and on SAVE — the two moments the stored takes meet a document that
+   * may have moved on (ADR 0008/0011, the one-way door).
+   *
+   * This is a NORMALIZATION, not an edit: it does not mark the document dirty and it
+   * does not land an undo step (the same posture as `migrateLegacyNotes` on open). It
+   * writes the settled takes straight to their store and hands them back for the caller
+   * to put on screen.
+   *
+   * NEVER SILENT: alternates that lost their section this time round produce a sticky
+   * error line naming how many, and they stay listed (flagged) in the Takes group —
+   * nothing is deleted and nothing is quietly re-pinned somewhere else.
+   */
+  const settleTakes = useCallback((doc: StudioDocument, filed: DocTakes): DocTakes => {
+    const result = reanchorTakes(filed, doc.sections, () => crypto.randomUUID())
+    if (result.next !== filed) writeTakes(doc.id, result.next)
+    if (result.lostTakeCount > 0) {
+      setNotice({ kind: 'error', text: lostTakesMessage(result.lostTakeCount), sticky: true })
+    }
+    return result.next
+  }, [])
 
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
   // so even a hard close is recoverable ("nothing is lost" — Charter).
@@ -378,6 +482,8 @@ export function StudioProvider({
         await repository.save(doc)
         currentVersionIdRef.current = null // a fresh document: its first save is a root
         resetHistory()
+        takesRef.current = emptyTakes()
+        setTakes(takesRef.current)
         activeDocRef.current = doc
         setActiveDocument(doc)
         setLastSavedAt(doc.updatedAt)
@@ -419,6 +525,11 @@ export function StudioProvider({
       // Continue this document's own line: the next save chains from its newest version.
       currentVersionIdRef.current = listVersions(id)[0]?.id ?? null
       resetHistory()
+      // Re-pin the stored takes to the sections as they are NOW. Anything that could
+      // not be placed says so out loud (and is still listed) rather than disappearing.
+      const filed = settleTakes(doc, readTakes(id))
+      takesRef.current = filed
+      setTakes(filed)
       activeDocRef.current = doc
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
@@ -426,7 +537,7 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory],
+    [repository, refreshLibrary, resetHistory, settleTakes],
   )
 
   // Leave the editor and drop every piece of per-document state. Shared by an ordinary
@@ -435,6 +546,8 @@ export function StudioProvider({
   const closeActive = useCallback(() => {
     currentVersionIdRef.current = null
     resetHistory()
+    takesRef.current = emptyTakes()
+    setTakes(takesRef.current)
     activeDocRef.current = null
     setActiveDocument(null)
     setView('library')
@@ -460,6 +573,7 @@ export function StudioProvider({
         clearBackup(id)
         clearVersions(id)
         clearCuts(id)
+        clearTakes(id)
         if (activeDocRef.current?.id === id) closeActive()
       } catch {
         setNotice(errorNotice('Sorry, that document could not be deleted.'))
@@ -593,6 +707,9 @@ export function StudioProvider({
         await repository.save(copy)
         currentVersionIdRef.current = null // the copy is a fresh line of its own
         resetHistory()
+        // A copy starts with no takes of its own; the original keeps every one of its.
+        takesRef.current = emptyTakes()
+        setTakes(takesRef.current)
         // Land the writer in the fresh copy, clean + saved (same end-state as New).
         activeDocRef.current = copy
         setActiveDocument(copy)
@@ -812,6 +929,83 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // ---- Takes (surface brief 001) ------------------------------------------
+  /**
+   * Change the takes with a pure @katib/core function, leaving the manuscript alone.
+   * Same contract as `applyEdit`: an updater that returns the SAME object changes
+   * nothing, so a no-op never lands a hollow undo step or a pointless store write.
+   */
+  const applyTakes = useCallback(
+    (updater: (filed: DocTakes, doc: StudioDocument) => DocTakes) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const filed = takesRef.current
+      const next = updater(filed, doc)
+      if (next === filed) return
+      commitSnapshot({ doc, takes: filed }, { doc, takes: next })
+    },
+    [commitSnapshot],
+  )
+
+  // Add take — keep the section's current body as an alternate and carry on typing in
+  // the live one. Nothing about the manuscript changes.
+  const addTake = useCallback(
+    (sectionId: string) => {
+      applyTakes((filed, doc) => {
+        const section = doc.sections.find((s) => s.id === sectionId)
+        return section ? addTakeForSection(filed, section, takeStamp()) : filed
+      })
+    },
+    [applyTakes],
+  )
+
+  // Use this take — the swap. The chosen alternate goes into the section and the body
+  // it replaces is filed in its place, so the stack never shrinks. Both halves move in
+  // ONE commit, so ⌘Z takes the whole swap back rather than half of it.
+  const chooseTake = useCallback(
+    (sectionId: string, takeId: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const section = doc.sections.find((s) => s.id === sectionId)
+      if (!section) return
+      const filed = takesRef.current
+      const swapped = chooseTakeForSection(filed, takeId, section, takeStamp())
+      if (!swapped) return
+      const nextDoc = updateSection(doc, sectionId, { body: swapped.body })
+      commitSnapshot(
+        { doc, takes: filed },
+        { doc: { ...nextDoc, updatedAt: nowIso() }, takes: swapped.next },
+      )
+    },
+    [commitSnapshot],
+  )
+
+  // Remove a take — it leaves the list and keeps its words (flagged, never deleted).
+  const removeTake = useCallback(
+    (takeId: string) => {
+      applyTakes((filed) => cutTakePure(filed, takeId))
+    },
+    [applyTakes],
+  )
+
+  const restoreTake = useCallback(
+    (takeId: string) => {
+      applyTakes((filed) => restoreTakePure(filed, takeId))
+    },
+    [applyTakes],
+  )
+
+  // The alternates for one section, newest first — what the Takes group and the
+  // section's "N takes" chip both read. A section nothing has been filed against
+  // answers with an empty list, so the zero-state renders nothing at all.
+  const takesForSection = useCallback(
+    (sectionId: string): Take[] => {
+      const anchor = anchorForSection(takes, sectionId)
+      return anchor ? keptTakesFor(takes, anchor.id) : []
+    },
+    [takes],
+  )
+
   /**
    * Land on a snapshot the history handed back. A null step means there was nothing to
    * go to, and that is a SILENT no-op — a reflexive ⌘Z on a fresh document should do
@@ -824,13 +1018,24 @@ export function StudioProvider({
    * debounced crash-backup exactly as typing does.
    */
   const stepTo = useCallback(
-    (step: UndoResult<StudioDocument> | null) => {
+    (step: UndoResult<EditSnapshot> | null) => {
       if (!step) return
       undoRef.current = step.stack
-      activeDocRef.current = step.value
-      editSeqRef.current += 1
-      setActiveDocument(step.value)
-      setDirty(true)
+      const { doc, takes: filed } = step.value
+      // Only what actually moved is put back: stepping over a takes-only edit must not
+      // stamp the manuscript dirty, and stepping over a typing run must not rewrite the
+      // takes store. (Both halves are compared by reference — they are shared snapshots.)
+      if (doc !== activeDocRef.current) {
+        activeDocRef.current = doc
+        editSeqRef.current += 1
+        setActiveDocument(doc)
+        setDirty(true)
+      }
+      if (filed !== takesRef.current) {
+        takesRef.current = filed
+        setTakes(filed)
+        writeTakes(doc.id, filed)
+      }
       syncUndoFlags()
     },
     [syncUndoFlags],
@@ -839,13 +1044,13 @@ export function StudioProvider({
   /** Undo — step the working document back one edit. */
   const undo = useCallback(() => {
     const cur = activeDocRef.current
-    if (cur) stepTo(undoStep(undoRef.current, cur))
+    if (cur) stepTo(undoStep(undoRef.current, { doc: cur, takes: takesRef.current }))
   }, [stepTo])
 
   /** Redo — put back an edit that was taken away. The mirror image of `undo`. */
   const redo = useCallback(() => {
     const cur = activeDocRef.current
-    if (cur) stepTo(redoStep(undoRef.current, cur))
+    if (cur) stepTo(redoStep(undoRef.current, { doc: cur, takes: takesRef.current }))
   }, [stepTo])
 
   const save = useCallback(async () => {
@@ -855,6 +1060,13 @@ export function StudioProvider({
     setSaving(true)
     try {
       const stamped = { ...doc, updatedAt: nowIso() }
+      // Re-pin the takes to the sections as they stand at this save (the other half of
+      // the open-time pass). A take that could not be placed is said out loud here.
+      const settled = settleTakes(stamped, takesRef.current)
+      if (settled !== takesRef.current) {
+        takesRef.current = settled
+        setTakes(settled)
+      }
       await repository.save(stamped)
       // Record a restorable version — but skip it if nothing changed since the last
       // one (so a stray ⌘S on a clean doc doesn't spam the history). The new snapshot
@@ -902,7 +1114,7 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary])
+  }, [repository, refreshLibrary, settleTakes])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -1075,6 +1287,12 @@ export function StudioProvider({
       renameVersion,
       cuts,
       restoreCut,
+      takes,
+      takesForSection,
+      addTake,
+      chooseTake,
+      removeTake,
+      restoreTake,
       crashRestore: {
         available: backup !== null,
         backedUpAt: backup?.backedUpAt ?? null,
@@ -1127,6 +1345,12 @@ export function StudioProvider({
       renameVersion,
       cuts,
       restoreCut,
+      takes,
+      takesForSection,
+      addTake,
+      chooseTake,
+      removeTake,
+      restoreTake,
       backup,
       onRestore,
       onDismiss,

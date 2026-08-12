@@ -74,8 +74,12 @@ export interface CommandContext {
   exportFile: (preset: ExportPresetId) => void
   addSection: (afterId?: string) => void
   removeSection: (id: string) => void
+  /** File a new take for a section — keeps the current words, opens it up to rewrite. */
+  addTake: (sectionId: string) => void
   undo: () => void
   redo: () => void
+  /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
+  openPalette: () => void
 }
 
 export interface Command {
@@ -184,7 +188,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'file.lockDraft',
     // The "…" is the promise every menu makes: this one doesn't lock anything on the
-    // spot, it opens the Versions tab with the cursor in the name field (non-modal).
+    // spot, it opens the History tab with the cursor in the name field (non-modal).
     label: 'Lock draft…',
     menu: ['File'],
     enabled: inEditor,
@@ -258,6 +262,24 @@ const REGISTRY: CommandEntry[] = [
     },
   },
   {
+    id: 'edit.addTake',
+    // Same "acts on the section you're in" story as Add/Remove above — but a take
+    // needs actual words to keep, so an empty section leaves this greyed out (the
+    // same rule the Inspector's own "Add take" button uses).
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Add take to "${shown}"` : 'Add take'
+    },
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: (c) => (c.editor?.selectedSection?.body ?? '').trim().length > 0,
+    run: (c) => {
+      const id = c.editor?.selectedSection?.id
+      if (id) c.addTake(id)
+    },
+  },
+  {
     id: 'edit.findReplace',
     label: 'Find and replace',
     menu: ['Edit'],
@@ -268,11 +290,12 @@ const REGISTRY: CommandEntry[] = [
   },
 
   // ---- View --------------------------------------------------------------
+  // The three container toggles. Each row is named for the panel it shows, so the menu
+  // and the panel's own title bar always say the same word (ADR 0013's containers:
+  // Navigator · Properties · Shelf).
   {
     id: 'view.toggleSections',
-    // The panel calls itself "Sections", so the menu does too. "Binder" is our word
-    // for it in the code, not the writer's.
-    label: 'Show sections',
+    label: 'Show navigator',
     menu: ['View'],
     shortcut: 'Mod+B',
     enabled: inEditor,
@@ -287,6 +310,17 @@ const REGISTRY: CommandEntry[] = [
     enabled: inEditor,
     checked: (c) => c.editor?.showProperties ?? false,
     run: (c) => c.editor?.toggleProperties(),
+  },
+  {
+    id: 'view.toggleShelf',
+    // ⌘J is the panel key every VS Code user already has in their fingers, and the
+    // shelf is the same idea: the strip along the bottom you raise and drop.
+    label: 'Show shelf',
+    menu: ['View'],
+    shortcut: 'Mod+J',
+    enabled: inEditor,
+    checked: (c) => c.editor?.showShelf ?? false,
+    run: (c) => c.editor?.toggleShelf(),
   },
   {
     id: 'view.lens.focus',
@@ -344,10 +378,26 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.editor !== null && c.editor.hasSavedLayout,
     run: (c) => c.editor?.restoreLayout(),
   },
+  {
+    id: 'view.commandPalette',
+    // The mouse/menu way into ⌘K — not just a keyboard shortcut. Sits in its own
+    // group at the end of View, on its own because it isn't a screen toggle or a
+    // layout row like everything above it. Available everywhere (library or editor),
+    // same as the palette itself. The row exists for discoverability and for a click
+    // to open it; ⌘K itself is still handled directly in AppShell (see its comment)
+    // so the palette keeps opening even while a menu is open.
+    label: 'Command palette',
+    menu: ['View'],
+    group: 'palette',
+    shortcut: 'Mod+K',
+    run: (c) => c.openPalette(),
+  },
 
   // ---- Tools -------------------------------------------------------------
   {
     id: 'tools.review',
+    // Raises the shelf on Findings and runs the checks — the row starts the thing it
+    // names, rather than just revealing a panel with a Run button in it.
     label: 'Review writing',
     menu: ['Tools'],
     enabled: inEditor,

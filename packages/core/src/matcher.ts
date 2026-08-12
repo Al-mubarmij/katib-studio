@@ -98,7 +98,22 @@ export function reanchorBlocks(
   nextBody: string,
   mint: () => string,
 ): ReanchorResult {
-  const nextTexts = splitBlocks(nextBody)
+  return reanchorTexts(previous, splitBlocks(nextBody), mint)
+}
+
+/**
+ * The same matcher, over an ALREADY-SPLIT list of texts — the entry point for callers
+ * whose "blocks" are not paragraphs of one body. Takes (surface brief 001) pin to whole
+ * SECTIONS, so they hand in one text per section instead of one body to split; the rule
+ * (exact → similarity → mint) and the never-silent `lost` contract are identical, which
+ * is exactly why they share this one implementation. `reanchorBlocks` is the paragraph
+ * flavour: split the body, then call this.
+ */
+export function reanchorTexts(
+  previous: AnchorBlock[],
+  nextTexts: string[],
+  mint: () => string,
+): ReanchorResult {
   const assignedId: (string | null)[] = nextTexts.map(() => null)
   const prevUsed: boolean[] = previous.map(() => false)
 

@@ -1,0 +1,298 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { isPaletteShortcut } from './AppShell'
+import { commandEnabled, resolveCommands, type CommandContext } from './commands'
+import { buildCommandGroups, fuzzyMatchScore } from './CommandPalette'
+
+/**
+ * `buildCommandGroups` has no opinion of its own about what a command is — it only
+ * searches and groups whatever the REAL registry (`commands.ts`) resolves. So rather
+ * than hard-code today's command ids and labels (which would break the moment the
+ * registry changes), most assertions are written against the registry's own output:
+ * whatever `resolveCommands` + `commandEnabled` say is runnable is exactly what the
+ * palette must show. `formats` and `exportEntries` are left empty throughout — they
+ * are plain data the caller hands in, not something the registry looks up — so the
+ * remaining, deterministic command set is small enough to reason about directly.
+ */
+
+/** A library-view context with nothing open — the floor every screen falls back to. */
+function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
+  return {
+    view: 'library',
+    hasDocument: false,
+    documentTitle: null,
+    dirty: false,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    formats: [],
+    exportEntries: [],
+    editor: null,
+    newDocument: () => {},
+    save: () => {},
+    duplicate: () => {},
+    deleteDocument: () => {},
+    close: () => {},
+    exportProject: () => {},
+    importProject: () => {},
+    exportFile: () => {},
+    addSection: () => {},
+    removeSection: () => {},
+    addTake: () => {},
+    undo: () => {},
+    redo: () => {},
+    openPalette: () => {},
+    ...overrides,
+  }
+}
+
+/** A minimal editor bridge — enough to exercise the section-scoped commands. */
+function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorCommandBridge {
+  return {
+    selectedSection: null,
+    showSections: false,
+    showProperties: false,
+    showShelf: false,
+    hasSavedLayout: false,
+    focusLens: false,
+    skimLens: false,
+    toggleSections: () => {},
+    toggleProperties: () => {},
+    toggleShelf: () => {},
+    toggleFocusLens: () => {},
+    toggleSkimLens: () => {},
+    defaultLayout: () => {},
+    hidePanels: () => {},
+    saveLayout: () => {},
+    restoreLayout: () => {},
+    rename: () => {},
+    review: () => {},
+    versionHistory: () => {},
+    lockDraft: () => {},
+    findReplace: () => {},
+    ...overrides,
+  }
+}
+
+describe('fuzzyMatchScore', () => {
+  it('matches everything, first, on an empty query', () => {
+    expect(fuzzyMatchScore('', 'Save current layout')).toBe(0)
+  })
+
+  it('has no match when a queried letter never appears in order', () => {
+    expect(fuzzyMatchScore('sz', 'Save current layout')).toBeNull()
+  })
+
+  it('ranks a prefix match ahead of a word-boundary match', () => {
+    const prefix = fuzzyMatchScore('save', 'Save current layout')
+    const wordBoundary = fuzzyMatchScore('current', 'Save current layout')
+    expect(prefix).not.toBeNull()
+    expect(wordBoundary).not.toBeNull()
+    expect(prefix as number).toBeLessThan(wordBoundary as number)
+  })
+
+  it('ranks a word-boundary match ahead of a mid-word substring match', () => {
+    const wordBoundary = fuzzyMatchScore('current', 'Save current layout')
+    const midWord = fuzzyMatchScore('urrent', 'Save current layout')
+    expect(midWord).not.toBeNull()
+    expect(wordBoundary as number).toBeLessThan(midWord as number)
+  })
+
+  it('ranks a substring match ahead of a scattered subsequence match', () => {
+    const substring = fuzzyMatchScore('urrent', 'Save current layout')
+    const subsequence = fuzzyMatchScore('svcl', 'Save current layout')
+    expect(subsequence).not.toBeNull()
+    expect(substring as number).toBeLessThan(subsequence as number)
+  })
+
+  it('is case-insensitive', () => {
+    expect(fuzzyMatchScore('SAVE', 'save current layout')).toBe(0)
+  })
+})
+
+describe('buildCommandGroups', () => {
+  it('shows exactly the commands the registry resolves as enabled and listed', () => {
+    const ctx = libraryCtx()
+    const expected = resolveCommands(ctx).filter(
+      (c) => c.menu.length > 0 && commandEnabled(c, ctx),
+    )
+    const shown = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
+    expect(shown).toHaveLength(expected.length)
+    expect(new Set(shown.map((r) => r.command.id))).toEqual(new Set(expected.map((c) => c.id)))
+  })
+
+  it('groups every row under its command menu path', () => {
+    // canUndo/canRedo pull in Edit's rows alongside File's, without needing a real
+    // editor bridge — enough variety to prove grouping, not just a single bucket.
+    const ctx = libraryCtx({ canUndo: true, canRedo: true })
+    const groups = buildCommandGroups(ctx, '')
+    expect(groups.length).toBeGreaterThan(1)
+    for (const group of groups) {
+      for (const row of group.rows) {
+        expect(row.command.menu.join(' ▸ ')).toBe(group.path)
+      }
+    }
+  })
+
+  it('narrows to rows that actually match the query', () => {
+    const ctx = libraryCtx()
+    const all = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
+    // Query from a real, currently-runnable command's own label, so the test can't
+    // quietly go stale into asserting nothing.
+    const sample = all[0]
+    if (!sample) throw new Error('expected at least one enabled command to sample a query from')
+    const query = sample.label.slice(0, 3)
+    const narrowed = buildCommandGroups(ctx, query).flatMap((g) => g.rows)
+    expect(narrowed.length).toBeGreaterThan(0)
+    expect(narrowed.length).toBeLessThanOrEqual(all.length)
+    for (const row of narrowed) {
+      const path = row.command.menu.join(' ▸ ')
+      expect(fuzzyMatchScore(query, `${path} ${row.label}`)).not.toBeNull()
+    }
+  })
+
+  it('returns nothing for a query that matches no command', () => {
+    const groups = buildCommandGroups(libraryCtx(), 'zzzzqqqqxxxx-not-a-command')
+    expect(groups.flatMap((g) => g.rows)).toHaveLength(0)
+  })
+
+  it('drops a command the moment it becomes disabled', () => {
+    // file.save is enabled only when dirty && !saving — a real, always-present gate
+    // in the registry, not a hypothetical one, so this exercises the actual contract.
+    const whenClean = buildCommandGroups(libraryCtx({ dirty: false }), 'save').flatMap(
+      (g) => g.rows,
+    )
+    const whenDirty = buildCommandGroups(libraryCtx({ dirty: true }), 'save').flatMap(
+      (g) => g.rows,
+    )
+    expect(whenDirty.length).toBeGreaterThan(whenClean.length)
+  })
+
+  it('lists View ▸ Show shelf and Edit ▸ Add take once an editor is open', () => {
+    const ctx = libraryCtx({
+      view: 'editor',
+      editor: editorBridge({
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'Some real words' },
+      }),
+    })
+    const groups = buildCommandGroups(ctx, '')
+    const rows = groups.flatMap((g) => g.rows)
+
+    const shelfRow = rows.find((r) => r.command.id === 'view.toggleShelf')
+    expect(shelfRow?.label).toBe('Show shelf')
+
+    const addTakeRow = rows.find((r) => r.command.id === 'edit.addTake')
+    expect(addTakeRow?.label).toBe('Add take to "Cold open"')
+  })
+
+  it('drops Edit ▸ Add take when the selected section has no words yet', () => {
+    const ctx = libraryCtx({
+      view: 'editor',
+      editor: editorBridge({
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: '   ' },
+      }),
+    })
+    const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
+    expect(rows.find((r) => r.command.id === 'edit.addTake')).toBeUndefined()
+  })
+})
+
+/**
+ * `isPaletteShortcut` used to check `event.code === 'KeyK'` — a PHYSICAL-key match
+ * that only fires when the dispatcher also sets `code`. A plain synthetic dispatch
+ * (`new KeyboardEvent('keydown', { key: 'k', metaKey: true })`, exactly what a
+ * scripted "press ⌘K" leaves `code` unset for) left `code` at its default `''`,
+ * so the shortcut silently never matched no matter how it was dispatched — on
+ * `window`, on `document`, trusted or synthetic. These tests dispatch REAL
+ * `KeyboardEvent`s through REAL `window`/`document` listeners (jsdom's actual DOM
+ * event system, not a mocked one) to prove the fix works at the level the bug was
+ * reported at, not just as a function call.
+ *
+ * `onMac()` reads `navigator.userAgent`; jsdom's default UA never contains "Mac" (it
+ * reports the host platform, e.g. "darwin", not "Macintosh"), so the default here is
+ * the non-Mac path (Ctrl is "mod"). `withUserAgent` forces the Mac path for the
+ * tests that need it, and always restores the original value.
+ */
+describe('isPaletteShortcut (⌘K / Ctrl+K DOM wiring)', () => {
+  // jsdom exposes `userAgent` as a GETTER on `Navigator.prototype`, not an own
+  // property of `navigator` itself — so there is no own descriptor to save and
+  // restore. `withUserAgent` shadows it with an own property; undoing that means
+  // deleting the shadow so the prototype getter shows through again, every time.
+  afterEach(() => {
+    Reflect.deleteProperty(window.navigator, 'userAgent')
+  })
+
+  function withUserAgent(userAgent: string): void {
+    Object.defineProperty(window.navigator, 'userAgent', { value: userAgent, configurable: true })
+  }
+
+  /** Listens on `window`, records whether the palette shortcut fired, then cleans up. */
+  function captureOnWindow(): { seen: boolean[]; stop: () => void } {
+    const seen: boolean[] = []
+    const onKeyDown = (event: KeyboardEvent) => seen.push(isPaletteShortcut(event))
+    window.addEventListener('keydown', onKeyDown)
+    return { seen, stop: () => window.removeEventListener('keydown', onKeyDown) }
+  }
+
+  it('matches a bare key:"k"+ctrlKey synthetic event dispatched on window (non-Mac)', () => {
+    // No `code` in the init dict at all — the exact shape a scripted "press Ctrl+K"
+    // produces, and the exact shape that used to fail against `event.code === 'KeyK'`.
+    const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+    expect(event.code).toBe('') // sanity: this synthetic event never set `code`
+    const { seen, stop } = captureOnWindow()
+    window.dispatchEvent(event)
+    stop()
+    expect(seen).toEqual([true])
+  })
+
+  it('still matches when dispatched on document instead of window (bubbles up)', () => {
+    const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+    const { seen, stop } = captureOnWindow()
+    document.dispatchEvent(event)
+    stop()
+    expect(seen).toEqual([true])
+  })
+
+  it('matches metaKey+k on a Mac user agent, and ctrlKey+k no longer counts there', () => {
+    withUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36')
+    const meta = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true })
+    const ctrl = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+    expect(isPaletteShortcut(meta)).toBe(true)
+    expect(isPaletteShortcut(ctrl)).toBe(false)
+  })
+
+  it('is case-insensitive on the key (a scripted "K" still counts)', () => {
+    const event = new KeyboardEvent('keydown', { key: 'K', ctrlKey: true, bubbles: true, cancelable: true })
+    expect(isPaletteShortcut(event)).toBe(true)
+  })
+
+  it('does not fire on isTrusted alone — untrusted dispatches are honoured, not filtered', () => {
+    const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+    expect(event.isTrusted).toBe(false) // dispatchEvent-created events are never trusted
+    expect(isPaletteShortcut(event)).toBe(true)
+  })
+
+  it('does not match plain "k" with no modifier held', () => {
+    const event = new KeyboardEvent('keydown', { key: 'k' })
+    expect(isPaletteShortcut(event)).toBe(false)
+  })
+
+  it('does not match with Shift or Alt also held', () => {
+    expect(isPaletteShortcut(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, shiftKey: true }))).toBe(
+      false,
+    )
+    expect(isPaletteShortcut(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, altKey: true }))).toBe(
+      false,
+    )
+  })
+
+  it('does not match with both mod keys held at once', () => {
+    const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true })
+    expect(isPaletteShortcut(event)).toBe(false)
+  })
+
+  it('does not match a different letter', () => {
+    const event = new KeyboardEvent('keydown', { key: 'j', ctrlKey: true })
+    expect(isPaletteShortcut(event)).toBe(false)
+  })
+})
