@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -9,7 +10,9 @@ import {
 import {
   DOC_STATUSES,
   exportDocument,
+  findMatches,
   formatTickerReadout,
+  replaceAll,
   runChecks,
   type CheckFinding,
   type ExportFormat,
@@ -22,6 +25,7 @@ import { MenuBar } from './MenuBar'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
+import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, type PropertiesTab } from './PropertiesPanel'
 import './editor.css'
 
@@ -197,6 +201,117 @@ export function EditorPage() {
     setActiveTab('versions')
   }, [])
 
+  // ---- Find and replace (Edit ▸ Find and replace / ⌘F) -------------------
+  // The familiar find bar: a query over the whole document, walked match-by-match,
+  // with case-insensitive default. `findIndex` is the current match; it is always
+  // read back CLAMPED, so an edit or replace that shrinks the match list can never
+  // point past the end.
+  const [findOpen, setFindOpen] = useState(false)
+  const [findQuery, setFindQuery] = useState('')
+  const [findReplacement, setFindReplacement] = useState('')
+  const [findCase, setFindCase] = useState(false)
+  const [findIndex, setFindIndex] = useState(0)
+  const findInputRef = useRef<HTMLInputElement>(null)
+
+  const matches = useMemo(
+    () =>
+      activeDocument && findQuery
+        ? findMatches(activeDocument, findQuery, { caseSensitive: findCase })
+        : [],
+    [activeDocument, findQuery, findCase],
+  )
+  const clampedFindIndex = matches.length > 0 ? Math.min(findIndex, matches.length - 1) : -1
+
+  const openFind = useCallback(() => {
+    setFindOpen(true)
+    setFindIndex(0)
+    const el = findInputRef.current
+    if (el) {
+      el.focus()
+      el.select()
+    }
+  }, [])
+  const closeFind = useCallback(() => setFindOpen(false), [])
+
+  // Focus AND select the query when the bar appears, so reopening on a previous
+  // search lets the writer type straight over it — the familiar find behaviour.
+  // (The ref is null until the bar has rendered, so `openFind`'s own focus/select
+  // only fires when it is re-triggered while already open.)
+  useEffect(() => {
+    if (!findOpen) return
+    const el = findInputRef.current
+    if (el) {
+      el.focus()
+      el.select()
+    }
+  }, [findOpen])
+
+  const gotoNextMatch = () => {
+    const len = matches.length
+    if (len > 0) setFindIndex((i) => (Math.min(i, len - 1) + 1) % len)
+  }
+  const gotoPrevMatch = () => {
+    const len = matches.length
+    if (len > 0) setFindIndex((i) => (Math.min(i, len - 1) - 1 + len) % len)
+  }
+
+  const replaceCurrent = () => {
+    if (clampedFindIndex < 0 || !activeDocument) return
+    const m = matches[clampedFindIndex]
+    if (!m) return
+    const section = activeDocument.sections.find((s) => s.id === m.sectionId)
+    if (!section) return
+    const field = m.field === 'title' ? section.title : section.body
+    const next = field.slice(0, m.start) + findReplacement + field.slice(m.end)
+    editSection(m.sectionId, m.field === 'title' ? { title: next } : { body: next })
+    // Leave findIndex put: once this match is gone the following one shifts into
+    // its place, so "Replace" naturally advances to the next hit.
+  }
+
+  const replaceEveryMatch = () => {
+    if (!activeDocument || findQuery.length === 0) return
+    const { doc: next, count } = replaceAll(activeDocument, findQuery, findReplacement, {
+      caseSensitive: findCase,
+    })
+    if (count === 0) return
+    const before = new Map(activeDocument.sections.map((s) => [s.id, s]))
+    for (const s of next.sections) {
+      const old = before.get(s.id)
+      if (!old) continue
+      const patch: { title?: string; body?: string } = {}
+      if (old.title !== s.title) patch.title = s.title
+      if (old.body !== s.body) patch.body = s.body
+      if (patch.title !== undefined || patch.body !== undefined) editSection(s.id, patch)
+    }
+  }
+
+  const toggleFindCase = () => {
+    setFindCase((v) => !v)
+    setFindIndex(0)
+  }
+  const onFindQueryChange = (value: string) => {
+    setFindQuery(value)
+    setFindIndex(0)
+  }
+
+  // Select + scroll the current match into view. Focus stays in the find field, so
+  // the match shows as the field's (grey) selection — the browser-find feel. Keyed
+  // on primitives only, so it fires once per match change, not on every render.
+  const current = clampedFindIndex >= 0 ? matches[clampedFindIndex] : null
+  const curSectionId = current?.sectionId ?? ''
+  const curField = current?.field ?? ''
+  const curStart = current?.start ?? -1
+  const curEnd = current?.end ?? -1
+  useEffect(() => {
+    if (!findOpen || curStart < 0) return
+    const sectionEl = sectionEls.current.get(curSectionId)
+    const selector = curField === 'title' ? '.ed-section-title' : '.ed-section-body'
+    const fieldEl = sectionEl?.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)
+    if (!fieldEl) return
+    fieldEl.setSelectionRange(curStart, curEnd)
+    fieldEl.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [findOpen, curSectionId, curField, curStart, curEnd])
+
   const doExport = useCallback(
     (format: ExportFormat) => {
       if (activeDocument) downloadFile(exportDocument(activeDocument, format))
@@ -256,17 +371,22 @@ export function EditorPage() {
     }
   }, [])
 
-  // ⌘S / Ctrl+S saves. A real listener, cleaned up on unmount.
+  // ⌘S / Ctrl+S saves; ⌘F / Ctrl+F opens Find and replace (the familiar keys).
+  // Real listeners, cleaned up on unmount.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      const mod = e.metaKey || e.ctrlKey
+      if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault()
         void save()
+      } else if (mod && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        openFind()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [save])
+  }, [save, openFind])
 
   // Scroll-spy: mark the section nearest the top of the manuscript as active, so
   // the binder and Inspector track where you are. Rebuilds when the list changes.
@@ -317,6 +437,7 @@ export function EditorPage() {
         onExport={doExport}
         onRename={focusTitle}
         onVersionHistory={openVersions}
+        onFindReplace={openFind}
       />
 
       <EditorToolbar
@@ -395,6 +516,26 @@ export function EditorPage() {
           onAddAtEnd={() => addSection()}
           onRemove={handleRemoveSection}
           registerSection={registerSection}
+          findBar={
+            findOpen ? (
+              <FindReplaceBar
+                query={findQuery}
+                onQueryChange={onFindQueryChange}
+                replacement={findReplacement}
+                onReplacementChange={setFindReplacement}
+                caseSensitive={findCase}
+                onToggleCase={toggleFindCase}
+                matchCount={matches.length}
+                currentIndex={clampedFindIndex}
+                onNext={gotoNextMatch}
+                onPrev={gotoPrevMatch}
+                onReplace={replaceCurrent}
+                onReplaceAll={replaceEveryMatch}
+                onClose={closeFind}
+                inputRef={findInputRef}
+              />
+            ) : null
+          }
         />
 
         {showProperties && (

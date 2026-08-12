@@ -1,4 +1,4 @@
-import { type RefObject } from 'react'
+import { type ReactNode, type RefObject } from 'react'
 import { type Section } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { SectionBlock } from './SectionBlock'
@@ -26,6 +26,8 @@ interface ManuscriptProps {
   onAddAtEnd: () => void
   onRemove: (section: Section, index: number) => void
   registerSection: (id: string, el: HTMLElement | null) => void
+  /** Optional bar pinned to the manuscript top (e.g. Find and replace). */
+  findBar?: ReactNode
 }
 
 function PlusIcon() {
@@ -48,9 +50,11 @@ export function Manuscript({
   onAddAtEnd,
   onRemove,
   registerSection,
+  findBar,
 }: ManuscriptProps) {
   return (
     <main className="ed-manuscript">
+      {findBar}
       <div className="ed-ms-scroll" ref={scrollRef}>
         <div className="ed-column">
           <header className="ed-ms-head">

@@ -42,6 +42,8 @@ interface MenuBarProps {
   onRename: () => void
   /** Open the version history panel (File ▸ Version history). */
   onVersionHistory: () => void
+  /** Open the Find and replace bar (Edit ▸ Find and replace). */
+  onFindReplace: () => void
 }
 
 interface ActionItem {
@@ -81,6 +83,7 @@ export function MenuBar({
   onExport,
   onRename,
   onVersionHistory,
+  onFindReplace,
 }: MenuBarProps) {
   const {
     createDocument,
@@ -182,6 +185,8 @@ export function MenuBar({
           },
           disabled: activeSectionId === null,
         },
+        { kind: 'separator', id: 'sep-edit' },
+        { kind: 'action', id: 'find-replace', label: 'Find and replace', run: onFindReplace },
       ],
     },
     {

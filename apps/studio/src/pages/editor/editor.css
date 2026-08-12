@@ -486,6 +486,133 @@ body.ed-resizing {
   padding-block-end: var(--w-space-16);
 }
 
+/* ---- find & replace bar (pinned to the manuscript top) ----------------- */
+/* The familiar find-bar micro-pattern (browser Ctrl+F / VS Code / Docs): a compact
+   non-scrolling bar at the top of the manuscript pane — not a modal, not a slide-in
+   panel. A Find row over a Replace row. It stays put while the page scrolls beneath. */
+.ed-find {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-card);
+}
+.ed-find-row {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ed-find-field {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  max-inline-size: 420px;
+  padding-inline: var(--w-space-3);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+}
+.ed-find-field:focus-within {
+  border-color: var(--w-accent-nile);
+}
+.ed-find-input {
+  flex: 1;
+  min-inline-size: 0;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: none;
+  padding-block: var(--w-space-2);
+  padding-inline: 0;
+}
+.ed-find-input:focus {
+  outline: none;
+}
+.ed-find-input::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-find-count {
+  flex: none;
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+}
+.ed-find-controls {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.ed-find-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-7);
+  block-size: var(--w-space-7);
+  padding: 0;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-find-btn:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-find-btn:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-find-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-find-btn svg {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+}
+/* Match-case toggle — a checked (pressed) state, the familiar "Aa" affordance. */
+.ed-find-toggle[aria-pressed='true'] {
+  color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+  border-color: var(--w-accent-nile);
+}
+.ed-find-text-btn {
+  flex: none;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.ed-find-text-btn:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-find-text-btn:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-find-text-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 .ed-ms-head {
   margin-block-end: var(--w-space-8);
   padding-block-end: var(--w-space-6);

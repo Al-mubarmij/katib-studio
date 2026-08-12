@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countMatches, replaceAll } from './findReplace'
+import { countMatches, findMatches, replaceAll } from './findReplace'
 import { type StudioDocument } from './document'
 
 /** A small two-section document to search over. Titles AND bodies carry matches. */
@@ -43,6 +43,45 @@ describe('countMatches', () => {
       sections: [{ id: 's1', title: 'Price', body: 'It costs $5 and $5 more.' }],
     }
     expect(countMatches(doc, '$5')).toBe(2)
+  })
+})
+
+describe('findMatches', () => {
+  it('returns every match in reading order — each section title, then its body', () => {
+    const matches = findMatches(makeDoc(), 'budget')
+    // s1 title "Budget" (1), then s1 body "budget"/"Budget" (2); s2 has none.
+    expect(matches).toEqual([
+      { sectionId: 's1', field: 'title', start: 0, end: 6 },
+      { sectionId: 's1', field: 'body', start: 4, end: 10 },
+      { sectionId: 's1', field: 'body', start: 21, end: 27 },
+    ])
+  })
+
+  it('agrees with countMatches on the total', () => {
+    const doc = makeDoc()
+    expect(findMatches(doc, 'budget')).toHaveLength(countMatches(doc, 'budget'))
+  })
+
+  it('honours case sensitivity', () => {
+    const matches = findMatches(makeDoc(), 'budget', { caseSensitive: true })
+    // Only the lowercase "budget" in s1's body.
+    expect(matches).toEqual([{ sectionId: 's1', field: 'body', start: 4, end: 10 }])
+  })
+
+  it('returns no matches for an empty query or when nothing matches', () => {
+    expect(findMatches(makeDoc(), '')).toEqual([])
+    expect(findMatches(makeDoc(), 'zebra')).toEqual([])
+  })
+
+  it('treats the query as literal text, not a pattern', () => {
+    const doc: StudioDocument = {
+      ...makeDoc(),
+      sections: [{ id: 's1', title: 'Price', body: 'It costs $5 and $5 more.' }],
+    }
+    expect(findMatches(doc, '$5')).toEqual([
+      { sectionId: 's1', field: 'body', start: 9, end: 11 },
+      { sectionId: 's1', field: 'body', start: 16, end: 18 },
+    ])
   })
 })
 

@@ -17,6 +17,21 @@ export interface FindReplaceOptions {
   caseSensitive?: boolean
 }
 
+/** Which editable field of a section a match sits in. */
+export type MatchField = 'title' | 'body'
+
+/**
+ * One occurrence of the query in the document. `start`/`end` are character offsets
+ * into that field's text, so the UI can select exactly the matched span (the same
+ * offsets a textarea's `setSelectionRange` wants).
+ */
+export interface Match {
+  sectionId: string
+  field: MatchField
+  start: number
+  end: number
+}
+
 /** Count non-overlapping, left-to-right occurrences of `needle` in `hay`. */
 function countInString(hay: string, needle: string, caseSensitive: boolean): number {
   if (needle.length === 0) return 0
@@ -59,6 +74,48 @@ function replaceInString(
   if (count === 0) return { text: hay, count: 0 }
   result += hay.slice(last)
   return { text: result, count }
+}
+
+/** The start offsets of every non-overlapping occurrence of `needle` in `hay`. */
+function offsetsInString(hay: string, needle: string, caseSensitive: boolean): number[] {
+  if (needle.length === 0) return []
+  const h = caseSensitive ? hay : hay.toLowerCase()
+  const n = caseSensitive ? needle : needle.toLowerCase()
+  const out: number[] = []
+  let idx = h.indexOf(n, 0)
+  while (idx !== -1) {
+    out.push(idx)
+    idx = h.indexOf(n, idx + n.length)
+  }
+  return out
+}
+
+/**
+ * Every occurrence of `query` across the whole document, in reading order: for each
+ * section in turn its title first, then its body, left-to-right. Each match carries
+ * the field and the character span, so the UI can walk matches (Next / Previous),
+ * show "3 of 12", and select the exact text. An empty query returns no matches.
+ *
+ * This is the navigation companion to `countMatches` (a total) and `replaceAll` (a
+ * whole-document swap): `countMatches(doc, q) === findMatches(doc, q).length`.
+ */
+export function findMatches(
+  doc: StudioDocument,
+  query: string,
+  opts: FindReplaceOptions = {},
+): Match[] {
+  if (query.length === 0) return []
+  const caseSensitive = opts.caseSensitive ?? false
+  const matches: Match[] = []
+  for (const section of doc.sections) {
+    for (const start of offsetsInString(section.title, query, caseSensitive)) {
+      matches.push({ sectionId: section.id, field: 'title', start, end: start + query.length })
+    }
+    for (const start of offsetsInString(section.body, query, caseSensitive)) {
+      matches.push({ sectionId: section.id, field: 'body', start, end: start + query.length })
+    }
+  }
+  return matches
 }
 
 /**
