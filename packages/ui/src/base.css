@@ -5,6 +5,33 @@
  */
 @import './tokens/warraq.css';
 
+/* Self-hosted literary serif (Newsreader) for the reading/display face. */
+@import './fonts-serif.css';
+
+/*
+ * Studio accent — shifted to the finished-feel mockup's warm terracotta (owner
+ * decision, 2026-08-12), to sit with the literary-serif reading face. This is an
+ * override of the Warraq accent token, not an edit of the generated file. The
+ * `-tint` token is defined as a color-mix over `--w-accent-nile`, so it follows
+ * automatically. Selectors carry the theme attribute so they win over the token
+ * file's per-theme declarations in both paper (light) and ink (dark).
+ */
+:root,
+:root[data-theme='paper'],
+:root[data-theme='ink'] {
+  --w-accent-nile: #a23b24; /* terracotta */
+  --w-accent-nile-hover: #8a3120;
+
+  /*
+   * Reading / display face: Latin now uses the self-hosted Newsreader serif
+   * (see fonts-serif.css); Arabic still falls to Noto Naskh, then Georgia/serif.
+   * Override of the Warraq --w-font-reading token, not an edit of the generated
+   * file. Newsreader carries only Latin glyphs, so Arabic text skips past it to
+   * Naskh automatically.
+   */
+  --w-font-reading: 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
+}
+
 /*
  * Bidi isolation: IDs / numbers / Latin runs inside Arabic text are isolated so
  * the bidi algorithm cannot reorder them into nonsense. Prefer the <Bidi> / <Ltr>

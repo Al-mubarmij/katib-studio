@@ -20,15 +20,19 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  blankSection,
   createDocument,
   documentRuntimeMinutes,
   documentWordCount,
+  insertSectionAt,
+  removeSection as removeSectionPure,
   reorderSections as reorderSectionsPure,
   updateSection,
   type DocStatus,
   type DocumentRepository,
   type DocumentSummary,
   type Format,
+  type Section,
   type StudioDocument,
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
@@ -66,6 +70,12 @@ export interface StudioValue {
   // Editing (in memory; dirty until saved)
   editSection: (sectionId: string, patch: { title?: string; body?: string }) => void
   reorderSections: (fromId: string, toId: string) => void
+  /** Add a blank section after `afterId` (or at the end). */
+  addSection: (afterId?: string) => void
+  /** Remove a section by id. */
+  removeSection: (id: string) => void
+  /** Re-insert a removed section at an index (for undo). */
+  restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
   renameActive: (title: string) => void
 
@@ -253,6 +263,35 @@ export function StudioProvider({
     setDirty(true)
   }, [])
 
+  const addSection = useCallback((afterId?: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => {
+      if (!cur) return cur
+      const at = afterId ? cur.sections.findIndex((s) => s.id === afterId) + 1 : cur.sections.length
+      return { ...insertSectionAt(cur, blankSection(), at), updatedAt: nowIso() }
+    })
+    setDirty(true)
+  }, [])
+
+  const removeSection = useCallback((id: string) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => {
+      if (!cur) return cur
+      const next = removeSectionPure(cur, id)
+      if (next === cur) return cur
+      return { ...next, updatedAt: nowIso() }
+    })
+    setDirty(true)
+  }, [])
+
+  const restoreSection = useCallback((section: Section, atIndex: number) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) =>
+      cur ? { ...insertSectionAt(cur, section, atIndex), updatedAt: nowIso() } : cur,
+    )
+    setDirty(true)
+  }, [])
+
   const setStatus = useCallback((status: DocStatus) => {
     editSeqRef.current += 1
     setActiveDocument((cur) => (cur ? { ...cur, status, updatedAt: nowIso() } : cur))
@@ -334,6 +373,9 @@ export function StudioProvider({
       activeFormat,
       editSection,
       reorderSections,
+      addSection,
+      removeSection,
+      restoreSection,
       setStatus,
       renameActive,
       dirty,
@@ -363,6 +405,9 @@ export function StudioProvider({
       activeFormat,
       editSection,
       reorderSections,
+      addSection,
+      removeSection,
+      restoreSection,
       setStatus,
       renameActive,
       dirty,

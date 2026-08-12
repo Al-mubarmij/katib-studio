@@ -6,15 +6,46 @@ import { type Section } from '@katib/core'
  * body. The body textarea always grows to fit its content (no inner scrollbar), so
  * every section stacks into one vertical scroll (ADR 0003). `dir="auto"` makes
  * both fields flip to right-to-left for Arabic content — the studio's sharp edge.
+ *
+ * Each section also carries a quiet, hover/focus-revealed tool pair: add a blank
+ * section right after this one, or remove this one (reversibly — the toast lives in
+ * the shell). Both are real buttons with labels, so they work by keyboard too.
  */
 interface SectionBlockProps {
   section: Section
+  index: number
   onEditTitle: (id: string, title: string) => void
   onEditBody: (id: string, body: string) => void
+  onAddAfter: (id: string) => void
+  onRemove: (section: Section, index: number) => void
   register: (id: string, el: HTMLElement | null) => void
 }
 
-export function SectionBlock({ section, onEditTitle, onEditBody, register }: SectionBlockProps) {
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 6v12M6 12h12" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function RemoveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function SectionBlock({
+  section,
+  index,
+  onEditTitle,
+  onEditBody,
+  onAddAfter,
+  onRemove,
+  register,
+}: SectionBlockProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   // Measure the content's natural height and lock the textarea to it — no inner
@@ -72,13 +103,34 @@ export function SectionBlock({ section, onEditTitle, onEditBody, register }: Sec
     [register, section.id],
   )
 
+  const label = section.title || 'Untitled section'
+
   return (
     <section
       className="ed-section"
       data-section-id={section.id}
-      aria-label={section.title || 'Untitled section'}
+      aria-label={label}
       ref={registerRef}
     >
+      <div className="ed-section-tools">
+        <button
+          type="button"
+          className="ed-section-tool"
+          aria-label={`Add section after ${label}`}
+          onClick={() => onAddAfter(section.id)}
+        >
+          <PlusIcon />
+        </button>
+        <button
+          type="button"
+          className="ed-section-tool ed-section-tool--remove"
+          aria-label={`Remove ${label}`}
+          onClick={() => onRemove(section, index)}
+        >
+          <RemoveIcon />
+        </button>
+      </div>
+
       {section.role ? <div className="ed-section-role">{section.role}</div> : null}
       <input
         className="ed-section-title"

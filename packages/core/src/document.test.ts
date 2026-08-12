@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  blankSection,
   createDocument,
   documentRuntimeMinutes,
   documentWordCount,
+  insertSectionAt,
+  removeSection,
   reorderSections,
   updateSection,
 } from './document'
@@ -185,5 +188,50 @@ describe('documentRuntimeMinutes', () => {
     const longerMinutes = documentRuntimeMinutes(longer, 240)
     expect(shortMinutes).toBeGreaterThanOrEqual(0)
     expect(longerMinutes).toBeGreaterThan(shortMinutes)
+  })
+})
+
+describe('add / remove sections', () => {
+  it('mints a blank section with a stable, unique id', () => {
+    const a = blankSection()
+    const b = blankSection()
+    expect(a.id).toBeTruthy()
+    expect(a.id).not.toBe(b.id)
+    expect(a.title).toBe('')
+    expect(a.body).toBe('')
+  })
+
+  it('inserts a section after a given index (clamped)', () => {
+    const doc = createDocument(FORMAT, { now: '2026-01-01T00:00:00.000Z' })
+    const n = doc.sections.length
+    const first = doc.sections[0]
+    if (!first) throw new Error('fixture format has no sections')
+    const sec = blankSection('New')
+    const next = insertSectionAt(doc, sec, 1)
+    expect(next.sections).toHaveLength(n + 1)
+    expect(next.sections[1]?.id).toBe(sec.id)
+    // clamps out-of-range indices instead of throwing
+    expect(insertSectionAt(doc, blankSection(), 999).sections).toHaveLength(n + 1)
+    // input is not mutated
+    expect(doc.sections).toHaveLength(n)
+  })
+
+  it('removes a section by id, and no-ops (same ref) on an unknown id', () => {
+    const doc = createDocument(FORMAT, { now: '2026-01-01T00:00:00.000Z' })
+    const first = doc.sections[0]
+    if (!first) throw new Error('fixture format has no sections')
+    const removed = removeSection(doc, first.id)
+    expect(removed.sections.some((s) => s.id === first.id)).toBe(false)
+    expect(removed.sections).toHaveLength(doc.sections.length - 1)
+    expect(removeSection(doc, 'nope')).toBe(doc)
+  })
+
+  it('remove then insert restores the section (undo round-trip)', () => {
+    const doc = createDocument(FORMAT, { now: '2026-01-01T00:00:00.000Z' })
+    const target = doc.sections[1]
+    if (!target) throw new Error('fixture format needs 2+ sections')
+    const removed = removeSection(doc, target.id)
+    const restored = insertSectionAt(removed, target, 1)
+    expect(restored.sections.map((s) => s.id)).toEqual(doc.sections.map((s) => s.id))
   })
 })

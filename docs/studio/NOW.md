@@ -23,12 +23,14 @@ The walking-skeleton core is done. **Close out Phase 1** with the two ↩ recove
 
 Then Phase 2 (the shared engine + cheap craft tools). **Guardrail carried from the skeleton review (ADR 0008):** when the first feature that pins to anchors lands, it MUST ship with the re-anchoring matcher in the same step; and enforce the FSD layer rule in lint (`eslint-plugin-boundaries`) before feature slices multiply.
 
-### Open decisions for the owner (from the 2026-08-12 skeleton reviews — surfaced, not silently taken)
-1. **Reading/display typography for Latin.** The Warraq design system is sans-based (IBM Plex Sans Arabic); the finished-feel mockup used a literary serif for the reading column. The app now loads the real Warraq fonts (Latin display/reading currently falls back to a system serif). Decide: adopt a self-hosted Latin serif (Fraunces/Newsreader-style, matching the mockup) or keep Plex sans. A token decision that defines the studio's identity.
-2. **Accent warmth.** Tokens drive a Nile-teal accent; the mockup's warmth came from a rust/terracotta accent + gold hairlines. Keep teal or shift warmer? A token decision.
+### Design decisions — RESOLVED (owner, 2026-08-12)
+1. **Reading/display typography → a self-hosted literary serif.** Newsreader (SIL OFL, 96 KB latin+latin-ext) is self-hosted in `packages/ui`; `--w-font-reading` uses it for Latin, Arabic still Naskh. Done.
+2. **Accent → warm terracotta** (`#a23b24`) + hover, overriding the Nile-teal token in `packages/ui/src/base.css`. Done. (Gold hairlines not taken — kept subtle; revisit if wanted.)
 
-### Also flagged for the Phase-1 finish (don't drop — ADR 0008)
-- **Add / remove / split a section** inside a document (today you can only edit the format's seeded slots; you can't grow the piece). Belongs with the Phase-1 close.
+### Phase-1 remaining
+- [x] **Add / remove a section** inside a document — done (add-after + "+ Add section" at the end; remove is reversible via an undo toast; core helpers unit-tested). _Split-at-cursor deferred (needs caret handling)._
+- [ ] The always-present **selection-driven Inspector + menu bar + saveable panel layouts** (ADR 0003 panel mechanics).
+- [ ] **Materials/research as a linked sibling** of the draft (what the later lineage connector links to).
 
 **Step-2 prep guardrails (from the 2026-08-12 skeleton review — don't drop by omission, ADR 0008):**
 - **Enforce the FSD layer rule in lint before feature slices land** (e.g. `eslint-plugin-boundaries` / `import/no-restricted-paths`). Today it's convention-only (README stubs); that's the guardrail that stops the "jungle" regrowing (ADR 0002).

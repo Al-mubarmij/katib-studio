@@ -9,6 +9,10 @@ import { SectionBlock } from './SectionBlock'
  * every section's heading + body, in order, editable inline. The scroll container
  * is exposed via `scrollRef` so the binder can scroll a section into view and the
  * scroll-spy can track which section is on screen.
+ *
+ * A calm "+ Add section" affordance always sits after the last section (and stands
+ * in for the whole list when the page is empty), so the writer can grow the piece
+ * without leaving the page.
  */
 interface ManuscriptProps {
   scrollRef: RefObject<HTMLDivElement | null>
@@ -18,7 +22,18 @@ interface ManuscriptProps {
   sections: Section[]
   onEditTitle: (id: string, title: string) => void
   onEditBody: (id: string, body: string) => void
+  onAddAfter: (id: string) => void
+  onAddAtEnd: () => void
+  onRemove: (section: Section, index: number) => void
   registerSection: (id: string, el: HTMLElement | null) => void
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 6v12M6 12h12" strokeLinecap="round" />
+    </svg>
+  )
 }
 
 export function Manuscript({
@@ -29,6 +44,9 @@ export function Manuscript({
   sections,
   onEditTitle,
   onEditBody,
+  onAddAfter,
+  onAddAtEnd,
+  onRemove,
   registerSection,
 }: ManuscriptProps) {
   return (
@@ -46,15 +64,29 @@ export function Manuscript({
             <p className="ed-ms-meta">{readout}</p>
           </header>
 
-          {sections.map((section) => (
-            <SectionBlock
-              key={section.id}
-              section={section}
-              onEditTitle={onEditTitle}
-              onEditBody={onEditBody}
-              register={registerSection}
-            />
-          ))}
+          {sections.length === 0 ? (
+            <p className="ed-empty">This page has no sections yet. Add one to start writing.</p>
+          ) : (
+            sections.map((section, i) => (
+              <SectionBlock
+                key={section.id}
+                section={section}
+                index={i}
+                onEditTitle={onEditTitle}
+                onEditBody={onEditBody}
+                onAddAfter={onAddAfter}
+                onRemove={onRemove}
+                register={registerSection}
+              />
+            ))
+          )}
+
+          <button type="button" className="ed-add-section" onClick={onAddAtEnd}>
+            <span className="ed-add-section-icon" aria-hidden="true">
+              <PlusIcon />
+            </span>
+            Add section
+          </button>
         </div>
       </div>
     </main>

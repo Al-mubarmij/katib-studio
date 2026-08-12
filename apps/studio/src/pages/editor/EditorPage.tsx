@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DOC_STATUSES, formatTickerReadout } from '@katib/core'
+import { DOC_STATUSES, formatTickerReadout, type Section } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
 import './editor.css'
+
+/** How long a removed section stays reversible before the removal simply stands. */
+const UNDO_WINDOW_MS = 6000
+
+/** A section that was just removed and is still recoverable via the undo toast. */
+interface PendingRemoval {
+  key: string
+  section: Section
+  atIndex: number
+}
 
 /**
  * The editor — the non-modal, one-continuous-page writing surface (ADR 0003), the
@@ -22,6 +32,9 @@ export function EditorPage() {
     saving,
     editSection,
     reorderSections,
+    addSection,
+    removeSection,
+    restoreSection,
     setStatus,
     renameActive,
     wordCount,
@@ -44,6 +57,58 @@ export function EditorPage() {
   const scrollToSection = useCallback((id: string) => {
     setActiveSectionId(id)
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  // Reversible remove (nothing-lost, mirrors the library's undo-toast). Removing a
+  // section takes effect at once, but we capture the whole Section object and its
+  // index and keep a toast open for a few seconds; Undo re-inserts it exactly where
+  // it was. If the toast expires, the removal simply stands.
+  const [removals, setRemovals] = useState<PendingRemoval[]>([])
+  const removalTimers = useRef(new Map<string, number>())
+  // A live mirror of `removals`, so Undo reads the current list without a side
+  // effect inside a state updater (which React StrictMode would double-run).
+  const removalsRef = useRef<PendingRemoval[]>([])
+  useEffect(() => {
+    removalsRef.current = removals
+  }, [removals])
+
+  const handleRemoveSection = useCallback(
+    (section: Section, atIndex: number) => {
+      removeSection(section.id)
+      const key = crypto.randomUUID()
+      setRemovals((cur) => [...cur, { key, section, atIndex }])
+      const timerId = window.setTimeout(() => {
+        removalTimers.current.delete(key)
+        setRemovals((cur) => cur.filter((r) => r.key !== key))
+      }, UNDO_WINDOW_MS)
+      removalTimers.current.set(key, timerId)
+    },
+    [removeSection],
+  )
+
+  const handleUndoRemoval = useCallback(
+    (key: string) => {
+      const timerId = removalTimers.current.get(key)
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId)
+        removalTimers.current.delete(key)
+      }
+      const target = removalsRef.current.find((r) => r.key === key)
+      if (!target) return
+      restoreSection(target.section, target.atIndex)
+      setRemovals((cur) => cur.filter((r) => r.key !== key))
+    },
+    [restoreSection],
+  )
+
+  // The removal already stands the moment it happens, so on unmount we only need to
+  // drop the pending toasts and their timers — no orphaned setState, nothing to undo.
+  useEffect(() => {
+    const timers = removalTimers.current
+    return () => {
+      for (const timerId of timers.values()) window.clearTimeout(timerId)
+      timers.clear()
+    }
   }, [])
 
   // ⌘S / Ctrl+S saves. A real listener, cleaned up on unmount.
@@ -133,9 +198,29 @@ export function EditorPage() {
           sections={activeDocument.sections}
           onEditTitle={(id, title) => editSection(id, { title })}
           onEditBody={(id, body) => editSection(id, { body })}
+          onAddAfter={(id) => addSection(id)}
+          onAddAtEnd={() => addSection()}
+          onRemove={handleRemoveSection}
           registerSection={registerSection}
         />
       </div>
+
+      {removals.length > 0 && (
+        <div className="ed-toast-stack" role="status" aria-live="polite">
+          {removals.map((removal) => (
+            <div key={removal.key} className="ed-toast">
+              <span className="ed-toast-text">Section removed</span>
+              <button
+                type="button"
+                className="ed-toast-undo"
+                onClick={() => handleUndoRemoval(removal.key)}
+              >
+                Undo
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

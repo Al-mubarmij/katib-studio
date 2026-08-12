@@ -106,6 +106,29 @@ export function updateSection(
   return changed ? { ...doc, sections } : doc
 }
 
+/** A fresh empty section with a stable id — for "add a section". */
+export function blankSection(title = ''): Section {
+  return { id: newId(), title, body: '' }
+}
+
+/** Insert `section` at `index` (clamped into range). Returns a new doc. */
+export function insertSectionAt(
+  doc: StudioDocument,
+  section: Section,
+  index: number,
+): StudioDocument {
+  const i = Math.max(0, Math.min(index, doc.sections.length))
+  const sections = [...doc.sections]
+  sections.splice(i, 0, section)
+  return { ...doc, sections }
+}
+
+/** Remove a section by id. Returns the SAME doc reference (no-op) if not found. */
+export function removeSection(doc: StudioDocument, id: string): StudioDocument {
+  if (!doc.sections.some((s) => s.id === id)) return doc
+  return { ...doc, sections: doc.sections.filter((s) => s.id !== id) }
+}
+
 /** Total words across every section body (via the core length engine). */
 export function documentWordCount(doc: StudioDocument): number {
   return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
