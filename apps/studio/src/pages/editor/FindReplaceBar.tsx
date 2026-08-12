@@ -103,8 +103,8 @@ export function FindReplaceBar({
             ref={inputRef}
             type="text"
             className="ed-find-input"
-            aria-label="Find"
-            placeholder="Find"
+            aria-label="Find in document"
+            placeholder="Find in document"
             dir="auto"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}

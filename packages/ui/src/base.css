@@ -30,6 +30,26 @@
    * Naskh automatically.
    */
   --w-font-reading: 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
+
+  /*
+   * DISPLAY face — a third type role, DISTINCT from the reading body, for the
+   * document title + section scene-markers (the endorsed mockup's Fraunces).
+   * Loaded via a Google Fonts <link> in apps/studio/index.html. Fraunces is
+   * Latin-only, so it leads a serif fallback that keeps every language covered:
+   * Newsreader (self-hosted) for Latin if the CDN is blocked, then Noto Naskh for
+   * Arabic titles, then a system serif. A new --w-* token, not an edit of the
+   * generated file.
+   */
+  --w-font-display: 'Fraunces', 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
+
+  /*
+   * Reading rhythm (Butterick / the mockup): the generated token ships 1.95, which
+   * reads airy and loose for on-screen prose. Tighten the reading line-height to
+   * ~1.6, and cap the reading PARAGRAPH measure to 64ch (45–90, ideal ~66) —
+   * tighter than the .ed-column container (70ch). Overrides of generated tokens.
+   */
+  --w-reading-leading: 1.6;
+  --w-reading-measure: 64ch;
 }
 
 /*

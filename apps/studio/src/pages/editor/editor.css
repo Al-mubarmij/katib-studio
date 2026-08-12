@@ -576,20 +576,18 @@ body.ed-resizing {
   border-radius: var(--w-radius-control);
   letter-spacing: 0.06em;
 }
+/* The document title carries the DISPLAY serif (Fraunces) — distinct from the
+   reading body (Newsreader) — so the piece opens with a crafted masthead, not
+   just a bigger paragraph. The length readout is NOT repeated here; it lives once
+   in the bottom status bar. */
 .ed-ms-title {
   margin: 0;
-  font-family: var(--w-font-reading);
+  font-family: var(--w-font-display);
   font-size: var(--w-text-page);
   line-height: var(--w-leading-page);
   font-weight: var(--w-weight-semibold);
+  letter-spacing: -0.01em;
   color: var(--w-ink-primary);
-}
-.ed-ms-meta {
-  margin: 0;
-  margin-block-start: var(--w-space-3);
-  font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* a section = editable heading + auto-growing body, no inner scrollbars */
@@ -706,19 +704,41 @@ body.ed-resizing {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
 }
-.ed-section-role {
-  margin-block-end: var(--w-space-2);
+/* Scene-marker heading (after the mockup's `.h2`): the role marker and the editable
+   title share ONE line — no stacked "role" band above the field. */
+.ed-section-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin-block-end: var(--w-space-3);
+}
+/* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by
+   a short rule — a manuscript scene marker, not a form label. */
+.ed-section-marker {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  font-family: var(--w-font-display);
   font-size: var(--w-text-caption);
-  letter-spacing: 0.12em;
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  line-height: 1;
   color: var(--w-accent-nile);
 }
+.ed-section-marker::before {
+  content: '';
+  inline-size: 20px;
+  block-size: 1px;
+  background-color: var(--w-accent-nile);
+}
 .ed-section-title {
-  display: block;
-  inline-size: 100%;
+  flex: 1;
+  min-inline-size: 0;
   margin: 0;
-  margin-block-end: var(--w-space-3);
-  font-family: var(--w-font-reading);
+  font-family: var(--w-font-display);
   font-size: var(--w-text-title);
   line-height: var(--w-leading-title);
   font-weight: var(--w-weight-semibold);
@@ -735,6 +755,9 @@ body.ed-resizing {
 .ed-section-body {
   display: block;
   inline-size: 100%;
+  /* Cap the reading measure tighter than the column (Butterick 45–90, ideal ~66):
+     the paragraph line stays comfortable even when the column is dragged wider. */
+  max-inline-size: var(--w-reading-measure);
   margin: 0;
   padding: 0;
   font-family: var(--w-font-reading);

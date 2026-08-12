@@ -18,6 +18,12 @@ interface ManuscriptProps {
   scrollRef: RefObject<HTMLDivElement | null>
   title: string
   formatLabel: string
+  /**
+   * The honest length readout. Still accepted so the caller (EditorPage) stays
+   * unchanged, but it is NO LONGER printed in the header — the same fact lives once
+   * in the bottom status bar. Kept here rather than removed to avoid touching the
+   * caller (out of scope for this pass).
+   */
   readout: string
   sections: Section[]
   onEditTitle: (id: string, title: string) => void
@@ -42,7 +48,6 @@ export function Manuscript({
   scrollRef,
   title,
   formatLabel,
-  readout,
   sections,
   onEditTitle,
   onEditBody,
@@ -60,12 +65,10 @@ export function Manuscript({
           <header className="ed-ms-head">
             <div className="ed-ms-kicker">
               <span className="ed-ms-tag">{formatLabel}</span>
-              <span>One continuous page</span>
             </div>
             <h1 className="ed-ms-title">
               <Bidi>{title || 'Untitled'}</Bidi>
             </h1>
-            <p className="ed-ms-meta">{readout}</p>
           </header>
 
           {sections.length === 0 ? (

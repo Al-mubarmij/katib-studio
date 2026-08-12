@@ -422,6 +422,9 @@
   color: var(--w-accent-nile);
 }
 
+/* Inline rename — flat, in-place, matching the manuscript fields (no bordered box).
+   The row tints while editing (.doc-row--editing) and the input opens already
+   focused, so the row highlight + the focus-visible ring are the editing cues. */
 .doc-title-input {
   display: block;
   inline-size: 100%;
@@ -430,10 +433,9 @@
   font-size: var(--w-text-subtitle);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-primary);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-accent-nile);
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-1) var(--w-space-2);
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
 .doc-meta-btn {

@@ -82,18 +82,30 @@ function MaterialCard({ material, onEdit, onRemove }: MaterialCardProps) {
   }, [fitBody])
 
   const label = material.title || 'Untitled material'
+  // A research card is a mini-form, so each field carries a persistent, quiet
+  // label tied to its input (NN/g + Apple HIG: a label must not just restate the
+  // field and then vanish, which a "Title" placeholder does). The fields stay flat
+  // — the card is the only border. Ids are namespaced by the material's stable id.
+  const titleId = `mat-${material.id}-title`
+  const sourceId = `mat-${material.id}-source`
+  const bodyId = `mat-${material.id}-body`
 
   return (
     <li className="ed-material">
       <div className="ed-material-head">
-        <input
-          className="ed-material-title"
-          aria-label="Material title"
-          value={material.title}
-          dir="auto"
-          placeholder="Title"
-          onChange={(e) => onEdit(material.id, { title: e.target.value })}
-        />
+        <div className="ed-field ed-field--title">
+          <label className="ed-field-label" htmlFor={titleId}>
+            Title
+          </label>
+          <input
+            id={titleId}
+            className="ed-material-title"
+            value={material.title}
+            dir="auto"
+            placeholder="e.g. a report or interview"
+            onChange={(e) => onEdit(material.id, { title: e.target.value })}
+          />
+        </div>
         <button
           type="button"
           className="ed-material-remove"
@@ -103,24 +115,34 @@ function MaterialCard({ material, onEdit, onRemove }: MaterialCardProps) {
           <RemoveIcon />
         </button>
       </div>
-      <input
-        className="ed-material-source"
-        aria-label="Source or link"
-        value={material.source}
-        dir="auto"
-        placeholder="Source or link"
-        onChange={(e) => onEdit(material.id, { source: e.target.value })}
-      />
-      <textarea
-        ref={bodyRef}
-        className="ed-material-body"
-        aria-label={`${material.title || 'Material'} notes`}
-        value={material.body}
-        dir="auto"
-        rows={1}
-        placeholder="Quote, excerpt, or note…"
-        onChange={(e) => onEdit(material.id, { body: e.target.value })}
-      />
+      <div className="ed-field">
+        <label className="ed-field-label" htmlFor={sourceId}>
+          Source
+        </label>
+        <input
+          id={sourceId}
+          className="ed-material-source"
+          value={material.source}
+          dir="auto"
+          placeholder="Link or citation"
+          onChange={(e) => onEdit(material.id, { source: e.target.value })}
+        />
+      </div>
+      <div className="ed-field">
+        <label className="ed-field-label" htmlFor={bodyId}>
+          Notes
+        </label>
+        <textarea
+          ref={bodyRef}
+          id={bodyId}
+          className="ed-material-body"
+          value={material.body}
+          dir="auto"
+          rows={1}
+          placeholder="Quote, excerpt, or note…"
+          onChange={(e) => onEdit(material.id, { body: e.target.value })}
+        />
+      </div>
     </li>
   )
 }

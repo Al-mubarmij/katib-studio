@@ -181,11 +181,30 @@
 }
 .ed-material-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--w-space-2);
 }
-.ed-material-title {
+/* A labelled flat field: a quiet, persistent label stacked over a borderless input.
+   The label carries the field's meaning so the placeholder is free to show an
+   example instead of restating the field (the placeholder-as-label anti-pattern). */
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ed-field--title {
   flex: 1;
+  min-inline-size: 0;
+}
+.ed-field-label {
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-material-title {
+  inline-size: 100%;
   min-inline-size: 0;
   font: inherit;
   font-family: var(--w-font-reading);
@@ -395,17 +414,19 @@
   align-items: center;
   gap: var(--w-space-2);
 }
+/* Flat, in-place field — no bordered box (borders live on the card/panel, never on
+   the field itself). The adjacent "Lock draft" button and the placeholder make it
+   read as an input; the focus-visible ring marks it while editing. */
 .ed-versions-lock-input {
   flex: 1;
   min-inline-size: 0;
   font: inherit;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
+  background: transparent;
+  border: none;
   padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
+  padding-inline: 0;
 }
 .ed-versions-lock-input::placeholder {
   color: var(--w-ink-faint);
@@ -489,6 +510,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* In-place rename — flat, no bordered box. It appears already focused (the row
+   captures focus on edit), so the focus-visible ring is the editing affordance. */
 .ed-versions-name-input {
   inline-size: 100%;
   margin-block-end: var(--w-space-1);
@@ -496,11 +519,9 @@
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-primary);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 .ed-versions-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);

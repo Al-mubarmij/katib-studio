@@ -131,15 +131,21 @@ export function SectionBlock({
         </button>
       </div>
 
-      {section.role ? <div className="ed-section-role">{section.role}</div> : null}
-      <input
-        className="ed-section-title"
-        aria-label="Section title"
-        value={section.title}
-        dir="auto"
-        placeholder="Untitled section"
-        onChange={(e) => onEditTitle(section.id, e.target.value)}
-      />
+      {/* The heading reads as a manuscript scene marker, not a labelled form field:
+          the section role (Hook / Beat / CTA) is folded INTO the heading line as a
+          small-caps, letter-spaced accent marker with a short leading rule, and the
+          editable title sits on the same line in the display serif. */}
+      <div className="ed-section-heading">
+        {section.role ? <span className="ed-section-marker">{section.role}</span> : null}
+        <input
+          className="ed-section-title"
+          aria-label="Section title"
+          value={section.title}
+          dir="auto"
+          placeholder="Untitled section"
+          onChange={(e) => onEditTitle(section.id, e.target.value)}
+        />
+      </div>
       <textarea
         ref={bodyRef}
         className="ed-section-body"
