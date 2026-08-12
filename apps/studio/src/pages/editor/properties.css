@@ -196,7 +196,7 @@
 /* ---- Materials tab ----------------------------------------------------- */
 /* Research/reference kept as a linked sibling of the draft — a vertical list of
    items. Each item is a grouping CARD (a card border is fine); the fields inside
-   are FLAT/transparent, mirroring .ed-section-body — the in-house flat-field
+   are FLAT/transparent, mirroring the manuscript — the in-house flat-field
    pattern puts borders on cards, never on individual inputs. */
 .ed-materials {
   display: flex;

@@ -1,8 +1,15 @@
-import { type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react'
 import {
   anchorForSection,
   countWords,
   cutTakesFor,
+  documentThreads,
   formatMinutes,
   formatTwoClocks,
   lostTakes,
@@ -11,6 +18,7 @@ import {
   promisesSetUpIn,
   runtimeMinutesForText,
   takePreview,
+  toggleSectionThread,
   twoClocksMethod,
   type DocStatus,
   type Format,
@@ -67,13 +75,128 @@ const titleCase = (s: string): string =>
  * role isn't one of its slots, fall back to title-casing the id rather than ever
  * rendering the raw lowercase value.
  *
- * Exported because the manuscript's section heading needs the very same answer:
+ * Exported because the manuscript's section marker needs the very same answer:
  * it only shows the role marker when the writer's title says something DIFFERENT
- * from it (see `SectionBlock`), and "different" can only be judged against the
+ * from it (see `ProseCanvas`), and "different" can only be judged against the
  * human label, never the raw id.
  */
 export const roleLabel = (role: string, format: Format | null): string =>
   format?.structureTemplate.find((slot) => slot.role === role)?.label ?? titleCase(role)
+
+/**
+ * The selected section's lane assignment. This is the same familiar tag control the
+ * writing page used before ADR 0014 made the manuscript one editor document: removable
+ * chips plus a quiet input backed by the document's existing threads. Selection-owned
+ * section facts belong in Properties (ADR 0013), and `setSectionThreads` keeps each
+ * change on the ordinary provider undo stack.
+ */
+export interface ThreadsCardProps {
+  section: Section
+  suggestions: readonly string[]
+  onSetThreads: (sectionId: string, threads: string[]) => void
+}
+
+export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardProps) {
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState('')
+  const addRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (adding) addRef.current?.focus()
+  }, [adding])
+
+  const threads = section.threads ?? []
+  const label = section.title || 'Untitled section'
+  const listId = `ed-threads-${section.id}`
+
+  const removeThread = (thread: string): void => {
+    onSetThreads(section.id, toggleSectionThread(section, thread).threads ?? [])
+  }
+
+  const commitDraft = (): void => {
+    const value = draft.trim()
+    setDraft('')
+    setAdding(false)
+    if (!value || threads.includes(value)) return
+    onSetThreads(section.id, toggleSectionThread(section, value).threads ?? [])
+  }
+
+  const onDraftKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      commitDraft()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      setDraft('')
+      setAdding(false)
+    }
+  }
+
+  return (
+    <section className="ed-insp-card" aria-label="Threads">
+      <h3 className="ed-insp-card-title">Threads</h3>
+      <div className="ed-threads">
+        {threads.map((thread) => (
+          <span key={thread} className="ed-thread">
+            <span className="ed-thread-label" dir="auto">
+              {thread}
+            </span>
+            <button
+              type="button"
+              className="ed-thread-remove"
+              aria-label={`Remove thread ${thread} from ${label}`}
+              onClick={() => removeThread(thread)}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </span>
+        ))}
+        {adding ? (
+          <span className="ed-thread-add">
+            <input
+              ref={addRef}
+              className="ed-thread-input"
+              list={listId}
+              value={draft}
+              dir="auto"
+              placeholder="Thread…"
+              aria-label={`Add a thread to ${label}`}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={onDraftKeyDown}
+              onBlur={commitDraft}
+            />
+            <datalist id={listId}>
+              {suggestions.map((thread) => (
+                <option key={thread} value={thread} />
+              ))}
+            </datalist>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="ed-thread-plus"
+            aria-label={`Add a thread to ${label}`}
+            onClick={() => setAdding(true)}
+          >
+            + thread
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function ThreadsGroup({ section }: { section: Section | null }) {
+  const { activeDocument, setSectionThreads } = useStudio()
+  if (!section || !activeDocument) return null
+  return (
+    <ThreadsCard
+      section={section}
+      suggestions={documentThreads(activeDocument)}
+      onSetThreads={setSectionThreads}
+    />
+  )
+}
 
 /**
  * "3 minutes ago" — a plain relative time, computed at render (no live ticking).
@@ -493,6 +616,8 @@ export function InspectorTab({
           <p className="ed-insp-empty">No section selected. Scroll to or click a section.</p>
         )}
       </section>
+
+      <ThreadsGroup key={section?.id ?? 'no-section'} section={section} />
 
       <TakesGroup section={section} />
 

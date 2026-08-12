@@ -89,8 +89,8 @@ const chromeWith = (over: Partial<CanvasChrome> = {}): CanvasChrome => ({
   find: null,
   focus: false,
   sections: new Map([
-    ['a', { label: 'Hook', reel: true, takes: 3, offLane: false }],
-    ['b', { label: 'Turn', reel: false, takes: 0, offLane: false }],
+    ['a', { label: 'Hook', reel: true, takes: 3, sources: [], offLane: false }],
+    ['b', { label: 'Turn', reel: false, takes: 0, sources: [], offLane: false }],
   ]),
   handlers,
   ...over,
@@ -115,6 +115,32 @@ describe('the page the writer sees', () => {
     expect(first?.querySelector('.ed-takes-chip')?.textContent).toBe('3 takes')
     expect(second?.querySelector('.ed-reel-chip')).toBeNull()
     expect(second?.querySelector('.ed-takes-chip')).toBeNull()
+  })
+
+  it('shows linked source count and titles, and selects the section when clicked', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        sections: new Map([
+          [
+            'a',
+            {
+              label: 'Hook',
+              reel: false,
+              takes: 0,
+              sources: ['Interview notes', 'Untitled material'],
+              offLane: false,
+            },
+          ],
+        ]),
+      }),
+    )
+    const source = editor.dom.querySelector<HTMLButtonElement>('.ed-source-chip')
+    expect(source?.textContent).toBe('2 sources')
+    expect(source?.getAttribute('aria-label')).toBe(
+      'Hook is linked to 2 sources: Interview notes, Untitled material',
+    )
+    source?.click()
+    expect(onPick).toHaveBeenCalledWith('a')
   })
 
   it('runs the studio’s own actions from the tool row', () => {
@@ -201,8 +227,8 @@ describe('the page the writer sees', () => {
     const { view: editor } = mount(
       chromeWith({
         sections: new Map([
-          ['a', { label: 'Hook', reel: false, takes: 0, offLane: false }],
-          ['b', { label: 'Turn', reel: false, takes: 0, offLane: true }],
+          ['a', { label: 'Hook', reel: false, takes: 0, sources: [], offLane: false }],
+          ['b', { label: 'Turn', reel: false, takes: 0, sources: [], offLane: true }],
         ]),
       }),
     )

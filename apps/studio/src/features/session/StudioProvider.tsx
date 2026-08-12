@@ -31,6 +31,7 @@ import {
   clockTempos,
   createDocument,
   createProject as createProjectPure,
+  DEFAULT_WPM,
   cutTake as cutTakePure,
   DEFAULT_PROJECT_ID,
   documentLinks,
@@ -140,8 +141,6 @@ import {
 
 export type { Notice } from './notice'
 export type { CanvasHistory } from './undoRoute'
-
-const DEFAULT_WPM = 240
 
 /**
  * How long a deleted document stays reversible. Nothing is destroyed inside this
@@ -1551,9 +1550,8 @@ export function StudioProvider({
    * means nothing at all happens: a wrong link would poison the one record whose whole
    * value is being trustworthy.
    *
-   * Both writing canvases call this from a section body paste. The standard textarea
-   * observes its native paste event; the ProseMirror canvas observes `handlePaste` and
-   * returns false so the editor still performs its ordinary insertion.
+   * The document canvas observes `handlePaste` and returns false so the editor still
+   * performs its ordinary insertion.
    */
   const capturePaste = useCallback(
     (sectionId: string, pasted: string) => {

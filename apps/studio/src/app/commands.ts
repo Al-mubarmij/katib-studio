@@ -548,18 +548,6 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.restoreLayout(),
   },
   {
-    id: 'view.previewCanvas',
-    // The new writing canvas, still being built (ADR 0014). Named for what it is to the
-    // writer — a new editor they can try — and honestly marked as a preview, because the
-    // standard one is still the default and still the one that ships.
-    label: 'New editor (preview)',
-    menu: ['View'],
-    group: 'layout',
-    enabled: inEditor,
-    checked: (c) => c.editor?.previewCanvas ?? false,
-    run: (c) => c.editor?.togglePreviewCanvas(),
-  },
-  {
     id: 'view.commandPalette',
     // The mouse/menu way into ⌘K — not just a keyboard shortcut. Sits in its own
     // group at the end of View, on its own because it isn't a screen toggle or a

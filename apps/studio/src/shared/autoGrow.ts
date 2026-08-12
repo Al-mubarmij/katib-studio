@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, type RefObject } from 'react'
 
 /**
- * Shared auto-grow plumbing for textareas that must always show their full content —
- * no inner scrollbar, the box just grows (ADR 0003: manuscript body, materials notes).
+ * Shared auto-grow plumbing for material textareas that must always show their full
+ * content — no inner scrollbar, the box just grows.
  *
  * Every instance used to install its OWN `ResizeObserver`, its OWN
  * `window.addEventListener('resize', …)`, and its OWN `document.fonts.ready.then(…)`.
- * That's fine for one textarea, but the manuscript can have dozens of sections — 50
- * sections meant 50 window listeners and 50 synchronous reflow cycles on every single
- * window resize. This module keeps ONE shared `ResizeObserver`, ONE `resize` listener,
- * and ONE fonts-ready hook, and fans them out to every registered element instead.
+ * This module keeps ONE shared `ResizeObserver`, ONE `resize` listener and ONE
+ * fonts-ready hook, and fans them out to every registered material element instead.
  *
  * `useAutoGrow` is the drop-in replacement for the per-component "fit + observe"
  * effect pair: same refit logic (`height:auto` then `height:scrollHeight`), same

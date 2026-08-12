@@ -510,6 +510,20 @@ describe('the canvas history, once it is registered', () => {
 })
 
 describe('nothing else moved', () => {
+  it('keeps a thread assignment as one ordinary undoable provider step', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+
+    act(() => harness?.studio().setSectionThreads(sectionId, ['Plot']))
+    expect(harness.studio().activeDocument?.sections[0]?.threads).toEqual(['Plot'])
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections[0]?.threads ?? []).toEqual([])
+
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.sections[0]?.threads).toEqual(['Plot'])
+  })
+
   it('leaves an ordinary structural edit undoable exactly as before', async () => {
     harness = mountStudio()
     await openDocument(harness)

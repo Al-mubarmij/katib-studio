@@ -61,8 +61,8 @@ function MaterialCard({
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   // Auto-grow to fit content — no inner scrollbar (mirrors the manuscript's
-  // .ed-section-body auto-grow), through the ONE shared observer/listener rather
-  // than one per card (see shared/autoGrow.ts).
+  // other material textareas, through the ONE shared observer/listener rather
+  // than one per material card (see shared/autoGrow.ts).
   useAutoGrow(bodyRef, [material.body])
 
   const label = material.title || 'Untitled material'

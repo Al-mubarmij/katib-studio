@@ -56,6 +56,7 @@ const UNKNOWN_SECTION: SectionToolsInfo = {
   label: 'Untitled section',
   reel: false,
   takes: 0,
+  sources: [],
   offLane: false,
 }
 
@@ -71,7 +72,10 @@ export function chromeSignature(chrome: CanvasChrome): string {
         .join(',')}`
     : ''
   const sections = [...chrome.sections]
-    .map(([id, s]) => `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${s.offLane ? 1 : 0}`)
+    .map(
+      ([id, s]) =>
+        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}`,
+    )
     .join(',')
   return `${chrome.focus ? 1 : 0}|${find}|${sections}`
 }
@@ -144,7 +148,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           // The caret lives in the editor, not in the section box, so `:focus-within`
           // never fires on a section — the editor has to say which one holds it. This
           // is what reveals the tool row while you are typing in a section, exactly as
-          // focus-within did on the old canvas.
+          // the section tools reveal while the writer is typing.
           if (offset === caretSection) classes.push('is-caret')
           if (classes.length > 0) {
             decorations.push(

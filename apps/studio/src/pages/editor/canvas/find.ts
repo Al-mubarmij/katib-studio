@@ -20,7 +20,7 @@
  *
  * WHAT IT DELIBERATELY DOES NOT DO: invent matches the search did not find. The search
  * looks in section titles and section bodies (never the document's own title), so the
- * canvas paints exactly there and nowhere else — the two canvases find the same things.
+ * canvas paints exactly there and nowhere else.
  */
 import { type Node as PMNode } from 'prosemirror-model'
 import { Decoration, DecorationSet } from 'prosemirror-view'

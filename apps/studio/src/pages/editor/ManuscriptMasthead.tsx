@@ -3,12 +3,7 @@ import { cn } from '@katib/ui'
 
 /**
  * The top of the manuscript: the lens chips (Lanes · Focus · Skim · Reels) and, under
- * them, whatever the canvas uses for its title line.
- *
- * It lives in its own file because there are TWO canvases now — the standard one and
- * the model-backed preview (ADR 0014) — and the chips have to work identically on both.
- * Copying the row into the second canvas is how the two quietly drift apart: a chip
- * added here, a shortcut fixed there. One row, used twice, cannot.
+ * them, then the document editor's own title line.
  *
  * It is presentational: every switch it shows is owned above it (the View menu, a
  * keyboard shortcut and these chips all drive the same state), and `solo` — which lane
@@ -35,12 +30,11 @@ interface ManuscriptMastheadProps {
   coverage: boolean
   onCoverageChange: (on: boolean) => void
   /**
-   * The title line, when the canvas has one to put here. The preview canvas doesn't:
-   * its title is the first line of the document itself.
+   * An optional title line. The document editor keeps its title inside the document.
    */
   children?: ReactNode
   /**
-   * Drop the head rule and its spacing. The preview canvas draws its own rule under the
+   * Drop the head rule and its spacing. The document editor draws its own rule under the
    * document's first line, and two hairlines a few pixels apart look like a mistake.
    */
   bare?: boolean

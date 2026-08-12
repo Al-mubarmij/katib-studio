@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
-import { type Section, countWords } from '@katib/core'
+import { type Format, type Section, countWords } from '@katib/core'
+import { roleLabel } from './InspectorTab'
 
 /**
  * The Skim lens (roadmap Phase 2) — a read-only overview of the whole piece.
@@ -15,6 +16,8 @@ import { type Section, countWords } from '@katib/core'
  */
 interface SkimViewProps {
   sections: Section[]
+  /** The active Format owns the writer-facing labels for section roles. */
+  format: Format | null
   /** Leave skim and reveal this section in the editable manuscript. */
   onPick: (id: string) => void
 }
@@ -39,7 +42,7 @@ interface OpeningLineCacheEntry {
   line: string
 }
 
-export function SkimView({ sections, onPick }: SkimViewProps) {
+export function SkimView({ sections, format, onPick }: SkimViewProps) {
   // Skim re-renders whenever the live document changes, but `openingLine`'s regex
   // match only needs to redo for a section whose body actually changed. Cache each
   // section's opening line by id, keyed on the body it was computed from.
@@ -85,7 +88,9 @@ export function SkimView({ sections, onPick }: SkimViewProps) {
             {/* The scene-marker heading, reusing the manuscript's marker look so the
                 overview reads in the same voice as the page. */}
             <span className="ed-skim-head">
-              {section.role ? <span className="ed-section-marker">{section.role}</span> : null}
+              {section.role ? (
+                <span className="ed-section-marker">{roleLabel(section.role, format)}</span>
+              ) : null}
               <span className="ed-skim-title" dir="auto">
                 {label}
               </span>

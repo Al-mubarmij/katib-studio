@@ -1,5 +1,5 @@
 /**
- * The per-section hover tools, brought over to the new canvas (ADR 0014, stage 2).
+ * The per-section hover tools for the document canvas (ADR 0014).
  *
  * On the old canvas each section was its own React component, so its little tool row —
  * add a section after this one, remove this one, the "Reel" mark, the "3 takes" count —
@@ -9,9 +9,8 @@
  * as part of the writing. Nothing can type into it, and it cannot be deleted by a
  * Backspace at the wrong moment.
  *
- * It wears the SAME class names as the old row (`ed-section-tools`, `ed-takes-chip`,
- * `ed-reel-chip`), so it is the same row — same look, same hover-reveal, same keyboard
- * reachability — not a lookalike that can drift.
+ * It uses the established section-tool classes (`ed-section-tools`, `ed-takes-chip`,
+ * `ed-reel-chip`) so the controls retain their look, hover reveal and keyboard reach.
  */
 
 /** What the row needs to know about one section. All of it comes from the provider. */
@@ -22,6 +21,8 @@ export interface SectionToolsInfo {
   reel: boolean
   /** How many versions of this section are kept (0 when there is nothing to flip between). */
   takes: number
+  /** Titles of the materials this section rests on, in document order. */
+  sources: readonly string[]
   /** Is a lane soloed with this section outside it? */
   offLane: boolean
 }
@@ -40,7 +41,7 @@ export interface SectionToolsHandlers {
  * comes off — and stay perfectly still while the writer types.
  */
 export function sectionToolsKey(id: string, info: SectionToolsInfo): string {
-  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}`
+  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}:${JSON.stringify(info.sources)}`
 }
 
 const PLUS_PATH = 'M12 6v12M6 12h12'
@@ -100,6 +101,17 @@ export function buildSectionTools(
       () => handlers.onPick(id),
     )
     chip.textContent = 'Reel'
+    row.append(chip)
+  }
+
+  if (info.sources.length > 0) {
+    const count = info.sources.length
+    const chip = toolButton(
+      'ed-source-chip',
+      `${info.label} is linked to ${count} ${count === 1 ? 'source' : 'sources'}: ${info.sources.join(', ')}`,
+      () => handlers.onPick(id),
+    )
+    chip.textContent = `${count} ${count === 1 ? 'source' : 'sources'}`
     row.append(chip)
   }
 

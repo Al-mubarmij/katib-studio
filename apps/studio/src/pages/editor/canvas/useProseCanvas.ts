@@ -8,8 +8,8 @@
  * TWO DIRECTIONS, AND THE GUARD BETWEEN THEM
  *
  *  · OUT (the writer typed). Every change the editor makes is read straight back into
- *    plain `{id, title, body}` sections and handed to the provider, exactly as the
- *    textareas do on each keystroke today. So dirty/save/crash-backup/version history
+ *    plain `{id, title, body}` sections and handed to the provider on each change. So
+ *    dirty/save/crash-backup/version history
  *    all keep working with no provider changes at all.
  *
  *  · IN (something else changed the document — a take swap, a restored version, a section
@@ -239,14 +239,13 @@ export interface ProseCanvasHandle {
   /**
    * Put the writer INTO a section — the caret lands at its heading and the page scrolls
    * there. What a "Reel" or "3 takes" chip does, and what leaving a read lens on a
-   * chosen row does: the same move the old canvas made by focusing that section's
-   * textarea.
+   * chosen row does: place the caret in that section.
    */
   focusSection: (id: string) => void
   /**
    * Put the writer in the document's TITLE with the whole thing selected, ready to be
-   * typed over — File ▸ Rename…. The standard canvas does this by focusing and selecting
-   * its title input; here the title is part of the document, so it is a selection.
+   * typed over — File ▸ Rename…. The title is part of the document, so this is a
+   * document selection.
    */
   focusTitle: () => void
 }

@@ -1,22 +1,21 @@
 /**
- * The manuscript, drawn by the new editor engine (ADR 0014 — behind View ▸ "New editor
- * (preview)", off by default).
+ * The manuscript, drawn by the document editor engine (ADR 0014).
  *
  * Same page, same reading column, same type: the writer should not be able to tell by
  * looking. What changed is underneath — the whole piece is now ONE editable document
  * instead of a stack of separate text boxes, which is what makes cross-section
  * selection, inline find highlights and a caret-driven Focus lens possible at all.
  *
- * It plugs into the studio through the SAME actions the standard canvas uses, so save,
+ * It plugs into the studio through the existing provider actions, so save,
  * dirty, the crash backup, version history, the Cuts tray, the binder and the Inspector
  * all keep working with nothing changed on their side.
  *
- * STAGE 2 closed the gaps that made the preview a demo rather than a canvas:
+ * Its parity paths remain ordinary studio behavior:
  *  · find and replace paints every hit on the page, and Replace goes out through the
  *    ordinary `editSection` — see `onChange` and the note on the find box below;
  *  · every section carries its tool row again (add after · remove · Reel · N takes);
  *  · Focus dims to the PARAGRAPH holding the caret, not the whole section;
- *  · Skim and Reels replace the preview exactly as they replace the standard page, and
+ *  · Skim and Reels replace the writing page, and
  *    the lens chips above the canvas are literally the same component (ManuscriptMasthead).
  */
 import {
@@ -28,7 +27,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { type Section } from '@katib/core'
+import { linkedMaterialsFor, type Section } from '@katib/core'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
@@ -47,12 +46,12 @@ import './canvas.css'
 interface ProseCanvasProps {
   /** The scrolling element, shared with the binder's jump-to and the scroll-spy. */
   scrollRef: RefObject<HTMLDivElement | null>
-  /** Hand each section's element to the page (same contract the standard canvas uses). */
+  /** Hand each section's element to the page for navigation and scroll tracking. */
   registerSection: (id: string, el: HTMLElement | null) => void
   /**
    * Hand up the way to put the writer in the document title (File ▸ Rename…), and null
-   * on the way out. The standard canvas has an input to focus; here the title is part of
-   * the document, so the page has to ask the canvas to select it.
+   * on the way out. The title is part of the document, so the page asks the canvas to
+   * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
   /** The caret moved into a section — what the section commands and the Inspector act on. */
@@ -117,7 +116,7 @@ export function ProseCanvas({
   } = useStudio()
 
   // Nothing to mount an editor over until there is at least one section. The page then
-  // shows the same calm empty state the standard canvas does.
+  // shows the calm empty state instead.
   const source = activeDocument && activeDocument.sections.length > 0 ? activeDocument : null
   const sections = useMemo(() => activeDocument?.sections ?? [], [activeDocument])
 
@@ -145,7 +144,7 @@ export function ProseCanvas({
 
   // What the writer typed, on its way back into the studio. Only what actually changed
   // is sent, and it goes through the ordinary actions — so the document goes dirty and
-  // the crash backup arms itself exactly as it does on the standard canvas.
+  // the crash backup arms itself through the same provider path.
   //
   // `record: false` is the one difference, and it is the whole of stage 3's undo story:
   // the canvas's own history ALREADY holds this keystroke, at text grain and with the
@@ -184,8 +183,8 @@ export function ProseCanvas({
     [activeDocument, editSection, renameActive],
   )
 
-  // What each section's tool row is showing. Read straight off the provider, exactly as
-  // the standard canvas's SectionBlock reads it, so the two can never disagree.
+  // What each section's tool row is showing. Every fact comes from its existing owner:
+  // takes from the provider and source lineage from the core document query.
   const sectionInfo = useMemo(() => {
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
@@ -195,11 +194,16 @@ export function ProseCanvas({
         reel: section.reel === true,
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
+        sources: activeDocument
+          ? linkedMaterialsFor(activeDocument, section.id).map(
+              (material) => material.title.trim() || 'Untitled material',
+            )
+          : [],
         offLane: activeSolo !== null && !(section.threads ?? []).includes(activeSolo),
       })
     }
     return map
-  }, [sections, takesForSection, activeSolo])
+  }, [activeDocument, sections, takesForSection, activeSolo])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -303,7 +307,7 @@ export function ProseCanvas({
             )
           )}
 
-          {skim && <SkimView sections={sections} onPick={pickSection} />}
+          {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
           {reels && <ReelsLens onPick={pickSection} />}
           {coverage && <CoverageView onPick={pickSection} />}
 

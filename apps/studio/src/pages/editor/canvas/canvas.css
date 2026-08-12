@@ -1,10 +1,8 @@
 /*
- * The new canvas, dressed as the SAME manuscript (ADR 0014, stage 1).
+ * The document canvas, dressed as the manuscript (ADR 0014).
  *
- * The point of the preview is that it should be indistinguishable from the page the
- * writer already knows — so every rule here is the matching rule from editor.css,
- * pointing at the same Warraq tokens. Only the selectors are new (`.pc-*`, on real
- * elements now, instead of `.ed-section-*` on form fields).
+ * Every rule points at the same Warraq tokens as the surrounding workspace. The
+ * `.pc-*` selectors are real document nodes rather than separate form fields.
  *
  * The shell around it is NOT new: the canvas reuses `.ed-manuscript`, `.ed-ms-scroll`,
  * `.ed-column`, `.ed-empty` and `.ed-add-section` straight from editor.css, so the
@@ -40,8 +38,7 @@
 
 /* ---- the title masthead ------------------------------------------------- */
 /* The editable FIRST LINE of the manuscript, in the display serif (Fraunces) — and
-   the hairline under it is the page's head rule, the job `.ed-ms-head` does on the
-   standard canvas. */
+   the hairline under it is the page's head rule. */
 .pc-title {
   display: block;
   margin: 0;
@@ -109,8 +106,7 @@
 }
 
 /* ---- body prose --------------------------------------------------------- */
-/* Cap the reading measure tighter than the column (Butterick 45–90, ideal ~66), the
-   same as the standard canvas does on `.ed-section-body`. */
+/* Cap the reading measure tighter than the column (Butterick 45–90, ideal ~66). */
 .pc-para {
   position: relative;
   max-inline-size: var(--w-reading-measure);
@@ -121,8 +117,7 @@
   line-height: var(--w-reading-leading);
   color: var(--w-ink-primary);
 }
-/* One blank line between paragraphs — exactly what the blank line in the stored body
-   looks like in the standard canvas's single textarea. */
+/* One blank line between paragraphs, matching the blank line in the stored body. */
 .pc-para + .pc-para {
   margin-block-start: calc(1em * var(--w-reading-leading));
 }
@@ -139,8 +134,7 @@
 }
 
 /* ---- the masthead above the canvas -------------------------------------- */
-/* The lens chips sit in the SAME `.ed-ms-head` the standard page uses (one component,
-   two canvases). Its head rule is dropped here, because `.pc-title` — the document's
+/* The lens chips sit in `.ed-ms-head`. Its head rule is dropped here because `.pc-title` — the document's
    own first line, a few pixels below — already draws one, and two hairlines that close
    together read as a mistake. */
 .ed-ms-head.is-bare {
@@ -186,16 +180,14 @@
 }
 
 /* ---- per-section tools, lane solo --------------------------------------- */
-/* The tool row itself is the standard canvas's `.ed-section-tools` (same file, same
-   look). Only the reveal rule is new: the caret lives in the editor, not inside a
+/* The shared `.ed-section-tools` row uses a canvas-specific reveal rule: the caret lives in the editor, not inside a
    section box, so `:focus-within` never fires on a section — the editor marks the
    section holding the caret with `.is-caret` instead (see chrome.ts). */
 .pc-section:hover .ed-section-tools,
 .pc-section.is-caret .ed-section-tools {
   opacity: 1;
 }
-/* Soloing a lane dims every section that isn't in it — the same gesture, same
-   strength, as the standard page's `.ed-section.is-off-lane`. */
+/* Soloing a lane dims every section that isn't in it. */
 .pc-section.is-off-lane {
   opacity: 0.2;
   transition: opacity var(--w-motion-drawer) var(--w-motion-easing);

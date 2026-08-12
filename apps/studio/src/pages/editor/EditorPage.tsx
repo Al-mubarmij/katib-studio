@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
+  DEFAULT_WPM,
   DOC_STATUSES,
   documentThreads,
   findMatches,
@@ -24,7 +25,6 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
 import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDock'
-import { Manuscript } from './Manuscript'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
@@ -44,9 +44,6 @@ const NOTICE_WINDOW_MS = 6000
  */
 const MAX_VISIBLE_TOASTS = 3
 
-/** Fallback tempo for the length proxy when a Format doesn't set one. */
-const DEFAULT_WPM = 240
-
 // Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
 const LEFT_DEFAULT = 232
@@ -61,9 +58,6 @@ const SHELF_MAX = 420
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
-// The model-backed writing canvas, still a PREVIEW (ADR 0014 stage 1): off unless the
-// writer turns it on, and remembered once they have.
-const PREVIEW_CANVAS_KEY = 'katib.editor.previewCanvas'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
@@ -75,7 +69,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * which tab each tabbed container is showing (ADR 0013 — a workspace is the whole
  * arrangement, not just the widths).
  */
-interface LayoutState {
+export interface LayoutState {
   showNavigator: boolean
   showProperties: boolean
   showShelf: boolean
@@ -85,8 +79,6 @@ interface LayoutState {
   navigatorTab: NavigatorTab
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
-  /** Is the centre showing the new model-backed canvas (ADR 0014 preview)? */
-  previewCanvas: boolean
 }
 
 const readBool = (value: unknown, fallback: boolean): boolean =>
@@ -103,31 +95,34 @@ const readNum = (value: unknown, fallback: number, lo: number, hi: number): numb
  * older build simply has no shelf in it, so those fields read as today's defaults
  * rather than the writer's saved arrangement being thrown away.
  */
+export function parseSavedLayout(value: unknown): LayoutState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const parsed = value as Record<string, unknown>
+  if (
+    typeof parsed.showProperties !== 'boolean' ||
+    typeof parsed.leftWidth !== 'number' ||
+    typeof parsed.rightWidth !== 'number'
+  ) {
+    return null
+  }
+  return {
+    // `showBinder` is what the left dock was called before it became the Navigator.
+    showNavigator: readBool(parsed.showNavigator ?? parsed.showBinder, true),
+    showProperties: parsed.showProperties,
+    showShelf: readBool(parsed.showShelf, false),
+    leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
+    rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
+    shelfHeight: readNum(parsed.shelfHeight, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
+    navigatorTab: isNavigatorTab(parsed.navigatorTab) ? parsed.navigatorTab : 'sections',
+    propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
+    shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
+  }
+}
+
 function readSavedLayout(): LayoutState | null {
   try {
     const raw = localStorage.getItem(SAVED_LAYOUT_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Record<string, unknown>
-    if (
-      typeof parsed.showProperties !== 'boolean' ||
-      typeof parsed.leftWidth !== 'number' ||
-      typeof parsed.rightWidth !== 'number'
-    ) {
-      return null
-    }
-    return {
-      // `showBinder` is what the left dock was called before it became the Navigator.
-      showNavigator: readBool(parsed.showNavigator ?? parsed.showBinder, true),
-      showProperties: parsed.showProperties,
-      showShelf: readBool(parsed.showShelf, false),
-      leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
-      rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
-      shelfHeight: readNum(parsed.shelfHeight, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
-      navigatorTab: isNavigatorTab(parsed.navigatorTab) ? parsed.navigatorTab : 'sections',
-      propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
-      shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
-      previewCanvas: readBool(parsed.previewCanvas, false),
-    }
+    return raw ? parseSavedLayout(JSON.parse(raw)) : null
   } catch {
     return null
   }
@@ -153,24 +148,6 @@ function readSize(key: string, fallback: number, lo: number, hi: number): number
 }
 
 function writeSize(key: string, value: number): void {
-  try {
-    localStorage.setItem(key, String(value))
-  } catch {
-    // A blocked/full localStorage must never break the editor — layout is best-effort.
-  }
-}
-
-/** The same pair for an on/off switch the writer flipped (e.g. the canvas preview). */
-function readFlag(key: string, fallback: boolean): boolean {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw === null ? fallback : raw === 'true'
-  } catch {
-    return fallback
-  }
-}
-
-function writeFlag(key: string, value: boolean): void {
   try {
     localStorage.setItem(key, String(value))
   } catch {
@@ -218,12 +195,9 @@ export interface EditorCommandBridge {
   reelsLens: boolean
   /** The Coverage lens — which parts of the piece rest on a source, and which don't. */
   coverageLens: boolean
-  /** Is the centre showing the new model-backed canvas (ADR 0014 preview, off by default)? */
-  previewCanvas: boolean
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
-  togglePreviewCanvas: () => void
   toggleFocusLens: () => void
   /** Turning Skim on turns Reels off — they both replace the page. */
   toggleSkimLens: () => void
@@ -275,13 +249,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     dirty,
     saving,
     editSection,
-    setSectionThreads,
     reorderSections,
-    addSection,
     removeSection,
     restoreSection,
     setStatus,
-    renameActive,
     addMaterial,
     editMaterial,
     removeMaterial,
@@ -390,12 +361,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
   useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
 
-  // Which canvas the centre is showing. The standard one is the default and the shipped
-  // one; the new model-backed canvas is a PREVIEW the writer opts into (ADR 0014 stage
-  // 1), remembered like every other piece of the layout.
-  const [previewCanvas, setPreviewCanvas] = useState(() => readFlag(PREVIEW_CANVAS_KEY, false))
-  useEffect(() => writeFlag(PREVIEW_CANVAS_KEY, previewCanvas), [previewCanvas])
-
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
   // the writer saves, so "Restore saved layout" only lights up once a layout exists.
@@ -431,7 +396,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       navigatorTab,
       propertiesTab,
       shelfTab,
-      previewCanvas,
     })
     setHasSavedLayout(true)
   }, [
@@ -444,7 +408,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     navigatorTab,
     propertiesTab,
     shelfTab,
-    previewCanvas,
   ])
 
   const restoreSavedLayout = useCallback(() => {
@@ -459,7 +422,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setNavigatorTab(layout.navigatorTab)
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
-    setPreviewCanvas(layout.previewCanvas)
   }, [])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
@@ -497,27 +459,13 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   }
   useEffect(() => () => resizeCleanup.current?.(), [])
 
-  // File ▸ Rename… drops the cursor into the manuscript title — the one place the title
-  // is edited (the toolbar shows it read-only). Each canvas reaches its own title its
-  // own way: the standard one focuses and selects a text field, the model-backed one
-  // puts a selection across the title node and hands that way up here.
-  const titleInputRef = useRef<HTMLInputElement>(null)
+  // File ▸ Rename… selects the title node in the manuscript — the one place the title
+  // is edited (the toolbar shows it read-only).
   const canvasTitleFocus = useRef<(() => void) | null>(null)
   const registerTitleFocus = useCallback((focus: (() => void) | null) => {
     canvasTitleFocus.current = focus
   }, [])
-  const focusTitle = useCallback(() => {
-    const inCanvas = canvasTitleFocus.current
-    if (inCanvas) {
-      inCanvas()
-      return
-    }
-    const el = titleInputRef.current
-    if (el) {
-      el.focus()
-      el.select()
-    }
-  }, [])
+  const focusTitle = useCallback(() => canvasTitleFocus.current?.(), [])
 
   const registerSection = useCallback((id: string, el: HTMLElement | null) => {
     if (el) sectionEls.current.set(id, el)
@@ -533,11 +481,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  // Selection follows the caret. Focusing any field inside a section block makes that
-  // section the target for the section commands — the familiar "you act on what you
-  // are typing in". A document-level listener (the same pattern the Lanes menu uses)
-  // catches focus wherever it lands, and it only ever CHANGES the pick: focusing the
-  // menu bar, the toolbar or a panel leaves the last picked section alone.
+  // Selection follows the caret through ProseCanvas's explicit callback. The focus
+  // listener also preserves selection when a section tool receives keyboard focus.
   useEffect(() => {
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target
@@ -706,24 +651,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setFindIndex(0)
   }
 
-  // Select + scroll the current match into view. Focus stays in the find field, so
-  // the match shows as the field's (grey) selection — the browser-find feel. Keyed
-  // on primitives only, so it fires once per match change, not on every render.
-  const current = clampedFindIndex >= 0 ? matches[clampedFindIndex] : null
-  const curSectionId = current?.sectionId ?? ''
-  const curField = current?.field ?? ''
-  const curStart = current?.start ?? -1
-  const curEnd = current?.end ?? -1
-  useEffect(() => {
-    if (!findOpen || curStart < 0) return
-    const sectionEl = sectionEls.current.get(curSectionId)
-    const selector = curField === 'title' ? '.ed-section-title' : '.ed-section-body'
-    const fieldEl = sectionEl?.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)
-    if (!fieldEl) return
-    fieldEl.setSelectionRange(curStart, curEnd)
-    fieldEl.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [findOpen, curSectionId, curField, curStart, curEnd])
-
   // Reversible remove (nothing-lost, mirrors the library's undo-toast). Removing a
   // section takes effect at once, but we capture the whole Section object and its
   // index and keep a toast open for a few seconds; Undo re-inserts it exactly where
@@ -821,11 +748,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       skimLens,
       reelsLens,
       coverageLens,
-      previewCanvas,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
-      togglePreviewCanvas: () => setPreviewCanvas((v) => !v),
       toggleFocusLens: () => setFocusLens((v) => !v),
       // Every lens toggle goes through the exclusive setters above, so a menu row and a
       // header chip can never disagree about which lens is up.
@@ -858,7 +783,6 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       showSkim,
       showReels,
       showCoverage,
-      previewCanvas,
       applyDefaultLayout,
       applyFocusLayout,
       saveCurrentLayout,
@@ -897,10 +821,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     )
     for (const el of sectionEls.current.values()) observer.observe(el)
     return () => observer.disconnect()
-    // `previewCanvas` is in here because switching canvas replaces every section
-    // element on the page while the list of section IDS stays the same — without it
-    // the spy would go on watching elements that are no longer in the document.
-  }, [sectionKey, previewCanvas])
+  }, [sectionKey])
 
   if (!activeDocument) return null
 
@@ -930,9 +851,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     '--ed-shelf-h': `${shelfHeight}px`,
   } as CSSProperties
 
-  // ONE find bar, shown above whichever canvas is on. Both canvases search the same
-  // document through the same core functions, so the bar cannot say something different
-  // depending on which one the writer opted into (ADR 0014 stage 2).
+  // ONE find bar above the manuscript, using the same core query and replace functions
+  // as the provider-backed document (ADR 0014).
   const findBar = findOpen ? (
     <FindReplaceBar
       query={findQuery}
@@ -1009,57 +929,24 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           />
         )}
 
-        {/* One centre, two canvases. The standard one ships and is the default; the
-            model-backed one is the ADR 0014 preview, opted into from View. Both read
-            and write the SAME document through the same provider actions, so the
-            binder, the Inspector, save, undo and the crash backup do not care which
-            one is on screen. */}
-        {previewCanvas ? (
-          <ProseCanvas
-            scrollRef={scrollRef}
-            registerSection={registerSection}
-            registerTitleFocus={registerTitleFocus}
-            onSelectSection={setPickedSectionId}
-            onRemove={handleRemoveSection}
-            threads={threads}
-            find={findOpen ? { matches, current: clampedFindIndex } : null}
-            focus={focusLens}
-            onFocusChange={setFocusLens}
-            skim={skimLens}
-            onSkimChange={showSkim}
-            reels={reelsLens}
-            onReelsChange={showReels}
-            coverage={coverageLens}
-            onCoverageChange={showCoverage}
-            findBar={findBar}
-          />
-        ) : (
-          <Manuscript
-            scrollRef={scrollRef}
-            title={activeDocument.title}
-            titleInputRef={titleInputRef}
-            onRename={renameActive}
-            readout={readout}
-            sections={activeDocument.sections}
-            onEditTitle={(id, title) => editSection(id, { title })}
-            onEditBody={(id, body) => editSection(id, { body })}
-            onAddAfter={(id) => addSection(id)}
-            onAddAtEnd={() => addSection()}
-            onRemove={handleRemoveSection}
-            registerSection={registerSection}
-            threads={threads}
-            onSetSectionThreads={setSectionThreads}
-            focus={focusLens}
-            onFocusChange={setFocusLens}
-            skim={skimLens}
-            onSkimChange={showSkim}
-            reels={reelsLens}
-            onReelsChange={showReels}
-            coverage={coverageLens}
-            onCoverageChange={showCoverage}
-            findBar={findBar}
-          />
-        )}
+        <ProseCanvas
+          scrollRef={scrollRef}
+          registerSection={registerSection}
+          registerTitleFocus={registerTitleFocus}
+          onSelectSection={setPickedSectionId}
+          onRemove={handleRemoveSection}
+          threads={threads}
+          find={findOpen ? { matches, current: clampedFindIndex } : null}
+          focus={focusLens}
+          onFocusChange={setFocusLens}
+          skim={skimLens}
+          onSkimChange={showSkim}
+          reels={reelsLens}
+          onReelsChange={showReels}
+          coverage={coverageLens}
+          onCoverageChange={showCoverage}
+          findBar={findBar}
+        />
 
         {showProperties && (
           <PropertiesPanel

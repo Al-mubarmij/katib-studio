@@ -107,14 +107,24 @@ describe('the redraw summary', () => {
   })
 
   it('changes when a take is recorded, so the chip appears', () => {
-    const info = { label: 'Hook', reel: false, takes: 0, offLane: false }
+    const info = { label: 'Hook', reel: false, takes: 0, sources: [], offLane: false }
     const before = { ...base, sections: new Map([['a', info]]) }
     const after = { ...base, sections: new Map([['a', { ...info, takes: 3 }]]) }
     expect(chromeSignature(before)).not.toBe(chromeSignature(after))
   })
 
+  it('changes when a source link or title changes, so the source chip refreshes', () => {
+    const info = { label: 'Hook', reel: false, takes: 0, sources: ['Notes'], offLane: false }
+    const before = { ...base, sections: new Map([['a', info]]) }
+    const after = {
+      ...base,
+      sections: new Map([['a', { ...info, sources: ['Renamed notes', 'Interview'] }]]),
+    }
+    expect(chromeSignature(before)).not.toBe(chromeSignature(after))
+  })
+
   it('stays the same when nothing the page shows has changed', () => {
-    const info = { label: 'Hook', reel: true, takes: 2, offLane: false }
+    const info = { label: 'Hook', reel: true, takes: 2, sources: [], offLane: false }
     expect(chromeSignature({ ...base, sections: new Map([['a', info]]) })).toBe(
       chromeSignature({ ...base, sections: new Map([['a', { ...info }]]) }),
     )

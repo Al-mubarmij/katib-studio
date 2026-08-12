@@ -568,8 +568,8 @@ body.ed-resizing-rows {
   transform: rotate(90deg);
 }
 /* The field is FLAT — no box. Borders belong on the bar's panel edge and on the
-   buttons, NEVER on a text input; the manuscript body (.ed-section-body) already
-   proves this pattern. The input fills the field, and the "N of M" count + the
+   buttons, NEVER on a text input; the manuscript itself proves this pattern. The
+   input fills the field, and the "N of M" count + the
    match-case toggle tuck into its trailing edge (the VS Code find-widget shape),
    all on the same transparent surface. A compact max-width keeps it reading as a
    tool, not a page-wide form band. */
@@ -697,54 +697,6 @@ body.ed-resizing-rows {
   text-transform: uppercase;
   color: var(--w-ink-faint);
 }
-/* ---- the stage is de-chromed (ADR 0013) --------------------------------- */
-/* On the CANVAS the caret is the focus indicator, the way it is in iA Writer, Ulysses
-   and any word processor: a page of text does not draw a box round the paragraph you
-   happen to be in. These three are the writing fields — the title masthead, and each
-   section's heading and body — and they alone drop the focus ring. Every field in the
-   CHROME (find bar, navigator, panels, shelf) keeps its ring, because there the ring
-   is the only thing that says where you are (WCAG 2.4.11). */
-.ed-ms-title:focus,
-.ed-ms-title:focus-visible,
-.ed-section-title:focus,
-.ed-section-title:focus-visible,
-.ed-section-body:focus,
-.ed-section-body:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-/* The document title is the editable FIRST LINE of the manuscript (the Notion/Bear
-   model) — a flat, borderless field that looks exactly like the page's H1, not a
-   boxed form input. It carries the DISPLAY serif (Fraunces) — distinct from the
-   reading body (Newsreader) — so the piece opens with a crafted masthead. Edited
-   here and only here; the toolbar echoes it read-only. The length readout is NOT
-   repeated here; it lives once in the bottom status bar. */
-.ed-ms-title {
-  display: block;
-  inline-size: 100%;
-  margin: 0;
-  font-family: var(--w-font-display);
-  font-size: var(--w-text-page);
-  line-height: var(--w-leading-page);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-.ed-ms-title::placeholder {
-  color: var(--w-ink-faint);
-}
-
-/* a section = editable heading + auto-growing body, no inner scrollbars */
-.ed-section {
-  position: relative;
-  margin-block-end: var(--w-space-8);
-  scroll-margin-block-start: var(--w-space-6);
-}
-
 /* Per-section tools: add-after + remove. Quiet by default (progressive
    disclosure), revealed on hover/focus-within, but always in the a11y tree so
    they stay Tab-reachable. Pinned to the section's top-inline-end corner over the
@@ -763,10 +715,6 @@ body.ed-resizing-rows {
   box-shadow: var(--w-shadow-popover);
   opacity: 0;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
-}
-.ed-section:hover .ed-section-tools,
-.ed-section:focus-within .ed-section-tools {
-  opacity: 1;
 }
 .ed-section-tool {
   flex: none;
@@ -852,17 +800,8 @@ body.ed-resizing-rows {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
 }
-/* Scene-marker heading (after the mockup's `.h2`): the role marker and the editable
-   title share ONE line — no stacked "role" band above the field. */
-.ed-section-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--w-space-3);
-  margin-block-end: var(--w-space-3);
-}
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by
-   a short rule — a manuscript scene marker, not a form label. */
+   a short rule in the read lenses — a manuscript scene marker, not a form label. */
 .ed-section-marker {
   flex: none;
   display: inline-flex;
@@ -882,43 +821,8 @@ body.ed-resizing-rows {
   block-size: 1px;
   background-color: var(--w-accent-nile);
 }
-.ed-section-title {
-  flex: 1;
-  min-inline-size: 0;
-  margin: 0;
-  font-family: var(--w-font-display);
-  font-size: var(--w-text-title);
-  line-height: var(--w-leading-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-.ed-section-body {
-  display: block;
-  inline-size: 100%;
-  /* Cap the reading measure tighter than the column (Butterick 45–90, ideal ~66):
-     the paragraph line stays comfortable even when the column is dragged wider. */
-  max-inline-size: var(--w-reading-measure);
-  margin: 0;
-  padding: 0;
-  font-family: var(--w-font-reading);
-  font-size: var(--w-reading-size);
-  line-height: var(--w-reading-leading);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: none;
-  resize: none;
-  overflow: hidden; /* it grows to fit — the whole piece reads as one page */
-}
-.ed-section-title::placeholder,
-.ed-section-body::placeholder {
-  color: var(--w-ink-faint);
-}
-
-/* ---- threads (per-section lane tags) ----------------------------------- */
-/* The familiar label/tag row (Notion / Linear), sitting under the heading: this
+/* ---- threads (selected-section lane tags) ------------------------------ */
+/* The familiar label/tag row (Notion / Linear), inside the Inspector card: this
    section's lanes as small, flat, removable chips + a quiet "+ thread" affordance.
    No bordered form field, no colour-coded meaning — a thread chip is a plain
    labelled tag (ADR 0004). Flat surfaces, logical properties, keyboard-operable. */
@@ -995,8 +899,7 @@ body.ed-resizing-rows {
 .ed-thread-input::placeholder {
   color: var(--w-ink-faint);
 }
-/* "+ thread" — quiet by default (progressive disclosure), revealed on section
-   hover/focus-within, and always in the a11y tree so it stays Tab-reachable. */
+/* "+ thread" — the existing quiet chip affordance, now always visible in Properties. */
 .ed-thread-plus {
   display: inline-flex;
   align-items: center;
@@ -1010,22 +913,15 @@ body.ed-resizing-rows {
   border: 1px dashed var(--w-line-strong);
   border-radius: var(--w-radius-full);
   cursor: pointer;
-  opacity: 0;
   transition:
-    opacity var(--w-motion-overlay) var(--w-motion-easing),
     color var(--w-motion-overlay) var(--w-motion-easing),
     border-color var(--w-motion-overlay) var(--w-motion-easing);
-}
-.ed-section:hover .ed-thread-plus,
-.ed-section:focus-within .ed-thread-plus {
-  opacity: 1;
 }
 .ed-thread-plus:hover {
   color: var(--w-accent-nile);
   border-color: var(--w-accent-nile);
 }
 .ed-thread-plus:focus-visible {
-  opacity: 1;
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
@@ -1162,35 +1058,6 @@ body.ed-resizing-rows {
 }
 .ed-statusbar-length {
   margin-inline-start: auto;
-}
-
-/* ---- focus lens (distraction-free writing) ----------------------------- */
-/* Focus mode dims every section except the one the writer is actively editing,
-   so attention stays on the current passage (the iA Writer / Ulysses convention).
-   Pure CSS off :focus-within, applied DIRECTLY on each section (not gated by a
-   :has() ancestor test — that isn't reliably re-evaluated on focus changes across
-   engines): while focus mode is on, all sections dim, and the one holding focus
-   (:focus-within) overrides back to full. Reversible: dropping .is-focus restores
-   every section to full opacity. */
-.ed-column.is-focus .ed-section {
-  opacity: 0.32;
-  transition: opacity var(--w-motion-drawer) var(--w-motion-easing);
-}
-.ed-column.is-focus .ed-section:focus-within {
-  opacity: 1;
-}
-
-/* ---- solo a lane (Lanes) ----------------------------------------------- */
-/* Soloing a thread dims every section NOT in that lane strongly out of the way, so
-   the writer reads just the chosen lane — the Final Cut / Premiere "solo" gesture.
-   Non-destructive and reversible ("All" restores it); focusing a dimmed section
-   brings it back to full, so tagging/editing off-lane stays possible (non-modal). */
-.ed-section.is-off-lane {
-  opacity: 0.2;
-  transition: opacity var(--w-motion-drawer) var(--w-motion-easing);
-}
-.ed-section.is-off-lane:focus-within {
-  opacity: 1;
 }
 
 /* ---- skim lens (read-only overview) ------------------------------------ */

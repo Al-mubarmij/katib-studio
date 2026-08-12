@@ -66,11 +66,9 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     skimLens: false,
     reelsLens: false,
     coverageLens: false,
-    previewCanvas: false,
     toggleSections: () => {},
     toggleProperties: () => {},
     toggleShelf: () => {},
-    togglePreviewCanvas: () => {},
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},
@@ -125,6 +123,13 @@ describe('fuzzyMatchScore', () => {
 })
 
 describe('buildCommandGroups', () => {
+  it('does not expose the retired canvas preview command', () => {
+    const ids = resolveCommands(libraryCtx({ view: 'editor', editor: editorBridge() })).map(
+      (command) => command.id,
+    )
+    expect(ids).not.toContain('view.previewCanvas')
+  })
+
   it('shows exactly the commands the registry resolves as enabled and listed', () => {
     const ctx = libraryCtx()
     const expected = resolveCommands(ctx).filter(
