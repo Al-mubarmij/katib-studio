@@ -63,6 +63,14 @@ import {
   listVersions,
   updateVersionLabel,
 } from '@/shared/persistence/versionsStore'
+import {
+  appendCut,
+  clearCuts,
+  listCuts,
+  makeCut,
+  removeCut,
+  type Cut,
+} from '@/shared/persistence/cutsStore'
 
 const DEFAULT_WPM = 240
 
@@ -139,6 +147,14 @@ export interface StudioValue {
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
 
+  // Cuts tray (removed sections, kept so nothing is lost — the PERSISTENT layer
+  // beyond the 6-second undo toast; the two coexist). Browse/search/restore from
+  // the Properties panel.
+  /** Removed sections for a document, newest first. */
+  cuts: (docId: string) => Cut[]
+  /** Re-insert a cut section at the end of the active doc, then drop it from the tray. */
+  restoreCut: (cutId: string) => void
+
   // Crash recovery
   crashRestore: CrashRestore
 
@@ -194,6 +210,12 @@ export function StudioProvider({
   // tab to re-read the store; ordinary saves already re-render via document state.
   const [versionsRev, setVersionsRev] = useState(0)
   const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
+
+  // The same idea for the Cuts tray: bumped when the cuts store changes, so the Cuts
+  // tab re-reads it. (Removals/restores also change document state, but bumping keeps
+  // the tab correct even for a store-only change.)
+  const [cutsRev, setCutsRev] = useState(0)
+  const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
 
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
   // so even a hard close is recoverable ("nothing is lost" — Charter).
@@ -283,6 +305,7 @@ export function StudioProvider({
       await repository.delete(id)
       clearBackup(id)
       clearVersions(id)
+      clearCuts(id)
       if (activeDocRef.current?.id === id) {
         currentVersionIdRef.current = null
         setActiveDocument(null)
@@ -417,24 +440,53 @@ export function StudioProvider({
     setDirty(true)
   }, [])
 
-  const removeSection = useCallback((id: string) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) => {
-      if (!cur) return cur
-      const next = removeSectionPure(cur, id)
-      if (next === cur) return cur
-      return { ...next, updatedAt: nowIso() }
-    })
-    setDirty(true)
-  }, [])
+  const removeSection = useCallback(
+    (id: string) => {
+      editSeqRef.current += 1
+      // Capture the whole section BEFORE it leaves the document and keep it in the Cuts
+      // tray — a removed section is never truly deleted (Charter "nothing is lost"). Read
+      // it from the ref (not inside the updater), so this side effect runs exactly once.
+      const doc = activeDocRef.current
+      const removed = doc?.sections.find((s) => s.id === id)
+      if (doc && removed) {
+        appendCut(makeCut(doc.id, removed, nowIso()))
+        bumpCuts()
+      }
+      setActiveDocument((cur) => {
+        if (!cur) return cur
+        const next = removeSectionPure(cur, id)
+        if (next === cur) return cur
+        return { ...next, updatedAt: nowIso() }
+      })
+      setDirty(true)
+    },
+    [bumpCuts],
+  )
 
-  const restoreSection = useCallback((section: Section, atIndex: number) => {
-    editSeqRef.current += 1
-    setActiveDocument((cur) =>
-      cur ? { ...insertSectionAt(cur, section, atIndex), updatedAt: nowIso() } : cur,
-    )
-    setDirty(true)
-  }, [])
+  const restoreSection = useCallback(
+    (section: Section, atIndex: number) => {
+      editSeqRef.current += 1
+      setActiveDocument((cur) =>
+        cur ? { ...insertSectionAt(cur, section, atIndex), updatedAt: nowIso() } : cur,
+      )
+      // This is the 6-second undo bringing the section straight back, so drop the Cut we
+      // just recorded for it — otherwise the tray would still offer to restore a section
+      // that is already back in place (the toast and the tray must not duplicate it).
+      const docId = activeDocRef.current?.id
+      if (docId) {
+        let dropped = false
+        for (const c of listCuts(docId)) {
+          if (c.section.id === section.id) {
+            removeCut(c.id)
+            dropped = true
+          }
+        }
+        if (dropped) bumpCuts()
+      }
+      setDirty(true)
+    },
+    [bumpCuts],
+  )
 
   const setStatus = useCallback((status: DocStatus) => {
     editSeqRef.current += 1
@@ -582,6 +634,36 @@ export function StudioProvider({
     [bumpVersions],
   )
 
+  // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
+  // changes (a record/restore/clear), so the Cuts tab always shows the current tray.
+  const cuts = useCallback(
+    (docId: string): Cut[] => listCuts(docId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cutsRev is a memo-bust key
+    [cutsRev],
+  )
+
+  // Restore a cut: re-insert its section at the END of the active manuscript, then take
+  // it out of the tray. Like every other move it lands in memory and stays dirty until
+  // an explicit save (ADR 0003 / DEV-D-025).
+  const restoreCut = useCallback(
+    (cutId: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const cut = listCuts(doc.id).find((c) => c.id === cutId)
+      if (!cut) return
+      editSeqRef.current += 1
+      setActiveDocument((cur) =>
+        cur
+          ? { ...insertSectionAt(cur, cut.section, cur.sections.length), updatedAt: nowIso() }
+          : cur,
+      )
+      removeCut(cutId)
+      bumpCuts()
+      setDirty(true)
+    },
+    [bumpCuts],
+  )
+
   const activeFormat = useMemo(
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
@@ -633,6 +715,8 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      cuts,
+      restoreCut,
       crashRestore: {
         available: backup !== null,
         backedUpAt: backup?.backedUpAt ?? null,
@@ -678,6 +762,8 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      cuts,
+      restoreCut,
       backup,
       onRestore,
       onDismiss,

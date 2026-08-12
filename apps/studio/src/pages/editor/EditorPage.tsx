@@ -171,6 +171,8 @@ export function EditorPage() {
     restoreVersion,
     lockDraft,
     renameVersion,
+    cuts,
+    restoreCut,
     notice,
     dismissNotice,
   } = useStudio()
@@ -684,6 +686,8 @@ export function EditorPage() {
             }}
             onRenameVersion={renameVersion}
             onLockDraft={lockDraft}
+            cuts={cuts(activeDocument.id)}
+            onRestoreCut={restoreCut}
           />
         )}
       </div>

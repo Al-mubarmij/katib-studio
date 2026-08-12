@@ -8,15 +8,17 @@ import {
   type Section,
 } from '@katib/core'
 import { cn } from '@katib/ui'
+import { type Cut } from '@/shared/persistence/cutsStore'
 import { InspectorTab } from './InspectorTab'
 import { MaterialsTab } from './MaterialsTab'
 import { RhythmTab } from './RhythmTab'
 import { ReviewTab } from './ReviewTab'
 import { VersionsTab } from './VersionsTab'
+import { CutsTab } from './CutsTab'
 import './properties.css'
 
 /** The docked tabs. The active one names the visible tabpanel. */
-export type PropertiesTab = 'inspector' | 'materials' | 'rhythm' | 'review' | 'versions'
+export type PropertiesTab = 'inspector' | 'materials' | 'rhythm' | 'review' | 'versions' | 'cuts'
 
 const TABS: { id: PropertiesTab; label: string }[] = [
   { id: 'inspector', label: 'Inspector' },
@@ -24,6 +26,7 @@ const TABS: { id: PropertiesTab; label: string }[] = [
   { id: 'rhythm', label: 'Rhythm' },
   { id: 'review', label: 'Review' },
   { id: 'versions', label: 'Versions' },
+  { id: 'cuts', label: 'Cuts' },
 ]
 
 /**
@@ -71,6 +74,10 @@ interface PropertiesPanelProps {
   onRestore: (versionId: string) => void
   onRenameVersion: (versionId: string, label: string) => void
   onLockDraft: (label: string) => void
+
+  // Cuts data (removed sections, kept so nothing is lost)
+  cuts: Cut[]
+  onRestoreCut: (cutId: string) => void
 }
 
 function CollapseIcon() {
@@ -107,6 +114,8 @@ export function PropertiesPanel({
   onRestore,
   onRenameVersion,
   onLockDraft,
+  cuts,
+  onRestoreCut,
 }: PropertiesPanelProps) {
   const tabRefs = useRef(new Map<PropertiesTab, HTMLButtonElement | null>())
 
@@ -219,6 +228,7 @@ export function PropertiesPanel({
             onLock={onLockDraft}
           />
         )}
+        {activeTab === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}
       </div>
 
       <div
