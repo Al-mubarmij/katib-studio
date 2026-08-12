@@ -311,6 +311,61 @@
   outline-offset: 2px;
 }
 
+/* ---- Rhythm tab -------------------------------------------------------- */
+/* The sentence rhythm strip — one small bar per sentence, its length proportional
+   to that sentence's word count, so flat vs. varied rhythm reads at a glance. A
+   neutral VISUALISATION, never a verdict (ADR 0004): one soft colour for every bar,
+   only length varies; the plain counts sit beneath. Flat — no bordered boxes; a
+   hairline separates each section. */
+.ed-rhythm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+.ed-rhythm-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block-end: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-rhythm-section:last-child {
+  padding-block-end: 0;
+  border-block-end: none;
+}
+.ed-rhythm-title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* The strip: bars wrap within the narrow dock rather than overflow it. */
+.ed-rhythm-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.ed-rhythm-bar {
+  flex: none;
+  block-size: var(--w-space-3);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-accent-nile);
+  opacity: 0.5;
+}
+.ed-rhythm-stats {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-rhythm-note,
+.ed-rhythm-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}
+
 /* ---- Review tab -------------------------------------------------------- */
 .ed-review {
   display: flex;

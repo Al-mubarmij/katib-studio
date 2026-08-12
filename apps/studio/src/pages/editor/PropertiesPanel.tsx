@@ -10,16 +10,18 @@ import {
 import { cn } from '@katib/ui'
 import { InspectorTab } from './InspectorTab'
 import { MaterialsTab } from './MaterialsTab'
+import { RhythmTab } from './RhythmTab'
 import { ReviewTab } from './ReviewTab'
 import { VersionsTab } from './VersionsTab'
 import './properties.css'
 
 /** The docked tabs. The active one names the visible tabpanel. */
-export type PropertiesTab = 'inspector' | 'materials' | 'review' | 'versions'
+export type PropertiesTab = 'inspector' | 'materials' | 'rhythm' | 'review' | 'versions'
 
 const TABS: { id: PropertiesTab; label: string }[] = [
   { id: 'inspector', label: 'Inspector' },
   { id: 'materials', label: 'Materials' },
+  { id: 'rhythm', label: 'Rhythm' },
   { id: 'review', label: 'Review' },
   { id: 'versions', label: 'Versions' },
 ]
@@ -55,6 +57,9 @@ interface PropertiesPanelProps {
   onAddMaterial: () => void
   onEditMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
   onRemoveMaterial: (id: string) => void
+
+  // Rhythm data — the manuscript's sections, read for the sentence rhythm strip.
+  sections: Section[]
 
   // Review data
   findings: CheckFinding[] | null
@@ -94,6 +99,7 @@ export function PropertiesPanel({
   onAddMaterial,
   onEditMaterial,
   onRemoveMaterial,
+  sections,
   findings,
   onRunChecks,
   onJump,
@@ -201,6 +207,7 @@ export function PropertiesPanel({
             onRemove={onRemoveMaterial}
           />
         )}
+        {activeTab === 'rhythm' && <RhythmTab sections={sections} />}
         {activeTab === 'review' && (
           <ReviewTab findings={findings} onRun={onRunChecks} onJump={onJump} />
         )}

@@ -171,6 +171,8 @@ export function EditorPage() {
     restoreVersion,
     lockDraft,
     renameVersion,
+    notice,
+    dismissNotice,
   } = useStudio()
 
   // The manuscript scroll container + a live map of section-id → element, shared
@@ -466,6 +468,14 @@ export function EditorPage() {
     }
   }, [])
 
+  // The import/export notice is a passing status line, not a task — auto-clear it
+  // after a few seconds (a Dismiss button also clears it immediately).
+  useEffect(() => {
+    if (!notice) return
+    const t = window.setTimeout(() => dismissNotice(), 6000)
+    return () => window.clearTimeout(t)
+  }, [notice, dismissNotice])
+
   // ⌘S / Ctrl+S saves; ⌘F / Ctrl+F opens Find and replace (the familiar keys).
   // Real listeners, cleaned up on unmount.
   useEffect(() => {
@@ -664,6 +674,7 @@ export function EditorPage() {
             onAddMaterial={addMaterial}
             onEditMaterial={editMaterial}
             onRemoveMaterial={removeMaterial}
+            sections={activeDocument.sections}
             findings={checks}
             onRunChecks={runChecksNow}
             onJump={scrollToSection}
@@ -677,8 +688,16 @@ export function EditorPage() {
         )}
       </div>
 
-      {removals.length > 0 && (
+      {(notice || removals.length > 0) && (
         <div className="ed-toast-stack" role="status" aria-live="polite">
+          {notice && (
+            <div className="ed-toast">
+              <span className="ed-toast-text">{notice}</span>
+              <button type="button" className="ed-toast-undo" onClick={dismissNotice}>
+                Dismiss
+              </button>
+            </div>
+          )}
           {removals.map((removal) => (
             <div key={removal.key} className="ed-toast">
               <span className="ed-toast-text">Section removed</span>
