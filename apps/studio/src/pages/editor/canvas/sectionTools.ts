@@ -1,0 +1,131 @@
+/**
+ * The per-section hover tools, brought over to the new canvas (ADR 0014, stage 2).
+ *
+ * On the old canvas each section was its own React component, so its little tool row —
+ * add a section after this one, remove this one, the "Reel" mark, the "3 takes" count —
+ * could just be JSX inside it. The new canvas has no per-section components: the whole
+ * page is ONE document drawn by the editor. So the row is built here, as plain DOM, and
+ * handed to the editor as a WIDGET: something the editor draws in place but never treats
+ * as part of the writing. Nothing can type into it, and it cannot be deleted by a
+ * Backspace at the wrong moment.
+ *
+ * It wears the SAME class names as the old row (`ed-section-tools`, `ed-takes-chip`,
+ * `ed-reel-chip`), so it is the same row — same look, same hover-reveal, same keyboard
+ * reachability — not a lookalike that can drift.
+ */
+
+/** What the row needs to know about one section. All of it comes from the provider. */
+export interface SectionToolsInfo {
+  /** The section's title, or "Untitled section" — used for the spoken labels. */
+  label: string
+  /** Is this section marked for a reel? */
+  reel: boolean
+  /** How many versions of this section are kept (0 when there is nothing to flip between). */
+  takes: number
+  /** Is a lane soloed with this section outside it? */
+  offLane: boolean
+}
+
+/** What the row does. Every one of these is the provider action the old row called. */
+export interface SectionToolsHandlers {
+  onAddAfter: (id: string) => void
+  onRemove: (id: string) => void
+  /** Put the writer in this section, so the Inspector is looking at it. */
+  onPick: (id: string) => void
+}
+
+/**
+ * A short signature of what the row is SHOWING. The editor reuses a widget whose key is
+ * unchanged, so this is what makes the row redraw when a take is recorded or a reel mark
+ * comes off — and stay perfectly still while the writer types.
+ */
+export function sectionToolsKey(id: string, info: SectionToolsInfo): string {
+  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}`
+}
+
+const PLUS_PATH = 'M12 6v12M6 12h12'
+const REMOVE_PATH = 'M7 7l10 10M17 7L7 17'
+
+function icon(path: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.8')
+  svg.setAttribute('aria-hidden', 'true')
+  const d = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  d.setAttribute('d', path)
+  d.setAttribute('stroke-linecap', 'round')
+  svg.append(d)
+  return svg
+}
+
+/**
+ * One button. Mousedown is swallowed so clicking a tool never yanks the caret out of
+ * the sentence the writer was in — the same reason a word processor's toolbar doesn't
+ * move your cursor. Tab still reaches every button, so the row stays keyboard-operable.
+ */
+function toolButton(className: string, label: string, run: () => void): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = className
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (e) => e.preventDefault())
+  button.addEventListener('click', (e) => {
+    e.preventDefault()
+    run()
+  })
+  return button
+}
+
+/**
+ * Build the row for one section. Returns the element the editor will place at the very
+ * start of that section (the section box is positioned, so the row pins itself to its
+ * top corner exactly as the old one did).
+ */
+export function buildSectionTools(
+  id: string,
+  info: SectionToolsInfo,
+  handlers: SectionToolsHandlers,
+): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'ed-section-tools'
+  // The row is furniture, not writing: the editor must not let a caret into it.
+  row.contentEditable = 'false'
+
+  if (info.reel) {
+    const chip = toolButton(
+      'ed-reel-chip',
+      `${info.label} is marked for reel — show it in the Inspector`,
+      () => handlers.onPick(id),
+    )
+    chip.textContent = 'Reel'
+    row.append(chip)
+  }
+
+  if (info.takes > 0) {
+    const chip = toolButton(
+      'ed-takes-chip',
+      `${info.takes} takes in ${info.label} — show them in the Inspector`,
+      () => handlers.onPick(id),
+    )
+    chip.textContent = `${info.takes} takes`
+    row.append(chip)
+  }
+
+  const add = toolButton('ed-section-tool', `Add section after ${info.label}`, () =>
+    handlers.onAddAfter(id),
+  )
+  add.append(icon(PLUS_PATH))
+  row.append(add)
+
+  const remove = toolButton(
+    'ed-section-tool ed-section-tool--remove',
+    `Remove ${info.label}`,
+    () => handlers.onRemove(id),
+  )
+  remove.append(icon(REMOVE_PATH))
+  row.append(remove)
+
+  return row
+}

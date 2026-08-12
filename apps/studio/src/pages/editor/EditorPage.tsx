@@ -840,7 +840,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     )
     for (const el of sectionEls.current.values()) observer.observe(el)
     return () => observer.disconnect()
-  }, [sectionKey])
+    // `previewCanvas` is in here because switching canvas replaces every section
+    // element on the page while the list of section IDS stays the same — without it
+    // the spy would go on watching elements that are no longer in the document.
+  }, [sectionKey, previewCanvas])
 
   if (!activeDocument) return null
 
@@ -869,6 +872,28 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     '--ed-right-w': `${rightWidth}px`,
     '--ed-shelf-h': `${shelfHeight}px`,
   } as CSSProperties
+
+  // ONE find bar, shown above whichever canvas is on. Both canvases search the same
+  // document through the same core functions, so the bar cannot say something different
+  // depending on which one the writer opted into (ADR 0014 stage 2).
+  const findBar = findOpen ? (
+    <FindReplaceBar
+      query={findQuery}
+      onQueryChange={onFindQueryChange}
+      replacement={findReplacement}
+      onReplacementChange={setFindReplacement}
+      caseSensitive={findCase}
+      onToggleCase={toggleFindCase}
+      matchCount={matches.length}
+      currentIndex={clampedFindIndex}
+      onNext={gotoNextMatch}
+      onPrev={gotoPrevMatch}
+      onReplace={replaceCurrent}
+      onReplaceAll={replaceEveryMatch}
+      onClose={closeFind}
+      inputRef={findInputRef}
+    />
+  ) : null
 
   return (
     <div className="ed-root">
@@ -935,20 +960,16 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             scrollRef={scrollRef}
             registerSection={registerSection}
             onSelectSection={setPickedSectionId}
-            findBar={
-              findOpen ? (
-                // Find and replace still drives the standard editor's fields, so in
-                // the preview it says so plainly instead of half-working. Parity is
-                // the next stage (ADR 0014 stage 2).
-                <div className="pc-find-notice" role="status">
-                  <span>Find and replace works in the standard editor for now.</span>
-                  <span className="pc-find-notice-spacer" />
-                  <button type="button" className="ed-find-text-btn" onClick={closeFind}>
-                    Close
-                  </button>
-                </div>
-              ) : null
-            }
+            onRemove={handleRemoveSection}
+            threads={threads}
+            find={findOpen ? { matches, current: clampedFindIndex } : null}
+            focus={focusLens}
+            onFocusChange={setFocusLens}
+            skim={skimLens}
+            onSkimChange={showSkim}
+            reels={reelsLens}
+            onReelsChange={showReels}
+            findBar={findBar}
           />
         ) : (
           <Manuscript
@@ -972,26 +993,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onSkimChange={showSkim}
             reels={reelsLens}
             onReelsChange={showReels}
-            findBar={
-              findOpen ? (
-                <FindReplaceBar
-                  query={findQuery}
-                  onQueryChange={onFindQueryChange}
-                  replacement={findReplacement}
-                  onReplacementChange={setFindReplacement}
-                  caseSensitive={findCase}
-                  onToggleCase={toggleFindCase}
-                  matchCount={matches.length}
-                  currentIndex={clampedFindIndex}
-                  onNext={gotoNextMatch}
-                  onPrev={gotoPrevMatch}
-                  onReplace={replaceCurrent}
-                  onReplaceAll={replaceEveryMatch}
-                  onClose={closeFind}
-                  inputRef={findInputRef}
-                />
-              ) : null
-            }
+            findBar={findBar}
           />
         )}
 

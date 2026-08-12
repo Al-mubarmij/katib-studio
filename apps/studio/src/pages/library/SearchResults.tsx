@@ -6,13 +6,29 @@ interface SearchResultsProps {
   hits: SearchHit[]
   isSearching: boolean
   onOpen: (id: string) => void
+  /**
+   * Which project a hit's document sits in, for the small trailing note on each row.
+   * Left out when the writer has only one project — the same word on every line tells
+   * nobody anything.
+   */
+  projectNameOf?: (docId: string) => string | null
 }
 
 /**
  * Results for the "search all your writing" box (library-format's sibling: the
  * library's normal New/Documents view is swapped for this while a query is active).
+ *
+ * Search is GLOBAL and stays global: it reads every document in the library,
+ * whichever project it is filed under. Projects group the shelves, they never narrow
+ * the question "have I written this before?" (surface brief 003).
  */
-export function SearchResults({ query, hits, isSearching, onOpen }: SearchResultsProps) {
+export function SearchResults({
+  query,
+  hits,
+  isSearching,
+  onOpen,
+  projectNameOf,
+}: SearchResultsProps) {
   if (isSearching) {
     return <p className="library-status">Searching…</p>
   }
@@ -32,6 +48,11 @@ export function SearchResults({ query, hits, isSearching, onOpen }: SearchResult
           <button type="button" className="search-result__btn" onClick={() => onOpen(hit.docId)}>
             <span className="search-result__doc">
               <Bidi>{hit.docTitle}</Bidi>
+              {projectNameOf?.(hit.docId) && (
+                <span className="search-result__project">
+                  <Bidi>{projectNameOf(hit.docId)}</Bidi>
+                </span>
+              )}
             </span>
             <span className="search-result__section">{hit.sectionTitle}</span>
             <span className="search-result__snippet">

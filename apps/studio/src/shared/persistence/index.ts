@@ -4,6 +4,11 @@ import { createLocalStorageRepository } from './localStorageRepo'
 
 export { createIndexedDbRepository } from './indexeddbRepo'
 export { createLocalStorageRepository } from './localStorageRepo'
+export {
+  createIndexedDbProjectRepository,
+  createLocalStorageProjectRepository,
+  createProjectRepository,
+} from './projectsStore'
 
 /**
  * Select the durable storage adapter. IndexedDB is the production store; when it is

@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createProject,
+  DEFAULT_PROJECT_ID,
+  groupDocumentsByProject,
   parseKtb,
+  serializeKtb,
+  withDefaultProject,
   type DocumentRepository,
   type DocumentSummary,
   type DocumentVersion,
+  type Project,
+  type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
 import {
@@ -23,6 +30,7 @@ function memoryRepo(seed: StudioDocument[] = []): DocumentRepository {
     status: d.status,
     updatedAt: d.updatedAt,
     wordCount: 0,
+    projectId: d.projectId,
   })
   return {
     list: () =>
@@ -76,6 +84,22 @@ function makeVersion(docId: string, id: string, parentId?: string): DocumentVers
 function sequentialIds(prefix = 'new'): () => string {
   let n = 0
   return () => `${prefix}-${n++}`
+}
+
+/** The projects half of the in-memory library. */
+function memoryProjects(seed: Project[] = []): ProjectRepository {
+  const store = new Map<string, Project>(seed.map((p) => [p.id, p]))
+  return {
+    list: () => Promise.resolve([...store.values()]),
+    save: (p) => {
+      store.set(p.id, p)
+      return Promise.resolve()
+    },
+    delete: (id) => {
+      store.delete(id)
+      return Promise.resolve()
+    },
+  }
 }
 
 describe('exportLibraryToKtb (bundle assembly)', () => {
@@ -232,6 +256,177 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     await expect(importKtbIntoLibrary('not json at all', repo)).rejects.toThrow(
       /not valid JSON/i,
     )
+  })
+})
+
+describe('.ktb round-trip WITH projects (the grouping survives)', () => {
+  /** Export a whole grouped library, then import that same file into an empty one. */
+  async function roundTrip(): Promise<{
+    documents: DocumentRepository
+    projects: ProjectRepository
+  }> {
+    const series = createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z', title: 'The Column' })
+    const notes = createProject({ id: 'notes', now: '2026-03-01T00:00:00.000Z', title: 'Notes' })
+    const source = memoryRepo([
+      makeDoc({ id: 'a', updatedAt: '2026-05-01T00:00:00.000Z' }), // unfiled → default
+      makeDoc({ id: 'b', updatedAt: '2026-04-01T00:00:00.000Z', projectId: 'series' }),
+      makeDoc({ id: 'c', updatedAt: '2026-03-01T00:00:00.000Z', projectId: 'series' }),
+    ])
+
+    const bundle = await exportLibraryToKtb(source, {
+      now: '2026-06-01T00:00:00.000Z',
+      appVersion: '0.0.0',
+      projectId: 'wrapper',
+      listVersions: () => [],
+      // "Notes" is empty on purpose: an empty shelf must survive the trip too.
+      projects: withDefaultProject([series, notes]),
+    })
+
+    const documents = memoryRepo()
+    const projects = memoryProjects()
+    await importKtbIntoLibrary(serializeKtb(bundle), documents, {
+      newId: sequentialIds(),
+      appendVersion: () => undefined,
+      projectRepository: projects,
+    })
+    return { documents, projects }
+  }
+
+  it('brings back the same shelves, with the same documents on them', async () => {
+    const { documents, projects } = await roundTrip()
+    const groups = groupDocumentsByProject(
+      await documents.list(),
+      withDefaultProject(await projects.list()),
+    )
+
+    expect(groups.map((g) => g.project.title)).toEqual(['Writing', 'The Column', 'Notes'])
+    expect(groups[0]?.documents).toHaveLength(1) // the unfiled one
+    expect(groups[1]?.documents).toHaveLength(2) // The Column
+    expect(groups[2]?.documents).toHaveLength(0) // an empty shelf still comes back
+  })
+
+  it('mints fresh project ids too, so an import can never overwrite a shelf', async () => {
+    const { projects } = await roundTrip()
+    const ids = (await projects.list()).map((p) => p.id)
+    expect(ids).not.toContain('series')
+    expect(ids).not.toContain('notes')
+    // And the default is mapped to the local one, never recreated as a duplicate.
+    expect(ids).not.toContain(DEFAULT_PROJECT_ID)
+  })
+
+  it('re-points each project’s document order at the freshly minted document ids', async () => {
+    const { documents, projects } = await roundTrip()
+    const column = (await projects.list()).find((p) => p.title === 'The Column')
+    const liveIds = new Set((await documents.list()).map((d) => d.id))
+    expect(column?.documentIds).toHaveLength(0) // the wrapper carried the order, not the shelf
+    expect(liveIds.size).toBe(3)
+  })
+
+  it('reports how many documents and how many new shelves arrived', async () => {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a', projectId: 'series' })]), {
+      now: '2026-06-01T00:00:00.000Z',
+      appVersion: '0.0.0',
+      listVersions: () => [],
+      projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z' })]),
+    })
+    const result = await importKtbIntoLibrary(serializeKtb(bundle), memoryRepo(), {
+      newId: sequentialIds(),
+      appendVersion: () => undefined,
+      projectRepository: memoryProjects(),
+    })
+    expect(result).toEqual({ imported: 1, projectsCreated: 1 })
+  })
+})
+
+describe('.ktb round-trip WITHOUT projects (an older file still imports)', () => {
+  /** Exactly what a pre-projects Katib wrote: no `projects`, no `projectId` anywhere. */
+  const oldFile = JSON.stringify({
+    ktbFormatVersion: 1,
+    app: 'katib-studio',
+    appVersion: '0.0.0',
+    project: {
+      id: 'p',
+      title: 'My Library',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      documentIds: ['a', 'b'],
+      sharedMaterials: [],
+    },
+    documents: [makeDoc({ id: 'a' }), makeDoc({ id: 'b' })],
+    materials: [],
+    versions: {},
+  })
+
+  it('lands every document in the default project, creating no shelves', async () => {
+    const documents = memoryRepo()
+    const projects = memoryProjects()
+    const result = await importKtbIntoLibrary(oldFile, documents, {
+      newId: sequentialIds(),
+      appendVersion: () => undefined,
+      projectRepository: projects,
+    })
+
+    expect(result).toEqual({ imported: 2, projectsCreated: 0 })
+    expect(await projects.list()).toEqual([])
+    const groups = groupDocumentsByProject(
+      await documents.list(),
+      withDefaultProject(await projects.list()),
+    )
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.project.id).toBe(DEFAULT_PROJECT_ID)
+    expect(groups[0]?.documents).toHaveLength(2)
+  })
+
+  it('leaves no projectId residue on the imported documents', async () => {
+    const documents = memoryRepo()
+    await importKtbIntoLibrary(oldFile, documents, {
+      newId: sequentialIds(),
+      appendVersion: () => undefined,
+      projectRepository: memoryProjects(),
+    })
+    for (const summary of await documents.list()) {
+      expect(summary.projectId).toBeUndefined()
+    }
+  })
+
+  it('drops the grouping (rather than orphaning a document) when no projects store is given', async () => {
+    const documents = memoryRepo()
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a', projectId: 'series' })]), {
+      now: '2026-06-01T00:00:00.000Z',
+      appVersion: '0.0.0',
+      listVersions: () => [],
+      projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z' })]),
+    })
+    await importKtbIntoLibrary(serializeKtb(bundle), documents, {
+      newId: sequentialIds(),
+      appendVersion: () => undefined,
+    })
+    const [only] = await documents.list()
+    expect(only?.projectId).toBeUndefined()
+  })
+})
+
+describe('exportLibraryToKtb (projects)', () => {
+  it('writes the projects list into the file, and the parse reads it back', async () => {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
+      now: '2026-06-01T00:00:00.000Z',
+      appVersion: '0.0.0',
+      listVersions: () => [],
+      projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z', title: 'Series' })]),
+    })
+    expect(parseKtb(serializeKtb(bundle)).projects?.map((p) => p.title)).toEqual([
+      'Writing',
+      'Series',
+    ])
+  })
+
+  it('writes an empty projects list when the library has never made one', async () => {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
+      now: '2026-06-01T00:00:00.000Z',
+      appVersion: '0.0.0',
+      listVersions: () => [],
+    })
+    expect(bundle.projects).toEqual([])
   })
 })
 

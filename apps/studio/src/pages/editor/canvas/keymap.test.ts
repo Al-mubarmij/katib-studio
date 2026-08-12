@@ -7,9 +7,11 @@
  * exist yet. A refusal that quietly stopped working would corrupt real documents.
  */
 import { describe, expect, it } from 'vitest'
+import { splitBlock } from 'prosemirror-commands'
 import { type Node as PMNode } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { DecorationSet } from 'prosemirror-view'
+import { attrString } from './schema'
 import {
   canvasPlugins,
   enterMovesOn,
@@ -93,7 +95,41 @@ describe('Enter', () => {
   })
 })
 
+describe('Enter at the very bottom of a section', () => {
+  it('starts a new PARAGRAPH there, and never a new section', () => {
+    const before = caretIn(SECOND_PARA, 'end')
+    // Nothing claims the key first…
+    expect(enterMovesOn(before)).toBe(false)
+    // …so the ordinary split runs, and it stays inside the section it started in.
+    const { handled, next } = run(splitBlock, before)
+    expect(handled).toBe(true)
+    expect(next.doc.childCount).toBe(before.doc.childCount) // title + the same two sections
+    const section = next.selection.$from.node(1)
+    expect(section.type.name).toBe('section')
+    expect(attrString(section, 'id')).toBe('a')
+  })
+})
+
 describe('Backspace', () => {
+  it('refuses at the very start of an EMPTY section — removal is the explicit ×', () => {
+    // A blank section is exactly where a stray Backspace would be most tempting, and
+    // where silently swallowing one would lose a section with no cut recorded.
+    const pmDoc = docToProse({
+      title: 'T',
+      sections: [
+        { id: 'a', title: 'Hook', body: 'words' },
+        { id: 'b', title: '', body: '' },
+      ],
+    })
+    const state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
+    const empty = blocks(pmDoc).filter((b) => b.node.content.size === 0)
+    for (const block of empty) {
+      const at = state.apply(state.tr.setSelection(TextSelection.create(pmDoc, block.pos + 1)))
+      expect(keepSectionsWhole(at)).toBe(true)
+    }
+    expect(empty.length).toBeGreaterThan(1) // its heading AND its one empty paragraph
+  })
+
   it('refuses at the start of a heading — sections do not merge yet', () => {
     expect(keepSectionsWhole(caretIn(FIRST_HEADING, 'start'))).toBe(true)
   })

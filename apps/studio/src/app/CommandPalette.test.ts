@@ -29,6 +29,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     exportEntries: [],
     editor: null,
     newDocument: () => {},
+    newProject: () => {},
     save: () => {},
     duplicate: () => {},
     deleteDocument: () => {},

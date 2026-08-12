@@ -183,10 +183,23 @@
 }
 
 .search-result__doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2);
   font-family: var(--w-font-reading);
   font-size: var(--w-text-subtitle);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-primary);
+}
+
+/* Which project a hit lives in — a quiet trailing note, shown only once the writer
+   has more than one project. Search itself stays global across all of them. */
+.search-result__project {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
 }
 
 .search-result__section {
@@ -508,6 +521,169 @@
   background-color: var(--w-status-block-tint);
 }
 
+/* ---- Projects: one level of grouping above documents (surface brief 003) ----
+   NONE of this is on screen until the writer has a second project — with one
+   project the library renders exactly as it did before projects existed. Quiet by
+   design: a plain name, a plain count in words, and actions that appear on hover
+   like every other row's. No badges, no dots, no colour-as-meaning (ADR 0004). */
+
+.project-group + .project-group {
+  margin-block-start: var(--w-space-8);
+}
+
+.project-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  padding-block-end: var(--w-space-2);
+  margin-block-end: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+
+.project-name {
+  margin: 0;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* The count is plain words ("3 documents"), never a pill or a number-in-a-circle. */
+.project-count {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+
+/* Flat in-place rename, matching .doc-title-input exactly — one rename pattern. */
+.project-name-input {
+  inline-size: 100%;
+  max-inline-size: 24rem;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* Quiet until you're on the row — the same progressive disclosure as .doc-actions. */
+.project-actions {
+  flex: none;
+  display: flex;
+  gap: var(--w-space-1);
+  margin-inline-start: auto;
+  opacity: 0;
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.project-head:hover .project-actions,
+.project-head:focus-within .project-actions {
+  opacity: 1;
+}
+
+.project-empty {
+  margin: 0;
+  padding: var(--w-space-4);
+  border: 1px dashed var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  color: var(--w-ink-faint);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  text-align: center;
+}
+
+/* The + that pairs with File ▸ New project. Sits in the Documents section head,
+   and like every other piece of project chrome it appears only once grouping does. */
+.library-newproject {
+  margin-inline-start: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  cursor: pointer;
+}
+
+.library-newproject:hover {
+  color: var(--w-accent-nile);
+}
+
+/* ---- "Move to ▸" on a document row ---- */
+
+.doc-move {
+  position: relative;
+}
+
+.doc-move__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  block-size: var(--w-control-height-sm);
+  padding-inline: var(--w-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.doc-move__btn:hover {
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+
+.doc-move__caret {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.doc-move__menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--w-space-1));
+  inset-inline-end: 0;
+  z-index: var(--w-z-popover);
+  min-inline-size: 12rem;
+  max-block-size: 16rem;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--w-space-1);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-overlay);
+}
+
+.doc-move__item {
+  display: block;
+  inline-size: 100%;
+  padding: var(--w-space-2) var(--w-space-3);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  text-align: start;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+
+.doc-move__item:hover:not(:disabled) {
+  background-color: var(--w-surface-sunken);
+}
+
+/* The project it is already on: still listed (so the set reads whole), not choosable. */
+.doc-move__item:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
 /* ---- Empty / loading states ---- */
 
 .library-empty,
@@ -606,7 +782,11 @@
 .doc-title-btn:focus-visible,
 .doc-meta-btn:focus-visible,
 .icon-btn:focus-visible,
-.doc-title-input:focus-visible {
+.doc-title-input:focus-visible,
+.doc-move__btn:focus-visible,
+.doc-move__item:focus-visible,
+.library-newproject:focus-visible,
+.project-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }

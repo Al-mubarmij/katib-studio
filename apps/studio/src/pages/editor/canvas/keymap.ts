@@ -1,10 +1,29 @@
 /**
- * What the canvas will and will not do to the keyboard (ADR 0014, stage 1).
+ * What the canvas will and will not do to the keyboard (ADR 0014, stages 1–2).
  *
- * Stage 1 is the FOUNDATION: the writer can type, and that is all. Every key that would
- * change the SHAPE of the piece — make a section, merge two, lift one out — is quietly
- * refused here, because the code that keeps the stored model in step with such a move
- * is stage 2. Refusing is honest: nothing happens, and nothing is corrupted.
+ * The writer can type. Every key that would change the SHAPE of the piece — make a
+ * section, merge two, lift one out — is quietly refused here. Refusing is honest:
+ * nothing happens, and nothing is corrupted.
+ *
+ * THE REFUSALS, AND WHY EACH ONE IS DELIBERATE (stage 2 keeps all of them):
+ *
+ *  · Enter at the very end of a section's last paragraph starts a new PARAGRAPH in that
+ *    same section — never a new section. Sections are a decision about the piece, not a
+ *    thing you fall into by holding Enter at the bottom of the page; the deliberate way
+ *    to make one is the "+" in the section's tool row (or Insert ▸ Section), which is a
+ *    provider action with a name, an undo and a place in the binder. The section node is
+ *    `isolating`, so the split cannot escape it either.
+ *
+ *  · Backspace at the very start of a section — including a completely EMPTY one —
+ *    refuses. Deleting a section is a real event: it goes to the Cuts tray and offers an
+ *    undo toast. A key that silently swallowed a section, with the cut never recorded,
+ *    would be the one place in the studio where something is genuinely lost. Removal is
+ *    the explicit "×" in the tool row this stage.
+ *
+ *  · Delete at the end of a section refuses for the same reason, in the other direction.
+ *
+ *  · Alt-Arrow / Mod-[ (the base keymap's join and lift moves) are structural too, and
+ *    reordering already has an honest home: dragging a row in the binder.
  *
  * Pure — no React, no view — so these rules are unit-tested rather than clicked at.
  */
@@ -13,6 +32,7 @@ import { history, redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import { Plugin, TextSelection, type Command } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
+import { chromePlugin, type ChromeBox } from './chrome'
 
 /** The one invitation on the page — the first place there is nothing to read. */
 export const PLACEHOLDER = 'Write…'
@@ -85,9 +105,14 @@ export const placeholderPlugin = new Plugin({
 /**
  * The canvas's plugin stack, freshly built each time a page is (re)mounted so a new
  * document never inherits the last one's undo history.
+ *
+ * `chrome` is the studio's live box of "what to draw over the page" — find highlights,
+ * the Focus lens, the per-section tool rows (see chrome.ts). It is optional so the
+ * keyboard rules can still be tested on their own, with nothing drawn.
  */
-export function canvasPlugins(): Plugin[] {
+export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
   return [
+    ...(chrome ? [chromePlugin(chrome)] : []),
     history(),
     keymap({
       // Bound HERE, not through the app's command registry, because inside a text

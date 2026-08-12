@@ -94,3 +94,141 @@ export function reorderProjectDocuments(project: Project, fromId: string, toId: 
   documentIds.splice(to, 0, moved)
   return { ...project, documentIds }
 }
+
+/* ---- The default project: where everything lives until it doesn't -----------
+ *
+ * Surface brief 003's first law is ZERO-STATE INVISIBILITY: with only the default
+ * project the library must look EXACTLY as it did before projects existed — no group
+ * headers, no project chrome at all. That is only possible if "no project" is a real,
+ * named place rather than a special case scattered through the UI, so:
+ *
+ *  - every document with no `projectId` (which is every document written before this
+ *    feature) belongs to the default project. That IS the migration: a read-time
+ *    rule, so nothing on disk is rewritten, nothing can be half-migrated, and the
+ *    whole thing is reversible by deleting one field;
+ *  - the default project need not be STORED at all. `withDefaultProject` supplies it,
+ *    so a library that has never heard of projects still has one;
+ *  - it can be renamed like any other project (that stores a record), but it can
+ *    never be deleted — it is the home unfiled work falls back to.
+ */
+
+/** The id of the project every unfiled document belongs to. Never minted, never deleted. */
+export const DEFAULT_PROJECT_ID = 'default'
+
+/** What the default project is called until the writer renames it. Plain writer language. */
+export const DEFAULT_PROJECT_TITLE = 'Writing'
+
+/** True for the one project that always exists and can never be deleted. */
+export function isDefaultProject(id: string): boolean {
+  return id === DEFAULT_PROJECT_ID
+}
+
+/**
+ * The default project as a value — used when nothing has been stored for it (the
+ * overwhelmingly common case). Timestamps are injected so this stays deterministic;
+ * they are only cosmetic for the default, which is never really "created".
+ */
+export function defaultProject(now = ''): Project {
+  return {
+    id: DEFAULT_PROJECT_ID,
+    title: DEFAULT_PROJECT_TITLE,
+    createdAt: now,
+    updatedAt: now,
+    documentIds: [],
+    sharedMaterials: [],
+  }
+}
+
+/**
+ * Which project a document is filed under — the ONE place the migration rule lives.
+ * A missing (or blank) `projectId` means the default project. Accepts any object with
+ * the field, so it works on a full `StudioDocument` and on a library summary alike.
+ */
+export function projectIdOf(doc: { projectId?: string }): string {
+  const id = doc.projectId?.trim()
+  return id ? id : DEFAULT_PROJECT_ID
+}
+
+/**
+ * The full project list as the library must see it: the default project FIRST (taken
+ * from the store if the writer has renamed it, otherwise supplied), then every other
+ * stored project oldest-first, so a project keeps its place in the list once created.
+ * Pure — the input array is never mutated.
+ */
+export function withDefaultProject(stored: readonly Project[], now = ''): Project[] {
+  const storedDefault = stored.find((p) => isDefaultProject(p.id))
+  const rest = stored
+    .filter((p) => !isDefaultProject(p.id))
+    .slice()
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+  return [storedDefault ?? defaultProject(now), ...rest]
+}
+
+/** One project's header row plus the documents filed under it, ready to render. */
+export interface ProjectGroup<T> {
+  project: Project
+  documents: T[]
+}
+
+/**
+ * Group documents under their projects, in the given project order.
+ *
+ * Two rules make this lossless, and they are the reason grouping lives here rather
+ * than inline in the page:
+ *  - a document with no `projectId` lands in the default project (the migration);
+ *  - a document pointing at a project that is NOT in the list — deleted elsewhere, or
+ *    arrived from an older `.ktb` — ALSO lands in the default project rather than
+ *    vanishing. A document must never be invisible because its label went missing.
+ *
+ * Within a group the input order is preserved, so the caller's sort still decides.
+ * Pure and generic over the row type (a full document or a library summary).
+ */
+export function groupDocumentsByProject<T extends { projectId?: string }>(
+  documents: readonly T[],
+  projects: readonly Project[],
+): ProjectGroup<T>[] {
+  const groups = projects.map((project) => ({ project, documents: [] as T[] }))
+  const byId = new Map(groups.map((g) => [g.project.id, g]))
+  const fallback = byId.get(DEFAULT_PROJECT_ID) ?? groups[0]
+
+  for (const doc of documents) {
+    const target = byId.get(projectIdOf(doc)) ?? fallback
+    target?.documents.push(doc)
+  }
+  return groups
+}
+
+/**
+ * Rename a project. Returns the SAME reference (no-op) when the trimmed title is
+ * unchanged or empty — a project always keeps a name, so a blank rename is refused
+ * rather than storing an untitled row.
+ */
+export function renameProject(project: Project, title: string, now: string): Project {
+  const next = title.trim()
+  if (!next || next === project.title) return project
+  return { ...project, title: next, updatedAt: now }
+}
+
+/**
+ * File a document under a project — the "Move to" move, as a pure value change.
+ *
+ * Moving it back to the DEFAULT project deletes the key rather than storing the
+ * default id, so an unfiled document is byte-identical to one written before projects
+ * existed. That is what makes the move fully reversible: undoing it leaves nothing
+ * behind to prove it ever happened.
+ *
+ * Returns the SAME reference (no-op) when the document is already there, so a caller
+ * can skip the write. Deliberately does NOT stamp `updatedAt`: filing a piece on a
+ * different shelf is not writing, and it must not push the document to the top of a
+ * "last updated" list.
+ */
+export function fileDocumentInProject<T extends { projectId?: string }>(
+  doc: T,
+  projectId: string,
+): T {
+  if (projectIdOf(doc) === projectId) return doc
+  const next = { ...doc }
+  if (isDefaultProject(projectId)) delete next.projectId
+  else next.projectId = projectId
+  return next
+}

@@ -1,15 +1,23 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { type DocumentSummary } from '@katib/core'
+import { projectIdOf, type DocumentSummary, type Project } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { relativeTime, statusLabel } from './library-format'
+import { MoveToMenu } from './MoveToMenu'
+import { useInlineRename } from './useInlineRename'
 
 interface DocumentCardProps {
   doc: DocumentSummary
   formatLabel: string
+  /**
+   * The projects a document can be moved to. Left out (or a single project) means the
+   * writer has no shelves yet, and the row renders exactly as it did before projects
+   * existed — no "Move to", no project chrome at all.
+   */
+  projects?: Project[]
   onOpen: (id: string) => void
   onRename: (id: string, title: string) => void
   onDuplicate: (id: string) => void
   onDelete: (id: string) => void
+  onMove?: (id: string, projectId: string) => void
 }
 
 /**
@@ -20,86 +28,37 @@ interface DocumentCardProps {
 export function DocumentCard({
   doc,
   formatLabel,
+  projects,
   onOpen,
   onRename,
   onDuplicate,
   onDelete,
+  onMove,
 }: DocumentCardProps) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [draftTitle, setDraftTitle] = useState(doc.title)
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  // Enter commits and then blurs the field, which would otherwise commit a
-  // second time; this flag makes commit/cancel a run-once pair per rename.
-  const settledRef = useRef(false)
-
-  useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [isEditing])
-
-  function startRename() {
-    settledRef.current = false
-    setDraftTitle(doc.title)
-    setIsEditing(true)
-  }
-
-  function commitRename() {
-    if (settledRef.current) return
-    settledRef.current = true
-    const next = draftTitle.trim()
-    setIsEditing(false)
-    if (next && next !== doc.title) {
-      onRename(doc.id, next)
-    }
-  }
-
-  function cancelRename() {
-    if (settledRef.current) return
-    settledRef.current = true
-    setIsEditing(false)
-    setDraftTitle(doc.title)
-  }
-
-  function handleTitleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      commitRename()
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      cancelRename()
-    }
-  }
-
-  function handleTitleClick() {
-    onOpen(doc.id)
-  }
-
-  function handleTitleDoubleClick() {
-    startRename()
-  }
+  const rename = useInlineRename(doc.title, (title) => onRename(doc.id, title))
+  // "Move to" is worth showing only once there is somewhere else to move to.
+  const canMove = onMove !== undefined && projects !== undefined && projects.length > 1
 
   return (
-    <li className={cn('doc-row', isEditing && 'doc-row--editing')}>
+    <li className={cn('doc-row', rename.isEditing && 'doc-row--editing')}>
       <div className="doc-main">
-        {isEditing ? (
+        {rename.isEditing ? (
           <input
-            ref={inputRef}
+            ref={rename.inputRef}
             className="doc-title-input"
             dir="auto"
-            value={draftTitle}
-            onChange={(event) => setDraftTitle(event.target.value)}
-            onKeyDown={handleTitleInputKeyDown}
-            onBlur={commitRename}
+            value={rename.draft}
+            onChange={(event) => rename.setDraft(event.target.value)}
+            onKeyDown={rename.onKeyDown}
+            onBlur={rename.commit}
             aria-label="Document title"
           />
         ) : (
           <button
             type="button"
             className="doc-title-btn"
-            onClick={handleTitleClick}
-            onDoubleClick={handleTitleDoubleClick}
+            onClick={() => onOpen(doc.id)}
+            onDoubleClick={rename.start}
           >
             <Bidi className="doc-title">{doc.title}</Bidi>
           </button>
@@ -125,7 +84,15 @@ export function DocumentCard({
       </div>
 
       <div className="doc-actions">
-        <button type="button" className="icon-btn" aria-label={`Rename ${doc.title}`} onClick={startRename}>
+        {canMove && (
+          <MoveToMenu
+            docTitle={doc.title}
+            currentProjectId={projectIdOf(doc)}
+            projects={projects}
+            onMove={(projectId) => onMove(doc.id, projectId)}
+          />
+        )}
+        <button type="button" className="icon-btn" aria-label={`Rename ${doc.title}`} onClick={rename.start}>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
             <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
           </svg>

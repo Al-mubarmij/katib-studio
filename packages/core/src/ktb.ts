@@ -36,6 +36,18 @@ export interface KtbBundle {
   documents: StudioDocument[]
   materials: MaterialItem[]
   versions: Record<string, DocumentVersion[]>
+  /**
+   * The GROUPING inside the file: the writer's own projects, so a round-trip brings
+   * back the same shelves and not one undifferentiated pile. Each document says which
+   * one it belongs to through its own `projectId`, so this list only needs to carry
+   * the NAMES (and their order).
+   *
+   * OPTIONAL, and read tolerantly: a `.ktb` written before projects existed simply has
+   * no `projects`, and every document in it lands in the default project — the same
+   * rule the live library already applies to a document with no `projectId`. `parseKtb`
+   * always fills this in (with `[]` when it is absent), so readers need no guard.
+   */
+  projects?: Project[]
 }
 
 /**
@@ -89,7 +101,9 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * `ktbFormatVersion` that is missing or not exactly `1` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
- * `materials` defaults to `[]` and an absent `versions` to `{}`.
+ * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
+ * `projects` to `[]` (an older file with no grouping — everything in it belongs to
+ * the default project).
  */
 export function parseKtb(text: string): KtbBundle {
   let raw: unknown
@@ -124,5 +138,6 @@ export function parseKtb(text: string): KtbBundle {
     versions: isPlainObject(raw.versions)
       ? (raw.versions as unknown as Record<string, DocumentVersion[]>)
       : {},
+    projects: Array.isArray(raw.projects) ? (raw.projects as unknown as Project[]) : [],
   }
 }

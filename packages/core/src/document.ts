@@ -84,6 +84,18 @@ export interface StudioDocument {
    * missing value as `[]` everywhere it is read (`doc.materials ?? []`).
    */
   materials?: MaterialItem[]
+  /**
+   * Which project this document is filed under (ADR 0012 — projects group the
+   * library one level above documents, never nested). Optional on purpose: a
+   * document saved before projects existed simply has no value, and every reader
+   * treats that as "the default project" (`projectIdOf` in project.ts). That is the
+   * whole migration — nothing is ever rewritten, so it is lossless and reversible.
+   *
+   * Only ever written for a NON-default project: filing a document back under the
+   * default DELETES the key rather than storing the default id, so an unfiled
+   * document carries no residue (the same posture as `Section.reel`).
+   */
+  projectId?: string
   createdAt: string // ISO
   updatedAt: string // ISO
 }

@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   addDocumentToProject,
   createProject,
+  DEFAULT_PROJECT_ID,
+  DEFAULT_PROJECT_TITLE,
+  defaultProject,
+  fileDocumentInProject,
+  groupDocumentsByProject,
+  isDefaultProject,
+  projectIdOf,
   removeDocumentFromProject,
+  renameProject,
   reorderProjectDocuments,
+  withDefaultProject,
   type Project,
 } from './project'
 
@@ -96,5 +105,163 @@ describe('reorderProjectDocuments', () => {
     const p = withDocs()
     reorderProjectDocuments(p, 'a', 'c')
     expect(p.documentIds).toEqual(['a', 'b', 'c'])
+  })
+})
+
+// ---- The default project: the whole migration, as a read-time rule ----------
+
+describe('projectIdOf (the migration rule)', () => {
+  it('files a document written before projects existed under the default project', () => {
+    expect(projectIdOf({})).toBe(DEFAULT_PROJECT_ID)
+  })
+
+  it('keeps an explicit project id', () => {
+    expect(projectIdOf({ projectId: 'series-1' })).toBe('series-1')
+  })
+
+  it('treats a blank/whitespace id as unfiled rather than as a real project', () => {
+    expect(projectIdOf({ projectId: '' })).toBe(DEFAULT_PROJECT_ID)
+    expect(projectIdOf({ projectId: '   ' })).toBe(DEFAULT_PROJECT_ID)
+  })
+})
+
+describe('defaultProject / isDefaultProject', () => {
+  it('is named in plain writer language and is empty', () => {
+    const p = defaultProject(NOW)
+    expect(p.id).toBe(DEFAULT_PROJECT_ID)
+    expect(p.title).toBe(DEFAULT_PROJECT_TITLE)
+    expect(p.documentIds).toEqual([])
+    expect(p.createdAt).toBe(NOW)
+  })
+
+  it('recognises only the default id', () => {
+    expect(isDefaultProject(DEFAULT_PROJECT_ID)).toBe(true)
+    expect(isDefaultProject('series-1')).toBe(false)
+  })
+})
+
+describe('withDefaultProject', () => {
+  const made = (id: string, createdAt: string): Project => ({
+    ...createProject({ id, now: createdAt, title: id }),
+  })
+
+  it('supplies the default project for a store that has never been written to', () => {
+    const list = withDefaultProject([], NOW)
+    expect(list).toHaveLength(1)
+    expect(list[0]?.id).toBe(DEFAULT_PROJECT_ID)
+    expect(list[0]?.title).toBe(DEFAULT_PROJECT_TITLE)
+  })
+
+  it('prefers a STORED default (the writer renamed it) over the supplied one', () => {
+    const renamed: Project = { ...defaultProject(NOW), title: 'The Column' }
+    expect(withDefaultProject([renamed], NOW)[0]?.title).toBe('The Column')
+  })
+
+  it('puts the default first, then the rest oldest-created first', () => {
+    const list = withDefaultProject(
+      [made('b', '2026-03-01T00:00:00.000Z'), made('a', '2026-01-01T00:00:00.000Z')],
+      NOW,
+    )
+    expect(list.map((p) => p.id)).toEqual([DEFAULT_PROJECT_ID, 'a', 'b'])
+  })
+
+  it('does not mutate the stored array', () => {
+    const stored = [made('b', '2026-03-01T00:00:00.000Z'), made('a', '2026-01-01T00:00:00.000Z')]
+    withDefaultProject(stored, NOW)
+    expect(stored.map((p) => p.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('groupDocumentsByProject', () => {
+  const projects = withDefaultProject([createProject({ id: 'series', now: NOW, title: 'Series' })])
+
+  it('files unfiled documents (the old library) under the default project', () => {
+    const groups = groupDocumentsByProject([{ id: 'a' }, { id: 'b' }], projects)
+    expect(groups[0]?.project.id).toBe(DEFAULT_PROJECT_ID)
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['a', 'b'])
+    expect(groups[1]?.documents).toEqual([])
+  })
+
+  it('files documents under the project they name', () => {
+    const groups = groupDocumentsByProject(
+      [{ id: 'a' }, { id: 'b', projectId: 'series' }],
+      projects,
+    )
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['a'])
+    expect(groups[1]?.documents.map((d) => d.id)).toEqual(['b'])
+  })
+
+  it('rescues an orphan (a project id that no longer exists) into the default group', () => {
+    const groups = groupDocumentsByProject([{ id: 'a', projectId: 'gone' }], projects)
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['a'])
+  })
+
+  it('returns a group for every project, including empty ones, in project order', () => {
+    const groups = groupDocumentsByProject([], projects)
+    expect(groups.map((g) => g.project.id)).toEqual([DEFAULT_PROJECT_ID, 'series'])
+  })
+
+  it('preserves the incoming order inside a group (the caller still sorts)', () => {
+    const groups = groupDocumentsByProject([{ id: 'c' }, { id: 'a' }, { id: 'b' }], projects)
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('never loses a document, whatever it points at', () => {
+    const docs = [{ id: 'a' }, { id: 'b', projectId: 'series' }, { id: 'c', projectId: 'gone' }]
+    const total = groupDocumentsByProject(docs, projects).reduce(
+      (n, g) => n + g.documents.length,
+      0,
+    )
+    expect(total).toBe(docs.length)
+  })
+})
+
+describe('renameProject', () => {
+  const p = createProject({ id: 'series', now: NOW, title: 'Series' })
+
+  it('sets the trimmed title and stamps updatedAt', () => {
+    const next = renameProject(p, '  The Column  ', '2026-09-01T00:00:00.000Z')
+    expect(next.title).toBe('The Column')
+    expect(next.updatedAt).toBe('2026-09-01T00:00:00.000Z')
+    expect(next.createdAt).toBe(NOW)
+  })
+
+  it('returns the SAME reference (no-op) for an unchanged or blank title', () => {
+    expect(renameProject(p, 'Series', NOW)).toBe(p)
+    expect(renameProject(p, '   ', NOW)).toBe(p)
+  })
+})
+
+describe('fileDocumentInProject (the "Move to" move)', () => {
+  it('sets the project id when moving to a real project', () => {
+    expect(fileDocumentInProject({ id: 'a' }, 'series').projectId).toBe('series')
+  })
+
+  it('DELETES the key when moving back to the default — no residue at all', () => {
+    const moved = fileDocumentInProject({ id: 'a', projectId: 'series' }, DEFAULT_PROJECT_ID)
+    expect(Object.hasOwn(moved, 'projectId')).toBe(false)
+  })
+
+  it('round-trips to a value identical to the pre-projects document', () => {
+    const before = { id: 'a', title: 'Essay' }
+    const there = fileDocumentInProject(before, 'series')
+    const back = fileDocumentInProject(there, DEFAULT_PROJECT_ID)
+    expect(back).toEqual(before)
+  })
+
+  it('returns the SAME reference (no-op) when it is already filed there', () => {
+    const filed = { id: 'a', projectId: 'series' }
+    expect(fileDocumentInProject(filed, 'series')).toBe(filed)
+    const unfiled = { id: 'a' }
+    expect(fileDocumentInProject(unfiled, DEFAULT_PROJECT_ID)).toBe(unfiled)
+  })
+
+  it('does not mutate the input, and leaves every other field alone', () => {
+    const doc = { id: 'a', title: 'Essay', updatedAt: NOW }
+    const moved = fileDocumentInProject(doc, 'series')
+    expect(doc).toEqual({ id: 'a', title: 'Essay', updatedAt: NOW })
+    expect(moved.title).toBe('Essay')
+    // Filing is not writing: the timestamp must not move.
+    expect(moved.updatedAt).toBe(NOW)
   })
 })

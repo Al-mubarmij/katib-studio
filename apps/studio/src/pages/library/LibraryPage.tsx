@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { type SearchHit } from '@katib/core'
+import {
+  groupDocumentsByProject,
+  isDefaultProject,
+  projectIdOf,
+  type DocumentSummary,
+  type SearchHit,
+} from '@katib/core'
 import { formatFor, listFormats } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { DocumentCard } from './DocumentCard'
 import { newTileCaption } from './library-format'
+import { ProjectHeader } from './ProjectHeader'
+import { showsProjectChrome } from './projectsView'
 import { SearchResults } from './SearchResults'
 import {
   ALL_FORMATS,
@@ -73,6 +81,13 @@ export function LibraryPage() {
     renameDocument,
     duplicateDocument,
     searchLibrary,
+    projects,
+    createProject,
+    renameProject,
+    deleteProject,
+    moveDocumentToProject,
+    justCreatedProjectId,
+    clearJustCreatedProject,
     notice,
     dismissNotice,
   } = useStudio()
@@ -130,6 +145,65 @@ export function LibraryPage() {
   // the sort + format filter (search results are handled separately, unfiltered).
   const activeDocuments = documents
   const visibleDocuments = applyLibraryView(activeDocuments, view, (id) => formatFor(id).label)
+
+  /**
+   * THE ZERO-STATE RULE (surface brief 003), and the one switch every piece of
+   * project chrome on this screen hangs off. With only the default project there is
+   * nothing to group BY, so the library renders exactly as it did before projects
+   * existed: one flat list, no headers, no "Move to", no + affordance.
+   */
+  const grouped = showsProjectChrome(projects)
+
+  // One group per project, each sorted/filtered by the same view the flat list uses.
+  // Grouping happens BEFORE the format filter is applied, so a project whose documents
+  // are all filtered out still shows its header (and stays a place to move things to).
+  const groups = useMemo(() => {
+    if (!grouped) return []
+    return groupDocumentsByProject(activeDocuments, projects).map((group) => ({
+      project: group.project,
+      /** Everything on this shelf — what "empty enough to delete" is judged on. */
+      held: group.documents.length,
+      documents: applyLibraryView(group.documents, view, (id) => formatFor(id).label),
+    }))
+  }, [grouped, activeDocuments, projects, view])
+
+  // A project the writer just made opens with its name selected, ready to be typed
+  // over — the Finder "New Folder" move. Cleared only once the project has actually
+  // ARRIVED in the list: the id is set before the re-read of the store finishes, and
+  // clearing it any earlier would wipe the flag before the header ever mounted.
+  const newProjectHasArrived =
+    justCreatedProjectId !== null && projects.some((p) => p.id === justCreatedProjectId)
+  useEffect(() => {
+    if (newProjectHasArrived) clearJustCreatedProject()
+  }, [newProjectHasArrived, clearJustCreatedProject])
+
+  // Search stays GLOBAL across every project (that is the whole point of "have I
+  // written this before?"). A result only says which project it is in once there is
+  // more than one — otherwise the answer would be the same word on every line.
+  const projectNameOf = useMemo(() => {
+    if (!grouped) return undefined
+    const titles = new Map(projects.map((p) => [p.id, p.title]))
+    const byDoc = new Map(activeDocuments.map((d) => [d.id, projectIdOf(d)]))
+    return (docId: string): string | null => {
+      const projectId = byDoc.get(docId)
+      return projectId ? (titles.get(projectId) ?? null) : null
+    }
+  }, [grouped, projects, activeDocuments])
+
+  /** One document row. Identical in both layouts — grouping only changes where it sits. */
+  const renderRow = (doc: DocumentSummary) => (
+    <DocumentCard
+      key={doc.id}
+      doc={doc}
+      formatLabel={formatFor(doc.formatId).label}
+      projects={grouped ? projects : undefined}
+      onOpen={(id) => void openDocument(id)}
+      onRename={(id, title) => void renameDocument(id, title)}
+      onDuplicate={(id) => void duplicateDocument(id)}
+      onDelete={() => requestDeleteDocument(doc.id)}
+      onMove={(id, projectId) => void moveDocumentToProject(id, projectId)}
+    />
+  )
 
   return (
     <main className="library">
@@ -192,6 +266,7 @@ export function LibraryPage() {
             hits={searchResults ?? []}
             isSearching={isSearching}
             onOpen={(id) => void openDocument(id)}
+            projectNameOf={projectNameOf}
           />
         </section>
       ) : (
@@ -232,6 +307,19 @@ export function LibraryPage() {
               <span className="library__section-label">Documents</span>
               {!loadingLibrary && visibleDocuments.length > 0 && (
                 <span className="library__section-count">{visibleDocuments.length}</span>
+              )}
+              {/* The + affordance the brief pairs with File ▸ New project — and, like
+                  every other piece of project chrome, only once grouping is showing.
+                  Before that the File menu is the way in, and the screen stays as it
+                  was (the zero-state rule). */}
+              {grouped && (
+                <button
+                  type="button"
+                  className="library-newproject"
+                  onClick={() => void createProject()}
+                >
+                  <span aria-hidden="true">+</span> New project
+                </button>
               )}
             </div>
 
@@ -289,24 +377,36 @@ export function LibraryPage() {
 
             {loadingLibrary ? (
               <p className="library-status">Loading your documents…</p>
-            ) : activeDocuments.length === 0 ? (
+            ) : activeDocuments.length === 0 && !grouped ? (
               <p className="library-empty">No documents yet — start one above.</p>
+            ) : grouped ? (
+              /* Grouped: a plain header row per project, then that project's documents.
+                 An empty project still shows — it is a place to move things to, and the
+                 only place its own delete lives. */
+              groups.map((group) => (
+                <section className="project-group" key={group.project.id}>
+                  <ProjectHeader
+                    project={group.project}
+                    count={group.documents.length}
+                    total={group.held}
+                    canDelete={!isDefaultProject(group.project.id) && group.held === 0}
+                    autoRename={group.project.id === justCreatedProjectId}
+                    onRename={(title) => void renameProject(group.project.id, title)}
+                    onDelete={() => void deleteProject(group.project.id)}
+                  />
+                  {group.documents.length === 0 ? (
+                    <p className="project-empty">
+                      {group.held === 0 ? 'Nothing in here yet.' : 'Nothing matches this filter.'}
+                    </p>
+                  ) : (
+                    <ul className="doc-list">{group.documents.map(renderRow)}</ul>
+                  )}
+                </section>
+              ))
             ) : visibleDocuments.length === 0 ? (
               <p className="library-empty">No documents match this filter.</p>
             ) : (
-              <ul className="doc-list">
-                {visibleDocuments.map((doc) => (
-                  <DocumentCard
-                    key={doc.id}
-                    doc={doc}
-                    formatLabel={formatFor(doc.formatId).label}
-                    onOpen={(id) => void openDocument(id)}
-                    onRename={(id, title) => void renameDocument(id, title)}
-                    onDuplicate={(id) => void duplicateDocument(id)}
-                    onDelete={() => requestDeleteDocument(doc.id)}
-                  />
-                ))}
-              </ul>
+              <ul className="doc-list">{visibleDocuments.map(renderRow)}</ul>
             )}
           </section>
         </>

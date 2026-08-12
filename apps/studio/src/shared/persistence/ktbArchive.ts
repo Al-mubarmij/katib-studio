@@ -10,8 +10,13 @@
  *    (and brand-new section ids) before it is saved, so an import can only ADD new
  *    documents — it can never overwrite or delete anything already in the library.
  *
- * The IndexedDB schema is untouched: the whole current library is treated as one
- * default project (the projects store / library-by-project UI is a later step).
+ * The file covers the WHOLE library, as it always has — one file is one backup of
+ * everything. What is new is that it also carries the GROUPING: the writer's projects
+ * travel in `bundle.projects`, and each document says which one it belongs to through
+ * its own `projectId`, so a round-trip brings back the same shelves rather than one
+ * undifferentiated pile. Older `.ktb` files have neither, and everything in them lands
+ * in the default project — the same rule the live library applies to a document
+ * written before projects existed.
  *
  * The bundle-assembly and fresh-id remap are pure and injectable (versions read /
  * append are passed in, defaulting to the real localStorage-backed store), so they
@@ -20,6 +25,7 @@
 import {
   addDocumentToProject,
   createProject,
+  isDefaultProject,
   KTB_EXTENSION,
   KTB_MIME,
   parseKtb,
@@ -27,6 +33,8 @@ import {
   type DocumentRepository,
   type DocumentVersion,
   type KtbBundle,
+  type Project,
+  type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
@@ -87,14 +95,24 @@ export interface ExportLibraryOptions {
   newId?: () => string
   /** Read a document's version history — injectable for tests. Defaults to the real store. */
   listVersions?: (docId: string) => DocumentVersion[]
+  /**
+   * The writer's projects, written into the file so a round-trip keeps the grouping.
+   * Defaults to none, which produces a file that reads exactly like the pre-projects
+   * ones: everything in it belongs to the default project.
+   */
+  projects?: readonly Project[]
 }
 
 /**
  * Read the WHOLE library out of the live store and assemble a `.ktb` bundle. Every
- * document (in the store's order) is wrapped, in order, into one default project;
- * each document's version history travels alongside it keyed by document id. The
- * bundle-level `materials` (project-shared bag) is empty for now — each document
- * already carries its own materials inside it.
+ * document (in the store's order) is wrapped, in order, into one wrapper project — the
+ * file's "this is one backup of everything" spine; each document's version history
+ * travels alongside it keyed by document id. The bundle-level `materials`
+ * (project-shared bag) is empty for now — each document already carries its own
+ * materials inside it.
+ *
+ * The writer's own projects travel in `projects`, and every document keeps its
+ * `projectId` as part of itself, so the shelves survive the trip.
  */
 export async function exportLibraryToKtb(
   repository: DocumentRepository,
@@ -129,6 +147,7 @@ export async function exportLibraryToKtb(
     documents,
     materials: [],
     versions,
+    projects: [...(opts.projects ?? [])],
   }
 }
 
@@ -235,6 +254,7 @@ export function remapImportedDocument(
   document: StudioDocument,
   versions: DocumentVersion[],
   newId: () => string,
+  projectIds: ReadonlyMap<string, string> = new Map(),
 ): RemappedDocument {
   const newDocId = newId()
   const sectionIdMap = new Map<string, string>()
@@ -245,11 +265,20 @@ export function remapImportedDocument(
     sectionIdMap.set(oldId, fresh)
     return fresh
   }
-  const rekeyDoc = (doc: StudioDocument): StudioDocument => ({
-    ...doc,
-    id: newDocId,
-    sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id) })),
-  })
+  // The document's shelf, re-pointed at the project this import just created. A
+  // project the file never named (or the default) leaves NO key behind, so the
+  // document reads as unfiled and lands in the default project — never orphaned.
+  const mappedProjectId = document.projectId ? projectIds.get(document.projectId) : undefined
+  const rekeyDoc = (doc: StudioDocument): StudioDocument => {
+    const next: StudioDocument = {
+      ...doc,
+      id: newDocId,
+      sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id) })),
+    }
+    if (mappedProjectId) next.projectId = mappedProjectId
+    else delete next.projectId
+    return next
+  }
 
   const remappedDocument = rekeyDoc(document)
 
@@ -271,34 +300,84 @@ export interface ImportKtbOptions {
   newId?: () => string
   /** Persist a re-homed version — injectable for tests. Defaults to the real store. */
   appendVersion?: (v: DocumentVersion) => void
+  /**
+   * Where the file's projects are recreated. Omit it and the grouping is dropped:
+   * every imported document lands in the default project, which is exactly what an
+   * older `.ktb` (which carries no projects at all) does anyway.
+   */
+  projectRepository?: ProjectRepository
+}
+
+export interface ImportKtbResult {
+  /** How many documents were added. */
+  imported: number
+  /** How many NEW projects the file brought with it (the default is never recreated). */
+  projectsCreated: number
 }
 
 /**
- * Parse `.ktb` text and ADD its documents to the library. `parseKtb` throws
+ * Parse `.ktb` text and ADD its contents to the library. `parseKtb` throws
  * `KtbFormatError` on a bad file — that is left to propagate so the caller can show
- * a friendly message. Each document is re-keyed with fresh ids (see
- * `remapImportedDocument`) before it is saved, which is what makes the import
- * strictly additive: it can only create new documents, never touch existing ones.
- * Returns how many documents were imported.
+ * a friendly message.
+ *
+ * Everything is re-keyed with fresh ids — documents, sections, versions AND projects
+ * (see `remapImportedDocument`) — which is what makes the import strictly additive:
+ * it can only create new things, never touch or replace existing ones. Importing the
+ * same file twice gives you two copies, never a silent overwrite.
+ *
+ * The DEFAULT project is the one exception: it is mapped to the local default rather
+ * than recreated, because there is only ever one "everything else" shelf and a file
+ * must not be able to add a second.
  */
 export async function importKtbIntoLibrary(
   text: string,
   repository: DocumentRepository,
   opts: ImportKtbOptions = {},
-): Promise<{ imported: number }> {
+): Promise<ImportKtbResult> {
   const newId = opts.newId ?? (() => crypto.randomUUID())
   const appendVersion = opts.appendVersion ?? appendVersionToStore
+  const projectRepository = opts.projectRepository
 
   const bundle = parseKtb(text)
+
+  // 1. Plan the projects: old id → new id. Nothing is written yet, because the new
+  //    projects' `documentIds` can only be filled in once the documents have their
+  //    own fresh ids (step 2).
+  const incoming = projectRepository ? (bundle.projects ?? []) : []
+  const projectIds = new Map<string, string>()
+  const created: Project[] = []
+  for (const project of incoming) {
+    if (isDefaultProject(project.id)) continue // one default shelf, always the local one
+    const freshId = newId()
+    projectIds.set(project.id, freshId)
+    created.push({ ...project, id: freshId, documentIds: [] })
+  }
+
+  // 2. The documents, each re-keyed and re-pointed at its new project.
+  const documentIds = new Map<string, string>()
   let imported = 0
   for (const doc of bundle.documents) {
     const history = bundle.versions[doc.id] ?? []
-    const { document, versions } = remapImportedDocument(doc, history, newId)
+    const { document, versions } = remapImportedDocument(doc, history, newId, projectIds)
     await repository.save(document)
+    documentIds.set(doc.id, document.id)
     // The store keeps versions newest-first and prepends on append, so replay the
     // history oldest-first to land it back in newest-first order under the new id.
     for (const v of [...versions].reverse()) appendVersion(v)
     imported += 1
   }
-  return { imported }
+
+  // 3. Now the projects can be written with their document lists re-pointed too, so
+  //    the file's ORDER survives alongside its grouping.
+  if (projectRepository) {
+    for (const project of created) {
+      const original = incoming.find((p) => projectIds.get(p.id) === project.id)
+      const orderedIds = (original?.documentIds ?? [])
+        .map((oldId) => documentIds.get(oldId))
+        .filter((id): id is string => id !== undefined)
+      await projectRepository.save({ ...project, documentIds: orderedIds })
+    }
+  }
+
+  return { imported, projectsCreated: created.length }
 }

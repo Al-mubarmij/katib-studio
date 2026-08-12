@@ -64,6 +64,8 @@ export interface CommandContext {
 
   // The studio actions themselves (all from the provider, wired by the AppShell).
   newDocument: (formatId: string) => void
+  /** Start a new project in the library — the grouping above documents (ADR 0012). */
+  newProject: () => void
   save: () => void
   duplicate: () => void
   deleteDocument: () => void
@@ -129,6 +131,18 @@ const REGISTRY: CommandEntry[] = [
       menu: ['File', 'New'],
       run: (c: CommandContext) => c.newDocument(format.id),
     })),
+  {
+    id: 'file.newProject',
+    // A project is a shelf in the LIBRARY, never something you are inside while
+    // writing (ADR 0013) — so the row greys out in the editor rather than doing
+    // something surprising there. The "…" is the promise every menu makes: it doesn't
+    // finish the job on the spot, it drops a new project into the library with its
+    // name selected, ready to be typed over (non-modal — no dialog to fill in).
+    label: 'New project…',
+    menu: ['File'],
+    enabled: (c) => c.view === 'library',
+    run: (c) => c.newProject(),
+  },
   {
     id: 'file.save',
     label: 'Save',

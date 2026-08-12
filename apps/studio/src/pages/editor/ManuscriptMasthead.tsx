@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { cn } from '@katib/ui'
+
+/**
+ * The top of the manuscript: the lens chips (Lanes · Focus · Skim · Reels) and, under
+ * them, whatever the canvas uses for its title line.
+ *
+ * It lives in its own file because there are TWO canvases now — the standard one and
+ * the model-backed preview (ADR 0014) — and the chips have to work identically on both.
+ * Copying the row into the second canvas is how the two quietly drift apart: a chip
+ * added here, a shortcut fixed there. One row, used twice, cannot.
+ *
+ * It is presentational: every switch it shows is owned above it (the View menu, a
+ * keyboard shortcut and these chips all drive the same state), and `solo` — which lane
+ * is being read on its own — is handed down and back the same way, because each canvas
+ * has to DO something different with the answer.
+ */
+interface ManuscriptMastheadProps {
+  /** The lanes that exist in this document. No lanes, no Lanes chip. */
+  threads: string[]
+  /** The lane being read on its own, or `null` for all of them. */
+  solo: string | null
+  onSoloChange: (thread: string | null) => void
+  focus: boolean
+  onFocusChange: (on: boolean) => void
+  skim: boolean
+  onSkimChange: (on: boolean) => void
+  reels: boolean
+  onReelsChange: (on: boolean) => void
+  /**
+   * The title line, when the canvas has one to put here. The preview canvas doesn't:
+   * its title is the first line of the document itself.
+   */
+  children?: ReactNode
+  /**
+   * Drop the head rule and its spacing. The preview canvas draws its own rule under the
+   * document's first line, and two hairlines a few pixels apart look like a mistake.
+   */
+  bare?: boolean
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+// A viewfinder-corners glyph for Focus — a distinct "frame the current passage"
+// mark, clearly different from the Skim eye.
+function FocusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+// Stacked lanes — a "tracks / lanes" glyph for the Lanes control (the solo-a-lane idea).
+function LanesIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+// A film-clip glyph for Reels — a strip with sprockets, clearly a different idea from
+// the Skim eye and the Focus viewfinder.
+function ClipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M8 5v14M16 5v14" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M5 12l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function ManuscriptMasthead({
+  threads,
+  solo,
+  onSoloChange,
+  focus,
+  onFocusChange,
+  skim,
+  onSkimChange,
+  reels,
+  onReelsChange,
+  children,
+  bare,
+}: ManuscriptMastheadProps) {
+  const [lanesOpen, setLanesOpen] = useState(false)
+  const lanesRef = useRef<HTMLDivElement>(null)
+
+  // Close the Lanes menu on outside click or Escape (the familiar dismissal).
+  useEffect(() => {
+    if (!lanesOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (lanesRef.current && !lanesRef.current.contains(e.target as Node)) setLanesOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLanesOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [lanesOpen])
+
+  return (
+    <header className={cn('ed-ms-head', bare && 'is-bare')}>
+      {/* The stage carries the writing and nothing else (ADR 0013): the format is a
+          fact about the document, and it lives once — in the status bar. Only the lens
+          chips stay here, because they are mirrors of a switch the writer flips while
+          writing. */}
+      <div className="ed-ms-kicker">
+        <div className="ed-ms-lenses">
+          {/* Lanes: pick a thread to solo (read just that lane); "All" restores
+              everything. Absent until at least one thread exists to solo. */}
+          {threads.length > 0 && (
+            <div className="ed-lanes" ref={lanesRef}>
+              <button
+                type="button"
+                className="ed-skim-toggle ed-lanes-toggle"
+                aria-haspopup="menu"
+                aria-expanded={lanesOpen}
+                aria-pressed={solo !== null}
+                onClick={() => setLanesOpen((on) => !on)}
+              >
+                <LanesIcon />
+                <span>{solo ?? 'Lanes'}</span>
+              </button>
+              {lanesOpen && (
+                <div className="ed-lanes-menu" role="menu" aria-label="Lanes">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={solo === null}
+                    className="ed-lanes-item"
+                    onClick={() => {
+                      onSoloChange(null)
+                      setLanesOpen(false)
+                    }}
+                  >
+                    <span className="ed-lanes-check" aria-hidden="true">
+                      {solo === null ? <CheckIcon /> : null}
+                    </span>
+                    <span className="ed-lanes-label">All</span>
+                  </button>
+                  {threads.map((thread) => (
+                    <button
+                      key={thread}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={solo === thread}
+                      className="ed-lanes-item"
+                      onClick={() => {
+                        onSoloChange(thread)
+                        setLanesOpen(false)
+                      }}
+                    >
+                      <span className="ed-lanes-check" aria-hidden="true">
+                        {solo === thread ? <CheckIcon /> : null}
+                      </span>
+                      <span className="ed-lanes-label" dir="auto">
+                        {thread}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            className="ed-skim-toggle ed-focus-toggle"
+            aria-pressed={focus}
+            onClick={() => onFocusChange(!focus)}
+          >
+            <FocusIcon />
+            <span>Focus</span>
+          </button>
+          <button
+            type="button"
+            className="ed-skim-toggle"
+            aria-pressed={skim}
+            onClick={() => onSkimChange(!skim)}
+          >
+            <EyeIcon />
+            <span>Skim</span>
+          </button>
+          {/* Reels: read only what is marked for a reel, in order (surface brief 002).
+              Same chip, same mirror-of-a-switch job as Focus and Skim. */}
+          <button
+            type="button"
+            className="ed-skim-toggle"
+            aria-pressed={reels}
+            onClick={() => onReelsChange(!reels)}
+          >
+            <ClipIcon />
+            <span>Reels</span>
+          </button>
+        </div>
+      </div>
+      {children}
+    </header>
+  )
+}

@@ -87,6 +87,7 @@ export function AppShell() {
       exportEntries,
       editor: editorBridge,
       newDocument: (formatId) => void studio.createDocument(formatId),
+      newProject: () => void studio.createProject(),
       save: () => void studio.save(),
       duplicate: () => {
         const id = studio.activeDocument?.id

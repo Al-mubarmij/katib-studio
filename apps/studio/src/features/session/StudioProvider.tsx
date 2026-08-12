@@ -27,31 +27,40 @@ import {
   blankSection,
   chooseTakeForSection,
   createDocument,
+  createProject as createProjectPure,
   cutTake as cutTakePure,
+  DEFAULT_PROJECT_ID,
   documentRuntimeMinutes,
   documentWordCount,
   duplicateDocument as duplicateDocumentPure,
   emptyTakes,
+  fileDocumentInProject,
   insertSectionAt,
+  isDefaultProject,
   keptTakesFor,
   KtbFormatError,
   makeVersion,
   migrateLegacyNotes,
+  projectIdOf,
   reanchorTakes,
   removeMaterial as removeMaterialPure,
   removeSection as removeSectionPure,
+  renameProject as renameProjectPure,
   reorderSections as reorderSectionsPure,
   restoreTake as restoreTakePure,
   searchDocuments,
   toggleSectionReel,
   updateMaterial as updateMaterialPure,
   updateSection,
+  withDefaultProject,
   type DocStatus,
   type DocTakes,
   type DocumentRepository,
   type DocumentSummary,
   type DocumentVersion,
   type Format,
+  type Project,
+  type ProjectRepository,
   type SearchHit,
   type Section,
   type StudioDocument,
@@ -59,6 +68,7 @@ import {
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import {
   exportLibraryToKtb,
   importKtbIntoLibrary,
@@ -147,6 +157,32 @@ export interface StudioValue {
   exportProject: () => Promise<void>
   /** Add the documents from a picked `.ktb` file into the library (always additive). */
   importProject: () => Promise<void>
+
+  // Projects — one level of grouping above documents, never nested (ADR 0012, surface
+  // brief 003). Every document belongs to exactly one; anything never filed belongs to
+  // the default project, which always exists and can never be deleted.
+  /**
+   * Every project, the default one first. There is ALWAYS at least one — so a library
+   * that has never made a project reads as a single group, which is what lets the
+   * screen show no project chrome at all until a second one exists.
+   */
+  projects: Project[]
+  /** Make a new project. Answers with its id (or null if it could not be created). */
+  createProject: (title?: string) => Promise<string | null>
+  renameProject: (id: string, title: string) => Promise<void>
+  /**
+   * Remove a project. ONLY ever succeeds on an EMPTY one — a project never takes its
+   * documents down with it, so there is nothing to undo and nothing can be lost.
+   */
+  deleteProject: (id: string) => Promise<void>
+  /** File a document under another project. Reversible through the notice's Undo. */
+  moveDocumentToProject: (docId: string, projectId: string) => Promise<void>
+  /**
+   * The project just made, so the library can open its name for editing straight away
+   * (the Finder "New Folder" move). Read it once and clear it.
+   */
+  justCreatedProjectId: string | null
+  clearJustCreatedProject: () => void
 
   // A one-line, non-blocking status message (e.g. an import result, or a failure the
   // writer must see). Null when clear. See `notice.ts` for what each field means.
@@ -269,12 +305,27 @@ interface EditSnapshot {
 
 export function StudioProvider({
   repository,
+  projectRepository,
   children,
 }: {
   repository: DocumentRepository
+  /**
+   * Where projects are kept. Optional so the app root does not have to know about a
+   * second store: left out, the provider picks the same adapter the documents use
+   * (IndexedDB, or localStorage where it is unavailable). Injectable for tests.
+   */
+  projectRepository?: ProjectRepository
   children: ReactNode
 }) {
+  const projectsRepo = useMemo(
+    () => projectRepository ?? createProjectRepository(),
+    [projectRepository],
+  )
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
+  // There is always at least the default project, from the very first render — a
+  // momentarily EMPTY list would make the library think it had no home for anything.
+  const [projects, setProjects] = useState<Project[]>(() => withDefaultProject([]))
+  const [justCreatedProjectId, setJustCreatedProjectId] = useState<string | null>(null)
   const [loadingLibrary, setLoadingLibrary] = useState(true)
   const [activeDocument, setActiveDocument] = useState<StudioDocument | null>(null)
   const [view, setView] = useState<StudioView>('library')
@@ -306,6 +357,13 @@ export function StudioProvider({
   useEffect(() => {
     documentsRef.current = documents
   }, [documents])
+
+  // Same trick for the projects, so a move can name the shelf it landed on (and an
+  // Undo can name the one it came from) without re-binding on every list change.
+  const projectsRef = useRef<Project[]>(projects)
+  useEffect(() => {
+    projectsRef.current = projects
+  }, [projects])
 
   // One countdown per pending delete, keyed by document id — so deleting three
   // documents in a row gives each its own undo window instead of one shared timer.
@@ -472,6 +530,29 @@ export function StudioProvider({
   useEffect(() => {
     void refreshLibrary()
   }, [refreshLibrary])
+
+  /**
+   * Re-read the projects. `withDefaultProject` supplies the default when the store has
+   * never been written to, so a library that has never heard of projects still reads
+   * as exactly one — and NOTHING is written on load. That is the whole migration: old
+   * documents carry no project and are read as belonging to the default one.
+   *
+   * A store that cannot be read is not a reason to lose the library: we fall back to
+   * the default-only list (every document still shows, ungrouped) and say so once.
+   */
+  const refreshProjects = useCallback(async () => {
+    try {
+      const stored = await projectsRepo.list()
+      setProjects(withDefaultProject(stored, nowIso()))
+    } catch {
+      setProjects(withDefaultProject([], nowIso()))
+      setNotice(errorNotice('Sorry, your projects could not be loaded.'))
+    }
+  }, [projectsRepo])
+
+  useEffect(() => {
+    void refreshProjects()
+  }, [refreshProjects])
 
   // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
   // Cleanup cancels a pending write when dirty flips false (e.g. after save).
@@ -761,6 +842,9 @@ export function StudioProvider({
       const bundle = await exportLibraryToKtb(repository, {
         now: nowIso(),
         appVersion: KATIB_APP_VERSION,
+        // The grouping travels with the backup: the shelves by name, and each
+        // document's own `projectId` inside it. A round-trip brings both back.
+        projects: projectsRef.current,
       })
       // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
       // that reaches this catch is a real failure worth telling the writer about.
@@ -777,12 +861,19 @@ export function StudioProvider({
     try {
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
-      const { imported } = await importKtbIntoLibrary(text, repository)
+      const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
+        projectRepository: projectsRepo,
+      })
       await refreshLibrary()
+      await refreshProjects()
+      const projectsPart =
+        projectsCreated > 0
+          ? ` into ${projectsCreated} new project${projectsCreated === 1 ? '' : 's'}`
+          : ''
       setNotice(
         infoNotice(
           imported > 0
-            ? `Imported ${imported} document${imported === 1 ? '' : 's'}.`
+            ? `Imported ${imported} document${imported === 1 ? '' : 's'}${projectsPart}.`
             : 'That file had no documents to import.',
         ),
       )
@@ -793,7 +884,154 @@ export function StudioProvider({
         ),
       )
     }
-  }, [repository, refreshLibrary])
+  }, [repository, refreshLibrary, projectsRepo, refreshProjects])
+
+  // ---- Projects (surface brief 003) ---------------------------------------
+  // Same two rules as every other async action here: the failure becomes a visible
+  // notice, never an unhandled rejection, and none of these ever reject.
+
+  const createProjectAction = useCallback(
+    async (title?: string): Promise<string | null> => {
+      try {
+        const project = createProjectPure({
+          id: crypto.randomUUID(),
+          now: nowIso(),
+          // Plain writer language, and a name the writer is expected to replace right
+          // away — the library opens it for editing the moment it appears.
+          title: title?.trim() || 'Untitled project',
+        })
+        await projectsRepo.save(project)
+        setJustCreatedProjectId(project.id)
+        await refreshProjects()
+        return project.id
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be created.'))
+        return null
+      }
+    },
+    [projectsRepo, refreshProjects],
+  )
+
+  const clearJustCreatedProject = useCallback(() => setJustCreatedProjectId(null), [])
+
+  const renameProjectAction = useCallback(
+    async (id: string, title: string) => {
+      const existing = projectsRef.current.find((p) => p.id === id)
+      if (!existing) return
+      const next = renameProjectPure(existing, title, nowIso())
+      if (next === existing) return // unchanged or blank — a project always keeps a name
+      try {
+        // Renaming the DEFAULT project is what first puts a record for it in the store.
+        // Until then it costs no storage at all.
+        await projectsRepo.save(next)
+        await refreshProjects()
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be renamed.'))
+      }
+    },
+    [projectsRepo, refreshProjects],
+  )
+
+  /**
+   * Delete a project — and ONLY ever an empty one. There is no cascade anywhere in the
+   * studio: a project going away must never take writing with it, so a project that
+   * still holds anything is refused out loud with the one useful next move. That is
+   * also why this needs no undo: nothing was lost to put back.
+   *
+   * The count is taken from the WHOLE library, including a document inside its delete
+   * undo window — that document can still come back, so its shelf must still be there.
+   */
+  const deleteProjectAction = useCallback(
+    async (id: string) => {
+      if (isDefaultProject(id)) return // the home for unfiled work; never removable
+      const held = documentsRef.current.filter((d) => projectIdOf(d) === id).length
+      if (held > 0) {
+        setNotice(
+          errorNotice(
+            `That project still has ${held} document${held === 1 ? '' : 's'} in it. Move them out first.`,
+          ),
+        )
+        return
+      }
+      try {
+        await projectsRepo.delete(id)
+        await refreshProjects()
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be deleted.'))
+      }
+    },
+    [projectsRepo, refreshProjects],
+  )
+
+  /**
+   * The move itself, with no announcement — shared by the move and by its Undo, so
+   * the way back is the very same code path as the way there.
+   *
+   * A document that is OPEN is filed in memory too, so an explicit save later cannot
+   * quietly put it back on the old shelf. That in-memory update is a NORMALIZATION,
+   * not an edit: no undo step, no dirty flag, no `updatedAt` — filing a piece is not
+   * writing it (the same posture as `migrateLegacyNotes` on open).
+   */
+  const fileDocument = useCallback(
+    async (docId: string, projectId: string): Promise<boolean> => {
+      const stored = await repository.get(docId)
+      if (!stored) {
+        setNotice(errorNotice("Couldn't move — it may have been deleted"))
+        await refreshLibrary()
+        return false
+      }
+      const next = fileDocumentInProject(stored, projectId)
+      if (next !== stored) await repository.save(next)
+
+      const active = activeDocRef.current
+      if (active?.id === docId) {
+        const inMemory = fileDocumentInProject(active, projectId)
+        if (inMemory !== active) {
+          activeDocRef.current = inMemory
+          setActiveDocument(inMemory)
+        }
+      }
+      return true
+    },
+    [repository, refreshLibrary],
+  )
+
+  const moveDocumentToProject = useCallback(
+    async (docId: string, projectId: string) => {
+      const summary = documentsRef.current.find((d) => d.id === docId)
+      const from = summary ? projectIdOf(summary) : DEFAULT_PROJECT_ID
+      if (from === projectId) return // already there
+
+      try {
+        if (!(await fileDocument(docId, projectId))) return
+        await refreshLibrary()
+
+        const title = summary?.title ?? 'Untitled'
+        const to = projectsRef.current.find((p) => p.id === projectId)?.title ?? 'another project'
+        // Sticky, like the delete's Undo: an offer to reverse a move must not fade out
+        // from under the writer. Undo runs the identical path in the other direction.
+        const moved: Notice = {
+          kind: 'info',
+          text: `Moved "${title}" to ${to}`,
+          sticky: true,
+          action: {
+            label: 'Undo',
+            run: () => {
+              void (async () => {
+                await fileDocument(docId, from)
+                await refreshLibrary()
+                setNotice((cur) => (cur === moved ? null : cur))
+              })()
+            },
+          },
+        }
+        setNotice(moved)
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be moved.'))
+      }
+    },
+    [fileDocument, refreshLibrary],
+  )
 
   /**
    * Edit the open document with a pure @katib/core function. The updater must return the
@@ -1272,6 +1510,13 @@ export function StudioProvider({
       searchLibrary,
       exportProject,
       importProject,
+      projects,
+      createProject: createProjectAction,
+      renameProject: renameProjectAction,
+      deleteProject: deleteProjectAction,
+      moveDocumentToProject,
+      justCreatedProjectId,
+      clearJustCreatedProject,
       notice,
       dismissNotice,
       view,
@@ -1332,6 +1577,13 @@ export function StudioProvider({
       searchLibrary,
       exportProject,
       importProject,
+      projects,
+      createProjectAction,
+      renameProjectAction,
+      deleteProjectAction,
+      moveDocumentToProject,
+      justCreatedProjectId,
+      clearJustCreatedProject,
       notice,
       dismissNotice,
       view,

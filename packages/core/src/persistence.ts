@@ -5,6 +5,7 @@
  * (dependency inversion). Front-end-first, but real (not frozen mock) — ADR 0005.
  */
 import { type StudioDocument } from './document'
+import { type Project } from './project'
 
 /** A lightweight row for the library list — avoids loading every full body to draw the list. */
 export interface DocumentSummary {
@@ -14,6 +15,12 @@ export interface DocumentSummary {
   status: string
   updatedAt: string
   wordCount: number
+  /**
+   * Which project the document is filed under. Carried in the summary so the library
+   * can GROUP without loading every full body. Absent means "the default project" —
+   * see `projectId` on `StudioDocument` and `projectIdOf` in project.ts.
+   */
+  projectId?: string
 }
 
 /** The storage contract every adapter fulfils. */
@@ -25,5 +32,27 @@ export interface DocumentRepository {
   /** Create-or-replace the whole document (explicit-save checkpoint — DEV-D-025). */
   save(doc: StudioDocument): Promise<void>
   /** Remove a document permanently. */
+  delete(id: string): Promise<void>
+}
+
+/**
+ * The projects PORT — a sibling of `DocumentRepository`, not a replacement (ADR 0012:
+ * projects are a container BESIDE the documents, and the document stays the atom).
+ * Deliberately tiny: a project is a name and an order, so there is no `get` — the
+ * whole list is a handful of small records and the library always reads all of them.
+ *
+ * The DEFAULT project is never required to be stored: a store that has never been
+ * written to answers with an empty list, and the reader supplies the default (see
+ * `withDefaultProject`). Storing it only ever happens if the writer RENAMES it.
+ */
+export interface ProjectRepository {
+  /** Every stored project. Ordering is the caller's business (see `withDefaultProject`). */
+  list(): Promise<Project[]>
+  /** Create-or-replace one project. */
+  save(project: Project): Promise<void>
+  /**
+   * Remove a project record. This NEVER touches documents — a project is only ever
+   * deleted once it is empty (the no-cascade rule), which the caller enforces.
+   */
   delete(id: string): Promise<void>
 }

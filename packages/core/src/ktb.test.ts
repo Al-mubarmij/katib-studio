@@ -9,7 +9,14 @@ import {
   type KtbBundle,
 } from './ktb'
 import { createDocument, type MaterialItem } from './document'
-import { createProject, type Project } from './project'
+import {
+  createProject,
+  DEFAULT_PROJECT_ID,
+  defaultProject,
+  groupDocumentsByProject,
+  withDefaultProject,
+  type Project,
+} from './project'
 import { makeVersion } from './version'
 import { type Format } from './types'
 
@@ -60,6 +67,7 @@ function makeBundle(): KtbBundle {
     documents: [doc],
     materials: topLevelMaterials,
     versions: { [doc.id]: [version] },
+    projects: [defaultProject(NOW)],
   }
 }
 
@@ -179,6 +187,15 @@ describe('parseKtb tolerance for absent optional arrays', () => {
     expect(parsed.versions).toEqual({})
   })
 
+  it('defaults a missing projects list to [] — an older .ktb has no grouping', () => {
+    const text = JSON.stringify({
+      ktbFormatVersion: 1,
+      project: createProject({ id: 'p', now: NOW }),
+      documents: [createDocument(FORMAT, { now: NOW, id: 'doc-1' })],
+    })
+    expect(parseKtb(text).projects).toEqual([])
+  })
+
   it('defaults a missing appVersion to an empty string', () => {
     const text = JSON.stringify({
       ktbFormatVersion: 1,
@@ -186,5 +203,45 @@ describe('parseKtb tolerance for absent optional arrays', () => {
       documents: [],
     })
     expect(parseKtb(text).appVersion).toBe('')
+  })
+})
+
+describe('grouping survives a .ktb round-trip', () => {
+  it('carries the projects list and each document’s project through the file', () => {
+    const series = createProject({ id: 'series', now: NOW, title: 'The Column' })
+    const filed = {
+      ...createDocument(FORMAT, { now: NOW, id: 'doc-filed' }),
+      projectId: 'series',
+    }
+    const unfiled = createDocument(FORMAT, { now: NOW, id: 'doc-unfiled' })
+    const bundle: KtbBundle = {
+      ...makeBundle(),
+      documents: [filed, unfiled],
+      versions: {},
+      projects: withDefaultProject([series], NOW),
+    }
+
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(parsed.projects?.map((p) => p.title)).toEqual(['Writing', 'The Column'])
+
+    const groups = groupDocumentsByProject(parsed.documents, parsed.projects ?? [])
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['doc-unfiled'])
+    expect(groups[1]?.documents.map((d) => d.id)).toEqual(['doc-filed'])
+  })
+
+  it('an OLD .ktb (no projects, no projectId) reads back as one default project', () => {
+    const old = JSON.stringify({
+      ktbFormatVersion: 1,
+      project: createProject({ id: 'p', now: NOW }),
+      documents: [
+        createDocument(FORMAT, { now: NOW, id: 'a' }),
+        createDocument(FORMAT, { now: NOW, id: 'b' }),
+      ],
+    })
+    const parsed = parseKtb(old)
+    const groups = groupDocumentsByProject(parsed.documents, withDefaultProject(parsed.projects ?? [], NOW))
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.project.id).toBe(DEFAULT_PROJECT_ID)
+    expect(groups[0]?.documents.map((d) => d.id)).toEqual(['a', 'b'])
   })
 })
