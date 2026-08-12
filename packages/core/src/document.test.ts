@@ -5,6 +5,7 @@ import {
   blankSection,
   createDocument,
   documentRuntimeMinutes,
+  documentThreads,
   documentWordCount,
   duplicateDocument,
   insertSectionAt,
@@ -12,9 +13,11 @@ import {
   removeMaterial,
   removeSection,
   reorderSections,
+  toggleSectionThread,
   updateMaterial,
   updateSection,
   type MaterialItem,
+  type Section,
   type StudioDocument,
 } from './document'
 import { type Format } from './types'
@@ -248,6 +251,54 @@ describe('updateSection', () => {
 
     updateSection(doc, first.id, { title: 'Mutated?' })
     expect(doc.sections[0]?.title).toBe(originalTitle)
+  })
+
+  it('patches a section\'s threads (backward-compatible optional field)', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const first = doc.sections[0]
+    if (!first) throw new Error('unreachable')
+    const updated = updateSection(doc, first.id, { threads: ['Sara', 'Grief'] })
+    expect(updated.sections.find((s) => s.id === first.id)?.threads).toEqual(['Sara', 'Grief'])
+  })
+})
+
+describe('toggleSectionThread', () => {
+  const sec = (threads?: string[]): Section => ({ id: 's1', title: '', body: '', threads })
+
+  it('adds a thread when absent (treating a missing list as empty)', () => {
+    expect(toggleSectionThread(sec(), 'Sara').threads).toEqual(['Sara'])
+    expect(toggleSectionThread(sec(['Grief']), 'Sara').threads).toEqual(['Grief', 'Sara'])
+  })
+
+  it('removes a thread when already present', () => {
+    expect(toggleSectionThread(sec(['Grief', 'Sara']), 'Grief').threads).toEqual(['Sara'])
+    expect(toggleSectionThread(sec(['Sara']), 'Sara').threads).toEqual([])
+  })
+
+  it('always returns a defined threads array and does not mutate the input', () => {
+    const input = sec(['Sara'])
+    const out = toggleSectionThread(input, 'Grief')
+    expect(out.threads).toEqual(['Sara', 'Grief'])
+    expect(input.threads).toEqual(['Sara']) // unchanged
+    expect(out).not.toBe(input)
+  })
+})
+
+describe('documentThreads', () => {
+  it('returns the sorted, de-duped union of every section\'s threads', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [a, b, c] = doc.sections
+    if (!a || !b || !c) throw new Error('unreachable')
+    let withThreads = updateSection(doc, a.id, { threads: ['Sara', 'Grief'] })
+    withThreads = updateSection(withThreads, b.id, { threads: ['Grief', 'Motif: water'] })
+    withThreads = updateSection(withThreads, c.id, { threads: ['Sara'] })
+    // de-duped (Sara + Grief appear twice) and sorted A→Z
+    expect(documentThreads(withThreads)).toEqual(['Grief', 'Motif: water', 'Sara'])
+  })
+
+  it('returns an empty array when nothing is tagged (missing threads treated as [])', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(documentThreads(doc)).toEqual([])
   })
 })
 

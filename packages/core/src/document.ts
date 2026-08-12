@@ -25,6 +25,14 @@ export interface Section {
   title: string
   /** The section's prose — one continuous editable field. */
   body: string
+  /**
+   * Named threads this section belongs to — a POV, a motif, a storyline. Each is a
+   * plain label the writer can later "solo" to read just that lane. Optional so
+   * documents saved before this field load fine; treat a missing value as `[]`
+   * everywhere it is read (`section.threads ?? []`). Section-level only, and never a
+   * scored or colour-coded tag — just a label (ADR 0004).
+   */
+  threads?: string[]
 }
 
 /**
@@ -160,11 +168,11 @@ export function reorderSections(doc: StudioDocument, fromId: string, toId: strin
   return { ...doc, sections }
 }
 
-/** Patch a section's title and/or body. Returns the same doc reference if nothing matched. */
+/** Patch a section's title, body, and/or threads. Returns the same doc reference if nothing matched. */
 export function updateSection(
   doc: StudioDocument,
   sectionId: string,
-  patch: { title?: string; body?: string },
+  patch: { title?: string; body?: string; threads?: string[] },
 ): StudioDocument {
   let changed = false
   const sections = doc.sections.map((s) => {
@@ -173,6 +181,20 @@ export function updateSection(
     return { ...s, ...patch }
   })
   return changed ? { ...doc, sections } : doc
+}
+
+/**
+ * Toggle a named thread on a section — add it when absent, remove it when present.
+ * The pure logic behind the tagging UI's chip add/remove. Reads a missing `threads`
+ * as `[]` and always returns a section whose `threads` is a defined array; never
+ * mutates the input.
+ */
+export function toggleSectionThread(section: Section, thread: string): Section {
+  const threads = section.threads ?? []
+  const next = threads.includes(thread)
+    ? threads.filter((t) => t !== thread)
+    : [...threads, thread]
+  return { ...section, threads: next }
 }
 
 /** A fresh empty section with a stable id — for "add a section". */
@@ -252,6 +274,19 @@ export function migrateLegacyNotes(doc: StudioDocument): StudioDocument {
     materials: [{ id: newId(), title: 'Notes', source: '', body: notes }],
     notes: '',
   }
+}
+
+/**
+ * The lanes that exist — the sorted, de-duped union of every section's threads. Drives
+ * the manuscript's Lanes control, where picking one "solos" that thread. Reads a
+ * missing `threads` as `[]`, and returns `[]` when nothing is tagged yet.
+ */
+export function documentThreads(doc: StudioDocument): string[] {
+  const seen = new Set<string>()
+  for (const section of doc.sections) {
+    for (const thread of section.threads ?? []) seen.add(thread)
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b))
 }
 
 /** Total words across every section body (via the core length engine). */

@@ -9,6 +9,7 @@ import {
 } from 'react'
 import {
   DOC_STATUSES,
+  documentThreads,
   exportDocument,
   findMatches,
   formatTickerReadout,
@@ -154,6 +155,7 @@ export function EditorPage() {
     dirty,
     saving,
     editSection,
+    setSectionThreads,
     reorderSections,
     addSection,
     removeSection,
@@ -318,6 +320,13 @@ export function EditorPage() {
         ? findMatches(activeDocument, findQuery, { caseSensitive: findCase })
         : [],
     [activeDocument, findQuery, findCase],
+  )
+
+  // The lanes that exist across the whole document — drives the manuscript's Lanes
+  // control and the "+ thread" picker's suggestions. Recomputed only when the doc changes.
+  const threads = useMemo(
+    () => (activeDocument ? documentThreads(activeDocument) : []),
+    [activeDocument],
   )
   const clampedFindIndex = matches.length > 0 ? Math.min(findIndex, matches.length - 1) : -1
 
@@ -635,6 +644,8 @@ export function EditorPage() {
           onAddAtEnd={() => addSection()}
           onRemove={handleRemoveSection}
           registerSection={registerSection}
+          threads={threads}
+          onSetSectionThreads={setSectionThreads}
           findBar={
             findOpen ? (
               <FindReplaceBar

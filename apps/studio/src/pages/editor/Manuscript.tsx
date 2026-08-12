@@ -39,6 +39,10 @@ interface ManuscriptProps {
   onAddAtEnd: () => void
   onRemove: (section: Section, index: number) => void
   registerSection: (id: string, el: HTMLElement | null) => void
+  /** The lanes that exist — the document's threads (from `documentThreads`). */
+  threads: string[]
+  /** Set a section's threads (tagging from the manuscript). */
+  onSetSectionThreads: (id: string, threads: string[]) => void
   /** Optional bar pinned to the manuscript top (e.g. Find and replace). */
   findBar?: ReactNode
 }
@@ -78,6 +82,23 @@ function FocusIcon() {
   )
 }
 
+// Stacked lanes — a "tracks / lanes" glyph for the Lanes control (the solo-a-lane idea).
+function LanesIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M5 12l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function Manuscript({
   scrollRef,
   title,
@@ -91,6 +112,8 @@ export function Manuscript({
   onAddAtEnd,
   onRemove,
   registerSection,
+  threads,
+  onSetSectionThreads,
   findBar,
 }: ManuscriptProps) {
   // The Skim lens is a LOCAL read view over this manuscript — a derived overview,
@@ -103,6 +126,33 @@ export function Manuscript({
   // off :focus-within — no active-section tracking here. Independent of Skim; while
   // Skim is on (a read lens) Focus simply has no effect (we don't apply its class).
   const [focus, setFocus] = useState(false)
+
+  // Solo a lane: a LOCAL read lens (like Skim/Focus) that dims every section NOT
+  // tagged with the chosen thread, so the writer reads just that lane. `null` = All.
+  // `activeSolo` re-derives it against the live threads so a thread that no longer
+  // exists (its last chip was removed) can never blank the manuscript — it falls
+  // back to All. The Lanes control is a small dropdown menu in the header.
+  const [solo, setSolo] = useState<string | null>(null)
+  const [lanesOpen, setLanesOpen] = useState(false)
+  const lanesRef = useRef<HTMLDivElement>(null)
+  const activeSolo = solo !== null && threads.includes(solo) ? solo : null
+
+  // Close the Lanes menu on outside click or Escape (the familiar dismissal).
+  useEffect(() => {
+    if (!lanesOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (lanesRef.current && !lanesRef.current.contains(e.target as Node)) setLanesOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLanesOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [lanesOpen])
 
   // When a skim row is picked, we leave skim AND remember which section to reveal.
   // The editable sections only re-mount once skim is off, so the scroll waits for
@@ -144,6 +194,62 @@ export function Manuscript({
                   collapses the piece to its shape. Both read as pressed while on.
                   Skim stays live in skim so the writer can always return. */}
               <div className="ed-ms-lenses">
+                {/* Lanes: pick a thread to solo (read just that lane); "All" restores
+                    everything. Absent until at least one thread exists to solo. */}
+                {threads.length > 0 && (
+                  <div className="ed-lanes" ref={lanesRef}>
+                    <button
+                      type="button"
+                      className="ed-skim-toggle ed-lanes-toggle"
+                      aria-haspopup="menu"
+                      aria-expanded={lanesOpen}
+                      aria-pressed={activeSolo !== null}
+                      onClick={() => setLanesOpen((on) => !on)}
+                    >
+                      <LanesIcon />
+                      <span>{activeSolo ?? 'Lanes'}</span>
+                    </button>
+                    {lanesOpen && (
+                      <div className="ed-lanes-menu" role="menu" aria-label="Lanes">
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={activeSolo === null}
+                          className="ed-lanes-item"
+                          onClick={() => {
+                            setSolo(null)
+                            setLanesOpen(false)
+                          }}
+                        >
+                          <span className="ed-lanes-check" aria-hidden="true">
+                            {activeSolo === null ? <CheckIcon /> : null}
+                          </span>
+                          <span className="ed-lanes-label">All</span>
+                        </button>
+                        {threads.map((thread) => (
+                          <button
+                            key={thread}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={activeSolo === thread}
+                            className="ed-lanes-item"
+                            onClick={() => {
+                              setSolo(thread)
+                              setLanesOpen(false)
+                            }}
+                          >
+                            <span className="ed-lanes-check" aria-hidden="true">
+                              {activeSolo === thread ? <CheckIcon /> : null}
+                            </span>
+                            <span className="ed-lanes-label" dir="auto">
+                              {thread}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <button
                   type="button"
                   className="ed-skim-toggle ed-focus-toggle"
@@ -196,6 +302,9 @@ export function Manuscript({
                     onAddAfter={onAddAfter}
                     onRemove={onRemove}
                     register={registerSection}
+                    onSetThreads={onSetSectionThreads}
+                    threadSuggestions={threads}
+                    offLane={activeSolo !== null && !(section.threads ?? []).includes(activeSolo)}
                   />
                 ))
               )}

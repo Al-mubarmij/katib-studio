@@ -114,7 +114,9 @@ export interface StudioValue {
   activeFormat: Format | null
 
   // Editing (in memory; dirty until saved)
-  editSection: (sectionId: string, patch: { title?: string; body?: string }) => void
+  editSection: (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => void
+  /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
+  setSectionThreads: (sectionId: string, threads: string[]) => void
   reorderSections: (fromId: string, toId: string) => void
   /** Add a blank section after `afterId` (or at the end). */
   addSection: (afterId?: string) => void
@@ -406,7 +408,7 @@ export function StudioProvider({
   }, [repository, refreshLibrary])
 
   const editSection = useCallback(
-    (sectionId: string, patch: { title?: string; body?: string }) => {
+    (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => {
       editSeqRef.current += 1
       setActiveDocument((cur) => {
         if (!cur) return cur
@@ -418,6 +420,19 @@ export function StudioProvider({
     },
     [],
   )
+
+  // Tagging from the manuscript: replace a section's set of named threads. Marks dirty
+  // and stamps updatedAt like every other section edit (reuses the pure updateSection).
+  const setSectionThreads = useCallback((sectionId: string, threads: string[]) => {
+    editSeqRef.current += 1
+    setActiveDocument((cur) => {
+      if (!cur) return cur
+      const next = updateSection(cur, sectionId, { threads })
+      if (next === cur) return cur
+      return { ...next, updatedAt: nowIso() }
+    })
+    setDirty(true)
+  }, [])
 
   const reorderSections = useCallback((fromId: string, toId: string) => {
     editSeqRef.current += 1
@@ -698,6 +713,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      setSectionThreads,
       reorderSections,
       addSection,
       removeSection,
@@ -745,6 +761,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      setSectionThreads,
       reorderSections,
       addSection,
       removeSection,

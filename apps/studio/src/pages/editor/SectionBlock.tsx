@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { type Section } from '@katib/core'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import { toggleSectionThread, type Section } from '@katib/core'
 
 /**
  * One section of the continuous page: an editable heading and an auto-growing
@@ -19,6 +26,12 @@ interface SectionBlockProps {
   onAddAfter: (id: string) => void
   onRemove: (section: Section, index: number) => void
   register: (id: string, el: HTMLElement | null) => void
+  /** Set this section's threads (the named lanes it belongs to). */
+  onSetThreads: (id: string, threads: string[]) => void
+  /** Every thread that already exists in the document — the "+ thread" picker's options. */
+  threadSuggestions: string[]
+  /** True when a lane is soloed and this section isn't in it — dim it out of the way. */
+  offLane: boolean
 }
 
 function PlusIcon() {
@@ -45,6 +58,9 @@ export function SectionBlock({
   onAddAfter,
   onRemove,
   register,
+  onSetThreads,
+  threadSuggestions,
+  offLane,
 }: SectionBlockProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
@@ -103,11 +119,57 @@ export function SectionBlock({
     [register, section.id],
   )
 
+  // ---- threads (named lanes this section belongs to) ---------------------
+  // The familiar label/tag pattern (Notion / Linear): the current threads as small
+  // removable chips, plus a quiet "+ thread" that opens an inline field to type a new
+  // name OR pick an existing one from the datalist. Tagging is section-level only.
+  const threads = section.threads ?? []
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState('')
+  const addRef = useRef<HTMLInputElement>(null)
+  const listId = `ed-threads-${section.id}`
+
+  // Focus the field the moment it appears, so the writer can type straight away.
+  useEffect(() => {
+    if (adding) addRef.current?.focus()
+  }, [adding])
+
+  const removeThread = useCallback(
+    (thread: string) => {
+      onSetThreads(section.id, toggleSectionThread(section, thread).threads ?? [])
+    },
+    [onSetThreads, section],
+  )
+
+  const commitDraft = useCallback(() => {
+    const value = draft.trim()
+    setDraft('')
+    setAdding(false)
+    if (!value) return
+    // Already on this section → adding again is a no-op; otherwise append it.
+    if ((section.threads ?? []).includes(value)) return
+    onSetThreads(section.id, toggleSectionThread(section, value).threads ?? [])
+  }, [draft, onSetThreads, section])
+
+  const onDraftKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        commitDraft()
+      } else if (e.key === 'Escape') {
+        e.preventDefault()
+        setDraft('')
+        setAdding(false)
+      }
+    },
+    [commitDraft],
+  )
+
   const label = section.title || 'Untitled section'
 
   return (
     <section
-      className="ed-section"
+      className={offLane ? 'ed-section is-off-lane' : 'ed-section'}
       data-section-id={section.id}
       aria-label={label}
       ref={registerRef}
@@ -146,6 +208,57 @@ export function SectionBlock({
           onChange={(e) => onEditTitle(section.id, e.target.value)}
         />
       </div>
+
+      {/* Threads: the section's lanes as small removable chips + a quiet "+ thread"
+          affordance. Flat labels, no colour-coded meaning (ADR 0004); keyboard-operable. */}
+      <div className="ed-threads">
+        {threads.map((thread) => (
+          <span key={thread} className="ed-thread">
+            <span className="ed-thread-label" dir="auto">
+              {thread}
+            </span>
+            <button
+              type="button"
+              className="ed-thread-remove"
+              aria-label={`Remove thread ${thread} from ${label}`}
+              onClick={() => removeThread(thread)}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </span>
+        ))}
+        {adding ? (
+          <span className="ed-thread-add">
+            <input
+              ref={addRef}
+              className="ed-thread-input"
+              list={listId}
+              value={draft}
+              dir="auto"
+              placeholder="Thread…"
+              aria-label={`Add a thread to ${label}`}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onDraftKeyDown}
+              onBlur={commitDraft}
+            />
+            <datalist id={listId}>
+              {threadSuggestions.map((thread) => (
+                <option key={thread} value={thread} />
+              ))}
+            </datalist>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="ed-thread-plus"
+            aria-label={`Add a thread to ${label}`}
+            onClick={() => setAdding(true)}
+          >
+            + thread
+          </button>
+        )}
+      </div>
+
       <textarea
         ref={bodyRef}
         className="ed-section-body"
