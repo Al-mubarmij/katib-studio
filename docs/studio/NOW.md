@@ -19,9 +19,11 @@ _The single resume pointer. Update this (don't add a new "handoff" doc). Last up
 ## Shipped this session (2026-08-12) — function-first + plain (owner working mode: memory `owner-autonomous-subagent-mode`)
 Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit/View/Tools (replaced loose invented buttons after owner feedback — memory `owner-familiar-patterns-no-inventing`) · **Export** (.txt/.md, in File menu) · **Review** (deterministic checks: filler/echoes/clichés/filter-words/numbers/weak-opening, Tools menu) · **back-catalogue search** ("said before", library) · **version history** (snapshot on save + restore, File menu). All green (89 tests). Newsreader serif + terracotta accent applied.
 
+**Editor rebuilt into the DOCKED STUDIO WORKSPACE (2026-08-12, commit `3b69400`):** Sections dock (left) · Manuscript (centre, always visible) · a tabbed **Properties** dock (Inspector · Review · Versions) — resizable/collapsible/persisted, modelled on the mockup + the After Effects/Premiere/Final Cut/Scrivener convention (owner directive: map features to the familiar studio panel layout, do NOT build a scrolling page with slide-in overlays). Inspector is context-sensitive. 99 tests green. **THIS is the layout pattern to keep extending — new panels become tabs/docks, never overlays.**
+
 ## Immediate next step (do this next)
-Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** (never invent UI, never surface internal feature names — memory `owner-familiar-patterns-no-inventing`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
-- **Find & replace** (Edit menu — the universal pattern) _(in progress)_.
+Keep building high-ROI writing features, **plain, using ONLY familiar/established patterns** — map each to the docked studio layout (a dock/tab), never invent, never surface internal feature names (memory `owner-familiar-patterns-no-inventing`, `owner-ui-design-principles`). Owner does ONE look pass at the END; do NOT polish mid-build. Candidates by ROI:
+- **Find & replace UI** — the core is committed + tested (`packages/core/src/findReplace.ts`); place a Docs-style find/replace bar into the docked editor (Edit ▸ Find and replace).
 - **Selection-driven Inspector** (right panel: document + current-section info) — the recovered Phase-1 item; the menu-bar half of that pair is now done.
 - **Materials/research as a linked sibling** of the draft.
 - Takes / Cuts, rhythm / skim lenses — only with familiar presentations.
