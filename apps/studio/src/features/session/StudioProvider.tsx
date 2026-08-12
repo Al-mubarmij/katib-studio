@@ -28,6 +28,7 @@ import {
   documentWordCount,
   duplicateDocument as duplicateDocumentPure,
   insertSectionAt,
+  KtbFormatError,
   makeVersion,
   migrateLegacyNotes,
   removeMaterial as removeMaterialPure,
@@ -47,6 +48,14 @@ import {
 } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import {
+  exportLibraryToKtb,
+  importKtbIntoLibrary,
+  KATIB_APP_VERSION,
+  pickAndReadKtb,
+  saveKtb,
+  suggestedKtbFileName,
+} from '@/shared/persistence/ktbArchive'
 import {
   appendVersion,
   clearVersions,
@@ -79,6 +88,14 @@ export interface StudioValue {
   duplicateDocument: (id: string) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
+  /** Save the whole library to a portable `.ktb` project file (backup / transfer). */
+  exportProject: () => Promise<void>
+  /** Add the documents from a picked `.ktb` file into the library (always additive). */
+  importProject: () => Promise<void>
+
+  // A one-line, non-blocking status message (e.g. an import result). Null when clear.
+  notice: string | null
+  dismissNotice: () => void
 
   // Navigation (non-modal: this is which screen is shown, not a capability gate)
   view: StudioView
@@ -149,6 +166,7 @@ export function StudioProvider({
   const [saving, setSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // A ref to the latest active doc, so save()/delete() can read it without being
   // re-created on every keystroke (which would re-bind every editor handler).
@@ -329,6 +347,40 @@ export function StudioProvider({
     },
     [repository],
   )
+
+  const dismissNotice = useCallback(() => setNotice(null), [])
+
+  // Export: assemble the whole library into a `.ktb` bundle and let the browser save
+  // it (native Save dialog where available, plain download otherwise). Serializes from
+  // the live store — the file is a backup, never the editing surface (ADR 0012).
+  const exportProject = useCallback(async () => {
+    const bundle = await exportLibraryToKtb(repository, {
+      now: nowIso(),
+      appVersion: KATIB_APP_VERSION,
+    })
+    await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+  }, [repository])
+
+  // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
+  // the service mints fresh ids, so it can never overwrite or delete existing work. A
+  // bad file surfaces as a calm one-line notice, never a thrown error into the UI.
+  const importProject = useCallback(async () => {
+    try {
+      const text = await pickAndReadKtb()
+      if (text === null) return // the user cancelled the picker
+      const { imported } = await importKtbIntoLibrary(text, repository)
+      await refreshLibrary()
+      setNotice(
+        imported > 0
+          ? `Imported ${imported} document${imported === 1 ? '' : 's'}.`
+          : 'That file had no documents to import.',
+      )
+    } catch (err) {
+      setNotice(
+        err instanceof KtbFormatError ? err.message : 'Sorry, that file could not be imported.',
+      )
+    }
+  }, [repository, refreshLibrary])
 
   const editSection = useCallback(
     (sectionId: string, patch: { title?: string; body?: string }) => {
@@ -555,6 +607,10 @@ export function StudioProvider({
       renameDocument,
       duplicateDocument,
       searchLibrary,
+      exportProject,
+      importProject,
+      notice,
+      dismissNotice,
       view,
       closeDocument,
       activeDocument,
@@ -596,6 +652,10 @@ export function StudioProvider({
       renameDocument,
       duplicateDocument,
       searchLibrary,
+      exportProject,
+      importProject,
+      notice,
+      dismissNotice,
       view,
       closeDocument,
       activeDocument,

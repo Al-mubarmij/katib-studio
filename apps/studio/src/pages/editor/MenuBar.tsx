@@ -113,6 +113,8 @@ export function MenuBar({
     removeSection,
     activeDocument,
     activeFormat,
+    exportProject,
+    importProject,
   } = useStudio()
 
   const [openTop, setOpenTop] = useState<string | null>(null)
@@ -176,6 +178,18 @@ export function MenuBar({
               if (entry.preset) onExport(entry.preset)
             },
           })),
+        },
+        {
+          kind: 'action',
+          id: 'export-project',
+          label: 'Export project (.ktb)…',
+          run: () => void exportProject(),
+        },
+        {
+          kind: 'action',
+          id: 'import-project',
+          label: 'Import project (.ktb)…',
+          run: () => void importProject(),
         },
         {
           kind: 'action',
