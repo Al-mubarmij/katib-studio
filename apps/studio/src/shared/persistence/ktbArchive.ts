@@ -271,7 +271,7 @@ export function remapImportedDocument(
   // project the file never named (or the default) leaves NO key behind, so the
   // document reads as unfiled and lands in the default project — never orphaned.
   const mappedProjectId = document.projectId ? projectIds.get(document.projectId) : undefined
-  // The source→line links ride the SAME two maps, for the same reason the section map is
+  // The Material↔Section links ride the SAME two maps, for the same reason the section map is
   // shared with the version snapshots: a link must still point at the section it was
   // made against, and it must be the same link in the document and in its history.
   // Materials keep their own ids through an import, so that end needs no mapping.

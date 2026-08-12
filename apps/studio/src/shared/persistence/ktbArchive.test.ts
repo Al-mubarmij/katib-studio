@@ -181,7 +181,7 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     expect(child?.snapshot.id).toBe(document.id)
   })
 
-  it('carries the source→line links across, re-pointed at the new section ids', () => {
+  it('carries Material↔Section links across, re-pointed at the new section ids', () => {
     const links = [
       { id: 'k1', materialId: 'm1', sectionId: 's2', createdAt: '2026-01-01T00:00:00.000Z' },
     ]

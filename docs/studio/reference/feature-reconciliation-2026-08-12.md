@@ -176,7 +176,7 @@ Two kinds, listed separately: **(i) Deewan-show-only** — audience/production b
 | U204 | Official YouTube Analytics integration (watch time, retention curves) | Deewan (platform API integration). |
 | U182 | Learning to auto-pair incoming research/episode files from your corrections over time | Deewan's intake-matching machinery; the studio's own matcher is deliberately simple and deterministic instead. |
 | U277 | Mining your whole aired archive for patterns after the fact | Post-publication analysis = Deewan. |
-| U162 | The full claims→source→snapshot receipt chain | `salvage.md` §8 names this "genuinely Deewan-only" explicitly. The studio's lineage connector (shipped) covers the writer-facing first two hops of this same idea. |
+| U162 | The full claims→source→snapshot receipt chain | `salvage.md` §8 names this "genuinely Deewan-only" explicitly. Studio currently records a writer-facing Material↔Section association; it does not implement claims, snapshots, or exact source-span/written-range hops. |
 | U164 | Formally grading evidence quality (primary/academic/journalistic/weak) | Would require the studio to adjudicate truth, which the Charter rules out; "sourcing-status" labels (Phase 3, provenance only) are the allowed cousin. |
 | U165 | Scheduling re-checks on claims that might go stale over time | Same truth-verification epistemology, ruled dead before this studio existed. |
 | U168 | A formal correction/retraction process for something already published | Publishing operations tied to an aired piece = Deewan. The studio-side residue ("which version actually went out") is covered. |

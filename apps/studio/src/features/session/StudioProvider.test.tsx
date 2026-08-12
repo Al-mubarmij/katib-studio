@@ -465,7 +465,7 @@ describe('the canvas history, once it is registered', () => {
     expect(harness.studio().canRedo).toBe(false)
   })
 
-  it('links a matched paste once, then undoes its text before its provenance link', async () => {
+  it('links a matched paste once, then undoes its text before its Material↔Section link', async () => {
     harness = mountStudio()
     const sectionId = await openDocument(harness)
     const original =

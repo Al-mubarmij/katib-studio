@@ -502,7 +502,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'view.lens.coverage',
     // Coverage reads the whole page and says which parts rest on a source — the other
-    // half of the source→line link (ADR 0008). Named for what the writer sees, never
+    // half of the Material↔Section link (ADR 0008). Named for what the writer sees, never
     // "lineage" or "provenance", and it reports presence, never a score (ADR 0004). No
     // shortcut, for the same reason Reels has none: a lens you reach for between
     // passes, not one you flip mid-sentence.

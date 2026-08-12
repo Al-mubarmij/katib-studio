@@ -58,7 +58,7 @@ interface NavigatorDockProps {
   onRemoveMaterial: (id: string) => void
   /** Which material feeds which section — so a material card can say where it is used. */
   links: Lineage[]
-  /** Take one source→line link off. */
+  /** Take one Material↔Section link off. */
   onUnlinkMaterial: (linkId: string) => void
 
   // Cuts (removed sections, kept so nothing is lost)

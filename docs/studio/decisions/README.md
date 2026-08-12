@@ -21,3 +21,6 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0010](0010-monorepo-skeleton-stood-up.md) — Stand up the pnpm-workspaces monorepo skeleton for Katib Studio (executes 0002); pnpm for the new tool only, Deewan app left in place.
 - [0011](0011-document-model-ids-save-persistence.md) — Document model + stable IDs (re-anchoring matcher scheduled Phase 2) + explicit-save/crash-backup + persistence behind a port (IndexedDB now, server later).
 - [0012](0012-projects-and-ktb-portable-file.md) — Projects as containers (single doc = project-of-one, non-modal); `.ktb` portable project file (JSON now, ZIP when assets arrive); IndexedDB stays the live store. Additive to 0011.
+- [0013](0013-studio-workspace-architecture.md) — Studio workspace containers, budgets, and build order.
+- [0014](0014-editor-engine-prosemirror.md) — ProseMirror editor-engine decision and staged migration.
+- [0015](0015-honest-proxies.md) — Two Clocks and the tension/Spine Drift signal as honest readings.

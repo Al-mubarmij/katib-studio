@@ -1,30 +1,27 @@
 # Launcher prompt — paste this to start the next session
 
 ```
-Continue building Katib Studio (a general, multi-format creative writing studio) in the repo /Users/monzirbashir/Downloads/deewan-local.
+Continue Katib Studio in /Users/monzirbashir/Downloads/deewan-local.
 
-FIRST, read the source of truth in this order (the old scattered plans are archived; don't use them):
-1. docs/studio/HANDOFF.md        — plain-English orientation
-2. docs/README.md                — what's authoritative vs archived
-3. docs/studio/product/CHARTER.md — what it is, scope, principles
-4. docs/studio/decisions/        — the locked decisions, ADRs 0001–0009 (don't re-litigate)
-5. docs/studio/NOW.md            — current state + the exact next step
-6. docs/studio/roadmap.md        — the plan, step by step
-7. docs/studio/reference/salvage.md — every useful feature, tagged
-8. open docs/studio/reference/final-feel-mockup.html — the target look & feel
+Read, in this order:
+1. docs/studio/HANDOFF.md
+2. docs/studio/NOW.md
+3. docs/README.md
+4. docs/studio/product/CHARTER.md
+5. docs/studio/decisions/README.md and the relevant ADRs
+6. docs/studio/roadmap.md
 
-WHERE THINGS STAND: docs/source-of-truth are done; an audit + salvage list + a finished-feel mockup exist; names are locked (Katib Studio = the writing tool; Deewan = the separate YouTube-intelligence/analytics tool). Code is still the old app/src/features/tableread/ (mock data, retired modes) — NOT migrated yet. Nothing is committed.
+Katib Studio is the local-first, multi-format writing tool. Deewan show/analytics work is a separate later product. The old Deewan app is out of scope.
 
-NEXT STEP: Step 1 = stand up the monorepo skeleton (ADR 0002: apps/studio + packages/core|ui, pnpm workspaces + Feature-Sliced Design) as its own migration ADR; reuse the good parts of tableread; leave the old Deewan app in place. Then Step 2 = the walking skeleton (ADR 0005): create / open / edit-as-one-continuous-page / save / list / drag-reorder, on real persistence.
+Current verified state: ADR 0014 Stage 4 is accepted at 58519ab. ProseMirror is the only manuscript canvas; the textarea/preview stack is gone. Threads are in Inspector, the canvas retains a source-count marker, Materials retain shared auto-grow textareas, and lineage is currently Material↔Section rather than exact source spans or written ranges. Acceptance is automated implementation coverage; do not claim live browser verification in this environment.
 
-HARD RULES (locked — from the ADRs and memory):
-- Write to me in plain, simple English. No jargon.
-- Follow established patterns; don't improvise file trees or hardcode config (ADR 0002).
-- Non-modal; the whole piece is one continuous editable page; no colored status dots, no fake score meters, no trademarked method names (ADRs 0003/0004).
-- Ship every capability WITH its complementary partner; a feature leaves the plan only via an ADR, never by omission (ADR 0008). Run the completeness sweep before calling a plan done.
-- Katib Studio = what a writer produces (including the production handoff: quote cards, shot/asset lists, pronunciation, captions, chapters, reels, translation). Deewan = how the audience received it (ADR 0009).
-- Front-end-first; a single slice may use mock data, but the walking skeleton uses real persistence.
-- Orchestrate with subagents (Sonnet for code, Opus for review); always pass an explicit model.
+NEXT: research and build the format-driven Timeline lane foundation in the existing bottom Shelf. Read activeFormat.timelineLanes; do not hardcode format behavior. This is separate from shipped Thread tags/solo. ADR 0013 names Reels as a lane but current TimelineLane configuration omits it: record and resolve that gap before adding Reels. Then build Held Beats as the first new lane, followed by Spark, Worry Ledger, the constraint/corset family, and Obvious List.
 
-Start by reading the docs above, confirm the next step from NOW.md, and propose the Step 1 plan before building anything.
+Rules:
+- Write in plain, simple English.
+- Follow the roadmap and ADRs; do not invent unscheduled features.
+- Research familiar, established patterns before designing UI. Use common writer/studio conventions; do not hardcode configuration or invent a new pattern.
+- ADR 0013 is the workspace law: Navigator, Canvas/Lenses, Inspector, Shelf, Deliverables; one fact one home, and the command registry is the shared wiring.
+- Keep the page non-modal and continuous; use direct reversible action. No fake scores, color verdicts, or trademarked methods.
+- Use pnpm for Studio. Run targeted checks and, when browser access is available, verify behavior before calling work complete.
 ```

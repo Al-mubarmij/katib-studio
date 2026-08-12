@@ -1,8 +1,8 @@
 /**
  * Katib core — the re-anchoring matcher (roadmap Phase 2, ADR 0011 — the HEART of the
  * one-way door). This is what keeps a block's stable id (and therefore the Take, Cut,
- * reel marker, or lineage link pinned to it) attached to the right paragraph after the
- * body has been edited.
+ * reel marker, or future range-level lineage link pinned to it) attached to the right
+ * paragraph after the body has been edited.
  *
  * Given the PREVIOUS blocks (each with its id) and the NEW body text, decide which new
  * paragraph inherits which old id:

@@ -210,9 +210,9 @@ function sectionIdAt(state: EditorState): string | null {
 }
 
 /**
- * Observe a paste without taking ownership of it. Provenance is only trustworthy when
- * both ends of the selection are body paragraphs in the same section. Title, heading,
- * and cross-section selections still paste normally, but are deliberately unattributed.
+ * Observe a paste without taking ownership of it. A cautious Material↔Section match is
+ * possible only when both ends of the selection are body paragraphs in the same section.
+ * Title, heading, and cross-section selections still paste normally, but are not matched.
  */
 export function handleCanvasPaste(
   state: EditorState,

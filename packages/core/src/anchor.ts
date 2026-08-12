@@ -3,7 +3,7 @@
  *
  * A section's `body` is one continuous piece of prose. For anchoring, we look at it
  * as an ordered list of **blocks**, where a block = a paragraph. This is the substrate
- * that every future anchor-attached feature (Takes, Cuts, reel markers, source→line
+ * that every future anchor-attached feature (Takes, Cuts, reel markers, range-level
  * lineage) will pin to: each block carries a **stable id** so the thing attached to it
  * survives edits, reorders, and saves (ADR 0011 — the "one-way door").
  *

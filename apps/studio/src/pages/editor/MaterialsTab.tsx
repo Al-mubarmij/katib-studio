@@ -2,7 +2,8 @@
  * The Materials tab — research/reference kept as a first-class LINKED sibling of the
  * draft (roadmap Phase 1), NOT a generic notes bin. It is a vertical list of material
  * items: a source, a quote, an excerpt, a link — each addressable by a stable id, which
- * is what lets a section be linked to the exact material it came from (lineage.ts). Each
+ * is what lets a section be linked to the material it rests on (lineage.ts). The current
+ * record is section-level; exact source spans and written ranges are future work. Each
  * card therefore says where its source is actually used, and a click goes straight there.
  *
  * Deliberately NOT the manuscript: materials never count toward the word count, the

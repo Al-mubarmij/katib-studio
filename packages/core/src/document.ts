@@ -61,8 +61,9 @@ export interface Section {
 /**
  * One piece of research/reference kept alongside the draft — a source, a quote, an
  * excerpt, a link. Materials are a first-class LINKED sibling of the manuscript
- * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so a later
- * phase can link a manuscript line to the exact material it came from (Phase 3).
+ * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so the
+ * current lineage record can link it to a section. Exact source spans and written
+ * ranges are a later Phase 3 extension.
  * They are deliberately NOT the manuscript — excluded from the word count, the
  * runtime readout, export, and the back-catalogue search.
  */
@@ -126,15 +127,16 @@ export interface StudioDocument {
    */
   notes?: string
   /**
-   * Research/reference kept alongside the draft (the thing the lineage connector
-   * later links to). NOT the manuscript: excluded from the word count, the runtime
+   * Research/reference kept alongside the draft. The current lineage record links each
+   * Material to Sections, not to exact source spans or written ranges. NOT the manuscript:
+   * excluded from the word count, the runtime
    * readout, export, and the back-catalogue search — those read only section
    * title/body. Optional so documents saved before this field load fine; treat a
    * missing value as `[]` everywhere it is read (`doc.materials ?? []`).
    */
   materials?: MaterialItem[]
   /**
-   * Which material feeds which section — the source→line links (see `lineage.ts`).
+   * Which material feeds which section — the Material↔Section links (see `lineage.ts`).
    * They live ON the document because both of their ends do, so a link travels with
    * the writing through save, version restore, `.ktb` export/import and duplication.
    *
@@ -216,7 +218,7 @@ export interface DuplicateDocumentOptions {
   /** Mints a fresh id for each copied section — every id is new (ADR 0011: a copy never shares ids with its source). */
   sectionId: () => string
   /**
-   * Mints a fresh id for each copied source→line link. Optional only so existing
+   * Mints a fresh id for each copied Material↔Section link. Optional only so existing
    * callers keep working: left out, ids come from the same generator the rest of this
    * file uses. Pass one to keep a test deterministic.
    */
@@ -230,7 +232,7 @@ export interface DuplicateDocumentOptions {
  * and everything else (formatId, status, notes, materials, promises, section
  * title/body/role) carried over — nothing is lost.
  *
- * Every promise's setup/payoff pointer AND every source→line link is re-pointed through
+ * Every promise's setup/payoff pointer AND every Material↔Section link is re-pointed through
  * the SAME old-id → new-id map the sections were copied with, so a copy's promises and
  * links point at the copy's own sections instead of at the original's (which would leave
  * every one of them reading as "the section is gone").
@@ -256,7 +258,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     }
     return next
   })
-  // The source→line links move the same way the promises above do: each one keeps the
+  // The Material↔Section links move the same way the promises above do: each one keeps the
   // material it points at (materials are copied with their own ids) and is re-pointed at
   // the COPY's section through the same map. Fresh link ids, because a copy shares no id
   // with its source; each old link is visited once, so a plain generator is enough.

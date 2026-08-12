@@ -274,9 +274,9 @@ export interface StudioValue {
   /** Take one link back off. Nothing else changes — the words on both ends stay put. */
   unlinkMaterial: (linkId: string) => void
   /**
-   * Something was pasted into a section: if those words came from one of this
-   * document's own materials, link them — no writer action, no dialog. Nothing
-   * recognised, nothing recorded.
+   * Something was pasted into a section: if its text cautiously matches one of this
+   * document's own Materials, record that Material↔Section association — no dialog.
+   * Nothing recognised, nothing recorded; this does not establish clipboard origin.
    */
   capturePaste: (sectionId: string, pasted: string) => void
 
@@ -1539,16 +1539,14 @@ export function StudioProvider({
   )
 
   /**
-   * PASTE WITH PROVENANCE — the half of this feature that costs the writer nothing.
-   * The canvas hands over what was just pasted; if those words are already sitting in
-   * one of this document's own materials, the link authors ITSELF (see
-   * `matchPastedText` for how a paste is recognised, and why a browser cannot simply
-   * tell us where a clipboard came from).
+   * PASTE-BASED MATERIAL ATTRIBUTION — a low-friction, cautious association.
+   * The canvas hands over what was pasted; if its text matches one of this document's
+   * own Materials, it records a Material↔Section link (see `matchPastedText`). A browser
+   * cannot tell us where clipboard text came from, so this is not proof of origin.
    *
    * It says so once, quietly, in the passing status line — silent means "no dialog, no
    * decision to make", not "something happened behind your back". Nothing recognised
-   * means nothing at all happens: a wrong link would poison the one record whose whole
-   * value is being trustworthy.
+   * means nothing happens; a wrong association would make the record less useful.
    *
    * The document canvas observes `handlePaste` and returns false so the editor still
    * performs its ordinary insertion.

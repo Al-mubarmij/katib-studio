@@ -1,7 +1,7 @@
 /**
  * Katib core — LINEAGE: the link between a piece of research and the part of the
  * manuscript that rests on it (roadmap Phase 3, "where each fact came from"; ADR 0008
- * — it ships with its complement, the silent capture on paste, in the same change).
+ * — it ships with its complement, cautious paste-based Material↔Section attribution).
  *
  * A Material already exists as a first-class linked SIBLING of the draft (document.ts).
  * What was missing is the LINK itself: which section a given material actually feeds.
@@ -30,9 +30,9 @@ import { similarity } from './matcher'
 /** One link: this material feeds this section. */
 export interface Lineage {
   id: string
-  /** The `MaterialItem.id` the writing came from. */
+  /** The `MaterialItem.id` the writer linked to this section, manually or from a paste match. */
   materialId: string
-  /** The `Section.id` that rests on it. */
+  /** The `Section.id` that rests on it; current scope has no source-span or written-range end. */
   sectionId: string
   /** The writer's own word about the link, if they gave one. Never required. */
   note?: string
@@ -75,7 +75,7 @@ export function makeLink(materialId: string, sectionId: string, stamp: LinkStamp
 
 /**
  * Add a link. A pair is linked ONCE: linking the same material to the same section
- * again returns the SAME array, so a second paste from the same source never stacks up
+ * again returns the SAME array, so a second paste matching the same material never stacks up
  * duplicates (and never lands a hollow undo step — the app layer drops a no-op).
  */
 export function addLink(links: readonly Lineage[], link: Lineage): Lineage[] {
@@ -113,7 +113,7 @@ export function linkMaterialToSection(
   return next === links ? doc : { ...doc, links: next }
 }
 
-/** Take one link off the document ("this line doesn't rest on that source after all"). */
+/** Take one link off the document ("this section doesn't rest on that source after all"). */
 export function unlinkFromDocument(doc: StudioDocument, linkId: string): StudioDocument {
   const links = documentLinks(doc)
   const next = removeLink(links, linkId)
@@ -199,14 +199,13 @@ export function coverageForDocument(doc: StudioDocument): DocumentCoverage {
 
 /**
  * How much pasted text has to be before it is worth recognising. Below this, a match
- * proves nothing — every document contains "the same" five characters — and a wrong
- * link is worse than no link (rule 1: this record has to be trustworthy or it is
- * noise). About four or five words.
+ * does not support an association — every document contains "the same" five characters
+ * — and a wrong link is worse than no link. About four or five words.
  */
 export const PASTE_MIN_CHARS = 24
 
 /**
- * How close a paste has to be to a material's text to count as coming FROM it, when it
+ * How close a paste has to be to a material's text to count as a cautious match, when it
  * is not word-for-word. Deliberately the same 0.6 the re-anchoring matcher uses
  * (`SIMILARITY_THRESHOLD`, matcher.ts): one number, one meaning across the studio —
  * "this is the same passage, lightly edited". Above it, a typo fix or a trimmed comma
@@ -214,7 +213,7 @@ export const PASTE_MIN_CHARS = 24
  */
 export const PASTE_SIMILARITY_THRESHOLD = 0.6
 
-/** How a paste was recognised. `contained` is exact evidence; `similar` is a judgement. */
+/** How a paste text match was recognised. `contained` is exact text containment, not origin; `similar` is heuristic. */
 export type PasteMatchKind = 'contained' | 'similar'
 
 export interface PasteMatch {
@@ -230,15 +229,16 @@ function normalizeForMatch(text: string): string {
 }
 
 /**
- * WHICH SOURCE DID THIS PASTE COME FROM? — the whole of "paste-with-provenance".
+ * PASTE-BASED MATERIAL ATTRIBUTION — a cautious Material↔Section association.
  *
  * Browsers do not tell a page where a paste came from (there is no reliable clipboard
- * origin), so nothing is tracked and nothing is guessed at copy time. Instead the text
- * itself is the evidence: on paste we ask whether these exact words are already sitting
- * in one of this document's own materials.
+ * origin), so this cannot establish where clipboard text came from. Instead it compares
+ * pasted text with this document's Materials and, when there is a match, proposes only
+ * the section-level Material↔Section association.
  *
- *  (a) CONTAINED — the material's text holds the pasted words. Exact evidence, and it
- *      is what actually happens: a writer copies a sentence or two out of a long
+ *  (a) CONTAINED — the material's text holds the pasted words. Exact text containment,
+ *      not proof of origin. It catches the common case where a writer copies a sentence
+ *      or two out of a long
  *      source, so the paste is a FRAGMENT of the material, which is why a plain
  *      similarity score alone would miss it (a sentence scores low against 500 words).
  *  (b) SIMILAR   — otherwise, Dice similarity to the whole material at or above
@@ -248,11 +248,10 @@ function normalizeForMatch(text: string): string {
  * Contained always beats similar; within a kind the higher score wins, and a tie keeps
  * the earlier material (so the answer is deterministic). Among several materials that
  * all contain the paste, the highest score is the SHORTEST one — the most specific
- * source rather than the fattest.
+ * matching Material rather than the fattest.
  *
  * NO MATCH IS A REAL ANSWER: text the writer typed, or pasted from outside the studio,
- * matches nothing and links nothing. A false link would poison the one record whose
- * whole value is being trustworthy.
+ * matches nothing and links nothing. A false association would make the record less useful.
  */
 export function matchPastedText(
   materials: readonly MaterialItem[],

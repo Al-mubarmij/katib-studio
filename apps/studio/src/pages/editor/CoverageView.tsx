@@ -7,8 +7,8 @@ import './coverage.css'
 /**
  * The COVERAGE lens — which parts of the piece rest on a source, and which don't.
  *
- * It is the other half of the source→line link (ADR 0008: a capability ships with its
- * complement). Linking one section to one material is a fact about that section; the
+ * It is the other half of the Material↔Section link (ADR 0008: a capability ships with
+ * its complement). Linking one section to one material is a fact about that section; the
  * only place you can SEE the shape of your research is a view of the whole page at
  * once. That is this.
  *
