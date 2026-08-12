@@ -27,11 +27,13 @@ import {
   insertSectionAt,
   removeSection as removeSectionPure,
   reorderSections as reorderSectionsPure,
+  searchDocuments,
   updateSection,
   type DocStatus,
   type DocumentRepository,
   type DocumentSummary,
   type Format,
+  type SearchHit,
   type Section,
   type StudioDocument,
 } from '@katib/core'
@@ -58,6 +60,8 @@ export interface StudioValue {
   openDocument: (id: string) => Promise<void>
   deleteDocument: (id: string) => Promise<void>
   renameDocument: (id: string, title: string) => Promise<void>
+  /** Search every document's text ("have I written this before?"). */
+  searchLibrary: (query: string) => Promise<SearchHit[]>
 
   // Navigation (non-modal: this is which screen is shown, not a capability gate)
   view: StudioView
@@ -238,6 +242,16 @@ export function StudioProvider({
     [repository, refreshLibrary],
   )
 
+  const searchLibrary = useCallback(
+    async (query: string): Promise<SearchHit[]> => {
+      const summaries = await repository.list()
+      const loaded = await Promise.all(summaries.map((s) => repository.get(s.id)))
+      const docs = loaded.filter((d): d is StudioDocument => d !== undefined)
+      return searchDocuments(docs, query)
+    },
+    [repository],
+  )
+
   const editSection = useCallback(
     (sectionId: string, patch: { title?: string; body?: string }) => {
       editSeqRef.current += 1
@@ -367,6 +381,7 @@ export function StudioProvider({
       openDocument,
       deleteDocument,
       renameDocument,
+      searchLibrary,
       view,
       closeDocument,
       activeDocument,
@@ -399,6 +414,7 @@ export function StudioProvider({
       openDocument,
       deleteDocument,
       renameDocument,
+      searchLibrary,
       view,
       closeDocument,
       activeDocument,

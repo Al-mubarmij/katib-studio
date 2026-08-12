@@ -191,14 +191,33 @@ export function EditorPage() {
 
       <div className="ed-engine-actions">
         <button type="button" onClick={runChecksNow}>
-          Run checks
+          Review
         </button>
-        <button type="button" onClick={() => doExport('text')}>
-          Export .txt
-        </button>
-        <button type="button" onClick={() => doExport('markdown')}>
-          Export .md
-        </button>
+        <details className="ed-export">
+          <summary>Export</summary>
+          <div className="ed-export-menu" role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                doExport('text')
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              Plain text (.txt)
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                doExport('markdown')
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              Markdown (.md)
+            </button>
+          </div>
+        </details>
       </div>
 
       {crashRestore.available && (

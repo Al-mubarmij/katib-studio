@@ -17,10 +17,10 @@ export function ChecksPanel({
   onJump: (sectionId: string) => void
 }) {
   return (
-    <aside className="ed-checks" aria-label="Checks">
+    <aside className="ed-checks" aria-label="Review">
       <div className="ed-checks-head">
-        <span>Checks · {findings.length}</span>
-        <button type="button" onClick={onClose} aria-label="Close checks">
+        <span>Review · {findings.length}</span>
+        <button type="button" onClick={onClose} aria-label="Close review">
           ×
         </button>
       </div>

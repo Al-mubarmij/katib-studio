@@ -8,7 +8,8 @@
   padding-inline: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
 }
-.ed-engine-actions button {
+.ed-engine-actions button,
+.ed-export summary {
   font: inherit;
   background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
@@ -17,10 +18,43 @@
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-3);
   cursor: pointer;
+  list-style: none;
 }
-.ed-engine-actions button:focus-visible {
+.ed-export summary::-webkit-details-marker {
+  display: none;
+}
+.ed-engine-actions button:focus-visible,
+.ed-export summary:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* Export: one control, pick the format (the familiar dropdown pattern). */
+.ed-export {
+  position: relative;
+}
+.ed-export-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  inset-inline-start: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 12rem;
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+}
+.ed-export-menu button {
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+  color: var(--w-ink-primary);
 }
 
 .ed-checks {

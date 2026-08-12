@@ -60,6 +60,102 @@
   color: var(--w-ink-faint);
 }
 
+/* ---- Search: "have I written this before?" across the whole library ---- */
+
+.library-search {
+  margin-block-end: var(--w-space-8);
+}
+
+.library-search__label {
+  display: block;
+  margin-block-end: var(--w-space-2);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+
+.library-search__input {
+  display: block;
+  inline-size: 100%;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-subtitle);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-3) var(--w-space-4);
+}
+
+.library-search__input::placeholder {
+  color: var(--w-ink-faint);
+}
+
+.library-search__input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-color: var(--w-accent-nile);
+}
+
+/* ---- Search results ---- */
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+
+.search-result__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  padding: var(--w-space-3) var(--w-space-4);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-result__btn:hover {
+  border-color: var(--w-line-strong);
+}
+
+.search-result__btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+.search-result__doc {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-primary);
+}
+
+.search-result__section {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-accent-nile);
+}
+
+.search-result__snippet {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+
 /* ---- New: every format is an equal, first-class starting point (ADR 0007) ---- */
 
 .new-grid {
