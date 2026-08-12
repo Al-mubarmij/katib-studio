@@ -16,17 +16,17 @@ _Rebuilt 2026-08-12 to **carry the good salvaged ideas by name**, not shelve the
 
 ## Phase 2 — The shared engine + the cheap craft tools (editor-only, no AI, no show backend)
 Engine:
-- [ ] Sections as a **derived** view · export to a file · format-as-data + a small registry · EN/AR bidi editor.
-- [ ] **Stable block/anchor IDs decided now (the one-way door) — AND, in the SAME step, the re-anchoring matcher** (exact → similarity → mint on save) **plus a loud, never-silent re-pin prompt when a match fails.** ⚠ **↩ recovered — must not ship the ID scheme without the matcher.** Everything below (Takes, Cuts, Promises, reel markers, the lineage connector) attaches to anchors; without the matcher they detach silently the first time a paragraph is edited.
-- [ ] Version history (op-log + snapshots — nothing lost) · Lock Draft (named milestone) **+ ↩ recovered — the Versions graph: branch from any past node** (answers "what if I'd gone another way," not just "what did I have").
-- [ ] Honest runtime/length clock (Arabic-correct) **+ ↩ recovered — Two Clocks: felt time vs. page/screen time side by side** (catches "reads short, plays long").
+- [~] Sections as a **derived** view (the binder, per ADR 0011) · export to a file · format-as-data + a small registry (`packages/packs`) · EN/AR bidi editor (`Bidi`). _(2026-08-12: registry + bidi done; export enriched — see Phase-3 production handoff below.)_
+- [~] **Stable block/anchor IDs decided now (the one-way door) — AND, in the SAME step, the re-anchoring matcher** (exact → similarity → mint on save) **plus a loud, never-silent re-pin prompt when a match fails.** ⚠ **↩ recovered — must not ship the ID scheme without the matcher.** Everything below (Takes, Cuts, Promises, reel markers, the lineage connector) attaches to anchors. _(2026-08-12 `ad1de45`: the pure **matcher CORE is built + tested** — `anchor.ts` block model, `matcher.ts` exact→Dice-similarity→mint with the `lost` re-pin list. REMAINING: wire it to real section bodies as persistence — that ships WITH the first anchor feature, Takes.)_
+- [x] Version history (snapshots — nothing lost) · Lock Draft (named milestone) **+ ↩ recovered — the Versions graph: branch from any past node.** _(2026-08-12 `743e730`: named milestones + branch-from-any-node graph, browser-verified.)_
+- [ ] Honest runtime/length clock (Arabic-correct) **+ ↩ recovered — Two Clocks: felt time vs. page/screen time side by side** (catches "reads short, plays long"). _(runtime clock present; Two Clocks needs an owner steer — a "felt time" proxy must not become a fake metric, ADR 0004.)_
 - [ ] **↩ recovered — Threads as lanes, with solo-to-read** (tag/POV/motif filters as lanes; solo one to read or play just it — this is also what lets you preview just the marked reels).
-- [ ] **↩ reclaimed (ADR 0009) — "Have I written this before?" concordance** — normalization-tolerant full-text search across your **whole back-catalogue**, not just the current piece. The audit's single highest-value reclaimed gap; pairs with the cross-piece promise tracker.
+- [x] **↩ reclaimed (ADR 0009) — "Have I written this before?" concordance** — back-catalogue full-text search. _(Shipped earlier this session as the library back-catalogue search.)_
 
 Cheap craft tools pulled in **now**:
-- [ ] Skim lens · sentence **rhythm strip** · the **intent-vs-proxy tension curve** (**↩ recovered**; a labeled proxy, never a score) · on-demand checks: filler, echoes, **clichés (↩ recovered)**, **filter-words (↩ recovered)**, weak opening, **number-check**, coverage · **Promise** setup→payoff tracker + leak-check.
-- [ ] **Takes** (stacked alternate lines) **+ ↩ recovered — comping** (build a best-of master line across the stack; without it, Takes is just a pile you scroll).
-- [ ] **Cuts** tray (never truly deletes) **+ ↩ recovered — restore: search a cut and drag it back** (without it, "never deletes" is a write-only graveyard).
+- [~] **Skim lens** ✓ (`bd903ab`) · sentence **rhythm strip** ✓ (`4875a61`) · the **intent-vs-proxy tension curve** (↩ recovered; a labeled proxy, never a score — NOT yet) · on-demand checks: filler, echoes, clichés, filter-words, weak opening, number-check, **coverage** ✓ (all present; `022463e` added coverage) · **Promise** setup→payoff tracker + leak-check (NOT yet). Plus **Focus mode** ✓ (`d05c1d9`, distraction-free dim).
+- [ ] **Takes** (stacked alternate lines) **+ ↩ recovered — comping.** ← the next big one; wires the matcher core to persistence (the one-way-door step).
+- [x] **Cuts** tray (never truly deletes) **+ ↩ recovered — restore.** _(2026-08-12 `cf40aa7`: section-level Cuts tray — removed sections kept, searchable, restorable. Block-level cuts come with the anchor persistence.)_
 - [ ] **Held Beats** · **Spark** · **Spine Drift** · **Worry Ledger** **+ ↩ recovered — the widened constraint/corset family + the Obvious List** (same family, dropped from the same sentence).
 - **Done =** a real writing studio with history, export, and the cheap craft tools you actually reach for.
 

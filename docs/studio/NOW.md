@@ -35,15 +35,26 @@ Walking skeleton + **add/remove section** · **conventional menu bar** File/Edit
 - **Editor chrome → mockup (`c5cf585`)** — bottom **status bar** (format · save-state · length); **status moved into the Inspector** (editable); toolbar de-cluttered. Explicit-save model (ADR 0011) untouched.
 - **Saveable panel layouts (`6bec18f`)** — View ▸ Default / Focus / Save current / Restore saved (AE/Premiere "Workspaces", non-modal). **← closes Phase 1.**
 
-All browser-verified in a clean tab. **Tally: 143 tests green (core 108 · studio 35); typecheck · lint (0 warnings) · build all pass.**
+All browser-verified in a clean tab.
+
+## MEGA-BATCH shipped (2026-08-12, "keep going / research-first / parallelize") — Phase 2 substantially built
+After the owner pushed hard ("still a simple text editor… research first, then build… parallelize"), a research-first run (three grounded research subagents → design specs/ADR, then parallel builders) delivered, all committed + browser-verified:
+- **Research-first design fixes:** the text/typography overhaul (`135207b`) — display serif (Fraunces) + scene-marker headings + tighter leading/measure + flat fields + no repeated labels; **title de-duplicated** (`3a3ebc3`, the #1 complaint — one editable title in the manuscript, toolbar read-only). _(Research: Apple HIG, NN/g, Butterick, iA/Bear/Ulysses, the mockup.)_
+- **Production exports** (`f109bc1`) — format-aware Export menu off each Format's `shipPresets`: teleprompter/autocue, inline email-HTML, **Script + sources** (uses the Materials citations); captions shown disabled (need a timing layer). Deferred: SRT/VTT + YouTube chapters (Tier-2, need timing).
+- **Projects + `.ktb`** — **ADR 0012** (project container; `.ktb` portable file, JSON now / ZIP when assets land; IndexedDB stays live). Built: the pure **Project + `.ktb` core** (`15118b8`) and **Export/Import project (.ktb)** (`a180a68`) — non-destructive backup/transfer (File System Access + download fallback).
+- **THE ONE-WAY DOOR core** (`ad1de45`) — block-anchor model + **re-anchoring matcher** (exact → Dice-similarity → mint; returns a `lost` list = the never-silent re-pin). Pure/tested; **unblocks Takes / Cuts-at-line-level / reel markers / lineage.** Persistence integration ships WITH the first feature that uses it (ADR 0008).
+- **Cheap craft tools:** **Rhythm strip** (`4875a61`), **Skim lens** (`bd903ab`), **Focus mode** (`d05c1d9`), **Cuts tray** (`cf40aa7`, section-level "nothing is lost" + restore), **coverage check** (`022463e`). Earlier the session also shipped **Lock Draft + Versions graph** (`743e730`), Find & replace, Library sort/filter, Duplicate.
+
+**Tally now: ~256 tests green (core 194 · studio ~62); typecheck · lint (0 warnings) · build all pass.** Multiple 3-way parallel subagent batches on strictly disjoint files.
 
 ## Immediate next step (do this next)
-**Phase 1 is CLOSED.** Per `roadmap.md`, the next work is **Phase 2 (the shared engine + cheap craft tools)** — build it in the roadmap's listed order, do NOT improvise features (memory `owner-follow-the-written-plan`). First up in Phase 2's engine list:
-- **Sections as a *derived* view · format-as-data + a small registry · EN/AR bidi editor.**
-- **⚠ THE ONE-WAY DOOR:** stable block/anchor IDs decided **together with** the re-anchoring matcher (exact → similarity → mint on save) + a loud never-silent re-pin prompt. Everything after (Takes, Cuts, reel markers, the lineage connector to Materials) attaches to these anchors — the ID scheme MUST NOT ship without the matcher (ADR 0008; roadmap Phase 2).
-- Then the cheap craft tools + the "have I written this before?" concordance (already shipped as back-catalogue search — reconcile).
+The differentiated studio features are landing. Biggest remaining, in rough ROI order:
+- **Takes** (stacked alternate lines + comping) — NOW UNBLOCKED: wire the anchor model + matcher (`anchor.ts`/`matcher.ts`) to real section bodies (this is the anchor-persistence integration = the actual one-way-door step; ship it WITH Takes per ADR 0008/0011). Then **reel/clip markers** (Phase 3) + **source→line lineage** to Materials, on the same anchors.
+- **The model-backed contenteditable editor** (ProseMirror/TipTap/Lexical, schema = title/heading/paragraph) — the research named this the DEEP fix for "N form fields, not one document" (inline find-match highlight, cross-section selection, real bidi runs). Big/multi-day — do it in careful verified steps.
+- **Projects in the library UI** (ADR 0012 step 1) — the IndexedDB projects store + lossless default-project migration + library grouping; the `.ktb` + Project core already exist.
+- Newer craft: Promise setup→payoff tracker, Threads-as-lanes. (Two Clocks = a "felt time" proxy — owner-steer before building; don't invent a metric.)
 
-**Note for the owner:** the whole UI is now conformed to the mockup pattern but still un-polished by design — **a look/feel pass driven by you is a good idea before Phase 2 piles on.** Off-plan extras still present from earlier drift: library **sort/filter** + **Duplicate** (harmless; pull them if you want the plan-only surface).
+**Note for the owner:** everything is function-first, still **un-polished by design — a look/feel pass driven by you is worthwhile.** Fonts: Fraunces currently loads from Google Fonts CDN — vendor it locally for offline/CSP consistency (small follow-up). Off-plan-but-harmless from earlier drift: library sort/filter + Duplicate.
 
 **Guardrails:** familiar patterns only (ADR 0004 + owner feedback); a capability leaves the plan only by ADR (0008); the first anchor-pinning feature MUST ship with the re-anchoring matcher; enforce FSD layering in lint before slices multiply.
 
