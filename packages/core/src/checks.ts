@@ -17,7 +17,14 @@
 import type { StudioDocument } from './document'
 
 /** The closed set of checks this engine runs. Adding a check adds a member here. */
-export type CheckId = 'filler' | 'echo' | 'weak-opening' | 'number' | 'cliche' | 'filter-word'
+export type CheckId =
+  | 'filler'
+  | 'echo'
+  | 'weak-opening'
+  | 'number'
+  | 'cliche'
+  | 'filter-word'
+  | 'coverage'
 
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
@@ -123,6 +130,19 @@ const ECHO_WINDOW = 40
 
 /** How close (in characters) two figures must be to be "nearby" for a consistency nudge. */
 const NUMBER_NEARBY_CHARS = 60
+
+/**
+ * A non-empty section reads as a "stub" when its length is under this fraction of
+ * the piece's average section length (a quarter — clearly, not marginally, shorter).
+ */
+const STUB_FRACTION = 0.25
+
+/**
+ * The stub comparison only runs once the piece has at least this many sections with
+ * real bodies — below that an "average" is meaningless and a short first draft would
+ * be nagged for no reason.
+ */
+const COVERAGE_MIN_BODIES = 3
 
 /**
  * Numeric claims: an optional `$`, digits (with commas / a decimal), and an
@@ -412,16 +432,87 @@ export function findFilterWords(
 }
 
 /* ------------------------------------------------------------------------- *
+ * Coverage — a WHOLE-DOCUMENT structural check (unlike the per-section ones above,
+ * it must see every section at once to know the piece's typical length). It surfaces
+ * two plain gaps that quietly lose a reader: a heading with no body yet, and a
+ * section far shorter than the rest (a stub). Never a score or a grade — just a
+ * labeled "look here" (ADR 0004).
+ * ------------------------------------------------------------------------- */
+
+/** A plain word count: runs of non-whitespace. Deterministic, no I/O. */
+function wordCount(text: string): number {
+  const m = text.match(/\S+/g)
+  return m ? m.length : 0
+}
+
+/**
+ * Flag structural gaps, section by section in document order:
+ *  1) an EMPTY section — a heading with no body yet, and
+ *  2) a STUB — a non-empty section far shorter than the piece's average length,
+ *     judged only once the piece has enough real sections for an average to mean
+ *     anything (COVERAGE_MIN_BODIES), so an early draft isn't nagged.
+ * Empty sections are never also reported as stubs (they're excluded from the
+ * average and handled by rule 1). Every finding is a neutral, labeled observation
+ * — no score, grade, or verdict (ADR 0004).
+ */
+export function findCoverage(doc: StudioDocument): CheckFinding[] {
+  const out: CheckFinding[] = []
+  const counts = doc.sections.map((s) => wordCount(s.body))
+  const bodyCounts = counts.filter((n) => n > 0)
+  const average =
+    bodyCounts.length > 0 ? bodyCounts.reduce((a, b) => a + b, 0) / bodyCounts.length : 0
+  const stubThreshold = average * STUB_FRACTION
+  const canJudgeStubs = bodyCounts.length >= COVERAGE_MIN_BODIES
+
+  doc.sections.forEach((section, i) => {
+    const { id, title, body } = section
+    const words = counts[i] ?? 0
+    if (words === 0) {
+      out.push(
+        makeFinding(
+          'coverage',
+          'Coverage',
+          id,
+          title,
+          `The section "${title}" has a heading but no body yet.`,
+          title.trim() || '(untitled section)',
+        ),
+      )
+      return
+    }
+    if (canJudgeStubs && words < stubThreshold) {
+      out.push(
+        makeFinding(
+          'coverage',
+          'Coverage',
+          id,
+          title,
+          `The section "${title}" is very short compared with the rest of the piece.`,
+          contextSnippet(body, 0, 0),
+        ),
+      )
+    }
+  })
+  return out
+}
+
+/* ------------------------------------------------------------------------- *
  * The whole engine.
  * ------------------------------------------------------------------------- */
 
 /**
  * Run every check over every section, in document order. Within a section the
  * checks run in a fixed order (filler, echo, weak-opening, number, cliché,
- * filter-word) so the output is deterministic and stable.
+ * filter-word, coverage) so the output is deterministic and stable.
+ *
+ * Coverage is whole-document (it needs the piece's average length), so it is
+ * computed once up front and its findings are folded back into each section's
+ * block by id — keeping every finding grouped with its section and section 1's
+ * findings before section 2's.
  */
 export function runChecks(doc: StudioDocument): CheckFinding[] {
   const findings: CheckFinding[] = []
+  const coverage = findCoverage(doc)
   for (const section of doc.sections) {
     const { id, title, body } = section
     findings.push(
@@ -431,6 +522,7 @@ export function runChecks(doc: StudioDocument): CheckFinding[] {
       ...findNumbers(id, title, body),
       ...findCliches(id, title, body),
       ...findFilterWords(id, title, body),
+      ...coverage.filter((f) => f.sectionId === id),
     )
   }
   return findings

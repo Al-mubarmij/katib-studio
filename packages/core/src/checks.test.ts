@@ -6,6 +6,7 @@ import {
   findNumbers,
   findCliches,
   findFilterWords,
+  findCoverage,
   runChecks,
   type CheckFinding,
 } from './checks'
@@ -13,6 +14,19 @@ import type { StudioDocument } from './document'
 
 const SID = 'sec-1'
 const TITLE = 'Opening'
+
+/** Build a minimal document from just its sections (the rest is boilerplate the checks ignore). */
+function mkDoc(sections: StudioDocument['sections']): StudioDocument {
+  return {
+    id: 'doc',
+    title: 'Piece',
+    formatId: 'fmt',
+    status: 'draft',
+    sections,
+    createdAt: '2026-08-12T00:00:00.000Z',
+    updatedAt: '2026-08-12T00:00:00.000Z',
+  }
+}
 
 /** All findings carry the section id/title they were handed. */
 function assertContext(findings: CheckFinding[], sectionId = SID, sectionTitle = TITLE): void {
@@ -141,6 +155,64 @@ describe('findFilterWords — perception filters that distance the reader', () =
   })
 })
 
+describe('findCoverage — structural gaps (empty sections + stubs), never a score (ADR 0004)', () => {
+  const TEN = 'One two three four five six seven eight nine ten.' // 10 words
+
+  it('flags a heading with no body yet (including whitespace-only)', () => {
+    const out = findCoverage(
+      mkDoc([
+        { id: 'a', title: 'Intro', body: TEN },
+        { id: 'b', title: 'Middle', body: '   ' }, // whitespace-only reads as empty
+      ]),
+    )
+    expect(out).toHaveLength(1)
+    expect(out[0]?.check).toBe('coverage')
+    expect(out[0]?.sectionId).toBe('b')
+    expect(out[0]?.sectionTitle).toBe('Middle')
+    expect(out[0]?.message).toContain('no body yet')
+    expect(out[0]?.snippet.length).toBeGreaterThan(0)
+  })
+
+  it('flags a section far shorter than the piece average as a stub', () => {
+    const out = findCoverage(
+      mkDoc([
+        { id: 'a', title: 'One', body: TEN },
+        { id: 'b', title: 'Two', body: TEN },
+        { id: 'c', title: 'Three', body: TEN },
+        { id: 'd', title: 'Aside', body: 'Draft.' }, // 1 word vs ~10 average
+      ]),
+    )
+    expect(out).toHaveLength(1)
+    expect(out[0]?.check).toBe('coverage')
+    expect(out[0]?.sectionId).toBe('d')
+    expect(out[0]?.message).toContain('very short')
+    expect(out[0]?.message).not.toMatch(/\d/) // a plain label, never a number/score
+    expect(out[0]?.snippet.length).toBeGreaterThan(0)
+  })
+
+  it('does not judge stubs until the piece has enough real sections', () => {
+    // Only two non-empty bodies — an "average" is not yet meaningful, so no stub nag.
+    const out = findCoverage(
+      mkDoc([
+        { id: 'a', title: 'One', body: TEN },
+        { id: 'b', title: 'Two', body: 'Draft.' },
+      ]),
+    )
+    expect(out).toEqual([])
+  })
+
+  it('leaves a well-filled, evenly-sized piece alone', () => {
+    const out = findCoverage(
+      mkDoc([
+        { id: 'a', title: 'One', body: TEN },
+        { id: 'b', title: 'Two', body: TEN },
+        { id: 'c', title: 'Three', body: TEN },
+      ]),
+    )
+    expect(out).toEqual([])
+  })
+})
+
 describe('runChecks — every check over every section, in document order', () => {
   const doc: StudioDocument = {
     id: 'doc-1',
@@ -184,5 +256,21 @@ describe('runChecks — every check over every section, in document order', () =
 
   it('is deterministic — identical input yields identical output', () => {
     expect(runChecks(doc)).toEqual(runChecks(doc))
+  })
+
+  it('folds coverage findings into their own section block, in document order', () => {
+    const withGap = mkDoc([
+      { id: 's1', title: 'Intro', body: 'The rain had just not stopped for days.' }, // a filler ("just")
+      { id: 's2', title: 'Empty', body: '' }, // a coverage gap
+    ])
+    const out = runChecks(withGap)
+    const coverage = out.filter((f) => f.check === 'coverage')
+    expect(coverage).toHaveLength(1)
+    expect(coverage[0]?.sectionId).toBe('s2')
+
+    // the s2 coverage finding stays grouped after all of s1's findings
+    const firstS2Index = out.findIndex((f) => f.sectionId === 's2')
+    const lastS1Index = out.map((f) => f.sectionId).lastIndexOf('s1')
+    expect(lastS1Index).toBeLessThan(firstS2Index)
   })
 })
