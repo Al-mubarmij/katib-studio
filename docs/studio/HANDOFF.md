@@ -1,40 +1,45 @@
-# Handoff — read this first
+# Handoff — READ THIS FIRST (session launcher)
 
-_Plain-English orientation for the next session. Last updated 2026-08-12, after the walking skeleton shipped._
+_Plain-English orientation for the next session on Katib Studio. Last updated 2026-08-12. To get going you only need this file + `docs/studio/NOW.md`._
 
-## Fastest way to get oriented (you do NOT need to read everything)
-1. **This file.**
-2. **`docs/studio/NOW.md`** — the single "where we are + the exact next step."
+---
 
-That is enough to start working. The CHARTER, the ADRs (`decisions/`), the `roadmap.md`, and `reference/salvage.md` are the **authority**, but they're *reference* — open the relevant part when a scope or decision question comes up, not cover-to-cover every session. (See "Why a new session reads first" at the bottom.)
+## ⛔ How the owner needs you to work (hard-won this session — do not relearn these the hard way)
 
-## What this is
-**Katib Studio** — a real, multi-format creative writing tool (long video, short, newsletter, article…), English + Arabic. It should feel like a proper studio (Final Cut / Scrivener), not a text editor. The separate **Deewan** tool (YouTube analytics) comes later as its own app; its old code stays untouched in `app/`.
+These are the owner's pushbacks. They are also in memory (`owner-familiar-patterns-no-inventing`, `owner-autonomous-subagent-mode`, `owner-ui-design-principles`). Honor them from message one.
 
-## Where things stand (2026-08-12)
-- **Docs source-of-truth:** done (`docs/studio/`).
-- **Monorepo skeleton: BUILT** (ADR 0010) — pnpm workspaces, `apps/studio` over `packages/core | ui | packs`. The old Deewan app is left in place on npm (becomes `apps/deewan` later).
-- **Walking skeleton: BUILT + browser-verified** (ADR 0011). You can: create a document in any format → open it in a non-modal one-continuous-page editor → edit (live length clock) → **save to IndexedDB (survives reload)** → see it in the library (format · plain status · word count · relative time) → rename, delete-with-undo, and **reorder sections by drag OR keyboard**. Crash-backup between saves. Real fonts load.
-- **Green:** typecheck · 32 tests · lint · build all pass. Built via orchestrated subagents + a two-pass Opus review; review findings (a save-race data-loss bug, a layering fix, nothing-lost gaps, fonts, a11y) were fixed.
-- **Committed:** yes — this is a clean checkpoint.
+1. **Use FAMILIAR, established UI patterns — never invent.** Model on tools people already know (Google Docs, Word, **After Effects, Premiere, Final Cut, Scrivener**). Do not surface internal feature names as UI labels ("Run checks" was wrong → "Review"; two "Export .txt/.md" buttons was wrong → one "Export" with a format choice). **Read the intent, not the literal words** — understand what the writer wants to *do*, then present it the conventional way.
+2. **The editor is a DOCKED STUDIO WORKSPACE (locked pattern, commit `3b69400`).** Left dock = Sections (binder). Centre = Manuscript (always visible). Right dock = a **context-sensitive tabbed Properties panel** (Inspector · Review · Versions). Resizable/collapsible. **Every new feature becomes a dock or a tab in this workspace — NEVER a scrolling page with slide-in overlays.** Target reference: `reference/final-feel-mockup.html`. Keep the paper theme + Warraq `var(--w-*)` tokens (the studio feel is the *layout*, not a dark repaint).
+3. **Function-first, plain; ONE look/feel pass at the very END, driven by the owner.** Do NOT polish each slice, and do NOT self-review aesthetics (screenshots-for-pretty, design-critique agents = wasted effort — the owner re-judges look). You verify *correctness* (works / doesn't lose data / builds green); the owner verifies *look*.
+4. **Work autonomously with subagents; don't ask questions when told to continue; high-ROI first, defer small stuff.** Commit a verified checkpoint after each feature. Subagents conserve your context — delegate feature builds, stay light, integrate + commit.
+5. **Plain simple English to the owner, always. No jargon.** (memory: `owner-plain-english`.)
+
+The binding architecture decisions are ADRs in `decisions/` (non-modal continuous page 0003; no fake scores/dots 0004; capabilities ship in pairs, cut only by ADR 0008; etc.) — don't re-litigate them.
+
+---
+
+## What it is
+**Katib Studio** — a multi-format creative writing tool (long video, short, newsletter…), English + Arabic, that feels like a real creative studio. (The separate **Deewan** YouTube-analytics tool comes later as its own app; its old code stays untouched in `app/`.)
+
+## Where it stands (2026-08-12) — a working studio, all committed & green
+Built this session, in order (commits `fa5d700` → `fdb6669`):
+- **Walking skeleton** — create / edit-as-one-continuous-page / **save to IndexedDB (survives reload)** / list / rename / delete / **drag-reorder**; crash-backup; add & remove sections.
+- **Docked studio workspace** — Sections · Manuscript · tabbed **Properties** dock (**Inspector** context-sensitive · **Review** · **Versions**), resizable/collapsible.
+- **Conventional menu bar** (File / Edit / View / Tools).
+- **Export** (.txt / .md), **Review** (deterministic checks: filler/echoes/clichés/filter-words/numbers/weak-opening), **back-catalogue search** ("have I said this before"), **version history** (snapshot each save + restore).
+- **Newsreader serif + terracotta accent** (owner's two design calls, applied).
+- **Find & replace CORE** built + tested (`packages/core/src/findReplace.ts`) — **its UI is not placed yet** (drop a Docs-style find/replace bar into the docked editor).
+- **89–99 tests green**, typecheck, lint, build all pass; browser-verified.
+
+Not built yet (the roadmap continues): Takes/Cuts, rhythm/skim lenses, reel markers, source→line lineage, read-aloud, production handoff (quote cards / shot lists / captions / chapters / pronunciation), Arabic depth, and the separate Deewan app. See `roadmap.md`. The Library screen is still a plain list — it deserves the same studio treatment.
 
 ## Run it
-- **Studio:** `pnpm --filter @katib/studio dev` → http://localhost:5175 (or `npm run studio:dev` from the root). No login.
-- **Checks:** `pnpm --filter @katib/studio typecheck | lint | test | build`; core tests `pnpm --filter @katib/core test`; everything: `npm run studio:verify`.
-- **Old Deewan app** (separate, npm): unchanged — do not disturb it. NEVER run a bare `npm install` at the repo root (it breaks the pnpm store — see ADR 0010).
+- **Studio:** `pnpm --filter @katib/studio dev` → http://localhost:5175 (or `npm run studio:dev`). No login. Widen the browser to ~1360px to see all three docks.
+- **Checks:** `pnpm --filter @katib/studio typecheck | lint | test | build`; core `pnpm --filter @katib/core test`.
+- **Do NOT** run a bare `npm install` at the repo root (breaks the pnpm store — see ADR 0010). The old Deewan `app/` runs on its own npm setup — leave it alone.
 
-## What's next — the path to "studio features done"
-See `NOW.md` for the exact next step. In order:
-1. **Finish Phase 1** (small): add/remove/split a section inside a document; the always-present **Inspector + menu bar + saveable panel layouts**; **Materials/research as a linked sibling** of the draft.
-2. **Phase 2 — the shared engine + cheap craft tools:** sections as a derived view, export to a file, version history + Lock Draft, the honest runtime clock, **stable anchor IDs + the re-anchoring matcher shipped together** (one-way door — ADR 0008), Takes+comping, Cuts+restore, Skim/rhythm/on-demand checks, "have I written this before" concordance. (Full list in `roadmap.md`.)
-3. **Phase 3 — the standout features:** reel/clip markers + preview, source→line lineage + coverage, read-aloud preview, optional repurposing + stale-guard, the craft drawer, DOCX round-trip, and the **production handoff** (quote cards, shot lists, captions, chapters, pronunciation) — Katib's headline bet.
-4. **Phase 4 — Arabic depth + polish;** **Phase 5 — the separate Deewan analytics app.**
+## Immediate next step
+See `NOW.md`. Top of the list: **place the Find & replace bar** into the docked editor (core is done), then give the **Library** the studio treatment, then more writing features — **each mapped to a dock/tab, plain, familiar, verified, committed.**
 
-**Standing guardrails (don't skip):** a capability leaves the plan only via an ADR, never by omission (run the completeness sweep before calling a phase done); anchor-attached features ship WITH the matcher; keep it non-modal; no fake scores/dots; front-end-first with real persistence.
-
-## Two decisions waiting on the owner (recorded in NOW.md)
-1. **Reading typography** — the Warraq system is sans (IBM Plex); the mockup used a literary serif. Adopt a self-hosted serif or keep Plex sans?
-2. **Accent colour** — Nile-teal (current tokens) vs the mockup's warmer rust/terracotta.
-
-## Why a new session "reads first" (the thing you noticed)
-It's a deliberate discipline. This project once had ~147 planning docs and kept losing good ideas between versions; the fix was one source of truth plus a cold-start habit. But it should be **cheap**: you only NEED this file + `NOW.md` to start. The `CLAUDE.md` launcher now points at just those two as required reading; everything else is read-when-relevant. If orientation ever feels heavy again, tighten `NOW.md` rather than reading more.
+## Why a new session "reads first" — kept cheap
+Deliberate discipline (this project once lost ideas across 147 planning docs). But you only NEED this file + `NOW.md`. Everything else (CHARTER, ADRs, roadmap, salvage) is read-when-relevant reference.
