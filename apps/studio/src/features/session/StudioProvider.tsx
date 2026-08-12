@@ -24,6 +24,7 @@ import {
   createDocument,
   documentRuntimeMinutes,
   documentWordCount,
+  duplicateDocument as duplicateDocumentPure,
   insertSectionAt,
   makeVersion,
   removeSection as removeSectionPure,
@@ -68,6 +69,8 @@ export interface StudioValue {
   openDocument: (id: string) => Promise<void>
   deleteDocument: (id: string) => Promise<void>
   renameDocument: (id: string, title: string) => Promise<void>
+  /** Make a copy ("Duplicate") of a document, then open the fresh copy. */
+  duplicateDocument: (id: string) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
 
@@ -259,6 +262,29 @@ export function StudioProvider({
     [repository, refreshLibrary],
   )
 
+  const duplicateDocument = useCallback(
+    async (id: string) => {
+      // Copy the last-saved document (like the file on disk — not the in-memory
+      // dirty buffer). If it is gone, there is nothing to copy.
+      const src = await repository.get(id)
+      if (!src) return
+      const copy = duplicateDocumentPure(src, {
+        now: nowIso(),
+        id: crypto.randomUUID(),
+        sectionId: () => crypto.randomUUID(),
+      })
+      await repository.save(copy)
+      // Land the writer in the fresh copy, clean + saved (same end-state as New).
+      setActiveDocument(copy)
+      setLastSavedAt(copy.updatedAt)
+      setDirty(false)
+      setBackup(null)
+      setView('editor')
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary],
+  )
+
   const searchLibrary = useCallback(
     async (query: string): Promise<SearchHit[]> => {
       const summaries = await repository.list()
@@ -420,6 +446,7 @@ export function StudioProvider({
       openDocument,
       deleteDocument,
       renameDocument,
+      duplicateDocument,
       searchLibrary,
       view,
       closeDocument,
@@ -456,6 +483,7 @@ export function StudioProvider({
       openDocument,
       deleteDocument,
       renameDocument,
+      duplicateDocument,
       searchLibrary,
       view,
       closeDocument,

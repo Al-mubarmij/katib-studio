@@ -8,6 +8,7 @@ interface DocumentCardProps {
   formatLabel: string
   onOpen: (id: string) => void
   onRename: (id: string, title: string) => void
+  onDuplicate: (id: string) => void
   onDelete: (id: string) => void
 }
 
@@ -16,7 +17,14 @@ interface DocumentCardProps {
  * Renaming happens via the pencil affordance (or a double click on the title) —
  * no modal, no separate "edit" screen (ADR 0003: non-modal, direct manipulation).
  */
-export function DocumentCard({ doc, formatLabel, onOpen, onRename, onDelete }: DocumentCardProps) {
+export function DocumentCard({
+  doc,
+  formatLabel,
+  onOpen,
+  onRename,
+  onDuplicate,
+  onDelete,
+}: DocumentCardProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draftTitle, setDraftTitle] = useState(doc.title)
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -119,6 +127,17 @@ export function DocumentCard({ doc, formatLabel, onOpen, onRename, onDelete }: D
         <button type="button" className="icon-btn" aria-label={`Rename ${doc.title}`} onClick={startRename}>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
             <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={`Duplicate ${doc.title}`}
+          onClick={() => onDuplicate(doc.id)}
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
           </svg>
         </button>
         <button

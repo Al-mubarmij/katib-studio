@@ -95,6 +95,7 @@ export function EditorPage() {
     activeDocument,
     activeFormat,
     closeDocument,
+    duplicateDocument,
     save,
     dirty,
     saving,
@@ -437,6 +438,7 @@ export function EditorPage() {
         onReview={openReview}
         onExport={doExport}
         onRename={focusTitle}
+        onDuplicate={() => void duplicateDocument(activeDocument.id)}
         onVersionHistory={openVersions}
         onFindReplace={openFind}
       />

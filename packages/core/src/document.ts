@@ -83,6 +83,39 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   }
 }
 
+export interface DuplicateDocumentOptions {
+  /** ISO timestamp for the copy's createdAt/updatedAt. Injected so the function stays deterministic for tests. */
+  now: string
+  /** The copy's fresh top-level id. Injected (mirrors how `createDocument` injects `now`). */
+  id: string
+  /** Mints a fresh id for each copied section — every id is new (ADR 0011: a copy never shares ids with its source). */
+  sectionId: () => string
+}
+
+/**
+ * Make a copy of a document — the familiar Finder / Word / Google Drive "Duplicate".
+ * Returns a NEW document with brand-new ids (top-level AND every section, since ids
+ * are stable from birth and must be unique — ADR 0011), its title suffixed "(copy)",
+ * and everything else (formatId, status, notes, section title/body/role) carried over.
+ *
+ * PURE: deep-copies `sections` (new array + new section objects) and never mutates the
+ * input, so the source document is untouched.
+ */
+export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOptions): StudioDocument {
+  const sections: Section[] = doc.sections.map((s) => ({ ...s, id: opts.sectionId() }))
+  const title = doc.title ? `${doc.title} (copy)` : 'Untitled (copy)'
+  return {
+    id: opts.id,
+    title,
+    formatId: doc.formatId,
+    status: doc.status,
+    sections,
+    notes: doc.notes,
+    createdAt: opts.now,
+    updatedAt: opts.now,
+  }
+}
+
 /**
  * Move section `fromId` to sit at `toId`'s position. Returns the SAME doc reference
  * (no-op) if either id is missing or they are equal — so a caller can skip a write.

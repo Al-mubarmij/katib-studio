@@ -40,6 +40,8 @@ interface MenuBarProps {
   onExport: (format: ExportFormat) => void
   /** Put the cursor in the document-title field (File ▸ Rename…). */
   onRename: () => void
+  /** Make a copy of the document (File ▸ Duplicate). */
+  onDuplicate: () => void
   /** Open the version history panel (File ▸ Version history). */
   onVersionHistory: () => void
   /** Open the Find and replace bar (Edit ▸ Find and replace). */
@@ -82,6 +84,7 @@ export function MenuBar({
   onReview,
   onExport,
   onRename,
+  onDuplicate,
   onVersionHistory,
   onFindReplace,
 }: MenuBarProps) {
@@ -139,6 +142,7 @@ export function MenuBar({
         },
         { kind: 'action', id: 'save', label: 'Save', run: () => void save(), disabled: !dirty },
         { kind: 'action', id: 'rename', label: 'Rename…', run: onRename },
+        { kind: 'action', id: 'duplicate', label: 'Duplicate', run: onDuplicate },
         {
           kind: 'submenu',
           id: 'export',

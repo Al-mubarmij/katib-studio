@@ -4,10 +4,12 @@ import {
   createDocument,
   documentRuntimeMinutes,
   documentWordCount,
+  duplicateDocument,
   insertSectionAt,
   removeSection,
   reorderSections,
   updateSection,
+  type StudioDocument,
 } from './document'
 import { type Format } from './types'
 
@@ -82,6 +84,75 @@ describe('createDocument', () => {
     }
     const ids = [doc.id, ...doc.sections.map((s) => s.id)]
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('duplicateDocument', () => {
+  // A source with real content, freeform notes, and a non-default status — so the
+  // copy can be checked to carry all of it over, not just the empty defaults.
+  function makeSource(): StudioDocument {
+    const base = createDocument(FORMAT, { now: '2026-01-01T00:00:00.000Z', title: 'My Piece' })
+    const first = base.sections[0]
+    if (!first) throw new Error('fixture format has no sections')
+    const withBody = updateSection(base, first.id, { body: 'hello world' })
+    return { ...withBody, notes: 'some research notes', status: 'revised' }
+  }
+
+  // Deterministic injected ids/timestamp: a fresh counter per call so section ids
+  // are sec-0, sec-1, … in order.
+  function dupeOpts() {
+    let n = 0
+    return { now: NOW, id: 'copy-id', sectionId: () => `sec-${n++}` }
+  }
+
+  it('mints a fresh top-level id and a fresh id for every section', () => {
+    const src = makeSource()
+    const copy = duplicateDocument(src, dupeOpts())
+    expect(copy.id).toBe('copy-id')
+    expect(copy.id).not.toBe(src.id)
+    copy.sections.forEach((s, i) => {
+      expect(s.id).toBe(`sec-${i}`)
+      expect(s.id).not.toBe(src.sections[i]?.id)
+    })
+    const ids = [copy.id, ...copy.sections.map((s) => s.id)]
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('suffixes the title with " (copy)"', () => {
+    const copy = duplicateDocument(makeSource(), dupeOpts())
+    expect(copy.title).toBe('My Piece (copy)')
+  })
+
+  it('uses "Untitled (copy)" when the source title is empty', () => {
+    const copy = duplicateDocument({ ...makeSource(), title: '' }, dupeOpts())
+    expect(copy.title).toBe('Untitled (copy)')
+  })
+
+  it('copies notes, status, formatId, and every section\'s content', () => {
+    const src = makeSource()
+    const copy = duplicateDocument(src, dupeOpts())
+    expect(copy.notes).toBe(src.notes)
+    expect(copy.status).toBe(src.status)
+    expect(copy.formatId).toBe(src.formatId)
+    expect(copy.sections.map((s) => ({ role: s.role, title: s.title, body: s.body }))).toEqual(
+      src.sections.map((s) => ({ role: s.role, title: s.title, body: s.body })),
+    )
+  })
+
+  it('stamps createdAt and updatedAt from opts.now', () => {
+    const copy = duplicateDocument(makeSource(), dupeOpts())
+    expect(copy.createdAt).toBe(NOW)
+    expect(copy.updatedAt).toBe(NOW)
+  })
+
+  it('does not mutate the input document (deep copy of sections)', () => {
+    const src = makeSource()
+    const snapshot = JSON.parse(JSON.stringify(src))
+    const copy = duplicateDocument(src, dupeOpts())
+    expect(src).toEqual(snapshot)
+    // section array + objects are new references, not shared with the source
+    expect(copy.sections).not.toBe(src.sections)
+    expect(copy.sections[0]).not.toBe(src.sections[0])
   })
 })
 

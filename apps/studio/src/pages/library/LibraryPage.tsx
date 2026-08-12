@@ -74,6 +74,7 @@ export function LibraryPage() {
     openDocument,
     deleteDocument,
     renameDocument,
+    duplicateDocument,
     searchLibrary,
   } = useStudio()
   const [pending, setPending] = useState<Record<string, PendingDelete>>({})
@@ -305,6 +306,7 @@ export function LibraryPage() {
                     formatLabel={formatFor(doc.formatId).label}
                     onOpen={(id) => void openDocument(id)}
                     onRename={(id, title) => void renameDocument(id, title)}
+                    onDuplicate={(id) => void duplicateDocument(id)}
                     onDelete={() => requestDelete(doc)}
                   />
                 ))}
