@@ -1,0 +1,247 @@
+/*
+ * Reel markers + Clips + the Reels lens (surface brief 002) — one instrument, one
+ * sheet, four homes: the "Reel" row in the Inspector's Section card, the small mark in
+ * the manuscript's section hover-tools row, the Clips list in the Navigator, and the
+ * Reels lens that reads the marked material end to end.
+ *
+ * Kept out of editor.css / properties.css for the same reason takes.css is: the whole
+ * instrument can be lifted or retired in one piece.
+ *
+ * Warraq tokens + logical properties only, no raw values, and no colour-as-meaning
+ * (ADR 0004): "Marked" is a WORD, never a dot.
+ */
+
+/* ---- the Inspector's Reel row ------------------------------------------ */
+/* Sits inside .ed-insp-row, so the key column is already aligned with Words and
+   Runtime above it. The value column carries the state word and the one action. */
+.ed-reel-val {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+}
+.ed-reel-state {
+  color: var(--w-ink-primary);
+}
+.ed-reel-toggle {
+  flex: none;
+  font: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+}
+.ed-reel-toggle:hover {
+  border-color: var(--w-line-strong);
+}
+.ed-reel-toggle:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the manuscript mark ------------------------------------------------ */
+/* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
+   nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
+.ed-reel-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--w-space-6);
+  padding-inline: var(--w-space-2);
+  font: inherit;
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  white-space: nowrap;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-reel-chip:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-reel-chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the Clips tab (Navigator) ------------------------------------------ */
+/* One row per marked section — title · first line · words — in document order. The
+   whole row is a button that jumps to it, the way a binder row does. */
+.ed-clips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.ed-clips-count {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-clips-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-clips-item {
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-clips-item:last-child {
+  border-block-end: none;
+}
+.ed-clips-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  margin: 0;
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-1);
+  text-align: start;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-clips-row:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-clips-row:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.ed-clips-title {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-clips-line {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-clips-line.is-empty {
+  font-style: italic;
+  color: var(--w-ink-faint);
+}
+.ed-clips-words {
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-clips-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}
+
+/* ---- the Reels lens ----------------------------------------------------- */
+/* The marked material read end to end, in the manuscript's own reading voice — the
+   same column, the same serif, just nothing but the marked sections. */
+.ed-reels {
+  display: flex;
+  flex-direction: column;
+}
+/* The honest header: how many marked, how many words, how long it runs. A labelled
+   readout, exactly like the status bar's — no verdict, no score (ADR 0004). */
+.ed-reels-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  padding-block-end: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.ed-reels-readout {
+  font-family: var(--w-font-mono);
+}
+.ed-reels-clip {
+  padding-block: var(--w-space-6);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-reels-clip:last-child {
+  border-block-end: none;
+}
+.ed-reels-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin-block-end: var(--w-space-3);
+}
+.ed-reels-title {
+  margin: 0;
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* The jump back into the page — quiet until the clip is hovered or focused, so the
+   read stays a read. */
+.ed-reels-open {
+  flex: none;
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-reels-clip:hover .ed-reels-open,
+.ed-reels-open:focus-visible {
+  opacity: 1;
+}
+.ed-reels-open:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* The body, in the manuscript's reading voice. `white-space: pre-wrap` keeps the
+   writer's own paragraph breaks — this is a read-through, not a reflow. */
+.ed-reels-body {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+  line-height: var(--w-reading-leading);
+  color: var(--w-ink-primary);
+}
+.ed-reels-body.is-empty {
+  font-style: italic;
+  color: var(--w-ink-faint);
+}
+/* Nothing marked yet: say what a reel mark is for and where to make one. */
+.ed-reels-none {
+  margin: 0;
+  color: var(--w-ink-faint);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-clips-row,
+  .ed-reels-open {
+    transition: none;
+  }
+}

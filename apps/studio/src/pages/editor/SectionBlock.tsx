@@ -10,6 +10,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { roleLabel } from './InspectorTab'
 import './takes.css'
+import './clips.css'
 
 /**
  * One section of the continuous page: an editable heading and an auto-growing
@@ -162,6 +163,20 @@ export function SectionBlock({
       ref={registerRef}
     >
       <div className="ed-section-tools">
+        {/* Marked for a reel (surface brief 002) — the small "Reel" mark a clip carries
+            in a marker panel. Only present when the section IS marked, so an unmarked
+            page stays exactly as quiet as it was. Clicking it puts the writer in this
+            section, where the Inspector's Reel row can take the mark off again. */}
+        {section.reel === true && (
+          <button
+            type="button"
+            className="ed-reel-chip"
+            aria-label={`${label} is marked for reel — show it in the Inspector`}
+            onClick={focusThisSection}
+          >
+            Reel
+          </button>
+        )}
         {takeCount > 0 && (
           <button
             type="button"

@@ -10,9 +10,13 @@ import {
   duplicateDocument,
   insertSectionAt,
   migrateLegacyNotes,
+  reelRuntimeMinutes,
+  reelSections,
+  reelWordCount,
   removeMaterial,
   removeSection,
   reorderSections,
+  toggleSectionReel,
   toggleSectionThread,
   updateMaterial,
   updateSection,
@@ -20,6 +24,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { toMarkdown, toPlainText } from './export'
 import { type Format } from './types'
 
 /**
@@ -511,5 +516,138 @@ describe('migrateLegacyNotes', () => {
     migrateLegacyNotes(doc)
     expect(doc.notes).toBe('old research')
     expect(doc.materials).toEqual([])
+  })
+})
+
+/**
+ * Reel marks (surface brief 002) — "this moment could stand on its own". The mark is
+ * DOCUMENT DATA, so what matters here is that it survives everything a document goes
+ * through (edit, duplicate, reorder), that a document saved before the field existed
+ * still loads and reads cleanly, and that it never leaks into what ships (export).
+ */
+describe('reel marks', () => {
+  const base = (): StudioDocument => createDocument(FORMAT, { now: NOW })
+  /** The first section's id — every test marks that one. */
+  const firstId = (doc: StudioDocument): string => {
+    const first = doc.sections[0]
+    if (!first) throw new Error('unreachable')
+    return first.id
+  }
+
+  it('starts with nothing marked — a new document carries no reel field at all', () => {
+    const doc = base()
+    expect(reelSections(doc)).toEqual([])
+    for (const s of doc.sections) expect('reel' in s).toBe(false)
+  })
+
+  it('marks a section, and does not mutate the input document', () => {
+    const doc = base()
+    const id = firstId(doc)
+    const marked = toggleSectionReel(doc, id)
+    expect(marked.sections[0]?.reel).toBe(true)
+    expect(marked).not.toBe(doc)
+    expect('reel' in (doc.sections[0] as Section)).toBe(false) // the source is untouched
+  })
+
+  it('un-marks by REMOVING the field, so it leaves no residue behind', () => {
+    const doc = base()
+    const id = firstId(doc)
+    const off = toggleSectionReel(toggleSectionReel(doc, id), id)
+    const section = off.sections[0]
+    if (!section) throw new Error('unreachable')
+    expect('reel' in section).toBe(false)
+    expect(reelSections(off)).toEqual([])
+    // Round-tripped through storage it is identical to a document never marked.
+    expect(JSON.stringify(off.sections)).toBe(JSON.stringify(doc.sections))
+  })
+
+  it('leaves the other sections alone, and no-ops (same ref) on an unknown id', () => {
+    const doc = base()
+    const marked = toggleSectionReel(doc, firstId(doc))
+    expect(marked.sections[1]?.reel).toBeUndefined()
+    expect(marked.sections[2]?.reel).toBeUndefined()
+    expect(toggleSectionReel(doc, 'nope')).toBe(doc)
+  })
+
+  it('loads a document saved BEFORE the field existed without complaint', () => {
+    // Exactly the shape an older save has: sections with no `reel` key at all.
+    const old: StudioDocument = {
+      ...base(),
+      sections: [
+        { id: 's1', title: 'Hook', body: 'one two three' },
+        { id: 's2', title: 'Body', body: 'four five' },
+      ],
+    }
+    expect(reelSections(old)).toEqual([])
+    expect(reelWordCount(old)).toBe(0)
+    expect(reelRuntimeMinutes(old, 240)).toBe(0)
+    // and it can be marked from there, like any other document
+    expect(toggleSectionReel(old, 's2').sections[1]?.reel).toBe(true)
+  })
+
+  it('lists marked sections in DOCUMENT order, whatever order they were marked in', () => {
+    const doc = base()
+    const [a, b, c] = doc.sections
+    if (!a || !b || !c) throw new Error('unreachable')
+    let marked = toggleSectionReel(doc, c.id) // last one first
+    marked = toggleSectionReel(marked, a.id)
+    expect(reelSections(marked).map((s) => s.id)).toEqual([a.id, c.id])
+  })
+
+  it('follows the section when the piece is reordered (order = document order)', () => {
+    const doc = base()
+    const [a, , c] = doc.sections
+    if (!a || !c) throw new Error('unreachable')
+    const marked = toggleSectionReel(doc, a.id)
+    const moved = reorderSections(marked, a.id, c.id) // the marked one moves to the end
+    expect(reelSections(moved).map((s) => s.id)).toEqual([a.id])
+    expect(moved.sections[2]?.id).toBe(a.id)
+  })
+
+  it('survives an ordinary edit to the section it is on', () => {
+    const doc = base()
+    const id = firstId(doc)
+    const marked = toggleSectionReel(doc, id)
+    const edited = updateSection(marked, id, { title: 'Cold open', body: 'rewritten' })
+    expect(edited.sections[0]?.reel).toBe(true)
+  })
+
+  it('survives Duplicate — the copy keeps the marks (with brand-new ids)', () => {
+    const doc = base()
+    const marked = toggleSectionReel(doc, firstId(doc))
+    let n = 0
+    const copy = duplicateDocument(marked, {
+      now: NOW,
+      id: 'copy-1',
+      sectionId: () => `copy-sec-${++n}`,
+    })
+    expect(copy.sections[0]?.reel).toBe(true)
+    expect(copy.sections[0]?.id).toBe('copy-sec-1') // fresh id, same mark
+    expect(reelSections(copy)).toHaveLength(1)
+  })
+
+  it('counts words and runtime over the MARKED sections only', () => {
+    const doc = base()
+    const [a, b] = doc.sections
+    if (!a || !b) throw new Error('unreachable')
+    let piece = updateSection(doc, a.id, { body: 'one two three' })
+    piece = updateSection(piece, b.id, { body: 'four five' })
+    const marked = toggleSectionReel(piece, a.id)
+
+    expect(documentWordCount(marked)).toBe(5) // the whole piece
+    expect(reelWordCount(marked)).toBe(3) // just the marked material
+    expect(reelRuntimeMinutes(marked, 240)).toBeGreaterThan(0)
+    expect(reelRuntimeMinutes(marked, 240)).toBeLessThan(documentRuntimeMinutes(marked, 240))
+  })
+
+  it('is IGNORED by export — a mark is a working note, never part of what ships', () => {
+    const doc = base()
+    const id = firstId(doc)
+    const piece = updateSection(doc, id, { body: 'one two three' })
+    const marked = toggleSectionReel(piece, id)
+    expect(toPlainText(marked)).toBe(toPlainText(piece))
+    expect(toMarkdown(marked)).toBe(toMarkdown(piece))
+    expect(toPlainText(marked)).not.toContain('reel')
+    expect(toMarkdown(marked)).not.toContain('reel')
   })
 })

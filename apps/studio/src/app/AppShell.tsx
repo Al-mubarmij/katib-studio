@@ -106,6 +106,7 @@ export function AppShell() {
       addSection: studio.addSection,
       removeSection: studio.removeSection,
       addTake: studio.addTake,
+      toggleReel: studio.toggleReel,
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),

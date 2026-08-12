@@ -33,6 +33,17 @@ export interface Section {
    * scored or colour-coded tag — just a label (ADR 0004).
    */
   threads?: string[]
+  /**
+   * Marked for a reel — "this moment could stand on its own" (surface brief 002). It
+   * is DOCUMENT DATA, not a view setting, so it survives save, export/import and
+   * version restore; it is what the Clips list and the Reels lens read.
+   *
+   * Optional so documents saved before this field load fine, and only ever written as
+   * `true`: un-marking DELETES the key rather than storing `false`, so an unmarked
+   * section carries no residue. Read it as `section.reel === true` everywhere. Like a
+   * thread it is a plain mark, never a score or a colour (ADR 0004).
+   */
+  reel?: boolean
 }
 
 /**
@@ -197,6 +208,37 @@ export function toggleSectionThread(section: Section, thread: string): Section {
   return { ...section, threads: next }
 }
 
+/**
+ * Flip the reel mark on one section — mark it when it isn't, un-mark it when it is
+ * (surface brief 002). The pure logic behind the Inspector's one toggle, the Edit-menu
+ * row and anything else that later marks a moment.
+ *
+ * Un-marking REMOVES the field instead of storing `false`, so a section that has been
+ * marked and un-marked is byte-identical to one that never was. Returns the SAME doc
+ * reference (no-op) when the id matches nothing, and never mutates the input.
+ */
+export function toggleSectionReel(doc: StudioDocument, sectionId: string): StudioDocument {
+  let changed = false
+  const sections = doc.sections.map((s) => {
+    if (s.id !== sectionId) return s
+    changed = true
+    if (s.reel !== true) return { ...s, reel: true }
+    const next = { ...s }
+    delete next.reel
+    return next
+  })
+  return changed ? { ...doc, sections } : doc
+}
+
+/**
+ * The marked sections, in DOCUMENT ORDER — what the Clips list shows and what the
+ * Reels lens reads through. Order is the piece's own order (custom ordering comes
+ * later, with lanes). Returns `[]` when nothing is marked.
+ */
+export function reelSections(doc: StudioDocument): Section[] {
+  return doc.sections.filter((s) => s.reel === true)
+}
+
 /** A fresh empty section with a stable id — for "add a section". */
 export function blankSection(title = ''): Section {
   return { id: newId(), title, body: '' }
@@ -297,4 +339,17 @@ export function documentWordCount(doc: StudioDocument): number {
 /** Total runtime minutes across every section body at a given tempo (honest proxy — ADR 0004). */
 export function documentRuntimeMinutes(doc: StudioDocument, wpm: number): number {
   return doc.sections.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
+}
+
+/** Total words across the MARKED sections only — the Reels lens header's first fact. */
+export function reelWordCount(doc: StudioDocument): number {
+  return reelSections(doc).reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/**
+ * Total runtime minutes across the MARKED sections only, at a given tempo — the same
+ * honest proxy the status bar uses, measured over just the marked material (ADR 0004).
+ */
+export function reelRuntimeMinutes(doc: StudioDocument, wpm: number): number {
+  return reelSections(doc).reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
 }

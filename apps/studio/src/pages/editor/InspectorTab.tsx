@@ -15,6 +15,7 @@ import {
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import './takes.css'
+import './clips.css'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -264,6 +265,38 @@ function LostTakeRow({
   )
 }
 
+/**
+ * The REEL row (surface brief 002) — "this moment could stand on its own". One plain
+ * labelled value and one button, the way a marker panel works in Premiere: the row says
+ * whether this section is marked, and the button does the one thing there is to do.
+ *
+ * It reads `toggleReel` straight off `useStudio()` (the same shortcut the Takes group
+ * takes), so nothing new has to be threaded down through the Properties dock. The mark
+ * is a labelled value, never a coloured dot (ADR 0004), and flipping it is one ⌘Z step.
+ */
+function ReelRow({ section }: { section: Section }) {
+  const { toggleReel } = useStudio()
+  const marked = section.reel === true
+  const name = section.title.trim() || 'this section'
+  return (
+    <div className="ed-insp-row">
+      <span className="ed-insp-key">Reel</span>
+      <span className="ed-insp-val ed-reel-val">
+        <span className="ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
+        <button
+          type="button"
+          className="ed-reel-toggle"
+          aria-pressed={marked}
+          aria-label={marked ? `Remove the reel mark from ${name}` : `Mark ${name} for reel`}
+          onClick={() => toggleReel(section.id)}
+        >
+          {marked ? 'Remove mark' : 'Mark for reel'}
+        </button>
+      </span>
+    </div>
+  )
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ed-insp-row">
@@ -296,6 +329,7 @@ export function InspectorTab({
             {section.role ? <Row label="Role">{roleLabel(section.role, format)}</Row> : null}
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
             <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
+            <ReelRow section={section} />
           </>
         ) : (
           <p className="ed-insp-empty">No section selected. Scroll to or click a section.</p>

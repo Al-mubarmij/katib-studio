@@ -1,0 +1,159 @@
+/*
+ * The new canvas, dressed as the SAME manuscript (ADR 0014, stage 1).
+ *
+ * The point of the preview is that it should be indistinguishable from the page the
+ * writer already knows — so every rule here is the matching rule from editor.css,
+ * pointing at the same Warraq tokens. Only the selectors are new (`.pc-*`, on real
+ * elements now, instead of `.ed-section-*` on form fields).
+ *
+ * The shell around it is NOT new: the canvas reuses `.ed-manuscript`, `.ed-ms-scroll`,
+ * `.ed-column`, `.ed-empty` and `.ed-add-section` straight from editor.css, so the
+ * workspace grid, the reading column and the empty state cannot drift apart.
+ */
+
+/* ---- the editable surface ---------------------------------------------- */
+/* The handful of rules a ProseMirror view genuinely needs, written here rather than
+   imported from the package's own stylesheet — that file carries raw colours, and
+   colours in this studio come from tokens (R-D6). */
+.pc-editor {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  /* On the CANVAS the caret is the focus indicator, the way it is in iA Writer,
+     Ulysses and any word processor (ADR 0013). Chrome keeps its rings; the page
+     does not draw a box around the paragraph you happen to be in. */
+  outline: none;
+}
+.pc-editor:focus,
+.pc-editor:focus-visible {
+  outline: none;
+}
+/* While ProseMirror is showing a node selection it hides the native one. */
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+.ProseMirror-selectednode {
+  outline: 2px solid var(--w-focus-ring);
+}
+
+/* ---- the title masthead ------------------------------------------------- */
+/* The editable FIRST LINE of the manuscript, in the display serif (Fraunces) — and
+   the hairline under it is the page's head rule, the job `.ed-ms-head` does on the
+   standard canvas. */
+.pc-title {
+  display: block;
+  margin: 0;
+  margin-block-end: var(--w-space-8);
+  padding-block-end: var(--w-space-6);
+  border-block-end: 1px solid var(--w-line-hairline);
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-page);
+  line-height: var(--w-leading-page);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--w-ink-primary);
+}
+
+/* ---- a section ---------------------------------------------------------- */
+.pc-section {
+  position: relative;
+  margin-block-end: var(--w-space-8);
+  scroll-margin-block-start: var(--w-space-6);
+}
+
+/* Scene-marker heading (after the mockup's `.h2`): the role marker and the title
+   share ONE line — no stacked "role" band above the text. */
+.pc-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin: 0;
+  margin-block-end: var(--w-space-3);
+}
+
+/* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a
+   short rule — a manuscript scene marker, not a form label. It is ornament: the
+   editor treats it as outside the document, so it can never be typed into. */
+.pc-marker {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--w-accent-nile);
+  user-select: none;
+}
+.pc-marker::before {
+  content: '';
+  inline-size: 20px;
+  block-size: 1px;
+  background-color: var(--w-accent-nile);
+}
+
+.pc-heading-text {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-title);
+  line-height: var(--w-leading-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* ---- body prose --------------------------------------------------------- */
+/* Cap the reading measure tighter than the column (Butterick 45–90, ideal ~66), the
+   same as the standard canvas does on `.ed-section-body`. */
+.pc-para {
+  position: relative;
+  max-inline-size: var(--w-reading-measure);
+  margin: 0;
+  padding: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+  line-height: var(--w-reading-leading);
+  color: var(--w-ink-primary);
+}
+/* One blank line between paragraphs — exactly what the blank line in the stored body
+   looks like in the standard canvas's single textarea. */
+.pc-para + .pc-para {
+  margin-block-start: calc(1em * var(--w-reading-leading));
+}
+
+/* One "Write…" invitation per page, on the first place there is nothing. It is a
+   decoration, not text: the caret sits at the start of a genuinely empty paragraph. */
+.pc-para[data-placeholder]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  color: var(--w-ink-faint);
+}
+
+/* ---- the preview's find-bar guard --------------------------------------- */
+/* Find and replace still walks the standard editor's fields, so in the preview it
+   says so in one honest line rather than half-working (parity is stage 2). */
+.pc-find-notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-card);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.pc-find-notice-spacer {
+  flex: 1;
+}

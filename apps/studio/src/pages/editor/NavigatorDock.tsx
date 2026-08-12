@@ -4,6 +4,7 @@ import { type Cut } from '@/shared/persistence/cutsStore'
 import { Binder } from './Binder'
 import { MaterialsTab } from './MaterialsTab'
 import { CutsTab } from './CutsTab'
+import { ClipsTab } from './ClipsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 
 /**
@@ -20,12 +21,15 @@ import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
  * (mirrors View ▸ Show navigator) and resizable from its inline-end edge.
  */
 
-export type NavigatorTab = 'sections' | 'materials' | 'cuts'
+export type NavigatorTab = 'sections' | 'materials' | 'cuts' | 'clips'
 
 const TABS: TabSpec<NavigatorTab>[] = [
   { id: 'sections', label: 'Sections' },
   { id: 'materials', label: 'Materials' },
   { id: 'cuts', label: 'Cuts' },
+  // Clips — the moments marked for a reel (surface brief 002). The fourth and LAST
+  // tab this dock gets: ADR 0013 budgets the Navigator at four, and it is now full.
+  { id: 'clips', label: 'Clips' },
 ]
 
 /** Is this a tab this dock actually has? Guards what comes back out of a saved layout. */
@@ -118,6 +122,9 @@ export function NavigatorDock({
           />
         )}
         {activeTab === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}
+        {/* Clips reuses the binder's own jump (`onNavigate`), so a marked moment is one
+            click from the page it lives on — no second scrolling mechanism. */}
+        {activeTab === 'clips' && <ClipsTab sections={sections} onNavigate={onNavigate} />}
       </TabPanel>
 
       <div

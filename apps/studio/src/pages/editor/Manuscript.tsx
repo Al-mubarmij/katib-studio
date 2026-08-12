@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { type Section } from '@katib/core'
 import { SectionBlock } from './SectionBlock'
 import { SkimView } from './SkimView'
+import { ReelsLens } from './ReelsLens'
 
 /**
  * The manuscript — the whole piece as ONE continuous, centered reading column
@@ -51,6 +52,13 @@ interface ManuscriptProps {
   onFocusChange: (on: boolean) => void
   skim: boolean
   onSkimChange: (on: boolean) => void
+  /**
+   * The Reels lens (surface brief 002) — read only the sections marked for a reel, in
+   * order. Like Skim it REPLACES the page, so the two are mutually exclusive; that rule
+   * lives with the state, one level up, not here.
+   */
+  reels: boolean
+  onReelsChange: (on: boolean) => void
   /** Optional bar pinned to the manuscript top (e.g. Find and replace). */
   findBar?: ReactNode
 }
@@ -99,6 +107,17 @@ function LanesIcon() {
   )
 }
 
+// A film-clip glyph for Reels — a strip with sprockets, clearly a different idea from
+// the Skim eye and the Focus viewfinder.
+function ClipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M8 5v14M16 5v14" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -125,6 +144,8 @@ export function Manuscript({
   onFocusChange,
   skim,
   onSkimChange,
+  reels,
+  onReelsChange,
   findBar,
 }: ManuscriptProps) {
   // Skim is a read view over this manuscript — a derived overview, not a mode that
@@ -161,20 +182,26 @@ export function Manuscript({
     }
   }, [lanesOpen])
 
-  // When a skim row is picked, we leave skim AND remember which section to reveal.
-  // The editable sections only re-mount once skim is off, so the scroll waits for
-  // that render (a ref, so clearing it never re-fires the effect and cancels itself).
+  // Skim and Reels both REPLACE the page with a read view, so "am I reading?" is one
+  // question with one answer — and picking a row out of EITHER means the same thing:
+  // leave the lens and take me to that section.
+  const lensOn = skim || reels
+
+  // When a row is picked, we leave the lens AND remember which section to reveal. The
+  // editable sections only re-mount once the lens is off, so the scroll waits for that
+  // render (a ref, so clearing it never re-fires the effect and cancels itself).
   const pendingScrollRef = useRef<string | null>(null)
   const pickSection = useCallback(
     (id: string) => {
       pendingScrollRef.current = id
       onSkimChange(false)
+      onReelsChange(false)
     },
-    [onSkimChange],
+    [onSkimChange, onReelsChange],
   )
 
   useEffect(() => {
-    if (skim) return
+    if (lensOn) return
     const id = pendingScrollRef.current
     if (!id) return
     pendingScrollRef.current = null
@@ -187,15 +214,16 @@ export function Manuscript({
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
     return () => cancelAnimationFrame(raf)
-  }, [skim, scrollRef])
+  }, [lensOn, scrollRef])
 
   return (
     <main className="ed-manuscript">
       {findBar}
       <div className="ed-ms-scroll" ref={scrollRef}>
-        {/* `is-focus` engages the distraction-free dim. Not applied while Skim is
-            on (skim swaps out the sections, so it's a read lens, not a write one). */}
-        <div className={focus && !skim ? 'ed-column is-focus' : 'ed-column'}>
+        {/* `is-focus` engages the distraction-free dim. Not applied while a read lens
+            is up (Skim and Reels both swap out the sections, so they are read lenses,
+            not write ones). */}
+        <div className={focus && !lensOn ? 'ed-column is-focus' : 'ed-column'}>
           <header className="ed-ms-head">
             {/* The stage carries the writing and nothing else (ADR 0013): the format
                 is a fact about the document, and it lives once — in the status bar.
@@ -281,11 +309,22 @@ export function Manuscript({
                   <EyeIcon />
                   <span>Skim</span>
                 </button>
+                {/* Reels: read only what is marked for a reel, in order (surface brief
+                    002). Same chip, same mirror-of-a-switch job as Focus and Skim. */}
+                <button
+                  type="button"
+                  className="ed-skim-toggle"
+                  aria-pressed={reels}
+                  onClick={() => onReelsChange(!reels)}
+                >
+                  <ClipIcon />
+                  <span>Reels</span>
+                </button>
               </div>
             </div>
             {/* The editable title masthead is part of the writing surface, so it is
-                hidden in the read-only skim lens. `dir="auto"` gives real bidi. */}
-            {!skim && (
+                hidden in the read-only lenses. `dir="auto"` gives real bidi. */}
+            {!lensOn && (
               <input
                 ref={titleInputRef}
                 className="ed-ms-title"
@@ -300,6 +339,8 @@ export function Manuscript({
 
           {skim ? (
             <SkimView sections={sections} onPick={pickSection} />
+          ) : reels ? (
+            <ReelsLens onPick={pickSection} />
           ) : (
             <>
               {sections.length === 0 ? (

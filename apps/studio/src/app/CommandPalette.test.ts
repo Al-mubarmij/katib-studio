@@ -39,6 +39,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     addSection: () => {},
     removeSection: () => {},
     addTake: () => {},
+    toggleReel: () => {},
     undo: () => {},
     redo: () => {},
     openPalette: () => {},
@@ -56,11 +57,15 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     hasSavedLayout: false,
     focusLens: false,
     skimLens: false,
+    reelsLens: false,
+    previewCanvas: false,
     toggleSections: () => {},
     toggleProperties: () => {},
     toggleShelf: () => {},
+    togglePreviewCanvas: () => {},
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
+    toggleReelsLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
     saveLayout: () => {},
@@ -172,7 +177,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'Some real words' },
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'Some real words', reel: false },
       }),
     })
     const groups = buildCommandGroups(ctx, '')
@@ -189,7 +194,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: '   ' },
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: '   ', reel: false },
       }),
     })
     const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)

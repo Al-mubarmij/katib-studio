@@ -8,9 +8,19 @@
  * short body preview, and how long ago it was cut, with a Restore button. Flat fields
  * (borders live on the panel, never on the field), `--w-*` tokens, logical properties.
  * `dir="auto"` so EN and AR both read correctly. No scores, no colour verdicts (ADR 0004).
+ *
+ * Removed TAKES (stacked alternate versions of a section, surface brief 001) belong in
+ * this same tray, not only in the Inspector's Takes group — "nothing is lost, one place
+ * to look". They come straight off `useStudio()` (the takes filed against the open
+ * document + `restoreTake`), so this second group needs no new props threaded through
+ * from above. Putting one back restores it as an alternate take (`restoreTake` flips it
+ * back to `kept`) — it never lands in the body.
  */
 import { useMemo, useState } from 'react'
+import { type DocTakes, type Section, type Take } from '@katib/core'
+import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
+import './takes.css'
 
 interface CutsTabProps {
   /** The active document's cuts, newest first. */
@@ -33,8 +43,23 @@ function relativeTime(iso: string): string {
   return rtf.format(-days, 'day')
 }
 
+/**
+ * Where a removed take belonged, for the row's second line: the CURRENT title of the
+ * section its anchor still points at, or the honest "orphaned" wording once that
+ * section itself is gone (removed, or never re-pinned to one). Matches on
+ * `anchor.sectionId` against the live section list — the same identity the takes model
+ * (`packages/core/src/takes.ts`) uses everywhere else.
+ */
+function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[]): string {
+  const anchor = takes.anchors.find((a) => a.id === take.anchorId)
+  const section = anchor?.sectionId ? sections.find((s) => s.id === anchor.sectionId) : undefined
+  return section ? `from “${section.title.trim() || 'Untitled section'}”` : 'from a removed section'
+}
+
 export function CutsTab({ cuts, onRestore }: CutsTabProps) {
   const [query, setQuery] = useState('')
+  const { takes, activeDocument, restoreTake } = useStudio()
+  const sections = activeDocument?.sections ?? []
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -44,9 +69,21 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
     )
   }, [cuts, query])
 
+  // Removed takes — flagged `cut`, never deleted (packages/core/src/takes.ts), and kept
+  // out of the Inspector alone per the "nothing is lost, one place to look" rule.
+  const cutTakes = useMemo(() => takes.takes.filter((t) => t.state === 'cut'), [takes])
+
+  const filteredTakes = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return cutTakes
+    return cutTakes.filter((t) => t.preview.toLowerCase().includes(q))
+  }, [cutTakes, query])
+
+  const hasAnyCuts = cuts.length > 0 || cutTakes.length > 0
+
   return (
     <div className="ed-cuts">
-      {cuts.length > 0 && (
+      {hasAnyCuts && (
         <input
           className="ed-cuts-search"
           type="search"
@@ -58,35 +95,70 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
         />
       )}
 
-      {cuts.length === 0 ? (
+      {!hasAnyCuts ? (
         <p className="ed-cuts-empty">
           No cuts yet. Removed sections are kept here so nothing is lost.
         </p>
-      ) : filtered.length === 0 ? (
-        <p className="ed-cuts-empty">No cuts match your search.</p>
       ) : (
-        <ul className="ed-cuts-list">
-          {filtered.map((cut) => (
-            <li key={cut.id} className="ed-cuts-item">
-              <div className="ed-cuts-title" dir="auto">
-                {cut.title.trim() || 'Untitled section'}
-              </div>
-              {cut.preview && (
-                <p className="ed-cuts-preview" dir="auto">
-                  {cut.preview}
-                </p>
-              )}
-              <div className="ed-cuts-when">Cut {relativeTime(cut.cutAt)}</div>
-              <button
-                type="button"
-                className="ed-cuts-restore"
-                onClick={() => onRestore(cut.id)}
-              >
-                Restore
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {cuts.length > 0 &&
+            (filtered.length === 0 ? (
+              <p className="ed-cuts-empty">No cuts match your search.</p>
+            ) : (
+              <ul className="ed-cuts-list">
+                {filtered.map((cut) => (
+                  <li key={cut.id} className="ed-cuts-item">
+                    <div className="ed-cuts-title" dir="auto">
+                      {cut.title.trim() || 'Untitled section'}
+                    </div>
+                    {cut.preview && (
+                      <p className="ed-cuts-preview" dir="auto">
+                        {cut.preview}
+                      </p>
+                    )}
+                    <div className="ed-cuts-when">Cut {relativeTime(cut.cutAt)}</div>
+                    <button
+                      type="button"
+                      className="ed-cuts-restore"
+                      onClick={() => onRestore(cut.id)}
+                    >
+                      Restore
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+
+          {cutTakes.length > 0 && (
+            <div>
+              <h3 className="ed-takes-sub">Removed takes</h3>
+              <ul className="ed-cuts-list">
+                {filteredTakes.map((take) => {
+                  const when = relativeTime(take.createdAt)
+                  const whereFrom = takeSectionLabel(take, takes, sections)
+                  return (
+                    <li key={take.id} className="ed-cuts-item">
+                      <p className="ed-cuts-preview" dir="auto">
+                        {take.preview || '—'}
+                      </p>
+                      <div className="ed-cuts-when">
+                        {when ? `${whereFrom} · Cut ${when}` : whereFrom}
+                      </div>
+                      <button
+                        type="button"
+                        className="ed-cuts-restore"
+                        aria-label={`Put back take: ${take.preview}`}
+                        onClick={() => restoreTake(take.id)}
+                      >
+                        Put back
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

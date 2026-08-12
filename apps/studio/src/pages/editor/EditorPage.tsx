@@ -22,6 +22,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
 import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDock'
 import { Manuscript } from './Manuscript'
+import { ProseCanvas } from './canvas/ProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
@@ -57,6 +58,9 @@ const SHELF_MAX = 420
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
+// The model-backed writing canvas, still a PREVIEW (ADR 0014 stage 1): off unless the
+// writer turns it on, and remembered once they have.
+const PREVIEW_CANVAS_KEY = 'katib.editor.previewCanvas'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
@@ -78,6 +82,8 @@ interface LayoutState {
   navigatorTab: NavigatorTab
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
+  /** Is the centre showing the new model-backed canvas (ADR 0014 preview)? */
+  previewCanvas: boolean
 }
 
 const readBool = (value: unknown, fallback: boolean): boolean =>
@@ -117,6 +123,7 @@ function readSavedLayout(): LayoutState | null {
       navigatorTab: isNavigatorTab(parsed.navigatorTab) ? parsed.navigatorTab : 'sections',
       propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
       shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
+      previewCanvas: readBool(parsed.previewCanvas, false),
     }
   } catch {
     return null
@@ -150,6 +157,24 @@ function writeSize(key: string, value: number): void {
   }
 }
 
+/** The same pair for an on/off switch the writer flipped (e.g. the canvas preview). */
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : raw === 'true'
+  } catch {
+    return fallback
+  }
+}
+
+function writeFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // A blocked/full localStorage must never break the editor — layout is best-effort.
+  }
+}
+
 /** A short local clock time for the status bar's "Saved …" readout. */
 function formatSavedAt(iso: string): string {
   const time = new Date(iso)
@@ -173,8 +198,11 @@ interface PendingRemoval {
  * command greys out.
  */
 export interface EditorCommandBridge {
-  /** The section the writer is working IN — what the section commands act on. */
-  selectedSection: { id: string; title: string; body: string } | null
+  /**
+   * The section the writer is working IN — what the section commands act on. `reel`
+   * rides along because Edit ▸ Mark for reel has to say which way it will flip.
+   */
+  selectedSection: { id: string; title: string; body: string; reel: boolean } | null
   /** Is the left Navigator dock open (Sections · Materials · Cuts)? */
   showSections: boolean
   showProperties: boolean
@@ -183,11 +211,19 @@ export interface EditorCommandBridge {
   hasSavedLayout: boolean
   focusLens: boolean
   skimLens: boolean
+  /** The Reels lens — read only what is marked for a reel (surface brief 002). */
+  reelsLens: boolean
+  /** Is the centre showing the new model-backed canvas (ADR 0014 preview, off by default)? */
+  previewCanvas: boolean
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
+  togglePreviewCanvas: () => void
   toggleFocusLens: () => void
+  /** Turning Skim on turns Reels off — they both replace the page. */
   toggleSkimLens: () => void
+  /** …and the mirror image: turning Reels on turns Skim off. */
+  toggleReelsLens: () => void
   defaultLayout: () => void
   hidePanels: () => void
   saveLayout: () => void
@@ -300,6 +336,23 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   // chips, the View menu and a keyboard shortcut. One state, three handles.
   const [focusLens, setFocusLens] = useState(false)
   const [skimLens, setSkimLens] = useState(false)
+  // Reels (surface brief 002) — read only the sections marked for a reel, in order.
+  const [reelsLens, setReelsLens] = useState(false)
+
+  // THE RULE, encoded once, where the lens state lives: Skim and Reels both REPLACE the
+  // page with a read view, so only one of them can be up at a time — turning one on
+  // turns the other off. (Focus is a WRITE lens over the page itself, so it is
+  // independent of both and simply has no effect while either is on.) Every handle on
+  // these switches — the header chips, the View menu, a shortcut — goes through these
+  // two setters, so no route can ever leave the two lenses fighting over the canvas.
+  const showSkim = useCallback((on: boolean) => {
+    setSkimLens(on)
+    if (on) setReelsLens(false)
+  }, [])
+  const showReels = useCallback((on: boolean) => {
+    setReelsLens(on)
+    if (on) setSkimLens(false)
+  }, [])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -312,6 +365,12 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   useEffect(() => writeSize(LEFT_KEY, leftWidth), [leftWidth])
   useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
   useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
+
+  // Which canvas the centre is showing. The standard one is the default and the shipped
+  // one; the new model-backed canvas is a PREVIEW the writer opts into (ADR 0014 stage
+  // 1), remembered like every other piece of the layout.
+  const [previewCanvas, setPreviewCanvas] = useState(() => readFlag(PREVIEW_CANVAS_KEY, false))
+  useEffect(() => writeFlag(PREVIEW_CANVAS_KEY, previewCanvas), [previewCanvas])
 
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
@@ -348,6 +407,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       navigatorTab,
       propertiesTab,
       shelfTab,
+      previewCanvas,
     })
     setHasSavedLayout(true)
   }, [
@@ -360,6 +420,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     navigatorTab,
     propertiesTab,
     shelfTab,
+    previewCanvas,
   ])
 
   const restoreSavedLayout = useCallback(() => {
@@ -374,6 +435,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setNavigatorTab(layout.navigatorTab)
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
+    setPreviewCanvas(layout.previewCanvas)
   }, [])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
@@ -692,20 +754,29 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const selectedId = selectedSection?.id ?? null
   const selectedTitle = selectedSection?.title ?? ''
   const selectedBody = selectedSection?.body ?? ''
+  const selectedReel = selectedSection?.reel === true
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
-      selectedSection: selectedId ? { id: selectedId, title: selectedTitle, body: selectedBody } : null,
+      selectedSection: selectedId
+        ? { id: selectedId, title: selectedTitle, body: selectedBody, reel: selectedReel }
+        : null,
       showSections: showNavigator,
       showProperties,
       showShelf,
       hasSavedLayout,
       focusLens,
       skimLens,
+      reelsLens,
+      previewCanvas,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
+      togglePreviewCanvas: () => setPreviewCanvas((v) => !v),
       toggleFocusLens: () => setFocusLens((v) => !v),
-      toggleSkimLens: () => setSkimLens((v) => !v),
+      // Both lens toggles go through the exclusive setters above, so a menu row and a
+      // header chip can never disagree about which lens is up.
+      toggleSkimLens: () => showSkim(!skimLens),
+      toggleReelsLens: () => showReels(!reelsLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -720,12 +791,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       selectedId,
       selectedTitle,
       selectedBody,
+      selectedReel,
       showNavigator,
       showProperties,
       showShelf,
       hasSavedLayout,
       focusLens,
       skimLens,
+      reelsLens,
+      showSkim,
+      showReels,
+      previewCanvas,
       applyDefaultLayout,
       applyFocusLayout,
       saveCurrentLayout,
@@ -849,46 +925,75 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           />
         )}
 
-        <Manuscript
-          scrollRef={scrollRef}
-          title={activeDocument.title}
-          titleInputRef={titleInputRef}
-          onRename={renameActive}
-          readout={readout}
-          sections={activeDocument.sections}
-          onEditTitle={(id, title) => editSection(id, { title })}
-          onEditBody={(id, body) => editSection(id, { body })}
-          onAddAfter={(id) => addSection(id)}
-          onAddAtEnd={() => addSection()}
-          onRemove={handleRemoveSection}
-          registerSection={registerSection}
-          threads={threads}
-          onSetSectionThreads={setSectionThreads}
-          focus={focusLens}
-          onFocusChange={setFocusLens}
-          skim={skimLens}
-          onSkimChange={setSkimLens}
-          findBar={
-            findOpen ? (
-              <FindReplaceBar
-                query={findQuery}
-                onQueryChange={onFindQueryChange}
-                replacement={findReplacement}
-                onReplacementChange={setFindReplacement}
-                caseSensitive={findCase}
-                onToggleCase={toggleFindCase}
-                matchCount={matches.length}
-                currentIndex={clampedFindIndex}
-                onNext={gotoNextMatch}
-                onPrev={gotoPrevMatch}
-                onReplace={replaceCurrent}
-                onReplaceAll={replaceEveryMatch}
-                onClose={closeFind}
-                inputRef={findInputRef}
-              />
-            ) : null
-          }
-        />
+        {/* One centre, two canvases. The standard one ships and is the default; the
+            model-backed one is the ADR 0014 preview, opted into from View. Both read
+            and write the SAME document through the same provider actions, so the
+            binder, the Inspector, save, undo and the crash backup do not care which
+            one is on screen. */}
+        {previewCanvas ? (
+          <ProseCanvas
+            scrollRef={scrollRef}
+            registerSection={registerSection}
+            onSelectSection={setPickedSectionId}
+            findBar={
+              findOpen ? (
+                // Find and replace still drives the standard editor's fields, so in
+                // the preview it says so plainly instead of half-working. Parity is
+                // the next stage (ADR 0014 stage 2).
+                <div className="pc-find-notice" role="status">
+                  <span>Find and replace works in the standard editor for now.</span>
+                  <span className="pc-find-notice-spacer" />
+                  <button type="button" className="ed-find-text-btn" onClick={closeFind}>
+                    Close
+                  </button>
+                </div>
+              ) : null
+            }
+          />
+        ) : (
+          <Manuscript
+            scrollRef={scrollRef}
+            title={activeDocument.title}
+            titleInputRef={titleInputRef}
+            onRename={renameActive}
+            readout={readout}
+            sections={activeDocument.sections}
+            onEditTitle={(id, title) => editSection(id, { title })}
+            onEditBody={(id, body) => editSection(id, { body })}
+            onAddAfter={(id) => addSection(id)}
+            onAddAtEnd={() => addSection()}
+            onRemove={handleRemoveSection}
+            registerSection={registerSection}
+            threads={threads}
+            onSetSectionThreads={setSectionThreads}
+            focus={focusLens}
+            onFocusChange={setFocusLens}
+            skim={skimLens}
+            onSkimChange={showSkim}
+            reels={reelsLens}
+            onReelsChange={showReels}
+            findBar={
+              findOpen ? (
+                <FindReplaceBar
+                  query={findQuery}
+                  onQueryChange={onFindQueryChange}
+                  replacement={findReplacement}
+                  onReplacementChange={setFindReplacement}
+                  caseSensitive={findCase}
+                  onToggleCase={toggleFindCase}
+                  matchCount={matches.length}
+                  currentIndex={clampedFindIndex}
+                  onNext={gotoNextMatch}
+                  onPrev={gotoPrevMatch}
+                  onReplace={replaceCurrent}
+                  onReplaceAll={replaceEveryMatch}
+                  onClose={closeFind}
+                  inputRef={findInputRef}
+                />
+              ) : null
+            }
+          />
+        )}
 
         {showProperties && (
           <PropertiesPanel

@@ -76,6 +76,8 @@ export interface CommandContext {
   removeSection: (id: string) => void
   /** File a new take for a section — keeps the current words, opens it up to rewrite. */
   addTake: (sectionId: string) => void
+  /** Mark a section for a reel, or take the mark off again (surface brief 002). */
+  toggleReel: (sectionId: string) => void
   undo: () => void
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
@@ -280,6 +282,28 @@ const REGISTRY: CommandEntry[] = [
     },
   },
   {
+    id: 'edit.toggleReel',
+    // "Mark this moment for a reel" (surface brief 002). Same "acts on the section you
+    // are in" story as the rows above, and the label says which WAY it will flip — a
+    // menu row should never leave you guessing whether it marks or un-marks.
+    label: (c) => {
+      const selected = c.editor?.selectedSection
+      if (!selected) return 'Mark for reel'
+      const name = selected.title ? shortenForLabel(selected.title) : null
+      if (selected.reel) {
+        return name ? `Remove reel mark from "${name}"` : 'Remove reel mark'
+      }
+      return name ? `Mark "${name}" for reel` : 'Mark for reel'
+    },
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: (c) => c.editor?.selectedSection != null,
+    run: (c) => {
+      const id = c.editor?.selectedSection?.id
+      if (id) c.toggleReel(id)
+    },
+  },
+  {
     id: 'edit.findReplace',
     label: 'Find and replace',
     menu: ['Edit'],
@@ -345,6 +369,19 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.toggleSkimLens(),
   },
   {
+    id: 'view.lens.reels',
+    // Reels reads ONLY the sections marked for a reel, in order — the playback half of
+    // the reel marker (ADR 0008). No shortcut: it is a lens you reach for now and then,
+    // not one you flip mid-sentence. Turning it on turns Skim off (they both replace
+    // the page) — that rule lives with the lens state, not here.
+    label: 'Reels',
+    menu: ['View'],
+    group: 'lenses',
+    enabled: inEditor,
+    checked: (c) => c.editor?.reelsLens ?? false,
+    run: (c) => c.editor?.toggleReelsLens(),
+  },
+  {
     id: 'view.defaultLayout',
     label: 'Default layout',
     menu: ['View'],
@@ -377,6 +414,18 @@ const REGISTRY: CommandEntry[] = [
     group: 'layout',
     enabled: (c) => c.editor !== null && c.editor.hasSavedLayout,
     run: (c) => c.editor?.restoreLayout(),
+  },
+  {
+    id: 'view.previewCanvas',
+    // The new writing canvas, still being built (ADR 0014). Named for what it is to the
+    // writer — a new editor they can try — and honestly marked as a preview, because the
+    // standard one is still the default and still the one that ships.
+    label: 'New editor (preview)',
+    menu: ['View'],
+    group: 'layout',
+    enabled: inEditor,
+    checked: (c) => c.editor?.previewCanvas ?? false,
+    run: (c) => c.editor?.togglePreviewCanvas(),
   },
   {
     id: 'view.commandPalette',

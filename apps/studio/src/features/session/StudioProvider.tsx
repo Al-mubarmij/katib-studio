@@ -43,6 +43,7 @@ import {
   reorderSections as reorderSectionsPure,
   restoreTake as restoreTakePure,
   searchDocuments,
+  toggleSectionReel,
   updateMaterial as updateMaterialPure,
   updateSection,
   type DocStatus,
@@ -164,6 +165,12 @@ export interface StudioValue {
   editSection: (sectionId: string, patch: { title?: string; body?: string; threads?: string[] }) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
+  /**
+   * Mark a section for a reel, or take the mark off again (surface brief 002). The mark
+   * is part of the document, so it goes through the same door as every other edit: one
+   * ⌘Z step, dirty until saved.
+   */
+  toggleReel: (sectionId: string) => void
   reorderSections: (fromId: string, toId: string) => void
   /** Add a blank section after `afterId` (or at the end). */
   addSection: (afterId?: string) => void
@@ -834,6 +841,15 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // Marking a moment for a reel is a structural change, not typing: no coalesce key, so
+  // it cuts its own undo step and ⌘Z takes the mark straight back off.
+  const toggleReel = useCallback(
+    (sectionId: string) => {
+      applyEdit((cur) => toggleSectionReel(cur, sectionId))
+    },
+    [applyEdit],
+  )
+
   const reorderSections = useCallback(
     (fromId: string, toId: string) => {
       applyEdit((cur) => reorderSectionsPure(cur, fromId, toId))
@@ -1264,6 +1280,7 @@ export function StudioProvider({
       activeFormat,
       editSection,
       setSectionThreads,
+      toggleReel,
       reorderSections,
       addSection,
       removeSection,
@@ -1323,6 +1340,7 @@ export function StudioProvider({
       activeFormat,
       editSection,
       setSectionThreads,
+      toggleReel,
       reorderSections,
       addSection,
       removeSection,
