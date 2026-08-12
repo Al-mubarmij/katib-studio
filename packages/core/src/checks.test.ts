@@ -1,0 +1,188 @@
+import { describe, it, expect } from 'vitest'
+import {
+  findFiller,
+  findEchoes,
+  findWeakOpening,
+  findNumbers,
+  findCliches,
+  findFilterWords,
+  runChecks,
+  type CheckFinding,
+} from './checks'
+import type { StudioDocument } from './document'
+
+const SID = 'sec-1'
+const TITLE = 'Opening'
+
+/** All findings carry the section id/title they were handed. */
+function assertContext(findings: CheckFinding[], sectionId = SID, sectionTitle = TITLE): void {
+  for (const f of findings) {
+    expect(f.sectionId).toBe(sectionId)
+    expect(f.sectionTitle).toBe(sectionTitle)
+    expect(f.snippet.length).toBeGreaterThan(0)
+  }
+}
+
+describe('findFiller — crutch words (ADR 0004: an observation, not a grade)', () => {
+  it('reports each filler occurrence', () => {
+    const out = findFiller(SID, TITLE, 'I just really want this done.')
+    expect(out.map((f) => f.check)).toEqual(['filler', 'filler'])
+    expect(out[0]?.message).toContain('"just"')
+    expect(out[1]?.message).toContain('"really"')
+    expect(out[0]?.snippet).toContain('just')
+    assertContext(out)
+  })
+
+  it('flags a mid-sentence removable "that" but skips a sentence-initial one', () => {
+    const out = findFiller(SID, TITLE, 'That is fine. I know that already.')
+    // Leading "That" is a demonstrative subject → skipped; the second "that" → flagged.
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('"that"')
+  })
+
+  it('returns nothing for clean prose', () => {
+    expect(findFiller(SID, TITLE, 'The door swung open and rain came in.')).toEqual([])
+  })
+})
+
+describe('findEchoes — a distinctive word repeated close together', () => {
+  it('flags each too-close repeat and names the word', () => {
+    const out = findEchoes(SID, TITLE, 'The garden was quiet. The garden smelled of rain in the garden.')
+    // "garden" appears at word 2, 6, 12 — two repeats fall inside the window.
+    expect(out).toHaveLength(2)
+    for (const f of out) {
+      expect(f.check).toBe('echo')
+      expect(f.message).toContain('"garden"')
+      expect(f.snippet).toContain('garden')
+    }
+    assertContext(out)
+  })
+
+  it('ignores repeated stopwords and short words', () => {
+    expect(findEchoes(SID, TITLE, 'There was a house. There was a car.')).toEqual([])
+  })
+})
+
+describe('findWeakOpening — throat-clearing at the start', () => {
+  it('flags a "So," opener', () => {
+    const out = findWeakOpening(SID, TITLE, 'So, I think we should begin.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.check).toBe('weak-opening')
+    expect(out[0]?.message).toContain('So')
+  })
+
+  it('flags a multi-word "In this video" opener', () => {
+    const out = findWeakOpening(SID, TITLE, 'In this video I show you three tricks.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.snippet.toLowerCase()).toContain('in this video')
+  })
+
+  it('leaves a strong opening alone', () => {
+    expect(findWeakOpening(SID, TITLE, 'The rain had not stopped for days.')).toEqual([])
+  })
+})
+
+describe('findNumbers — surface figures, never call them wrong', () => {
+  it('lists each figure and flags two nearby figures that differ', () => {
+    const out = findNumbers(SID, TITLE, 'Revenue was $3.2M last year, up from $3.5M.')
+    // two surfacings + one "these differ" consistency nudge
+    expect(out).toHaveLength(3)
+    const surfaced = out.filter((f) => f.message.includes('double-check'))
+    const differ = out.filter((f) => f.message.includes('differ'))
+    expect(surfaced).toHaveLength(2)
+    expect(differ).toHaveLength(1)
+    expect(differ[0]?.message).toContain('$3.2M')
+    expect(differ[0]?.message).toContain('$3.5M')
+    assertContext(out)
+  })
+
+  it('nudges gently on a suspiciously round figure', () => {
+    const out = findNumbers(SID, TITLE, 'We hit 100% adoption.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('round figure')
+    expect(out[0]?.message).toContain('100%')
+  })
+
+  it('reads "40 percent" as a claim', () => {
+    const out = findNumbers(SID, TITLE, 'Only 40 percent finished.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.snippet).toContain('40 percent')
+  })
+})
+
+describe('findCliches — worn-out phrases from a short list', () => {
+  it('flags clichés, including a hyphenated one', () => {
+    const out = findCliches(SID, TITLE, 'At the end of the day, it is just low-hanging fruit.')
+    expect(out).toHaveLength(2)
+    const messages = out.map((f) => f.message)
+    expect(messages.some((m) => m.includes('at the end of the day') || m.includes('At the end of the day'))).toBe(true)
+    expect(messages.some((m) => m.toLowerCase().includes('low-hanging fruit'))).toBe(true)
+    assertContext(out)
+  })
+
+  it('returns nothing when there are no clichés', () => {
+    expect(findCliches(SID, TITLE, 'She closed the ledger and went home.')).toEqual([])
+  })
+})
+
+describe('findFilterWords — perception filters that distance the reader', () => {
+  it('reports each filter word', () => {
+    const out = findFilterWords(SID, TITLE, 'She saw the door and felt afraid. He noticed nothing.')
+    expect(out.map((f) => f.check)).toEqual(['filter-word', 'filter-word', 'filter-word'])
+    const words = out.map((f) => f.message)
+    expect(words[0]).toContain('"saw"')
+    expect(words[1]).toContain('"felt"')
+    expect(words[2]).toContain('"noticed"')
+    assertContext(out)
+  })
+
+  it('returns nothing without filter words', () => {
+    expect(findFilterWords(SID, TITLE, 'The kettle screamed on the stove.')).toEqual([])
+  })
+})
+
+describe('runChecks — every check over every section, in document order', () => {
+  const doc: StudioDocument = {
+    id: 'doc-1',
+    title: 'Test piece',
+    formatId: 'fmt-x',
+    status: 'draft',
+    createdAt: '2026-08-12T00:00:00.000Z',
+    updatedAt: '2026-08-12T00:00:00.000Z',
+    sections: [
+      { id: 's1', title: 'Intro', body: 'So, I just really wanted to say this.' },
+      { id: 's2', title: 'Body', body: 'She saw the light. It was a game changer at $3.2M versus $3.5M.' },
+    ],
+  }
+
+  it('collects findings from both sections, tagged by section, section 1 before section 2', () => {
+    const out = runChecks(doc)
+    expect(out.length).toBeGreaterThan(0)
+
+    const s1 = out.filter((f) => f.sectionId === 's1')
+    const s2 = out.filter((f) => f.sectionId === 's2')
+    expect(s1.length).toBeGreaterThan(0)
+    expect(s2.length).toBeGreaterThan(0)
+
+    // document order: all of section 1's findings come before section 2's
+    const firstS2Index = out.findIndex((f) => f.sectionId === 's2')
+    const lastS1Index = out.map((f) => f.sectionId).lastIndexOf('s1')
+    expect(lastS1Index).toBeLessThan(firstS2Index)
+
+    // section titles are propagated onto findings
+    expect(s1.every((f) => f.sectionTitle === 'Intro')).toBe(true)
+    expect(s2.every((f) => f.sectionTitle === 'Body')).toBe(true)
+
+    // the kinds we expect actually show up
+    const kinds = new Set(out.map((f) => f.check))
+    expect(kinds.has('filler')).toBe(true) // "just", "really" in Intro
+    expect(kinds.has('weak-opening')).toBe(true) // "So," in Intro
+    expect(kinds.has('filter-word')).toBe(true) // "saw" in Body
+    expect(kinds.has('cliche')).toBe(true) // "game changer" in Body
+    expect(kinds.has('number')).toBe(true) // the two figures in Body
+  })
+
+  it('is deterministic — identical input yields identical output', () => {
+    expect(runChecks(doc)).toEqual(runChecks(doc))
+  })
+})

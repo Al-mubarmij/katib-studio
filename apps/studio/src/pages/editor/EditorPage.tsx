@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DOC_STATUSES, formatTickerReadout, type Section } from '@katib/core'
+import {
+  DOC_STATUSES,
+  exportDocument,
+  formatTickerReadout,
+  runChecks,
+  type CheckFinding,
+  type ExportFormat,
+  type Section,
+} from '@katib/core'
+import { downloadFile } from '@/shared/download'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
 import { Binder } from './Binder'
 import { Manuscript } from './Manuscript'
+import { ChecksPanel } from './ChecksPanel'
 import './editor.css'
 
 /** How long a removed section stays reversible before the removal simply stands. */
@@ -58,6 +68,18 @@ export function EditorPage() {
     setActiveSectionId(id)
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
+
+  // Engine actions: deterministic checks (a results panel) + export to a file.
+  const [checks, setChecks] = useState<CheckFinding[] | null>(null)
+  const runChecksNow = useCallback(() => {
+    if (activeDocument) setChecks(runChecks(activeDocument))
+  }, [activeDocument])
+  const doExport = useCallback(
+    (format: ExportFormat) => {
+      if (activeDocument) downloadFile(exportDocument(activeDocument, format))
+    },
+    [activeDocument],
+  )
 
   // Reversible remove (nothing-lost, mirrors the library's undo-toast). Removing a
   // section takes effect at once, but we capture the whole Section object and its
@@ -167,6 +189,18 @@ export function EditorPage() {
         lastSavedAt={lastSavedAt}
       />
 
+      <div className="ed-engine-actions">
+        <button type="button" onClick={runChecksNow}>
+          Run checks
+        </button>
+        <button type="button" onClick={() => doExport('text')}>
+          Export .txt
+        </button>
+        <button type="button" onClick={() => doExport('markdown')}>
+          Export .md
+        </button>
+      </div>
+
       {crashRestore.available && (
         <div className="ed-banner" role="status">
           <span>
@@ -220,6 +254,10 @@ export function EditorPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {checks !== null && (
+        <ChecksPanel findings={checks} onClose={() => setChecks(null)} onJump={scrollToSection} />
       )}
     </div>
   )
