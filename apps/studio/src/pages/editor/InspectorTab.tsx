@@ -11,13 +11,13 @@ import { Bidi, cn } from '@katib/ui'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
- * "Properties" / Premiere "Effect Controls" convention). It reads the section the
- * writer is currently on (the scroll-spy's `activeSectionId`) and shows plain,
- * labelled facts about it, then the whole-document overview beneath. No scores, no
- * colour verdicts (ADR 0004) — every value is an honest, labelled proxy.
+ * "Properties" / Premiere "Effect Controls" convention). It reads the SELECTED
+ * section (the writer's caret/last deliberate pick — not the scroll position) and
+ * shows plain, labelled facts about it, then the whole-document overview beneath.
+ * No scores, no colour verdicts (ADR 0004) — every value is an honest, labelled proxy.
  */
 interface InspectorTabProps {
-  /** The section under the reader right now, or null when none is in view. */
+  /** The selected section (caret/binder pick, scroll as fallback), or null. */
   section: Section | null
   format: Format | null
   status: DocStatus
@@ -34,6 +34,25 @@ interface InspectorTabProps {
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
+
+/** Title-case a hyphenated internal id ('cold-open' -> 'Cold Open') — the fallback
+    for a role that has no Format-defined label. */
+const titleCase = (s: string): string =>
+  s
+    .split('-')
+    .filter(Boolean)
+    .map(capitalize)
+    .join(' ')
+
+/**
+ * A section's `role` is the internal slot id from the Format's structure
+ * template (e.g. 'hook', 'cold-open') — never fit to show a writer as-is. Look
+ * up the Format's own human label for that slot; if the Format is missing or the
+ * role isn't one of its slots, fall back to title-casing the id rather than ever
+ * rendering the raw lowercase value.
+ */
+const roleLabel = (role: string, format: Format | null): string =>
+  format?.structureTemplate.find((slot) => slot.role === role)?.label ?? titleCase(role)
 
 const formatDate = (iso: string): string => {
   const d = new Date(iso)
@@ -75,7 +94,7 @@ export function InspectorTab({
             <div className="ed-insp-section-name">
               <Bidi>{section.title || 'Untitled section'}</Bidi>
             </div>
-            {section.role ? <Row label="Role">{section.role}</Row> : null}
+            {section.role ? <Row label="Role">{roleLabel(section.role, format)}</Row> : null}
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
             <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
           </>
@@ -89,13 +108,14 @@ export function InspectorTab({
         <Row label="Format">{format?.label ?? 'Document'}</Row>
         <div className="ed-insp-row">
           <span className="ed-insp-key">Status</span>
-          <div className="ed-status" role="group" aria-label="Status">
+          <div className="ed-status" role="radiogroup" aria-label="Status">
             {statuses.map((s) => (
               <button
                 key={s}
                 type="button"
+                role="radio"
                 className={cn('ed-status-btn', s === status && 'is-active')}
-                aria-pressed={s === status}
+                aria-checked={s === status}
                 onClick={() => onSetStatus(s)}
               >
                 {capitalize(s)}

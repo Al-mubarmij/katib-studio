@@ -71,8 +71,18 @@ import {
   removeCut,
   type Cut,
 } from '@/shared/persistence/cutsStore'
+import { errorNotice, infoNotice, type Notice } from './notice'
+
+export type { Notice } from './notice'
 
 const DEFAULT_WPM = 240
+
+/**
+ * How long a deleted document stays reversible. Nothing is destroyed inside this
+ * window: the document just disappears from the library, and Undo brings it back
+ * untouched. Only when it closes are the document, its versions and its cuts removed.
+ */
+const DELETE_UNDO_MS = 8000
 
 export type StudioView = 'library' | 'editor'
 
@@ -90,6 +100,16 @@ export interface StudioValue {
   refreshLibrary: () => Promise<void>
   createDocument: (formatId: string) => Promise<void>
   openDocument: (id: string) => Promise<void>
+  /**
+   * Delete a document the safe way — the ONE delete the whole app should call.
+   * It hides the document straight away and offers Undo for a few seconds; only
+   * after that does anything actually get removed.
+   */
+  requestDeleteDocument: (id: string) => void
+  /**
+   * Delete right now, with no undo window. The blunt version behind
+   * `requestDeleteDocument`; prefer that one everywhere in the UI.
+   */
   deleteDocument: (id: string) => Promise<void>
   renameDocument: (id: string, title: string) => Promise<void>
   /** Make a copy ("Duplicate") of a document, then open the fresh copy. */
@@ -101,8 +121,9 @@ export interface StudioValue {
   /** Add the documents from a picked `.ktb` file into the library (always additive). */
   importProject: () => Promise<void>
 
-  // A one-line, non-blocking status message (e.g. an import result). Null when clear.
-  notice: string | null
+  // A one-line, non-blocking status message (e.g. an import result, or a failure the
+  // writer must see). Null when clear. See `notice.ts` for what each field means.
+  notice: Notice | null
   dismissNotice: () => void
 
   // Navigation (non-modal: this is which screen is shown, not a capability gate)
@@ -184,7 +205,10 @@ export function StudioProvider({
   const [saving, setSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  // Documents inside their undo window: still on disk, but hidden from the library
+  // as if already gone. Undo just takes an id back out of this set.
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(new Set())
 
   // A ref to the latest active doc, so save()/delete() can read it without being
   // re-created on every keystroke (which would re-bind every editor handler).
@@ -192,6 +216,25 @@ export function StudioProvider({
   useEffect(() => {
     activeDocRef.current = activeDocument
   }, [activeDocument])
+
+  // The same trick for the library list, so the delete flow can read a document's
+  // title without being re-created every time the list changes.
+  const documentsRef = useRef<DocumentSummary[]>([])
+  useEffect(() => {
+    documentsRef.current = documents
+  }, [documents])
+
+  // One countdown per pending delete, keyed by document id — so deleting three
+  // documents in a row gives each its own undo window instead of one shared timer.
+  const deleteTimers = useRef<Map<string, number>>(new Map())
+  // Late-bound handles to `deleteDocument`/`save`, so a timer that fires minutes later
+  // (and a Retry button) always run the CURRENT version, and so `save` can be offered
+  // as its own retry action without referring to itself before it exists.
+  const deleteDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
+  const saveRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  // The last "could not be saved" notice, kept so a later successful save can take it
+  // back down — and only it, never a newer message that has since replaced it.
+  const saveErrorRef = useRef<Notice | null>(null)
 
   // Mirror `dirty` into a ref so close/unload handlers can read it without being
   // re-created, and a monotonic edit counter so save() can tell whether the user
@@ -233,11 +276,22 @@ export function StudioProvider({
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [])
 
+  // Every async action below follows the same two rules, because a storage call CAN
+  // fail (a full disk, a blocked or evicted database) and the writer must never be
+  // left with a spinner that never stops or a button that silently does nothing:
+  //  1. the loading flag is settled in `finally`, so it always comes back down;
+  //  2. the failure becomes a visible notice, never an unhandled rejection.
+  // None of them reject, so callers can safely `void` them.
   const refreshLibrary = useCallback(async () => {
     setLoadingLibrary(true)
-    const list = await repository.list()
-    setDocuments(list)
-    setLoadingLibrary(false)
+    try {
+      const list = await repository.list()
+      setDocuments(list)
+    } catch {
+      setNotice(errorNotice('Sorry, your documents could not be loaded.'))
+    } finally {
+      setLoadingLibrary(false)
+    }
   }, [repository])
 
   useEffect(() => {
@@ -255,14 +309,20 @@ export function StudioProvider({
 
   const createDocumentAction = useCallback(
     async (formatId: string) => {
-      const doc = createDocument(formatFor(formatId), { now: nowIso() })
-      await repository.save(doc)
-      currentVersionIdRef.current = null // a fresh document: its first save is a root
-      setActiveDocument(doc)
-      setLastSavedAt(doc.updatedAt)
-      setDirty(false)
-      setBackup(null)
-      setView('editor')
+      try {
+        const doc = createDocument(formatFor(formatId), { now: nowIso() })
+        await repository.save(doc)
+        currentVersionIdRef.current = null // a fresh document: its first save is a root
+        setActiveDocument(doc)
+        setLastSavedAt(doc.updatedAt)
+        setDirty(false)
+        setBackup(null)
+        setView('editor')
+      } catch {
+        // Nothing was opened, so say so rather than leaving a dead "New" tile.
+        setNotice(errorNotice('Sorry, a new document could not be created.'))
+        return
+      }
       await refreshLibrary()
     },
     [repository, refreshLibrary],
@@ -270,8 +330,20 @@ export function StudioProvider({
 
   const openDocument = useCallback(
     async (id: string) => {
-      const loaded = await repository.get(id)
-      if (!loaded) return
+      let loaded: StudioDocument | undefined
+      try {
+        loaded = await repository.get(id)
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be opened.'))
+        return
+      }
+      if (!loaded) {
+        // A click that does nothing is worse than bad news: say what happened, and
+        // re-read the library so the card for the missing document goes away.
+        setNotice(errorNotice("Couldn't open — it may have been deleted"))
+        await refreshLibrary()
+        return
+      }
       // Fold any legacy freeform notes into the Materials model on open (lossless,
       // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
       // leaves updatedAt untouched, so it only persists once the writer really edits.
@@ -286,53 +358,144 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository],
+    [repository, refreshLibrary],
   )
+
+  // Leave the editor and drop every piece of per-document state. Shared by an ordinary
+  // close and by a delete, so a document can never be removed out from under an open
+  // editor and leave it half-wired to something that no longer exists.
+  const closeActive = useCallback(() => {
+    currentVersionIdRef.current = null
+    setActiveDocument(null)
+    setView('library')
+    setDirty(false)
+    setBackup(null)
+  }, [])
 
   const closeDocument = useCallback(() => {
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
     // restored on reopen — the explicit-save model must still never lose work (S2).
     const doc = activeDocRef.current
     if (doc && dirtyRef.current) writeBackup(doc, doc.updatedAt)
-    currentVersionIdRef.current = null
-    setActiveDocument(null)
-    setView('library')
-    setDirty(false)
-    setBackup(null)
+    closeActive()
     void refreshLibrary()
-  }, [refreshLibrary])
+  }, [closeActive, refreshLibrary])
 
+  // The real removal — the document AND everything filed under it. Every delete route
+  // ends here, so there is exactly one guarded path to destroying work.
   const deleteDocument = useCallback(
     async (id: string) => {
-      await repository.delete(id)
-      clearBackup(id)
-      clearVersions(id)
-      clearCuts(id)
-      if (activeDocRef.current?.id === id) {
-        currentVersionIdRef.current = null
-        setActiveDocument(null)
-        setView('library')
-        setDirty(false)
-        setBackup(null)
+      try {
+        await repository.delete(id)
+        clearBackup(id)
+        clearVersions(id)
+        clearCuts(id)
+        if (activeDocRef.current?.id === id) closeActive()
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be deleted.'))
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary],
+    [repository, refreshLibrary, closeActive],
   )
+  useEffect(() => {
+    deleteDocumentRef.current = deleteDocument
+  }, [deleteDocument])
+
+  // Bring a document back into the library list (undo, or after the real delete ran).
+  const unhideDocument = useCallback((id: string) => {
+    setPendingDeleteIds((cur) => {
+      if (!cur.has(id)) return cur
+      const next = new Set(cur)
+      next.delete(id)
+      return next
+    })
+  }, [])
+
+  /**
+   * The one reversible delete for the whole studio (Library card, File ▸ Delete, any
+   * future caller). Nothing is destroyed for a few seconds: the document leaves the
+   * library at once and an Undo sits in the notice slot. Undo puts it straight back;
+   * silence lets the timer run and only then is anything actually removed.
+   */
+  const requestDeleteDocument = useCallback(
+    (id: string) => {
+      if (deleteTimers.current.has(id)) return // already counting down
+      const active = activeDocRef.current
+      const title =
+        documentsRef.current.find((d) => d.id === id)?.title ??
+        (active?.id === id ? active.title : 'Untitled')
+
+      // A document on its way out cannot stay open in the editor.
+      if (active?.id === id) closeActive()
+      setPendingDeleteIds((cur) => new Set(cur).add(id))
+
+      const undo = () => {
+        const timerId = deleteTimers.current.get(id)
+        if (timerId !== undefined) {
+          window.clearTimeout(timerId)
+          deleteTimers.current.delete(id)
+        }
+        unhideDocument(id)
+        setNotice((cur) => (cur === pending ? null : cur))
+      }
+
+      // Sticky, because an offer to undo must not fade out from under the writer —
+      // it is a task, not a passing status line.
+      const pending: Notice = {
+        kind: 'info',
+        text: `Deleted "${title}"`,
+        sticky: true,
+        action: { label: 'Undo', run: undo },
+      }
+      setNotice(pending)
+
+      const timerId = window.setTimeout(() => {
+        deleteTimers.current.delete(id)
+        // The window has closed: take the Undo away (unless a newer notice already
+        // replaced it), then really remove the document, its versions and its cuts.
+        setNotice((cur) => (cur === pending ? null : cur))
+        void deleteDocumentRef.current(id).finally(() => unhideDocument(id))
+      }, DELETE_UNDO_MS)
+      deleteTimers.current.set(id, timerId)
+    },
+    [closeActive, unhideDocument],
+  )
+
+  // If the studio goes away while an undo window is still open, honour the intent now
+  // rather than leaving a timer that will never fire (the old Library-local behaviour).
+  useEffect(() => {
+    const timers = deleteTimers.current
+    return () => {
+      for (const [id, timerId] of timers) {
+        window.clearTimeout(timerId)
+        void deleteDocumentRef.current(id)
+      }
+      timers.clear()
+    }
+  }, [])
 
   const renameDocument = useCallback(
     async (id: string, title: string) => {
-      const active = activeDocRef.current
-      if (active?.id === id) {
-        const stamped = { ...active, title, updatedAt: nowIso() }
-        setActiveDocument(stamped)
-        await repository.save(stamped)
-        setDirty(false)
-        setLastSavedAt(stamped.updatedAt)
-      } else {
-        const doc = await repository.get(id)
-        if (!doc) return
-        await repository.save({ ...doc, title, updatedAt: nowIso() })
+      try {
+        const active = activeDocRef.current
+        if (active?.id === id) {
+          const stamped = { ...active, title, updatedAt: nowIso() }
+          setActiveDocument(stamped)
+          await repository.save(stamped)
+          setDirty(false)
+          setLastSavedAt(stamped.updatedAt)
+        } else {
+          const doc = await repository.get(id)
+          if (!doc) {
+            setNotice(errorNotice("Couldn't rename — it may have been deleted"))
+            await refreshLibrary()
+            return
+          }
+          await repository.save({ ...doc, title, updatedAt: nowIso() })
+        }
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be renamed.'))
       }
       await refreshLibrary()
     },
@@ -341,34 +504,51 @@ export function StudioProvider({
 
   const duplicateDocument = useCallback(
     async (id: string) => {
-      // Copy the last-saved document (like the file on disk — not the in-memory
-      // dirty buffer). If it is gone, there is nothing to copy.
-      const src = await repository.get(id)
-      if (!src) return
-      const copy = duplicateDocumentPure(src, {
-        now: nowIso(),
-        id: crypto.randomUUID(),
-        sectionId: () => crypto.randomUUID(),
-      })
-      await repository.save(copy)
-      currentVersionIdRef.current = null // the copy is a fresh line of its own
-      // Land the writer in the fresh copy, clean + saved (same end-state as New).
-      setActiveDocument(copy)
-      setLastSavedAt(copy.updatedAt)
-      setDirty(false)
-      setBackup(null)
-      setView('editor')
+      try {
+        // Copy the last-saved document (like the file on disk — not the in-memory
+        // dirty buffer). If it is gone, there is nothing to copy.
+        const src = await repository.get(id)
+        if (!src) {
+          setNotice(errorNotice("Couldn't duplicate — it may have been deleted"))
+          await refreshLibrary()
+          return
+        }
+        const copy = duplicateDocumentPure(src, {
+          now: nowIso(),
+          id: crypto.randomUUID(),
+          sectionId: () => crypto.randomUUID(),
+        })
+        await repository.save(copy)
+        currentVersionIdRef.current = null // the copy is a fresh line of its own
+        // Land the writer in the fresh copy, clean + saved (same end-state as New).
+        setActiveDocument(copy)
+        setLastSavedAt(copy.updatedAt)
+        setDirty(false)
+        setBackup(null)
+        setView('editor')
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be duplicated.'))
+        return
+      }
       await refreshLibrary()
     },
     [repository, refreshLibrary],
   )
 
+  // Search never rejects: it answers with an empty result and a visible notice instead.
+  // That matters because the caller settles its own "searching…" flag on the resolve
+  // path — a rejection here would leave the library spinning forever.
   const searchLibrary = useCallback(
     async (query: string): Promise<SearchHit[]> => {
-      const summaries = await repository.list()
-      const loaded = await Promise.all(summaries.map((s) => repository.get(s.id)))
-      const docs = loaded.filter((d): d is StudioDocument => d !== undefined)
-      return searchDocuments(docs, query)
+      try {
+        const summaries = await repository.list()
+        const loaded = await Promise.all(summaries.map((s) => repository.get(s.id)))
+        const docs = loaded.filter((d): d is StudioDocument => d !== undefined)
+        return searchDocuments(docs, query)
+      } catch {
+        setNotice(errorNotice('Sorry, your documents could not be searched.'))
+        return []
+      }
     },
     [repository],
   )
@@ -379,11 +559,17 @@ export function StudioProvider({
   // it (native Save dialog where available, plain download otherwise). Serializes from
   // the live store — the file is a backup, never the editing surface (ADR 0012).
   const exportProject = useCallback(async () => {
-    const bundle = await exportLibraryToKtb(repository, {
-      now: nowIso(),
-      appVersion: KATIB_APP_VERSION,
-    })
-    await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+    try {
+      const bundle = await exportLibraryToKtb(repository, {
+        now: nowIso(),
+        appVersion: KATIB_APP_VERSION,
+      })
+      // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
+      // that reaches this catch is a real failure worth telling the writer about.
+      await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+    } catch {
+      setNotice(errorNotice('Sorry, your project could not be exported.'))
+    }
   }, [repository])
 
   // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
@@ -396,13 +582,17 @@ export function StudioProvider({
       const { imported } = await importKtbIntoLibrary(text, repository)
       await refreshLibrary()
       setNotice(
-        imported > 0
-          ? `Imported ${imported} document${imported === 1 ? '' : 's'}.`
-          : 'That file had no documents to import.',
+        infoNotice(
+          imported > 0
+            ? `Imported ${imported} document${imported === 1 ? '' : 's'}.`
+            : 'That file had no documents to import.',
+        ),
       )
     } catch (err) {
       setNotice(
-        err instanceof KtbFormatError ? err.message : 'Sorry, that file could not be imported.',
+        errorNotice(
+          err instanceof KtbFormatError ? err.message : 'Sorry, that file could not be imported.',
+        ),
       )
     }
   }, [repository, refreshLibrary])
@@ -553,36 +743,59 @@ export function StudioProvider({
     if (!doc) return
     const seqAtStart = editSeqRef.current
     setSaving(true)
-    const stamped = { ...doc, updatedAt: nowIso() }
-    await repository.save(stamped)
-    // Record a restorable version — but skip it if nothing changed since the last
-    // one (so a stray ⌘S on a clean doc doesn't spam the history). The new snapshot
-    // chains from the version we're currently on, then becomes the current one — so
-    // a save after a restore branches from the restored node (the version graph).
-    const latest = listVersions(stamped.id)[0]
-    if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(stamped)) {
-      const version = makeVersion(
-        stamped,
-        stamped.updatedAt,
-        undefined,
-        currentVersionIdRef.current ?? undefined,
-      )
-      appendVersion(version)
-      currentVersionIdRef.current = version.id
+    try {
+      const stamped = { ...doc, updatedAt: nowIso() }
+      await repository.save(stamped)
+      // Record a restorable version — but skip it if nothing changed since the last
+      // one (so a stray ⌘S on a clean doc doesn't spam the history). The new snapshot
+      // chains from the version we're currently on, then becomes the current one — so
+      // a save after a restore branches from the restored node (the version graph).
+      const latest = listVersions(stamped.id)[0]
+      if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(stamped)) {
+        const version = makeVersion(
+          stamped,
+          stamped.updatedAt,
+          undefined,
+          currentVersionIdRef.current ?? undefined,
+        )
+        appendVersion(version)
+        currentVersionIdRef.current = version.id
+      }
+      setLastSavedAt(stamped.updatedAt)
+      // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
+      // Keep those newer edits instead of clobbering them with the snapshot, and leave
+      // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
+      setActiveDocument((cur) => (cur === doc ? stamped : cur))
+      if (editSeqRef.current === seqAtStart) {
+        setDirty(false)
+        clearBackup(stamped.id)
+        setBackup(null)
+      }
+      // The save worked, so a "could not be saved" message from an earlier attempt is
+      // now a lie — clear it (and only it: a newer notice must stay put).
+      setNotice((cur) => (cur === saveErrorRef.current ? null : cur))
+      saveErrorRef.current = null
+    } catch {
+      // A failed save is the one failure that must never be quiet or self-clearing:
+      // the work stays dirty (and crash-backed-up), the message stays on screen, and
+      // it carries the one useful next move. `saving` comes down in `finally`, so the
+      // Save button can never be left dead for the rest of the session.
+      const failed: Notice = {
+        kind: 'error',
+        text: 'Sorry, your changes could not be saved. Your work is still here.',
+        sticky: true,
+        action: { label: 'Retry', run: () => void saveRef.current() },
+      }
+      saveErrorRef.current = failed
+      setNotice(failed)
+    } finally {
+      setSaving(false)
     }
-    setLastSavedAt(stamped.updatedAt)
-    // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
-    // Keep those newer edits instead of clobbering them with the snapshot, and leave
-    // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
-    setActiveDocument((cur) => (cur === doc ? stamped : cur))
-    if (editSeqRef.current === seqAtStart) {
-      setDirty(false)
-      clearBackup(stamped.id)
-      setBackup(null)
-    }
-    setSaving(false)
     await refreshLibrary()
   }, [repository, refreshLibrary])
+  useEffect(() => {
+    saveRef.current = save
+  }, [save])
 
   const onRestore = useCallback(() => {
     const id = activeDocRef.current?.id
@@ -679,6 +892,16 @@ export function StudioProvider({
     [bumpCuts],
   )
 
+  // What the library actually shows: everything except the documents inside an undo
+  // window. They are hidden, not gone — Undo simply stops filtering them out.
+  const visibleDocuments = useMemo(
+    () =>
+      pendingDeleteIds.size === 0
+        ? documents
+        : documents.filter((d) => !pendingDeleteIds.has(d.id)),
+    [documents, pendingDeleteIds],
+  )
+
   const activeFormat = useMemo(
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
@@ -695,11 +918,12 @@ export function StudioProvider({
 
   const value = useMemo<StudioValue>(
     () => ({
-      documents,
+      documents: visibleDocuments,
       loadingLibrary,
       refreshLibrary,
       createDocument: createDocumentAction,
       openDocument,
+      requestDeleteDocument,
       deleteDocument,
       renameDocument,
       duplicateDocument,
@@ -743,11 +967,12 @@ export function StudioProvider({
       runtimeMinutes,
     }),
     [
-      documents,
+      visibleDocuments,
       loadingLibrary,
       refreshLibrary,
       createDocumentAction,
       openDocument,
+      requestDeleteDocument,
       deleteDocument,
       renameDocument,
       duplicateDocument,

@@ -23,6 +23,49 @@
   --w-accent-nile-hover: #8a3120;
 
   /*
+   * The generated token file still ships a teal --w-focus-ring (left over from the
+   * Nile accent it replaces) — that read as a mismatched second accent colour next
+   * to the terracotta everywhere else. Re-point the ring at the accent override so
+   * focus indication and accent are one colour again.
+   */
+  --w-focus-ring: var(--w-accent-nile);
+
+  /*
+   * Role-named alias: new code should reach for --w-accent rather than the legacy
+   * --w-accent-nile token name (a holdover from the retired Nile-accent scheme).
+   */
+  --w-accent: var(--w-accent-nile);
+
+  /*
+   * A control-boundary line, distinct from --w-line-hairline. The hairline
+   * (~1.24:1 against the card surface) is intentionally near-invisible and must
+   * stay separator-only (dividers between rows, panel edges); it is too faint to
+   * mark an interactive control's edge. This line composites to >=3:1 against the
+   * card surface, the WCAG boundary for a control that must read as clickable.
+   */
+  --w-line-control: rgb(28 27 26 / 0.42);
+
+  /*
+   * The missing half-step in the Warraq space scale (0, 4, 8, 12, 16…) — a few
+   * tight spots (tab-strip gaps, label-over-field stacks) sit between 0 and 4px.
+   */
+  --w-space-0-5: 2px;
+}
+
+/*
+ * The control line above is ink-on-paper; on the ink (dark) theme the hairline
+ * family flips to white-based, so the control line must too or it vanishes
+ * against dark surfaces.
+ */
+:root[data-theme='ink'] {
+  --w-line-control: rgb(255 255 255 / 0.44);
+}
+
+:root,
+:root[data-theme='paper'],
+:root[data-theme='ink'] {
+
+  /*
    * Reading / display face: Latin now uses the self-hosted Newsreader serif
    * (see fonts-serif.css); Arabic still falls to Noto Naskh, then Georgia/serif.
    * Override of the Warraq --w-font-reading token, not an edit of the generated

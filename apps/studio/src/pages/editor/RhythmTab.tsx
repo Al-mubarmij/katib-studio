@@ -1,6 +1,7 @@
+import { useMemo, useRef } from 'react'
 import { type Section } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { analyzeSectionsRhythm } from './rhythm'
+import { analyzeRhythm, type RhythmStats, type SectionRhythm } from './rhythm'
 
 /**
  * The Rhythm tab — a "sentence rhythm strip" (roadmap Phase 2). For each section it
@@ -30,8 +31,39 @@ function barLength(words: number): string {
 
 const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`
 
+/** One section's cached sentence-rhythm, plus the body it was computed from. */
+interface RhythmCacheEntry {
+  body: string
+  rhythm: RhythmStats
+}
+
 export function RhythmTab({ sections }: RhythmTabProps) {
-  const perSection = analyzeSectionsRhythm(sections)
+  // The tab re-renders on every keystroke (it reads the live document), but
+  // `analyzeRhythm` re-splits a section's whole body into sentences — no reason to
+  // redo that for every section when only the one being typed in changed. Cache each
+  // section's rhythm by id, keyed on the body it was computed from; only a section
+  // whose body actually changed since last render gets re-split. The title is cheap
+  // and always taken fresh, so an edited title never shows stale.
+  const cacheRef = useRef(new Map<string, RhythmCacheEntry>())
+
+  const perSection = useMemo<SectionRhythm[]>(() => {
+    const cache = cacheRef.current
+    const seenIds = new Set<string>()
+    const next = sections.map((section) => {
+      seenIds.add(section.id)
+      const cached = cache.get(section.id)
+      const rhythm = cached && cached.body === section.body ? cached.rhythm : analyzeRhythm(section.body)
+      cache.set(section.id, { body: section.body, rhythm })
+      return { id: section.id, title: section.title, rhythm }
+    })
+    // Drop cache entries for sections that no longer exist, so it doesn't grow
+    // unbounded as sections are added/removed over a long session.
+    for (const id of cache.keys()) {
+      if (!seenIds.has(id)) cache.delete(id)
+    }
+    return next
+  }, [sections])
+
   const hasAnySentences = perSection.some((s) => s.rhythm.count > 0)
 
   if (!hasAnySentences) {

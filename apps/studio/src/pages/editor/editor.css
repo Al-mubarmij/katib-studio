@@ -89,11 +89,15 @@
   background-color: var(--w-accent-nile-hover);
   border-color: var(--w-accent-nile-hover);
 }
+/* A control's own edge is a different job from a panel's hairline: it has to stay
+   visible as a BUTTON even when the button can't be pressed. --w-line-control is the
+   token for that boundary; --w-line-hairline stays for structure (panel edges,
+   separators, rules). */
 .ed-save:disabled {
   cursor: default;
   background: transparent;
   color: var(--w-ink-faint);
-  border-color: var(--w-line-hairline);
+  border-color: var(--w-line-control);
 }
 
 /* One clearly-visible keyboard focus indicator for every toolbar/banner control
@@ -141,7 +145,7 @@
 .ed-banner-btn.ghost {
   color: var(--w-ink-secondary);
   background: transparent;
-  border-color: var(--w-line-hairline);
+  border-color: var(--w-line-control);
 }
 .ed-banner-btn.ghost:hover {
   color: var(--w-ink-primary);
@@ -374,7 +378,7 @@ body.ed-resizing {
 .ed-move:hover:not(:disabled) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-card);
-  border-color: var(--w-line-hairline);
+  border-color: var(--w-line-control);
 }
 .ed-move:disabled {
   opacity: 0.35;
@@ -413,21 +417,66 @@ body.ed-resizing {
 /* ---- find & replace bar (pinned to the manuscript top) ----------------- */
 /* The familiar find-bar micro-pattern (browser Ctrl+F / VS Code / Docs): a compact
    non-scrolling bar at the top of the manuscript pane — not a modal, not a slide-in
-   panel. A Find row over a Replace row. It stays put while the page scrolls beneath. */
+   panel. It stays put while the page scrolls beneath.
+
+   Shape (VS Code's find widget): a disclosure chevron at the START of the bar,
+   spanning full height, then the rows beside it — the Find row, and the Replace row
+   only once the chevron is turned down. Most searches are just looking, so the
+   default is ONE row. */
 .ed-find {
   flex: none;
   display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
+  align-items: flex-start;
+  gap: var(--w-space-1);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
   background-color: var(--w-surface-card);
 }
+.ed-find-rows {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
 .ed-find-row {
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
+}
+/* The Replace disclosure — the same quiet square as the other find buttons, its
+   chevron rotating a quarter-turn to point down when the row is open. It aligns with
+   the FIRST row's height, so the fold sits where the eye expects it. */
+.ed-find-disclose {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-7);
+  padding: 0;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-find-disclose:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-find-disclose:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-find-disclose svg {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+  transition: transform var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-find-disclose.is-open svg {
+  transform: rotate(90deg);
 }
 /* The field is FLAT — no box. Borders belong on the bar's panel edge and on the
    buttons, NEVER on a text input; the manuscript body (.ed-section-body) already
@@ -524,7 +573,7 @@ body.ed-resizing {
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-secondary);
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-3);
@@ -922,6 +971,15 @@ body.ed-resizing {
   font-family: var(--w-font-ui);
   font-size: var(--w-text-meta);
 }
+/* Something went wrong: the message stays until it is dismissed, and a quiet ring in
+   the block colour marks it apart. A ring, not a red slab — the toast still has to be
+   readable in both themes, and the STAYING is the real signal (ADR 0004: the label
+   carries the meaning, colour only seconds it). */
+.ed-toast.is-error {
+  box-shadow:
+    var(--w-shadow-overlay),
+    inset 0 0 0 1px var(--w-status-block);
+}
 .ed-toast-undo {
   border: none;
   background: none;
@@ -936,6 +994,40 @@ body.ed-resizing {
 .ed-toast-undo:focus-visible {
   outline: 2px solid var(--w-ink-on-accent);
   outline-offset: 2px;
+}
+/* The ✕ that closes a message which will not close itself. Small and quiet, sat at
+   the toast's trailing edge after any action button. */
+.ed-toast-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-5);
+  block-size: var(--w-space-5);
+  margin-inline-start: calc(-1 * var(--w-space-2));
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.7;
+  background: none;
+  border: none;
+  border-radius: var(--w-radius-full);
+  cursor: pointer;
+}
+.ed-toast-dismiss:hover {
+  opacity: 1;
+}
+.ed-toast-dismiss:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--w-ink-on-accent);
+  outline-offset: 2px;
+}
+/* "3 more sections removed" — the overflow line for a burst of removals. It is a
+   readout, not a control, so it reads quieter than the toasts it stands for. */
+.ed-toast-more {
+  opacity: 0.75;
+  font-size: var(--w-text-caption);
 }
 
 /* ---- bottom status bar ------------------------------------------------- */

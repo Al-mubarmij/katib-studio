@@ -1,3 +1,4 @@
+import { useMemo, useRef } from 'react'
 import { type Section, countWords } from '@katib/core'
 
 /**
@@ -32,7 +33,37 @@ function openingLine(body: string): string {
   return sentence
 }
 
+/** One section's cached opening line, plus the body it was computed from. */
+interface OpeningLineCacheEntry {
+  body: string
+  line: string
+}
+
 export function SkimView({ sections, onPick }: SkimViewProps) {
+  // Skim re-renders whenever the live document changes, but `openingLine`'s regex
+  // match only needs to redo for a section whose body actually changed. Cache each
+  // section's opening line by id, keyed on the body it was computed from.
+  const cacheRef = useRef(new Map<string, OpeningLineCacheEntry>())
+
+  const lines = useMemo(() => {
+    const cache = cacheRef.current
+    const seenIds = new Set<string>()
+    const next = new Map<string, string>()
+    for (const section of sections) {
+      seenIds.add(section.id)
+      const cached = cache.get(section.id)
+      const line = cached && cached.body === section.body ? cached.line : openingLine(section.body)
+      cache.set(section.id, { body: section.body, line })
+      next.set(section.id, line)
+    }
+    // Drop cache entries for sections that no longer exist, so it doesn't grow
+    // unbounded as sections are added/removed over a long session.
+    for (const id of cache.keys()) {
+      if (!seenIds.has(id)) cache.delete(id)
+    }
+    return next
+  }, [sections])
+
   if (sections.length === 0) {
     return <p className="ed-skim-none">Nothing to skim yet — this page has no sections.</p>
   }
@@ -41,7 +72,7 @@ export function SkimView({ sections, onPick }: SkimViewProps) {
     <div className="ed-skim">
       {sections.map((section) => {
         const words = countWords(section.body)
-        const line = openingLine(section.body)
+        const line = lines.get(section.id) ?? ''
         const label = section.title || 'Untitled section'
         return (
           <button

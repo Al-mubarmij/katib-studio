@@ -67,6 +67,9 @@
    and a clear (✕) that appears only once there's something to clear. Reads as
    chrome, not a hero form input. */
 
+/* Flat — no bordered box (the app's flat-field law; mirrors the editor's find
+   input, .ed-find-input in editor.css). The sunken tinted well is the only
+   affordance; the input itself carries the focus-visible ring, not the well. */
 .library-search {
   display: flex;
   align-items: center;
@@ -74,15 +77,7 @@
   margin-block-end: var(--w-space-8);
   padding-inline: var(--w-space-3);
   background-color: var(--w-surface-sunken);
-  border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
-}
-
-/* The whole well shows the focus ring while the input inside it has focus. */
-.library-search:focus-within {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-color: var(--w-accent-nile);
 }
 
 .library-search__icon {
@@ -105,10 +100,16 @@
   padding-inline: 0;
 }
 
-/* The container carries the visible focus ring (via :focus-within), so the
-   input itself doesn't draw a second one. */
 .library-search__input:focus {
   outline: none;
+}
+
+/* Now that the well has no box, the input carries its own keyboard focus ring —
+   mirroring .ed-find-input, the in-house flat-field pattern. */
+.library-search__input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
 }
 
 .library-search__input::placeholder {
@@ -164,7 +165,7 @@
   gap: var(--w-space-1);
   inline-size: 100%;
   padding: var(--w-space-3) var(--w-space-4);
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-card);
   background-color: var(--w-surface-card);
   text-align: start;
@@ -236,7 +237,7 @@
   font-size: var(--w-text-meta);
   color: var(--w-ink-primary);
   background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
@@ -265,7 +266,7 @@
   line-height: 1;
   color: var(--w-ink-secondary);
   background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-full);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
@@ -469,10 +470,19 @@
   color: var(--w-line-strong);
 }
 
+/* Quiet by default (progressive disclosure), revealed on row hover/focus-within —
+   mirrors the editor's .ed-row-actions. Opacity, not display: the actions stay in
+   the a11y tree and Tab-reachable even while faded. */
 .doc-actions {
   flex: none;
   display: flex;
   gap: var(--w-space-1);
+  opacity: 0;
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+}
+.doc-row:hover .doc-actions,
+.doc-row:focus-within .doc-actions {
+  opacity: 1;
 }
 
 .icon-btn {

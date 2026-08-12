@@ -10,8 +10,9 @@
  * read correctly. Each item is a grouping CARD (a card border is fine — the flat-field
  * rule forbids borders on the *fields*, which stay transparent, not on the card).
  */
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { type MaterialItem } from '@katib/core'
+import { useAutoGrow } from '@/shared/autoGrow'
 
 interface MaterialsTabProps {
   /** The active document's materials (missing on older docs → treated as []). */
@@ -38,48 +39,10 @@ interface MaterialCardProps {
 function MaterialCard({ material, onEdit, onRemove }: MaterialCardProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
-  // Grow the body textarea to fit its content — no inner scrollbar (mirrors the
-  // manuscript's .ed-section-body auto-grow).
-  const fitBody = useCallback(() => {
-    const el = bodyRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [])
-
-  useLayoutEffect(() => {
-    fitBody()
-  }, [material.body, fitBody])
-
-  // Refit on width/viewport/late-font changes (same reasoning as the manuscript body).
-  useEffect(() => {
-    const el = bodyRef.current
-    if (!el) return
-    fitBody()
-
-    let lastWidth = el.clientWidth
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? lastWidth
-      if (width !== lastWidth) {
-        lastWidth = width
-        fitBody()
-      }
-    })
-    observer.observe(el)
-
-    window.addEventListener('resize', fitBody)
-
-    let cancelled = false
-    void document.fonts.ready.then(() => {
-      if (!cancelled) fitBody()
-    })
-
-    return () => {
-      cancelled = true
-      observer.disconnect()
-      window.removeEventListener('resize', fitBody)
-    }
-  }, [fitBody])
+  // Auto-grow to fit content — no inner scrollbar (mirrors the manuscript's
+  // .ed-section-body auto-grow), through the ONE shared observer/listener rather
+  // than one per card (see shared/autoGrow.ts).
+  useAutoGrow(bodyRef, [material.body])
 
   const label = material.title || 'Untitled material'
   // A research card is a mini-form, so each field carries a persistent, quiet

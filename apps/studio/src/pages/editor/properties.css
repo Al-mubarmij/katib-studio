@@ -6,17 +6,39 @@
  */
 
 /* ---- tablist ----------------------------------------------------------- */
+/* With 6 tabs, the strip is wider than the dock at the default width. It is the
+   ONLY horizontally scrollable element in the dock — never the dock frame, never
+   the tabpanel below — so the header and panel content can never be clipped. A
+   thin/near-invisible scrollbar keeps it reading as chrome, not a page scrollbar;
+   the tabs stay individually focusable (overflow: auto never removes elements
+   from the a11y tree or tab order), so keyboard/arrow-key tab navigation still
+   reaches every tab. */
 .ed-tabs {
   flex: none;
   display: flex;
-  gap: 2px;
+  gap: var(--w-space-0-5);
   padding-block-start: var(--w-space-2);
   padding-inline: var(--w-space-2);
   border-block-end: 1px solid var(--w-line-hairline);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.ed-tabs::-webkit-scrollbar {
+  block-size: 4px;
+}
+.ed-tabs::-webkit-scrollbar-thumb {
+  background-color: var(--w-line-strong);
+  border-radius: var(--w-radius-full);
+}
+.ed-tabs::-webkit-scrollbar-track {
+  background: transparent;
 }
 .ed-tab {
+  flex: none;
+  white-space: nowrap;
   font: inherit;
-  font-size: var(--w-text-body-sm);
+  font-size: var(--w-text-meta);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-secondary);
   background: transparent;
@@ -25,7 +47,7 @@
   border-start-start-radius: var(--w-radius-control);
   border-start-end-radius: var(--w-radius-control);
   padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
+  padding-inline: var(--w-space-2);
   cursor: pointer;
   margin-block-end: -1px;
 }
@@ -44,9 +66,18 @@
 }
 
 /* ---- tabpanel ---------------------------------------------------------- */
+/* min-inline-size: 0 overrides the flex item's automatic minimum size (its
+   content's min-content width), which is what let the panel — and the dock
+   around it — stretch wider than the dock and clip. overflow-x is set
+   explicitly (not left to default) because leaving only overflow-y: auto makes
+   the UA compute overflow-x as auto too (the CSS overflow spec's paired-axis
+   rule), which would open a SECOND horizontal scrollbar here; .ed-tabs is the
+   only element allowed to scroll horizontally. */
 .ed-tabpanel {
   flex: 1;
+  min-inline-size: 0;
   min-block-size: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: var(--w-space-4);
   background-color: var(--w-surface-card);
@@ -87,6 +118,7 @@
 }
 .ed-insp-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--w-space-3);
@@ -118,6 +150,7 @@
    the Inspector's Status row. */
 .ed-status {
   flex: none;
+  max-inline-size: 100%;
   display: inline-flex;
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
@@ -190,7 +223,7 @@
 .ed-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--w-space-0-5);
 }
 .ed-field--title {
   flex: 1;
@@ -296,7 +329,7 @@
   font-weight: var(--w-weight-medium);
   color: var(--w-accent-nile);
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-3);
@@ -419,7 +452,7 @@
   inline-size: 100%;
   text-align: start;
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
@@ -497,7 +530,7 @@
   font-weight: var(--w-weight-medium);
   color: var(--w-accent-nile);
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-3);
@@ -596,7 +629,7 @@
   font: inherit;
   font-size: var(--w-text-meta);
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);
@@ -687,7 +720,7 @@
   font-size: var(--w-text-meta);
   color: var(--w-ink-primary);
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);

@@ -18,17 +18,35 @@ import './menubar.css'
  * the conventional pattern, deliberately unsurprising:
  *
  *  - click a top-level menu to open its dropdown; clicking another switches to it,
+ *    and while one is open, simply MOVING THE POINTER onto another switches to that
+ *    one (the universal menu-bar behaviour on macOS and Windows alike),
  *  - click-outside or Escape closes,
  *  - Up/Down move within a menu, Left/Right move between menus, Enter/Space activate,
  *  - a submenu (New ▸, Export ▸) opens with Right/Enter and closes with Left,
  *  - items that don't apply are disabled (greyed), never hidden.
  *
  * Every item is wired to the real studio action. Labels are plain user language,
- * not internal feature names.
+ * not internal feature names — and an item that acts on ONE thing says which thing
+ * ("Remove \"Hook\"", "Delete \"My essay\""), so nothing is ever removed by surprise.
  */
+
+/** How much of a title a menu label shows before it trails off. */
+const MAX_TARGET_CHARS = 24
+
+/** Fit a title into a menu label without letting it run off the menu. */
+function shortenForLabel(text: string): string {
+  const trimmed = text.trim()
+  if (trimmed.length <= MAX_TARGET_CHARS) return trimmed
+  return `${trimmed.slice(0, MAX_TARGET_CHARS - 1).trimEnd()}…`
+}
+
 interface MenuBarProps {
-  /** The section the reader is currently on — the target for Add / Remove section. */
-  activeSectionId: string | null
+  /**
+   * The section the writer is working IN — where the cursor last was, or the binder
+   * row they clicked. This, not whatever the scroll happens to show, is the target
+   * for Add section after / Remove section.
+   */
+  selectedSectionId: string | null
   showBinder: boolean
   onToggleBinder: () => void
   /** Whether the right-hand Properties dock is open. */
@@ -54,6 +72,8 @@ interface MenuBarProps {
   onDuplicate: () => void
   /** Open the version history panel (File ▸ Version history). */
   onVersionHistory: () => void
+  /** Open Versions AND start naming a locked draft (File ▸ Lock draft…). */
+  onLockDraft: () => void
   /** Open the Find and replace bar (Edit ▸ Find and replace). */
   onFindReplace: () => void
 }
@@ -86,7 +106,7 @@ interface TopMenu {
 }
 
 export function MenuBar({
-  activeSectionId,
+  selectedSectionId,
   showBinder,
   onToggleBinder,
   showProperties,
@@ -101,13 +121,14 @@ export function MenuBar({
   onRename,
   onDuplicate,
   onVersionHistory,
+  onLockDraft,
   onFindReplace,
 }: MenuBarProps) {
   const {
     createDocument,
     save,
     dirty,
-    deleteDocument,
+    requestDeleteDocument,
     closeDocument,
     addSection,
     removeSection,
@@ -142,6 +163,17 @@ export function MenuBar({
 
   // The menu model — plain user language, each item wired to the real action.
   const formats = listFormats()
+
+  // The two things the targeted items act on, named in their own labels so the writer
+  // reads WHAT will happen before it does. The section is resolved against the live
+  // document, so a stale selection simply greys the section commands out.
+  const selectedSection = selectedSectionId
+    ? (activeDocument?.sections.find((s) => s.id === selectedSectionId) ?? null)
+    : null
+  const selectedName = selectedSection
+    ? shortenForLabel(selectedSection.title || 'Untitled section')
+    : null
+  const documentName = activeDocument ? shortenForLabel(activeDocument.title || 'Untitled') : null
   const menus: TopMenu[] = [
     {
       id: 'file',
@@ -200,18 +232,23 @@ export function MenuBar({
         {
           kind: 'action',
           id: 'lock-draft',
-          label: 'Lock draft',
-          // Opens the Versions tab, where a named draft is locked in place (non-modal).
-          run: onVersionHistory,
+          // The "…" is the promise every menu makes: this one doesn't lock anything
+          // on the spot, it opens the Versions tab with the cursor in the name field,
+          // ready for you to name the draft (non-modal).
+          label: 'Lock draft…',
+          run: onLockDraft,
         },
         { kind: 'separator', id: 'sep-file' },
         {
           kind: 'action',
           id: 'delete',
-          label: 'Delete',
+          // Says which document — and it is undoable now (a sticky Undo notice), so
+          // it needs no "are you sure?" gate in front of it.
+          label: documentName ? `Delete "${documentName}"` : 'Delete',
           run: () => {
-            if (activeDocument) void deleteDocument(activeDocument.id)
+            if (activeDocument) requestDeleteDocument(activeDocument.id)
           },
+          disabled: activeDocument === null,
         },
         { kind: 'action', id: 'close', label: 'Close', run: closeDocument },
       ],
@@ -223,17 +260,20 @@ export function MenuBar({
         {
           kind: 'action',
           id: 'add-section',
-          label: 'Add section',
-          run: () => addSection(activeSectionId ?? undefined),
+          // Both of these act on the section you are working in, so both say which
+          // one that is. With nothing selected, Add still has an honest home (the end
+          // of the piece) and Remove has nothing to aim at, so it greys out.
+          label: selectedName ? `Add section after "${selectedName}"` : 'Add section at end',
+          run: () => addSection(selectedSection?.id ?? undefined),
         },
         {
           kind: 'action',
           id: 'remove-section',
-          label: 'Remove section',
+          label: selectedName ? `Remove "${selectedName}"` : 'Remove section',
           run: () => {
-            if (activeSectionId) removeSection(activeSectionId)
+            if (selectedSection) removeSection(selectedSection.id)
           },
-          disabled: activeSectionId === null,
+          disabled: selectedSection === null,
         },
         { kind: 'separator', id: 'sep-edit' },
         { kind: 'action', id: 'find-replace', label: 'Find and replace', run: onFindReplace },
@@ -246,7 +286,9 @@ export function MenuBar({
         {
           kind: 'action',
           id: 'show-binder',
-          label: 'Show binder',
+          // The panel calls itself "Sections", so the menu does too. "Binder" is our
+          // word for it in the code, not the writer's.
+          label: 'Show sections',
           run: onToggleBinder,
           checked: showBinder,
         },
@@ -262,7 +304,10 @@ export function MenuBar({
         {
           kind: 'action',
           id: 'focus-layout',
-          label: 'Focus (hide panels)',
+          // Named for what it does to the LAYOUT. "Focus" belongs to the writing lens
+          // in the manuscript header (dim everything but the paragraph you're in) —
+          // two different features must not share one word.
+          label: 'Hide panels',
           run: onFocusLayout,
         },
         {
@@ -579,10 +624,18 @@ export function MenuBar({
                 }
               }}
               onMouseEnter={() => {
-                if (openTop !== null && openTop !== menu.id) {
-                  setOpenTop(menu.id)
-                  setOpenSub(null)
-                }
+                // Hover-to-switch, the universal menu-bar behaviour: once ANY menu is
+                // open, sliding the pointer along the bar walks through them. (With
+                // nothing open, hovering is just hovering.)
+                if (openTop === null || openTop === menu.id) return
+                // Move the keyboard cursor with the pointer FIRST. The menu we are
+                // leaving is about to unmount, and if focus were still sitting inside
+                // it, losing it would look like "tabbed out of the menu bar" and shut
+                // the whole thing again.
+                topRefs.current.get(menu.id)?.focus()
+                setOpenTop(menu.id)
+                setOpenSub(null)
+                setTabStop(menu.id)
               }}
               onKeyDown={(e) => onTopKeyDown(menu.id, e)}
             >

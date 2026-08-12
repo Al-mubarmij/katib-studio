@@ -87,6 +87,7 @@ export function DocumentCard({
           <input
             ref={inputRef}
             className="doc-title-input"
+            dir="auto"
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
             onKeyDown={handleTitleInputKeyDown}

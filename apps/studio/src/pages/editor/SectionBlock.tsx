@@ -1,12 +1,12 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { toggleSectionThread, type Section } from '@katib/core'
+import { useAutoGrow } from '@/shared/autoGrow'
 
 /**
  * One section of the continuous page: an editable heading and an auto-growing
@@ -64,53 +64,10 @@ export function SectionBlock({
 }: SectionBlockProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
-  // Measure the content's natural height and lock the textarea to it — no inner
-  // scrollbar, no clipping. Stable so the effects below can depend on it safely.
-  const fitBody = useCallback(() => {
-    const el = bodyRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [])
-
-  // Grow to fit on mount and on every content change.
-  useLayoutEffect(() => {
-    fitBody()
-  }, [section.body, fitBody])
-
-  // Refit on things that change the WRAPPED height without a content change:
-  // the viewport resizing, the textarea's own box changing width, and webfonts
-  // loading late (they reflow the text taller). Without this the frozen height
-  // clips text. The ResizeObserver refits on width change only, so setting the
-  // height back doesn't feed itself an endless resize loop.
-  useEffect(() => {
-    const el = bodyRef.current
-    if (!el) return
-    fitBody()
-
-    let lastWidth = el.clientWidth
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? lastWidth
-      if (width !== lastWidth) {
-        lastWidth = width
-        fitBody()
-      }
-    })
-    observer.observe(el)
-
-    window.addEventListener('resize', fitBody)
-
-    let cancelled = false
-    void document.fonts.ready.then(() => {
-      if (!cancelled) fitBody()
-    })
-
-    return () => {
-      cancelled = true
-      observer.disconnect()
-      window.removeEventListener('resize', fitBody)
-    }
-  }, [fitBody])
+  // Auto-grow to fit content — mount, content change, width change, window resize,
+  // and late font load all refit through the ONE shared observer/listener (not a
+  // per-section one; see shared/autoGrow.ts).
+  useAutoGrow(bodyRef, [section.body])
 
   // A stable ref callback so the section registers ONCE, not detach+reattach on
   // every keystroke (which an inline arrow would cause — N6).

@@ -33,6 +33,16 @@ import './editor.css'
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
 
+/** How long a passing (non-sticky) status line stays on screen before it clears. */
+const NOTICE_WINDOW_MS = 6000
+
+/**
+ * How many undo toasts are shown at once. Removing a run of sections must not bury
+ * the page under a wall of toasts, so the newest few show and the rest collapse to
+ * one "N more" line (they are all still in the Cuts tray either way).
+ */
+const MAX_VISIBLE_TOASTS = 3
+
 /** Fallback tempo for the length proxy when a Format doesn't set one. */
 const DEFAULT_WPM = 240
 
@@ -183,7 +193,27 @@ export function EditorPage() {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(null)
+
+  // "What am I looking at" and "what am I working on" are two different questions,
+  // so they get two different answers. Scrolling alone must never re-aim a command
+  // at a section the writer only happened to scroll past:
+  //  · visibleSectionId — the scroll-spy's answer. Drives the binder highlight ONLY.
+  //  · selectedSectionId — where the writer last put the cursor, or the binder row
+  //    they clicked. EVERY command that acts on "a section" targets this one. Until
+  //    anything has been focused it falls back to what's on screen, so the menus
+  //    still do something sensible the moment a document opens.
+  const [visibleSectionId, setVisibleSectionId] = useState<string | null>(null)
+  const [pickedSectionId, setPickedSectionId] = useState<string | null>(null)
+  const selectedSectionId = pickedSectionId ?? visibleSectionId
+
+  // A different document is a different set of sections. File ▸ New, Duplicate and
+  // Import all swap the document WITHOUT leaving the editor, so forget the old pick —
+  // otherwise the commands would sit greyed out, aimed at a section that isn't here.
+  const activeDocId = activeDocument?.id ?? null
+  useEffect(() => {
+    setVisibleSectionId(null)
+    setPickedSectionId(null)
+  }, [activeDocId])
 
   // The docks. Left = Sections (binder); right = Properties (tabbed). Both collapse;
   // the centre Manuscript never hides (ADR 0003). The Properties dock opens by default
@@ -277,9 +307,29 @@ export function EditorPage() {
     else sectionEls.current.delete(id)
   }, [])
 
+  // Jumping to a section (a binder row, a Review finding) is an EXPLICIT pick, so it
+  // sets both: the highlight moves at once (before the scroll-spy catches up) and the
+  // section commands re-aim at what was just chosen.
   const scrollToSection = useCallback((id: string) => {
-    setActiveSectionId(id)
+    setVisibleSectionId(id)
+    setPickedSectionId(id)
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  // Selection follows the caret. Focusing any field inside a section block makes that
+  // section the target for the section commands — the familiar "you act on what you
+  // are typing in". A document-level listener (the same pattern the Lanes menu uses)
+  // catches focus wherever it lands, and it only ever CHANGES the pick: focusing the
+  // menu bar, the toolbar or a panel leaves the last picked section alone.
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target
+      if (!(target instanceof Element)) return
+      const id = target.closest('[data-section-id]')?.getAttribute('data-section-id')
+      if (id) setPickedSectionId(id)
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => document.removeEventListener('focusin', onFocusIn)
   }, [])
 
   // Deterministic writing checks — the Review tab's data. `null` until run at least
@@ -301,6 +351,25 @@ export function EditorPage() {
     setShowProperties(true)
     setActiveTab('versions')
   }, [])
+
+  // File ▸ Lock draft… — the same Versions tab, but the menu item must actually START
+  // the thing it names, so it also drops the cursor into the "Name this draft" field.
+  // The field lives inside the Properties dock, so we reach it by its DOM marker once
+  // the tab has rendered (the way the manuscript reaches a section by data-section-id).
+  // A bump counter drives the effect, so repeating the command re-focuses the field.
+  const [lockFocusBump, setLockFocusBump] = useState(0)
+  const openLockDraft = useCallback(() => {
+    setShowProperties(true)
+    setActiveTab('versions')
+    setLockFocusBump((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    if (lockFocusBump === 0) return
+    const el = document.querySelector<HTMLInputElement>('.ed-versions-lock-input')
+    if (!el) return
+    el.focus()
+    el.select()
+  }, [lockFocusBump])
 
   // ---- Find and replace (Edit ▸ Find and replace / ⌘F) -------------------
   // The familiar find bar: a query over the whole document, walked match-by-match,
@@ -479,13 +548,16 @@ export function EditorPage() {
     }
   }, [])
 
-  // The import/export notice is a passing status line, not a task — auto-clear it
-  // after a few seconds (a Dismiss button also clears it immediately).
+  // A plain status line ("Imported 3 documents") is a passing remark — it clears
+  // itself after a few seconds. Anything that went WRONG, or that offers a way back
+  // (an Undo), stays put until the writer dismisses it: a message you might act on
+  // must never vanish while you are reading it.
+  const noticeIsSticky = notice ? notice.kind === 'error' || notice.sticky === true : false
   useEffect(() => {
-    if (!notice) return
-    const t = window.setTimeout(() => dismissNotice(), 6000)
+    if (!notice || noticeIsSticky) return
+    const t = window.setTimeout(() => dismissNotice(), NOTICE_WINDOW_MS)
     return () => window.clearTimeout(t)
-  }, [notice, dismissNotice])
+  }, [notice, noticeIsSticky, dismissNotice])
 
   // ⌘S / Ctrl+S saves; ⌘F / Ctrl+F opens Find and replace (the familiar keys).
   // Real listeners, cleaned up on unmount.
@@ -494,7 +566,10 @@ export function EditorPage() {
       const mod = e.metaKey || e.ctrlKey
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault()
-        void save()
+        // The keyboard and the menu must tell the same story: File ▸ Save is greyed
+        // out on a document with nothing to save, so ⌘S does nothing there either
+        // (and never fires a second save on top of one still in flight).
+        if (dirty && !saving) void save()
       } else if (mod && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         openFind()
@@ -502,7 +577,7 @@ export function EditorPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [save, openFind])
+  }, [save, openFind, dirty, saving])
 
   // Scroll-spy: mark the section nearest the top of the manuscript as active, so
   // the binder and Inspector track where you are. Rebuilds when the list changes.
@@ -518,7 +593,7 @@ export function EditorPage() {
           a.boundingClientRect.top <= b.boundingClientRect.top ? a : b,
         )
         const id = topmost.target.getAttribute('data-section-id')
-        if (id) setActiveSectionId(id)
+        if (id) setVisibleSectionId(id)
       },
       { root, rootMargin: '0px 0px -68% 0px', threshold: 0 },
     )
@@ -543,9 +618,16 @@ export function EditorPage() {
         : ''
   const backedUpAt = crashRestore.backedUpAt
   const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
-  const activeSection = activeSectionId
-    ? (activeDocument.sections.find((s) => s.id === activeSectionId) ?? null)
+  // Resolve the selection against the LIVE document, so an id left over from a section
+  // that has since gone simply reads as "nothing selected" — the commands grey out
+  // instead of quietly aiming at thin air.
+  const selectedSection = selectedSectionId
+    ? (activeDocument.sections.find((s) => s.id === selectedSectionId) ?? null)
     : null
+
+  // The removal toasts: show the newest few, collapse the rest into one line.
+  const shownRemovals = removals.slice(-MAX_VISIBLE_TOASTS)
+  const hiddenRemovals = removals.length - shownRemovals.length
 
   const bodyStyle = {
     '--ed-left-w': `${leftWidth}px`,
@@ -555,7 +637,7 @@ export function EditorPage() {
   return (
     <div className="ed-root">
       <MenuBar
-        activeSectionId={activeSectionId}
+        selectedSectionId={selectedSection?.id ?? null}
         showBinder={showBinder}
         onToggleBinder={() => setShowBinder((v) => !v)}
         showProperties={showProperties}
@@ -570,6 +652,7 @@ export function EditorPage() {
         onRename={focusTitle}
         onDuplicate={() => void duplicateDocument(activeDocument.id)}
         onVersionHistory={openVersions}
+        onLockDraft={openLockDraft}
         onFindReplace={openFind}
       />
 
@@ -616,7 +699,7 @@ export function EditorPage() {
             </header>
             <Binder
               sections={activeDocument.sections}
-              activeId={activeSectionId}
+              activeId={visibleSectionId}
               onNavigate={scrollToSection}
               onReorder={reorderSections}
             />
@@ -674,7 +757,7 @@ export function EditorPage() {
             onTabChange={setActiveTab}
             onCollapse={() => setShowProperties(false)}
             onResizeStart={startResize('right')}
-            section={activeSection}
+            section={selectedSection}
             format={activeFormat}
             status={activeDocument.status}
             statuses={DOC_STATUSES}
@@ -706,14 +789,35 @@ export function EditorPage() {
       {(notice || removals.length > 0) && (
         <div className="ed-toast-stack" role="status" aria-live="polite">
           {notice && (
-            <div className="ed-toast">
-              <span className="ed-toast-text">{notice}</span>
-              <button type="button" className="ed-toast-undo" onClick={dismissNotice}>
-                Dismiss
+            <div className={cn('ed-toast', notice.kind === 'error' && 'is-error')}>
+              <span className="ed-toast-text">{notice.text}</span>
+              {/* The way back out, when the message carries one (Undo, Retry). The
+                  notice's owner decides what it does — and when it goes away. */}
+              {notice.action && (
+                <button type="button" className="ed-toast-undo" onClick={notice.action.run}>
+                  {notice.action.label}
+                </button>
+              )}
+              <button
+                type="button"
+                className="ed-toast-dismiss"
+                aria-label="Dismiss"
+                title="Dismiss"
+                onClick={dismissNotice}
+              >
+                ✕
               </button>
             </div>
           )}
-          {removals.map((removal) => (
+          {/* Remove a run of sections and the toasts must not become the page. The
+              older ones collapse to one line; every one of them is still in the Cuts
+              tray, so nothing is lost by not showing it here. */}
+          {hiddenRemovals > 0 && (
+            <div className="ed-toast ed-toast-more">
+              {hiddenRemovals} more section{hiddenRemovals === 1 ? '' : 's'} removed
+            </div>
+          )}
+          {shownRemovals.map((removal) => (
             <div key={removal.key} className="ed-toast">
               <span className="ed-toast-text">Section removed</span>
               <button
