@@ -18,6 +18,7 @@ interface ProjectHeaderProps {
   autoRename?: boolean
   onRename: (title: string) => void
   onDelete: () => void
+  onExport: () => void
 }
 
 /**
@@ -42,6 +43,7 @@ export function ProjectHeader({
   autoRename = false,
   onRename,
   onDelete,
+  onExport,
 }: ProjectHeaderProps) {
   const rename = useInlineRename(project.title, onRename, autoRename)
 
@@ -67,6 +69,14 @@ export function ProjectHeader({
       <span className="project-count">{projectCountLabel(count, total)}</span>
 
       <div className="project-actions">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={`Save a copy of ${project.title}`}
+          onClick={onExport}
+        >
+          Save a copy
+        </button>
         <button
           type="button"
           className="icon-btn"

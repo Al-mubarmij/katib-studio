@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   createDocument,
   createProject,
-  DEFAULT_PROJECT_ID,
   groupDocumentsByProject,
   KtbFormatError,
   parseKtb,
@@ -24,7 +23,9 @@ import { appendCut, listCuts, makeCut } from './cutsStore'
 import { createIndexedDbRepository } from './indexeddbRepo'
 import {
   exportLibraryToKtb,
+  exportProjectToKtb,
   importKtbIntoLibrary,
+  recoverPendingKtbImport,
   remapImportedDocument,
   suggestedKtbFileName,
 } from './ktbArchive'
@@ -220,7 +221,8 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     const link = document.links?.[0]
     // The material end is untouched (materials keep their own ids through an import);
     // the section end points at the imported copy's own second section.
-    expect(link?.materialId).toBe('m1')
+    expect(link?.materialId).toBe(document.materials?.[0]?.id)
+    expect(link?.materialId).not.toBe('m1')
     expect(link?.sectionId).toBe(document.sections[1]?.id)
     expect(link?.sectionId).not.toBe('s2')
     expect(link?.id).not.toBe('k1')
@@ -501,7 +503,7 @@ describe('import preflight', () => {
     expect(importedVersions).toEqual([])
   })
 
-  it('skips an unresolved Saved Line rather than attaching it to a same-id destination document', async () => {
+  it('rejects an unresolved Saved Line before it can attach to a destination document', async () => {
     const destination = makeDoc({ id: 'destination-only', title: 'Do not attach this line' })
     const documents = memoryRepo([destination])
     const bundle = {
@@ -518,22 +520,85 @@ describe('import preflight', () => {
         },
       ],
     }
-    let restoredLines: SavedLine[] = []
-
-    await importKtbIntoLibrary(JSON.stringify(bundle), documents, {
-      newId: sequentialIds('fresh'),
-      readSavedLines: () => restoredLines,
-      writeSavedLines: (lines) => {
-        restoredLines = [...lines]
-      },
-    })
-
-    expect(restoredLines).toEqual([])
+    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents)).rejects.toThrow(KtbFormatError)
     expect(await documents.get(destination.id)).toEqual(destination)
   })
 })
 
 describe('state-integrity archive gate', () => {
+  it('rolls back after every durable import write boundary and remains recovered after reload', async () => {
+    const document = makeDoc({
+      id: 'boundary-doc',
+      projectId: 'boundary-project',
+      sections: [{ id: 'boundary-section', title: 'بداية', body: 'English وعربي' }],
+    })
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: {
+        ...createProject({ id: 'boundary-project', now: '2026-08-13T00:00:00.000Z', title: 'مشروع Project' }),
+        documentIds: [document.id],
+      },
+      documents: [document],
+      materials: [],
+      versions: { [document.id]: [makeVersion(document.id, 'boundary-version')] },
+      cuts: {
+        [document.id]: [{
+          id: 'boundary-cut',
+          docId: document.id,
+          section: { id: 'cut-section', title: 'Cut', body: 'kept' },
+          title: 'Cut',
+          preview: 'kept',
+          cutAt: '2026-08-13T00:00:00.000Z',
+        }],
+      },
+      takes: {
+        [document.id]: {
+          anchors: [{ id: 'anchor', sectionId: 'boundary-section', text: 'English وعربي' }],
+          takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', createdAt: '2026-08-13T00:00:00.000Z', state: 'kept' }],
+        },
+      },
+      savedLines: [{
+        id: 'line', text: 'سطر line', docId: document.id, docTitle: document.title,
+        sectionId: 'boundary-section', sectionTitle: 'بداية', savedAt: '2026-08-13T00:00:00.000Z',
+      }],
+    })
+
+    const observed: string[] = []
+    localStorage.clear()
+    await importKtbIntoLibrary(bundle, memoryRepo(), {
+      newId: sequentialIds('observe'),
+      projectRepository: memoryProjects(),
+      afterWrite: (boundary) => { observed.push(boundary) },
+    })
+    expect(observed).toEqual([
+      'journal',
+      expect.stringMatching(/^document:/),
+      expect.stringMatching(/^versions:/),
+      'cuts',
+      expect.stringMatching(/^takes:/),
+      'savedLines',
+      expect.stringMatching(/^project:/),
+    ])
+
+    for (const boundary of observed.map((item) => item.split(':')[0]!)) {
+      localStorage.clear()
+      const documents = memoryRepo()
+      const projects = memoryProjects()
+      await expect(importKtbIntoLibrary(bundle, documents, {
+        newId: sequentialIds(`fail-${boundary}`),
+        projectRepository: projects,
+        afterWrite: (written) => { if (written.split(':')[0] === boundary) throw new Error('injected failure') },
+      })).rejects.toThrow('injected failure')
+      expect(await documents.list()).toEqual([])
+      expect(await projects.list()).toEqual([])
+      expect(await recoverPendingKtbImport(documents, projects)).toBe(false)
+      expect(listVersions('missing')).toEqual([])
+      expect(readSavedLines()).toEqual([])
+    }
+  })
+
   it('recovers a newly created rich document and every current writer-state category without overwriting', async () => {
     const created = createDocument(ARCHIVE_FORMAT, {
       id: 'doc-source',
@@ -784,82 +849,88 @@ describe('state-integrity archive gate', () => {
   })
 })
 
-describe('.ktb round-trip WITH projects (the grouping survives)', () => {
-  /** Export a whole grouped library, then import that same file into an empty one. */
-  async function roundTrip(): Promise<{
-    documents: DocumentRepository
-    projects: ProjectRepository
-  }> {
-    const series = createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z', title: 'The Column' })
-    const notes = createProject({ id: 'notes', now: '2026-03-01T00:00:00.000Z', title: 'Notes' })
-    const source = memoryRepo([
-      makeDoc({ id: 'a', updatedAt: '2026-05-01T00:00:00.000Z' }), // unfiled → default
-      makeDoc({ id: 'b', updatedAt: '2026-04-01T00:00:00.000Z', projectId: 'series' }),
-      makeDoc({ id: 'c', updatedAt: '2026-03-01T00:00:00.000Z', projectId: 'series' }),
-    ])
+describe('one-Project .ktb copy', () => {
+  it('uses the visible working document and carries every selected-Project state category', async () => {
+    const stored = makeDoc({ id: 'dirty', projectId: 'series', sections: [{ id: 'dirty-section', title: 'Old', body: 'stored' }] })
+    const visible = { ...stored, title: 'عنوان Title', sections: [{ ...stored.sections[0]!, title: 'بداية', body: 'visible عربي' }] }
+    const project = {
+      ...createProject({ id: 'series', now: '2026-08-13T00:00:00.000Z', title: 'مشروع Project' }),
+      documentIds: [stored.id],
+      sharedMaterials: [{ id: 'shared-material', title: 'Shared', source: 'source', body: 'context' }],
+    }
+    const version = makeVersion(stored.id, 'dirty-version')
+    const cut: KtbCut = {
+      id: 'dirty-cut', docId: stored.id,
+      section: { id: 'removed-section', title: 'Removed', body: 'kept' },
+      title: 'Removed', preview: 'kept', cutAt: stored.updatedAt,
+    }
+    const takes: DocTakes = {
+      anchors: [{ id: 'dirty-anchor', sectionId: 'dirty-section', text: 'visible عربي' }],
+      takes: [{ id: 'dirty-take', anchorId: 'dirty-anchor', text: 'بديل', preview: 'بديل', createdAt: stored.updatedAt, state: 'kept' }],
+    }
+    const bundle = await exportProjectToKtb(memoryRepo([stored]), {
+      now: '2026-08-13T00:00:00.000Z', appVersion: '0.0.0', project, visibleDocument: visible,
+      listVersions: () => [version], listCuts: () => [cut], readTakes: () => takes,
+      readSavedLines: () => [{ id: 'dirty-line', text: 'سطر', docId: stored.id, docTitle: stored.title, sectionId: 'dirty-section', sectionTitle: 'Old', savedAt: stored.updatedAt }],
+    })
+    expect(bundle.documents).toEqual([visible])
+    expect(bundle.project.sharedMaterials).toEqual(project.sharedMaterials)
+    expect(bundle.materials).toEqual(project.sharedMaterials)
+    expect(bundle.versions[stored.id]).toEqual([version])
+    expect(bundle.cuts?.[stored.id]).toEqual([cut])
+    expect(bundle.takes?.[stored.id]).toEqual(takes)
+    expect(bundle.savedLines).toHaveLength(1)
+  })
 
-    const bundle = await exportLibraryToKtb(source, {
+  it('exports only the selected Project, in validated Project order, then imports one fresh copy', async () => {
+    const series = {
+      ...createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z', title: 'The Column' }),
+      documentIds: ['c', 'b'],
+    }
+    const source = memoryRepo([
+      makeDoc({ id: 'a', sections: [{ id: 'a-s1', title: 'Other', body: 'unrelated' }] }),
+      makeDoc({ id: 'b', projectId: 'series', sections: [{ id: 'b-s1', title: 'B', body: 'b' }], materials: [{ id: 'b-m1', title: 'B source', source: '', body: '' }] }),
+      makeDoc({ id: 'c', projectId: 'series', sections: [{ id: 'c-s1', title: 'C', body: 'c' }], materials: [{ id: 'c-m1', title: 'C source', source: '', body: '' }] }),
+    ])
+    const bundle = await exportProjectToKtb(source, {
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
-      projectId: 'wrapper',
+      project: series,
       listVersions: () => [],
-      // "Notes" is empty on purpose: an empty shelf must survive the trip too.
-      projects: withDefaultProject([series, notes]),
+      readSavedLines: () => [],
     })
+    expect(bundle.project.id).toBe('series')
+    expect(bundle.documents.map((document) => document.id)).toEqual(['c', 'b'])
+    expect(bundle.documents.some((document) => document.id === 'a')).toBe(false)
 
     const documents = memoryRepo()
     const projects = memoryProjects()
-    await importKtbIntoLibrary(serializeKtb(bundle), documents, {
+    const result = await importKtbIntoLibrary(serializeKtb(bundle), documents, {
       newId: sequentialIds(),
       appendVersion: () => undefined,
       projectRepository: projects,
     })
-    return { documents, projects }
-  }
-
-  it('brings back the same shelves, with the same documents on them', async () => {
-    const { documents, projects } = await roundTrip()
-    const groups = groupDocumentsByProject(
-      await documents.list(),
-      withDefaultProject(await projects.list()),
-    )
-
-    expect(groups.map((g) => g.project.title)).toEqual(['Writing', 'The Column', 'Notes'])
-    expect(groups[0]?.documents).toHaveLength(1) // the unfiled one
-    expect(groups[1]?.documents).toHaveLength(2) // The Column
-    expect(groups[2]?.documents).toHaveLength(0) // an empty shelf still comes back
+    expect(result).toEqual({ imported: 2, projectsCreated: 1 })
+    const [project] = await projects.list()
+    expect(project?.title).toBe('The Column')
+    expect(project?.id).not.toBe('series')
+    const summaries = await documents.list()
+    expect(project?.documentIds).toHaveLength(2)
+    expect(summaries.every((document) => document.projectId === project?.id)).toBe(true)
+    expect(groupDocumentsByProject(summaries, [project!])[0]?.documents.map((document) => document.id)).toEqual(project?.documentIds)
   })
 
-  it('mints fresh project ids too, so an import can never overwrite a shelf', async () => {
-    const { projects } = await roundTrip()
-    const ids = (await projects.list()).map((p) => p.id)
-    expect(ids).not.toContain('series')
-    expect(ids).not.toContain('notes')
-    // And the default is mapped to the local one, never recreated as a duplicate.
-    expect(ids).not.toContain(DEFAULT_PROJECT_ID)
-  })
-
-  it('re-points each project’s document order at the freshly minted document ids', async () => {
-    const { documents, projects } = await roundTrip()
-    const column = (await projects.list()).find((p) => p.title === 'The Column')
-    const liveIds = new Set((await documents.list()).map((d) => d.id))
-    expect(column?.documentIds).toHaveLength(0) // the wrapper carried the order, not the shelf
-    expect(liveIds.size).toBe(3)
-  })
-
-  it('reports how many documents and how many new shelves arrived', async () => {
-    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a', projectId: 'series' })]), {
+  it('rejects an ambiguous old whole-Library archive before writing', async () => {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
-      listVersions: () => [],
-      projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z' })]),
+      projects: withDefaultProject([
+        createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z' }),
+      ]),
     })
-    const result = await importKtbIntoLibrary(serializeKtb(bundle), memoryRepo(), {
-      newId: sequentialIds(),
-      appendVersion: () => undefined,
-      projectRepository: memoryProjects(),
-    })
-    expect(result).toEqual({ imported: 1, projectsCreated: 1 })
+    const destination = memoryRepo()
+    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination)).rejects.toThrow(/more than one Project/)
+    expect(await destination.list()).toEqual([])
   })
 })
 
@@ -877,12 +948,18 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
       documentIds: ['a', 'b'],
       sharedMaterials: [],
     },
-    documents: [makeDoc({ id: 'a' }), makeDoc({ id: 'b' })],
+    documents: [
+      makeDoc({ id: 'a' }),
+      makeDoc({ id: 'b', sections: [
+        { id: 'b-s1', title: 'Opening', body: 'one two three' },
+        { id: 'b-s2', title: 'Turn', body: 'four five' },
+      ], materials: [{ id: 'b-m1', title: 'Source', source: 'url', body: 'note' }] }),
+    ],
     materials: [],
     versions: {},
   })
 
-  it('lands every document in the default project, creating no shelves', async () => {
+  it('repairs the unambiguous wrapper as one fresh Project copy', async () => {
     const documents = memoryRepo()
     const projects = memoryProjects()
     const result = await importKtbIntoLibrary(oldFile, documents, {
@@ -891,38 +968,31 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
       projectRepository: projects,
     })
 
-    expect(result).toEqual({ imported: 2, projectsCreated: 0 })
-    expect(await projects.list()).toEqual([])
+    expect(result).toEqual({ imported: 2, projectsCreated: 1 })
+    expect(await projects.list()).toHaveLength(1)
     const groups = groupDocumentsByProject(
       await documents.list(),
       withDefaultProject(await projects.list()),
     )
-    expect(groups).toHaveLength(1)
-    expect(groups[0]?.project.id).toBe(DEFAULT_PROJECT_ID)
-    expect(groups[0]?.documents).toHaveLength(2)
+    expect(groups).toHaveLength(2)
+    expect(groups[1]?.documents).toHaveLength(2)
   })
 
-  it('leaves no projectId residue on the imported documents', async () => {
+  it('files every imported document under the same fresh Project id', async () => {
     const documents = memoryRepo()
     await importKtbIntoLibrary(oldFile, documents, {
       newId: sequentialIds(),
       appendVersion: () => undefined,
       projectRepository: memoryProjects(),
     })
-    for (const summary of await documents.list()) {
-      expect(summary.projectId).toBeUndefined()
-    }
+    const summaries = await documents.list()
+    expect(new Set(summaries.map((summary) => summary.projectId)).size).toBe(1)
+    expect(summaries[0]?.projectId).toBeDefined()
   })
 
   it('drops the grouping (rather than orphaning a document) when no projects store is given', async () => {
     const documents = memoryRepo()
-    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a', projectId: 'series' })]), {
-      now: '2026-06-01T00:00:00.000Z',
-      appVersion: '0.0.0',
-      listVersions: () => [],
-      projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z' })]),
-    })
-    await importKtbIntoLibrary(serializeKtb(bundle), documents, {
+    await importKtbIntoLibrary(oldFile, documents, {
       newId: sequentialIds(),
       appendVersion: () => undefined,
     })
@@ -958,7 +1028,7 @@ describe('exportLibraryToKtb (projects)', () => {
 describe('suggestedKtbFileName', () => {
   it('builds a safe .ktb filename from the project title', () => {
     expect(suggestedKtbFileName('My Library')).toBe('My Library.ktb')
-    expect(suggestedKtbFileName('  ')).toBe('katib-library.ktb')
+    expect(suggestedKtbFileName('  ')).toBe('katib-project.ktb')
     expect(suggestedKtbFileName('a/b:c*?')).toBe('abc.ktb')
   })
 })

@@ -267,12 +267,13 @@ describe('duplicateDocument carries the links', () => {
       id: 'd2',
       sectionId,
       linkId: counter('k'),
+      ownedId: counter('m-copy-'),
     })
     expect(copy.links).toEqual([
-      { id: 'k1', materialId: 'm1', sectionId: 'c2', createdAt: NOW },
+      { id: 'k1', materialId: 'm-copy-1', sectionId: 'c2', createdAt: NOW },
     ])
     // The copy's own second section IS 'c2', so the link resolves inside the copy.
-    expect(linkedSectionsFor(copy, 'm1').map((s) => s.title)).toEqual(['Middle'])
+    expect(linkedSectionsFor(copy, 'm-copy-1').map((s) => s.title)).toEqual(['Middle'])
     // …and the original is untouched.
     expect(linked.links?.[0]?.sectionId).toBe('s2')
   })

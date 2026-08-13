@@ -14,12 +14,15 @@ export interface Backup {
   backedUpAt: string
 }
 
-export function writeBackup(doc: StudioDocument, backedUpAt: string): void {
+export function writeBackup(doc: StudioDocument, backedUpAt: string): boolean {
   try {
-    localStorage.setItem(backupKey(doc.id), JSON.stringify({ doc, backedUpAt } satisfies Backup))
+    const encoded = JSON.stringify({ doc, backedUpAt } satisfies Backup)
+    localStorage.setItem(backupKey(doc.id), encoded)
+    return localStorage.getItem(backupKey(doc.id)) === encoded
   } catch {
     // A full or blocked localStorage must never break editing — the durable save
     // still protects the work. The backup is best-effort by design.
+    return false
   }
 }
 

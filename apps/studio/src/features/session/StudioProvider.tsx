@@ -54,6 +54,7 @@ import {
   markPromisePayoff as markPromisePayoffPure,
   migrateLegacyNotes,
   projectIdOf,
+  reconcileProjectDocumentOrder,
   reanchorTakes,
   removeMaterial as removeMaterialPure,
   removePromise as removePromisePure,
@@ -93,34 +94,44 @@ import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crash
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
 import {
-  exportLibraryToKtb,
+  exportProjectToKtb,
   importKtbIntoLibrary,
   KATIB_APP_VERSION,
   pickAndReadKtb,
   saveKtb,
   suggestedKtbFileName,
+  recoverPendingKtbImport,
 } from '@/shared/persistence/ktbArchive'
 import {
   appendVersion,
   clearVersions,
   getVersion,
   listVersions,
+  replaceVersionsVerified,
   updateVersionLabel,
 } from '@/shared/persistence/versionsStore'
 import {
   appendCut,
-  clearCuts,
   listCuts,
   makeCut,
   removeCut,
+  replaceCutsVerified,
   type Cut,
 } from '@/shared/persistence/cutsStore'
 import {
-  clearTakes,
   lostTakesMessage,
   readTakes,
   writeTakes,
+  writeTakesVerified,
 } from '@/shared/persistence/takesStore'
+import {
+  eraseTrashPermanently,
+  listTrash,
+  moveToTrash,
+  recoverTrash,
+  restoreFromTrash,
+  trashSummaries,
+} from '@/shared/persistence/trashStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
   anyRedo,
@@ -143,13 +154,6 @@ import {
 
 export type { Notice } from './notice'
 export type { CanvasHistory } from './undoRoute'
-
-/**
- * How long a deleted document stays reversible. Nothing is destroyed inside this
- * window: the document just disappears from the library, and Undo brings it back
- * untouched. Only when it closes are the document, its versions and its cuts removed.
- */
-const DELETE_UNDO_MS = 8000
 
 export type StudioView = 'library' | 'editor'
 
@@ -250,29 +254,26 @@ export async function persistBackCatalogueDocument(
 export interface StudioValue {
   // Library
   documents: DocumentSummary[]
+  trashedDocuments: DocumentSummary[]
   loadingLibrary: boolean
   refreshLibrary: () => Promise<void>
-  createDocument: (formatId: string) => Promise<void>
+  createDocument: (formatId: string, projectId?: string) => Promise<void>
   openDocument: (id: string) => Promise<void>
-  /**
-   * Delete a document the safe way — the ONE delete the whole app should call.
-   * It hides the document straight away and offers Undo for a few seconds; only
-   * after that does anything actually get removed.
-   */
+  /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
-  /**
-   * Delete right now, with no undo window. The blunt version behind
-   * `requestDeleteDocument`; prefer that one everywhere in the UI.
-   */
+  /** The same durable Trash transition used by menus and keyboard commands. */
   deleteDocument: (id: string) => Promise<void>
+  restoreDocument: (id: string) => Promise<void>
+  /** Permanently erase a record that is already inside Trash. */
+  eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
   /** Make a copy ("Duplicate") of a document, then open the fresh copy. */
   duplicateDocument: (id: string) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
-  /** Save the whole library to a portable `.ktb` project file (backup / transfer). */
-  exportProject: () => Promise<void>
-  /** Add the documents from a picked `.ktb` file into the library (always additive). */
+  /** Save one selected Project and its related state as a portable `.ktb` copy. */
+  exportProject: (projectId?: string) => Promise<void>
+  /** Add one picked `.ktb` Project as a fresh, identity-reminted copy. */
   importProject: () => Promise<void>
   /** Open the Library-only TXT/Markdown back-catalogue import work area. */
   openBackCatalogueImport: () => void
@@ -559,6 +560,7 @@ export function StudioProvider({
     [projectRepository],
   )
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
+  const [trashedDocuments, setTrashedDocuments] = useState<DocumentSummary[]>([])
   // There is always at least the default project, from the very first render — a
   // momentarily EMPTY list would make the library think it had no home for anything.
   const [projects, setProjects] = useState<Project[]>(() => withDefaultProject([]))
@@ -572,9 +574,6 @@ export function StudioProvider({
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
-  // Documents inside their undo window: still on disk, but hidden from the library
-  // as if already gone. Undo just takes an id back out of this set.
-  const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(new Set())
 
   // The takes filed against the OPEN document (alternates + where each is pinned).
   // Like the document itself it is held in state for rendering and mirrored into a ref
@@ -608,17 +607,21 @@ export function StudioProvider({
     projectsRef.current = projects
   }, [projects])
 
-  // One countdown per pending delete, keyed by document id — so deleting three
-  // documents in a row gives each its own undo window instead of one shared timer.
-  const deleteTimers = useRef<Map<string, number>>(new Map())
   // Late-bound handles to `deleteDocument`/`save`, so a timer that fires minutes later
   // (and a Retry button) always run the CURRENT version, and so `save` can be offered
   // as its own retry action without referring to itself before it exists.
-  const deleteDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // The last "could not be saved" notice, kept so a later successful save can take it
   // back down — and only it, never a newer message that has since replaced it.
   const saveErrorRef = useRef<Notice | null>(null)
+  const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
+  const recoverLifecycle = useCallback((): Promise<void> => {
+    lifecycleRecoveryRef.current ??= (async () => {
+      await recoverPendingKtbImport(repository, projectsRepo)
+      await recoverTrash(repository)
+    })()
+    return lifecycleRecoveryRef.current
+  }, [repository, projectsRepo])
 
   // Mirror `dirty` into a ref so close/unload handlers can read it without being
   // re-created, and a monotonic edit counter so save() can tell whether the user
@@ -628,6 +631,19 @@ export function StudioProvider({
     dirtyRef.current = dirty
   }, [dirty])
   const editSeqRef = useRef(0)
+
+  /** The shared preflight for every lifecycle action that can hide or replace work. */
+  const protectVisibleWork = useCallback((action: string): boolean => {
+    const document = activeDocRef.current
+    if (!document || !dirtyRef.current) return true
+    if (writeBackup(document, document.updatedAt)) return true
+    setNotice(
+      errorNotice(
+        `Could not ${action} because your visible changes could not be protected. Your work is still here.`,
+      ),
+    )
+    return false
+  }, [])
 
   // Undo history for the OPEN document. The stack itself lives in a ref because every
   // edit must read the very latest one synchronously (two edits can land in one tick,
@@ -807,14 +823,16 @@ export function StudioProvider({
   const refreshLibrary = useCallback(async () => {
     setLoadingLibrary(true)
     try {
+      await recoverLifecycle()
       const list = await repository.list()
       setDocuments(list)
+      setTrashedDocuments(trashSummaries())
     } catch {
       setNotice(errorNotice('Sorry, your documents could not be loaded.'))
     } finally {
       setLoadingLibrary(false)
     }
-  }, [repository])
+  }, [repository, recoverLifecycle])
 
   useEffect(() => {
     void refreshLibrary()
@@ -831,13 +849,20 @@ export function StudioProvider({
    */
   const refreshProjects = useCallback(async () => {
     try {
+      await recoverLifecycle()
       const stored = await projectsRepo.list()
-      setProjects(withDefaultProject(stored, nowIso()))
+      const summaries = await repository.list()
+      const supplied = withDefaultProject(stored, nowIso())
+      const reconciled = reconcileProjectDocumentOrder(supplied, summaries)
+      for (let index = 0; index < reconciled.length; index += 1) {
+        if (reconciled[index] !== supplied[index]) await projectsRepo.save(reconciled[index]!)
+      }
+      setProjects(reconciled)
     } catch {
       setProjects(withDefaultProject([], nowIso()))
       setNotice(errorNotice('Sorry, your projects could not be loaded.'))
     }
-  }, [projectsRepo])
+  }, [projectsRepo, repository, recoverLifecycle])
 
   useEffect(() => {
     void refreshProjects()
@@ -853,9 +878,11 @@ export function StudioProvider({
   }, [activeDocument, dirty])
 
   const createDocumentAction = useCallback(
-    async (formatId: string) => {
+    async (formatId: string, projectId = DEFAULT_PROJECT_ID) => {
+      if (!protectVisibleWork('start a new document')) return
       try {
-        const doc = createDocument(formatFor(formatId), { now: nowIso() })
+        const created = createDocument(formatFor(formatId), { now: nowIso() })
+        const doc = fileDocumentInProject(created, projectId)
         await repository.save(doc)
         currentVersionIdRef.current = null // a fresh document: its first save is a root
         resetHistory()
@@ -873,12 +900,14 @@ export function StudioProvider({
         return
       }
       await refreshLibrary()
+      await refreshProjects()
     },
-    [repository, refreshLibrary, resetHistory],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
   )
 
   const openDocument = useCallback(
     async (id: string) => {
+      if (!protectVisibleWork('open another document')) return
       let loaded: StudioDocument | undefined
       try {
         loaded = await repository.get(id)
@@ -914,7 +943,7 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes],
+    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork],
   )
 
   // Leave the editor and drop every piece of per-document state. Shared by an ordinary
@@ -935,119 +964,90 @@ export function StudioProvider({
   const closeDocument = useCallback(() => {
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
     // restored on reopen — the explicit-save model must still never lose work (S2).
-    const doc = activeDocRef.current
-    if (doc && dirtyRef.current) writeBackup(doc, doc.updatedAt)
+    if (!protectVisibleWork('close this document')) return
     closeActive()
     void refreshLibrary()
-  }, [closeActive, refreshLibrary])
+  }, [closeActive, refreshLibrary, protectVisibleWork])
 
-  // The real removal — the document AND everything filed under it. Every delete route
-  // ends here, so there is exactly one guarded path to destroying work.
+  // Ordinary Delete moves a complete working record to durable Trash. It never erases.
   const deleteDocument = useCallback(
     async (id: string) => {
+      if (!protectVisibleWork('move this document to Trash')) return
       try {
-        await repository.delete(id)
-        clearBackup(id)
-        clearVersions(id)
-        clearCuts(id)
-        clearTakes(id)
+        const active = activeDocRef.current
+        const document = active?.id === id ? active : await repository.get(id)
+        if (!document) {
+          setNotice(errorNotice("Couldn't move to Trash — it may already be gone"))
+          return
+        }
+        await moveToTrash(document, repository, nowIso())
         if (activeDocRef.current?.id === id) closeActive()
+        const moved: Notice = {
+          kind: 'info',
+          text: `Moved "${document.title}" to Trash`,
+          sticky: true,
+          action: { label: 'Undo', run: () => void restoreDocumentRef.current(id) },
+        }
+        setNotice(moved)
       } catch {
-        setNotice(errorNotice('Sorry, that document could not be deleted.'))
+        setNotice(errorNotice('Sorry, that document could not be moved to Trash. Your work was kept.'))
       }
       await refreshLibrary()
+      await refreshProjects()
     },
-    [repository, refreshLibrary, closeActive],
+    [repository, refreshLibrary, refreshProjects, closeActive, protectVisibleWork],
   )
-  useEffect(() => {
-    deleteDocumentRef.current = deleteDocument
-  }, [deleteDocument])
+  const restoreDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
+  const restoreDocument = useCallback(async (id: string) => {
+    try {
+      await restoreFromTrash(id, repository)
+      await refreshLibrary()
+      await refreshProjects()
+      setNotice(infoNotice('Restored from Trash.'))
+    } catch {
+      setNotice(errorNotice('Sorry, that document could not be restored. It remains in Trash.'))
+    }
+  }, [repository, refreshLibrary, refreshProjects])
+  useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
-  // Bring a document back into the library list (undo, or after the real delete ran).
-  const unhideDocument = useCallback((id: string) => {
-    setPendingDeleteIds((cur) => {
-      if (!cur.has(id)) return cur
-      const next = new Set(cur)
-      next.delete(id)
-      return next
-    })
-  }, [])
-
-  /**
-   * The one reversible delete for the whole studio (Library card, File ▸ Delete, any
-   * future caller). Nothing is destroyed for a few seconds: the document leaves the
-   * library at once and an Undo sits in the notice slot. Undo puts it straight back;
-   * silence lets the timer run and only then is anything actually removed.
-   */
-  const requestDeleteDocument = useCallback(
-    (id: string) => {
-      if (deleteTimers.current.has(id)) return // already counting down
-      const active = activeDocRef.current
-      const title =
-        documentsRef.current.find((d) => d.id === id)?.title ??
-        (active?.id === id ? active.title : 'Untitled')
-
-      // A document on its way out cannot stay open in the editor.
-      if (active?.id === id) closeActive()
-      setPendingDeleteIds((cur) => new Set(cur).add(id))
-
-      const undo = () => {
-        const timerId = deleteTimers.current.get(id)
-        if (timerId !== undefined) {
-          window.clearTimeout(timerId)
-          deleteTimers.current.delete(id)
-        }
-        unhideDocument(id)
-        setNotice((cur) => (cur === pending ? null : cur))
-      }
-
-      // Sticky, because an offer to undo must not fade out from under the writer —
-      // it is a task, not a passing status line.
-      const pending: Notice = {
-        kind: 'info',
-        text: `Deleted "${title}"`,
-        sticky: true,
-        action: { label: 'Undo', run: undo },
-      }
-      setNotice(pending)
-
-      const timerId = window.setTimeout(() => {
-        deleteTimers.current.delete(id)
-        // The window has closed: take the Undo away (unless a newer notice already
-        // replaced it), then really remove the document, its versions and its cuts.
-        setNotice((cur) => (cur === pending ? null : cur))
-        void deleteDocumentRef.current(id).finally(() => unhideDocument(id))
-      }, DELETE_UNDO_MS)
-      deleteTimers.current.set(id, timerId)
-    },
-    [closeActive, unhideDocument],
-  )
-
-  // If the studio goes away while an undo window is still open, honour the intent now
-  // rather than leaving a timer that will never fire (the old Library-local behaviour).
-  useEffect(() => {
-    const timers = deleteTimers.current
-    return () => {
-      for (const [id, timerId] of timers) {
-        window.clearTimeout(timerId)
-        void deleteDocumentRef.current(id)
-      }
-      timers.clear()
+  const eraseDocumentPermanently = useCallback((id: string) => {
+    try {
+      const record = listTrash().find((item) => item.id === id)
+      if (!record) return
+      eraseTrashPermanently(id)
+      setTrashedDocuments(trashSummaries())
+      setNotice(
+        infoNotice(
+          `Erased "${record.document.title}" permanently. Saved Lines copied to Library memory remain.`,
+        ),
+      )
+    } catch {
+      setNotice(errorNotice('Sorry, that document could not be erased. It remains in Trash.'))
     }
   }, [])
 
+  const requestDeleteDocument = useCallback(
+    (id: string) => {
+      void deleteDocument(id)
+    },
+    [deleteDocument],
+  )
+
   const renameDocument = useCallback(
     async (id: string, title: string) => {
+      const nextTitle = title.trim()
+      if (!nextTitle) return
       try {
         const active = activeDocRef.current
         if (active?.id === id) {
-          const stamped = { ...active, title, updatedAt: nowIso() }
-          // Renaming a document that is OPEN is still an edit to the working copy, so it
-          // goes through the undo door like any other — ⌘Z can take the old name back.
+          if (active.title === nextTitle) return
+          const stamped = { ...active, title: nextTitle, updatedAt: nowIso() }
+          // Rename changes only the working buffer. It deliberately remains dirty;
+          // explicit Save is the one path that checkpoints prose and History together.
           commitEdit(active, stamped)
-          await repository.save(stamped)
-          setDirty(false)
-          setLastSavedAt(stamped.updatedAt)
+          if (!writeBackup(stamped, stamped.updatedAt)) {
+            setNotice(errorNotice('The new name is still on screen, but it could not be protected yet.'))
+          }
         } else {
           const doc = await repository.get(id)
           if (!doc) {
@@ -1055,7 +1055,22 @@ export function StudioProvider({
             await refreshLibrary()
             return
           }
-          await repository.save({ ...doc, title, updatedAt: nowIso() })
+          if (doc.title === nextTitle) return
+          const stamped = { ...doc, title: nextTitle, updatedAt: nowIso() }
+          await repository.save(stamped)
+          const version = makeVersion(stamped, stamped.updatedAt)
+          appendVersion(version)
+          const [stored, history] = await Promise.all([
+            repository.get(id),
+            Promise.resolve(listVersions(id)),
+          ])
+          if (
+            JSON.stringify(stored) !== JSON.stringify(stamped) ||
+            !history.some((item) => item.id === version.id)
+          ) {
+            await repository.save(doc)
+            throw new Error('rename could not be verified')
+          }
         }
       } catch {
         setNotice(errorNotice('Sorry, that document could not be renamed.'))
@@ -1067,25 +1082,69 @@ export function StudioProvider({
 
   const duplicateDocument = useCallback(
     async (id: string) => {
+      if (!protectVisibleWork('duplicate this document')) return
+      let copyId: string | null = null
       try {
-        // Copy the last-saved document (like the file on disk — not the in-memory
-        // dirty buffer). If it is gone, there is nothing to copy.
-        const src = await repository.get(id)
+        const active = activeDocRef.current
+        const src = active?.id === id ? active : await repository.get(id)
         if (!src) {
           setNotice(errorNotice("Couldn't duplicate — it may have been deleted"))
           await refreshLibrary()
           return
         }
+        const copiedAt = nowIso()
+        const sourceTakes = active?.id === id ? takesRef.current : readTakes(id)
+        const sourceCuts = listCuts(id)
         const copy = duplicateDocumentPure(src, {
-          now: nowIso(),
+          now: copiedAt,
           id: crypto.randomUUID(),
           sectionId: () => crypto.randomUUID(),
+          linkId: () => crypto.randomUUID(),
+          ownedId: () => crypto.randomUUID(),
         })
+        copyId = copy.id
+        const sectionIds = new Map(src.sections.map((section, index) => [section.id, copy.sections[index]?.id ?? crypto.randomUUID()]))
+        const mapSection = (sectionId: string): string => {
+          const existing = sectionIds.get(sectionId)
+          if (existing) return existing
+          const fresh = crypto.randomUUID()
+          sectionIds.set(sectionId, fresh)
+          return fresh
+        }
+        const anchorIds = new Map(sourceTakes.anchors.map((anchor) => [anchor.id, crypto.randomUUID()]))
+        const copiedTakes: DocTakes = {
+          anchors: sourceTakes.anchors.map((anchor) => ({
+            ...anchor,
+            id: anchorIds.get(anchor.id)!,
+            sectionId: anchor.sectionId === null ? null : mapSection(anchor.sectionId),
+          })),
+          takes: sourceTakes.takes.map((take) => ({
+            ...take,
+            id: crypto.randomUUID(),
+            anchorId: anchorIds.get(take.anchorId)!,
+          })),
+        }
+        const copiedCuts = sourceCuts.map((cut) => ({
+          ...structuredClone(cut),
+          id: crypto.randomUUID(),
+          docId: copy.id,
+          section: { ...structuredClone(cut.section), id: mapSection(cut.section.id) },
+        }))
         await repository.save(copy)
-        currentVersionIdRef.current = null // the copy is a fresh line of its own
+        writeTakesVerified(copy.id, copiedTakes)
+        replaceCutsVerified(copy.id, copiedCuts)
+        const initialVersion = makeVersion(copy, copiedAt)
+        replaceVersionsVerified(copy.id, [initialVersion])
+        const stored = await repository.get(copy.id)
+        if (
+          JSON.stringify(stored) !== JSON.stringify(copy) ||
+          JSON.stringify(readTakes(copy.id)) !== JSON.stringify(copiedTakes) ||
+          JSON.stringify(listCuts(copy.id)) !== JSON.stringify(copiedCuts) ||
+          JSON.stringify(listVersions(copy.id)) !== JSON.stringify([initialVersion])
+        ) throw new Error('duplicate could not be verified')
+        currentVersionIdRef.current = initialVersion.id
         resetHistory()
-        // A copy starts with no takes of its own; the original keeps every one of its.
-        takesRef.current = emptyTakes()
+        takesRef.current = copiedTakes
         setTakes(takesRef.current)
         // Land the writer in the fresh copy, clean + saved (same end-state as New).
         activeDocRef.current = copy
@@ -1095,12 +1154,19 @@ export function StudioProvider({
         setBackup(null)
         setView('editor')
       } catch {
+        if (copyId) {
+          try { await repository.delete(copyId) } catch { /* fresh copy remains recoverable if cleanup fails */ }
+          try { replaceVersionsVerified(copyId, []) } catch { /* reported below */ }
+          try { replaceCutsVerified(copyId, []) } catch { /* reported below */ }
+          try { writeTakesVerified(copyId, emptyTakes()) } catch { /* reported below */ }
+        }
         setNotice(errorNotice('Sorry, that document could not be duplicated.'))
         return
       }
       await refreshLibrary()
+      await refreshProjects()
     },
-    [repository, refreshLibrary, resetHistory],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -1123,17 +1189,23 @@ export function StudioProvider({
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
-  // Export: assemble the whole library into a `.ktb` bundle and let the browser save
-  // it (native Save dialog where available, plain download otherwise). Serializes from
-  // the live store — the file is a backup, never the editing surface (ADR 0012).
-  const exportProject = useCallback(async () => {
+  // Save one selected Project copy. The active visible buffer replaces its older
+  // stored snapshot; unrelated Projects and Library state never enter the file.
+  const exportProject = useCallback(async (requestedProjectId?: string) => {
+    if (!protectVisibleWork('save a Project copy')) return
     try {
-      const bundle = await exportLibraryToKtb(repository, {
+      const inferredId = activeDocRef.current ? projectIdOf(activeDocRef.current) : undefined
+      const selectedId = requestedProjectId ?? inferredId ?? (projectsRef.current.length === 1 ? projectsRef.current[0]?.id : undefined)
+      const project = projectsRef.current.find((candidate) => candidate.id === selectedId)
+      if (!project) {
+        setNotice(errorNotice('Choose a Project in the Library before saving a Project copy.'))
+        return
+      }
+      const bundle = await exportProjectToKtb(repository, {
         now: nowIso(),
         appVersion: KATIB_APP_VERSION,
-        // The grouping travels with the backup: the shelves by name, and each
-        // document's own `projectId` inside it. A round-trip brings both back.
-        projects: projectsRef.current,
+        project,
+        visibleDocument: activeDocRef.current,
       })
       // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
       // that reaches this catch is a real failure worth telling the writer about.
@@ -1141,12 +1213,13 @@ export function StudioProvider({
     } catch {
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
-  }, [repository])
+  }, [repository, protectVisibleWork])
 
   // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
   // the service mints fresh ids, so it can never overwrite or delete existing work. A
   // bad file surfaces as a calm one-line notice, never a thrown error into the UI.
   const importProject = useCallback(async () => {
+    if (!protectVisibleWork('add a Project copy')) return
     try {
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
@@ -1177,7 +1250,7 @@ export function StudioProvider({
         ),
       )
     }
-  }, [repository, refreshLibrary, projectsRepo, refreshProjects])
+  }, [repository, refreshLibrary, projectsRepo, refreshProjects, protectVisibleWork])
 
   const openBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(true), [])
   const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
@@ -1319,7 +1392,13 @@ export function StudioProvider({
         return false
       }
       const next = fileDocumentInProject(stored, projectId)
-      if (next !== stored) await repository.save(next)
+      if (next !== stored) {
+        await repository.save(next)
+        const verified = await repository.get(docId)
+        if (!verified || projectIdOf(verified) !== projectId) {
+          throw new Error('move destination could not be verified')
+        }
+      }
 
       const active = activeDocRef.current
       if (active?.id === docId) {
@@ -1336,13 +1415,38 @@ export function StudioProvider({
 
   const moveDocumentToProject = useCallback(
     async (docId: string, projectId: string) => {
+      if (!protectVisibleWork('move this document')) return
       const summary = documentsRef.current.find((d) => d.id === docId)
-      const from = summary ? projectIdOf(summary) : DEFAULT_PROJECT_ID
-      if (from === projectId) return // already there
 
       try {
+        if (!projectsRef.current.some((project) => project.id === projectId)) {
+          setNotice(errorNotice("Couldn't move — the destination Project no longer exists"))
+          return
+        }
+        const source = activeDocRef.current?.id === docId
+          ? activeDocRef.current
+          : await repository.get(docId)
+        if (!source) {
+          setNotice(errorNotice("Couldn't move — it may have been deleted"))
+          return
+        }
+        const from = projectIdOf(source)
+        if (from === projectId) return
+        const persistedProjects = withDefaultProject(await projectsRepo.list())
+        const sourceProject = persistedProjects.find((project) => project.id === from)
+        const sharedIds = new Set(sourceProject?.sharedMaterials.map((material) => material.id) ?? [])
+        const unresolved = source?.links?.some((link) => sharedIds.has(link.materialId)) ?? false
+        if (unresolved) {
+          setNotice(
+            errorNotice(
+              'This document still uses Project-shared material. Remove or replace those links before moving it.',
+            ),
+          )
+          return
+        }
         if (!(await fileDocument(docId, projectId))) return
         await refreshLibrary()
+        await refreshProjects()
 
         const title = summary?.title ?? 'Untitled'
         const to = projectsRef.current.find((p) => p.id === projectId)?.title ?? 'another project'
@@ -1358,6 +1462,7 @@ export function StudioProvider({
               void (async () => {
                 await fileDocument(docId, from)
                 await refreshLibrary()
+                await refreshProjects()
                 setNotice((cur) => (cur === moved ? null : cur))
               })()
             },
@@ -1368,7 +1473,7 @@ export function StudioProvider({
         setNotice(errorNotice('Sorry, that document could not be moved.'))
       }
     },
-    [fileDocument, refreshLibrary],
+    [fileDocument, refreshLibrary, refreshProjects, repository, projectsRepo, protectVisibleWork],
   )
 
   /**
@@ -2039,16 +2144,6 @@ export function StudioProvider({
     [applyEdit, bumpCuts],
   )
 
-  // What the library actually shows: everything except the documents inside an undo
-  // window. They are hidden, not gone — Undo simply stops filtering them out.
-  const visibleDocuments = useMemo(
-    () =>
-      pendingDeleteIds.size === 0
-        ? documents
-        : documents.filter((d) => !pendingDeleteIds.has(d.id)),
-    [documents, pendingDeleteIds],
-  )
-
   const activeFormat = useMemo(
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
@@ -2074,13 +2169,16 @@ export function StudioProvider({
 
   const value = useMemo<StudioValue>(
     () => ({
-      documents: visibleDocuments,
+      documents,
+      trashedDocuments,
       loadingLibrary,
       refreshLibrary,
       createDocument: createDocumentAction,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
+      restoreDocument,
+      eraseDocumentPermanently,
       renameDocument,
       duplicateDocument,
       searchLibrary,
@@ -2159,13 +2257,16 @@ export function StudioProvider({
       twoClocks,
     }),
     [
-      visibleDocuments,
+      documents,
+      trashedDocuments,
       loadingLibrary,
       refreshLibrary,
       createDocumentAction,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
+      restoreDocument,
+      eraseDocumentPermanently,
       renameDocument,
       duplicateDocument,
       searchLibrary,

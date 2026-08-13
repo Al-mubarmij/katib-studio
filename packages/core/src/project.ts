@@ -203,7 +203,58 @@ export function groupDocumentsByProject<T extends object>(
     const target = byId.get(projectIdOf(doc)) ?? fallback
     target?.documents.push(doc)
   }
+  for (const group of groups) {
+    const position = new Map(group.project.documentIds.map((id, index) => [id, index]))
+    group.documents.sort((a, b) => {
+      const aPos = position.get((a as { id?: string }).id ?? '')
+      const bPos = position.get((b as { id?: string }).id ?? '')
+      if (aPos === undefined && bPos === undefined) return 0
+      if (aPos === undefined) return 1
+      if (bPos === undefined) return -1
+      return aPos - bPos
+    })
+  }
   return groups
+}
+
+/**
+ * Rebuild Project-side document ids as validated display order from the sole
+ * membership owner (`document.projectId`). Existing valid relative order survives;
+ * missing members are appended in the supplied document order and foreign/duplicate
+ * ids are removed. No document is changed or discarded.
+ */
+export function reconcileProjectDocumentOrder<T extends { id: string; projectId?: string }>(
+  projects: readonly Project[],
+  documents: readonly T[],
+): Project[] {
+  const memberIds = new Map<string, string[]>()
+  for (const document of documents) {
+    const id = projectIdOf(document)
+    const list = memberIds.get(id) ?? []
+    list.push(document.id)
+    memberIds.set(id, list)
+  }
+
+  return projects.map((project) => {
+    const members = memberIds.get(project.id) ?? []
+    const allowed = new Set(members)
+    const seen = new Set<string>()
+    const ordered = project.documentIds.filter((id) => {
+      if (!allowed.has(id) || seen.has(id)) return false
+      seen.add(id)
+      return true
+    })
+    for (const id of members) {
+      if (!seen.has(id)) ordered.push(id)
+    }
+    if (
+      ordered.length === project.documentIds.length &&
+      ordered.every((id, index) => id === project.documentIds[index])
+    ) {
+      return project
+    }
+    return { ...project, documentIds: ordered }
+  })
 }
 
 /**

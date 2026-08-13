@@ -207,13 +207,13 @@ const REGISTRY: CommandEntry[] = [
     })),
   {
     id: 'file.exportProject',
-    label: 'Export project (.ktb)…',
+    label: 'Save a Project Copy (.ktb)…',
     menu: ['File'],
     run: (c) => c.exportProject(),
   },
   {
     id: 'file.importProject',
-    label: 'Import project (.ktb)…',
+    label: 'Add a Project Copy (.ktb)…',
     menu: ['File'],
     run: (c) => c.importProject(),
   },

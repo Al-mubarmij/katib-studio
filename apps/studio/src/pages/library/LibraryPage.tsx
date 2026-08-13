@@ -15,6 +15,7 @@ import { ProjectHeader } from './ProjectHeader'
 import { showsProjectChrome } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
+import { TrashCard } from './TrashCard'
 import {
   ALL_FORMATS,
   applyLibraryView,
@@ -75,6 +76,7 @@ function writeView(view: LibraryView): void {
 export function LibraryPage() {
   const {
     documents,
+    trashedDocuments,
     loadingLibrary,
     createDocument,
     openDocument,
@@ -87,6 +89,9 @@ export function LibraryPage() {
     renameProject,
     deleteProject,
     moveDocumentToProject,
+    restoreDocument,
+    eraseDocumentPermanently,
+    exportProject,
     justCreatedProjectId,
     clearJustCreatedProject,
     notice,
@@ -407,6 +412,7 @@ export function LibraryPage() {
                     autoRename={group.project.id === justCreatedProjectId}
                     onRename={(title) => void renameProject(group.project.id, title)}
                     onDelete={() => void deleteProject(group.project.id)}
+                    onExport={() => void exportProject(group.project.id)}
                   />
                   {group.documents.length === 0 ? (
                     <p className="project-empty">
@@ -423,6 +429,24 @@ export function LibraryPage() {
               <ul className="doc-list">{visibleDocuments.map(renderRow)}</ul>
             )}
           </section>
+          {trashedDocuments.length > 0 && (
+            <section className="library__section" aria-labelledby="trash-heading">
+              <div className="library__section-head">
+                <span id="trash-heading" className="library__section-label">Trash</span>
+                <span className="library__section-count">{trashedDocuments.length}</span>
+              </div>
+              <ul className="doc-list">
+                {trashedDocuments.map((document) => (
+                  <TrashCard
+                    key={document.id}
+                    doc={document}
+                    onRestore={() => void restoreDocument(document.id)}
+                    onErase={() => void eraseDocumentPermanently(document.id)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
 

@@ -9,6 +9,7 @@ import {
   groupDocumentsByProject,
   isDefaultProject,
   projectIdOf,
+  reconcileProjectDocumentOrder,
   removeDocumentFromProject,
   renameProject,
   reorderProjectDocuments,
@@ -35,6 +36,26 @@ describe('createProject', () => {
   it('uses opts.title when provided, else "Untitled Project"', () => {
     expect(createProject({ id: 'p', now: NOW, title: 'My Series' }).title).toBe('My Series')
     expect(createProject({ id: 'p', now: NOW }).title).toBe('Untitled Project')
+  })
+})
+
+describe('reconcileProjectDocumentOrder', () => {
+  it('keeps valid relative order, removes foreign/duplicate ids, and appends missing members', () => {
+    const project = {
+      ...createProject({ id: 'series', now: NOW }),
+      documentIds: ['b', 'foreign', 'b'],
+    }
+    const [reconciled] = reconcileProjectDocumentOrder([project], [
+      { id: 'a', projectId: 'series' },
+      { id: 'b', projectId: 'series' },
+      { id: 'elsewhere' },
+    ])
+    expect(reconciled?.documentIds).toEqual(['b', 'a'])
+  })
+
+  it('returns the same Project reference when validated order already agrees with membership', () => {
+    const project = { ...createProject({ id: 'series', now: NOW }), documentIds: ['a'] }
+    expect(reconcileProjectDocumentOrder([project], [{ id: 'a', projectId: 'series' }])[0]).toBe(project)
   })
 })
 

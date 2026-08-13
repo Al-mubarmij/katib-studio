@@ -134,7 +134,13 @@ describe('duplicateDocument', () => {
   // are sec-0, sec-1, … in order.
   function dupeOpts() {
     let n = 0
-    return { now: NOW, id: 'copy-id', sectionId: () => `sec-${n++}` }
+    let owned = 0
+    return {
+      now: NOW,
+      id: 'copy-id',
+      sectionId: () => `sec-${n++}`,
+      ownedId: () => `owned-${owned++}`,
+    }
   }
 
   it('mints a fresh top-level id and a fresh id for every section', () => {
@@ -181,9 +187,15 @@ describe('duplicateDocument', () => {
     const materials: MaterialItem[] = [{ id: 'm1', title: 'Src', source: 'https://x', body: 'note' }]
     const src = { ...makeSource(), materials }
     const copy = duplicateDocument(src, dupeOpts())
-    expect(copy.materials).toEqual(materials)
+    expect(copy.materials).toEqual([{ ...materials[0], id: 'owned-0' }])
     expect(copy.materials).not.toBe(materials)
     expect(copy.materials?.[0]).not.toBe(materials[0])
+    expect(copy.ancestry).toEqual({
+      kind: 'duplicate',
+      sourceDocumentId: src.id,
+      sourceTitle: src.title,
+      duplicatedAt: NOW,
+    })
   })
 
   it('does not mutate the input document (deep copy of sections)', () => {

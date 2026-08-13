@@ -1,4 +1,5 @@
 import { type Section } from '@katib/core'
+import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
  * Cuts store — the "nothing is lost" tray. When a section is removed it is not truly
@@ -12,7 +13,7 @@ import { type Section } from '@katib/core'
  * editing. The tray is best-effort by design (the durable document save already
  * protects the live manuscript).
  */
-const KEY = 'katib.cuts.v1'
+export const CUTS_KEY = 'katib.cuts.v1'
 
 /** Newest cuts are kept first (index 0); older ones are dropped past this cap. */
 const MAX_CUTS_PER_DOC = 50
@@ -57,7 +58,7 @@ export function makeCut(docId: string, section: Section, cutAt: string): Cut {
 
 function readAll(): Record<string, Cut[]> {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(CUTS_KEY)
     return raw ? (JSON.parse(raw) as Record<string, Cut[]>) : {}
   } catch {
     return {}
@@ -66,7 +67,7 @@ function readAll(): Record<string, Cut[]> {
 
 function writeAll(map: Record<string, Cut[]>): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(map))
+    localStorage.setItem(CUTS_KEY, JSON.stringify(map))
   } catch {
     // A full or blocked localStorage must never break editing — the durable document
     // save already protects the work; the Cuts tray is best-effort.
@@ -107,4 +108,19 @@ export function clearCuts(docId: string): void {
   const all = readAll()
   delete all[docId]
   writeAll(all)
+}
+
+export function readCutsState(): Record<string, Cut[]> {
+  return readJsonStrict(CUTS_KEY, {})
+}
+
+export function writeCutsStateVerified(state: Record<string, Cut[]>): void {
+  writeJsonVerified(CUTS_KEY, state)
+}
+
+export function replaceCutsVerified(docId: string, cuts: readonly Cut[]): void {
+  const all = readCutsState()
+  if (cuts.length === 0) delete all[docId]
+  else all[docId] = [...cuts]
+  writeCutsStateVerified(all)
 }

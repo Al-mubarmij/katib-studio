@@ -351,7 +351,187 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       }
     })
   }
+  if (value.ancestry !== undefined) {
+    const ancestryPath = `${path}.ancestry`
+    if (!isPlainObject(value.ancestry) || value.ancestry.kind !== 'duplicate') {
+      invalidArchiveField(ancestryPath)
+    }
+    snapshot.ancestry = {
+      kind: 'duplicate',
+      sourceDocumentId: requiredString(value.ancestry.sourceDocumentId, `${ancestryPath}.sourceDocumentId`),
+      sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
+      duplicatedAt: requiredString(value.ancestry.duplicatedAt, `${ancestryPath}.duplicatedAt`),
+    }
+  }
+
+  const sectionIds = new Set<string>()
+  for (const section of snapshot.sections) {
+    if (sectionIds.has(section.id)) invalidArchiveField(`${path}.sections`)
+    sectionIds.add(section.id)
+  }
+  const materialIds = new Set<string>()
+  for (const material of snapshot.materials ?? []) {
+    if (materialIds.has(material.id)) invalidArchiveField(`${path}.materials`)
+    materialIds.add(material.id)
+  }
+  const linkIds = new Set<string>()
+  for (const link of snapshot.links ?? []) {
+    if (
+      linkIds.has(link.id) ||
+      !materialIds.has(link.materialId) ||
+      !sectionIds.has(link.sectionId)
+    ) {
+      invalidArchiveField(`${path}.links`)
+    }
+    linkIds.add(link.id)
+  }
+  const promiseIds = new Set<string>()
+  for (const promise of snapshot.promises ?? []) {
+    if (
+      promiseIds.has(promise.id) ||
+      !sectionIds.has(promise.setupSectionId) ||
+      (promise.payoffSectionId !== undefined && !sectionIds.has(promise.payoffSectionId))
+    ) {
+      invalidArchiveField(`${path}.promises`)
+    }
+    promiseIds.add(promise.id)
+  }
   return snapshot
+}
+
+/**
+ * Validate relationships that span the complete one-Project aggregate. This is kept
+ * separate from tolerant JSON parsing so older text can still receive a precise,
+ * pre-write compatibility error.
+ */
+export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
+  const project = bundle.project
+  if (
+    !isPlainObject(project) ||
+    typeof project.id !== 'string' ||
+    project.id.length === 0 ||
+    typeof project.title !== 'string' ||
+    typeof project.createdAt !== 'string' ||
+    typeof project.updatedAt !== 'string' ||
+    !Array.isArray(project.documentIds) ||
+    !project.documentIds.every((id) => typeof id === 'string') ||
+    !Array.isArray(project.sharedMaterials)
+  ) {
+    invalidArchiveField('project')
+  }
+  if ((bundle.projects?.length ?? 0) > 1) {
+    throw new KtbFormatError('Invalid .ktb file: this archive contains more than one Project.')
+  }
+
+  const claimedIds = new Set<string>()
+  const claim = (id: string, path: string): void => {
+    if (!id || claimedIds.has(id)) invalidArchiveField(path)
+    claimedIds.add(id)
+  }
+  claim(project.id, 'project.id')
+  if (
+    project.sharedMaterials.length > 0 &&
+    bundle.materials.length > 0 &&
+    JSON.stringify(project.sharedMaterials) !== JSON.stringify(bundle.materials)
+  ) {
+    invalidArchiveField('materials')
+  }
+  const transportedShared = project.sharedMaterials.length > 0 ? project.sharedMaterials : bundle.materials
+  const sharedIds = new Set<string>()
+  project.sharedMaterials = transportedShared.map((value, index) => {
+    const path = `project.sharedMaterials[${index}]`
+    if (!isPlainObject(value)) invalidArchiveField(path)
+    const material = {
+      id: requiredString(value.id, `${path}.id`),
+      title: requiredString(value.title, `${path}.title`),
+      source: requiredString(value.source, `${path}.source`),
+      body: requiredString(value.body, `${path}.body`),
+    }
+    if (sharedIds.has(material.id)) invalidArchiveField(`${path}.id`)
+    sharedIds.add(material.id)
+    claim(material.id, `${path}.id`)
+    return material
+  })
+  bundle.materials = structuredClone(project.sharedMaterials)
+
+  const documentIds = new Set<string>()
+  const sectionIds = new Set<string>()
+  const sectionIdsByDocument = new Map<string, Set<string>>()
+  for (let index = 0; index < bundle.documents.length; index += 1) {
+    const raw = bundle.documents[index]
+    if (!raw || typeof raw.id !== 'string') invalidArchiveField(`documents[${index}]`)
+    const document = parseVersionSnapshot(raw, `documents[${index}]`, raw.id)
+    bundle.documents[index] = document
+    if (documentIds.has(document.id)) invalidArchiveField(`documents[${index}].id`)
+    documentIds.add(document.id)
+    claim(document.id, `documents[${index}].id`)
+    const membership = document.projectId?.trim() || (project.id === 'default' ? 'default' : project.id)
+    const projectMembership = project.id === 'default' ? 'default' : project.id
+    if (membership !== projectMembership) invalidArchiveField(`documents[${index}].projectId`)
+    if (project.id !== 'default' && document.projectId === undefined) document.projectId = project.id
+    for (const section of document.sections) {
+      if (sectionIds.has(section.id)) invalidArchiveField(`documents[${index}].sections`)
+      sectionIds.add(section.id)
+      claim(section.id, `documents[${index}].sections`)
+    }
+    sectionIdsByDocument.set(document.id, new Set(document.sections.map((section) => section.id)))
+    for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
+    for (const link of document.links ?? []) claim(link.id, `documents[${index}].links`)
+    for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
+  }
+  const orderIds = new Set<string>()
+  for (const id of project.documentIds) {
+    if (orderIds.has(id) || !documentIds.has(id)) invalidArchiveField('project.documentIds')
+    orderIds.add(id)
+  }
+  for (const document of bundle.documents) {
+    if (!orderIds.has(document.id)) {
+      project.documentIds.push(document.id)
+      orderIds.add(document.id)
+    }
+  }
+
+  for (const records of Object.values(bundle.versions)) {
+    const versionIds = new Set(records.map((version) => version.id))
+    for (const id of versionIds) claim(id, 'versions.id')
+    for (const version of records) {
+      if (version.parentId !== undefined && !versionIds.has(version.parentId)) {
+        invalidArchiveField('versions.parentId')
+      }
+    }
+  }
+  for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
+    if (!documentIds.has(docId)) invalidArchiveField(`cuts.${docId}`)
+    const ids = new Set<string>()
+    for (const cut of records) {
+      if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
+      ids.add(cut.id)
+      claim(cut.id, `cuts.${docId}.id`)
+      claim(cut.section.id, `cuts.${docId}.section.id`)
+    }
+  }
+  for (const [docId, takes] of Object.entries(bundle.takes ?? {})) {
+    if (!documentIds.has(docId)) invalidArchiveField(`takes.${docId}`)
+    const ownedSections = sectionIdsByDocument.get(docId)
+    for (const anchor of takes.anchors) {
+      if (anchor.sectionId !== null && !ownedSections?.has(anchor.sectionId)) {
+        invalidArchiveField(`takes.${docId}.anchors.sectionId`)
+      }
+      claim(anchor.id, `takes.${docId}.anchors`)
+    }
+    for (const take of takes.takes) claim(take.id, `takes.${docId}.takes`)
+  }
+  for (const line of bundle.savedLines ?? []) {
+    if (!documentIds.has(line.docId)) invalidArchiveField('savedLines.docId')
+    if (
+      line.sectionId !== null &&
+      !sectionIdsByDocument.get(line.docId)?.has(line.sectionId)
+    ) {
+      invalidArchiveField('savedLines.sectionId')
+    }
+    claim(line.id, 'savedLines.id')
+  }
+  return bundle
 }
 
 /** Strictly parse history because import re-keys every nested snapshot before writing. */

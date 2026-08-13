@@ -1,4 +1,5 @@
 import { type SavedLine } from '@katib/core'
+import { writeJsonVerified } from './verifiedLocalStore'
 
 /**
  * Saved-lines store — the craft drawer's MEMORY: lines the writer chose to keep.
@@ -12,12 +13,12 @@ import { type SavedLine } from '@katib/core'
  * It is also a safe list to lose: every saved line is a COPY, and the words are still
  * in the document they were taken from.
  */
-const KEY = 'katib.savedLines.v1'
+export const SAVED_LINES_KEY = 'katib.savedLines.v1'
 
 /** Everything kept, newest first. A missing or garbled store reads as "nothing yet". */
 export function readSavedLines(): SavedLine[] {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(SAVED_LINES_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
@@ -38,9 +39,13 @@ export function readSavedLines(): SavedLine[] {
 /** Replace the whole memory. Best-effort: a blocked store never throws. */
 export function writeSavedLines(lines: readonly SavedLine[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(lines))
+    localStorage.setItem(SAVED_LINES_KEY, JSON.stringify(lines))
   } catch {
     // A full or blocked localStorage must never break editing. The words the writer
     // kept are still in the document they came from — nothing is lost by this failing.
   }
+}
+
+export function writeSavedLinesVerified(lines: readonly SavedLine[]): void {
+  writeJsonVerified(SAVED_LINES_KEY, [...lines])
 }

@@ -1,4 +1,5 @@
 import { emptyTakes, type DocTakes } from '@katib/core'
+import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
  * Takes store — the alternate versions filed against a document's sections (surface
@@ -13,11 +14,11 @@ import { emptyTakes, type DocTakes } from '@katib/core'
  * section id — see `@katib/core`'s `takes.ts` for why. The re-pinning pass that keeps
  * those anchors attached is pure core logic; this file only reads and writes it.
  */
-const KEY = 'katib.takes.v1'
+export const TAKES_KEY = 'katib.takes.v1'
 
 function readAll(): Record<string, DocTakes> {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(TAKES_KEY)
     return raw ? (JSON.parse(raw) as Record<string, DocTakes>) : {}
   } catch {
     return {}
@@ -26,7 +27,7 @@ function readAll(): Record<string, DocTakes> {
 
 function writeAll(map: Record<string, DocTakes>): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(map))
+    localStorage.setItem(TAKES_KEY, JSON.stringify(map))
   } catch {
     // A full or blocked localStorage must never break editing — the durable document
     // save already protects the live manuscript; the takes list is best-effort.
@@ -58,6 +59,21 @@ export function clearTakes(docId: string): void {
   const all = readAll()
   delete all[docId]
   writeAll(all)
+}
+
+export function readTakesState(): Record<string, DocTakes> {
+  return readJsonStrict(TAKES_KEY, {})
+}
+
+export function writeTakesStateVerified(state: Record<string, DocTakes>): void {
+  writeJsonVerified(TAKES_KEY, state)
+}
+
+export function writeTakesVerified(docId: string, takes: DocTakes): void {
+  const all = readTakesState()
+  if (takes.anchors.length === 0 && takes.takes.length === 0) delete all[docId]
+  else all[docId] = takes
+  writeTakesStateVerified(all)
 }
 
 /**

@@ -536,6 +536,14 @@
   background-color: var(--w-status-block-tint);
 }
 
+/* Trash actions are words, not glyphs. Keep each hit target as wide as its label so
+   Restore and permanent erase can never overlap or route a click to the wrong action. */
+.trash-action {
+  inline-size: auto;
+  padding-inline: var(--w-space-2);
+  white-space: nowrap;
+}
+
 /* ---- Projects: one level of grouping above documents (surface brief 003) ----
    NONE of this is on screen until the writer has a second project — with one
    project the library renders exactly as it did before projects existed. Quiet by

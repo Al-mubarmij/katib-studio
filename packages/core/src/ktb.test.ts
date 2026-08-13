@@ -6,6 +6,7 @@ import {
   KtbFormatError,
   parseKtb,
   serializeKtb,
+  validateKtbAggregate,
   type KtbBundle,
 } from './ktb'
 import { createDocument, type MaterialItem } from './document'
@@ -218,6 +219,72 @@ describe('parseKtb tolerance for absent optional arrays', () => {
       documents: [],
     })
     expect(parseKtb(text).appVersion).toBe('')
+  })
+})
+
+describe('one-Project aggregate validation', () => {
+  function validAggregate(): KtbBundle {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'بداية', body: 'English وعربي' }]
+    document.materials = [{ id: 'material', title: 'Source', source: '', body: 'context' }]
+    document.links = [{ id: 'link', materialId: 'material', sectionId: 'section', createdAt: NOW }]
+    document.promises = [{ id: 'promise', setupSectionId: 'section', setupText: 'setup', createdAt: NOW }]
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: { document: [{ ...makeVersion(document, NOW), id: 'version' }] },
+      cuts: { document: [{ id: 'cut', docId: 'document', section: { id: 'cut-section', title: 'Cut', body: 'kept' }, title: 'Cut', preview: 'kept', cutAt: NOW }] },
+      takes: { document: { anchors: [{ id: 'anchor', sectionId: 'section', text: 'English وعربي' }], takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', createdAt: NOW, state: 'kept' }] } },
+      savedLines: [{ id: 'line', text: 'سطر', docId: 'document', docTitle: document.title, sectionId: 'section', sectionTitle: 'بداية', savedAt: NOW }],
+    }
+  }
+
+  function addSecondDocument(bundle: KtbBundle) {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document-2' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section-2', title: 'Second', body: 'Body' }]
+    bundle.documents.push(document)
+    bundle.project.documentIds.push(document.id)
+    bundle.versions[document.id] = [{ ...makeVersion(document, NOW), id: 'version-2' }]
+    return document
+  }
+
+  it('accepts a complete internally consistent aggregate', () => {
+    expect(validateKtbAggregate(validAggregate()).project.documentIds).toEqual(['document'])
+  })
+
+  it.each([
+    ['contradictory membership', (bundle: KtbBundle) => { bundle.documents[0]!.projectId = 'elsewhere' }],
+    ['dangling Project order', (bundle: KtbBundle) => { bundle.project.documentIds.push('missing') }],
+    ['duplicate Section id', (bundle: KtbBundle) => { bundle.documents[0]!.sections.push({ ...bundle.documents[0]!.sections[0]! }) }],
+    ['dangling lineage', (bundle: KtbBundle) => { bundle.documents[0]!.links![0]!.materialId = 'missing' }],
+    ['dangling Promise', (bundle: KtbBundle) => { bundle.documents[0]!.promises![0]!.setupSectionId = 'missing' }],
+    ['dangling version parent', (bundle: KtbBundle) => { bundle.versions.document![0]!.parentId = 'missing' }],
+    ['cross-document version parent', (bundle: KtbBundle) => {
+      const document = addSecondDocument(bundle)
+      bundle.versions[document.id]![0]!.parentId = 'version'
+    }],
+    ['orphan Cuts', (bundle: KtbBundle) => { bundle.cuts!.orphan = bundle.cuts!.document!; delete bundle.cuts!.document }],
+    ['orphan Takes', (bundle: KtbBundle) => { bundle.takes!.orphan = bundle.takes!.document!; delete bundle.takes!.document }],
+    ['cross-document Take anchor', (bundle: KtbBundle) => {
+      addSecondDocument(bundle)
+      bundle.takes!.document!.anchors[0]!.sectionId = 'section-2'
+    }],
+    ['orphan Saved Line', (bundle: KtbBundle) => { bundle.savedLines![0]!.docId = 'missing' }],
+    ['cross-document Saved Line section', (bundle: KtbBundle) => {
+      const document = addSecondDocument(bundle)
+      bundle.savedLines![0]!.docId = document.id
+    }],
+    ['cross-category duplicate id', (bundle: KtbBundle) => { bundle.savedLines![0]!.id = 'take' }],
+  ])('rejects %s before persistence', (_name, mutate) => {
+    const bundle = validAggregate()
+    mutate(bundle)
+    expect(() => validateKtbAggregate(bundle)).toThrow(KtbFormatError)
   })
 })
 

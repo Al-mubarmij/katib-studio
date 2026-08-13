@@ -26,13 +26,15 @@ import {
   addDocumentToProject,
   addSavedLine,
   createProject,
-  isDefaultProject,
   KTB_EXTENSION,
   KTB_MIME,
   KtbFormatError,
   parseKtb,
+  projectIdOf,
+  reconcileProjectDocumentOrder,
   remapLineage,
   serializeKtb,
+  validateKtbAggregate,
   type DocumentRepository,
   type DocumentVersion,
   type DocTakes,
@@ -45,14 +47,31 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
-import { appendCut as appendCutToStore, listCuts as listCutsFromStore, type Cut } from './cutsStore'
-import { readSavedLines, writeSavedLines } from './savedLinesStore'
-import { readTakes, writeTakes } from './takesStore'
+import {
+  appendCut as appendCutToStore,
+  listCuts as listCutsFromStore,
+  readCutsState,
+  replaceCutsVerified,
+  writeCutsStateVerified,
+  type Cut,
+} from './cutsStore'
+import { readSavedLines, writeSavedLines, writeSavedLinesVerified } from './savedLinesStore'
+import {
+  readTakes,
+  readTakesState,
+  writeTakes,
+  writeTakesStateVerified,
+  writeTakesVerified,
+} from './takesStore'
 import {
   appendVersion as appendVersionToStore,
   listAllVersions as listAllVersionsFromStore,
   listVersions as listVersionsFromStore,
+  readVersionsState,
+  replaceVersionsVerified,
+  writeVersionsStateVerified,
 } from './versionsStore'
+import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
@@ -123,6 +142,68 @@ export interface ExportLibraryOptions {
   projects?: readonly Project[]
 }
 
+export interface ExportProjectOptions {
+  now: string
+  appVersion: string
+  project: Project
+  /** The visible working buffer, used instead of its older stored copy when applicable. */
+  visibleDocument?: StudioDocument | null
+  listVersions?: (docId: string) => DocumentVersion[]
+  listCuts?: (docId: string) => KtbCut[]
+  readTakes?: (docId: string) => DocTakes
+  readSavedLines?: () => SavedLine[]
+}
+
+/** Assemble one selected Project copy and no unrelated Library state. */
+export async function exportProjectToKtb(
+  repository: DocumentRepository,
+  opts: ExportProjectOptions,
+): Promise<KtbBundle> {
+  const readVersions = opts.listVersions ?? listVersionsFromStore
+  const readCuts = opts.listCuts ?? listCutsFromStore
+  const readTakesForDocument = opts.readTakes ?? readTakes
+  const readLines = opts.readSavedLines ?? readSavedLines
+  const summaries = (await repository.list()).filter(
+    (summary) => projectIdOf(summary) === opts.project.id,
+  )
+  const loaded: StudioDocument[] = []
+  for (const summary of summaries) {
+    const document =
+      opts.visibleDocument?.id === summary.id
+        ? structuredClone(opts.visibleDocument)
+        : await repository.get(summary.id)
+    if (document) loaded.push(document)
+  }
+  const [project] = reconcileProjectDocumentOrder([opts.project], loaded)
+  if (!project) throw new Error('selected Project is unavailable')
+  const byId = new Map(loaded.map((document) => [document.id, document]))
+  const documents = project.documentIds.map((id) => byId.get(id)).filter((doc): doc is StudioDocument => Boolean(doc))
+  const documentIds = new Set(documents.map((document) => document.id))
+  const versions: Record<string, DocumentVersion[]> = {}
+  const cuts: Record<string, KtbCut[]> = {}
+  const takes: Record<string, DocTakes> = {}
+  for (const document of documents) {
+    const history = readVersions(document.id)
+    if (history.length > 0) versions[document.id] = history
+    const documentCuts = readCuts(document.id)
+    if (documentCuts.length > 0) cuts[document.id] = documentCuts
+    const documentTakes = readTakesForDocument(document.id)
+    if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) takes[document.id] = documentTakes
+  }
+  return validateKtbAggregate({
+    ktbFormatVersion: 1,
+    app: 'katib-studio',
+    appVersion: opts.appVersion,
+    project: { ...project, sharedMaterials: structuredClone(project.sharedMaterials) },
+    documents,
+    materials: structuredClone(project.sharedMaterials),
+    versions,
+    cuts,
+    takes,
+    savedLines: readLines().filter((line) => documentIds.has(line.docId)),
+  })
+}
+
 /**
  * Read the WHOLE library out of the live store and assemble a `.ktb` bundle. Every
  * document (in the store's order) is wrapped, in order, into one wrapper project — the
@@ -187,7 +268,7 @@ export async function exportLibraryToKtb(
 
 /** Turn a project title into a safe `<name>.ktb` filename (keeps EN + AR letters/digits). */
 export function suggestedKtbFileName(projectTitle: string): string {
-  const base = projectTitle.trim().replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'katib-library'
+  const base = projectTitle.trim().replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'katib-project'
   return `${base}${KTB_EXTENSION}`
 }
 
@@ -321,14 +402,39 @@ export function remapImportedDocument(
     linkIdMap.set(oldId, fresh)
     return fresh
   }
+  const materialIdMap = new Map<string, string>()
+  const mapMaterialId = (oldId: string): string => {
+    const existing = materialIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId()
+    materialIdMap.set(oldId, fresh)
+    return fresh
+  }
+  const promiseIdMap = new Map<string, string>()
+  const mapPromiseId = (oldId: string): string => {
+    const existing = promiseIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId()
+    promiseIdMap.set(oldId, fresh)
+    return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
       id: newDocId,
       sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id) })),
     }
+    if (doc.materials) {
+      next.materials = doc.materials.map((material) => ({
+        ...material,
+        id: mapMaterialId(material.id),
+      }))
+    }
     if (doc.links && doc.links.length > 0) {
-      next.links = remapLineage(doc.links, mapSectionId, mapLinkId)
+      next.links = remapLineage(doc.links, mapSectionId, mapLinkId).map((link) => ({
+        ...link,
+        materialId: mapMaterialId(link.materialId),
+      }))
     }
     // The promise marks ride the same section map, for the same reason: a setup or a
     // payoff must still point at the section it was marked on. The promise ids
@@ -336,7 +442,11 @@ export function remapImportedDocument(
     // no re-keying (unlike a link id, which has to match across the version snapshots).
     if (doc.promises && doc.promises.length > 0) {
       next.promises = doc.promises.map((p) => {
-        const mapped: StoryPromise = { ...p, setupSectionId: mapSectionId(p.setupSectionId) }
+        const mapped: StoryPromise = {
+          ...p,
+          id: mapPromiseId(p.id),
+          setupSectionId: mapSectionId(p.setupSectionId),
+        }
         if (p.payoffSectionId !== undefined) {
           mapped.payoffSectionId = mapSectionId(p.payoffSectionId)
         }
@@ -386,6 +496,8 @@ export interface ImportKtbOptions {
    * older `.ktb` (which carries no projects at all) does anyway.
    */
   projectRepository?: ProjectRepository
+  /** Test seam: called after each durable boundary, with a stable boundary label. */
+  afterWrite?: (boundary: string) => void | Promise<void>
 }
 
 export interface ImportKtbResult {
@@ -393,6 +505,57 @@ export interface ImportKtbResult {
   imported: number
   /** How many NEW projects the file brought with it (the default is never recreated). */
   projectsCreated: number
+}
+
+const IMPORT_JOURNAL_KEY = 'katib.ktb-import-journal.v1'
+
+interface ImportJournal {
+  documentIds: string[]
+  projectIds: string[]
+  versions: ReturnType<typeof readVersionsState>
+  cuts: ReturnType<typeof readCutsState>
+  takes: ReturnType<typeof readTakesState>
+  savedLines: SavedLine[]
+}
+
+function writeImportJournal(journal: ImportJournal): void {
+  writeJsonVerified(IMPORT_JOURNAL_KEY, journal)
+}
+
+function readImportJournal(): ImportJournal | null {
+  return readJsonStrict<ImportJournal | null>(IMPORT_JOURNAL_KEY, null)
+}
+
+function clearImportJournal(): void {
+  localStorage.removeItem(IMPORT_JOURNAL_KEY)
+  if (localStorage.getItem(IMPORT_JOURNAL_KEY) !== null) throw new Error('import journal remained')
+}
+
+async function rollbackJournal(
+  journal: ImportJournal,
+  repository: DocumentRepository,
+  projectRepository?: ProjectRepository,
+): Promise<void> {
+  for (const id of journal.documentIds) await repository.delete(id)
+  if (projectRepository) {
+    for (const id of journal.projectIds) await projectRepository.delete(id)
+  }
+  writeVersionsStateVerified(journal.versions)
+  writeCutsStateVerified(journal.cuts)
+  writeTakesStateVerified(journal.takes)
+  writeSavedLinesVerified(journal.savedLines)
+  clearImportJournal()
+}
+
+/** Complete recovery for an interrupted Add-a-Copy before the Library is shown. */
+export async function recoverPendingKtbImport(
+  repository: DocumentRepository,
+  projectRepository?: ProjectRepository,
+): Promise<boolean> {
+  const journal = readImportJournal()
+  if (!journal) return false
+  await rollbackJournal(journal, repository, projectRepository)
+  return true
 }
 
 /**
@@ -414,6 +577,7 @@ export async function importKtbIntoLibrary(
   repository: DocumentRepository,
   opts: ImportKtbOptions = {},
 ): Promise<ImportKtbResult> {
+  await recoverPendingKtbImport(repository, opts.projectRepository)
   const rawNewId = opts.newId ?? (() => crypto.randomUUID())
   const appendVersion = opts.appendVersion ?? appendVersionToStore
   const readAllVersions = opts.listAllVersions ?? listAllVersionsFromStore
@@ -424,7 +588,7 @@ export async function importKtbIntoLibrary(
   const writeLines = opts.writeSavedLines ?? writeSavedLines
   const projectRepository = opts.projectRepository
 
-  const bundle = parseKtb(text)
+  const bundle = validateKtbAggregate(parseKtb(text))
   const existingDocuments = await repository.list()
   const existingSavedLines = readLines()
   const reservedIds = new Set<string>([
@@ -434,12 +598,20 @@ export async function importKtbIntoLibrary(
     ...bundle.documents.flatMap((document) => [
       document.id,
       ...document.sections.map((section) => section.id),
+      ...(document.materials ?? []).map((material) => material.id),
+      ...(document.links ?? []).map((link) => link.id),
+      ...(document.promises ?? []).map((promise) => promise.id),
       ...(bundle.versions[document.id] ?? []).map((version) => version.id),
     ]),
     ...Object.values(bundle.cuts ?? {}).flatMap((cuts) =>
       cuts.flatMap((cut) => [cut.id, cut.section.id]),
     ),
     ...(bundle.savedLines ?? []).map((line) => line.id),
+    ...bundle.project.sharedMaterials.map((material) => material.id),
+    ...Object.values(bundle.takes ?? {}).flatMap((takes) => [
+      ...takes.anchors.map((anchor) => anchor.id),
+      ...takes.takes.map((take) => take.id),
+    ]),
   ])
   for (const document of existingDocuments) {
     for (const cut of readCuts(document.id)) reservedIds.add(cut.id)
@@ -471,14 +643,19 @@ export async function importKtbIntoLibrary(
   // 1. Plan the projects: old id → new id. Nothing is written yet, because the new
   //    projects' `documentIds` can only be filled in once the documents have their
   //    own fresh ids (step 2).
-  const incoming = projectRepository ? (bundle.projects ?? []) : []
+  const incoming = projectRepository ? [bundle.project] : []
   const projectIds = new Map<string, string>()
   const created: Project[] = []
   for (const project of incoming) {
-    if (isDefaultProject(project.id)) continue // one default shelf, always the local one
     const freshId = newId()
     projectIds.set(project.id, freshId)
-    created.push({ ...project, id: freshId, documentIds: [] })
+    created.push({
+      ...project,
+      id: freshId,
+      title: project.title,
+      documentIds: [],
+      sharedMaterials: project.sharedMaterials.map((material) => ({ ...material, id: newId() })),
+    })
   }
 
   // 2. Plan every document and every side record before writing anything. This keeps
@@ -546,27 +723,113 @@ export async function importKtbIntoLibrary(
     savedLines = addSavedLine(savedLines, importedLine)
   }
 
-  // 4. The plan is complete and every generated id is reserved. Only now may writes
-  // begin. The store keeps versions newest-first, so replay each history oldest-first.
-  for (const { document, versions } of plannedDocuments) {
-    await repository.save(document)
-    for (const version of [...versions].reverse()) appendVersion(version)
-  }
-  for (const cut of plannedCuts) appendCut(cut)
-  for (const { docId, takes } of plannedTakes) writeImportedTakes(docId, takes)
-  if (savedLines !== existingSavedLines) writeLines(savedLines)
+  const plannedProjects = created.map((project) => {
+    const original = incoming.find((candidate) => projectIds.get(candidate.id) === project.id)
+    const orderedIds = (original?.documentIds ?? [])
+      .map((oldId) => documentIds.get(oldId))
+      .filter((id): id is string => id !== undefined)
+    return { ...project, documentIds: orderedIds }
+  })
 
-  // 5. Now the projects can be written with their document lists re-pointed too, so
-  //    the file's ORDER survives alongside its grouping.
-  if (projectRepository) {
-    for (const project of created) {
-      const original = incoming.find((p) => projectIds.get(p.id) === project.id)
-      const orderedIds = (original?.documentIds ?? [])
-        .map((oldId) => documentIds.get(oldId))
-        .filter((id): id is string => id !== undefined)
-      await projectRepository.save({ ...project, documentIds: orderedIds })
+  // 4. The plan is complete. Persist a verified rollback journal BEFORE the first
+  // aggregate write. Fresh ids make deleting a partly written copy safe.
+  const journal: ImportJournal = {
+    documentIds: plannedDocuments.map(({ document }) => document.id),
+    projectIds: plannedProjects.map((project) => project.id),
+    versions: readVersionsState(),
+    cuts: readCutsState(),
+    takes: readTakesState(),
+    savedLines: readSavedLines(),
+  }
+  writeImportJournal(journal)
+
+  try {
+    await opts.afterWrite?.('journal')
+    for (const { document, versions } of plannedDocuments) {
+      await repository.save(document)
+      await opts.afterWrite?.(`document:${document.id}`)
+      if (opts.appendVersion) {
+        for (const version of [...versions].reverse()) appendVersion(version)
+      } else {
+        replaceVersionsVerified(document.id, versions)
+      }
+      await opts.afterWrite?.(`versions:${document.id}`)
     }
-  }
 
-  return { imported: plannedDocuments.length, projectsCreated: created.length }
+    const cutsByDocument = new Map<string, Cut[]>()
+    for (const cut of plannedCuts) {
+      const list = cutsByDocument.get(cut.docId) ?? []
+      list.push(cut)
+      cutsByDocument.set(cut.docId, list)
+    }
+    if (opts.appendCut) {
+      for (const cut of plannedCuts) appendCut(cut)
+    } else {
+      for (const [docId, documentCuts] of cutsByDocument) replaceCutsVerified(docId, documentCuts)
+    }
+    if (plannedCuts.length > 0) await opts.afterWrite?.('cuts')
+
+    for (const { docId, takes } of plannedTakes) {
+      if (opts.writeTakes) writeImportedTakes(docId, takes)
+      else writeTakesVerified(docId, takes)
+      await opts.afterWrite?.(`takes:${docId}`)
+    }
+    if (savedLines !== existingSavedLines) {
+      if (opts.writeSavedLines) writeLines(savedLines)
+      else writeSavedLinesVerified(savedLines)
+      await opts.afterWrite?.('savedLines')
+    }
+    if (projectRepository) {
+      for (const project of plannedProjects) {
+        await projectRepository.save(project)
+        await opts.afterWrite?.(`project:${project.id}`)
+      }
+    }
+
+    // 5. Success is a read-back claim, not an absence-of-throws claim.
+    for (const { document, versions } of plannedDocuments) {
+      const stored = await repository.get(document.id)
+      if (!stored || JSON.stringify(stored) !== JSON.stringify(document)) {
+        throw new Error('imported document could not be verified')
+      }
+      if (!opts.appendVersion && JSON.stringify(listVersionsFromStore(document.id)) !== JSON.stringify(versions)) {
+        throw new Error('imported History could not be verified')
+      }
+    }
+    if (!opts.appendCut) {
+      for (const [docId, documentCuts] of cutsByDocument) {
+        if (JSON.stringify(listCutsFromStore(docId)) !== JSON.stringify(documentCuts)) {
+          throw new Error('imported Cuts could not be verified')
+        }
+      }
+    }
+    if (!opts.writeTakes) {
+      for (const { docId, takes } of plannedTakes) {
+        if (JSON.stringify(readTakes(docId)) !== JSON.stringify(takes)) {
+          throw new Error('imported Takes could not be verified')
+        }
+      }
+    }
+    if (!opts.writeSavedLines && JSON.stringify(readSavedLines()) !== JSON.stringify(savedLines)) {
+      throw new Error('imported Saved Lines could not be verified')
+    }
+    if (projectRepository) {
+      const stored = await projectRepository.list()
+      for (const project of plannedProjects) {
+        const found = stored.find((candidate) => candidate.id === project.id)
+        if (!found || JSON.stringify(found) !== JSON.stringify(project)) {
+          throw new Error('imported Project could not be verified')
+        }
+      }
+    }
+    clearImportJournal()
+    return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length }
+  } catch (error) {
+    try {
+      await rollbackJournal(journal, repository, projectRepository)
+    } catch {
+      // Leave the journal in place so the next application start retries recovery.
+    }
+    throw error
+  }
 }

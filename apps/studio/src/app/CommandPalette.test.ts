@@ -123,6 +123,15 @@ describe('fuzzyMatchScore', () => {
   })
 })
 
+describe('portable output promises', () => {
+  it('labels Project copy and Add-a-Copy distinctly from Save, content export, and Deliverables', () => {
+    const commands = resolveCommands(libraryCtx())
+    expect(commands.find((command) => command.id === 'file.save')?.label).toBe('Save')
+    expect(commands.find((command) => command.id === 'file.exportProject')?.label).toBe('Save a Project Copy (.ktb)…')
+    expect(commands.find((command) => command.id === 'file.importProject')?.label).toBe('Add a Project Copy (.ktb)…')
+  })
+})
+
 describe('buildCommandGroups', () => {
   it('keeps Compare selected versions disabled until History has exactly two selections', () => {
     const noSelection = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })

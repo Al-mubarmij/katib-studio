@@ -24,3 +24,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0013](0013-studio-workspace-architecture.md) — Studio workspace containers, budgets, and build order.
 - [0014](0014-editor-engine-prosemirror.md) — ProseMirror editor-engine decision and staged migration.
 - [0015](0015-honest-proxies.md) — Two Clocks and the tension/Spine Drift signal as honest readings.
+- [0016](0016-lifecycle-foundation.md) — Document-owned Project membership, protected lifecycle transitions, complete Duplicate, durable Trash, and recoverable one-Project `.ktb` copies.

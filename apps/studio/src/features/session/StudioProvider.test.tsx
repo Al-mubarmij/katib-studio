@@ -32,6 +32,9 @@ import {
   type StudioValue,
 } from './StudioProvider'
 import { type CanvasHistory } from './undoRoute'
+import { readTakes } from '@/shared/persistence/takesStore'
+import { listVersions } from '@/shared/persistence/versionsStore'
+import { readBackup } from '@/shared/persistence/crashBackup'
 
 declare global {
   // React's own flag for "act() is available here" — set once, for this file.
@@ -70,10 +73,11 @@ class MemoryDocuments implements DocumentRepository {
   }
 }
 
+const projectRecords = new Map<string, Project>()
 const noProjects: ProjectRepository = {
-  list: () => Promise.resolve([] as Project[]),
-  save: () => Promise.resolve(),
-  delete: () => Promise.resolve(),
+  list: () => Promise.resolve([...projectRecords.values()]),
+  save: (project) => { projectRecords.set(project.id, project); return Promise.resolve() },
+  delete: (id) => { projectRecords.delete(id); return Promise.resolve() },
 }
 
 interface Harness {
@@ -222,6 +226,7 @@ let harness: Harness | null = null
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
+  projectRecords.clear()
 })
 
 afterEach(() => {
@@ -518,6 +523,119 @@ describe('the canvas history, once it is registered', () => {
 })
 
 describe('nothing else moved', () => {
+  it('protects dirty visible work before Open replaces it and offers it on reopen', async () => {
+    const first = createDocument(listFormats()[0]!, { id: 'first', now: '2026-08-13T00:00:00.000Z' })
+    const second = createDocument(listFormats()[0]!, { id: 'second', now: '2026-08-13T00:00:01.000Z' })
+    harness = mountStudio(new MemoryDocuments())
+    harness.repository.docs.set(first.id, first)
+    harness.repository.docs.set(second.id, second)
+    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(first.id) })
+    act(() => harness?.studio().editSection(first.sections[0]!.id, { body: 'غير محفوظ unsaved' }))
+    await act(async () => { await harness?.studio().openDocument(second.id) })
+    expect(readBackup(first.id)?.doc.sections[0]?.body).toBe('غير محفوظ unsaved')
+    await act(async () => { await harness?.studio().openDocument(first.id) })
+    expect(harness.studio().crashRestore.available).toBe(true)
+  })
+
+  it('keeps an active Rename dirty instead of silently saving unrelated visible prose', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const id = harness.studio().activeDocument!.id
+    act(() => {
+      harness?.studio().editSection(sectionId, { body: 'visible but not explicitly saved' })
+    })
+    await act(async () => { await harness?.studio().renameDocument(id, 'اسم جديد New name') })
+    expect(harness.studio().dirty).toBe(true)
+    expect(harness.studio().activeDocument?.title).toBe('اسم جديد New name')
+    expect(harness.repository.docs.get(id)?.sections[0]?.body).not.toBe('visible but not explicitly saved')
+  })
+
+  it('duplicates visible state in the same scope with fresh attachments, ancestry, and a fresh History root', async () => {
+    const source = createDocument(listFormats()[0]!, { id: 'source', now: '2026-08-13T00:00:00.000Z', title: 'الأصل Source' })
+    source.projectId = 'series'
+    harness = mountStudio(new MemoryDocuments())
+    harness.repository.docs.set(source.id, source)
+    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
+    const sectionId = source.sections[0]!.id
+    act(() => {
+      harness?.studio().editSection(sectionId, { body: 'visible English وعربي' })
+      harness?.studio().addTake(sectionId)
+    })
+    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
+    const copy = harness.studio().activeDocument!
+    expect(copy.id).not.toBe(source.id)
+    expect(copy.projectId).toBe('series')
+    expect(copy.sections[0]?.body).toBe('visible English وعربي')
+    expect(copy.ancestry).toMatchObject({ kind: 'duplicate', sourceDocumentId: source.id })
+    expect(harness.studio().takes.takes).toHaveLength(1)
+    expect(harness.studio().takes.takes[0]?.id).not.toBe(readTakes(source.id).takes[0]?.id)
+    expect(listVersions(copy.id)).toHaveLength(1)
+    expect(harness.repository.docs.get(source.id)).toEqual(source)
+  })
+
+  it('moves ordinary Delete to durable Trash, then restores after a reload-shaped refresh', async () => {
+    harness = mountStudio()
+    await openDocument(harness)
+    const id = harness.studio().activeDocument!.id
+    await act(async () => { await harness?.studio().deleteDocument(id) })
+    expect(harness.repository.docs.has(id)).toBe(false)
+    expect(harness.studio().trashedDocuments.map((document) => document.id)).toContain(id)
+    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().restoreDocument(id) })
+    expect(harness.repository.docs.has(id)).toBe(true)
+    expect(harness.studio().trashedDocuments).toEqual([])
+  })
+
+  it('blocks a cross-Project Move while a Project-shared dependency is unresolved', async () => {
+    const sourceProject = { ...createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' }), sharedMaterials: [{ id: 'shared', title: 'Shared', source: '', body: 'context' }] }
+    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
+    projectRecords.set(sourceProject.id, sourceProject)
+    projectRecords.set(destination.id, destination)
+    const document = createDocument(listFormats()[0]!, { id: 'shared-doc', now: '2026-08-13T00:00:00.000Z' })
+    document.projectId = sourceProject.id
+    document.links = [{ id: 'shared-link', materialId: 'shared', sectionId: document.sections[0]!.id, createdAt: document.createdAt }]
+    harness = mountStudio(new MemoryDocuments())
+    harness.repository.docs.set(document.id, document)
+    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
+    expect(harness.studio().projects.map((project) => project.id)).toContain(sourceProject.id)
+    expect((await noProjects.list()).find((project) => project.id === sourceProject.id)?.sharedMaterials).toHaveLength(1)
+    expect(harness.repository.docs.get(document.id)?.links).toHaveLength(1)
+    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
+    expect(harness.repository.docs.get(document.id)?.projectId).toBe(sourceProject.id)
+    expect(harness.studio().notice?.text).toMatch(/Project-shared material/)
+  })
+
+  it('keeps identity and membership unchanged when the Move destination write fails', async () => {
+    class FailingMoveDocuments extends MemoryDocuments {
+      override save(document: StudioDocument): Promise<void> {
+        if (document.projectId === 'destination') return Promise.reject(new Error('destination failed'))
+        return super.save(document)
+      }
+    }
+    const sourceProject = createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' })
+    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
+    projectRecords.set(sourceProject.id, sourceProject)
+    projectRecords.set(destination.id, destination)
+    const document = createDocument(listFormats()[0]!, { id: 'move-failure', now: '2026-08-13T00:00:00.000Z' })
+    document.projectId = sourceProject.id
+    harness = mountStudio(new FailingMoveDocuments())
+    harness.repository.docs.set(document.id, document)
+    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
+    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
+    expect(harness.repository.docs.get(document.id)).toEqual(document)
+    expect(harness.studio().notice?.text).toMatch(/could not be moved/i)
+  })
+
+  it('blocks Close when dirty visible work cannot be synchronously protected', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().editSection(sectionId, { body: 'must stay visible' }))
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    act(() => harness?.studio().closeDocument())
+    write.mockRestore()
+    expect(harness.studio().view).toBe('editor')
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('must stay visible')
+  })
+
   it('rolls back both stores when making the initial History version fails', async () => {
     const document = createDocument(listFormats()[0]!, { id: 'history-make-failure' })
     const documents = new Map<string, StudioDocument>()

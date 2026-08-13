@@ -1,4 +1,5 @@
 import { type DocumentVersion } from '@katib/core'
+import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
  * Version-history store — the "File → Version history" checkpoint list, kept in
@@ -8,14 +9,14 @@ import { type DocumentVersion } from '@katib/core'
  * a full or blocked localStorage must never throw and must never break editing —
  * version history is best-effort by design (same posture as `crashBackup.ts`).
  */
-const KEY = 'katib.versions.v1'
+export const VERSIONS_KEY = 'katib.versions.v1'
 
 /** Newest versions are kept first (index 0); older ones are dropped past this cap. */
 const MAX_VERSIONS_PER_DOC = 50
 
 function readAll(): Record<string, DocumentVersion[]> {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(VERSIONS_KEY)
     return raw ? (JSON.parse(raw) as Record<string, DocumentVersion[]>) : {}
   } catch {
     return {}
@@ -24,7 +25,7 @@ function readAll(): Record<string, DocumentVersion[]> {
 
 function writeAll(map: Record<string, DocumentVersion[]>): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(map))
+    localStorage.setItem(VERSIONS_KEY, JSON.stringify(map))
   } catch {
     // A full or blocked localStorage must never break editing — the durable
     // document save already protects the work; version history is best-effort.
@@ -82,4 +83,19 @@ export function clearVersions(docId: string): void {
   const all = readAll()
   delete all[docId]
   writeAll(all)
+}
+
+export function readVersionsState(): Record<string, DocumentVersion[]> {
+  return readJsonStrict(VERSIONS_KEY, {})
+}
+
+export function writeVersionsStateVerified(state: Record<string, DocumentVersion[]>): void {
+  writeJsonVerified(VERSIONS_KEY, state)
+}
+
+export function replaceVersionsVerified(docId: string, versions: readonly DocumentVersion[]): void {
+  const all = readVersionsState()
+  if (versions.length === 0) delete all[docId]
+  else all[docId] = [...versions]
+  writeVersionsStateVerified(all)
 }

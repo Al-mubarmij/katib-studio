@@ -158,6 +158,13 @@ export interface StudioDocument {
    * document carries no residue (the same posture as `Section.reel`).
    */
   projectId?: string
+  /** The source of a duplicated working document. A duplicate starts a new History line. */
+  ancestry?: {
+    kind: 'duplicate'
+    sourceDocumentId: string
+    sourceTitle: string
+    duplicatedAt: string
+  }
   /**
    * The limited fact recorded for writing brought in from an older local archive.
    * It deliberately says nothing about authorship, dates, sources, or provenance:
@@ -235,6 +242,8 @@ export interface DuplicateDocumentOptions {
    * file uses. Pass one to keep a test deterministic.
    */
   linkId?: () => string
+  /** Mints fresh ids for copied Materials and Promises. */
+  ownedId?: () => string
 }
 
 /**
@@ -253,16 +262,23 @@ export interface DuplicateDocumentOptions {
  * and never mutates the input, so the source document is untouched.
  */
 export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOptions): StudioDocument {
+  const mintOwnedId = opts.ownedId ?? newId
   const idMap = new Map<string, string>()
   const sections: Section[] = doc.sections.map((s) => {
     const id = opts.sectionId()
     idMap.set(s.id, id)
     return { ...s, id }
   })
-  const materials: MaterialItem[] = (doc.materials ?? []).map((m) => ({ ...m }))
+  const materialIdMap = new Map<string, string>()
+  const materials: MaterialItem[] = (doc.materials ?? []).map((m) => {
+    const id = mintOwnedId()
+    materialIdMap.set(m.id, id)
+    return { ...m, id }
+  })
   const promises: StoryPromise[] = (doc.promises ?? []).map((p) => {
     const next: StoryPromise = {
       ...p,
+      id: mintOwnedId(),
       setupSectionId: idMap.get(p.setupSectionId) ?? p.setupSectionId,
     }
     if (p.payoffSectionId !== undefined) {
@@ -279,7 +295,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     doc.links ?? [],
     (id) => idMap.get(id) ?? id,
     () => mintLinkId(),
-  )
+  ).map((link) => ({ ...link, materialId: materialIdMap.get(link.materialId) ?? link.materialId }))
   const title = doc.title ? `${doc.title} (copy)` : 'Untitled (copy)'
   const copy: StudioDocument = {
     id: opts.id,
@@ -290,9 +306,18 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     notes: doc.notes,
     materials,
     promises,
+    ancestry: {
+      kind: 'duplicate',
+      sourceDocumentId: doc.id,
+      sourceTitle: doc.title,
+      duplicatedAt: opts.now,
+    },
     createdAt: opts.now,
     updatedAt: opts.now,
   }
+  if (doc.projectId !== undefined) copy.projectId = doc.projectId
+  if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
+  if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
