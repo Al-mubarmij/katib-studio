@@ -2,7 +2,7 @@
 
 Katib Studio is a local-first, multi-format writing studio for English and Arabic. The separate Deewan show/analytics product is later and remains out of scope (ADR 0001).
 
-Read this file and [`NOW.md`](NOW.md) first. The authority is the Charter, ADRs, and roadmap; `reference/` is supporting research/history, not a second plan.
+Read this file, [`NOW.md`](NOW.md), and [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) first. The Charter and ADRs own product and decisions; the Register owns recovered-capability identity/disposition; the roadmap owns sequence; NOW owns the active stop boundary. `reference/` is supporting provenance/history, not a second plan.
 
 ## Non-negotiable working constraints
 
@@ -16,7 +16,7 @@ Read this file and [`NOW.md`](NOW.md) first. The authority is the Charter, ADRs,
 ## Verified current state — 2026-08-13
 
 - The monorepo Studio lives in `apps/studio` over `packages/core`, `packages/ui`, and `packages/packs`; packs/configuration are data-driven. The old Deewan `app/` remains separate.
-- The accepted Lifecycle Foundation Gate is committed at `8d8f036`; this Held Beats increment starts from that checkpoint. Current files, Git status, and executable tests remain the recovery authority.
+- The accepted Lifecycle Foundation Gate is committed at `8d8f036`, and Held Beats is accepted at `ad94e47`. Current files, Git status, and executable tests remain the recovery authority.
 - Core local-first writing workflow, project/archive work, Materials, Takes, Cuts, Clips, craft instruments, Two Clocks, Promise, tension, coverage, and the relevant persistence paths are implemented. Their precise scope remains the roadmap and owning ADRs.
 - ADR 0014 Stage 4 was accepted at `58519ab`: the canvas is now one ProseMirror document. The old textarea editor and preview switch were removed. Threads are edited in the selected section’s Inspector card; the per-section source-count marker remains in the canvas; Materials still use shared `autoGrow` textareas.
 - Stage 3’s accepted undo contract remains in force: ProseMirror keeps granular text history, provider-owned/non-canvas mutations remain in the provider ledger, and each provider step carries a canvas-depth stamp. Keyboard, menu, and palette commands use the registry; browser-native undo/redo is intercepted at ProseMirror’s `beforeinput` boundary and converges directly on provider undo/redo.
@@ -34,7 +34,7 @@ Read this file and [`NOW.md`](NOW.md) first. The authority is the Charter, ADRs,
 
 ## Stop boundary
 
-The bounded Held Beats increment is accepted. Stop here; the combined roadmap row remains open because Spark, Worry Ledger, the constraints/corset family, and Obvious List are unfinished. Do not begin them or any other roadmap phase, Archive UI, whole-Library backup, identity-aware archive merge, nested Project, or shared-dependency promotion work without new authorization.
+The bounded Held Beats increment is accepted. Stop here; the combined roadmap row remains open because Spark, Worry Ledger, the constraints/corset family, and Obvious List are unfinished. The accepted next high-ROI sequence is recorded in `FEATURE-REGISTER.md` but is not implementation authorization. Do not begin it, the remaining craft row, Archive UI, whole-Library backup, identity-aware archive merge, nested Project, or shared-dependency promotion work without new authorization.
 
 ## Run and verify
 

@@ -1,9 +1,10 @@
 # Deewan — writing studio work (session launcher)
 
-**First action every session:** read these two short current records:
+**First action every session:** read these three short current records:
 
 1. [`docs/studio/HANDOFF.md`](docs/studio/HANDOFF.md) — orientation, constraints, and run commands.
 2. [`docs/studio/NOW.md`](docs/studio/NOW.md) — current verified state and the next planned work.
+3. [`docs/studio/FEATURE-REGISTER.md`](docs/studio/FEATURE-REGISTER.md) — permanent IDs and dispositions for recovered capabilities; use it before selecting or changing any recovered feature.
 
 Then read only the authority relevant to the decision at hand: [`product/CHARTER.md`](docs/studio/product/CHARTER.md), [`decisions/`](docs/studio/decisions/), [`roadmap.md`](docs/studio/roadmap.md), and [`docs/README.md`](docs/README.md). `docs/studio/reference/` is useful evidence and history, not authority.
 
@@ -11,11 +12,11 @@ _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-
 
 ## Current state (2026-08-13)
 
-Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md). Verify the live branch and HEAD before making Git claims. Do not automatically continue into Held Beats or later craft instruments; they require a new owner-approved run.
+Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md). Verify the live branch and HEAD before making Git claims. Held Beats is already shipped; do not automatically continue into Spark, Worry Ledger, or later craft instruments. The accepted next high-ROI sequence is controlled by the Feature Register and still needs explicit implementation authorization.
 
 ## Working rules
 
-- Follow the written plan. Confirm work is the next planned item; do not silently add features.
+- Follow the written plan. Confirm work is the next planned item; do not silently add features. For recovered capabilities, update the Feature Register and the owning roadmap/NOW/ADR record together and run `pnpm run studio:feature-register`.
 - Research familiar, established patterns before designing a UI. Do not hardcode product configuration: formats and packs remain data (ADR 0002).
 - The workspace law is ADR 0013: Navigator · Canvas/Lenses · Inspector · Shelf · Deliverables. One fact has one home; container budgets and the command registry are binding unless an ADR changes them.
 - Non-modal: the page is one continuous editable document; direct reversible manipulation beats ceremony (ADR 0003).

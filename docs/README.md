@@ -18,8 +18,9 @@ This repo accumulated ~147 planning documents across three overlapping eras with
 2. [`studio/decisions/`](studio/decisions/) — every binding decision as an ADR, append-only.
 3. [`studio/architecture/`](studio/architecture/) — how it's built (core + packs).
 4. [`studio/NOW.md`](studio/NOW.md) — current state + the immediate next step + a cold-start self-test.
-5. [`studio/roadmap.md`](studio/roadmap.md) — the sequenced build (walking skeleton → core → ROI).
-6. [`studio/reference/`](studio/reference/) — the salvaged idea catalog + the audit. **Reference, not authority** — build authority is the four above.
+5. [`studio/FEATURE-REGISTER.md`](studio/FEATURE-REGISTER.md) — permanent identity and disposition for every recovered capability; read before planning, selecting, or changing one.
+6. [`studio/roadmap.md`](studio/roadmap.md) — the sequenced build (walking skeleton → core → ROI).
+7. [`studio/reference/`](studio/reference/) — the salvaged idea catalog + the audit. **Reference, not authority** — build authority is the six above.
 
 ## The stop-rule (why the jungle happened, and how we prevent it)
 

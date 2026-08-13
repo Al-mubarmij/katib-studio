@@ -1,88 +1,38 @@
-# Launcher prompt — Lifecycle Foundation Gate
-
-Paste this unchanged to approve the seven recommended lifecycle defaults and start the next bounded implementation session.
+# Launcher prompt — current Studio cold start
 
 ```text
 Continue Katib Studio in /Users/monzirbashir/Downloads/deewan-local.
 
-This is the owner-approved bounded Lifecycle Foundation Gate. I approve the seven recommended lifecycle defaults in docs/studio/reference/project-lifecycle-audit-2026-08-13.md as the implementation contract:
-
-1. A document may remain in Writing indefinitely.
-2. One .ktb represents one Project; whole-Library backup is separate.
-3. document.projectId owns membership; any Project-side document IDs are validated order only.
-4. Duplicate stays in the same scope, copies visible working state and all working attachments, remints owned IDs, starts fresh History, and records ancestry.
-5. Ordinary Delete moves to durable Trash; permanent erase exists only inside Trash.
-6. Add a Copy is the only .ktb import mode for now.
-7. A Move with unresolved Project-shared dependencies is blocked; dependencies are never silently copied, promoted, leaked, or orphaned.
-
-Do not ask me to re-approve those defaults unless current repository evidence proves one cannot be implemented safely. If that happens, stop before changing the contract and show the exact conflict and smallest alternatives.
-
-First establish Git truth:
-
-- Record branch, commit, full status, and recent commits.
-- The last audited immutable checkpoint was main at ca47937d80e6b5a29c7bf3d472ef9e67a28c7d66.
-- The previous session may have left exactly these four documentation changes unstaged: docs/studio/HANDOFF.md, docs/studio/NOW.md, docs/studio/LAUNCHER-PROMPT.md, and docs/studio/reference/project-lifecycle-audit-2026-08-13.md.
-- If and only if those are the complete changes, review the diff, stage only those four files, and create a separate documentation checkpoint commit named `docs(studio): record lifecycle foundation gate`. This prompt explicitly authorizes that one checkpoint. Confirm the tree is clean before implementation.
-- If any other file is dirty, another task is active, or the documentation packet cannot be separated reliably, report the exact blocker and stop without editing.
-- Do not infer accepted behavior from an earlier conversation or dated reference snapshot.
+First establish live Git truth: record branch, HEAD, full status, and recent commits. Current files and executable evidence outrank this prompt and any earlier chat. If the tree is dirty, identify ownership and preserve unrelated work; do not fold it into this task.
 
 Read in order:
 
 1. CLAUDE.md
 2. docs/studio/HANDOFF.md
 3. docs/studio/NOW.md
-4. docs/README.md
-5. docs/studio/product/CHARTER.md
-6. docs/studio/decisions/0011-document-model-ids-save-persistence.md
-7. docs/studio/decisions/0012-projects-and-ktb-portable-file.md
-8. docs/studio/decisions/0013-studio-workspace-architecture.md
-9. docs/studio/roadmap.md
-10. docs/studio/surfaces/003-projects-library.md
-11. docs/studio/reference/project-lifecycle-audit-2026-08-13.md
+4. docs/studio/FEATURE-REGISTER.md
+5. docs/README.md
+6. docs/studio/product/CHARTER.md
+7. docs/studio/decisions/README.md and the ADRs relevant to the proposed work
+8. docs/studio/roadmap.md
+9. relevant surface brief and reference evidence only after the authority above
 
-Implement only the saved audit’s “Smallest safe implementation scope,” in its stated order:
+Treat ownership precisely:
 
-1. Add a new ADR that narrowly supersedes only the affected lifecycle/scope portions of ADR 0012. Do not rewrite ADR 0012 or ADR 0013.
-2. Make document.projectId the single membership owner and make any Project-side document IDs validated order only. Repair or reject contradictions losslessly.
-3. Centralize dirty-state behavior for New, Open, Close, Rename, Duplicate, Move, Delete, Project copy, and import. No lifecycle action may silently lose or omit visible work.
-4. Make Duplicate complete and honest: same scope, visible state, working attachments, fresh IDs, fresh History, ancestry.
-5. Add durable Trash using the existing Library, menus, rows, notices, command registry, and persistence conventions. Permanent erase belongs inside Trash.
-6. Make one .ktb represent one selected Project copy. Do not expose the current whole-Library serializer as “Export project.” Keep Library backup, content export, and Deliverables separate.
-7. Make Add-a-Copy import aggregate-valid and fully committed or fully recoverable. Validate every relationship, inject failure after every write boundary, verify rollback/recovery after reload, and read back every state category before reporting success.
-8. Block Move when unresolved Project-shared dependencies would cross the ownership boundary.
+- The Feature Register is the permanent identity and disposition ledger for recovered features. Never delete a `FR-U###` row.
+- The roadmap sequences approved work; NOW states the active stop boundary; ADRs make decisions; the reconciliation report and archive are provenance.
+- A recovered feature changes in the register and its owning roadmap/NOW/ADR record in the same commit. Run `pnpm run studio:feature-register` whenever one of those records changes.
 
-Constraints:
+The completed archive/revision loop comprises the state-integrity gate, thin format-driven Timeline, Arabic-correct matching (`FR-U170`), bounded TXT/Markdown back-catalogue import with unknown source trail (`FR-U128` and `FR-U261`), and read-only version comparison (`FR-U177`). Held Beats is also shipped. Do not reopen or expand those claims without evidence.
 
-- Do not edit the roadmap during this run.
-- Do not add a dashboard, wizard, forced stage, nested-project hierarchy, mode, new editor container, Archive UI, whole-Library backup design, or identity-aware archive merge/update.
-- Keep Projects optional and Writing non-modal.
-- Preserve the continuous ProseMirror canvas and ADR 0013’s Navigator · Canvas/Lenses · Inspector · Shelf · Deliverables homes.
-- Reuse current Library rows, inline rename, Move to, notices, menus, command registry, and persistence ports.
-- Do not hardcode behavior by format, Project name, or document type.
-- Preserve English, Arabic, mixed bidi, keyboard, and accessibility behavior.
-- Prefer direct, reversible actions and honest labels.
-- Treat Save, Project copy, Library backup, content export, and production Deliverables as separate promises.
-- Preserve all unrelated user work in the checkout.
+The next owner-accepted high-ROI sequence is planning only, not standing implementation authorization:
 
-Acceptance is the matrix in docs/studio/reference/project-lifecycle-audit-2026-08-13.md. At minimum:
+1. `FR-U039`: durable range annotations/comments — open/resolved, Inspector detail, Findings list, lifecycle durability.
+2. Exact Material-passage ↔ manuscript-range linking on that same substrate — pointer and keyboard path; attribution, never fact checking.
+3. One deterministic Production Packet — one format and one real recipient, a small preflight, and stale-output warnings.
+4. `FR-U184`/`FR-U185` names/terms only if capacity remains.
 
-- Run invalid aggregate fixtures and failure injection after every import write boundary.
-- Verify clean and dirty paths for New, Open, Close, Rename, Duplicate, Move, Delete/Trash, Project copy, and import.
-- Use a two-Project fixture and inspect the .ktb field by field.
-- Verify persistence and recovery after reload, not only in component state.
-- Verify Arabic/mixed-bidi names and content, keyboard paths, and live notices.
-- Run core and Studio tests, both typechecks, Studio lint, and git diff --check.
-- Perform a fresh-browser functional walkthrough without relying on a hot-reloaded tab.
+When a new implementation is explicitly authorized, implement only the stated bounded item. Keep the continuous non-modal canvas, data-driven packs, English/Arabic/bidi and keyboard accessibility, and honest non-scored values. Do not introduce a craft-instrument expansion, a forced workflow, a dashboard, a mode, autonomous research, or a broader lifecycle/archive project unless separately authorized.
 
-Stop conditions:
-
-- Stop if the worktree is not clean after the explicitly authorized documentation checkpoint.
-- Stop before changing the approved contract if evidence makes a default unsafe.
-- Stop if atomic/recoverable import requires a persistence migration broader than the bounded gate; report the exact boundary and safest migration options.
-- Stop if existing Libraries or .ktb files contain contradictions that cannot be repaired without loss.
-- Stop if Trash requires a Library redesign instead of extending the existing interaction grammar.
-- Stop rather than recombining Save, Project copy, Library backup, content export, or Deliverables.
-- Do not call the run complete without the full acceptance evidence and a final clean reconciliation of HANDOFF.md and NOW.md.
-
-Beyond the explicitly authorized documentation checkpoint above, do not stage, commit, or push unless I explicitly ask after reviewing the implementation and evidence.
+Before calling any work complete: run the scoped acceptance evidence, `pnpm run studio:feature-register` when applicable, relevant typecheck/lint/tests/build, `git diff --check`, and a fresh-browser walkthrough where UI changed. Reconcile HANDOFF and NOW with the accepted scope. Stage, commit, and push only when explicitly authorized.
 ```

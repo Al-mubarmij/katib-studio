@@ -1,0 +1,128 @@
+# Feature register — recovered capability continuity
+
+**Authority:** This is the canonical identity and disposition ledger for capabilities recovered by the 2026-08-12 [281-row reconciliation](reference/feature-reconciliation-2026-08-12.md). It is not a second roadmap: `roadmap.md` owns build sequence, `NOW.md` owns active work and stop conditions, and ADRs own decisions. The reconciliation and [archived union](../_archive/2026-08-12/studio-vision/feature-audit/union.json) are provenance. Each `FR-U###` maps directly to the source union's `U###` row.
+
+Every recovered capability below keeps its `FR-U###` identity permanently. A row is never deleted when shipped, deferred, or cut: update its disposition and evidence instead. `next` and `sequenced` must name a sequence; `shipped` must name acceptance evidence; `cut/out-of-scope` needs an ADR. Allowed dispositions: `shipped`, `next`, `sequenced`, `candidate`, `owner-decision`, `cut/out-of-scope`.
+
+## Recovered priority, kept distinct
+
+The original reconciliation's top-five rank was: `FR-U128` bounded import, `FR-U177` two-version comparison, `FR-U170` Arabic-correct matching, `FR-U184`/`FR-U185` names-and-terms, then `FR-U039` comments. That rank remains recorded; it is not silently replaced.
+
+The later owner-accepted sequence is different and is the build sequence: the integrity gate and thin format Timeline are complete; then `FR-U170`, `FR-U128`/`FR-U261`, and `FR-U177` are complete. Next: `FR-U039` durable range annotations/comments; exact Material-passage to manuscript-range linking on the same substrate; one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
+
+Required bounds for that sequence:
+
+- Comments are open/resolved, durable through lifecycle, current-comment facts live in Inspector, and open comments are reachable from Findings.
+- Exact linking has pointer and keyboard paths and records attribution, not fact checking.
+- A Production Packet proves one format and one real recipient first, with a small preflight and stale-output warnings.
+
+## Canonical rows
+
+<!-- REGISTER-ROWS-START -->
+| ID | Bucket | Capability | Disposition | Phase / sequence | Evidence / decision |
+| --- | --- | --- | --- | --- | --- |
+| FR-U039 | B | Annotations, flags, margin notes, and global list | next | Next 1 — durable comments/range substrate | reconciliation; accepted sequence; ADR 0018 |
+| FR-U066 | B | Settings for reading tempo, appearance, shortcuts, and backups | candidate | Future — unsequenced | reconciliation |
+| FR-U015 | B | Project/session word and runtime targets | candidate | Future — unsequenced | reconciliation |
+| FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |
+| FR-U008 | B | Split editor / side-by-side view | candidate | Future — unsequenced | reconciliation |
+| FR-U059 | B | Export preflight report | sequenced | Next 3 — Production Packet preflight | reconciliation; accepted sequence; ADR 0018 |
+| FR-U010 | B | Rough-draft stamp and export warning | candidate | Future — unsequenced | reconciliation |
+| FR-U055 | B | Story Bible entity pages and mention index | candidate | Future — unsequenced | reconciliation |
+| FR-U061 | B | Private writing journal | candidate | Future — unsequenced | reconciliation |
+| FR-U052 | B | End-of-read report | candidate | Future — unsequenced | reconciliation |
+| FR-U050 | B | Playback grease-pencil flags and short voice notes | candidate | Future — unsequenced | reconciliation |
+| FR-U018 | B | Chapter-break gap / Breath Marks | candidate | Future — unsequenced | reconciliation |
+| FR-U026 | B | Told-versus-shown sweep | candidate | Future — unsequenced | reconciliation |
+| FR-U044 | B | Sentence genealogy / mutation trail | candidate | Future — unsequenced | reconciliation |
+| FR-U068 | B | Grounded guided AI questions about the text | candidate | Future — unsequenced | reconciliation |
+| FR-U070 | B | Semantic echoes / idea-level repetition | candidate | Future — unsequenced | reconciliation |
+| FR-U088 | B | Eye/Ear desync reading | candidate | Future — unsequenced | reconciliation |
+| FR-U090 | B | Cut-ability marks | candidate | Future — unsequenced | reconciliation |
+| FR-U094 | B | Live transcluded snippets | candidate | Future — unsequenced | reconciliation |
+| FR-U235 | B | AI-introduced-fact gate | candidate | Future — unsequenced | reconciliation |
+| FR-U239 | B | Coach mode with honest AI-contribution count | candidate | Future — unsequenced | reconciliation |
+| FR-U241 | B | Derived AI-use disclosure statement | candidate | Future — unsequenced | reconciliation |
+| FR-U245 | B | Prompt-injection defense for imported research | candidate | Future — unsequenced | reconciliation |
+| FR-U142 | B | Title-promise versus script-delivery check | candidate | Future — unsequenced | reconciliation |
+| FR-U143 | B | Research-to-draft gap audit | candidate | Future — unsequenced | reconciliation |
+| FR-U179 | B | Unused-research backlog | candidate | Future — unsequenced | reconciliation |
+| FR-U192 | B | Dialect lexicon and spelling-consistency ledger | candidate | Future — unsequenced | reconciliation |
+| FR-U243 | B | Owner-corpus dialect-fidelity retrieval | candidate | Future — unsequenced | reconciliation |
+| FR-U248 | B | Arabic reading-aid overlay (tashkeel without changing stored text) | candidate | Future — unsequenced | reconciliation |
+| FR-U271 | B | Digit and date/calendar convention profiles | candidate | Future — unsequenced | reconciliation |
+| FR-U272 | B | Invisible-character inspector and join-safe styling | candidate | Future — unsequenced | reconciliation |
+| FR-U170 | B | Arabic-normalized concordance and Find | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
+| FR-U173 | B | Corpus memory panel beside the draft | candidate | Future — unsequenced | reconciliation |
+| FR-U175 | B | Object search and typed omnisearch | candidate | Future — unsequenced | reconciliation |
+| FR-U176 | B | Deterministic corpus Q&A with citations | candidate | Future — unsequenced | reconciliation |
+| FR-U177 | B | Read-only two-version comparison | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
+| FR-U122 | B | Smart Select by description | candidate | Future — unsequenced | reconciliation |
+| FR-U160 | B | Argument map for factual pieces | candidate | Future — unsequenced | reconciliation |
+| FR-U246 | B | Deterministic spoken-form checks | candidate | Future — unsequenced | reconciliation |
+| FR-U275 | B | Assistance-mode ladder | candidate | Future — unsequenced | reconciliation |
+| FR-U184 | B | Names and terms index with canonical spelling and mention list | sequenced | Next 4 if capacity — names/terms | reconciliation; accepted sequence |
+| FR-U185 | B | Entity curation, merge, split, redirect | sequenced | Next 4 if capacity — names/terms | reconciliation; accepted sequence |
+| FR-U186 | B | Timeline explorer for dated events | candidate | Future — unsequenced | reconciliation |
+| FR-U128 | B | Bounded back-catalogue import | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
+| FR-U229 | B | In-product help | candidate | Future — unsequenced | reconciliation |
+| FR-U125 | B | Punch-in paragraph re-recording | candidate | Future — unsequenced | reconciliation |
+| FR-U264 | B | Delivery marks kept separate from prose | candidate | Future — unsequenced | reconciliation |
+| FR-U267 | B | As-recorded text object | candidate | Future — unsequenced | reconciliation |
+| FR-U189 | B | Joke-versus-claim marking | candidate | Future — unsequenced | reconciliation |
+| FR-U191 | B | Voice fingerprint from owner corpus | candidate | Future — unsequenced | reconciliation |
+| FR-U166 | B | Retained copy of what a source said | candidate | Future — unsequenced | reconciliation |
+| FR-U250 | B | Usage rights recorded on a source | candidate | Future — unsequenced | reconciliation |
+| FR-U251 | B | Source rights and cautions travel with a quote | candidate | Future — unsequenced | reconciliation |
+| FR-U253 | B | Quiet provenance, contradiction, and source-drift aids | candidate | Future — unsequenced | reconciliation |
+| FR-U257 | B | Source-link rot and revision detection | candidate | Future — unsequenced | reconciliation |
+| FR-U258 | B | Close-to-source and prior-publication similarity note | candidate | Future — unsequenced | reconciliation |
+| FR-U260 | B | Cross-piece source register — which pieces cite this source | candidate | Future — unsequenced | reconciliation |
+| FR-U261 | B | Provenance-poor import marking | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
+| FR-U262 | B | Deadline mode with recoverable omissions | candidate | Future — unsequenced | reconciliation |
+| FR-U233 | B | Section purpose and question answered | candidate | Future — unsequenced | reconciliation |
+| FR-U020 | D | Scene split/merge at cursor | owner-decision | Decision gate — restructuring | reconciliation; ADR 0018 |
+| FR-U023 | D | Block kinds, statistics, and highlights | owner-decision | Decision gate — format semantics | reconciliation |
+| FR-U032 | D | Continuity sweep against entity canon | owner-decision | Decision gate — scope conflict | reconciliation |
+| FR-U033 | D | Screenplay unfilmable and playable-verb sweeps | owner-decision | Decision gate — format support | reconciliation |
+| FR-U034 | D | User-editable question passes | owner-decision | Decision gate — craft scope | reconciliation |
+| FR-U035 | D | Texture statistics | owner-decision | Decision gate — honest-measure rule | reconciliation; ADR 0004 |
+| FR-U060 | D | Partial/stems export | owner-decision | Decision gate — export demand | reconciliation |
+| FR-U073 | D | Divergent-reader ambiguity map | owner-decision | Decision gate — reader-simulator boundary | reconciliation |
+| FR-U077 | D | Subtext / playable-objective tool | owner-decision | Decision gate — score boundary | reconciliation; ADR 0004 |
+| FR-U078 | D | Recast test with vocal archetypes | owner-decision | Decision gate — format support | reconciliation |
+| FR-U079 | D | Token surprisal reading proxy | owner-decision | Decision gate — proxy validity | reconciliation; ADR 0015 |
+| FR-U082 | D | Full character and audience knowledge matrix | owner-decision | Decision gate — fiction depth | reconciliation |
+| FR-U086 | D | Effect-to-prose Blueprint Mirror | owner-decision | Decision gate — AI dependence | reconciliation |
+| FR-U089 | D | Authored foreground/background/edge | owner-decision | Decision gate — craft scope | reconciliation |
+| FR-U092 | D | Multi-viewpoint Angles | owner-decision | Decision gate — overlap | reconciliation |
+| FR-U095 | D | Darkroom draft layers | owner-decision | Decision gate — overlap | reconciliation |
+| FR-U097 | D | Prism/Rack of Forms | owner-decision | Decision gate — repurposing overlap | reconciliation |
+| FR-U098 | D | Structure-matched analogies | owner-decision | Decision gate — craft scope | reconciliation |
+| FR-U100 | D | Comedy structure as music | owner-decision | Decision gate — overlap | reconciliation |
+| FR-U102 | D | Attention/deletion/flinch maps | owner-decision | Decision gate — metric boundary | reconciliation |
+| FR-U138 | D | Owner-editable AI prompt registry | owner-decision | Decision gate — product split | reconciliation |
+| FR-U236 | D | AI tracked-change diffs | owner-decision | Decision gate — AI review mechanism | reconciliation |
+| FR-U244 | D | Local/offline open-weight model path | owner-decision | Decision gate — deployment | reconciliation |
+| FR-U134 | D | Structural treatments | owner-decision | Decision gate — generation boundary | reconciliation |
+| FR-U156 | D | Full pass catalogue | owner-decision | Decision gate — inventory scope | reconciliation |
+| FR-U216 | D | Bilingual chrome i18n seam | owner-decision | Decision gate — product language | reconciliation |
+| FR-U158 | D | Compare two whole pieces with separate real measures | owner-decision | Decision gate — composite-score boundary | reconciliation; ADR 0004 |
+| FR-U174 | D | Find a passage with completely different words | owner-decision | Decision gate — AI dependency | reconciliation |
+| FR-U180 | D | Saved library searches and recent documents | owner-decision | Decision gate — library scope | reconciliation |
+| FR-U120 | D | Clause repair in surrounding voice | owner-decision | Decision gate — AI writing scope | reconciliation |
+| FR-U121 | D | Deliberate echo / cadence stamping | owner-decision | Decision gate — motif overlap | reconciliation |
+| FR-U273 | D | Craft advice with a source citation | owner-decision | Decision gate — research scope | reconciliation |
+| FR-U181 | D | Cross-piece continuity guard | owner-decision | Decision gate — Charter/salvage conflict | reconciliation |
+| FR-U205 | D | User-visible activity feed | owner-decision | Decision gate — signal/noise | reconciliation |
+| FR-U226 | D | External corpus-query interface | owner-decision | Decision gate — external interface | reconciliation |
+| FR-U228 | D | Desktop responsiveness and data-location program | owner-decision | Decision gate — NFR ownership | reconciliation |
+| FR-U161 | D | Deterministic extraction of dates, numbers, and quotes in a draft | owner-decision | Decision gate — product split | reconciliation |
+| FR-U234 | D | Unranked candidate-angle review | owner-decision | Decision gate — wizard boundary | reconciliation |
+| FR-U252 | D | Interview/recording/embargo source shapes | owner-decision | Decision gate — source-schema timing | reconciliation |
+| FR-U254 | D | Writer-invoked external research | owner-decision | Decision gate — research-platform boundary | reconciliation |
+<!-- REGISTER-ROWS-END -->
+
+## Maintenance rule
+
+`pnpm run studio:feature-register` is the mechanical guard. Run it whenever this register, the roadmap, or a mandatory resume document changes. A capability is updated in this row and the owning roadmap/NOW/ADR record in the same commit; it is never moved into an archive as a substitute for a disposition.

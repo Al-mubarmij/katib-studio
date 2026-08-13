@@ -1,18 +1,18 @@
 # NOW — current state and stop boundary
 
-_Single resume pointer. Last reconciled: 2026-08-13 after accepted Held Beats browser and integrity review._
+_Single resume pointer. Last reconciled: 2026-08-13 after accepted Held Beats browser and integrity review, plus Feature Register continuity reconciliation. Product evidence remains the Held Beats checkpoint._
 
 ## Cold-start check
 
 1. **Product:** Katib Studio is a general local-first writing studio. The Deewan show/analytics product is separate and later (ADR 0001).
-2. **Authority:** `docs/README.md` → `docs/studio/` → Charter, ADRs, and roadmap. `reference/` is evidence/history, not authority.
+2. **Authority:** `docs/README.md` → `docs/studio/` → Charter and ADRs for decisions, `FEATURE-REGISTER.md` for recovered capability identity/disposition, roadmap for sequence, NOW for the active stop boundary. `reference/` is evidence/history, not authority.
 3. **Build law:** follow ADR 0005’s sequence and ADR 0013’s workspace/container rules; research familiar patterns first and do not hardcode configuration.
 4. **Interaction law:** one continuous editable page, non-modal tools, direct reversible action, and honest labeled values (ADRs 0003 and 0004).
 
 ## Current verified state
 
 - The Studio monorepo and core local-first workflow are in place. The old Deewan `app/` is separate and untouched.
-- **Git truth:** the accepted Lifecycle Foundation Gate is committed at `8d8f036`; the Held Beats increment starts from that checkpoint. Verify the live branch, HEAD, and worktree before continuing; do not infer current Git state from an older chat.
+- **Git truth:** the accepted Lifecycle Foundation Gate is committed at `8d8f036`; Held Beats is accepted at `ad94e47`. Verify the live branch, HEAD, and worktree before continuing; do not infer current Git state from an older chat.
 - **ADR 0014 Stages 1–4 are accepted.** Commit `58519ab` makes ProseMirror the only manuscript canvas. The old per-section textarea stack, preview-canvas command/state, `Manuscript`, and `SectionBlock` were removed.
 - **One undo route remains.** Text edits use ProseMirror’s granular history; provider-owned mutations remain in its undo ledger. Each provider step carries a canvas-depth stamp. Keyboard, menu, and palette commands use the registry; native ProseMirror `beforeinput` undo/redo is intercepted and converges directly on the provider undo/redo route.
 - **No Stage-4 parity regression recorded in the implementation:** selected-section Threads now live in Inspector; the canvas retains its per-section source-count marker; Materials retain the shared `autoGrow` textarea behavior.
@@ -30,7 +30,7 @@ _Single resume pointer. Last reconciled: 2026-08-13 after accepted Held Beats br
 
 ## Stop boundary
 
-Held Beats are accepted, but their combined roadmap row remains open. Stop before Spark, Worry Ledger, the constraints/corset family, Obvious List, any other roadmap phase, or deferred lifecycle expansion unless explicitly authorized.
+Held Beats are accepted, but their combined roadmap row remains open. The next owner-accepted high-ROI sequence is recorded in [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md): `FR-U039` durable comments/ranges → exact Material-passage↔manuscript-range linking on that substrate → one deterministic Production Packet → `FR-U184`/`FR-U185` names/terms if capacity remains. This is a planning commitment, not permission to start implementation. Stop before it, Spark, Worry Ledger, the constraints/corset family, Obvious List, any other roadmap phase, or deferred lifecycle expansion unless explicitly authorized.
 
 ## Boundaries to preserve
 
@@ -40,3 +40,4 @@ Held Beats are accepted, but their combined roadmap row remains open. Stop befor
 - Do not claim exact text-range lineage until both ends have stable, user-visible range semantics and persistence/re-anchoring evidence.
 - Do not rewrite ADR 0012/0013 or edit the roadmap during lifecycle stabilization. If the accepted contract changes ADR 0012, add a new ADR that narrowly supersedes only the affected portions.
 - Keep Save, Project copy, Library backup, content export, and Deliverables as distinct promises.
+- When a recovered feature changes, update its `FR-U###` row and its roadmap/NOW/ADR counterpart in the same commit, then run `pnpm run studio:feature-register`.
