@@ -12,7 +12,7 @@ This file is **candidate memory, not build authority**. It deliberately preserve
 - Moving an entry into the Feature Register or roadmap requires an explicit owner decision. Rejecting or consolidating an entry should leave its ID and reason here instead of deleting it.
 - This atlas does not authorize edits to the product, the current five-container Compose workspace, or another session's worktree.
 
-The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), and [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md).
+The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), and [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md).
 
 ## The conclusion
 
@@ -53,9 +53,15 @@ This is not a text editor with many utilities. It is a studio of related rooms o
 | **Corpus, Concordance, and Arabic Lexical Studio** | Search exact and linguistic layers, inspect Arabic form/lemma/root/morphology and real attestations, save reproducible corpus routes, and always return to original text. |
 | **Translation Memory and Terminology Workshop** | Align passages many-to-many, govern concepts and scoped terms, reuse translations with match explanations and context, and reveal staleness when sources change. |
 | **Conditioned Output Chain** | Carry typography, image, color, layout, target conditions, preflight, proof purpose, exceptions, delivery, and actual public witness as one inspectable chain. |
+| **Semantic Composition Kernel** | Let a work progressively declare its own structural grammar and bounded semantic services while unfinished writing stays writable and authorial meaning remains human-owned. |
+| **Causal Output and Integrity Engine** | Reproduce a manifestation, explain declared invalidation and transformation order, pause on semantic conditions, generate adversarial cases, and preserve the smallest counterexamples found under named rules and budgets. |
+| **Autonomous Local Studio** | Keep independent local work recoverable and attributed within its local scope, then distinguish submission, shared effectiveness, conflict, refusal, compatibility change, and unknown synchronization outcomes honestly. |
 | **Operational Witness** | Under PERF-015 and Rehearsal, carry version-pinned cues, role routes, consent boundaries, and routed observations without becoming the authorial manuscript. |
 | **Timed Realization** | Under Timeline, Storyboards, Treatments, and Rehearsal, carry performed timing, semantic bindings, exposure plans, declared key states, and explicit reuse coupling. |
 | **Acoustic Narrative Route** | Carry canonical stems, spotting, sources, treatments, and context through Acoustic Scene Graph -> attributed single-pass listening rehearsal -> Output Theatre. |
+| **Live and Site Realization Chain** | Connect intended effect, site, audience position, cue, projection, acoustic field, movement, commissioning, public witness, and remount without absorbing specialist production tools. |
+| **System Story Lens** | Explore multiple coherent future worlds, expose decisions across them, trace feedback mechanisms and delays, and preserve what imagined futures reveal about present assumptions. |
+| **Human Encounter and Built-In Quality** | Rehearse person/environment/interface conditions, critical routes, first real instances, cumulative production drift, and downstream escapes without scores or QA bureaucracy. |
 | **Bounded Deliverable and Reconciliation Loop** | Trace what was assembled or transformed, what a recipient actually received, and every difference between intended, packaged, delivered, and observed public reality. |
 | **Agent Crew Studio** | Let specialized agents work inside explicit source, authority, visibility, action, evidence, and handoff boundaries. |
 
@@ -66,7 +72,7 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 | Domain | Stable range |
 |---|---|
 | [Shared semantic foundation](#i-shared-semantic-foundation) | CORE-001–020 |
-| [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–020 |
+| [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–040 |
 | [Architecture, spatial design, and critique](#iii-architecture-spatial-design-and-critique-culture) | ARC-001–020 |
 | [Film, editing, sound, and post](#iv-film-editing-sound-and-post-production) | FILM-001–020 |
 | [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–015 |
@@ -92,9 +98,12 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 | [Type, editorial production, color, and imaging](#xxv-type-design-editorial-production-color-and-photographic-imaging) | TYPE-001–005; PRESS-001–007; COLOR-001–004; IMAGE-001–006 |
 | [Dramaturgy, stage, audio, and animation](#xxvi-dramaturgy-stage-management-audio-documentary-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–004; ANIM-001–007 |
 | [Analysis, coordination, traceability, and reconciliation](#xxvii-structured-analysis-public-coordination-traceability-and-reconciliation) | INTEL-001–004; COORD-001–004; CHAIN-001–004; RECON-001–004 |
-| [Rooms and cross-room workspaces](#xxviii-additional-studio-forms-and-specialized-rooms) | ROOM-001–035 |
-| [High-value compound systems](#xxix-high-value-compound-systems) | CMP-001–024 |
-| [Explicit rejections and guardrails](#xxxii-explicit-rejections-and-guardrails) | REJECT-001–020 |
+| [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–027 |
+| [Collective narrative, scenarios, and systems](#xxix-collective-narrative-scenarios-and-systems) | SCEN-001–002; SYS-001; FUT-001 |
+| [Human factors and built-in quality](#xxx-human-factors-and-built-in-production-quality) | HUMAN-001–008; QUALITY-001–010 |
+| [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–036 |
+| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–036 |
+| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–032 |
 
 ## How the future studio stays coherent
 
@@ -192,6 +201,26 @@ The best IDE lesson is not syntax highlighting. It is that a meaningful object c
 | IDE-018 | **Local working history** | EXTEND | Recover unsaved or intermediate local states without pretending they are named authorial versions. |
 | IDE-019 | **Treatment worktrees** | EXTEND | Work on parallel treatments with explicit shared versus local objects; do not invent a second branching system. |
 | IDE-020 | **Rehearsable refactor** | COMPOUND | Apply a semantic transformation in a temporary treatment, render affected outputs, rehearse routes, then adopt or discard it intact. |
+| IDE-021 | **Semantic Service Contract** | NEW | Beneath IDE-001/014 and TRUST-017, a parser, Arabic analyzer, renderer, citation checker, or craft module declares supported object kinds, bounded operations, schemas, version, source scope, provider-stated epistemic status, and failure modes. TRUST-015/016—not the service—owns permission to act. |
+| IDE-022 | **Authorial Grammar Profile** | NEW | Progressively declare forms such as scene, speaker turn, source block, social-card sequence, cue, citation, refrain, label, or episode beat. Parse results project over CORE-002 identities; writing remains possible before and outside formalization. |
+| IDE-023 | **Draft Fault and Ambiguity Card** | COMPONENT | Preserve a parser's missing, malformed, or multiply recoverable range, expected constructs, recovered interpretation, grammar version, and local disposition. Structural witness, not an authorial-error verdict. |
+| IDE-024 | **Obligation Proof State** | EXTEND | CORE-006 + KNOW-008 + ENG-012 own the invariant/claim and traces. Expose assumptions, sub-obligations, witnesses, unresolved branches, and exceptions without turning interpretation, truth, rights, or audience response into formal proof. |
+| IDE-025 | **Assumption Switchboard** | COMPONENT | Temporarily disable/replace a declared assumption and reveal which obligations, outputs, and decisions reopen. Shows modeled dependency only; it cannot discover every hidden premise or decide which is reasonable. |
+| IDE-026 | **Reproducible Output Recipe** | EXTEND | STATE-007/015 + PRESS-003 + CORE-020 own closure and editions. Save exact inputs, versions, profiles, transformation order, environment constraints, and result fingerprint for deliberate reruns without promising identical platform rendering. |
+| IDE-027 | **Projection Invalidation Ledger** | EXTEND | STATE-001/006 + CORE-019 own projections and consequence. Name the triggering declared dependency edge made stale by a source/font/term/image/rule/service/renderer change, or preserve unknown/undeclared dependency; offer a bounded rerun without silent rebuild or implied urgency. |
+| IDE-028 | **Transformation Order Comparator** | NEW | Compare `A -> B` with `B -> A` for translate/redact, normalize/align, crop/caption, or substitute/reflow; preserve divergent results and selected route without declaring the aesthetically or ethically correct order. |
+| IDE-029 | **Inquiry Cell Receipt** | EXTEND | IDE-014 owns the Workbench. One cell retains question, exact objects, inputs, service/method version, output, errors, and promotion to finding/proposal/query recipe/discarded scratch; reruns never overwrite prior inquiry. |
+| IDE-030 | **Semantic Breakpoint** | NEW | Pause a proposed projection when a declared event occurs: lost source, Arabic fallback, private-to-public crossing, prerequisite reorder, caption overflow, or similar modeled condition. It catches only exercised paths and declared predicates. |
+| IDE-031 | **Minimal Support Slice** | EXTEND | CORE-019 + MUSE-011 + KNOW-008 + ENG-012 own the graph. From a selected object, return the smallest declared support/render/authority/context slice and reverse affected slice, with criterion and excluded boundary visible. |
+| IDE-032 | **Projection Cost Trace** | EXTEND | STATE-015 + IDE-015 + STATE-011 own run and degraded state. Cross-probe one render/analysis/package/agent run into semantic objects, transforms, tools, durations, failures, and dependencies; never use it to score people or creative worth. |
+| IDE-033 | **Generative Invariant Lab** | EXTEND | CORE-006 + PRESS-002 + TRUST-009 + CRAFT-020 own invariants and proofs. Declare generator/version, domain, seed, shrink/size rule, and run budget; retain the smallest failure found under that rule/budget. Passing cases never establish universal compliance. |
+| IDE-034 | **Perturbation Family** | EXTEND | Deliberately remove, delay, crop, reorder, revoke, substitute, compress, or degrade a declared property and preserve mutation, result, and recovery choice. Simulated conditions are not security or real-world resilience proof. |
+| IDE-035 | **Counterexample Cabinet** | EXTEND | KNOW-008 + CRAFT-020 + TRUST-014 own obligation, corpus, and non-resurrection. Retain the smallest failure found under a declared generator/version, seed, size/shrink rule, and budget with source state, target condition, exact invariant/expected property, observed failure, disposition, and rerun trigger. |
+| IDE-036 | **Compatibility Contract and Upgrade Diff** | EXTEND | STATE-014 + IDE-005 + CORE-005 own packages, change signatures, and Significant Properties. Declare supported schemas/conditions, compatibility range, breaking changes, affected consumers, and a reversible upgrade treatment. |
+| IDE-037 | **Local Authority Envelope** | EXTEND | IDE-018/019 + STATE-003 + TRUST-006 own local work/history/data flow. An operation proves attributed local persistence, not outside effectiveness. Track locally recorded, submitted/peer-observed, accepted-as-effective in named shared/public scope, collision, refused-by-named-authority, or unknown. |
+| IDE-038 | **Semantic Conflict Staging** | EXTEND | IDE-012/020 + LAW-011 own conflict memory, rehearsal, and alternatives. Stage competing intent, assumptions, source scope, relations, and render consequences; adopt, compose, defer, or preserve separate treatments without automatic editorial merge. |
+| IDE-039 | **Derived Rule Card** | NEW | A typed read-only local calculation/query exposes inputs, scope, formula, dependencies, result, and errors. IDE-014 owns evaluation; this is neither a general programming language nor a hidden automation route. |
+| IDE-040 | **Rule Run Explanation** | EXTEND | IDE-008 + STATE-015 + TRUST-015/016 own action/provenance/authority. Explain why a rule ran, qualification, inputs, changes, non-qualifiers, and forbidden actions. A Derived Rule emits only result/finding/proposal; mutation or public action must cross IDE-008 receipt and TRUST authority. |
 
 # III. Architecture, spatial design, and critique culture
 
@@ -883,7 +912,77 @@ The useful discipline is to state the question, expose evidence and uncertainty,
 | RECON-003 | **Rights/Use Obligation Completion Receipt** | EXTEND | PUB-015 owns fulfillment state; STATE-009 scopes applicability. Distinguish obligation created, reporting/attribution/delivery due, evidence supplied, accepted, disputed, waived, or impossible and link exact uses/applicability. Keep financial data outside Katib. |
 | RECON-004 | **Independent Reconciliation Witness** | EXTEND | For an owner-selected consequential release, a separately scoped reviewer records confirm, difference, or unable-to-determine against the evidence. MISSION-014 independently confirms an external action's observed result; RECON-004 reviews the declared reconciliation record. They may coexist but neither subsumes the other. Not a universal approval hierarchy. |
 
-# XXVIII. Additional studio forms and specialized rooms
+# XXVIII. Live, spatial, and site realization
+
+The missing live-production layer connects authored work and score to intended spatial effect, site configuration, cue/technical realization, rehearsal/commissioning evidence, as-encountered public instance, and later remount. Specialist lighting, media-server, CAD, audio, and show-control files remain external.
+
+| ID | Candidate | Candidate classification | Purpose / merge destination |
+|---|---|---|---|
+| SPATIAL-001 | **Site Configuration** | NEW | MUSE-012 owns venue/context facts; SPATIAL-001 owns the event-specific arrangement of declared spatial addresses/surfaces; MISSION-005 pins that arrangement into an active operation; STATE-008 compares versions. It asserts neither built, available, nor safe condition. |
+| SPATIAL-002 | **Spatial Address Board** | COMPONENT | Under PERF-004 and SPATIAL-001, name semantic locations/surfaces/zones and cross-probe score, cue, output, route, and witness uses. A name is not a survey coordinate or occupancy claim. |
+| SPATIAL-003 | **Surface Passport** | EXTEND | MUSE-012 + COMIC-014 + PRESS-004 own venue, plate, and risk map. A screen, gauze, wall, LED area, floor, speaker cluster, lectern, or entrance keeps usable region, orientation, opacity, access, obstruction, and limitations distinct from rendered content. |
+| SPATIAL-004 | **Stage Transformation State** | EXTEND | PERF-004/015 + CORE-011/012 own score and intended/observed states. At a score point, compare scenery, bodies, light, projection surfaces, and usable routes to prior/next states without replacing drawings or certifying operation. |
+| SPATIAL-005 | **Perceptual Effect Contract** | EXTEND | CORE-005 + MUSE-009 + AUDIO-001 own Significant Properties, equivalent encounter, and acoustic scene. Attach an authored spatial/perceptual aim to an exact moment, position set, and permitted loss—never a universal emotion or quality claim. |
+| SPATIAL-006 | **Audience Position Set** | EXTEND | ARC-006 + MUSE-006 + TRUST-004 own perspective, Here-ness, and sensory equivalence. Declare representative seats, standing/listening zones, wheelchair/companion positions, entrances, late-arrival states, and remote feeds as Output Theatre conditions, never people tracking. |
+| SPATIAL-007 | **Multi-position Encounter Matrix** | COMPONENT | Project SPATIAL-005/006 + MUSE-025 across position/time as witnessed, untested, obstructed, alternate, or unknown. Evidence in one cell proves nothing about another. |
+| SPATIAL-008 | **Cue Basis Contract** | EXTEND | PERF-008 + ANIM-002 + LIVE-010 own cues, temporal binding, and synchronization. Declare human call, prior-event follow, score-relative time, external timecode, condition wait, or deliberate manual trigger instead of inferring semantics from list position. |
+| SPATIAL-009 | **Cue Dependency Graph** | COMPONENT | Projection over canonical PERF-008/009 and SPATIAL-008 cues: prerequisites, parallels, inhibitions, substitutions, recoveries, and downstream relations. Declared dependency is not automatic causality or safe execution. |
+| SPATIAL-010 | **State-isolated Cue Preview** | EXTEND | LIVE-001 + PERF-005 + MISSION-006 own preview/rehearsal. Run one cue/group against an exact baseline without program progression; compare intended effect, preview, and live-safe substitute. Not a site/public witness. |
+| SPATIAL-011 | **Command / Acknowledgement / Effect Triplet** | EXTEND | MISSION-014 + STATE-003 + PERF-015 own confirmation/history. Keep command sent, technical acknowledgement if any, and separately observed effect/unknown as distinct events. A console response never proves audience effect. |
+| SPATIAL-012 | **Projection Placement Contract** | EXTEND | COMIC-014 + PRESS-004 + LIVE-005 + Output Theatre own treatment, risk, purpose bus, and rehearsal; MISSION-010 owns the authorized fallback representation/scope. Bind treatment to surface, region, mask/crop, orientation, duration, position assumptions, and that fallback reference while keeping file/render/screen/public witness distinct. |
+| SPATIAL-013 | **Mapping and Calibration Receipt** | EXTEND | CORE-007 + COLOR-004 + ARCHIVE-006 own transformation/color/reference rendering. Record settings, tool/version, operator role, target surface, time, result, and deviation without promising enduring alignment or appearance. |
+| SPATIAL-014 | **Cross-surface Continuity Witness** | EXTEND | PRESS-004/005 + SPATIAL-012 own risk/channels/placement. Test a visual, caption, or disclosure across named surfaces/positions and record crop, split, concealment, timing, and limitations without certifying every view. |
+| SPATIAL-015 | **Acoustic Field Contract** | EXTEND | AUDIO-001 + PERF-004 own acoustic scene and score. Declare narrative source, intended apparent position, movement envelope, listening zone, foreground/background relation, and access route independently of speaker brand/routing. |
+| SPATIAL-016 | **Spatial Trajectory Witness** | EXTEND | ANIM-002 + AUDIO-001 + PERF-015 own time, scene, and instance. Compare planned/performed audio paths against semantic landmarks, field configuration, exception, and fallback; panner movement never proves listener perception. |
+| SPATIAL-017 | **Spatial Hearing-Zone Card** | COMPONENT | Beneath AUDIO-004, add location, system state, language/access route, listener position, masking condition, and evidence type. Neither meter data nor one listener establishes comprehension or all-zone intelligibility. |
+| SPATIAL-018 | **Movement Phrase Passport** | COMPONENT | Under PERF-004 with PERF-003 + CORE-005, keep roles, count/tempo basis, spatial anchors, formation/relationship, quality notes, source witnesses, and Significant Properties. It points to notation without replacing bodily knowledge. |
+| SPATIAL-019 | **Multi-angle Movement Witness Set** | EXTEND | PERF-006 + ARCHIVE-003/004 own takes/captures. Align score/time with named captures whose angle, distance, tempo, and conditions remain explicit; no camera becomes the true movement score. |
+| SPATIAL-020 | **Staging Variation Ledger** | EXTEND | PERF-003/015 + CORE-008 own interpretation, instance, and loss. Compare source staging, performer interpretation, venue adaptation, accessibility adjustment, and remount without correctness score, rights grant, or implied approval. |
+| SPATIAL-021 | **Technical Rehearsal Test Protocol** | EXTEND | MISSION-006 + PRESS-006 + MUSE-010 own rehearsal/proof/access. Name baseline, position, cue/action, expected result, observer role, permitted instrumentation, evidence, and retest trigger; a pass proves only that criterion and condition. |
+| SPATIAL-022 | **Commissioning Matrix** | EXTEND | Compose protocols, evidence, exception references, and retest/recommission triggers only. PRESS-006/007, MISSION-003, and RECON-002 retain acceptance, exception authority, and unresolved-difference disposition. Never a safety certificate or readiness score. |
+| SPATIAL-023 | **As-installed Spatial Receipt** | EXTEND | CORE-020 + STATE-007 + ARCHIVE-006 + CHAIN-001 own edition, closure, rendering, and handling. Capture actual configuration, calibration references, authority-record links for accepted deviations, baseline, acceptance scope, and unknowns—never a new approval state. |
+| SPATIAL-024 | **Remount Fit Dossier** | EXTEND | MUSE-013/032 + CRAFT-025 own travel and repair. Compare earlier realization/new site across configuration, addresses, surfaces, positions, access, technology, loss, substitutions, and unresolved incompatibility before changing the score. |
+| SPATIAL-025 | **Portable Site Envelope** | EXTEND | MUSE-013 + CORE-005/007/008 + STATE-009 own travel, properties, transformation/loss, and effectivity. Classify unchanged/substitutable/reauthored/local-only/non-travelling conditions without authorizing substitution. |
+| SPATIAL-026 | **Arrival, Threshold, and Exit Contract** | EXTEND | MUSE-005/008 + INTERACT-009 + TRUST-003/004 own route, choice, and access. Author entry, orientation, rest, language/access switch, leave/re-entry, and emergency-information waypoints without code-compliance or movement prediction claims. |
+| SPATIAL-027 | **Site Route Rehearsal** | EXTEND | MUSE-010 + INTERACT-014 + SPATIAL-006 own access rehearsal and route coverage. Move declared positions through arrival, zones, breaks, exits, and recovery; attach attributed barriers/alternatives without crowd simulation or surveillance. |
+
+# XXIX. Collective narrative, scenarios, and systems
+
+Most writers-room, argument-map, mediation, world-building, red-team, and participatory-futures mechanics already have owners in Threads/Promises/Curves, Treatments, Evidence, Law, Model Shop, Mission Operations, and Interpretation. The four retained additions introduce scenario-world logic, cross-scenario exposure, explicit causal/feedback mechanisms, and consented witnesses for what imagined futures reveal about present frames.
+
+| ID | Candidate | Candidate classification | Purpose / merge destination |
+|---|---|---|---|
+| SCEN-001 | **Scenario Logic Card** | EXTEND | KNOW-013 owns the scenario set and KNOW-002 assumptions; Model Shop/Shape project them. Compose internally coherent possible worlds with timeframe, drivers, assumptions, scope, inclusions/exclusions, and lived-experience narrative. A scenario is not a treatment, risk list, forecast, or probability. |
+| SCEN-002 | **Decision Exposure Card** | EXTEND | ENG-013 owns co-simulation; KNOW-013 owns variants; MISSION-006/007 consume it only for real-operation tests. Compare one narrative choice/output/operation across scenarios as survives, fails, changes purpose, needs a condition, or remains unknown—never a score, approval, or recommendation. |
+| SYS-001 | **Causal Mechanism and Feedback Lens** | EXTEND | KNOW-006 owns hypothesis type; KNOW-007/008 own alternatives/counterexamples; CORE-002 owns identities/relations. Attribute direction, mechanism, scope, delay, evidence, confounder, and status; compose reinforcing/balancing loops. Qualitative interpretation, not causal proof, root-cause finding, simulation, or leverage recommendation. |
+| FUT-001 | **Anticipatory Frame Witness** | EXTEND | KNOW-002 owns exposed assumptions; FIELD-015 plural accounts; KNOW-014 roles; Rights/FIELD-010 participation, visibility, reuse, withdrawal, and retention. In a consented session, future artifacts are separately annotated for present frames, fears, and hopes. Not forecast, preference aggregate, consensus, or community mandate. |
+
+# XXX. Human factors and built-in production quality
+
+Human-factors practice separates person, environment, interface, critical route, and evidence phase. Built-in quality practice prevents or exposes a known mismatch at the earliest responsible step, inspects the first real instance before multiplication, and separates process evidence from output evidence. Katib adapts these disciplines without importing medical/factory authority.
+
+| ID | Candidate | Candidate classification | Purpose / merge destination |
+|---|---|---|---|
+| HUMAN-001 | **Encounter Condition Triad** | EXTEND | Fit Room + Output Theatre own rehearsal. Name relevant person/role characteristics, actual environment, and exact interface/representation; never substitute a demographic persona for a person or observed condition. |
+| HUMAN-002 | **Critical Encounter Route** | EXTEND | Rehearsal + Encounter Engine own the route. Mark exact steps where omission, misidentification, lost context, inaccessible action, wrong destination, or irreversible public action materially breaks intended encounter. Owner-declared consequence, not severity score. |
+| HUMAN-003 | **Perception-to-Feedback Trace** | NEW | For one interactive/operational moment, record available signal, participant-described interpretation, attempted action, received input, changed state, and returned feedback. It never infers cognition. |
+| HUMAN-004 | **Representative Condition Matrix** | EXTEND | CRAFT-005 + TRUST-004 own fit/access. Select real combinations of language, literacy, access route, familiarity, device/input, lighting/noise, motion, interruption, connectivity, and collaboration; coverage stays explicit and incomplete. |
+| HUMAN-005 | **Evidence-Phase Label** | EXTEND | Proof Purpose + Witness Cabinet own evidence. Separate exploratory/formative rehearsal from release-condition confirmation against a pinned artifact/configuration; neither proof silently transfers to a later build or broader route. |
+| HUMAN-006 | **Use-Difficulty / Close-Call Record** | EXTEND | KNOW-003/CLIN-007 own observation/routing; MISSION-008 only after promotion to live anomaly. Preserve confusion, hesitation, recovery, workaround, near-miss, and successful-but-fragile completion with exact route/condition. |
+| HUMAN-007 | **Instruction-Dependence Map** | NEW | Reveal encounter steps dependent on onboarding, label, manual, facilitator, convention, or specialist knowledge. Instruction may be appropriate, but it cannot hide an interface dependency. |
+| HUMAN-008 | **Maintainer Route Rehearsal** | EXTEND | ENG-017 + Archive + Rights + Recovery + Production Mirrors own maintenance/state. Rehearse opening, checking, updating, migrating, repairing, revoking, correcting, handing over, and retiring—not only consumption. |
+| QUALITY-001 | **Stop-the-Line Hold** | EXTEND | CLIN-012 owns target, basis, scope, expiry, override, restart, and history for the hold; MISSION-008 applies it when live containment is needed. An authorized participant can invoke it only for the affected batch/destination family/operation. No manuscript authority and no silent widening. |
+| QUALITY-002 | **Source-Condition Interlock** | EXTEND | CLIN-005 owns consequential-action preconditions; this is its source-condition projection, linked to PRESS-002 proofs and TRUST-018 external-execution controls. Confirm exact revision, identity, language, right, destination, access channel, asset, or recipient route; never invisible auto-fix. |
+| QUALITY-003 | **Inspection-Position Declaration** | COMPONENT | Required field of QUALITY-008: source/pre-step, producer self-check, receiving-step check, final assembly, or public observation. Each position answers a different question; repeating a weak check adds no authority. |
+| QUALITY-004 | **First-Instance Witness** | EXTEND | CRAFT-020 + CRAFT-018 + Production Proofing own test/batch/proof. After a meaningful configuration/renderer/template/language/asset/route change, inspect the first actual instance before multiplication. Not a universal release gate. |
+| QUALITY-005 | **Live Output Traveller** | COMPONENT | Materialized Production Packet projection for one output family: baseline, destination/recipient demand, operations, tolerances, checks, witnesses, exceptions, handling, package, delivery, and return. It owns none of those records. |
+| QUALITY-006 | **Cumulative Tolerance Stack** | EXTEND | ENG-005 owns local allowances. Visualize accumulated translation, shortening, timing, crop, scale, color, compression, caption, and platform drift because several permitted local changes can exceed end-to-end intent. |
+| QUALITY-007 | **Boundary Specimen Board** | NEW | Pin accepted, accepted-with-exception, rejected, ambiguous, and untested examples beside condition, named authority, effective time/expiry, exception scope, and untested space. Specimens teach a bounded disposition; they never become universal taste or frozen variation. |
+| QUALITY-008 | **Inspection-Method Receipt** | EXTEND | Evidence/Proofing own witness. Declare artifact/configuration, characteristic, inspection position, method/tool/version, role, calibration/reference where relevant, coverage, blind spots, result, and evidence. A check proves nothing it could not observe. |
+| QUALITY-009 | **Downstream Mismatch Backflow** | EXTEND | MISSION-008 + STATE-010 + RECON own anomaly/correction/difference. From a downstream/public mismatch, navigate to the earliest responsible condition/check, preserve escaped instance/response/change, and identify reproof scope without blame or presuming legitimate variation is a defect. |
+| QUALITY-010 | **Process Evidence / Product Evidence Pair** | EXTEND | Production Packet + Proofing + Witness Cabinet own process and output evidence. Show separately that the declared route ran and the actual output met named invariants; neither substitutes for the other. |
+
+# XXXI. Additional studio forms and specialized rooms
 
 These are not all separate products. They are reusable room grammars for particular work.
 
@@ -924,8 +1023,9 @@ These are not all separate products. They are reusable room grammars for particu
 | ROOM-033 | **Context and Testimony Workspace** | ARCH | A cross-room workspace over Source, Rights, Archive, Evidence, and Deliverables: contexts, samples, witnesses, consent rounds, plural testimony, stewardship, return, and reflexive method remain owned by their canonical systems. |
 | ROOM-034 | **Production Proofing Lab** | ARCH | Target conditions, Output Intents, typography/image/color/layout transforms, preflight profiles, channel/package closure, purpose-specific proofs, exceptions, acceptance, and reproof triggers. It owns no source or output truth. |
 | ROOM-035 | **Corpus and Lexical Studio** | ARCH | Arabic-correct concordance, text/boundary layers, query recipes, corpus slices, KWIC, attributed morphology, attestations, senses, variants, phrase environments, and intertext exploration. Term/translation occurrences cross-probe into Translation Room; this room owns no term or translation truth. It stops at a cited finding, reproducible query recipe, or translation handoff. |
+| ROOM-036 | **Live and Site Realization Studio** | ARCH | Effect contracts, site configurations, spatial states, audience position sets, cue bases, technical tests, commissioning, as-installed receipts, and remount comparison. It stops at a witnessed site-realization package or explicit unresolved condition and owns no manuscript, specialist control file, equipment inventory, safety certification, or public-operation authority. |
 
-# XXIX. High-value compound systems
+# XXXII. High-value compound systems
 
 These compounds are more convincing than isolated features because they create new kinds of work the studio can carry end to end.
 
@@ -1187,33 +1287,179 @@ key judgment and bounded evidence
 
 This extends CMP-005 Public Operation System, CMP-008 Public Truth Network, and CMP-016 Evidence-to-Continuity Cycle. It is not a command system.
 
-# XXX. Merge map: what extends what
+## CMP-025 — Semantic Composition Kernel
+
+```text
+declared creative structure
+  -> authorial grammar profile
+  -> tolerant parse and ambiguity witnesses
+  -> bounded semantic services
+  -> Inspector / refactor / Workbench operations
+  -> source-scope and action receipts
+```
+
+Katib can gain structurally legible poem sequences, transcripts, label sets, treatments, campaigns, and live scores without hard-coding every form or becoming an editor-extension marketplace. Formalization remains progressive and optional.
+
+## CMP-026 — Causal Output Engine
+
+```text
+reproducible output recipe
+  -> declared dependency graph
+  -> known declared invalidation chain or unknown dependency
+  -> transform-order comparison
+  -> semantic breakpoint
+  -> bounded rerun and projection trace
+```
+
+This is the production answer to “which declared dependency explains this change?” It preserves unknown environmental/platform causes, the pipeline used, order effects, bounded reruns, and future pause conditions.
+
+## CMP-027 — Adversarial Integrity Lab
+
+```text
+declared invariant
+  -> generated condition family
+  -> controlled perturbation
+  -> smallest counterexample found under declared generator, shrink rule, and budget
+  -> Proof Pull Wall / Output Theatre / Arabic Production System
+  -> correction and durable rerun case
+```
+
+Katib attacks its own obligations with cropped cards, missing captions, numeral variants, source revocation, fallback fonts, delayed cues, and lost channels. Generated cases remain bounded evidence, never a release verdict.
+
+## CMP-028 — Autonomous Local Studio
+
+```text
+local authority envelope
+  -> independent local operations and recovery
+  -> synchronization receipt
+  -> semantic conflict staging
+  -> reversible compatibility / upgrade treatment
+```
+
+Independent work remains attributed and recoverable locally; shared/public effectiveness is a separate accepted state; convergence exposes real editorial collision; reusable systems evolve under explicit compatibility terms.
+
+## CMP-029 — Spatial Realization Chain
+
+```text
+work / score
+  -> perceptual effect contract
+  -> site configuration + addresses + surfaces
+  -> cue / visual / acoustic / movement realization
+  -> technical rehearsal and commissioning
+  -> as-installed / as-run / as-encountered witnesses
+  -> remount, adaptation, or archive
+```
+
+This is the live counterpart to CMP-020 Conditioned Output Chain. It makes a site-specific expression inspectable without importing the specialist production tools that execute it.
+
+## CMP-030 — Cue Dependency System
+
+`semantic moment -> cue basis/dependencies -> isolated preview -> command -> acknowledgement if any -> separately witnessed effect -> deviation/recovery`
+
+A console event, timecode pulse, or device response can never masquerade as proof that the intended public effect occurred.
+
+## CMP-031 — Audience Field Theatre
+
+```text
+effect contract
+  + declared audience positions and access routes
+  + visual surfaces, acoustic fields, and co-visible information
+  -> multi-position encounter matrix
+  -> site route rehearsal
+  -> actual-position witnesses
+```
+
+This generalizes stage, exhibition, installation, projection, pop-up, and live/social hybrid work without simulating psychology or tracking visitors.
+
+## CMP-032 — Living Choreographic Score
+
+`movement phrase + spatial anchors + role interpretation -> notation and multi-angle witnesses -> rehearsal takes -> staging variation -> performed instance -> remount/archive`
+
+The system preserves relationship, history, integrity, and legitimate variation; it does not become a notation editor or declare one capture definitive movement truth.
+
+## CMP-033 — Re-siting and Remount System
+
+`original realization -> portable site envelope -> new site configuration -> fit dossier and declared loss/substitution -> targeted recommissioning -> new expression and witness`
+
+A work can travel without pretending that a new venue, projection surface, speaker geometry, access route, or audience position is the same.
+
+## CMP-034 — System Story Lens
+
+```text
+bounded question + drivers + uncertainties
+  -> coherent scenario worlds and narratives
+  -> decision exposure across scenarios
+  + optional attributed causal/feedback lens
+      -> mechanism, evidence, confounders, counterexamples, and delays
+  + optional consented participatory-futures branch
+      -> future artifact -> participant-declared present frames
+      -> plurality + participation/reuse/withdrawal terms
+  -> attributed, revisable interpretation
+```
+
+Scenario exposure does not require a causal model, and FUT-001 remains a separate consented witness rather than being absorbed into scenario logic. This compound is a mode across Evidence Room, Shape Room, Model Shop, and relevant Field work—not a new truth store, forecasting engine, or causal simulator.
+
+## CMP-035 — Human Encounter Verification Loop
+
+```text
+TRUST-006/007 + FIELD-010 participation, capture, reuse, withdrawal, and retention terms
+  -> intended encounter and consequence
+  -> person / environment / interface conditions
+  -> critical route and representative matrix
+  -> exploratory rehearsal and revision
+  -> pinned release-condition confirmation
+  -> actual encounter witness
+  -> difficulty, close call, correction, or maintained route
+```
+
+Capture uses the minimum relevant role/condition data rather than identity data by default. This makes preview accountable to real use without reducing a creative encounter to task-completion metrics.
+
+## CMP-036 — Built-In Quality Route
+
+```text
+named output invariant
+  -> earliest source-condition interlock
+  -> declared inspection position and method
+  -> if failed: CLIN-012 scoped hold / authorized exception / visible restart -> reproof
+  -> first actual instance
+  -> receiving-step handshake and batch continuation
+  -> packaged / delivered / observed result
+  -> downstream-mismatch backflow, correction reach, and reproof
+```
+
+This extends Production Packet, Production Proofing Lab, Test Tile, Batch Card, MISSION-008, and reconciliation. It builds evidence into the route without creating a QA silo.
+
+# XXXIII. Merge map: what extends what
 
 | Existing or already identified system | Add these ideas; do not create competing systems |
 |---|---|
-| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; semantic/scene/boundary/absolute temporal bindings; format-specific exposure plans; authored key states and in-between contracts. |
+| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; semantic/scene/boundary/absolute temporal bindings; cue-basis/dependency projections; site transformation states; spatial trajectories; format-specific exposure plans; authored key states and in-between contracts. |
 | **Threads / Promises / Curves** | Meaning Sections; interpretive thesis; visual cadence; obligation traces; reader-knowledge views; no duplicate theme system. |
-| **History** | Semantic version comparison, Creative Bisect, Encounter Diff (`FR-U177` extension), local history, Operative History, direct relative-sequence relations, occurrence/proposed-origin, base/update cells, and edition notices. Keep production plates, archive events, public instances, and curatorial revisions as related but different histories. |
+| **History** | Semantic version comparison, Creative Bisect, Encounter Diff (`FR-U177` extension), local history, Local Authority Envelopes and sync receipts, Operative History, direct relative-sequence relations, occurrence/proposed-origin, base/update cells, and edition notices. Keep parse/inquiry/run receipts, production plates, archive events, public instances, and curatorial revisions as related but different histories. |
 | **Takes / Comping** | Dailies, recorded reads, performance witnesses, timing performances, auditions, best-of comping. No separate alternative-draft system. |
 | **Materials / exact passage links** | Protected sources, working copies, Lined Work, Context Envelopes, Context Units, assemblages, samples/residue, witnesses, observed occurrence, evidence-condition cards, acoustic elements, image captures/contact sets, observation/interpretation, disclosure bundles, and method records. Custody remains outside Materials. |
 | **Concordance / search** | Immutable `source-witness revision + coordinate system + [start,end)` anchors; explicit `1:1` / `1:n` / `n:1` / unmapped transforms; comparator profiles separate from retrieval route and evidence status; Arabic clitic scheme/version; bidi-safe KWIC; identity/nomen/term/lemma/root/morphology/structural traversal; occurrence grouping; saved recipes, corpus receipts, match explanations, denominators, phrase environments, facets, coverage, and relational shelf browse. Edits create new anchors or attributed continuation assertions. |
-| **Editions / treatments** | Format Topology, language witnesses, venue overlays, direction profiles, publication products, design options, adaptive reuse. |
+| **Editions / treatments** | Format Topology, language witnesses, venue overlays/site configurations, direction profiles, publication products, design options, semantic conflict staging, compatibility upgrade trials, adaptive reuse, and remount treatments. |
 | **Translation / Localization** | Visual-Text and Redraw Ledgers, language/vocalization witnesses, LEX-028/029 canonical term concepts/forms/decisions, many-to-many source-revision anchor alignment, context-rich work packages linking independently owned source/target expressions, protected inline objects, match explanations, source-change staleness, instruction layers, register/direction profiles, LAW-006 applicability, Rights restrictions, XLIFF exchange projection, and language-specific plates. LIB-010 and LANG-007 are curatorial and time-bounded operational term projections, not competing stores. |
-| **Output Theatre** | Real destination UI, page-turn/scroll/guided/listening encounters, Here-ness, access routes, optical/viewing conditions, truthful rendering, cross-renderer matrix, safe-area overlays, color transforms, imposition, proofs by purpose, and actual public capture. |
-| **Production Packet / Deliverables** | Tech pack, bill of materials, turnover, package/channel closure, preflight profile and exceptions, proof/acceptance, rights/access/fallback, active baseline, recipient-specific part, recipient delivery witness, return covenant, and intended-versus-delivered reconciliation. |
-| **Agent Control Room** | Crew deck, source scope, mandates, concern channel, front/support rooms, external voice, receiver-authored console handoff, Reference Desk routes, and deterministic run record. |
+| **Output Theatre** | Real destination UI, page-turn/scroll/guided/listening encounters, Here-ness, access routes, person/environment/interface conditions, critical routes, representative matrices, exploratory versus confirmation evidence, audience position sets, multi-position/site-route rehearsal, optical/viewing conditions, truthful rendering, cross-renderer matrix, safe-area/surface overlays, color transforms, imposition, proofs by purpose, and actual public capture. |
+| **Production Packet / Deliverables** | Tech pack, bill of materials, turnover, package/channel closure, preflight profile/exceptions, proof/acceptance, rights/access/fallback, active baseline, recipient-specific part, Live Output Traveller, source interlocks, inspection position/method, first-instance witness, cumulative tolerance, process/product evidence pair, recipient delivery witness, return covenant, and intended-versus-delivered reconciliation. |
+| **Agent Control Room** | Crew deck, source scope, mandates, concern channel, front/support rooms, external voice, receiver-authored console handoff, Reference Desk routes, Semantic Service Contracts, deterministic run records, readable derived rules, and Rule Run Explanations. |
 | **Archive** | Preservation Package, Representation Kit, Significant Properties, Witness Apparatus, prompt-copy and audio/image witnesses, capture/master/surrogate distinctions, finding aids, received/studio arrangements, series, shelfmarks, cataloguing coverage, migration/emulation, condition/repair, Edition Cabinet, and deinstallation. |
-| **Accessibility** | Equivalent Encounter Contract, accessible narrative track, accessibility tree, screen-reader rehearsal, sensory equivalents, test/retest log. |
+| **Accessibility** | Equivalent Encounter Contract, accessible narrative track, accessibility tree, screen-reader rehearsal, sensory equivalents, audience-position/access-waypoint sets, instruction dependencies, hearing-zone witnesses, representative condition matrices, and test/retest logs. |
 | **Public Life / corrections** | Public Truth Network, statement alignment across languages/destinations, release-reality reconciliation, open differences, recall, right of reply, contested context, edition notices, currency, response routing, consequence record, continuity/adaptation, repair, programs, and observed condition. |
-| **Rehearsal / performance** | Mission range, deliberate disturbances, stage score, prompt-copy witness, role/cover routes, routed observations, session consent, single-pass listening, timing performances, access rehearsal, route replay, and fallback. |
-| **Layouts / Storyboards + asset lineage** | Encounter/Lettering/Acoustic Scene graphs, production plates and channels, contact/select sets, crop/retouch and adjustment lineage, thumbnail/cadence views, page/spread/scroll topology, temporal bindings, exposure/key-state projections, reuse coupling, model/variation envelopes, and articulation witnesses. Plate states remain outside authorial History. |
+| **Rehearsal / performance** | Mission range, deliberate disturbances, stage score, prompt-copy witness, role/cover routes, routed observations, session consent, single-pass listening, timing performances, movement phrase passports/multi-angle witnesses/staging variations, site and access routes, cue-isolated preview, technical protocols, commissioning, route replay, and fallback. |
+| **Layouts / Storyboards + asset lineage** | Encounter/Lettering/Acoustic Scene graphs, spatial surfaces/placements/effects, production plates and channels, contact/select sets, crop/retouch and adjustment lineage, thumbnail/cadence views, page/spread/scroll/site topology, temporal and cue bindings, exposure/key-state projections, reuse coupling, model/variation envelopes, and articulation witnesses. Plate/site states remain outside authorial History. |
 | **Rights / provenance** | Custody and handling/transfer events, mixed-rights assemblies, negotiated/session consent, narrator review, community stewardship, return covenant, effectivity, travel passport, use-obligation receipts, revocation propagation, and source shield. Occurrence stays with exact links/lineage; origin proposals stay with History/Interpretation. |
 | **Identity Graph / terminology** | LIB-008/009 owns named entities and attested name forms; ARCHIVE-013 owns textual witness variants; LEX-025 owns lexical forms/senses; LEX-028/029 owns term concepts/forms/decisions. LIB-010 is their discovery/curatorial projection, LANG-007 their time-bounded operational projection, and LEX-030 their occurrence overlay. Add contributor roles, pronunciation, Place Gazetteer, language/time/applicability, reuse coupling, and explicit rejected or disputed matches without merging these layers. |
-| **Evidence / interpretation** | Working Representations, Key-Judgment Dossiers, Evidence-Condition Cards, Question-to-Evidence Coverage, independent challenge, Evidence Conference, Critical Reframing Pause, plural testimony, reflexive method, negative evidence, proof obligations, and interpretation constellations. |
-| **Public operations / reconciliation** | Essential-Facts Strip, responsibility transfer, capability availability, statement alignment, recipient witness, intended/approved/packaged/delivered/observed comparison, Open Difference Register, and conditional independent reconciliation. |
+| **Evidence / interpretation** | Working Representations, Key-Judgment Dossiers, Evidence-Condition Cards, Question-to-Evidence Coverage, independent challenge, Inquiry Cell Receipts, explicit obligation/assumption state, Minimal Support Slices, Counterexample Cabinet, scenario logic/exposure, causal mechanisms/feedback/delays, anticipatory-frame witnesses, Evidence Conference, Critical Reframing Pause, plural testimony, reflexive method, negative evidence, proof obligations, and interpretation constellations. Constructed Argument and System Story are modes over these owners, not new truth stores. |
+| **Public operations / reconciliation** | Essential-Facts Strip, responsibility transfer, capability availability, statement alignment, semantic breakpoints, stop-the-line holds, downstream-mismatch backflow, recipient witness, command/acknowledgement/effect triplets, intended/approved/packaged/delivered/observed comparison, Open Difference Register, and conditional independent reconciliation. |
+| **Semantic composition / Workbench** | Authorial Grammar Profiles, tolerant fault/ambiguity cards, Semantic Service Contracts, Inquiry Cell Receipts, Derived Rule Cards, obligation/assumption state, structural refactoring, and source/action receipts. Formalization stays progressive; neither a parser nor a service owns the work's meaning. |
+| **Generated output causality** | Reproducible Output Recipes, dependency invalidation, transform-order comparison, Semantic Breakpoints, Projection Cost Traces, Compatibility Contracts, Generative Invariants, Perturbation Families, Counterexample Cabinet, and bounded reruns. Tests and recipes never substitute for actual target/recipient/public evidence. |
+| **Live / site realization** | Site Configuration, Spatial Addresses/Surfaces/States, Perceptual Effect Contracts, cue basis/dependency graph, isolated preview, projection placement/calibration/continuity, acoustic fields/trajectories/zones, technical protocols, commissioning, as-installed receipts, portable envelopes, remount dossiers, and actual-position witnesses. Specialist control/project files stay external. |
+| **Human encounter / built-in quality** | Person-environment-interface triad, critical route, perception/feedback trace, representative conditions, evidence-phase labels, use-difficulty/close-call records, instruction dependence, maintainer rehearsal, source interlocks, inspection position/method, first instance, boundary specimens, cumulative tolerance, process/product evidence, and downstream-mismatch backflow. No scores or QA silo. |
 | **Studio Map / navigation** | Map Room, scale and frame selection, topology, thematic layers, legend, coverage, sheet index, context insets, off-map continuations, landmarks, and universal work addresses. |
 
-# XXXI. Architecture consequences
+# XXXIV. Architecture consequences
 
 The current Compose shell should not accept all of this as tabs. **If the owner adopts the room architecture**, a later ADR would be required with these consequences:
 
@@ -1224,8 +1470,11 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 5. The manuscript remains continuously reachable, but not necessarily permanently visible in every specialized room.
 6. Multi-monitor layouts, room portals, peeks, and role-specific parts are first-class.
 7. A room exists only when it has a distinct job, source objects, operations, and stopping point; decorative renaming does not qualify.
+8. New structured creative forms enter through versioned Semantic Service Contracts and optional Authorial Grammar Profiles, not hard-coded tab proliferation or an unbounded plugin marketplace.
+9. Live and Site Realization is a first-class room because site configuration, effect, cue basis, position evidence, commissioning, and remount have a distinct end-to-end job; specialist control files remain external references.
+10. Recipes, parses, simulations, generated cases, previews, acknowledgements, inspections, and rehearsals are typed evidence with bounded claims. They never collapse into one readiness state.
 
-# XXXII. Explicit rejections and guardrails
+# XXXV. Explicit rejections and guardrails
 
 | ID | Reject | Keep instead |
 |---|---|---|
@@ -1249,8 +1498,20 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 | REJECT-018 | A screenshot, soft proof, preflight pass, recipient proof, and public instance treated as equivalent evidence | Proof Purpose, target/viewing conditions, scoped acceptance, exceptions, delivery witness, and actual-instance capture. |
 | REJECT-019 | Confidence, credibility, readability, color, typography, translation, release-health, threat, risk, or readiness scores | Explain evidence, uncertainty, conditions, denominators, alternatives, differences, and named decisions without one reductive verdict. |
 | REJECT-020 | Read receipts, tracking pixels, person/location monitoring, social-graph surveillance, or delivery analytics presented as proof of receipt, understanding, agreement, or safety | Consent-based recipient/observed witnesses and an honest unknown state. |
+| REJECT-021 | Turning Katib into a source-code editor, parser-generator, theorem prover, notebook, build console, package registry, Git client, spreadsheet, low-code builder, lighting desk, media server, spatial-audio console, venue manager, CAD package, or choreography editor | Borrow typed objects, causal traces, reversible operations, and witness boundaries while specialist environments remain specialist. |
+| REJECT-022 | Parser conformance, formal obligation state, generated tests, recipe reproduction, synchronization, or device acknowledgement presented as proof of literary meaning, factual truth, rights, accessibility, audience response, agreement, delivery, or public effect | Each result retains its exact predicate, path, environment, authority, and proof boundary beside independent human/recipient/public evidence. |
+| REJECT-023 | Hidden autocomplete-for-creativity, invisible semantic-service authority, automatic refactor/merge/conflict resolution, or unreadable user automation | Optional formalization, source-scoped findings, staged consequence, reversible treatments, readable rules, and explicit adoption. |
+| REJECT-024 | Performance/cost traces, audience routes, heat maps, biometrics, location histories, or generated-condition results used to rank, profile, or optimize writers, collaborators, agents, performers, visitors, or audiences | Diagnose the declared run/route/condition only; preserve consent, plurality, and an honest unknown. |
+| REJECT-025 | Raw DMX/OSC/timecode/device telemetry, a photoreal site twin, “immersive/intelligible/accessible” scorecards, or one position treated as audience proof | Command/acknowledgement/effect separation, named site and audience positions, bounded protocols, actual-condition witnesses, and untested cells. |
+| REJECT-026 | Movement capture, AI inference, copied rider, previous venue configuration, calibration receipt, or golden configuration silently promoted to definitive choreography or remount fit | Movement/staging witness sets, Portable Site Envelope, Remount Fit Dossier, targeted recommissioning, and explicit authorial/rights decisions. |
+| REJECT-027 | Scenario ranking, probability theatre, causal-arrow proof, root-cause certainty, leverage-point recommendation, competitive war-game scoring, or automated “robust option” selection | Multiple coherent condition-worlds, attributed mechanism hypotheses, confounders/counterexamples, reversible exposure, and owner judgment. |
+| REJECT-028 | Participatory-futures artifacts or workshops treated as forecast, representative opinion, consensus, permission, policy mandate, or community voice | Anticipatory Frame Witnesses with participant roles, plurality, reuse/withdrawal terms, and explicit downstream response. |
+| REJECT-029 | Importing medical-device regulation, patient-harm authority, factory hierarchy, throughput targets, maturity models, or quality bureaucracy into creative work | Encounter conditions, bounded consequence routes, earliest responsible interlocks, and evidence proportionate to the named question. |
+| REJECT-030 | Demographic persona, onboarding, documentation, training, or facilitator presence treated as evidence that an audience can use or understand an interface | Real participants/conditions where permitted, explicit instruction dependence, attributed observations, and scoped confirmation evidence. |
+| REJECT-031 | Inspection after every step, repeated weak checks, stop-the-line theatre, managerial veto, or defect language applied to legitimate creative variation | Named inspection position/method, authorized narrow holds, visible restart condition, open differences, and first-instance evidence only where meaningful. |
+| REJECT-032 | Golden samples or accepted specimens silently becoming universal taste, fixed culture/language norms, or permanent release rules | Boundary Specimen Board with condition, authority, time, exceptions, ambiguity, and untested space visible. |
 
-# XXXIII. Owner-decision mechanism for this atlas
+# XXXVI. Owner-decision mechanism for this atlas
 
 When the owner decides on an idea, keep its candidate row intact and add it to the Owner disposition registry:
 
