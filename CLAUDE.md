@@ -8,6 +8,8 @@
 
 Then read only the authority relevant to the decision at hand: [`product/CHARTER.md`](docs/studio/product/CHARTER.md), [`decisions/`](docs/studio/decisions/), [`roadmap.md`](docs/studio/roadmap.md), and [`docs/README.md`](docs/README.md). `docs/studio/reference/` is useful evidence and history, not authority.
 
+For future-studio ideation or feature reconciliation, the durable exploratory inventory is [`docs/studio/STUDIO-IDEA-ATLAS.md`](docs/studio/STUDIO-IDEA-ATLAS.md). It preserves candidates and merge decisions so they cannot disappear by omission, but it is not build authority and does not alter the current sequence.
+
 _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-12/`._
 
 ## Current state (2026-08-13)

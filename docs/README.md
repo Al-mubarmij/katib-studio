@@ -22,11 +22,15 @@ This repo accumulated ~147 planning documents across three overlapping eras with
 6. [`studio/roadmap.md`](studio/roadmap.md) — the sequenced build (walking skeleton → core → ROI).
 7. [`studio/reference/`](studio/reference/) — the salvaged idea catalog + the audit. **Reference, not authority** — build authority is the six above.
 
+For future-studio ideation or reconciliation, consult [`studio/STUDIO-IDEA-ATLAS.md`](studio/STUDIO-IDEA-ATLAS.md) **after** the authoritative records. It is durable candidate memory with stable IDs and merge guidance, not an approved scope, sequence, or implementation instruction. Its supporting research lives in [`studio/reference/studio-borrowing-research-2026-08-13.md`](studio/reference/studio-borrowing-research-2026-08-13.md), [`studio/reference/studio-borrowing-research-2026-08-13-02.md`](studio/reference/studio-borrowing-research-2026-08-13-02.md), and [`studio/reference/studio-borrowing-research-2026-08-13-03.md`](studio/reference/studio-borrowing-research-2026-08-13-03.md).
+
 ## The stop-rule (why the jungle happened, and how we prevent it)
 
 > **No new planning document may be created until the previous one has been checked against one real, owner-observed piece of working software.**
 
 Katib's own audit found its planning outran its shipping (weeks of docs, ~0 shipped). We keep the discipline (ADRs, one NOW file, an honest reference layer) but bound it with this rule.
+
+**Recorded owner-authorized exception, 2026-08-13:** the owner explicitly commissioned broad, durable brainstorming so candidate studio ideas would not be buried in chat or scattered files. `studio/STUDIO-IDEA-ATLAS.md` and its dated supporting research are that reference capture. They do not amend the roadmap, Feature Register, NOW sequence, or ADRs and do not authorize implementation.
 
 ## Decision-ID namespacing (a real bug we hit)
 
