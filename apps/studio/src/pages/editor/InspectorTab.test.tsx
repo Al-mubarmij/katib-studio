@@ -10,7 +10,7 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import { CommentsGroup, HeldBeatsGroup, ThreadsCard } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, SourcesGroup, ThreadsCard } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -142,6 +142,58 @@ function mountComments() {
   }
   return { studio, host: container }
 }
+
+function mountSources() {
+  let latest: StudioValue | null = null
+
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    return <SourcesGroup section={studio.activeDocument?.sections[0] ?? null} selection={null} />
+  }
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, host: container }
+}
+
+describe('exact Sources Inspector focus and accessible actions', () => {
+  it('distinguishes duplicate-looking links and focuses next, previous, then the group heading after unlink', async () => {
+    const { studio, host } = mountSources()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
+    act(() => studio().addMaterial())
+    const materialId = studio().activeDocument!.materials![0]!.id
+    act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta gamma' }))
+    act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
+    act(() => { studio().linkMaterialPassage(materialId, 13, 17, sectionId, 17, 21) })
+    act(() => { studio().linkMaterialPassage(materialId, 18, 23, sectionId, 22, 27) })
+
+    const unlink = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Unlink source"]')]
+    expect(unlink).toHaveLength(3)
+    expect(new Set(unlink.map((button) => button.ariaLabel)).size).toBe(3)
+    act(() => unlink[1]!.click())
+    expect(document.activeElement?.closest('[data-passage-link-id]')).toBe(host.querySelectorAll('[data-passage-link-id]')[1])
+
+    const focusedLink = document.activeElement?.closest('[data-passage-link-id]')
+    act(() => focusedLink?.querySelector<HTMLButtonElement>('[aria-label^="Unlink source"]')?.click())
+    expect(document.activeElement?.closest('[data-passage-link-id]')).toBe(host.querySelector('[data-passage-link-id]'))
+
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label^="Unlink source"]')!.click())
+    expect(document.activeElement).toBe(host.querySelector('[aria-label="Sources"] .ed-insp-card-title'))
+  })
+})
 
 describe('range comments Inspector state and accessible actions', () => {
   it('resets an in-progress local edit after provider change and undo without stale blur overwrite', async () => {

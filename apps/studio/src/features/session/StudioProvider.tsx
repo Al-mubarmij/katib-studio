@@ -22,6 +22,7 @@ import {
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
+  addMaterialPassageLink as addMaterialPassageLinkPure,
   addMaterial as addMaterialPure,
   addPromiseSetup,
   addSavedLine as addSavedLinePure,
@@ -51,6 +52,7 @@ import {
   keptTakesFor,
   KtbFormatError,
   linkMaterialToSection,
+  linksForSection,
   matchPastedText,
   makeSavedLine,
   makeVersion,
@@ -62,6 +64,8 @@ import {
   heldBeatIntegrity,
   heldBeatsForSection,
   rangeCommentsForSection,
+  reanchorDurableTextRange,
+  passageLinksForSection,
   removeMaterial as removeMaterialPure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
@@ -70,6 +74,9 @@ import {
   removeHeldBeatsForSection,
   removeRangeComment as removeRangeCommentPure,
   removeRangeCommentsForSection,
+  removeLinksForSection,
+  removePassageLinksForSection,
+  removeMaterialPassageLink as removeMaterialPassageLinkPure,
   renameProject as renameProjectPure,
   reopenPromise as reopenPromisePure,
   reopenRangeComment as reopenRangeCommentPure,
@@ -78,6 +85,8 @@ import {
   reorderHeldBeat as reorderHeldBeatPure,
   restoreHeldBeats,
   restoreRangeComments,
+  restoreLinks,
+  restorePassageLinks,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
@@ -85,6 +94,7 @@ import {
   toggleBeat as toggleBeatPure,
   toggleSectionReel,
   unlinkFromDocument,
+  reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
   updateMaterial as updateMaterialPure,
   updateSection,
   updateHeldBeat as updateHeldBeatPure,
@@ -411,6 +421,23 @@ export interface StudioValue {
    * Nothing recognised, nothing recorded; this does not establish clipboard origin.
    */
   capturePaste: (sectionId: string, pasted: string) => void
+  /** Record one explicit Material passage ↔ manuscript body range pointer. */
+  linkMaterialPassage: (
+    materialId: string,
+    materialStart: number,
+    materialEnd: number,
+    sectionId: string,
+    manuscriptStart: number,
+    manuscriptEnd: number,
+  ) => string | null
+  unlinkMaterialPassage: (linkId: string) => void
+  reattachMaterialPassage: (
+    linkId: string,
+    endpoint: 'material' | 'manuscript',
+    ownerId: string,
+    start: number,
+    end: number,
+  ) => void
 
   // Undo / redo — ONE timeline for the writer, kept in two ledgers (ADR 0014 stage 3,
   // and see `undoRoute.ts` for the whole story). This stack covers every move that does
@@ -1160,13 +1187,26 @@ export function StudioProvider({
           heldBeatIds.set(beatId, fresh)
           return fresh
         }
+        const mappedIds = new Map<string, string>()
+        const mapOwned = (oldId: string): string => {
+          const existing = mappedIds.get(oldId)
+          if (existing) return existing
+          const fresh = crypto.randomUUID()
+          mappedIds.set(oldId, fresh)
+          return fresh
+        }
         const copy = duplicateDocumentPure(src, {
           now: copiedAt,
           id: crypto.randomUUID(),
           sectionId: () => crypto.randomUUID(),
-          linkId: () => crypto.randomUUID(),
+          linkId: mapOwned,
           ownedId: () => crypto.randomUUID(),
           heldBeatId: mapHeldBeat,
+          commentId: mapOwned,
+          rangeAnchorId: mapOwned,
+          passageLinkId: mapOwned,
+          passageMaterialAnchorId: mapOwned,
+          passageManuscriptAnchorId: mapOwned,
         })
         copyId = copy.id
         const sectionIds = new Map(src.sections.map((section, index) => [section.id, copy.sections[index]?.id ?? crypto.randomUUID()]))
@@ -1177,6 +1217,8 @@ export function StudioProvider({
           sectionIds.set(sectionId, fresh)
           return fresh
         }
+        const materialIds = new Map(src.materials?.map((material, index) => [material.id, copy.materials?.[index]?.id ?? crypto.randomUUID()]) ?? [])
+        const mapMaterial = (materialId: string): string => materialIds.get(materialId) ?? materialId
         const anchorIds = new Map(sourceTakes.anchors.map((anchor) => [anchor.id, crypto.randomUUID()]))
         const copiedTakes: DocTakes = {
           anchors: sourceTakes.anchors.map((anchor) => ({
@@ -1208,13 +1250,26 @@ export function StudioProvider({
             ? {
                 comments: cut.comments.map((comment) => ({
                   ...structuredClone(comment),
-                  id: crypto.randomUUID(),
+                  id: mapOwned(comment.id),
                   anchor: {
                     ...structuredClone(comment.anchor),
-                    id: crypto.randomUUID(),
+                    id: mapOwned(comment.anchor.id),
                     sectionId: mapSection(comment.anchor.sectionId),
                   },
                 } satisfies RangeComment)),
+              }
+            : {}),
+          ...(cut.links && cut.links.length > 0
+            ? { links: cut.links.map((link) => ({ ...structuredClone(link), id: mapOwned(link.id), materialId: mapMaterial(link.materialId), sectionId: mapSection(link.sectionId) })) }
+            : {}),
+          ...(cut.passageLinks && cut.passageLinks.length > 0
+            ? {
+                passageLinks: cut.passageLinks.map((link) => ({
+                  ...structuredClone(link),
+                  id: mapOwned(link.id),
+                  material: { ...structuredClone(link.material), id: mapOwned(link.material.id), materialId: mapMaterial(link.material.materialId) },
+                  manuscript: { ...structuredClone(link.manuscript), id: mapOwned(link.manuscript.id), sectionId: mapSection(link.manuscript.sectionId) },
+                })),
               }
             : {}),
         }))
@@ -1897,10 +1952,18 @@ export function StudioProvider({
             nowIso(),
             heldBeatsForSection(doc, removed.id),
             rangeCommentsForSection(doc, removed.id),
+            linksForSection(documentLinks(doc), removed.id),
+            passageLinksForSection(doc, removed.id),
           ),
         )
         const next = removeSectionPure(
-          removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+          removePassageLinksForSection(
+            removeLinksForSection(
+              removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+              id,
+            ),
+            id,
+          ),
           id,
         )
         const filed = takesRef.current
@@ -1938,9 +2001,19 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
         return
       }
-      const restored = restoreRangeComments(withBeats, section.id, cut?.comments ?? [])
-      if ((cut?.comments?.length ?? 0) > 0 && restored === withBeats) {
+      const withComments = restoreRangeComments(withBeats, section.id, cut?.comments ?? [])
+      if ((cut?.comments?.length ?? 0) > 0 && withComments === withBeats) {
         setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
+        return
+      }
+      const withLinks = restoreLinks(withComments, section.id, cut?.links ?? [])
+      if ((cut?.links?.length ?? 0) > 0 && withLinks === withComments) {
+        setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
+        return
+      }
+      const restored = restorePassageLinks(withLinks, section.id, cut?.passageLinks ?? [])
+      if ((cut?.passageLinks?.length ?? 0) > 0 && restored === withLinks) {
+        setNotice(errorNotice('This Cut was not restored because its passage-link identities conflict.'))
         return
       }
       try {
@@ -1991,14 +2064,55 @@ export function StudioProvider({
         (f) => patch[f] !== undefined,
       )
       const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
-      applyEdit((cur) => updateMaterialPure(cur, id, patch), { coalesceKey })
+      const cur = activeDocRef.current
+      if (!cur) return
+      const next = updateMaterialPure(cur, id, patch)
+      if (next === cur) return
+      if (patch.body === undefined) {
+        applyEdit(() => next, { coalesceKey })
+        return
+      }
+      const beforeCuts = listCuts(cur.id)
+      const afterCuts = beforeCuts.map((cut) => ({
+        ...cut,
+        passageLinks: cut.passageLinks?.map((link) =>
+          link.material.materialId === id
+            ? { ...link, material: { ...reanchorDurableTextRange(link.material, patch.body!), materialId: id } }
+            : link,
+        ),
+      }))
+      try {
+        replaceCutsVerifiedAtomic(cur.id, afterCuts)
+      } catch {
+        setNotice(errorNotice('This Material was not edited because its Cut links could not be preserved.'))
+        return
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc: cur, takes: filed, cuts: beforeCuts },
+        { doc: next, takes: filed, cuts: afterCuts },
+        { coalesceKey },
+      )
+      bumpCuts()
     },
-    [applyEdit],
+    [applyEdit, bumpCuts, commitSnapshot],
   )
 
   const removeMaterial = useCallback(
     (id: string) => {
-      applyEdit((cur) => removeMaterialPure(cur, id))
+      const cur = activeDocRef.current
+      if (!cur) return
+      const linked = documentLinks(cur).some((link) => link.materialId === id) ||
+        (cur.passageLinks ?? []).some((link) => link.material.materialId === id) ||
+        listCuts(cur.id).some((cut) =>
+          (cut.links ?? []).some((link) => link.materialId === id) ||
+          (cut.passageLinks ?? []).some((link) => link.material.materialId === id),
+        )
+      if (linked) {
+        setNotice(errorNotice('Unlink this Material from every Section and passage before removing it.'))
+        return
+      }
+      applyEdit((doc) => removeMaterialPure(doc, id))
     },
     [applyEdit],
   )
@@ -2053,6 +2167,63 @@ export function StudioProvider({
     },
     [linkMaterial],
   )
+
+  const linkMaterialPassage = useCallback((
+    materialId: string,
+    materialStart: number,
+    materialEnd: number,
+    sectionId: string,
+    manuscriptStart: number,
+    manuscriptEnd: number,
+  ) => {
+    const cur = activeDocRef.current
+    if (!cur) return null
+    const linkId = crypto.randomUUID()
+    const next = addMaterialPassageLinkPure(
+      cur,
+      materialId,
+      materialStart,
+      materialEnd,
+      sectionId,
+      manuscriptStart,
+      manuscriptEnd,
+      {
+        linkId,
+        materialAnchorId: crypto.randomUUID(),
+        manuscriptAnchorId: crypto.randomUUID(),
+        now: nowIso(),
+      },
+    )
+    if (next === cur) {
+      setNotice(errorNotice('Select valid words in one Material and one manuscript Section.'))
+      return null
+    }
+    commitEdit(cur, { ...next, updatedAt: nowIso() })
+    setNotice(infoNotice('Link recorded; source not checked.'))
+    return linkId
+  }, [commitEdit])
+
+  const unlinkMaterialPassage = useCallback((linkId: string) => {
+    applyEdit((cur) => removeMaterialPassageLinkPure(cur, linkId))
+  }, [applyEdit])
+
+  const reattachMaterialPassage = useCallback((
+    linkId: string,
+    endpoint: 'material' | 'manuscript',
+    ownerId: string,
+    start: number,
+    end: number,
+  ) => {
+    const cur = activeDocRef.current
+    if (!cur) return
+    const next = reattachMaterialPassageEndpointPure(cur, linkId, endpoint, ownerId, start, end)
+    if (next === cur) {
+      setNotice(errorNotice('Select valid words in the original linked item.'))
+      return
+    }
+    commitEdit(cur, { ...next, updatedAt: nowIso() })
+    setNotice(infoNotice('Link reattached; source not checked.'))
+  }, [commitEdit])
 
   // ---- Takes (surface brief 001) ------------------------------------------
   /**
@@ -2291,13 +2462,59 @@ export function StudioProvider({
     saveRef.current = save
   }, [save])
 
-  /** Restore one document snapshot after verified removal of Cuts it makes live again. */
+  /**
+   * Reconcile every Cut that will survive a document restore with the restored
+   * Material bag before either half of the transaction is written. A Cut may own
+   * its removed manuscript section, but its source endpoints still belong to the
+   * live document's Materials. Missing owners therefore make the whole restore
+   * unsafe; changed Material prose re-anchors the stored endpoints in place.
+   */
+  const reconcileRetainedCuts = useCallback(
+    (restored: StudioDocument, retained: readonly Cut[]): Cut[] | null => {
+      const materials = new Map((restored.materials ?? []).map((material) => [material.id, material]))
+      const reconciled: Cut[] = []
+      for (const cut of retained) {
+        if (cut.docId !== restored.id) return null
+        if ((cut.links ?? []).some((link) => !materials.has(link.materialId))) return null
+        const passageLinks = []
+        for (const link of cut.passageLinks ?? []) {
+          const material = materials.get(link.material.materialId)
+          if (!material || link.manuscript.sectionId !== cut.section.id) return null
+          passageLinks.push({
+            ...link,
+            material: {
+              ...reanchorDurableTextRange(link.material, material.body),
+              materialId: material.id,
+            },
+          })
+        }
+        reconciled.push({
+          ...cut,
+          ...(cut.passageLinks === undefined ? {} : { passageLinks }),
+        })
+      }
+      return reconciled
+    },
+    [],
+  )
+
+  /** Restore one document snapshot after verified reconciliation/removal of its Cuts. */
   const restoreDocumentWithCuts = useCallback(
     (cur: StudioDocument, restored: StudioDocument): boolean => {
       const beforeCuts = listCuts(cur.id)
       const restoredSectionIds = new Set(restored.sections.map((section) => section.id))
-      const afterCuts = beforeCuts.filter((cut) => !restoredSectionIds.has(cut.section.id))
-      if (afterCuts.length !== beforeCuts.length) {
+      const retainedCuts = beforeCuts.filter((cut) => !restoredSectionIds.has(cut.section.id))
+      const afterCuts = reconcileRetainedCuts(restored, retainedCuts)
+      if (!afterCuts) {
+        setNotice(
+          errorNotice(
+            'Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept.',
+          ),
+        )
+        return false
+      }
+      const cutsChanged = JSON.stringify(afterCuts) !== JSON.stringify(beforeCuts)
+      if (cutsChanged) {
         try {
           replaceCutsVerifiedAtomic(cur.id, afterCuts)
         } catch {
@@ -2314,10 +2531,10 @@ export function StudioProvider({
         { doc: cur, takes: filed, cuts: beforeCuts },
         { doc: restored, takes: filed, cuts: afterCuts },
       )
-      if (afterCuts.length !== beforeCuts.length) bumpCuts()
+      if (cutsChanged) bumpCuts()
       return true
     },
-    [bumpCuts, commitSnapshot],
+    [bumpCuts, commitSnapshot, reconcileRetainedCuts],
   )
 
   const onRestore = useCallback(() => {
@@ -2419,9 +2636,19 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
         return
       }
-      const restored = restoreRangeComments(withBeats, cut.section.id, cut.comments ?? [])
-      if ((cut.comments?.length ?? 0) > 0 && restored === withBeats) {
+      const withComments = restoreRangeComments(withBeats, cut.section.id, cut.comments ?? [])
+      if ((cut.comments?.length ?? 0) > 0 && withComments === withBeats) {
         setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
+        return
+      }
+      const withLinks = restoreLinks(withComments, cut.section.id, cut.links ?? [])
+      if ((cut.links?.length ?? 0) > 0 && withLinks === withComments) {
+        setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
+        return
+      }
+      const restored = restorePassageLinks(withLinks, cut.section.id, cut.passageLinks ?? [])
+      if ((cut.passageLinks?.length ?? 0) > 0 && restored === withLinks) {
+        setNotice(errorNotice('This Cut was not restored because its passage-link identities conflict.'))
         return
       }
       try {
@@ -2529,6 +2756,9 @@ export function StudioProvider({
       linkMaterial,
       unlinkMaterial,
       capturePaste,
+      linkMaterialPassage,
+      unlinkMaterialPassage,
+      reattachMaterialPassage,
       undo,
       redo,
       canUndo: undoFlags.canUndo,
@@ -2626,6 +2856,9 @@ export function StudioProvider({
       linkMaterial,
       unlinkMaterial,
       capturePaste,
+      linkMaterialPassage,
+      unlinkMaterialPassage,
+      reattachMaterialPassage,
       undo,
       redo,
       undoFlags,

@@ -12,6 +12,14 @@
  */
 import { remapLineage, type Lineage } from './lineage'
 import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
+import {
+  captureDurableTextRange,
+  durableTextRangeIntegrity,
+  reanchorDurableTextRange,
+  reattachDurableTextRange,
+  type DurableTextRange,
+  type DurableTextRangeState,
+} from './textRange'
 import { type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -122,18 +130,11 @@ export interface HeldBeat {
   createdAt: string // ISO
 }
 
-export type RangeAnchorState = 'attached' | 'detached'
+export type RangeAnchorState = DurableTextRangeState
 
 /** A durable body-only text range. Offsets are UTF-16, matching DOM/ProseMirror text offsets. */
-export interface RangeAnchor {
-  id: string
+export interface RangeAnchor extends DurableTextRange {
   sectionId: string
-  start: number
-  end: number
-  quote: string
-  prefix: string
-  suffix: string
-  state: RangeAnchorState
 }
 
 export interface RangeComment {
@@ -143,6 +144,18 @@ export interface RangeComment {
   state: 'open' | 'resolved'
   createdAt: string
   updatedAt: string
+}
+
+export interface MaterialRangeAnchor extends DurableTextRange {
+  materialId: string
+}
+
+/** One explicit source passage linked to one explicit manuscript body range. */
+export interface MaterialPassageLink {
+  id: string
+  material: MaterialRangeAnchor
+  manuscript: RangeAnchor
+  createdAt: string // ISO
 }
 
 export interface StudioDocument {
@@ -163,6 +176,8 @@ export interface StudioDocument {
   heldBeats?: HeldBeat[]
   /** Writer-authored comments attached to durable manuscript body ranges. */
   comments?: RangeComment[]
+  /** Explicit passage-to-passage source pointers; separate from coarse Section lineage. */
+  passageLinks?: MaterialPassageLink[]
   /**
    * @deprecated Superseded by `materials` (a first-class linked sibling, not a
    * generic bin). Kept for lossless loading of older documents; `migrateLegacyNotes`
@@ -284,7 +299,7 @@ export interface DuplicateDocumentOptions {
    * callers keep working: left out, ids come from the same generator the rest of this
    * file uses. Pass one to keep a test deterministic.
    */
-  linkId?: () => string
+  linkId?: (oldId: string) => string
   /** Mints fresh ids for copied Materials and Promises. */
   ownedId?: () => string
   /** Remints a Held Beat id. Receives the old id so side records can share the map. */
@@ -292,6 +307,9 @@ export interface DuplicateDocumentOptions {
   /** Remints comment and range-anchor identities. */
   commentId?: (oldId: string) => string
   rangeAnchorId?: (oldId: string) => string
+  passageLinkId?: (oldId: string) => string
+  passageMaterialAnchorId?: (oldId: string) => string
+  passageManuscriptAnchorId?: (oldId: string) => string
 }
 
 /**
@@ -348,6 +366,20 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       sectionId: idMap.get(comment.anchor.sectionId) ?? comment.anchor.sectionId,
     },
   }))
+  const passageLinks: MaterialPassageLink[] = (doc.passageLinks ?? []).map((link) => ({
+    ...structuredClone(link),
+    id: opts.passageLinkId?.(link.id) ?? mintOwnedId(),
+    material: {
+      ...link.material,
+      id: opts.passageMaterialAnchorId?.(link.material.id) ?? mintOwnedId(),
+      materialId: materialIdMap.get(link.material.materialId) ?? link.material.materialId,
+    },
+    manuscript: {
+      ...link.manuscript,
+      id: opts.passageManuscriptAnchorId?.(link.manuscript.id) ?? mintOwnedId(),
+      sectionId: idMap.get(link.manuscript.sectionId) ?? link.manuscript.sectionId,
+    },
+  }))
   // The Material↔Section links move the same way the promises above do: each one keeps the
   // material it points at (materials are copied with their own ids) and is re-pointed at
   // the COPY's section through the same map. Fresh link ids, because a copy shares no id
@@ -356,7 +388,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   const links = remapLineage(
     doc.links ?? [],
     (id) => idMap.get(id) ?? id,
-    () => mintLinkId(),
+    (oldId) => mintLinkId(oldId),
   ).map((link) => ({ ...link, materialId: materialIdMap.get(link.materialId) ?? link.materialId }))
   const title = doc.title ? `${doc.title} (copy)` : 'Untitled (copy)'
   const copy: StudioDocument = {
@@ -382,6 +414,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
+  if (passageLinks.length > 0) copy.passageLinks = passageLinks
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
@@ -405,37 +438,6 @@ export function reorderSections(doc: StudioDocument, fromId: string, toId: strin
   return { ...doc, sections }
 }
 
-const RANGE_CONTEXT = 32
-
-function graphemeBoundaries(text: string): Set<number> {
-  const boundaries = new Set<number>([0])
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  for (const item of segmenter.segment(text)) boundaries.add(item.index)
-  boundaries.add(text.length)
-  return boundaries
-}
-
-function graphemes(text: string): string[] {
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  return [...segmenter.segment(text)].map((item) => item.segment)
-}
-
-/** At most RANGE_CONTEXT UTF-16 units, always beginning and ending on grapheme boundaries. */
-function rangePrefix(text: string, at: number): string {
-  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary <= at)
-  const floor = Math.max(0, at - RANGE_CONTEXT)
-  const start = boundaries.find((boundary) => boundary >= floor) ?? at
-  return text.slice(start, at)
-}
-
-/** At most RANGE_CONTEXT UTF-16 units, always beginning and ending on grapheme boundaries. */
-function rangeSuffix(text: string, at: number): string {
-  const ceiling = Math.min(text.length, at + RANGE_CONTEXT)
-  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary >= at && boundary <= ceiling)
-  const end = boundaries.at(-1) ?? at
-  return text.slice(at, end)
-}
-
 export interface RangeCommentStamp {
   commentId: string
   anchorId: string
@@ -457,25 +459,17 @@ export function addRangeComment(
   stamp: RangeCommentStamp,
 ): StudioDocument {
   const section = doc.sections.find((candidate) => candidate.id === sectionId)
-  const boundaries = section ? graphemeBoundaries(section.body) : new Set<number>()
+  const captured = section ? captureDurableTextRange(section.body, start, end, stamp.anchorId) : null
   if (
-    !section || body.trim().length === 0 || !isValidIsoTimestamp(stamp.now) ||
-    !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start ||
-    end > section.body.length || !boundaries.has(start) || !boundaries.has(end) ||
+    !section || !captured || body.trim().length === 0 || !isValidIsoTimestamp(stamp.now) ||
     !stamp.commentId.trim() || !stamp.anchorId.trim() ||
     (doc.comments ?? []).some((comment) => comment.id === stamp.commentId || comment.anchor.id === stamp.anchorId)
   ) return doc
   const comment: RangeComment = {
     id: stamp.commentId,
     anchor: {
-      id: stamp.anchorId,
+      ...captured,
       sectionId,
-      start,
-      end,
-      quote: section.body.slice(start, end),
-      prefix: rangePrefix(section.body, start),
-      suffix: rangeSuffix(section.body, end),
-      state: 'attached',
     },
     body: body.trim(),
     state: 'open',
@@ -530,61 +524,12 @@ export const rangeCommentsForSection = (doc: StudioDocument, sectionId: string):
 export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
   (doc.comments ?? []).filter((comment) => comment.state === 'open')
 
-function occurrences(text: string, quote: string): number[] {
-  const found: number[] = []
-  let from = 0
-  while (quote && from <= text.length - quote.length) {
-    const at = text.indexOf(quote, from)
-    if (at < 0) break
-    found.push(at)
-    from = at + 1
-  }
-  return found
-}
-
-function reanchorOne(anchor: RangeAnchor, nextBody: string): RangeAnchor {
-  const boundaries = graphemeBoundaries(nextBody)
-  const validAt = (start: number) => boundaries.has(start) && boundaries.has(start + anchor.quote.length)
-  const candidates = occurrences(nextBody, anchor.quote).filter(validAt)
-  const scored = candidates.map((start) => {
-    const end = start + anchor.quote.length
-    const prefix = graphemes(rangePrefix(nextBody, start))
-    const suffix = graphemes(rangeSuffix(nextBody, end))
-    const expectedPrefix = graphemes(anchor.prefix)
-    const expectedSuffix = graphemes(anchor.suffix)
-    let score = 0
-    for (let i = 1; i <= Math.min(prefix.length, expectedPrefix.length); i += 1) {
-      if (prefix.at(-i) !== expectedPrefix.at(-i)) break
-      score += 1
-    }
-    for (let i = 0; i < Math.min(suffix.length, expectedSuffix.length); i += 1) {
-      if (suffix[i] !== expectedSuffix[i]) break
-      score += 1
-    }
-    return { start, score }
-  }).sort((a, b) => b.score - a.score || a.start - b.start)
-  const winner = scored[0]
-  if (!winner || winner.score === 0 || (scored[1] && scored[1].score === winner.score)) {
-    return { ...anchor, state: 'detached' }
-  }
-  const start = winner.start
-  const end = start + anchor.quote.length
-  return {
-    ...anchor,
-    start,
-    end,
-    prefix: rangePrefix(nextBody, start),
-    suffix: rangeSuffix(nextBody, end),
-    state: 'attached',
-  }
-}
-
 /** Re-anchor every comment in one Section; ambiguous/missing matches detach and retain their quote. */
 export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string): StudioDocument {
   let changed = false
   const comments = (doc.comments ?? []).map((comment) => {
     if (comment.anchor.sectionId !== sectionId) return comment
-    const anchor = reanchorOne(comment.anchor, nextBody)
+    const anchor = { ...reanchorDurableTextRange(comment.anchor, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(comment.anchor)) return comment
     changed = true
     return { ...comment, anchor }
@@ -608,17 +553,8 @@ export function rangeCommentIntegrity(doc: StudioDocument): RangeCommentIntegrit
     if (!comment?.body?.trim()) issues.push({ index, reason: 'body' })
     if (comment?.state !== 'open' && comment?.state !== 'resolved') issues.push({ index, reason: 'state' })
     if (!isValidIsoTimestamp(comment?.createdAt) || !isValidIsoTimestamp(comment?.updatedAt)) issues.push({ index, reason: 'timestamp' })
-    if (!anchor || (anchor.state !== 'attached' && anchor.state !== 'detached')) issues.push({ index, reason: 'range' })
-    if (!anchor || typeof anchor.quote !== 'string' || anchor.quote.length === 0) issues.push({ index, reason: 'quote' })
-    if (anchor && (!Number.isInteger(anchor.start) || !Number.isInteger(anchor.end) || anchor.start < 0 || anchor.end <= anchor.start || anchor.end - anchor.start !== anchor.quote.length)) issues.push({ index, reason: 'range' })
-    if (!anchor || typeof anchor.prefix !== 'string' || typeof anchor.suffix !== 'string' || anchor.prefix.length > RANGE_CONTEXT || anchor.suffix.length > RANGE_CONTEXT) issues.push({ index, reason: 'context' })
-    if (section && anchor && anchor.state === 'attached') {
-      const boundaries = graphemeBoundaries(section.body)
-      const valid = Number.isInteger(anchor.start) && Number.isInteger(anchor.end) && anchor.start >= 0 && anchor.end > anchor.start && anchor.end <= section.body.length && boundaries.has(anchor.start) && boundaries.has(anchor.end)
-      if (!valid || section.body.slice(anchor.start, anchor.end) !== anchor.quote) issues.push({ index, reason: 'range' })
-      if (valid && (anchor.prefix !== rangePrefix(section.body, anchor.start) || anchor.suffix !== rangeSuffix(section.body, anchor.end))) {
-        issues.push({ index, reason: 'context' })
-      }
+    if (anchor) for (const issue of durableTextRangeIntegrity(anchor, section?.body)) {
+      issues.push({ index, reason: issue === 'id' || issue === 'state' ? 'range' : issue })
     }
   }
   return issues
@@ -640,6 +576,184 @@ export function restoreRangeComments(doc: StudioDocument, sectionId: string, com
   return rangeCommentIntegrity(next).length === 0 ? next : doc
 }
 
+export interface MaterialPassageLinkStamp {
+  linkId: string
+  materialAnchorId: string
+  manuscriptAnchorId: string
+  now: string
+}
+
+export interface MaterialPassageLinkIntegrityIssue {
+  index: number
+  endpoint: 'link' | 'material' | 'manuscript'
+  reason: 'duplicate-id' | 'owner' | 'range' | 'quote' | 'context' | 'state' | 'timestamp'
+}
+
+function sameCapturedRange(a: DurableTextRange, b: DurableTextRange): boolean {
+  return a.start === b.start && a.end === b.end && a.quote === b.quote
+}
+
+export function addMaterialPassageLink(
+  doc: StudioDocument,
+  materialId: string,
+  materialStart: number,
+  materialEnd: number,
+  sectionId: string,
+  manuscriptStart: number,
+  manuscriptEnd: number,
+  stamp: MaterialPassageLinkStamp,
+): StudioDocument {
+  const material = (doc.materials ?? []).find((candidate) => candidate.id === materialId)
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const materialAnchor = material
+    ? captureDurableTextRange(material.body, materialStart, materialEnd, stamp.materialAnchorId)
+    : null
+  const manuscriptAnchor = section
+    ? captureDurableTextRange(section.body, manuscriptStart, manuscriptEnd, stamp.manuscriptAnchorId)
+    : null
+  const ownedIds = new Set((doc.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]))
+  if (
+    !material || !section || !materialAnchor || !manuscriptAnchor ||
+    !stamp.linkId.trim() || !isValidIsoTimestamp(stamp.now) ||
+    ownedIds.has(stamp.linkId) || ownedIds.has(stamp.materialAnchorId) || ownedIds.has(stamp.manuscriptAnchorId)
+  ) return doc
+  const materialOwned: MaterialRangeAnchor = { ...materialAnchor, materialId }
+  const manuscriptOwned: RangeAnchor = { ...manuscriptAnchor, sectionId }
+  if ((doc.passageLinks ?? []).some((link) =>
+    link.material.materialId === materialId && link.manuscript.sectionId === sectionId &&
+    sameCapturedRange(link.material, materialOwned) && sameCapturedRange(link.manuscript, manuscriptOwned)
+  )) return doc
+  const link: MaterialPassageLink = {
+    id: stamp.linkId,
+    material: materialOwned,
+    manuscript: manuscriptOwned,
+    createdAt: stamp.now,
+  }
+  return { ...doc, passageLinks: [...(doc.passageLinks ?? []), link] }
+}
+
+export function removeMaterialPassageLink(doc: StudioDocument, linkId: string): StudioDocument {
+  if (!(doc.passageLinks ?? []).some((link) => link.id === linkId)) return doc
+  const passageLinks = (doc.passageLinks ?? []).filter((link) => link.id !== linkId)
+  const next: StudioDocument = { ...doc, passageLinks }
+  if (passageLinks.length === 0) delete next.passageLinks
+  return next
+}
+
+export const passageLinksForMaterial = (doc: StudioDocument, materialId: string): MaterialPassageLink[] =>
+  (doc.passageLinks ?? []).filter((link) => link.material.materialId === materialId)
+
+export const passageLinksForSection = (doc: StudioDocument, sectionId: string): MaterialPassageLink[] =>
+  (doc.passageLinks ?? []).filter((link) => link.manuscript.sectionId === sectionId)
+
+export function reanchorPassageLinksForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  nextBody: string,
+): StudioDocument {
+  let changed = false
+  const passageLinks = (doc.passageLinks ?? []).map((link) => {
+    if (link.manuscript.sectionId !== sectionId) return link
+    const manuscript = { ...reanchorDurableTextRange(link.manuscript, nextBody), sectionId }
+    if (JSON.stringify(manuscript) === JSON.stringify(link.manuscript)) return link
+    changed = true
+    return { ...link, manuscript }
+  })
+  return changed ? { ...doc, passageLinks } : doc
+}
+
+export function reanchorPassageLinksForMaterial(
+  doc: StudioDocument,
+  materialId: string,
+  nextBody: string,
+): StudioDocument {
+  let changed = false
+  const passageLinks = (doc.passageLinks ?? []).map((link) => {
+    if (link.material.materialId !== materialId) return link
+    const material = { ...reanchorDurableTextRange(link.material, nextBody), materialId }
+    if (JSON.stringify(material) === JSON.stringify(link.material)) return link
+    changed = true
+    return { ...link, material }
+  })
+  return changed ? { ...doc, passageLinks } : doc
+}
+
+export function reattachMaterialPassageEndpoint(
+  doc: StudioDocument,
+  linkId: string,
+  endpoint: 'material' | 'manuscript',
+  ownerId: string,
+  start: number,
+  end: number,
+): StudioDocument {
+  const ownerText = endpoint === 'material'
+    ? (doc.materials ?? []).find((item) => item.id === ownerId)?.body
+    : doc.sections.find((item) => item.id === ownerId)?.body
+  if (ownerText === undefined) return doc
+  let changed = false
+  const passageLinks = (doc.passageLinks ?? []).map((link) => {
+    if (link.id !== linkId) return link
+    const anchor = link[endpoint]
+    const storedOwner = endpoint === 'material' ? link.material.materialId : link.manuscript.sectionId
+    if (storedOwner !== ownerId) return link
+    const pinned = reattachDurableTextRange(anchor, ownerText, start, end)
+    if (!pinned) return link
+    changed = true
+    return endpoint === 'material'
+      ? { ...link, material: { ...pinned, materialId: ownerId } }
+      : { ...link, manuscript: { ...pinned, sectionId: ownerId } }
+  })
+  return changed ? { ...doc, passageLinks } : doc
+}
+
+export function materialPassageLinkIntegrity(doc: StudioDocument): MaterialPassageLinkIntegrityIssue[] {
+  const issues: MaterialPassageLinkIntegrityIssue[] = []
+  const ids = new Set<string>()
+  const materials = new Map((doc.materials ?? []).map((item) => [item.id, item]))
+  const sections = new Map(doc.sections.map((item) => [item.id, item]))
+  for (const [index, link] of (doc.passageLinks ?? []).entries()) {
+    if (!link.id?.trim() || ids.has(link.id)) issues.push({ index, endpoint: 'link', reason: 'duplicate-id' })
+    else ids.add(link.id)
+    if (!isValidIsoTimestamp(link.createdAt)) issues.push({ index, endpoint: 'link', reason: 'timestamp' })
+    for (const [endpoint, anchor, ownerText] of [
+      ['material', link.material, materials.get(link.material?.materialId)?.body],
+      ['manuscript', link.manuscript, sections.get(link.manuscript?.sectionId)?.body],
+    ] as const) {
+      if (!anchor?.id?.trim() || ids.has(anchor.id)) issues.push({ index, endpoint, reason: 'duplicate-id' })
+      else ids.add(anchor.id)
+      if (ownerText === undefined) issues.push({ index, endpoint, reason: 'owner' })
+      for (const issue of durableTextRangeIntegrity(anchor, ownerText)) {
+        issues.push({
+          index,
+          endpoint,
+          reason: issue === 'id' ? 'duplicate-id' : issue,
+        })
+      }
+    }
+  }
+  return issues
+}
+
+export function removePassageLinksForSection(doc: StudioDocument, sectionId: string): StudioDocument {
+  const passageLinks = (doc.passageLinks ?? []).filter((link) => link.manuscript.sectionId !== sectionId)
+  if (passageLinks.length === (doc.passageLinks ?? []).length) return doc
+  const next: StudioDocument = { ...doc, passageLinks }
+  if (passageLinks.length === 0) delete next.passageLinks
+  return next
+}
+
+export function restorePassageLinks(
+  doc: StudioDocument,
+  sectionId: string,
+  links: readonly MaterialPassageLink[],
+): StudioDocument {
+  if (links.length === 0 || !doc.sections.some((section) => section.id === sectionId)) return doc
+  const ids = new Set((doc.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]))
+  if (links.some((link) => link.manuscript.sectionId !== sectionId || [link.id, link.material.id, link.manuscript.id].some((id) => ids.has(id)))) return doc
+  const next = { ...doc, passageLinks: [...(doc.passageLinks ?? []), ...structuredClone([...links])] }
+  return materialPassageLinkIntegrity(next).length === 0 ? next : doc
+}
+
 /** Patch a section's title, body, and/or threads. Returns the same doc reference if nothing matched. */
 export function updateSection(
   doc: StudioDocument,
@@ -653,9 +767,10 @@ export function updateSection(
     return { ...s, ...patch }
   })
   if (!changed) return doc
-  const next = { ...doc, sections }
+  let next = { ...doc, sections }
   if (patch.body === undefined) return next
-  return reanchorCommentsForSection(next, sectionId, patch.body)
+  next = reanchorCommentsForSection(next, sectionId, patch.body)
+  return reanchorPassageLinksForSection(next, sectionId, patch.body)
 }
 
 /**
@@ -1141,7 +1256,9 @@ export function updateMaterial(
     changed = true
     return { ...m, ...patch }
   })
-  return changed ? { ...doc, materials: next } : doc
+  if (!changed) return doc
+  const updated = { ...doc, materials: next }
+  return patch.body === undefined ? updated : reanchorPassageLinksForMaterial(updated, id, patch.body)
 }
 
 /** Remove a material by id. Returns the SAME doc reference (no-op) if not found. */

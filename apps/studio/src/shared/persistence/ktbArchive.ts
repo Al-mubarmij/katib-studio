@@ -361,6 +361,13 @@ export interface RemappedDocument {
   mapSectionId: (oldId: string) => string
   /** Re-home a Held Beat id through the same map in live state, History, and Cuts. */
   mapHeldBeatId: (oldId: string) => string
+  mapMaterialId: (oldId: string) => string
+  mapLinkId: (oldId: string) => string
+  mapCommentId: (oldId: string) => string
+  mapRangeAnchorId: (oldId: string) => string
+  mapPassageLinkId: (oldId: string) => string
+  mapPassageMaterialAnchorId: (oldId: string) => string
+  mapPassageManuscriptAnchorId: (oldId: string) => string
 }
 
 /**
@@ -440,6 +447,24 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); rangeAnchorIdMap.set(oldId, fresh); return fresh
   }
+  const passageLinkIdMap = new Map<string, string>()
+  const mapPassageLinkId = (oldId: string): string => {
+    const existing = passageLinkIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); passageLinkIdMap.set(oldId, fresh); return fresh
+  }
+  const passageMaterialAnchorIdMap = new Map<string, string>()
+  const mapPassageMaterialAnchorId = (oldId: string): string => {
+    const existing = passageMaterialAnchorIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); passageMaterialAnchorIdMap.set(oldId, fresh); return fresh
+  }
+  const passageManuscriptAnchorIdMap = new Map<string, string>()
+  const mapPassageManuscriptAnchorId = (oldId: string): string => {
+    const existing = passageManuscriptAnchorIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); passageManuscriptAnchorIdMap.set(oldId, fresh); return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -493,6 +518,22 @@ export function remapImportedDocument(
         },
       }))
     }
+    if (doc.passageLinks && doc.passageLinks.length > 0) {
+      next.passageLinks = doc.passageLinks.map((link) => ({
+        ...link,
+        id: mapPassageLinkId(link.id),
+        material: {
+          ...link.material,
+          id: mapPassageMaterialAnchorId(link.material.id),
+          materialId: mapMaterialId(link.material.materialId),
+        },
+        manuscript: {
+          ...link.manuscript,
+          id: mapPassageManuscriptAnchorId(link.manuscript.id),
+          sectionId: mapSectionId(link.manuscript.sectionId),
+        },
+      }))
+    }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
     return next
@@ -510,7 +551,19 @@ export function remapImportedDocument(
     snapshot: rekeyDoc(v.snapshot),
   }))
 
-  return { document: remappedDocument, versions: remappedVersions, mapSectionId, mapHeldBeatId }
+  return {
+    document: remappedDocument,
+    versions: remappedVersions,
+    mapSectionId,
+    mapHeldBeatId,
+    mapMaterialId,
+    mapLinkId,
+    mapCommentId,
+    mapRangeAnchorId,
+    mapPassageLinkId,
+    mapPassageMaterialAnchorId,
+    mapPassageManuscriptAnchorId,
+  }
 }
 
 export interface ImportKtbOptions {
@@ -641,12 +694,15 @@ export async function importKtbIntoLibrary(
       [
         ...(document.heldBeats ?? []).map((beat) => beat.id),
         ...(document.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+        ...(document.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
       ],
     ),
     ...existingVersions.flatMap((version) => [
       version.id,
       ...(version.snapshot.heldBeats ?? []).map((beat) => beat.id),
       ...(version.snapshot.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+      ...(version.snapshot.links ?? []).map((link) => link.id),
+      ...(version.snapshot.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
     ]),
     ...existingSavedLines.map((line) => line.id),
     ...bundle.documents.flatMap((document) => [
@@ -657,12 +713,19 @@ export async function importKtbIntoLibrary(
       ...(document.promises ?? []).map((promise) => promise.id),
       ...(document.heldBeats ?? []).map((beat) => beat.id),
       ...(document.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+      ...(document.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
       ...(bundle.versions[document.id] ?? []).map((version) => version.id),
       ...(bundle.versions[document.id] ?? []).flatMap((version) =>
         (version.snapshot.heldBeats ?? []).map((beat) => beat.id),
       ),
       ...(bundle.versions[document.id] ?? []).flatMap((version) =>
         (version.snapshot.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+      ),
+      ...(bundle.versions[document.id] ?? []).flatMap((version) =>
+        (version.snapshot.links ?? []).map((link) => link.id),
+      ),
+      ...(bundle.versions[document.id] ?? []).flatMap((version) =>
+        (version.snapshot.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
       ),
     ]),
     ...Object.values(bundle.cuts ?? {}).flatMap((cuts) =>
@@ -671,6 +734,8 @@ export async function importKtbIntoLibrary(
         cut.section.id,
         ...(cut.heldBeats ?? []).map((beat) => beat.id),
         ...(cut.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+        ...(cut.links ?? []).map((link) => link.id),
+        ...(cut.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
       ]),
     ),
     ...(bundle.savedLines ?? []).map((line) => line.id),
@@ -685,6 +750,10 @@ export async function importKtbIntoLibrary(
       reservedIds.add(cut.id)
       for (const beat of cut.heldBeats ?? []) reservedIds.add(beat.id)
       for (const comment of cut.comments ?? []) { reservedIds.add(comment.id); reservedIds.add(comment.anchor.id) }
+      for (const link of cut.links ?? []) reservedIds.add(link.id)
+      for (const link of cut.passageLinks ?? []) {
+        reservedIds.add(link.id); reservedIds.add(link.material.id); reservedIds.add(link.manuscript.id)
+      }
     }
   }
   const sourceDocumentIds = new Set<string>()
@@ -738,19 +807,27 @@ export async function importKtbIntoLibrary(
       documentId: string
       mapSectionId: (oldId: string) => string
       mapHeldBeatId: (oldId: string) => string
+      mapMaterialId: (oldId: string) => string
+      mapLinkId: (oldId: string) => string
+      mapCommentId: (oldId: string) => string
+      mapRangeAnchorId: (oldId: string) => string
+      mapPassageLinkId: (oldId: string) => string
+      mapPassageMaterialAnchorId: (oldId: string) => string
+      mapPassageManuscriptAnchorId: (oldId: string) => string
     }
   >()
   const plannedDocuments: Array<{ document: StudioDocument; versions: DocumentVersion[] }> = []
   for (const doc of bundle.documents) {
     const history = bundle.versions[doc.id] ?? []
-    const { document, versions, mapSectionId, mapHeldBeatId } = remapImportedDocument(
+    const remapped = remapImportedDocument(
       doc,
       history,
       newId,
       projectIds,
     )
+    const { document, versions } = remapped
     documentIds.set(doc.id, document.id)
-    remappedDocuments.set(doc.id, { documentId: document.id, mapSectionId, mapHeldBeatId })
+    remappedDocuments.set(doc.id, { documentId: document.id, ...remapped })
     plannedDocuments.push({ document, versions })
   }
 
@@ -780,11 +857,39 @@ export async function importKtbIntoLibrary(
           ? {
               comments: cut.comments.map((comment) => ({
                 ...comment,
-                id: newId(),
+                id: mapped.mapCommentId(comment.id),
                 anchor: {
                   ...comment.anchor,
-                  id: newId(),
+                  id: mapped.mapRangeAnchorId(comment.anchor.id),
                   sectionId: mapped.mapSectionId(comment.anchor.sectionId),
+                },
+              })),
+            }
+          : {}),
+        ...(cut.links && cut.links.length > 0
+          ? {
+              links: cut.links.map((link) => ({
+                ...link,
+                id: mapped.mapLinkId(link.id),
+                materialId: mapped.mapMaterialId(link.materialId),
+                sectionId: mapped.mapSectionId(link.sectionId),
+              })),
+            }
+          : {}),
+        ...(cut.passageLinks && cut.passageLinks.length > 0
+          ? {
+              passageLinks: cut.passageLinks.map((link) => ({
+                ...link,
+                id: mapped.mapPassageLinkId(link.id),
+                material: {
+                  ...link.material,
+                  id: mapped.mapPassageMaterialAnchorId(link.material.id),
+                  materialId: mapped.mapMaterialId(link.material.materialId),
+                },
+                manuscript: {
+                  ...link.manuscript,
+                  id: mapped.mapPassageManuscriptAnchorId(link.manuscript.id),
+                  sectionId: mapped.mapSectionId(link.manuscript.sectionId),
                 },
               })),
             }

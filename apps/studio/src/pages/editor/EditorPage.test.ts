@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseSavedLayout } from './EditorPage'
+import { isCurrentPassageTarget, parseSavedLayout } from './EditorPage'
+import { createDocument } from '@katib/core'
+import { listFormats } from '@katib/packs'
 
 describe('saved workspace compatibility', () => {
   it('accepts the old binder and preview fields while restoring only the live layout', () => {
@@ -28,5 +30,21 @@ describe('saved workspace compatibility', () => {
       shelfTab: 'rhythm',
     })
     expect(restored).not.toHaveProperty('previewCanvas')
+  })
+})
+
+describe('pending passage target validity', () => {
+  it('invalidates a target when its owner disappears or its exact manuscript words change', () => {
+    const document = createDocument(listFormats()[0]!, { id: 'doc' })
+    document.sections[0]!.body = 'before rainfall after'
+    const target = { sectionId: document.sections[0]!.id, start: 7, end: 15, quote: 'rainfall' }
+    expect(isCurrentPassageTarget(document, target)).toBe(true)
+
+    const edited = structuredClone(document)
+    edited.sections[0]!.body = 'before snowfall after'
+    expect(isCurrentPassageTarget(edited, target)).toBe(false)
+
+    const removed = { ...document, sections: document.sections.slice(1) }
+    expect(isCurrentPassageTarget(removed, target)).toBe(false)
   })
 })

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type Lineage, type MaterialItem, type Section } from '@katib/core'
+import { type Lineage, type MaterialItem, type MaterialPassageLink, type Section } from '@katib/core'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { Binder } from './Binder'
 import { MaterialsTab } from './MaterialsTab'
@@ -60,6 +60,15 @@ interface NavigatorDockProps {
   links: Lineage[]
   /** Take one Material↔Section link off. */
   onUnlinkMaterial: (linkId: string) => void
+  passageLinks?: MaterialPassageLink[]
+  passageTarget?: { sectionId: string; start: number; end: number; quote: string } | null
+  onCancelPassageTarget?: () => void
+  onLinkPassage?: (materialId: string, start: number, end: number) => string | null
+  onJumpPassage?: (link: MaterialPassageLink) => void
+  onUnlinkPassage?: (linkId: string) => void
+  onRepinMaterialPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+  sourceJumpLinkId?: string | null
+  onSourceJumpHandled?: () => void
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -89,6 +98,15 @@ export function NavigatorDock({
   onRemoveMaterial,
   links,
   onUnlinkMaterial,
+  passageLinks,
+  passageTarget,
+  onCancelPassageTarget,
+  onLinkPassage,
+  onJumpPassage,
+  onUnlinkPassage,
+  onRepinMaterialPassage,
+  sourceJumpLinkId,
+  onSourceJumpHandled,
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
@@ -131,6 +149,15 @@ export function NavigatorDock({
             sections={sections}
             onJump={onNavigate}
             onUnlink={onUnlinkMaterial}
+            passageLinks={passageLinks}
+            passageTarget={passageTarget}
+            onCancelPassageTarget={onCancelPassageTarget}
+            onLinkPassage={onLinkPassage}
+            onJumpPassage={onJumpPassage}
+            onUnlinkPassage={onUnlinkPassage}
+            onRepinMaterialPassage={onRepinMaterialPassage}
+            sourceJumpLinkId={sourceJumpLinkId}
+            onSourceJumpHandled={onSourceJumpHandled}
           />
         )}
         {activeTab === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}

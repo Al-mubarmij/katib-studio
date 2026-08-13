@@ -245,8 +245,15 @@ export function ProseCanvas({
         state: comment.state,
         attached: comment.anchor.state === 'attached',
       })),
+      passageLinks: (activeDocument?.passageLinks ?? []).map((link) => ({
+        id: link.id,
+        sectionId: link.manuscript.sectionId,
+        start: link.manuscript.start,
+        end: link.manuscript.end,
+        attached: link.manuscript.state === 'attached',
+      })),
     }),
-    [find, focus, lensOn, sectionInfo, handlers, activeDocument?.comments],
+    [find, focus, lensOn, sectionInfo, handlers, activeDocument?.comments, activeDocument?.passageLinks],
   )
 
   const { mountRef, focusSection, focusTitle, readBodySelection, focusBodyRange } = useProseCanvas({

@@ -612,6 +612,48 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.comments?.[0]?.anchor.sectionId).toBe(sectionId)
   })
 
+  it('owns exact passage links through undo, Save, coarse+exact Cuts, restore, and Material removal refusal', async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => {
+      harness.studio().editSection(sectionId, { body: 'before rainfall fell after' })
+      harness.studio().addMaterial()
+    })
+    const materialId = harness.studio().activeDocument!.materials![0]!.id
+    act(() => harness.studio().editMaterial(materialId, { title: 'Report', body: 'source rainfall fell evidence' }))
+    act(() => {
+      harness.studio().linkMaterial(materialId, sectionId)
+      harness.studio().linkMaterialPassage(materialId, 7, 20, sectionId, 7, 20)
+    })
+    expect(harness.studio().activeDocument?.passageLinks).toHaveLength(1)
+    act(() => harness.studio().undo())
+    expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
+    act(() => harness.studio().redo())
+    await act(async () => { await harness.studio().save() })
+    expect(harness.repository.docs.get(harness.studio().activeDocument!.id)?.passageLinks).toHaveLength(1)
+    const savedVersion = harness.studio().versions(harness.studio().activeDocument!.id)[0]!
+    const passageId = harness.studio().activeDocument!.passageLinks![0]!.id
+    act(() => harness.studio().unlinkMaterialPassage(passageId))
+    expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
+    act(() => harness.studio().restoreVersion(savedVersion.id))
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
+    act(() => harness.studio().removeMaterial(materialId))
+    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(harness.studio().notice?.text).toMatch(/Unlink this Material/)
+    act(() => harness.studio().removeSection(sectionId))
+    const cut = listCuts(harness.studio().activeDocument!.id)[0]!
+    expect(cut.links).toHaveLength(1)
+    expect(cut.passageLinks).toHaveLength(1)
+    expect(harness.studio().activeDocument?.links).toBeUndefined()
+    expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
+    act(() => harness.studio().removeMaterial(materialId))
+    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(listCuts(harness.studio().activeDocument!.id)).toHaveLength(1)
+    act(() => harness.studio().restoreCut(cut.id))
+    expect(harness.studio().activeDocument?.links?.[0]?.id).toBe(cut.links?.[0]?.id)
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(cut.passageLinks?.[0]?.id)
+  })
+
   it('keeps a Cut intact when its comment identities conflict with the live document', async () => {
     const harness = mountStudio()
     const firstSectionId = await openDocument(harness)
@@ -761,6 +803,91 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
     expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
   })
+
+  it.each(['History', 'crash backup'] as const)(
+    're-anchors retained Cut source endpoints to %s Material prose and remains exportable',
+    async (route) => {
+      harness = mountStudio()
+      const sectionId = await openDocument(harness)
+      act(() => {
+        harness?.studio().editSection(sectionId, { body: 'lead manuscript quote tail' })
+        harness?.studio().addMaterial()
+      })
+      const materialId = harness.studio().activeDocument!.materials![0]!.id
+      act(() => harness?.studio().editMaterial(materialId, { title: 'Interview', body: 'lead source quote tail' }))
+      act(() => { harness?.studio().linkMaterialPassage(materialId, 5, 11, sectionId, 5, 15) })
+      act(() => harness?.studio().removeSection(sectionId))
+      await act(async () => { await harness?.studio().save() })
+      const docId = harness.studio().activeDocument!.id
+      const target = structuredClone(harness.studio().activeDocument!)
+      const versionId = harness.studio().versions(docId)[0]!.id
+      if (route === 'crash backup') expect(writeBackup(target, '2026-08-13T10:30:00.000Z')).toBe(true)
+
+      act(() => harness?.studio().editMaterial(materialId, { body: 'prefix lead source quote tail' }))
+      expect(listCuts(docId)[0]?.passageLinks?.[0]?.material.start).toBe(12)
+      act(() => {
+        if (route === 'History') harness?.studio().restoreVersion(versionId)
+        else harness?.studio().crashRestore.onRestore()
+      })
+      expect(harness.studio().activeDocument?.materials?.[0]?.body).toBe('lead source quote tail')
+      expect(listCuts(docId)[0]?.passageLinks?.[0]?.material).toMatchObject({ start: 5, state: 'attached' })
+
+      await act(async () => { await harness?.studio().save() })
+      const bundle = await exportLibraryToKtb(harness.repository, {
+        now: '2026-08-13T10:31:00.000Z', appVersion: 'test', listCuts,
+      })
+      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments())).resolves.toMatchObject({ imported: 1 })
+    },
+  )
+
+  it.each([
+    ['History', 'exact'],
+    ['History', 'coarse'],
+    ['crash backup', 'exact'],
+    ['crash backup', 'coarse'],
+  ] as const)(
+    'atomically refuses %s when a retained Cut %s source owner was removed, preserving an exportable current state',
+    async (route, dependency) => {
+      harness = mountStudio()
+      const sectionId = await openDocument(harness)
+      act(() => harness?.studio().removeSection(sectionId))
+      await act(async () => { await harness?.studio().save() })
+      const docId = harness.studio().activeDocument!.id
+      const target = structuredClone(harness.studio().activeDocument!)
+      const versionId = harness.studio().versions(docId)[0]!.id
+      if (route === 'crash backup') expect(writeBackup(target, '2026-08-13T10:40:00.000Z')).toBe(true)
+
+      const emptyCutId = listCuts(docId)[0]!.id
+      act(() => harness?.studio().restoreCut(emptyCutId))
+      act(() => {
+        harness?.studio().editSection(sectionId, { body: 'lead manuscript quote tail' })
+        harness?.studio().addMaterial()
+      })
+      const materialId = harness.studio().activeDocument!.materials![0]!.id
+      act(() => harness?.studio().editMaterial(materialId, { title: 'Interview', body: 'lead source quote tail' }))
+      act(() => {
+        if (dependency === 'exact') harness?.studio().linkMaterialPassage(materialId, 5, 11, sectionId, 5, 15)
+        else harness?.studio().linkMaterial(materialId, sectionId)
+      })
+      act(() => harness?.studio().removeSection(sectionId))
+      const beforeDoc = structuredClone(harness.studio().activeDocument)
+      const beforeCuts = structuredClone(listCuts(docId))
+
+      act(() => {
+        if (route === 'History') harness?.studio().restoreVersion(versionId)
+        else harness?.studio().crashRestore.onRestore()
+      })
+      expect(harness.studio().activeDocument).toEqual(beforeDoc)
+      expect(listCuts(docId)).toEqual(beforeCuts)
+      expect(harness.studio().notice?.text).toMatch(/retained Cut refers to source Material/i)
+
+      await act(async () => { await harness?.studio().save() })
+      const bundle = await exportLibraryToKtb(harness.repository, {
+        now: '2026-08-13T10:41:00.000Z', appVersion: 'test', listCuts,
+      })
+      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments())).resolves.toMatchObject({ imported: 1 })
+    },
+  )
 
   it.each(['History', 'crash backup'] as const)(
     'aborts %s restore when conflicting Cuts cannot be verified, leaving document and Cuts unchanged',

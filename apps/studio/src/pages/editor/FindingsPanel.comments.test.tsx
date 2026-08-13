@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FindingsPanel } from './FindingsPanel'
 import { type RangeComment } from '@katib/core'
+import { type MaterialPassageLink } from '@katib/core'
 
 const comment: RangeComment = {
   id: 'c', body: 'راجع هذا', state: 'open', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
@@ -27,6 +28,26 @@ describe('open comments in Findings', () => {
     expect(host.textContent).toContain('مرحبًا')
     act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
     expect(jump).toHaveBeenCalledWith(comment)
+    act(() => root.unmount())
+  })
+
+  it('lists detached exact source endpoints as factual jumpable rows', () => {
+    const link: MaterialPassageLink = {
+      id: 'p', createdAt: '2026-08-13T00:00:00.000Z',
+      material: { id: 'pm', materialId: 'm', start: 0, end: 3, quote: 'خبر', prefix: '', suffix: ' واحد', state: 'attached' },
+      manuscript: { id: 'ps', sectionId: 's', start: 0, end: 3, quote: 'خبر', prefix: '', suffix: ' قديم', state: 'detached' },
+    }
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const jump = vi.fn()
+    act(() => root.render(<FindingsPanel findings={null} sourceLinks={[link]} onRun={() => undefined} onJump={() => undefined} onJumpSourceLink={jump} />))
+    expect(host.textContent).not.toContain('Not run yet')
+    expect(host.textContent).toContain('1 to look at')
+    expect(host.textContent).toContain('manuscript endpoint detached')
+    expect(host.textContent).toContain('source not checked')
+    act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
+    expect(jump).toHaveBeenCalledWith(link)
     act(() => root.unmount())
   })
 })

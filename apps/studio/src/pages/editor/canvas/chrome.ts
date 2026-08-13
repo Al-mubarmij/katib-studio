@@ -45,6 +45,7 @@ export interface CanvasChrome {
   sections: ReadonlyMap<string, SectionToolsInfo>
   handlers: SectionToolsHandlers
   comments?: readonly { sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
+  passageLinks?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -79,7 +80,8 @@ export function chromeSignature(chrome: CanvasChrome): string {
     )
     .join(',')
   const comments = (chrome.comments ?? []).map((comment) => `${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}`
+  const passageLinks = (chrome.passageLinks ?? []).map((link) => `${link.id}.${link.sectionId}.${link.start}.${link.end}.${link.attached ? 1 : 0}`).join(',')
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -128,6 +130,12 @@ export function chromePlugin(box: ChromeBox): Plugin {
           if (!comment.attached) continue
           for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
             decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: true }))
+          }
+        }
+        for (const link of chrome.passageLinks ?? []) {
+          if (!link.attached) continue
+          for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
+            decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
           }
         }
 

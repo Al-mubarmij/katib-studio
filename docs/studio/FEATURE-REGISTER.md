@@ -8,7 +8,7 @@ Every recovered capability below keeps its `FR-U###` identity permanently. A row
 
 The original reconciliation's top-five rank was: `FR-U128` bounded import, `FR-U177` two-version comparison, `FR-U170` Arabic-correct matching, `FR-U184`/`FR-U185` names-and-terms, then `FR-U039` comments. That rank remains recorded; it is not silently replaced.
 
-The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, and `FR-U039` are complete. Next: exact Material-passage to manuscript-range linking on the shipped range substrate; one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
+The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, `FR-U039`, and exact Material-passage to manuscript-range linking are complete. Next: one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
 
 Required bounds for that sequence:
 

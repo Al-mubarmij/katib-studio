@@ -2,6 +2,7 @@
 export * from './types'
 export * from './runtime'
 export * from './document'
+export * from './textRange'
 export * from './anchor'
 export * from './matcher'
 export * from './takes'

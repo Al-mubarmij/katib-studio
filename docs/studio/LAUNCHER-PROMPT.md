@@ -23,13 +23,12 @@ Treat ownership precisely:
 - The roadmap sequences approved work; NOW states the active stop boundary; ADRs make decisions; the reconciliation report and archive are provenance.
 - A recovered feature changes in the register and its owning roadmap/NOW/ADR record in the same commit. Run `pnpm run studio:feature-register` whenever one of those records changes.
 
-The completed archive/revision loop comprises the state-integrity gate, thin format-driven Timeline, Arabic-correct matching (`FR-U170`), bounded TXT/Markdown back-catalogue import with unknown source trail (`FR-U128` and `FR-U261`), read-only version comparison (`FR-U177`), and durable range comments (`FR-U039`, ADR 0019). Held Beats is also shipped. Do not reopen or expand those claims without evidence.
+The completed archive/revision loop comprises the state-integrity gate, thin format-driven Timeline, Arabic-correct matching (`FR-U170`), bounded TXT/Markdown back-catalogue import with unknown source trail (`FR-U128` and `FR-U261`), read-only version comparison (`FR-U177`), durable range comments (`FR-U039`, ADR 0019), and exact Material-passage ↔ manuscript-range pointers (ADR 0020). Held Beats is also shipped. Do not reopen or expand those claims without evidence.
 
 The next owner-accepted high-ROI sequence is planning only, not standing implementation authorization:
 
-1. Exact Material-passage ↔ manuscript-range linking on the shipped range substrate — pointer and keyboard path; attribution, never fact checking.
-2. One deterministic Production Packet — one format and one real recipient, a small preflight, and stale-output warnings.
-3. `FR-U184`/`FR-U185` names/terms only if capacity remains.
+1. One deterministic Production Packet — one format and one real recipient, a small preflight, and stale-output warnings.
+2. `FR-U184`/`FR-U185` names/terms only if capacity remains.
 
 When a new implementation is explicitly authorized, implement only the stated bounded item. Keep the continuous non-modal canvas, data-driven packs, English/Arabic/bidi and keyboard accessibility, and honest non-scored values. Do not introduce a craft-instrument expansion, a forced workflow, a dashboard, a mode, autonomous research, or a broader lifecycle/archive project unless separately authorized.
 

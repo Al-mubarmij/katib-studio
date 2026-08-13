@@ -355,6 +355,14 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.addComment?.(),
   },
   {
+    id: 'edit.linkSourcePassage',
+    label: 'Link source passage',
+    menu: ['Edit'],
+    group: 'sources',
+    enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
+    run: (c) => c.editor?.linkSourcePassage?.(),
+  },
+  {
     id: 'edit.toggleReel',
     // "Mark this moment for a reel" (surface brief 002). Same "acts on the section you
     // are in" story as the rows above, and the label says which WAY it will flip — a

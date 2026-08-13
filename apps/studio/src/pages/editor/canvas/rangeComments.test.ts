@@ -63,4 +63,18 @@ describe('canvas range comments', () => {
     const set = plugin.props.decorations?.call(plugin, state) as DecorationSet | null | undefined
     expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === true)).toHaveLength(2)
   })
+
+  it('decorates attached exact source pointers distinctly and omits detached endpoints', () => {
+    const doc = docToProse(source)
+    const configured = chrome([])
+    configured.passageLinks = [
+      { id: 'p1', sectionId: 'a', start: 4, end: 10, attached: true },
+      { id: 'p2', sectionId: 'b', start: 0, end: 5, attached: false },
+    ]
+    const plugin = chromePlugin({ current: configured })
+    const state = EditorState.create({ doc, plugins: [plugin] })
+    const set = plugin.props.decorations?.call(plugin, state) as DecorationSet | null | undefined
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.passageLink === 'p1')).toHaveLength(1)
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.passageLink === 'p2')).toHaveLength(0)
+  })
 })

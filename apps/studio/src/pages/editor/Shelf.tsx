@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type Format, type RangeComment, type Section, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type Format, type MaterialPassageLink, type RangeComment, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
@@ -54,6 +54,8 @@ interface ShelfProps {
   promises: OpenPromiseRow[]
   comments: RangeComment[]
   onJumpComment: (comment: RangeComment) => void
+  sourceLinks?: MaterialPassageLink[]
+  onJumpSourceLink?: (link: MaterialPassageLink) => void
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -81,6 +83,8 @@ export function Shelf({
   onJump,
   promises,
   comments,
+  sourceLinks,
+  onJumpSourceLink,
   onJumpComment,
   sections,
   format,
@@ -116,6 +120,8 @@ export function Shelf({
             findings={findings}
             promises={promises}
             comments={comments}
+            sourceLinks={sourceLinks}
+            onJumpSourceLink={onJumpSourceLink}
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}

@@ -107,6 +107,108 @@ const ARCHIVE_FORMAT: Format = {
   methodTags: [],
 }
 
+function exactLink() {
+  return {
+    id: 'passage-link',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    material: {
+      id: 'material-anchor', materialId: 'm1', start: 0, end: 4,
+      quote: 'note', prefix: '', suffix: '', state: 'attached' as const,
+    },
+    manuscript: {
+      id: 'manuscript-anchor', sectionId: 's1', start: 0, end: 3,
+      quote: 'one', prefix: '', suffix: ' two three', state: 'attached' as const,
+    },
+  }
+}
+
+describe('exact source links in portable archives', () => {
+  it('exports stable coarse+exact identities through History and a Cut, then remaps them consistently on import', async () => {
+    const saved = makeDoc({
+      links: [{ id: 'coarse-link', materialId: 'm1', sectionId: 's1', createdAt: '2026-01-01T00:00:00.000Z' }],
+      passageLinks: [exactLink()],
+    })
+    const current = makeDoc({ sections: [saved.sections[1]!], links: undefined, passageLinks: undefined })
+    const version = { ...makeVersion(saved.id, 'v-exact'), snapshot: structuredClone(saved) }
+    const cut: KtbCut = {
+      id: 'cut-exact', docId: saved.id, section: structuredClone(saved.sections[0]!),
+      title: 'Opening', preview: 'one two three', cutAt: '2026-01-01T00:00:00.000Z',
+      links: structuredClone(saved.links), passageLinks: structuredClone(saved.passageLinks),
+    }
+    const project = createProject({ title: 'Series', now: '2026-01-01T00:00:00.000Z', id: 'series' })
+    project.documentIds = [saved.id]
+    const bundle = await exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), {
+      now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project,
+      listVersions: () => [version], listCuts: () => [cut],
+    })
+    const roundTrip = parseKtb(serializeKtb(bundle))
+    expect(roundTrip.versions[saved.id]?.[0]?.snapshot.passageLinks?.[0]).toEqual(exactLink())
+    expect(roundTrip.cuts?.[saved.id]?.[0]?.passageLinks?.[0]).toEqual(exactLink())
+    expect(roundTrip.cuts?.[saved.id]?.[0]?.links?.[0]?.id).toBe('coarse-link')
+
+    const imported: StudioDocument[] = []
+    const importedCuts: KtbCut[] = []
+    let n = 0
+    const destination = memoryRepo()
+    await importKtbIntoLibrary(serializeKtb(roundTrip), destination, {
+      newId: () => `fresh-${++n}`,
+      appendVersion: () => undefined,
+      listAllVersions: () => [],
+      appendCut: (record) => importedCuts.push(record),
+      listCuts: () => [],
+    })
+    for (const summary of await destination.list()) {
+      const document = await destination.get(summary.id)
+      if (document) imported.push(document)
+    }
+    expect(importedCuts[0]?.passageLinks?.[0]?.id).not.toBe('passage-link')
+    expect(importedCuts[0]?.passageLinks?.[0]?.material.id).not.toBe('material-anchor')
+    expect(importedCuts[0]?.passageLinks?.[0]?.manuscript.sectionId).not.toBe('s1')
+    expect(importedCuts[0]?.links?.[0]?.id).not.toBe('coarse-link')
+  })
+
+  it.each([
+    ['live↔History material owner', 'live-history', 'material'],
+    ['live↔History manuscript owner', 'live-history', 'manuscript'],
+    ['History↔Cut material owner', 'history-cut', 'material'],
+    ['History↔Cut manuscript owner', 'history-cut', 'manuscript'],
+  ] as const)('rejects a stable exact-link identity whose %s changes', async (_label, boundary, endpoint) => {
+    const owned = makeDoc({
+      sections: [
+        { id: 's1', title: 'Opening', body: 'one two three' },
+        { id: 's2', title: 'Other owner', body: 'one two three' },
+      ],
+      materials: [
+        { id: 'm1', title: 'Source', source: 'url', body: 'note' },
+        { id: 'm2', title: 'Other source', source: 'url-2', body: 'note' },
+      ],
+    })
+    const conflicting = structuredClone(exactLink())
+    if (endpoint === 'material') conflicting.material.materialId = 'm2'
+    else conflicting.manuscript.sectionId = 's2'
+    const snapshot = { ...owned, passageLinks: [boundary === 'live-history' ? conflicting : exactLink()] }
+    const current = boundary === 'live-history'
+      ? { ...owned, passageLinks: [exactLink()] }
+      : {
+          ...owned,
+          sections: [{ id: 'live', title: 'Live', body: 'current manuscript' }],
+          passageLinks: undefined,
+        }
+    const project = createProject({ title: 'Series', now: '2026-01-01T00:00:00.000Z', id: 'series' })
+    project.documentIds = [current.id]
+    await expect(exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), {
+      now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project,
+      listVersions: () => [{ ...makeVersion(current.id, 'v-conflict'), snapshot }],
+      listCuts: () => boundary === 'history-cut' ? [{
+        id: 'cut-conflict', docId: current.id,
+        section: endpoint === 'manuscript' ? owned.sections[1]! : owned.sections[0]!,
+        title: 'Removed owner', preview: 'one', cutAt: '2026-01-01T00:00:00.000Z',
+        passageLinks: [conflicting],
+      }] : [],
+    })).rejects.toBeInstanceOf(KtbFormatError)
+  })
+})
+
 /** A deterministic id source so remap output is predictable in tests. */
 function sequentialIds(prefix = 'new'): () => string {
   let n = 0

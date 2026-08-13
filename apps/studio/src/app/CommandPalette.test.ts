@@ -147,6 +147,19 @@ describe('buildCommandGroups', () => {
     expect(addComment).toHaveBeenCalledOnce()
     expect(commandEnabled(command!, libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() }))).toBe(false)
   })
+
+  it('routes Link source passage through the shared registry and respects selection eligibility', () => {
+    const run = vi.fn()
+    const ctx = libraryCtx({
+      view: 'editor', hasDocument: true,
+      editor: editorBridge({ canLinkSourcePassage: true, linkSourcePassage: run }),
+    })
+    const command = resolveCommands(ctx).find((item) => item.id === 'edit.linkSourcePassage')
+    expect(commandEnabled(command!, ctx)).toBe(true)
+    command?.run(ctx)
+    expect(run).toHaveBeenCalledOnce()
+    expect(commandEnabled(command!, libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() }))).toBe(false)
+  })
   it('keeps Compare selected versions disabled until History has exactly two selections', () => {
     const noSelection = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })
     const ready = libraryCtx({

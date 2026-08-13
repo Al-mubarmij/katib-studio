@@ -156,6 +156,19 @@ describe('reading links against the live document', () => {
 })
 
 describe('coverageForDocument', () => {
+  it('unions attached exact passage links with coarse links without double counting', () => {
+    const d = doc({
+      links: [{ id: 'L1', materialId: 'm1', sectionId: 's1', createdAt: NOW }],
+      passageLinks: [{
+        id: 'P1', createdAt: NOW,
+        material: { id: 'PM', materialId: 'm1', start: 0, end: 4, quote: 'Rain', prefix: '', suffix: 'fall fell', state: 'attached' },
+        manuscript: { id: 'PS', sectionId: 's1', start: 0, end: 4, quote: 'Body', prefix: '', suffix: ' one', state: 'attached' },
+      }],
+    })
+    expect(coverageForDocument(d).sections[0]?.materialIds).toEqual(['m1'])
+    const detached = { ...d, passageLinks: [{ ...d.passageLinks![0]!, material: { ...d.passageLinks![0]!.material, state: 'detached' as const } }], links: [] }
+    expect(coverageForDocument(detached).sections[0]?.linked).toBe(false)
+  })
   it('lists every section, whether or not anything is linked to it', () => {
     const coverage = coverageForDocument(doc())
     expect(coverage.sections.map((s) => s.sectionId)).toEqual(['s1', 's2'])

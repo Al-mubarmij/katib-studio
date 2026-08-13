@@ -13,9 +13,11 @@
  */
 import {
   isValidIsoTimestamp,
+  materialPassageLinkIntegrity,
   rangeCommentIntegrity,
   type HeldBeat,
   type MaterialItem,
+  type MaterialPassageLink,
   type RangeComment,
   type Section,
   type StudioDocument,
@@ -24,6 +26,8 @@ import { type SavedLine } from './craft'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
+import { type Lineage } from './lineage'
+import { durableTextRangeIntegrity } from './textRange'
 
 /** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
 export const KTB_FORMAT_VERSION = 1
@@ -46,6 +50,8 @@ export interface KtbCut {
   /** Held Beats owned by the removed Section, preserved and restored with it. */
   heldBeats?: HeldBeat[]
   comments?: RangeComment[]
+  links?: Lineage[]
+  passageLinks?: MaterialPassageLink[]
 }
 
 /**
@@ -224,6 +230,70 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
   return comments
 }
 
+function parseDurableRange(value: unknown, path: string): Omit<RangeComment['anchor'], 'sectionId'> {
+  if (!isPlainObject(value)) invalidArchiveField(path)
+  const id = requiredString(value.id, `${path}.id`)
+  const start = value.start
+  const end = value.end
+  const quote = requiredString(value.quote, `${path}.quote`)
+  const prefix = requiredString(value.prefix, `${path}.prefix`)
+  const suffix = requiredString(value.suffix, `${path}.suffix`)
+  const state = value.state
+  if (
+    !id.trim() || !Number.isInteger(start) || !Number.isInteger(end) || (start as number) < 0 ||
+    (end as number) <= (start as number) || (end as number) - (start as number) !== quote.length ||
+    !quote || prefix.length > 32 || suffix.length > 32 ||
+    (state !== 'attached' && state !== 'detached')
+  ) invalidArchiveField(path)
+  return { id, start: start as number, end: end as number, quote, prefix, suffix, state }
+}
+
+function parsePassageLinks(
+  value: unknown,
+  path: string,
+  sections: readonly Section[],
+  materials: readonly MaterialItem[],
+  ownersRequired = true,
+): MaterialPassageLink[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const links = value.map((record, index): MaterialPassageLink => {
+    const linkPath = `${path}[${index}]`
+    if (!isPlainObject(record) || !isPlainObject(record.material) || !isPlainObject(record.manuscript)) invalidArchiveField(linkPath)
+    return {
+      id: requiredString(record.id, `${linkPath}.id`),
+      material: {
+        ...parseDurableRange(record.material, `${linkPath}.material`),
+        materialId: requiredString(record.material.materialId, `${linkPath}.material.materialId`),
+      },
+      manuscript: {
+        ...parseDurableRange(record.manuscript, `${linkPath}.manuscript`),
+        sectionId: requiredString(record.manuscript.sectionId, `${linkPath}.manuscript.sectionId`),
+      },
+      createdAt: requiredString(record.createdAt, `${linkPath}.createdAt`),
+    }
+  })
+  const validation: StudioDocument = {
+    id: 'passage-validation', title: '', formatId: '', status: 'draft',
+    sections: [...sections], materials: [...materials], passageLinks: links,
+    createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z',
+  }
+  if (ownersRequired) {
+    if (materialPassageLinkIntegrity(validation).length > 0) invalidArchiveField(path)
+  } else {
+    const ids = new Set<string>()
+    for (const link of links) {
+      if (!isValidIsoTimestamp(link.createdAt)) invalidArchiveField(path)
+      for (const id of [link.id, link.material.id, link.manuscript.id]) {
+        if (!id.trim() || ids.has(id)) invalidArchiveField(path)
+        ids.add(id)
+      }
+      if (durableTextRangeIntegrity(link.material).length > 0 || durableTextRangeIntegrity(link.manuscript).length > 0) invalidArchiveField(path)
+    }
+  }
+  return links
+}
+
 /** One exact record shape, shared by live imported documents and History snapshots. */
 function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocument['importRecord']> {
   if (!isPlainObject(value)) invalidArchiveField(path)
@@ -286,6 +356,25 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
       const section = parseSection(record.section, `${path}.section`)
       const heldBeats = parseHeldBeats(record.heldBeats, `${path}.heldBeats`, new Set([section.id]))
       const comments = parseRangeComments(record.comments, `${path}.comments`, [section])
+      let links: Lineage[] | undefined
+      if (record.links !== undefined) {
+        if (!Array.isArray(record.links)) invalidArchiveField(`${path}.links`)
+        links = record.links.map((link, linkIndex) => {
+          const linkPath = `${path}.links[${linkIndex}]`
+          if (!isPlainObject(link)) invalidArchiveField(linkPath)
+          const note = optionalString(link.note, `${linkPath}.note`)
+          return {
+            id: requiredString(link.id, `${linkPath}.id`),
+            materialId: requiredString(link.materialId, `${linkPath}.materialId`),
+            sectionId: requiredString(link.sectionId, `${linkPath}.sectionId`),
+            ...(note === undefined ? {} : { note }),
+            createdAt: requiredString(link.createdAt, `${linkPath}.createdAt`),
+          }
+        })
+        if (links.some((link) => link.sectionId !== section.id)) invalidArchiveField(`${path}.links`)
+      }
+      const passageLinks = parsePassageLinks(record.passageLinks, `${path}.passageLinks`, [section], [], false)
+      if (passageLinks?.some((link) => link.manuscript.sectionId !== section.id)) invalidArchiveField(`${path}.passageLinks`)
       return {
         id: requiredString(record.id, `${path}.id`),
         docId: recordDocId,
@@ -295,6 +384,8 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
         cutAt: requiredString(record.cutAt, `${path}.cutAt`),
         ...(heldBeats === undefined || heldBeats.length === 0 ? {} : { heldBeats }),
         ...(comments === undefined || comments.length === 0 ? {} : { comments }),
+        ...(links === undefined || links.length === 0 ? {} : { links }),
+        ...(passageLinks === undefined || passageLinks.length === 0 ? {} : { passageLinks }),
       }
     })
   }
@@ -440,6 +531,13 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       }
     })
   }
+  const passageLinks = parsePassageLinks(
+    value.passageLinks,
+    `${path}.passageLinks`,
+    snapshot.sections,
+    snapshot.materials ?? [],
+  )
+  if (passageLinks !== undefined && passageLinks.length > 0) snapshot.passageLinks = passageLinks
   if (value.promises !== undefined) {
     if (!Array.isArray(value.promises)) invalidArchiveField(`${path}.promises`)
     snapshot.promises = value.promises.map((promise, index) => {
@@ -501,6 +599,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     promiseIds.add(promise.id)
   }
   if (rangeCommentIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.comments`)
+  if (materialPassageLinkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.passageLinks`)
   return snapshot
 }
 
@@ -555,6 +654,64 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       anchorIdentityOwners.set(comment.anchor.id, { documentId, commentId: comment.id })
     }
   }
+  const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
+  const claimLineageIdentity = (documentId: string, link: Lineage, path: string): void => {
+    const owner = lineageIdentityOwners.get(link.id)
+    if (owner) {
+      if (
+        owner.documentId !== documentId || owner.materialId !== link.materialId ||
+        owner.sectionId !== link.sectionId
+      ) invalidArchiveField(`${path}.id`)
+      return
+    }
+    claim(link.id, `${path}.id`)
+    lineageIdentityOwners.set(link.id, {
+      documentId,
+      materialId: link.materialId,
+      sectionId: link.sectionId,
+    })
+  }
+  const passageIdentityOwners = new Map<string, {
+    documentId: string
+    materialAnchorId: string
+    manuscriptAnchorId: string
+    materialId: string
+    sectionId: string
+  }>()
+  const passageMaterialAnchorOwners = new Map<string, { documentId: string; linkId: string }>()
+  const passageManuscriptAnchorOwners = new Map<string, { documentId: string; linkId: string }>()
+  const claimPassageIdentity = (documentId: string, link: MaterialPassageLink, path: string): void => {
+    const owner = passageIdentityOwners.get(link.id)
+    if (owner) {
+      if (
+        owner.documentId !== documentId || owner.materialAnchorId !== link.material.id ||
+        owner.manuscriptAnchorId !== link.manuscript.id ||
+        owner.materialId !== link.material.materialId ||
+        owner.sectionId !== link.manuscript.sectionId
+      ) invalidArchiveField(`${path}.id`)
+    } else {
+      claim(link.id, `${path}.id`)
+      passageIdentityOwners.set(link.id, {
+        documentId,
+        materialAnchorId: link.material.id,
+        manuscriptAnchorId: link.manuscript.id,
+        materialId: link.material.materialId,
+        sectionId: link.manuscript.sectionId,
+      })
+    }
+    for (const [anchor, owners, anchorPath] of [
+      [link.material, passageMaterialAnchorOwners, `${path}.material.id`],
+      [link.manuscript, passageManuscriptAnchorOwners, `${path}.manuscript.id`],
+    ] as const) {
+      const anchorOwner = owners.get(anchor.id)
+      if (anchorOwner) {
+        if (anchorOwner.documentId !== documentId || anchorOwner.linkId !== link.id) invalidArchiveField(anchorPath)
+      } else {
+        claim(anchor.id, anchorPath)
+        owners.set(anchor.id, { documentId, linkId: link.id })
+      }
+    }
+  }
   claim(project.id, 'project.id')
   if (
     project.sharedMaterials.length > 0 &&
@@ -584,6 +741,8 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   const documentIds = new Set<string>()
   const sectionIds = new Set<string>()
   const sectionIdsByDocument = new Map<string, Set<string>>()
+  const materialIdsByDocument = new Map<string, Set<string>>()
+  const materialsByDocument = new Map<string, Map<string, MaterialItem>>()
   for (let index = 0; index < bundle.documents.length; index += 1) {
     const raw = bundle.documents[index]
     if (!raw || typeof raw.id !== 'string') invalidArchiveField(`documents[${index}]`)
@@ -602,12 +761,17 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       claim(section.id, `documents[${index}].sections`)
     }
     sectionIdsByDocument.set(document.id, new Set(document.sections.map((section) => section.id)))
+    materialIdsByDocument.set(document.id, new Set((document.materials ?? []).map((material) => material.id)))
+    materialsByDocument.set(document.id, new Map((document.materials ?? []).map((material) => [material.id, material])))
     for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
-    for (const link of document.links ?? []) claim(link.id, `documents[${index}].links`)
+    for (const link of document.links ?? []) claimLineageIdentity(document.id, link, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
     for (const beat of document.heldBeats ?? []) claim(beat.id, `documents[${index}].heldBeats`)
     for (const comment of document.comments ?? []) {
       claimCommentIdentity(document.id, comment, `documents[${index}].comments`)
+    }
+    for (const link of document.passageLinks ?? []) {
+      claimPassageIdentity(document.id, link, `documents[${index}].passageLinks`)
     }
   }
   const orderIds = new Set<string>()
@@ -632,6 +796,12 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const comment of version.snapshot.comments ?? []) {
         claimCommentIdentity(docId, comment, `versions.${docId}.snapshot.comments`)
       }
+      for (const link of version.snapshot.links ?? []) {
+        claimLineageIdentity(docId, link, `versions.${docId}.snapshot.links`)
+      }
+      for (const link of version.snapshot.passageLinks ?? []) {
+        claimPassageIdentity(docId, link, `versions.${docId}.snapshot.passageLinks`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
@@ -639,6 +809,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const ids = new Set<string>()
     const cutCommentIds = new Set<string>()
     const cutAnchorIds = new Set<string>()
+    const cutLinkIds = new Set<string>()
+    const cutPassageIds = new Set<string>()
+    const cutPassageAnchorIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -655,6 +828,27 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         cutCommentIds.add(comment.id)
         cutAnchorIds.add(comment.anchor.id)
         claimCommentIdentity(docId, comment, `cuts.${docId}.comments`)
+      }
+      for (const link of cut.links ?? []) {
+        if (link.sectionId !== cut.section.id || !materialIdsByDocument.get(docId)?.has(link.materialId) || cutLinkIds.has(link.id)) invalidArchiveField(`cuts.${docId}.links`)
+        cutLinkIds.add(link.id)
+        claimLineageIdentity(docId, link, `cuts.${docId}.links`)
+      }
+      for (const link of cut.passageLinks ?? []) {
+        if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)
+        if (!materialIdsByDocument.get(docId)?.has(link.material.materialId)) invalidArchiveField(`cuts.${docId}.passageLinks.material.materialId`)
+        const materialText = materialsByDocument.get(docId)?.get(link.material.materialId)?.body
+        if (
+          materialText === undefined || durableTextRangeIntegrity(link.material, materialText).length > 0 ||
+          durableTextRangeIntegrity(link.manuscript, cut.section.body).length > 0 ||
+          !isValidIsoTimestamp(link.createdAt)
+        ) invalidArchiveField(`cuts.${docId}.passageLinks`)
+        if (cutPassageIds.has(link.id)) invalidArchiveField(`cuts.${docId}.passageLinks.id`)
+        if (cutPassageAnchorIds.has(link.material.id) || cutPassageAnchorIds.has(link.manuscript.id)) invalidArchiveField(`cuts.${docId}.passageLinks.anchor.id`)
+        cutPassageIds.add(link.id)
+        cutPassageAnchorIds.add(link.material.id)
+        cutPassageAnchorIds.add(link.manuscript.id)
+        claimPassageIdentity(docId, link, `cuts.${docId}.passageLinks`)
       }
     }
   }

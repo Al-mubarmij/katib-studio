@@ -20,7 +20,9 @@ import {
   twoClocksMethod,
   type CheckFinding,
   type DocumentVersion,
+  type MaterialPassageLink,
   type Section,
+  type StudioDocument,
 } from '@katib/core'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -82,6 +84,19 @@ export interface LayoutState {
   navigatorTab: NavigatorTab
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
+}
+
+/** A pending manuscript end is usable only while its exact owner and words still exist. */
+export function isCurrentPassageTarget(
+  document: StudioDocument | null | undefined,
+  target: CanvasBodySelection | null,
+): target is CanvasBodySelection {
+  if (!document || !target || !Number.isInteger(target.start) || !Number.isInteger(target.end)) return false
+  const section = document.sections.find((candidate) => candidate.id === target.sectionId)
+  return Boolean(
+    section && target.start >= 0 && target.end > target.start && target.end <= section.body.length &&
+    section.body.slice(target.start, target.end) === target.quote,
+  )
 }
 
 const readBool = (value: unknown, fallback: boolean): boolean =>
@@ -229,6 +244,9 @@ export interface EditorCommandBridge {
   /** Add a comment to a valid selected manuscript body range. */
   addComment?: () => void
   canAddComment?: boolean
+  /** Begin an exact source-passage pointer from a valid manuscript selection. */
+  linkSourcePassage?: () => void
+  canLinkSourcePassage?: boolean
 }
 
 interface EditorPageProps {
@@ -269,6 +287,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     editMaterial,
     removeMaterial,
     unlinkMaterial,
+    linkMaterialPassage,
+    unlinkMaterialPassage,
+    reattachMaterialPassage,
     wordCount,
     runtimeMinutes,
     twoClocks,
@@ -292,6 +313,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const rangeActions = useRef<{ read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
+  const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
+  const [liveBodySelection, setLiveBodySelection] = useState<CanvasBodySelection | null>(null)
+  const [sourceJumpLinkId, setSourceJumpLinkId] = useState<string | null>(null)
   const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
   // "What am I looking at" and "what am I working on" are two different questions,
@@ -780,14 +804,29 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setShowProperties(true)
     setPropertiesTab('inspector')
   }, [addRangeComment])
+  const openPassageTarget = useCallback(() => {
+    const selection = rangeActions.current?.read() ?? null
+    if (!selection) return
+    setPassageTarget(selection)
+    setShowNavigator(true)
+    setNavigatorTab('materials')
+  }, [])
 
   useEffect(() => {
     setHeldBeatComposerOpen(false)
   }, [activeDocId, selectedSection?.id])
   useEffect(() => {
     setCommentSelection(null)
+    setPassageTarget(null)
+    setLiveBodySelection(null)
+    setSourceJumpLinkId(null)
     setCanAddComment(false)
   }, [activeDocId])
+  useEffect(() => {
+    if (passageTarget && !isCurrentPassageTarget(activeDocument, passageTarget)) {
+      setPassageTarget(null)
+    }
+  }, [activeDocument, passageTarget])
 
   // ---- what this screen contributes to the command registry ---------------
   // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
@@ -836,6 +875,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
+      linkSourcePassage: openPassageTarget,
+      canLinkSourcePassage: canAddComment,
     }),
     [
       selectedId,
@@ -868,6 +909,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openHeldBeatComposer,
       openCommentComposer,
       canAddComment,
+      openPassageTarget,
     ],
   )
   useEffect(() => {
@@ -1000,6 +1042,30 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onRemoveMaterial={removeMaterial}
             links={activeDocument.links ?? []}
             onUnlinkMaterial={unlinkMaterial}
+            passageLinks={activeDocument.passageLinks ?? []}
+            passageTarget={passageTarget}
+            onCancelPassageTarget={() => setPassageTarget(null)}
+            onLinkPassage={(materialId, start, end) => {
+              if (!isCurrentPassageTarget(activeDocument, passageTarget)) {
+                setPassageTarget(null)
+                return null
+              }
+              const linkId = linkMaterialPassage(materialId, start, end, passageTarget.sectionId, passageTarget.start, passageTarget.end)
+              if (linkId) setPassageTarget(null)
+              return linkId
+            }}
+            onJumpPassage={(link: MaterialPassageLink) => {
+              transitionReadLens('manuscript')
+              setPickedSectionId(link.manuscript.sectionId)
+              requestAnimationFrame(() => {
+                if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
+                else rangeActions.current?.focusSection(link.manuscript.sectionId)
+              })
+            }}
+            onUnlinkPassage={unlinkMaterialPassage}
+            onRepinMaterialPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
+            sourceJumpLinkId={sourceJumpLinkId}
+            onSourceJumpHandled={() => setSourceJumpLinkId(null)}
             cuts={cuts(activeDocument.id)}
             onRestoreCut={restoreCut}
           />
@@ -1010,7 +1076,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           registerSection={registerSection}
           registerTitleFocus={registerTitleFocus}
           registerRangeActions={registerRangeActions}
-          onBodySelectionChange={(selection) => setCanAddComment(selection !== null)}
+          onBodySelectionChange={(selection) => {
+            setCanAddComment(selection !== null)
+            setLiveBodySelection(selection)
+          }}
           onSelectSection={setPickedSectionId}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -1053,6 +1122,21 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onRequestAddHeldBeat={openHeldBeatComposer}
             commentSelection={commentSelection}
             onCommentSelectionChange={setCommentSelection}
+            onJumpPassage={(link) => {
+              transitionReadLens('manuscript')
+              requestAnimationFrame(() => {
+                if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
+                else rangeActions.current?.focusSection(link.manuscript.sectionId)
+              })
+            }}
+            onJumpSourcePassage={(link) => {
+              transitionReadLens('manuscript')
+              setShowNavigator(true)
+              setNavigatorTab('materials')
+              setSourceJumpLinkId(link.id)
+            }}
+            onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
+            passageSelection={liveBodySelection}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
@@ -1089,6 +1173,24 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
                   rangeActions.current?.focusSection(comment.anchor.sectionId)
                 }
               })
+            }}
+            sourceLinks={(activeDocument.passageLinks ?? []).filter((link) =>
+              link.material.state === 'detached' || link.manuscript.state === 'detached',
+            )}
+            onJumpSourceLink={(link) => {
+              if (link.manuscript.state === 'attached') {
+                transitionReadLens('manuscript')
+                setPickedSectionId(link.manuscript.sectionId)
+                requestAnimationFrame(() => rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end))
+              } else if (link.material.state === 'attached') {
+                transitionReadLens('manuscript')
+                setShowNavigator(true)
+                setNavigatorTab('materials')
+                setSourceJumpLinkId(link.id)
+              } else {
+                transitionReadLens('manuscript')
+                requestAnimationFrame(() => rangeActions.current?.focusSection(link.manuscript.sectionId))
+              }
             }}
             sections={activeDocument.sections}
             format={activeFormat}

@@ -3,6 +3,7 @@ import {
   type DocStatus,
   type DocumentVersion,
   type Format,
+  type MaterialPassageLink,
   type Section,
 } from '@katib/core'
 import { CraftTab } from './CraftTab'
@@ -62,6 +63,10 @@ interface PropertiesPanelProps {
   onRequestAddHeldBeat: () => void
   commentSelection: CanvasBodySelection | null
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
+  onJumpPassage?: (link: MaterialPassageLink) => void
+  onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
+  passageSelection?: CanvasBodySelection | null
 
   // History data (the version graph + Lock draft)
   versions: DocumentVersion[]
@@ -100,6 +105,10 @@ export function PropertiesPanel({
   onRequestAddHeldBeat,
   commentSelection,
   onCommentSelectionChange,
+  onJumpPassage,
+  onJumpSourcePassage,
+  onRepinManuscriptPassage,
+  passageSelection,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
@@ -141,6 +150,10 @@ export function PropertiesPanel({
             onRequestAddHeldBeat={onRequestAddHeldBeat}
             commentSelection={commentSelection}
             onCommentSelectionChange={onCommentSelectionChange}
+            onJumpPassage={onJumpPassage}
+            onJumpSourcePassage={onJumpSourcePassage}
+            onRepinManuscriptPassage={onRepinManuscriptPassage}
+            passageSelection={passageSelection}
           />
         )}
         {activeTab === 'history' && (

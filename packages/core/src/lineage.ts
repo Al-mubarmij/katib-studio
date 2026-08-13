@@ -120,6 +120,27 @@ export function unlinkFromDocument(doc: StudioDocument, linkId: string): StudioD
   return next === links ? doc : { ...doc, links: next }
 }
 
+/** Move every coarse link owned by one Section out with that Section. */
+export function removeLinksForSection(doc: StudioDocument, sectionId: string): StudioDocument {
+  const links = documentLinks(doc).filter((link) => link.sectionId !== sectionId)
+  if (links.length === documentLinks(doc).length) return doc
+  const next: StudioDocument = { ...doc, links }
+  if (links.length === 0) delete next.links
+  return next
+}
+
+/** Restore coarse links atomically; any owner/id/pair conflict leaves the document unchanged. */
+export function restoreLinks(doc: StudioDocument, sectionId: string, restoring: readonly Lineage[]): StudioDocument {
+  if (restoring.length === 0 || !doc.sections.some((section) => section.id === sectionId)) return doc
+  const ids = new Set(documentLinks(doc).map((link) => link.id))
+  const pairs = new Set(documentLinks(doc).map((link) => `${link.materialId}\0${link.sectionId}`))
+  if (restoring.some((link) =>
+    link.sectionId !== sectionId || ids.has(link.id) || pairs.has(`${link.materialId}\0${link.sectionId}`) ||
+    !(doc.materials ?? []).some((material) => material.id === link.materialId)
+  )) return doc
+  return { ...doc, links: [...documentLinks(doc), ...structuredClone([...restoring])] }
+}
+
 /* ---- reading a link from the live document ------------------------------ */
 
 /**
@@ -130,6 +151,12 @@ export function unlinkFromDocument(doc: StudioDocument, linkId: string): StudioD
  */
 export function linkedMaterialsFor(doc: StudioDocument, sectionId: string): MaterialItem[] {
   const wanted = new Set(linksForSection(documentLinks(doc), sectionId).map((l) => l.materialId))
+  for (const link of doc.passageLinks ?? []) {
+    if (
+      link.manuscript.sectionId === sectionId && link.manuscript.state === 'attached' &&
+      link.material.state === 'attached'
+    ) wanted.add(link.material.materialId)
+  }
   return (doc.materials ?? []).filter((m) => wanted.has(m.id))
 }
 
@@ -140,6 +167,12 @@ export function linkedMaterialsFor(doc: StudioDocument, sectionId: string): Mate
  */
 export function linkedSectionsFor(doc: StudioDocument, materialId: string): Section[] {
   const wanted = new Set(linksForMaterial(documentLinks(doc), materialId).map((l) => l.sectionId))
+  for (const link of doc.passageLinks ?? []) {
+    if (
+      link.material.materialId === materialId && link.material.state === 'attached' &&
+      link.manuscript.state === 'attached'
+    ) wanted.add(link.manuscript.sectionId)
+  }
   return doc.sections.filter((s) => wanted.has(s.id))
 }
 
@@ -179,6 +212,13 @@ export function coverageForDocument(doc: StudioDocument): DocumentCoverage {
     const bucket = byId.get(link.sectionId)
     if (!bucket || bucket.includes(link.materialId)) continue
     bucket.push(link.materialId)
+  }
+  for (const link of doc.passageLinks ?? []) {
+    if (link.material.state !== 'attached' || link.manuscript.state !== 'attached') continue
+    if (!live.has(link.material.materialId)) continue
+    const bucket = byId.get(link.manuscript.sectionId)
+    if (!bucket || bucket.includes(link.material.materialId)) continue
+    bucket.push(link.material.materialId)
   }
   const sections: SectionCoverage[] = doc.sections.map((s) => {
     const materialIds = byId.get(s.id) ?? []

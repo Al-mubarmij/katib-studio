@@ -1,0 +1,160 @@
+/** Owner-neutral durable text ranges. Offsets are UTF-16, matching DOM/ProseMirror. */
+export const TEXT_RANGE_CONTEXT = 32
+
+export type DurableTextRangeState = 'attached' | 'detached'
+
+export interface DurableTextRange {
+  id: string
+  start: number
+  end: number
+  quote: string
+  prefix: string
+  suffix: string
+  state: DurableTextRangeState
+}
+
+export type DurableTextRangeIssue = 'id' | 'range' | 'quote' | 'context' | 'state'
+
+export function graphemeBoundaries(text: string): Set<number> {
+  const boundaries = new Set<number>([0])
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  for (const item of segmenter.segment(text)) boundaries.add(item.index)
+  boundaries.add(text.length)
+  return boundaries
+}
+
+function graphemes(text: string): string[] {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  return [...segmenter.segment(text)].map((item) => item.segment)
+}
+
+function rangePrefix(text: string, at: number): string {
+  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary <= at)
+  const floor = Math.max(0, at - TEXT_RANGE_CONTEXT)
+  const start = boundaries.find((boundary) => boundary >= floor) ?? at
+  return text.slice(start, at)
+}
+
+function rangeSuffix(text: string, at: number): string {
+  const ceiling = Math.min(text.length, at + TEXT_RANGE_CONTEXT)
+  const boundaries = [...graphemeBoundaries(text)].filter(
+    (boundary) => boundary >= at && boundary <= ceiling,
+  )
+  const end = boundaries.at(-1) ?? at
+  return text.slice(at, end)
+}
+
+/** Capture a non-empty grapheme-safe range, or null when the proposed selection is invalid. */
+export function captureDurableTextRange(
+  text: string,
+  start: number,
+  end: number,
+  id: string,
+): DurableTextRange | null {
+  const boundaries = graphemeBoundaries(text)
+  if (
+    !id.trim() || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 ||
+    end <= start || end > text.length || !boundaries.has(start) || !boundaries.has(end)
+  ) return null
+  return {
+    id,
+    start,
+    end,
+    quote: text.slice(start, end),
+    prefix: rangePrefix(text, start),
+    suffix: rangeSuffix(text, end),
+    state: 'attached',
+  }
+}
+
+function occurrences(text: string, quote: string): number[] {
+  const found: number[] = []
+  let from = 0
+  while (quote && from <= text.length - quote.length) {
+    const at = text.indexOf(quote, from)
+    if (at < 0) break
+    found.push(at)
+    from = at + 1
+  }
+  return found
+}
+
+/** Re-anchor only when one quote occurrence has unique, positive contextual support. */
+export function reanchorDurableTextRange(
+  anchor: DurableTextRange,
+  nextText: string,
+): DurableTextRange {
+  const boundaries = graphemeBoundaries(nextText)
+  const validAt = (start: number) => boundaries.has(start) && boundaries.has(start + anchor.quote.length)
+  const scored = occurrences(nextText, anchor.quote).filter(validAt).map((start) => {
+    const end = start + anchor.quote.length
+    const prefix = graphemes(rangePrefix(nextText, start))
+    const suffix = graphemes(rangeSuffix(nextText, end))
+    const expectedPrefix = graphemes(anchor.prefix)
+    const expectedSuffix = graphemes(anchor.suffix)
+    let score = 0
+    for (let i = 1; i <= Math.min(prefix.length, expectedPrefix.length); i += 1) {
+      if (prefix.at(-i) !== expectedPrefix.at(-i)) break
+      score += 1
+    }
+    for (let i = 0; i < Math.min(suffix.length, expectedSuffix.length); i += 1) {
+      if (suffix[i] !== expectedSuffix[i]) break
+      score += 1
+    }
+    return { start, score }
+  }).sort((a, b) => b.score - a.score || a.start - b.start)
+  const winner = scored[0]
+  if (!winner || winner.score === 0 || (scored[1] && scored[1].score === winner.score)) {
+    return { ...anchor, state: 'detached' }
+  }
+  const start = winner.start
+  const end = start + anchor.quote.length
+  return {
+    ...anchor,
+    start,
+    end,
+    prefix: rangePrefix(nextText, start),
+    suffix: rangeSuffix(nextText, end),
+    state: 'attached',
+  }
+}
+
+export const detachDurableTextRange = (anchor: DurableTextRange): DurableTextRange =>
+  anchor.state === 'detached' ? anchor : { ...anchor, state: 'detached' }
+
+/** Manual re-pin keeps the durable identity while replacing quote and context. */
+export function reattachDurableTextRange(
+  anchor: DurableTextRange,
+  text: string,
+  start: number,
+  end: number,
+): DurableTextRange | null {
+  return captureDurableTextRange(text, start, end, anchor.id)
+}
+
+export function durableTextRangeIntegrity(
+  anchor: DurableTextRange,
+  ownerText?: string,
+): DurableTextRangeIssue[] {
+  const issues: DurableTextRangeIssue[] = []
+  if (!anchor?.id?.trim()) issues.push('id')
+  if (anchor?.state !== 'attached' && anchor?.state !== 'detached') issues.push('state')
+  if (typeof anchor?.quote !== 'string' || anchor.quote.length === 0) issues.push('quote')
+  if (
+    !Number.isInteger(anchor?.start) || !Number.isInteger(anchor?.end) || anchor.start < 0 ||
+    anchor.end <= anchor.start || anchor.end - anchor.start !== anchor.quote.length
+  ) issues.push('range')
+  if (
+    typeof anchor?.prefix !== 'string' || typeof anchor?.suffix !== 'string' ||
+    anchor.prefix.length > TEXT_RANGE_CONTEXT || anchor.suffix.length > TEXT_RANGE_CONTEXT
+  ) issues.push('context')
+  if (ownerText !== undefined && anchor.state === 'attached') {
+    const boundaries = graphemeBoundaries(ownerText)
+    const valid = anchor.end <= ownerText.length && boundaries.has(anchor.start) && boundaries.has(anchor.end)
+    if (!valid || ownerText.slice(anchor.start, anchor.end) !== anchor.quote) issues.push('range')
+    if (valid && (anchor.prefix !== rangePrefix(ownerText, anchor.start) || anchor.suffix !== rangeSuffix(ownerText, anchor.end))) {
+      issues.push('context')
+    }
+  }
+  return [...new Set(issues)]
+}

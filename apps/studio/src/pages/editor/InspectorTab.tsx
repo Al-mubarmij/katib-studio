@@ -29,6 +29,7 @@ import {
   type DocStatus,
   type Format,
   type HeldBeat,
+  type MaterialPassageLink,
   type RangeComment,
   type Section,
   type StoryPromise,
@@ -69,6 +70,10 @@ interface InspectorTabProps {
   onRequestAddHeldBeat?: () => void
   commentSelection?: CanvasBodySelection | null
   onCommentSelectionChange?: (selection: CanvasBodySelection | null) => void
+  onJumpPassage?: (link: MaterialPassageLink) => void
+  onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
+  passageSelection?: CanvasBodySelection | null
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -335,6 +340,71 @@ export function CommentsGroup({
           <CommentCard key={comment.id} comment={comment} index={index} onRemove={() => removeAt(comment, index)} />
         ))}
       </div>
+    </section>
+  )
+}
+
+export function SourcesGroup({
+  section,
+  selection,
+  onJump,
+  onJumpSource,
+  onRepin,
+}: {
+  section: Section | null
+  selection: CanvasBodySelection | null
+  onJump?: (link: MaterialPassageLink) => void
+  onJumpSource?: (link: MaterialPassageLink) => void
+  onRepin?: (linkId: string, sectionId: string, start: number, end: number) => void
+}) {
+  const { activeDocument, unlinkMaterialPassage } = useStudio()
+  const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
+  const groupRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    const target = pendingRemovalFocusRef.current
+    if (target === undefined) return
+    pendingRemovalFocusRef.current = undefined
+    if (target === null) headingRef.current?.focus()
+    else [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
+      .find((item) => item.dataset.passageLinkId === target)
+      ?.querySelector<HTMLButtonElement>('button')
+      ?.focus()
+  }, [links])
+  if (!section) return null
+  return (
+    <section ref={groupRef} className="ed-insp-card" aria-label="Sources">
+      <h3 ref={headingRef} tabIndex={-1} className="ed-insp-card-title">Sources</h3>
+      {links.length === 0 ? <p className="ed-insp-empty">No source passages in this Section.</p> : null}
+      {links.map((link, index) => {
+        const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
+        const materialLabel = material?.title.trim() || 'Untitled material'
+        const subject = `source “${shortCommentText(link.material.quote)}” in ${materialLabel} and manuscript “${shortCommentText(link.manuscript.quote)}”, link ${index + 1}`
+        return (
+          <article key={link.id} className="ed-comment" data-passage-link-id={link.id}>
+            <p>{material?.title.trim() || 'Untitled material'} · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}</p>
+            <Bidi className="ed-comment-quote">Source: “{link.material.quote}”</Bidi>
+            <Bidi className="ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
+            <div className="ed-comment-actions">
+              <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
+              <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
+              {link.manuscript.state === 'detached' ? (
+                <button
+                  type="button"
+                  disabled={!selection || selection.sectionId !== section.id}
+                  aria-label={`Reattach manuscript for ${subject}`}
+                  onClick={() => selection && onRepin?.(link.id, section.id, selection.start, selection.end)}
+                >Reattach manuscript</button>
+              ) : null}
+              <button type="button" aria-label={`Unlink ${subject}`} onClick={() => {
+                pendingRemovalFocusRef.current = links[index + 1]?.id ?? links[index - 1]?.id ?? null
+                unlinkMaterialPassage(link.id)
+              }}>Unlink</button>
+            </div>
+          </article>
+        )
+      })}
     </section>
   )
 }
@@ -977,6 +1047,10 @@ export function InspectorTab({
   onRequestAddHeldBeat,
   commentSelection = null,
   onCommentSelectionChange = () => undefined,
+  onJumpPassage,
+  onJumpSourcePassage,
+  onRepinManuscriptPassage,
+  passageSelection = null,
 }: InspectorTabProps) {
   return (
     <div className="ed-insp">
@@ -1000,6 +1074,8 @@ export function InspectorTab({
       <ThreadsGroup key={section?.id ?? 'no-section'} section={section} />
 
       <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} />
+
+      <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} />
 
       <TakesGroup section={section} />
 
