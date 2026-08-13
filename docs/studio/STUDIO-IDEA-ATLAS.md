@@ -12,7 +12,7 @@ This file is **candidate memory, not build authority**. It deliberately preserve
 - Moving an entry into the Feature Register or roadmap requires an explicit owner decision. Rejecting or consolidating an entry should leave its ID and reason here instead of deleting it.
 - This atlas does not authorize edits to the product, the current five-container Compose workspace, or another session's worktree.
 
-The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md), [`reference/studio-borrowing-research-2026-08-13-06.md`](reference/studio-borrowing-research-2026-08-13-06.md), and [`reference/studio-borrowing-research-2026-08-14-07.md`](reference/studio-borrowing-research-2026-08-14-07.md).
+The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md), [`reference/studio-borrowing-research-2026-08-13-06.md`](reference/studio-borrowing-research-2026-08-13-06.md), [`reference/studio-borrowing-research-2026-08-14-07.md`](reference/studio-borrowing-research-2026-08-14-07.md), and [`reference/studio-borrowing-research-2026-08-14-08.md`](reference/studio-borrowing-research-2026-08-14-08.md).
 
 ## The conclusion
 
@@ -73,6 +73,16 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 36. **Thresholds shape public encounter while remaining distinct from the work.** Covers, titles, prefaces, notes, metadata, and destination framing keep their own authority and history.
 37. **Formal systems may generate art but cannot certify it.** Constraint, montage, comparison, and structural fit produce material and questions, never merit or correct meaning.
 38. **Creative genesis is plural, uncertain, and rights-bounded.** Draft campaigns and reference studies preserve witnesses, competing accounts, privacy, permission, and unresolved legal status.
+39. **Lineation is authored structure, not a responsive-layout accident.** Destination wrapping and page breaks remain derived conditions unless deliberately adopted as a new expression.
+40. **Prosodic readings are situated and plural.** Language, variety, vocalization, tradition, method, and performance condition every analysis.
+41. **Sound return and motif are relations to inspect, not proof.** Recurrence does not establish intention, meaning, authenticity, or merit.
+42. **Recitation is an interpretation.** A score, synthetic rendering, and performed witness remain separate, permissioned forms.
+43. **Formal function is an attributed reading.** No tradition-specific taxonomy becomes a universal truth or hidden optimization target.
+44. **Sequence edits declare what they preserve and disturb.** Insert, overwrite, lift, extract, ripple, roll, slip, and slide are different relationship changes, not generic movement.
+45. **Synchronization is an evidence-bearing relation, not identity.** A timecode, waveform, marker, or human judgment may align witnesses without proving that they record the same event.
+46. **A graphic text treatment does not erase logical text.** Each remains separately addressable, and neither silently outranks the other.
+47. **Proportion and guides are chosen practices, not verdicts.** A historical reference, dot system, grid, or style name cannot certify correctness, authenticity, or authority.
+48. **A final mark is not evidence of its making.** Construction, ductus, and teaching evidence exist only when voluntarily supplied under declared permission, scope, and visibility.
 
 ## Fast map of the destination
 
@@ -138,6 +148,9 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 | **Thresholded Work System** | Compose destination-specific titles, covers, notes, metadata, and framing as authorized layers around a work rather than flattening them into it. |
 | **Potential Form Studio** | Create through literary constraints, montage, counterpoint, variation, and deliberate breach without automatic compliance or taste judgments. |
 | **Genetic / Transformative Study Bench** | Study draft evolution and work after/from/against precedents with provenance, uncertainty, permission, and public-use boundaries intact. |
+| **Poetry, Prosody, and Recitation Chain** | Keep exact wording, authored lineation, plural metrical and sound readings, motif relations, breath, pause, and performed recitations linked without declaring a correct poem or definitive voice. |
+| **Relationship-Preserving Sequence Editing** | Make the affected source interval, placement set, neighbours, linked channels, gaps, synchronization, and counter-operation visible before a timeline change is adopted. |
+| **Calligraphic Text–Mark Chain** | Carry exact logical text into an authored graphic composition, optional guides and construction witnesses, specialist return, accessible companion, target proof, and archive without becoming a font or vector editor. |
 
 ## Domain index
 
@@ -145,11 +158,11 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 
 | Domain | Stable range |
 |---|---|
-| [Shared semantic foundation](#i-shared-semantic-foundation) | CORE-001–020 |
+| [Shared semantic foundation](#i-shared-semantic-foundation) | CORE-001–021 |
 | [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–060 |
 | [Architecture, spatial design, and critique](#iii-architecture-spatial-design-and-critique-culture) | ARC-001–024 |
 | [Film, editing, sound, and post](#iv-film-editing-sound-and-post-production) | FILM-001–024 |
-| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–026 |
+| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–028 |
 | [Broadcast and operational media](#vi-broadcast-control-rooms-and-operational-media) | LIVE-001–018 |
 | [Comics and authored revelation](#vii-comics-graphic-narrative-and-authored-revelation) | COMIC-001–025 |
 | [Museum and curatorial practice](#viii-museum-exhibition-and-curatorial-practice) | MUSE-001–037 |
@@ -168,16 +181,16 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 | [Archaeology, context, ethnography, and oral history](#xxi-archaeology-field-context-ethnography-and-oral-history) | FIELD-001–024 |
 | [Libraries, cataloguing, and discovery](#xxii-libraries-cataloguing-finding-aids-and-reader-discovery) | LIB-001–032 |
 | [Consequential handoff and continuity](#xxiii-clinical-reasoning-handoff-consequence-and-continuity) | CLIN-001–012 |
-| [Lexicography, corpora, terminology, and translation](#xxiv-lexicography-corpus-linguistics-terminology-and-translation-tooling) | LEX-001–045 |
+| [Lexicography, corpora, terminology, and translation](#xxiv-lexicography-corpus-linguistics-terminology-and-translation-tooling) | LEX-001–047 |
 | [Type, editorial production, color, and imaging](#xxv-type-design-editorial-production-color-and-photographic-imaging) | TYPE-001–005; PRESS-001–008; COLOR-001–004; IMAGE-001–006 |
-| [Dramaturgy, stage, audio, and animation](#xxvi-dramaturgy-stage-management-audio-documentary-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–006; ANIM-001–015 |
+| [Poetics, text–mark, dramaturgy, stage, audio, and animation](#xxvi-poetics-calligraphic-mark-making-dramaturgy-stage-audio-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–007; ANIM-001–017; MARK-001–005 |
 | [Analysis, coordination, traceability, and reconciliation](#xxvii-structured-analysis-public-coordination-traceability-and-reconciliation) | INTEL-001–004; COORD-001–008; CHAIN-001–004; RECON-001–004 |
 | [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–028 |
 | [Collective narrative, scenarios, and systems](#xxix-collective-narrative-scenarios-and-systems) | SCEN-001–002; SYS-001; FUT-001 |
 | [Human factors and built-in quality](#xxx-human-factors-and-built-in-production-quality) | HUMAN-001–008; QUALITY-001–010 |
-| [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–036 |
-| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–067 |
-| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–076 |
+| [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–038 |
+| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–070 |
+| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–093 |
 
 ## How the future studio stays coherent
 
@@ -248,6 +261,7 @@ The classification column describes an idea's **shape**, not a decision about it
 | CORE-018 | **Work Registrar** | COMPOUND | Answers where an object is, which state is public, who has authority, its condition, transfers, public uses, and allowed next actions. |
 | CORE-019 | **Where-used / affected-by view** | EXTEND | From any identity or rule, reveal every authored use, derived projection, scheduled output, public instance, and dependency. |
 | CORE-020 | **Exact-edition time machine** | COMPOUND | Reconstruct a chosen version with its exact fonts, assets, rendering rules, language forms, public overlays, and observed output. |
+| CORE-021 | **Motif Family and Transformation Ledger** | EXTEND | CORE-002/007/019 + FILM-018/024 + COMIC-020 + AUDIO-007 + IDE-058 own identity, transformation, uses, form, montage, visual relation, sound return, and possibility. Name a scoped family of related instances across text, sound, image, gesture, cue, and performance through attributed relations such as repetition, fragmentation, displacement, inversion, augmentation, substitution, quotation, or deliberate absence. Similarity never silently establishes motif identity, intention, meaning, or merit. |
 
 # II. IDE and programming-language philosophy
 
@@ -406,6 +420,8 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | PERF-024 | **Revival / Remount Re-engagement Offer** | EXTEND | LAW-018/019/021–024 + MUSE-013/032 + SPATIAL-024/025 own agreement, commission, authorship, labor/rights, travel, remount, and portability. Before revival, state prior contributor/agreement evidence, new context/changes, role, credit, payment, rights, access, and unresolved questions. Contact only where permitted, safe, and appropriate; do-not-contact, unreachable, protected identity, unknown, and no retained route are valid. Silence never implies assent, substitution, or loss of credit/payment. |
 | PERF-025 | **Consent-Bound Recall Buffer** | NEW | PERF-021/022 + STAGE-004 + TRUST-007 + STATE-017 own capture, take, consent, and state lifetime. When visibly armed for named sources, retain a short volatile window of rehearsal gesture/control events; promotion creates a Capture Envelope and Take, otherwise it expires. Raw audio, screen, private thought, and general keystrokes are excluded by default. |
 | PERF-026 | **Presence Window Matrix** | EXTEND | PERF-002 + FILM-021/022 + STAGE-002 + LAW-022 own parts, breakdown, realization order, role routes, and provision. Across named realization units, show a role, material, device, access provision, or participation as required, optional, unavailable, unknown, or deliberately not recorded. Never infer attendance, performance, contractual obligation, or consent. |
+| PERF-027 | **Synchronized Witness Group** | EXTEND | PERF-020–023 + ANIM-008 + FILM-003 + LIVE-018 own time bases, takes, placements, source media, and signal evidence. Relate independently addressable recordings, angles, captions, or live materials through a declared sync basis, offset, drift/residual, correction witness, uncertainty, and excluded members. A group never creates one master source or proves that its members record the same event. |
+| PERF-028 | **Recitation Score and Breath/Pause Layer** | EXTEND | PERF-001–006/020–023 + STAGE-001–004 + AUDIO-001–004 + TRUST-007/008 own scores, parts, readings, takes, time, stage operation, sound, consent, and access. Place optional pause, breath opportunity, continuation, emphasis, tempo range, pitch contour, overlap, call-and-response, pronunciation choice, and silence over exact text. Each mark states whether it is source-attested, authorial, performer-proposed, facilitator-proposed, or tool-suggested; a synthetic or recorded recitation remains a separate witness. |
 
 # VI. Broadcast, control rooms, and operational media
 
@@ -998,6 +1014,8 @@ Arabic-correct concordance is the foundation of a living lexical and translation
 | LEX-043 | **Translation Memory and Terminology domain candidate** | COMPOUND | Concepts/terms + alignment + context units + match explanation + staleness + destination preview + exchange. CMP-018 is the full realization. |
 | LEX-044 | **Multilingual Passage Passport projection** | COMPONENT | A cross-room projection of CORE-003 Passage Passport across language, register, destination, and time. It owns no new memory, translation, terminology, lineage, permission, or public-state object; CMP-019 is the full projection. |
 | LEX-045 | **Constrained Expression Charter** | EXTEND | IDE-050/058 + PERF-018 + LEX-029/036 + ENG-022 own constraint, generation, task, applicability, instruction, and variation. Declare a literary/formal constraint at letter, word, sound, line, passage, sequence, reader-operation, or edition scale with allowed operations, exceptions, stopping condition, compositional purpose, evidence of fit, translation/adaptation treatment, and reveal policy. No compliance score or artistic verdict. |
+| LEX-046 | **Lineation and Reflow Contract** | NEW | LEX-004 + ARCHIVE-015/016 + COMIC-009/010 + TYPE-002/004 + CORE-007 own text layers, witnesses, encounter sequence, typography, and transformation. Preserve authored line, stanza, refrain, indentation, hemistich, and deliberately spatial relations as an expression witness while destination wraps, page breaks, and responsive reflow remain derived layout conditions. A wrap never becomes a verse line, and reflow never silently changes wording or lineation. |
+| LEX-047 | **Plural Prosodic Reading Set** | EXTEND | LEX-004/011/014/018/027/045 + PERF-003 + KNOW-003/006 own language witnesses, analysis, constraints, interpretation, observation, and uncertainty. Attach one or more human-, performer-, source-, or tool-supplied readings to exact anchors with language/variety, vocalization or pronunciation witness, tradition/profile, units, method/version, uncertainty, and unresolved alternatives. Arabic support may declare `ʿarūḍ`, `qāfiya`, and hemistich mappings where applicable without presuming that every Arabic expression is classical verse. |
 
 # XXV. Type design, editorial production, color, and photographic imaging
 
@@ -1029,9 +1047,9 @@ The central import is a conditioned output chain: source materials and semantic 
 | IMAGE-005 | **Capture Quality and Surrogate Receipt** | EXTEND | Record source object/capture, chain, target/measurement, master/working/service role, compression/resolution, clipping/color limits, and access purpose. |
 | IMAGE-006 | **Image Condition and Material Card** | EXTEND | Record known material, condition, handling/display restrictions, surrogate preference, and unavailable detail without diagnosing from a thumbnail. |
 
-# XXVI. Dramaturgy, stage management, audio documentary, and animation production
+# XXVI. Poetics, calligraphic mark-making, dramaturgy, stage, audio, and animation production
 
-These traditions make interpretation operational without confusing it with authorship. They also expose sound perspective and the independent temporal relationships hidden beneath “timing.”
+These traditions make interpretation operational without confusing it with authorship. They expose poetic sound and line, graphic text, sound perspective, and the independent relationships hidden beneath “timing” while leaving specialist notation, media, type, and drawing engines outside Katib.
 
 | ID | Candidate | Candidate classification | Purpose / merge destination |
 |---|---|---|---|
@@ -1046,6 +1064,7 @@ These traditions make interpretation operational without confusing it with autho
 | AUDIO-004 | **Must-Hear Layer Contract** | EXTEND | Output Invariants mark exact dialogue, identity, warning, disclosure, or description obligations. Separate machine-checkable channel presence from human/technical evidence of masking or intelligibility across device, environment, language, access, clean-dialogue, and alternate tracks. |
 | AUDIO-005 | **Keyed Influence Route** | NEW | ANIM-010/011 + LIVE-018 + HUMAN-003 own target curves, evaluation, signals/effects, and measured condition. Bind a declared source signal, event, or condition to one treatment parameter through sampled feature, window, polarity, mapping, smoothing, range, fallback, and evidence status. It cannot manufacture meaning, authority, consent, or audience evidence. |
 | AUDIO-006 | **Parallel Treatment Return Contract** | EXTEND | AUDIO-001 + FILM-006 + LIVE-005/008 + ENG-030 own acoustic scene, stems, purpose buses, routing, and external execution. Send a source through a separately identified acoustic, visual, linguistic, explanatory, or access treatment and return one bounded contribution with scope, pre/post basis, transform, representation, composition rule, delay/loss, destination, and fallback. |
+| AUDIO-007 | **Sound-Return Network** | NEW | LEX-047 + LEX-027 + FILM-006/024 + AUDIO-001 + CORE-002/019 own prosodic readings, pronunciation, tracks, montage, acoustic scenes, identity, and uses. Relate exact textual or performed anchors through declared rhyme, `qāfiya`, refrain, assonance, alliteration, consonance, echo, silence, or another tradition-specific return. Orthographic, phonetic, and performed recurrence remain distinct; similarity is evidence, never intention, meaning, quality, or authenticity. |
 | ANIM-001 | **Performance-Derived Timing Treatment** | EXTEND | Tap cuts, holds, and transitions while performing; save as a reversible take, compare against typed/other timing, and adopt selected intervals without changing semantic identity. |
 | ANIM-002 | **Temporal Binding** | NEW | Timeline binds cue, sound, caption, disclosure, visual, or action to semantic object, scene offset, boundary, or absolute clock; retiming previews movement, overlap, clipping, and detachment. |
 | ANIM-003 | **Exposure Plan** | COMPONENT | A format-specific Timeline projection uses rows for parts/voices/sounds/captions/assets and cells for existing representation, reusable hold, or named not-yet-made placeholder. Not a universal X-sheet. |
@@ -1061,6 +1080,13 @@ These traditions make interpretation operational without confusing it with autho
 | ANIM-013 | **State Morph Contract** | EXTEND | ANIM-004/010 + IDE-060 + STATE-017 + CORE-005/007 own key states, curves, macro, state lifetime, properties, and transformation. Move between named states with per-property linear, curved, threshold, stepped, or disabled interpolation and explicit exclusions; text, rights, attribution, authority, evidence state, and public history do not interpolate by default. |
 | ANIM-014 | **Per-Occurrence Expression Lock** | EXTEND | ANIM-008/010/012 + ENG-021/024 own placement, curves, precedence, expression resolution, and upgrade trials. One exact event/placement may hold a local target, value/range, attachment, inheritance rule, and expiry without forking or rewriting its source. It cannot override text, identity, rights, or authorship; precedence stays visible. |
 | ANIM-015 | **Live Intervention Capture Mode** | EXTEND | ANIM-010/012 + PERF-021/025 + LIVE-017 own automation, precedence, capture, recall, and entry. Declare audition-only, touch-window capture, latch-to-boundary, deliberate write, or relative trim plus parameter, owner, interval, entry/exit, return behavior, prior state, and rollback. No ambient control logging. |
+| ANIM-016 | **Sequence Edit Effect Contract** | NEW | ANIM-008 + IDE-041/045 + CORE-016/017 own temporal placement, effect preview, protected scope, semantic clipboard, and change basket. For insert/splice, overwrite, lift, extract, ripple, roll, slip, or slide, name the selected placements or boundary, any introduced or revised source intervals, target/result intervals, affected placement set, held/moved/detached members, gap policy, preserved source, and undo or retained counter-operation. A sequence edit never silently rewrites the manuscript or source witness. |
+| ANIM-017 | **Staggered Channel Transition Contract** | EXTEND | ANIM-002/008/009 + FILM-006/012 + AUDIO-004 + PRESS-005 own time, placement, events, content stems/spotting, must-hear material, and channel closure. Give visual, audio, spoken, caption, language, disclosure, and accessibility channels separate entry/exit boundaries with linked or independent policy, accompaniment, overlap, fallback, and time mapping. One channel's edit cannot silently move, detach, mute, or rewrite another. |
+| MARK-001 | **Text–Mark Companion Contract** | NEW | CORE-001/002 + LANG-001/010/014/016 + COMIC-007/021 + TRUST-001/004/005 + ARCHIVE-015 own expressions, language, visual text, access, and witnesses. When a mark asserts linguistic text, bind an exact logical-text anchor, language/direction, visual asset or treatment, declared relationship (`faithful`, `partial`, `transformed`, or `unreadable`), searchable/access companion, and visual description; otherwise declare an explicit non-lexical/no-text state. OCR is only a proposal; neither text nor mark silently replaces the other. |
+| MARK-002 | **Calligraphic Composition Unit** | NEW | MARK-001 + COMIC-007 + ARC-022 + TYPE-004 + IDE-042 own the companion, visual text, spatial composition, typography, and projection editing. Treat a word, phrase, line, or selected sequence as atomic in one visual composition while its logical text stays addressable. Preserve component mappings, intentional grouping, reading/companion order, target condition, and explicit recomposition when a line break or destination changes. |
+| MARK-003 | **Guide and Proportion Charter** | EXTEND | CRAFT-028 + TYPE-003/004 + ENG-005 + ARC-022 + MAP-002 own templates, typography, tolerances, spatial composition, and reference frames. Declare an optional chosen system with source, unit, baseline/axis, spacing, counterform intent, target scale, exceptions, and review condition. It is a practice declaration, never proof of correctness, authenticity, cultural authority, or quality. |
+| MARK-004 | **Construction / Commitment Witness** | NEW | CRAFT-035 + COMIC-014 + STATE-003 + ARCHIVE-006 + TRUST-007 + LAW-009 own technique permission, plate lineage, events, rendering, consent, and visibility. A maker or teacher may voluntarily supply selected guide, underdrawing, construction-grouping, committed-mark, or retouch stages, each marked planned, demonstrated, recorded, reconstructed, or unknown. No-process-evidence is also a valid witness state. Final appearance cannot generate this witness by inference. |
+| MARK-005 | **Counterform and Field Study** | COMPONENT | MARK-002 + ARC-022 + COMIC-020 own the composition unit, spatial field, and visual relation. Pin deliberate voids, enclosed or open counters, adjacency, support shapes, and exclusions as an authored study. It is neither a balance score nor a prediction of perception. |
 
 # XXVII. Structured analysis, public coordination, traceability, and reconciliation
 
@@ -1202,6 +1228,8 @@ These are not all separate products. They are reusable room grammars for particu
 | ROOM-034 | **Production Proofing Lab** | ARCH | Target conditions, Output Intents, typography/image/color/layout transforms, preflight profiles, channel/package closure, purpose-specific proofs, exceptions, acceptance, and reproof triggers. It owns no source or output truth. |
 | ROOM-035 | **Corpus and Lexical Studio** | ARCH | Arabic-correct concordance, text/boundary layers, query recipes, corpus slices, KWIC, attributed morphology, attestations, senses, variants, phrase environments, and intertext exploration. Term/translation occurrences cross-probe into Translation Room; this room owns no term or translation truth. It stops at a cited finding, reproducible query recipe, or translation handoff. |
 | ROOM-036 | **Live and Site Realization Studio** | ARCH | Effect contracts, site configurations, spatial states, audience position sets, cue bases, technical tests, commissioning, as-installed receipts, and remount comparison. It stops at a witnessed site-realization package or explicit unresolved condition and owns no manuscript, specialist control file, equipment inventory, safety certification, or public-operation authority. |
+| ROOM-037 | **Poetry, Prosody, and Recitation Studio** | ARCH | Exact expressions, lineation/reflow witnesses, language/variety/pronunciation evidence, plural scansions, sound-return and motif relations, recitation scores, takes, permissions, and unresolved alternatives. It supports composing, comparing, annotating, and rehearsing formal, sonic, and spoken readings, then hands work to Translation, Rehearsal, Stage, Output Theatre, or Archive. It stops at an addressable annotated reading, a recitation rehearsal packet, or an explicit unresolved/protected state—not a correct-poem verdict or production-ready audio file. |
+| ROOM-038 | **Calligraphic Mark-Making Studio** | ARCH | Exact logical text or declared non-lexical marks, text–mark companions, visual composition units, optional guide/counterform studies and construction witnesses, rights, target conditions, and external returns. It supports grouping and recomposition, declared companion relationships, treatment comparison, bounded specialist handoff, and returned-package receipt/contract validation; adoption as a treatment remains a separate named-authority decision. It stops at a declared treatment package, a returned artifact with known limits, or a no-adoption outcome and owns no vector paths, glyph drawing, font building, Arabic shaping truth, inferred process history, or public-release authority. |
 
 # XXXII. High-value compound systems
 
@@ -2011,16 +2039,57 @@ draft witnesses and/or external reference
 
 Katib can study how work came into being and how a precedent operates without exposing private process, fabricating one linear genesis, or treating other people's work as unowned material.
 
+## CMP-068 — Relationship-Preserving Sequence Edit Loop
+
+```text
+selected placements, boundary, or composition interval
+  + source witness and source intervals where applicable
+  -> temporal placement + declared edit effect
+  -> preview affected placements, neighbours, gaps, channels, and sync groups
+  -> adopt, undo, or retain a counter-operation
+  -> conform and output witness
+```
+
+Timeline edits become named changes to relationships rather than mysterious movement. Insert, overwrite, lift, extract, ripple, roll, slip, slide, and staggered channel boundaries preserve different facts; the preview exposes those differences before adoption.
+
+## CMP-069 — Poetry, Prosody, and Recitation Chain
+
+```text
+exact expression + authored lineation + language/pronunciation witnesses
+  -> plural prosodic readings
+  -> sound-return and motif relations
+  -> optional recitation score + separate performance witnesses
+  -> rehearsal, translation, adaptation, archive, or protected unresolved closure
+```
+
+Katib can carry the written, formal, sonic, and spoken life of a poem together without turning a tool's scansion into truth, prescribing a voice, or scoring literary merit.
+
+## CMP-070 — Calligraphic Text–Mark Chain
+
+```text
+exact logical text + source witness or declared non-lexical mark
+  -> text–mark companion
+  -> visual composition + optional guide, counterform, and construction witnesses
+  -> external specialist handoff or imported treatment
+  -> returned proposal + receipt/contract validation
+  -> optional named-authority adoption as treatment
+  -> searchable/access companion + target proof + observed output witness
+```
+
+Calligraphic treatment becomes inspectable and durable without reducing it to font behaviour, inferring private process, or turning Katib into a drawing application.
+
 # XXXIII. Merge map: what extends what
 
 | Existing or already identified system | Add these ideas; do not create competing systems |
 |---|---|
-| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; declared Temporal Coordinate Contracts and placement instances; live effective-at boundaries; structural-event/continuous-modulation separation; automation curves, resolution, interruption, and precedence; cue-basis/dependency projections; site transformation states; spatial trajectories; state/flow scrubbing; format-specific exposure plans; authored key states, morphs, and in-between contracts. |
+| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; declared Temporal Coordinate Contracts and placement instances; insert/overwrite/lift/extract/ripple/roll/slip/slide effect contracts; staggered channel transitions; synchronized witness groups; live effective-at boundaries; structural-event/continuous-modulation separation; automation curves, resolution, interruption, and precedence; cue-basis/dependency projections; site transformation states; spatial trajectories; state/flow scrubbing; format-specific exposure plans; authored key states, morphs, and in-between contracts. |
 | **Threads / Promises / Curves** | Meaning Sections; interpretive thesis; visual cadence; obligation traces; reader-knowledge views; no duplicate theme system. |
 | **History** | Semantic version comparison, Creative Bisect, Encounter Diff (`FR-U177` extension), semantic patch relations/order, local history, Local Authority Envelopes and sync receipts, serendipity adoption, method revisions, Operative History, direct relative-sequence relations, occurrence/proposed-origin, base/update cells, edition notices, Selection Capture Receipts, take lineage, generator/variation receipts, and critique–reply relations. Keep parse/inquiry/run receipts, production plates, archive events, public instances, and curatorial revisions as related but different histories. |
 | **Takes / Comping** | Dailies, recorded reads, performance witnesses, timing performances, auditions, best-of comping. No separate alternative-draft system. |
 | **Materials / exact passage links** | Protected sources, working copies, Lined Work, Context Envelopes, Context Units, assemblages, samples/residue, witnesses, observed occurrence, evidence-condition cards, acoustic elements, image captures/contact sets, observation/interpretation, disclosure bundles, and method records. Custody remains outside Materials. |
 | **Concordance / search** | Immutable `source-witness revision + coordinate system + [start,end)` anchors; explicit `1:1` / `1:n` / `n:1` / unmapped transforms; comparator profiles separate from retrieval route and evidence status; Arabic clitic scheme/version; bidi-safe KWIC; identity/nomen/term/lemma/root/morphology/structural traversal; occurrence grouping; saved recipes, corpus receipts, match explanations, denominators, phrase environments, facets, coverage, and relational shelf browse. Edits create new anchors or attributed continuation assertions. |
+| **Poetry / prosody / recitation** | Exact expression and authored lineation, reflow conditions, plural prosodic readings, Arabic vocalization/pronunciation and declared `ʿarūḍ`/`qāfiya` profiles where applicable, sound-return networks, motif families, optional recitation scores, and separate performed witnesses. Corpus, Translation, Rehearsal, Stage, and Archive retain their owners. |
+| **Calligraphic text / mark-making** | Text–Mark Companion, visual composition unit, optional Guide and Proportion Charter, Counterform/Field Study, voluntary Construction/Commitment Witness, Grand Pin-Up comparison, External Studio Treaty handoff/return, access companion, target proof, and archive witness. Arabic Production owns shaping; Lettering owns embedded visual-text geometry; Katib owns no vector, glyph, or font editor. |
 | **Editions / treatments** | Format Topology, language witnesses, venue overlays/site configurations, direction profiles, publication products, design options, Resolved Expression Stack, Variation Axes Contracts, projection-local overlays, semantic conflict staging, compatibility/override upgrade trials, adaptive reuse, and remount treatments. |
 | **Translation / Localization** | Visual-Text and Redraw Ledgers, language/vocalization witnesses, LEX-028/029 canonical term concepts/forms/decisions, many-to-many source-revision anchor alignment, context-rich work packages linking independently owned source/target expressions, protected inline objects, match explanations, source-change staleness, instruction layers, register/direction profiles, LAW-006 applicability, Rights restrictions, XLIFF exchange projection, and language-specific plates. LIB-010 and LANG-007 are curatorial and time-bounded operational term projections, not competing stores. |
 | **Output Theatre** | Real destination UI, page-turn/scroll/guided/listening encounters, Here-ness, access routes, person/environment/interface conditions, critical routes, bounded route exploration, representative matrices, exploratory versus confirmation evidence, audience position sets, multi-position/site-route rehearsal, optical/viewing conditions, truthful rendering, cross-renderer matrix, safe-area/surface overlays, color transforms, imposition, proofs by purpose, and actual public capture. |
@@ -2085,6 +2154,9 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 29. Threshold elements and editorial style decisions are typed, scoped, versioned, and destination-aware. They remain distinct from manuscript text and from external platform, publisher, or reviewer framing.
 30. Draft campaigns and reference studies are relationship records over protected witnesses. They preserve uncertainty, privacy, source rights, and competing accounts instead of manufacturing a single creative-genesis narrative.
 31. Output-difference review anchors specialist comparisons to exact witnesses and semantic addresses where known. Pixel, sample, waveform, and layout deltas remain evidence of difference only.
+32. Poetry, prosody, and recitation operate over exact expression witnesses. Authored lineation, destination reflow, attributed analysis, proposed recitation, synthetic rendering, and performed witness stay separately addressable.
+33. Sequence-edit operations declare their affected placement set, preserved relationships, gap/channel/sync consequences, preview, and counter-operation. Moving a placement never rewrites its source.
+34. Calligraphic treatments pair logical text with graphic mark compositions through explicit mappings, optional supplied process witnesses, accessible companions, specialist returns, and target proofs. Katib does not infer making or absorb drawing and font engines.
 
 # XXXV. Explicit rejections and guardrails
 
@@ -2166,6 +2238,23 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 | REJECT-074 | Constraint compliance, montage analysis, or structural fit presented as artistic merit, correct meaning, predicted reader response, or a best version | Constrained Expression Charters and relation scores that generate inspectable material, alternatives, deliberate breaches, and authorial decisions. |
 | REJECT-075 | One linear revision-genesis story, inferred private intention, or compulsory exposure of drafts and creative process | Tentative Genetic Revision Campaigns over permissioned witnesses with approximate order, competing accounts, uncertainty, gaps, and protected closure. |
 | REJECT-076 | Reference-study record presented as fair use, license, permission, originality, non-infringement, or reuse clearance | Reference Study Treaty that records source, purpose, transformation, attribution, capture/public boundaries, jurisdiction/agreements, and unresolved legal status. |
+| REJECT-077 | Responsive wrapping, OCR segmentation, or translation reflow silently treated as authored lineation, stanza structure, hemistich, or refrain | Lineation and Reflow Contract that preserves the exact expression witness and records destination wrapping as a derived condition. |
+| REJECT-078 | A tool's meter, rhyme, vocalization, or scansion output—especially over unvocalized Arabic—presented as correct, exhaustive, or source text | Plural Prosodic Reading Set with exact anchors, vocalization/pronunciation witness, tradition, method/version, attribution, alternatives, and uncertainty. |
+| REJECT-079 | Rhyme density, meter compliance, sound similarity, or motif recurrence presented as beauty, authenticity, literary merit, audience effect, or a best version | Sound-Return Network and Motif Ledger as authored or attributed relations with no taste, intention, or effect verdict. |
+| REJECT-080 | Synthetic delivery or one recorded reading presented as the author's, community's, or definitive voice | Optional Recitation Score plus separately permissioned synthetic and performed witnesses with attribution and limits. |
+| REJECT-081 | Meter, rhyme, lineation, or recitation automatically transferred across languages as preserved meaning or equivalent encounter | Translation/adaptation treatment with language-specific witnesses, declared changes and loss, plural readings, and separate output evidence. |
+| REJECT-082 | Reduction, orchestration, polyphony, or score/part views silently collapsing independently authored voices, roles, credit, rights, or source identities | Existing parts, tracks, montage, treatment, loss, and contribution boundaries with explicit derivation and retained sources. |
+| REJECT-083 | Western form/function labels or one metrical tradition applied as a universal reading grammar or proof of what a work does | Attributed, tradition-specific analytical readings with declared notation, scope, alternatives, and unresolved state. |
+| REJECT-084 | Ripple, overlap, matched frame, or another sequence operation presented as preservation of meaning, rights, consent, access, or experienced effect | Sequence Edit Effect Contract naming only the relationships it can preserve, disturb, detach, or leave unknown, followed by independent review where needed. |
+| REJECT-085 | Timecode, waveform correlation, marker alignment, or synchronized grouping presented as proof of common event, identity, participation, consent, or authority | Synchronized Witness Group with basis, offset, drift, correction evidence, uncertainty, excluded members, and separate source identities. |
+| REJECT-086 | A linked audio, visual, caption, language, disclosure, or accessibility channel silently moved, detached, muted, or rewritten by another channel's edit | Staggered Channel Transition Contract with separate boundaries, link policy, affected-set preview, fallback, and counter-operation. |
+| REJECT-087 | Parent, nested, compound, or synchronized groups silently propagating edits without declared link/fork rules, mappings, preview, and an undo or retained counter-operation | Existing assembly and reuse contracts plus Sequence Edit Effect preview and an explicit adopt, detach, or counter-operation decision. |
+| REJECT-088 | A calligraphic image, OCR output, transcription, logical text, or accessibility description treated as automatically identical to another representation | Text–Mark Companion with declared relationship, exact anchors, visual asset, searchable/access companion, and honest partial, transformed, unreadable, or non-lexical states. |
+| REJECT-089 | Dot/proportion systems, historic script labels, or guide geometry used to certify authenticity, cultural authority, correctness, or artistic merit | Optional Guide and Proportion Charter naming the chosen source, units, target, exceptions, author, and review condition without issuing a verdict. |
+| REJECT-090 | Ductus, tool, hand, authorial intent, training lineage, or process history inferred from a final mark; mandatory process recording or agent reconstruction | Voluntary Construction / Commitment Witness with supplied stages, permission, scope, visibility, and valid no-process-evidence state. |
+| REJECT-091 | A calligraphy canvas, vector/path editor, font editor, trace scorer, or automated better-lettering engine | Text–mark relationships, specialist handoff/return, comparison, target proof, and archive links while external tools retain execution. |
+| REJECT-092 | Splitting a visual composition into independent letters, or reflowing it across destinations, without an explicit recomposition treatment | Calligraphic Composition Unit with logical-text component mapping, intentional grouping, target condition, and a deliberate new treatment when conditions change. |
+| REJECT-093 | Guide, underdrawing, committed mark, retouch, external return, proof, and observed output flattened into one undifferentiated artwork version | Optional construction witnesses and production-plate lineage related to—but distinct from—authorial History, returned artifact, proof, and public witness. |
 
 # XXXVI. Owner-decision mechanism for this atlas
 
