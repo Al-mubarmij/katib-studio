@@ -12,7 +12,7 @@ This file is **candidate memory, not build authority**. It deliberately preserve
 - Moving an entry into the Feature Register or roadmap requires an explicit owner decision. Rejecting or consolidating an entry should leave its ID and reason here instead of deleting it.
 - This atlas does not authorize edits to the product, the current five-container Compose workspace, or another session's worktree.
 
-The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md), [`reference/studio-borrowing-research-2026-08-13-06.md`](reference/studio-borrowing-research-2026-08-13-06.md), [`reference/studio-borrowing-research-2026-08-14-07.md`](reference/studio-borrowing-research-2026-08-14-07.md), and [`reference/studio-borrowing-research-2026-08-14-08.md`](reference/studio-borrowing-research-2026-08-14-08.md).
+The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md), [`reference/studio-borrowing-research-2026-08-13-06.md`](reference/studio-borrowing-research-2026-08-13-06.md), [`reference/studio-borrowing-research-2026-08-14-07.md`](reference/studio-borrowing-research-2026-08-14-07.md), [`reference/studio-borrowing-research-2026-08-14-08.md`](reference/studio-borrowing-research-2026-08-14-08.md), and [`reference/studio-borrowing-research-2026-08-14-09.md`](reference/studio-borrowing-research-2026-08-14-09.md).
 
 ## The conclusion
 
@@ -83,6 +83,21 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 46. **A graphic text treatment does not erase logical text.** Each remains separately addressable, and neither silently outranks the other.
 47. **Proportion and guides are chosen practices, not verdicts.** A historical reference, dot system, grid, or style name cannot certify correctness, authenticity, or authority.
 48. **A final mark is not evidence of its making.** Construction, ductus, and teaching evidence exist only when voluntarily supplied under declared permission, scope, and visibility.
+49. **An index is an authored reader route, not a concordance export.** It chooses concepts, access terms, relationships, and useful levels for a named readership.
+50. **Locators are edition-bound projections.** Page, location, time, scene, and destination references may change while the indexed concept and exact semantic anchor remain stable.
+51. **Reader apparatus remains attributed.** Notes, glosses, bibliographies, indexes, and guides may surround a work without silently becoming its voice.
+52. **External round trips disclose loss.** A successful export or import cannot hide unsupported, transformed, opaque, dropped, or unresolved meaning.
+53. **A selector is an address claim, not content identity.** If time, region, track, or rendition mapping no longer holds, the address becomes stale, ambiguous, or detached.
+54. **Portable credentials are claims and validation evidence, not truth.** Presence, absence, or successful validation cannot decide authorship, consent, rights, authenticity, or merit.
+55. **Public routes age.** Links, embeds, downloads, and actions retain purpose, observed condition, historical witness where permitted, fallback, and recheck policy.
+56. **Signed language is a first-class expression, not an accessibility attachment.** It can originate, interpret, transform, and publicly realize a work without being collapsed into captions or gloss.
+57. **An access adaptation adds an accountable expression.** It does not replace, downgrade, or silently rewrite its source and always retains differences, staleness, and a return route.
+58. **A figure is an authored evidence-bearing representation, not the evidence itself.** Data basis, visual encoding, uncertainty, and equivalent access forms stay inspectable.
+59. **Community protocol is partner-authored and externally governed.** Katib carries permitted conditions and applicability without issuing cultural authority.
+60. **A document creates a different encounter.** It may preserve, disclose, translate, restrict, or invite; it cannot stand in for the event it relates to.
+61. **Direction is attributed, negotiable interpretation.** A proposition guides work only within declared authority, consent, scope, alternatives, and revision conditions.
+62. **Scenography is material dramaturgy.** Space, surface, body, sound, light, image, and material form authored relations without collapsing into inventory or predicted effect.
+63. **Cross-disciplinary proposals do not auto-propagate.** Each accountable owner may adopt, rework, decline, or preserve an unresolved alternative.
 
 ## Fast map of the destination
 
@@ -151,6 +166,13 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 | **Poetry, Prosody, and Recitation Chain** | Keep exact wording, authored lineation, plural metrical and sound readings, motif relations, breath, pause, and performed recitations linked without declaring a correct poem or definitive voice. |
 | **Relationship-Preserving Sequence Editing** | Make the affected source interval, placement set, neighbours, linked channels, gaps, synchronization, and counter-operation visible before a timeline change is adopted. |
 | **Calligraphic Text–Mark Chain** | Carry exact logical text into an authored graphic composition, optional guides and construction witnesses, specialist return, accessible companion, target proof, and archive without becoming a font or vector editor. |
+| **Authored Index and Reader Apparatus** | Turn exact passages into reader-facing concepts, cross-references, notes, glosses, bibliographies, accessible navigation, and edition-specific locators without reducing the work to keyword search. |
+| **External Round-Trip and Moving-Witness Chain** | Exchange semantic packages with specialist tools, reconcile losses and opaque fields, and keep exact time/region/track annotations attached—or honestly stale—through returned work. |
+| **Portable Provenance and Route Stewardship** | Carry external content credentials and public routes with bounded validation, observed condition, history, disclosure, fallback, and explicit non-claims. |
+| **Signed and Accountable Access Expressions** | Let signed language and support adaptations originate and travel as independently authored expressions with language, roles, spatial encounter, differences, return routes, and drift. |
+| **Evidence-Bearing Explanatory Figure** | Carry a question from bounded evidence and transformation through visual encoding, uncertainty, equivalent data, output proof, public correction, and revision. |
+| **Secondary Encounter and Witnessing Loop** | Decide why and from where a live work is documented, preserve absence and blind spots, and route distinct witnesses to archive, access, rehearsal, or public encounters. |
+| **Attributed Direction and Scenographic Realization** | Connect directorial readings and playable beats to material, spatial, sonic, visual, and performer-facing propositions with explicit adoption, rework, and refusal. |
 
 ## Domain index
 
@@ -161,36 +183,36 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 | [Shared semantic foundation](#i-shared-semantic-foundation) | CORE-001–021 |
 | [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–060 |
 | [Architecture, spatial design, and critique](#iii-architecture-spatial-design-and-critique-culture) | ARC-001–024 |
-| [Film, editing, sound, and post](#iv-film-editing-sound-and-post-production) | FILM-001–024 |
-| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–028 |
+| [Film, editing, sound, and post](#iv-film-editing-sound-and-post-production) | FILM-001–026 |
+| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–031 |
 | [Broadcast and operational media](#vi-broadcast-control-rooms-and-operational-media) | LIVE-001–018 |
 | [Comics and authored revelation](#vii-comics-graphic-narrative-and-authored-revelation) | COMIC-001–025 |
 | [Museum and curatorial practice](#viii-museum-exhibition-and-curatorial-practice) | MUSE-001–037 |
 | [Mission operations](#ix-aviation-spaceflight-and-mission-operations) | MISSION-001–025 |
 | [Databases, observability, and state](#x-databases-observability-control-theory-and-configuration-management) | STATE-001–018 |
-| [CAD, BIM, engineering, and lifecycle](#xi-cad-bim-engineering-and-product-lifecycle) | ENG-001–033 |
-| [Science, laboratories, and scholarship](#xii-science-laboratories-scholarship-and-field-research) | KNOW-001–020 |
+| [CAD, BIM, engineering, and lifecycle](#xi-cad-bim-engineering-and-product-lifecycle) | ENG-001–036 |
+| [Science, laboratories, and scholarship](#xii-science-laboratories-scholarship-and-field-research) | KNOW-001–023 |
 | [Law, negotiation, and deliberation](#xiii-law-legislative-drafting-negotiation-and-deliberation) | LAW-001–024 |
-| [Arabic, localization, and multilingual production](#xiv-localization-interpretation-arabic-typography-and-multilingual-production) | LANG-001–022 |
+| [Arabic, localization, and multilingual production](#xiv-localization-interpretation-arabic-typography-and-multilingual-production) | LANG-001–026 |
 | [Archives, textual scholarship, and preservation](#xv-archives-textual-scholarship-and-preservation) | ARCHIVE-001–021 |
 | [Material craft](#xvi-print-fashion-bookbinding-culinary-ceramic-and-material-craft) | CRAFT-001–037 |
-| [Publishing, newsroom, advertising, and public life](#xvii-publishing-newsroom-advertising-and-public-life) | PUB-001–021 |
+| [Publishing, newsroom, advertising, and public life](#xvii-publishing-newsroom-advertising-and-public-life) | PUB-001–023 |
 | [Interactive narrative, services, and learning](#xviii-games-interactive-narrative-service-design-and-learning-environments) | INTERACT-001–018 |
-| [Accessibility, privacy, safety, and trustworthy agency](#xix-accessibility-privacy-safety-and-trustworthy-agency) | TRUST-001–019 |
+| [Accessibility, privacy, safety, and trustworthy agency](#xix-accessibility-privacy-safety-and-trustworthy-agency) | TRUST-001–022 |
 | [Cartography and navigation](#xx-cartography-atlases-wayfinding-and-navigation) | MAP-001–030 |
-| [Archaeology, context, ethnography, and oral history](#xxi-archaeology-field-context-ethnography-and-oral-history) | FIELD-001–024 |
-| [Libraries, cataloguing, and discovery](#xxii-libraries-cataloguing-finding-aids-and-reader-discovery) | LIB-001–032 |
+| [Archaeology, context, ethnography, and oral history](#xxi-archaeology-field-context-ethnography-and-oral-history) | FIELD-001–026 |
+| [Libraries, cataloguing, and discovery](#xxii-libraries-cataloguing-finding-aids-and-reader-discovery) | LIB-001–038 |
 | [Consequential handoff and continuity](#xxiii-clinical-reasoning-handoff-consequence-and-continuity) | CLIN-001–012 |
 | [Lexicography, corpora, terminology, and translation](#xxiv-lexicography-corpus-linguistics-terminology-and-translation-tooling) | LEX-001–047 |
 | [Type, editorial production, color, and imaging](#xxv-type-design-editorial-production-color-and-photographic-imaging) | TYPE-001–005; PRESS-001–008; COLOR-001–004; IMAGE-001–006 |
-| [Poetics, text–mark, dramaturgy, stage, audio, and animation](#xxvi-poetics-calligraphic-mark-making-dramaturgy-stage-audio-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–007; ANIM-001–017; MARK-001–005 |
-| [Analysis, coordination, traceability, and reconciliation](#xxvii-structured-analysis-public-coordination-traceability-and-reconciliation) | INTEL-001–004; COORD-001–008; CHAIN-001–004; RECON-001–004 |
-| [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–028 |
+| [Poetics, text–mark, dramaturgy, stage, audio, and animation](#xxvi-poetics-calligraphic-mark-making-dramaturgy-stage-audio-and-animation-production) | DRAM-001–003; STAGE-001–004; AUDIO-001–007; ANIM-001–017; MARK-001–005 |
+| [Analysis, coordination, traceability, and reconciliation](#xxvii-structured-analysis-public-coordination-traceability-and-reconciliation) | INTEL-001–004; COORD-001–008; CHAIN-001–006; RECON-001–004 |
+| [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–030 |
 | [Collective narrative, scenarios, and systems](#xxix-collective-narrative-scenarios-and-systems) | SCEN-001–002; SYS-001; FUT-001 |
 | [Human factors and built-in quality](#xxx-human-factors-and-built-in-production-quality) | HUMAN-001–008; QUALITY-001–010 |
-| [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–038 |
-| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–070 |
-| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–093 |
+| [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–039 |
+| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–081 |
+| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–116 |
 
 ## How the future studio stays coherent
 
@@ -389,6 +411,8 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | FILM-022 | **Realization-Order Board** | EXTEND | FILM-005/010 + MISSION-005 + ENG-023 own authored sequence, operation plan, and working set. Reorder the same scene/unit identities for realization, deferment, site, or phase without changing story order; dates and estimates remain conditional planning claims. |
 | FILM-023 | **Output Delta Review Packet** | EXTEND | FILM-002/016/019 + ENG-020 + ARC-023 own review, output witnesses, history, conditional comparison, and relay. Anchor one issue to two witnesses and a coordinate/range with comparison method, visible difference, semantic address if known, request, disposition, and uncertainty. |
 | FILM-024 | **Montage / Counterpoint Relation Score** | EXTEND | FILM-005/006/010/012/019 + AUDIO-001 + ANIM-008/009 + COMIC-002 own source fragments, stems, continuity, spotting, history, placement, and juxtaposition. Author collision, contrast, echo, alternation, suspension, parallel, counterpoint, or deliberate nonrelation while preserving exact source identities and never claiming audience effect. |
+| FILM-025 | **Compound Media Selector Address** | EXTEND | FILM-001/003/011/023 + ANIM-008 + PERF-027 + IMAGE-002 + LEX-006/038 own anchors, sources, tracking, change, placement, synchronization, crop, and protected inline objects. Bind an annotation body and purpose to `source revision + temporal range + spatial region + track/stream + coordinate/timebase`, with multiple and fallback selectors where needed. Target and body remain independently versioned; coordinates never become content identity. When a fallback resolves, retain which selector resolved and evaluate it under FILM-026; fallback is never an automatic re-anchor. |
+| FILM-026 | **Selector Condition and Re-anchor Ledger** | NEW | FILM-008/023/025 + ANIM-008 + IMAGE-002 + SPATIAL-012/014 + ARC-008 + IDE-027 own conform, selectors, placements, crop, rendition transforms, overlays, and anchor migration. Record `attached` when the declared selector maps to the named source/rendition, `ambiguous` when more than one mapping is viable, `stale` when a historic address survives but current mapping needs review, `detached` when no valid mapping exists, or `unavailable` when access/representation conditions prevent evaluation. Retain transform/reframe/conform mapping and proposed re-anchor with authority, review, and rejection. No silent close-enough drift. |
 
 # V. Music, performance, choreography, and live production
 
@@ -422,6 +446,9 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | PERF-026 | **Presence Window Matrix** | EXTEND | PERF-002 + FILM-021/022 + STAGE-002 + LAW-022 own parts, breakdown, realization order, role routes, and provision. Across named realization units, show a role, material, device, access provision, or participation as required, optional, unavailable, unknown, or deliberately not recorded. Never infer attendance, performance, contractual obligation, or consent. |
 | PERF-027 | **Synchronized Witness Group** | EXTEND | PERF-020–023 + ANIM-008 + FILM-003 + LIVE-018 own time bases, takes, placements, source media, and signal evidence. Relate independently addressable recordings, angles, captions, or live materials through a declared sync basis, offset, drift/residual, correction witness, uncertainty, and excluded members. A group never creates one master source or proves that its members record the same event. |
 | PERF-028 | **Recitation Score and Breath/Pause Layer** | EXTEND | PERF-001–006/020–023 + STAGE-001–004 + AUDIO-001–004 + TRUST-007/008 own scores, parts, readings, takes, time, stage operation, sound, consent, and access. Place optional pause, breath opportunity, continuation, emphasis, tempo range, pitch contour, overlap, call-and-response, pronunciation choice, and silence over exact text. Each mark states whether it is source-attested, authorial, performer-proposed, facilitator-proposed, or tool-suggested; a synthetic or recorded recitation remains a separate witness. |
+| PERF-029 | **Documentation Treatment Charter** | EXTEND | PERF-010/021 + MUSE-019/020 + LAW-009/018 + CORE-010/011 + ARCHIVE-003/012 own record choice, capture, public layer, access, visibility, agreement, representation, state, preservation, and witnesses. Declare a proposed document's purpose—rehearsal, access, archive, public interpretation, promotion, or another named purpose—its event relationship, visibility, retention, and valid no-document outcome. It does not authorize capture. |
+| PERF-030 | **Witness Position and Deliberate Absence Card** | NEW | PERF-021/027 + SPATIAL-006/019 + ARCHIVE-006/017/018 + CORE-008/014 own capture, synchronized witnesses, audience position, actual encounter, rendering, coverage, evidence gaps, loss, and unresolved state. Record chosen position/framing, source coverage, exclusions, known blind spots, deliberate absence, and only a safe-to-state reason. Refusal never requires explanation or exposure of protected rationale. |
+| PERF-031 | **Documentary Encounter Route** | EXTEND | ARCHIVE-001/003/004/006/012/020 + MUSE-009/019 + LAW-006/009/018 + CORE-007/008/010 own representations, preservation, captures, rendering, witnesses, editions, equivalent encounter, public layer, applicability, visibility, agreement, transformation, loss, and status. Route independently addressable documents to archive, access, public edition, internal rehearsal, or another named encounter without creating a master document or claiming equivalence to the event. |
 
 # VI. Broadcast, control rooms, and operational media
 
@@ -614,6 +641,9 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | ENG-031 | **Intent / Instance / Observed-State Triangle** | EXTEND | ENG-014/015/019 + PERF-015 + MISSION-016/017 + RECON-001 own twin, actual state, conform, record, and reconciliation. Keep authored intent, configured/issued instance, and actual witness separate; each difference remains addressable. |
 | ENG-032 | **Capability-Bounded Realization Graph** | EXTEND | ENG-027/029/030 + COORD-004 + TRUST-017 own federated receipt, realization state, external boundary, availability, and tool routing. Resolve which tool, device, operator, model, format, or service can perform each declared operation and expose unavailable, substituted, degraded, or unverified edges. |
 | ENG-033 | **Frozen Working Representation** | EXTEND | ENG-003/010/017/021/030 + STATE-014 own recipe, dependency, environment, resolved layers, external boundary, and package version. Materialize a costly, external, or fragile result for responsive rehearsal or exchange while retaining generating recipe, source revisions, capability/environment, conditions, invalidation, and deliberate thaw or branch. |
+| ENG-034 | **External Interchange Profile** | NEW | ENG-030 + FILM-008/009 + IDE-021/027 + STATE + CORE-019 own external execution, conform, turnover, services, compatibility, state, and affected uses. Declare one exchange purpose, standard/version, adapter/resolver, identity scope, supported capabilities, input authority, expected return, validation fixtures, and known limitations before export. A converter result never defines semantic equivalence. |
+| ENG-035 | **Semantic Mapping, Opaque, and Loss Ledger** | NEW | ENG-030/034 + CORE-007/008/010 + LEX-040 + FILM-009 own the boundary, profile, transformation, loss, representation status, translation exchange, and turnover. For each semantic field record `mapped`, `transformed`, `unsupported`, `dropped`, `opaque-carried`, or `unknown`, with source/target addresses and rationale. Matching filenames, IDs, or successful import never prove preserved meaning. |
+| ENG-036 | **Return Reconciliation and Round-Trip Witness** | EXTEND | ENG-030/034/035 + FILM-008 + IDE-027 + STATE-007/014/015 + CHAIN-001 own execution, profile/loss, conform, compatibility, editions, packages, reruns, and custody. Bind outbound package, returned artifact, profile/adapter version, three-way mapping against the current work, declared differences, unresolved conflicts, and deterministic clean/loss fixtures. A passing fixture proves only the named profile and fields. |
 
 # XII. Science, laboratories, scholarship, and field research
 
@@ -639,6 +669,9 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | KNOW-018 | **Disclosure bundle** | EXTEND | Exact sources, excerpts, methods, uncertainties, roles, and transformations supporting a report or public claim. |
 | KNOW-019 | **Practice Exposition Weave** | NEW | KNOW-001/015/018 + MUSE-002 + ARCHIVE-012 own inquiry, field notebook, disclosure, interpretation, and witnesses. Author a nonlinear multimodal expression of questions, material encounters, experiments, evolving methods, provisional propositions, counter-material, contributor positions, and selected public routes. |
 | KNOW-020 | **Voluntary Process Witness** | EXTEND | FILM-020 + PERF-010 + TRUST-007/008 + KNOW-015 own absence, record choice, purpose/consent, source shield, and notebook. A maker may expose a false start, discarded route, trial, or uncertainty for named feedback under visibility/expiry terms; never a productivity or permanent-public-draft record. |
+| KNOW-021 | **Figure Evidence and Encoding Contract** | NEW | IDE-054 + KNOW-009/016 + FIELD-006 + LEX-022 + MAP-002/009 own analytic marks, methods, data, sampling, denominators, measures, reference frames, and coverage. Declare question/claim, source scope, population, denominator, unit, transformations, visual encoding, exclusions, uncertainty, freshness, and responsible interpretation. Computation and visual polish do not confer truth. |
+| KNOW-022 | **Figure Reading and Equivalent Data Companion** | EXTEND | KNOW-021 + TRUST-001/004/005 + MUSE-002/003 + TYPE + Output Theatre own figure basis, structure, encounter, media alternatives, interpretation, context, typography, and target proof. Supply a visual key, annotation/read order, structured table or data equivalent, summary or long description, and exact relationship among them. No companion silently replaces the figure or source data. |
+| KNOW-023 | **Figure Revision and Interpretation Witness** | EXTEND | KNOW-021/022 + ARCHIVE-019/020 + PUB-007/008 + CRAFT-024 + IDE-054 + QUALITY-006 own figure contracts, companions, variants, editions, updates, disclosure, comparison, analytic marks, and accumulated drift. Compare source, measure definition, transformation, encoding, scale, annotation, and access changes across versions, including changed possible readings and unresolved effects—not only pixel differences. |
 
 # XIII. Law, legislative drafting, negotiation, and deliberation
 
@@ -695,6 +728,10 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | LANG-020 | **Cross-renderer Matrix** | NEW | Browser, PDF, image, slide, subtitle, social mock-up, video compositor, print, and assistive output. |
 | LANG-021 | **Typography incident** | NEW | Missing glyph, broken joining, clipped mark, punctuation shift, bidi error, unexpected fallback, or changed line break becomes an addressable production object. |
 | LANG-022 | **Arabic Production Lab** | COMPOUND | Direction Atlas + shaping trace + font passport + stress books + cross-renderer proofs + language routing for deeply Arabic-correct production. |
+| LANG-023 | **Signed Expression Witness** | EXTEND | CORE + LANG-005/010 + TRUST-005 + PERF-001/015 + ARCHIVE-012 own expression identity, channel record, target expression, accessible media, score/conform, and witnesses. Identify signed language/variety, creator, signer and interpreter roles, source relationship, recording or live instance, rights, and expression status without reducing sign to gloss, captions, speech, or transcript. |
+| LANG-024 | **Signed Encounter and Framing Contract** | EXTEND | SPATIAL-003/006/014/017 + MUSE-009/010 + TRUST-004 + PERF-021 own surfaces, audience positions, cross-surface continuity, hearing/seeing conditions, equivalent encounters, representative matrices, rehearsals, and capture. Declare signing space, face/hands/body visibility, contrast, lighting, camera or surface position, occlusion, sightline, movement range, and known encounter limits. |
+| LANG-025 | **Signed Rendition / Interpretation Package** | EXTEND | LANG-023/024 + LAW-009/018/021 + FIELD-010/011 + AUDIO-006 + ENG-030 own signed witnesses, framing, visibility, agreement, reuse, consent rounds, witness sets, external treatment, and execution. Carry exact source scope, language/variety, creator, signer, and interpreter roles; any separately attested authority or mandate for this rendition, publication, or reuse with valid none/unknown states; context, permitted changes, rights, return, review, known non-equivalences, and a valid non-adoption outcome. A skilled role never itself establishes authority over source, community, publication, or reuse. |
+| LANG-026 | **Independent Signed / Spoken / Text Channel Relation** | EXTEND | ANIM-017 + PERF-027 + AUDIO-004 + LANG-005/023 + TRUST-005 own staggered channels, synchronized witnesses, must-hear content, channel roles, signed expression, and accessible media. Bind or deliberately separate signed, spoken, caption, transcript, visual, and disclosure channels with sync basis, offset, fallback, and change impact. Related channels never become equivalent by default. |
 
 # XV. Archives, textual scholarship, and preservation
 
@@ -789,6 +826,8 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | PUB-019 | **Campaign Constellation** | COMPOUND | A coherent family of encounters, routes, outputs, programs, timings, dependencies, and afterlife rather than a folder of posts. |
 | PUB-020 | **Consequence Horizon** | NEW | Before a consequential release, see reasonably identifiable downstream uses, misreadings, dependencies, rights, corrections, and affected audiences—without pretending to predict reception. |
 | PUB-021 | **Threshold Assembly** | EXTEND | CRAFT-013 + PUB-008/017/018 + MUSE-002/003 + CORE-004 + LAW-006/009 own public face, destination, context, passport, applicability, and visibility. Compose title, cover, preface, epigraph, contributor note, metadata, content note, afterword, colophon, and exit/next-route with relationship, authority, purpose, destination, visibility, and expiry. Never infer author endorsement from an external frame. |
+| PUB-022 | **Typed External Route Contract** | NEW | LEX-038 + LIB-026 + PUB-006/008/020 + CORE-019 own protected links, citation binding, public identity/disclosure/hosted life, and affected uses. Treat a link, embed, download, or action as context, relation/purpose, canonical target plus fragment, attributes, visibility, interaction or consent effect, public-use scope, correction route, and fallback—not merely a URL. Any observation or execution declares the minimally necessary request method and recipient-facing data effect; canonicalization never retains bearer tokens, personal query values, or private redirect locations. |
+| PUB-023 | **Target Observation and Historical Fallback Witness** | EXTEND | PUB-022 + LIB-026 + ARCHIVE + CORE-019 + LEX-038 own route contract, citation, preservation, affected uses, and link identity. At an explicitly authorized, privacy-preserving publication or review observation, record a sanitized resolution outcome, access state, observed representation reference where permitted, redirects, change/removal/restriction, historical reference where lawful, fallback text, and recheck policy. It promises neither monitoring nor permanent availability. |
 
 # XVIII. Games, interactive narrative, service design, and learning environments
 
@@ -836,6 +875,9 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | TRUST-017 | **Source-scope receipt** | NEW | Every analytical or generative result carries the exact files, versions, passages, memories, and external sources it was allowed to use. |
 | TRUST-018 | **Public action rehearsal** | NEW | Preview what will be sent, published, changed, or exposed and by which authority before an external action occurs. |
 | TRUST-019 | **Mutual Visibility Envelope** | EXTEND | TRUST-006–008/015 + LAW-009 + COORD-005/007/008 own data flow, consent, disclosure, provenance, visibility, claims, feedthrough, and rendezvous. Declare reciprocal or deliberately asymmetric visibility: which role identity and action/result fields are shown, to whom, when, for how long, under which attribution mode, and with which receipt. The terms remain mutually legible; disclosure need not be equal. It is never a presence roster, read receipt, or performance monitor. |
+| TRUST-020 | **Accessible Adaptation Contract** | EXTEND | TRUST-005 + LANG-010/011 + CRAFT-023/024 + PUB-008 own accessible media, target expressions, register, plain-language comparison, and disclosure. State source, intended support and context, retained and altered claims, omissions, uncertainty, authority, restrictions, and non-substitution status for a summary, easy-read expression, guided route, or other support form. |
+| TRUST-021 | **Support Layer and Return Route** | EXTEND | TRUST-020 + MUSE-002/005/009 + TRUST-004/005 + CRAFT-012 + INTERACT-010 own adaptation, interpretation, public layers, equivalent encounter, rehearsal, media objects, progressive disclosure, and choice. Relate summary, easy-read expression, key-term explanation, stepwise route, visual/symbolic support, and primary work so each remains selectable and independently publishable with a clear route back. |
+| TRUST-022 | **Adaptation Drift Witness** | EXTEND | TRUST-020/021 + ARCHIVE-020 + PUB-002/007 + CRAFT-017 + STATE own adaptation, support routes, edition graph, assignment/update, proof deltas, and dependency state. When source wording, claims, instructions, rights, or context change, show affected adaptations, review status, decision, remaining known limits, and public instances. Staleness never triggers silent rewriting. |
 
 # XX. Cartography, atlases, wayfinding, and navigation
 
@@ -904,6 +946,8 @@ The central import is an obligation: **extraction changes what can be known**. W
 | FIELD-022 | **Participation Position Card** | EXTEND | FIELD-013/015/016 + LAW-018 + KNOW-014 + TRUST-007 own community mandate, plural testimony, reflexive method, agreement, roles, and consent. Record, at the permitted granularity, initiation, framing, refusal, information/support, advice, decision authority, actual influence, return, and what remained outside participants' authority. Named, role, proxy, aggregate, protected, and no-record evidence are valid; never a participation score. |
 | FIELD-023 | **Community Address and Accountability Route** | EXTEND | FIELD-013/014/022 + PUB-012/013 + CORE-016 + LAW-018 own mandate, return, participation, reply, response, public identity, and agreement. For a work addressing a named public/community, record valid mandate if any, language/access routes, invitations to respond, accountable receiving role at permitted visibility, response/repair limits, return obligation, expiry, and honest absence of representation. Private, unable-to-respond, and no-response outcomes remain valid. |
 | FIELD-024 | **Narrator Publication Review Packet** | EXTEND | FIELD-010/011/012 + ARCHIVE-012 + LAW-018 + LANG-002 own consent, narrator review, context, witness set, agreement, and interpretation. For an optional agreed review round, assemble exact recording/transcript/translation/excerpts/summary, intended contexts, credits, restrictions, requested changes, adopted/declined/unresolved disposition, publication timing, and responsible contact. No response or no review never implies approval; non-release, withdrawal where applicable, and restricted access remain available. |
+| FIELD-025 | **Community Protocol Applicability Card** | EXTEND | FIELD-013 owns community-issued or community-attested protocol and mandate; LAW-006/009/018 owns applicable agreement and use conditions; MUSE-020/022 project only permitted handling and contested-context layers; PUB-003 owns circulation conditions. Carry only permitted community-provided wording, language, exact covered objects, uses, destinations, public/private form, review date, contact/return route, and honest unknowns. Katib never authors or validates the protocol. |
+| FIELD-026 | **Protocol Change, Consultation, and Return Packet** | EXTEND | FIELD-010/013/014/024/025 + LAW-018/021 + PUB-004/007 + ARCHIVE + TRUST-006/007 own consent rounds, authority, stewardship, narrator review, protocol scope, agreements/reuse, public response/update, archive, data flow, and purpose. Route proposed reuse or changed conditions to the permitted external authority and preserve response, no response, restriction, withdrawal, expiry, and downstream propagation without treating silence as assent or disclosing restricted knowledge. |
 
 # XXII. Libraries, cataloguing, finding aids, and reader discovery
 
@@ -943,6 +987,12 @@ Library practice contributes more than storage or search. It shows how an enormo
 | LIB-030 | **Discovery Engine with Reasons** | COMPOUND | Declared search scope plus exact, normalized, authority, vocabulary, relationship, and shelf matching produces results whose cause, coverage, availability, and safe-use route are visible. |
 | LIB-031 | **Nomen and Authority Garden** | COMPOUND | Identity, name forms, language/register/time applicability, roles, term relationships, external crosswalks, disputed matches, and source attestations become one governed naming system. |
 | LIB-032 | **Creative Shelf** | COMPOUND | A relational browse surface moves through received neighbours, authored series, time, entities, roles, forms, derivatives, responses, research trails, and known-but-undescribed material. |
+| LIB-033 | **Index Purpose and Audience Charter** | NEW | LIB-011/016/022/031 + PUB-005/013 + LAW-006 own vocabulary, facets, reference routes, discovery families, publication product, metadata, and applicability. Declare readership, questions the index should help answer, index families, language/edition/destination, scope, exclusions, depth, locator forms, style, authority, and handoff. It never makes an index exhaustive or neutral. |
+| LIB-034 | **Authored Concept Entry and Cross-Reference Network** | NEW | LIB-008–011/015/026 + CORE-002/019 + LEX-025/028 own authority identities, vocabularies, shelfmarks, citations, identity/uses, lexical senses, and term concepts. Author main headings, subheadings, editorial notes, locators/ranges, double postings, `see`, and `see also` relations against exact semantic anchors. Search hits may propose entries but cannot author the reader route. |
+| LIB-035 | **Edition-Aware Locator Projection** | EXTEND | LIB-015/026/034 + CORE-001/003/020 + ARCHIVE-020 + MAP-010/019 own work addresses, citations, entries, manifestations/passports, edition reconstruction/graph, sheets, and grid references. Project stable anchors to page, paragraph, location, scene, time, object, or destination locators for one exact edition and record stale, missing, split, or changed mappings after reflow. |
+| LIB-036 | **Multilingual Access-Heading and Collation Profile** | NEW | LIB-008–011/034 + LANG-001/002/006 + LEX-001/004/011/027 + STATE-014 own identities, vocabularies, entries, direction/language, text layers, pronunciation, and versioned configuration. Preserve display heading, original form, alternative access headings, transliteration if chosen, language/variety, collation profile/version, ignored distinctions, sort key, exceptions, and manual order. A sort key is not reversible source text or cultural authority. |
+| LIB-037 | **Reader Apparatus Layer Contract** | NEW | PUB-021 + MUSE-002/003 + ARCHIVE-013/019 + LIB-026/033–036 + LEX-028 + CORE-012 own threshold assembly, interpretive/public layers, variants, citations, index work, terminology, and state. Relate authorial/editorial/translator/source notes, glosses, bibliography, index, legend, page list, and other apparatus to exact anchors with responsibility, purpose, placement, edition, visibility, return/backlink, correction, and non-manuscript status. |
+| LIB-038 | **Apparatus Navigation and Locator Witness** | EXTEND | LIB-033–037 + TRUST-001/004 + PRESS-003/006 + Output Theatre own charter, entries, locators, language profile, apparatus, structure, rehearsal, output intent, and proof. For one exact edition/destination, inspect labels, hierarchy, cross-references, backlinks, locator samples, direction, page/column continuation, assistive semantics, and known detached or crowded conditions. It is not a completeness or reader-understanding score. |
 
 # XXIII. Clinical reasoning, handoff, consequence, and continuity
 
@@ -1054,6 +1104,8 @@ These traditions make interpretation operational without confusing it with autho
 | ID | Candidate | Candidate classification | Purpose / merge destination |
 |---|---|---|---|
 | DRAM-001 | **Contribution-to-Adoption Trail** | EXTEND | Typed workflow over existing owners: FR-U039 owns the attached contribution/lifecycle; TRUST-015 owns agent proposal/adoption provenance; Rights/Law owns credit and terms. The project's declared manuscript authority adopts verbatim, reworks, declines, defers, or leaves unresolved without Katib deciding authorship. |
+| DRAM-002 | **Directorial Proposition** | NEW | DRAM-001 + PERF-003 + MUSE-001/004 + ARC-021 + CORE-012/014 + LAW-013/021 own adoption, interpretation, thesis, layered reading, critique frame, state, unresolved conditions, proposal effectivity, and contributor terms. Record an attributed, versioned question or proposition about live realization with exact scope, alternatives, exclusions, authority, visibility, and expiry. It is neither character diagnosis nor command. |
+| DRAM-003 | **Playable Beat and Rehearsal Reading** | EXTEND | DRAM-001/002 + PERF-004/005/012 + STAGE-001/003/004 + FILM-021 + SPATIAL-018/020 + CORE-005/007 own adoption, proposition, scores, rehearsal, interpretation, prompt copy, observations, consent, breakdown, movement, route replay, significant properties, and transformation. Link exact score/passage/scene ranges to one or more playable readings, trials, responses, and named adoption/rework/decline while every reading remains attributed and provisional. |
 | STAGE-001 | **Prompt-Copy Witness** | COMPONENT | A version-pinned operational plate under PERF-015: stable text addresses beside blocking, cues, handovers, line observations, and effectivity. Text changes enter only through authorial History. |
 | STAGE-002 | **Performance Track and Cover Route** | EXTEND | PERF-002 generates one role/instance route; an authorized cover rehearses transitions, cues, fallbacks, and language/access routes while uncleared gaps remain explicit. Not HR, certification, or competence scoring. |
 | STAGE-003 | **Rehearsal Observation Routing** | EXTEND | FR-U039 anchors the note; KNOW-003 separates observation from interpretation; CLIN-007 owns disposition/routing; Rehearsal/Takes owns experiments; MISSION-008 receives it only after promotion to a live anomaly. Link all to exact score time without creating a task board or manuscript mutation. |
@@ -1110,6 +1162,8 @@ The useful discipline is to state the question, expose evidence and uncertainty,
 | CHAIN-002 | **Assembly versus Transformation Distinction** | EXTEND | State whether components remain independently addressable in a package/collection/exhibition/campaign or are consumed into a transformed result; preserve appropriate identity and reversibility. |
 | CHAIN-003 | **Recipient Delivery Witness** | EXTEND | Sender identifies exact package, recipient, and access route; receiver or authorized observation records received, inaccessible, altered, incomplete, or accepted-with-exception. No tracking pixel/read-receipt surveillance. |
 | CHAIN-004 | **Mixed-Rights Assembly Register** | EXTEND | Show each incorporated passage/image/translation/performance, its permission/attribution/territory/time obligation, and every package/public instance carrying it. Not legal advice. |
+| CHAIN-005 | **External Credential Boundary Receipt** | EXTEND | CORE-009/010/018 + CHAIN-001 + ARCHIVE + IMAGE-001 + ENG-030 own protected sources, representation status, registrar, custody, preservation, image chain, and external execution. Record exact asset, credential/manifest presence, claimed coverage, validation result/statuses, tool/version/time, signer identity statement, ingredients where disclosed, privacy limits, and stripped/unavailable boundary. Validation never establishes truth, authorship, consent, rights, or quality. |
+| CHAIN-006 | **Authorized Credential Action and Validation Receipt** | EXTEND | CHAIN-005 + LAW + TRUST + CORE-018 + PUB + ENG-030 own credential evidence, authority, privacy, registrar, public release, and external action. Separate an authorized request to preserve, strip, or issue a new credential for a declared derived asset from the external result and later validation receipt; where applicable the new credential records the prior asset as an ingredient and never makes a prior credential valid for altered bytes. State included/withheld disclosure, signing authority, destination, failure, and non-adoption. Katib is not the credential issuer or trust arbiter. |
 | RECON-001 | **Release Reality Reconciliation** | NEW | Line up intended, approved, packaged, scheduled, delivered, and observed states; every variance carries evidence, scope, legitimacy/concern, response, authority, and disposition. No health score. |
 | RECON-002 | **Open Difference Register** | EXTEND | A mismatch keeps expected/observed values, evidence, scope, owner, permissible interim state, review/expiry, and closure/reopening history. It reaches MISSION-008 only when live containment, workaround, or repair is required; legitimate unresolved variation does not become an anomaly. No clear-all or forced match. |
 | RECON-003 | **Rights/Use Obligation Completion Receipt** | EXTEND | PUB-015 owns fulfillment state; STATE-009 scopes applicability. Distinguish obligation created, reporting/attribution/delivery due, evidence supplied, accepted, disputed, waived, or impossible and link exact uses/applicability. Keep financial data outside Katib. |
@@ -1149,6 +1203,8 @@ The missing live-production layer connects authored work and score to intended s
 | SPATIAL-026 | **Arrival, Threshold, and Exit Contract** | EXTEND | MUSE-005/008 + INTERACT-009 + TRUST-003/004 own route, choice, and access. Author entry, orientation, rest, language/access switch, leave/re-entry, and emergency-information waypoints without code-compliance or movement prediction claims. |
 | SPATIAL-027 | **Site Route Rehearsal** | EXTEND | MUSE-010 + INTERACT-014 + SPATIAL-006 own access rehearsal and route coverage. Move declared positions through arrival, zones, breaks, exits, and recovery; attach attributed barriers/alternatives without crowd simulation or surveillance. |
 | SPATIAL-028 | **Touring Conditions Capsule** | EXTEND | SPATIAL-024/025/027 + PERF-024 + MUSE-013 + TRUST-004 + CHAIN-003 own remount fit, portable site, route rehearsal, re-engagement, travel, equivalent encounter, and receipt. Carry only necessary role-scoped human/access, spatial, technical, schedule/travel, material, local-adaptation, care, return, receiver, confidentiality, exception, and delivery-witness conditions for one tour leg. It proves neither provision nor safety and does not replace the Site Envelope. |
+| SPATIAL-029 | **Scenographic Proposition Layer** | NEW | ARC-010/022 + MUSE-001/004 + FILM-015 + SPATIAL-004/005 + AUDIO-001 + CORE-005/007 own design options, spatial propositions, thesis/readings, storyboards, transformation states, perceptual effects, acoustic scenes, properties, and transformation. Join attributed spatial, material, visual, acoustic, lighting, image, and performer-facing relations to a dramatic proposition. It owns no set asset, plan, light plot, CAD file, control cue, procurement, or implementation. |
+| SPATIAL-030 | **Scenic Element Transformation Ledger** | EXTEND | SPATIAL-004/024/025/029 + FILM-010 + PERF-004 + CRAFT-007/025 + CORE-007/008/019 own spatial states, remount/site fit, scenographic proposition, continuity, score, material transformations, loss, and affected uses. Track how a named scenic element's relation and function change across moments, sites, performers, outputs, and remounts with retained properties, proposed substitutions, dependencies, and declared loss. |
 
 # XXIX. Collective narrative, scenarios, and systems
 
@@ -1230,6 +1286,7 @@ These are not all separate products. They are reusable room grammars for particu
 | ROOM-036 | **Live and Site Realization Studio** | ARCH | Effect contracts, site configurations, spatial states, audience position sets, cue bases, technical tests, commissioning, as-installed receipts, and remount comparison. It stops at a witnessed site-realization package or explicit unresolved condition and owns no manuscript, specialist control file, equipment inventory, safety certification, or public-operation authority. |
 | ROOM-037 | **Poetry, Prosody, and Recitation Studio** | ARCH | Exact expressions, lineation/reflow witnesses, language/variety/pronunciation evidence, plural scansions, sound-return and motif relations, recitation scores, takes, permissions, and unresolved alternatives. It supports composing, comparing, annotating, and rehearsing formal, sonic, and spoken readings, then hands work to Translation, Rehearsal, Stage, Output Theatre, or Archive. It stops at an addressable annotated reading, a recitation rehearsal packet, or an explicit unresolved/protected state—not a correct-poem verdict or production-ready audio file. |
 | ROOM-038 | **Calligraphic Mark-Making Studio** | ARCH | Exact logical text or declared non-lexical marks, text–mark companions, visual composition units, optional guide/counterform studies and construction witnesses, rights, target conditions, and external returns. It supports grouping and recomposition, declared companion relationships, treatment comparison, bounded specialist handoff, and returned-package receipt/contract validation; adoption as a treatment remains a separate named-authority decision. It stops at a declared treatment package, a returned artifact with known limits, or a no-adoption outcome and owns no vector paths, glyph drawing, font building, Arabic shaping truth, inferred process history, or public-release authority. |
+| ROOM-039 | **Index and Reader Apparatus Studio** | ARCH | Named readership and questions, authored concepts and nested entries, exact passage anchors, multilingual access headings, cross-references, notes, glosses, bibliography, legends, edition-specific locators, accessible navigation, and proof witnesses. It supports concept selection, entry architecture, Arabic/multilingual ordering, locator regeneration, apparatus comparison, and destination proof. It stops at a versioned reader-apparatus package for one edition or an explicit unresolved/omitted state—not a keyword dump, exhaustive index claim, or automated interpretation of the work. |
 
 # XXXII. High-value compound systems
 
@@ -2078,6 +2135,150 @@ exact logical text + source witness or declared non-lexical mark
 
 Calligraphic treatment becomes inspectable and durable without reducing it to font behaviour, inferring private process, or turning Katib into a drawing application.
 
+## CMP-071 — Authored Index and Reader Apparatus Chain
+
+```text
+exact work / edition + named readership and questions
+  -> authored concepts, headings, subheadings, notes, and cross-references
+  -> multilingual access headings + declared collation
+  -> stable semantic anchors -> edition/destination locators
+  -> index, glossary, notes, bibliography, legend, and backlinks
+  -> accessible navigation + locator/output proof + correction witness
+```
+
+Katib can support the intellectual craft of leading readers through a work rather than exporting search results. Concept identity and exact anchors survive while pagination, sorting, and destination-specific locators remain regenerable projections.
+
+## CMP-072 — Interchange Boundary Packet
+
+```text
+exact semantic working set + external purpose
+  -> versioned interchange profile and adapter
+  -> field mapping with mapped / transformed / unsupported / dropped / opaque / unknown states
+  -> outbound package and external work
+  -> returned artifact + three-way reconciliation against current Katib state
+  -> round-trip witness, unresolved repair, adoption, or refusal
+```
+
+External studio exchange becomes honest about what crossed the boundary and what did not. A technically successful round trip never claims semantic, editorial, legal, timing, visual, or perceptual equivalence.
+
+## CMP-073 — Moving-Region Witness
+
+```text
+annotation body + purpose
+  -> source revision + temporal / spatial / track selector bundle
+  -> rendition, crop, placement, conform, or reframe mapping
+  -> attached / ambiguous / stale / detached / unavailable condition
+  -> reviewed re-anchor proposal or retained disconnection
+```
+
+A caption, citation, fact check, translation, note, or correction can address one gesture, person, region, channel, or interval and remain precisely connected—or visibly not connected—after media changes.
+
+## CMP-074 — Portable Provenance Boundary
+
+```text
+exact asset + internal Katib lineage
+  -> external credential receipt and bounded validation
+  -> optional separately authorized preserve / strip / issue-new-for-derived-asset request
+  -> returned asset + validation and disclosure receipt
+  -> delivery, platform stripping, public witness, or unresolved state
+```
+
+Katib can carry external content credentials without converting cryptographic binding or signer assertions into truth, authorship, consent, rights, authenticity, or quality.
+
+## CMP-075 — Route Stewardship Packet
+
+```text
+public link / embed / download / action
+  -> typed purpose, context, target, fragment, attributes, and interaction effect
+  -> observation at publication or review time
+  -> redirect / change / removal / restriction / historical reference
+  -> fallback, correction, affected uses, and recheck policy
+```
+
+Public routes become time-bounded dependencies with purpose and care rather than strings that silently rot or redirect. Katib does not become a browser, crawler, safety oracle, or web archive.
+
+## CMP-076 — Signed-Language Production Mode
+
+```text
+source or signed expression
+  -> signed-language / creator / signer / interpreter / rights witness
+  -> framing and spatial encounter contract
+  -> independent signed / spoken / caption / transcript / disclosure relations
+  -> rehearsal, target proof, and actual encounter witness
+  -> returned rendition, correction, reuse, or withdrawal
+```
+
+Signed language can originate and transform work across Translation, Rehearsal, Stage, Fit, and Output Theatre. It is never reduced to an access attachment, universal sign system, gloss, caption, or avatar substitute.
+
+## CMP-077 — Accountable Adaptation Route
+
+```text
+primary expression
+  -> accessible-adaptation contract
+  -> selectable summary / easy-read / key-term / guided / visual support layers
+  -> explicit differences, omissions, uncertainty, and return route
+  -> condition-specific rehearsal and publication
+  -> source-change drift review, correction, or withdrawal
+```
+
+An access adaptation becomes a related expression with its own authority, history, evidence, and limitations—not a simplified canonical work or a verdict about every reader.
+
+## CMP-078 — Evidence-Bearing Explanatory Figure
+
+```text
+question + bounded evidence
+  -> population / denominator / unit / transformation / uncertainty
+  -> visual encoding, scale, annotation, exclusions, and freshness
+  -> structured data/table companion + summary or long description
+  -> destination proof and public instance
+  -> correction, revised interpretation witness, or withdrawal
+```
+
+A chart or diagram can substantiate a public argument across manuscript, print, video, social, and accessible forms while every evidence, encoding, and interpretation boundary remains visible. Katib does not become a dashboard or automated insight engine.
+
+## CMP-079 — Partner-Governed Knowledge Route
+
+```text
+permitted community-provided protocol or unresolved interest
+  -> exact material / use / destination applicability
+  -> public/private handling and restriction without forced disclosure
+  -> permitted consultation or return route
+  -> response / no response / change / withdrawal / expiry
+  -> downstream propagation and historical public-state witness
+```
+
+Community-authored conditions can travel with material without Katib claiming cultural authority, inferring mandate, exposing protected knowledge, or turning protocol into a generic license badge.
+
+## CMP-080 — Secondary Encounter and Witnessing Loop
+
+```text
+performed event
+  -> Documentation Treatment Charter
+  -> deliberate no-document closure
+     OR
+  -> consent/source Capture Envelope
+  -> witness position + stated blind spots / safe-to-state absence
+  -> independently addressable documents
+  -> archive / access / public / rehearsal encounter routes
+  -> future-use or re-performance question with restrictions and uncertainty
+```
+
+A document is an authored bounded encounter with an event—not the event, complete coverage, audience evidence, consent proof, or definitive future score.
+
+## CMP-081 — Attributed Direction and Scenographic Realization Chain
+
+```text
+work / score / source variants
+  -> Directorial Proposition
+  -> playable beat readings and alternatives
+  -> Scenographic Proposition + element transformations
+  -> rehearsal / model / external-return proposals
+  -> named-owner adoption, rework, decline, or protected unresolved state
+  -> separate score, site, performed-instance, and observed witnesses
+```
+
+Directing and scenography become collaborative, attributable interpretation across text, body, space, material, sound, light, and image rather than hidden command hierarchy or specialist-software imitation.
+
 # XXXIII. Merge map: what extends what
 
 | Existing or already identified system | Add these ideas; do not create competing systems |
@@ -2088,21 +2289,24 @@ Calligraphic treatment becomes inspectable and durable without reducing it to fo
 | **Takes / Comping** | Dailies, recorded reads, performance witnesses, timing performances, auditions, best-of comping. No separate alternative-draft system. |
 | **Materials / exact passage links** | Protected sources, working copies, Lined Work, Context Envelopes, Context Units, assemblages, samples/residue, witnesses, observed occurrence, evidence-condition cards, acoustic elements, image captures/contact sets, observation/interpretation, disclosure bundles, and method records. Custody remains outside Materials. |
 | **Concordance / search** | Immutable `source-witness revision + coordinate system + [start,end)` anchors; explicit `1:1` / `1:n` / `n:1` / unmapped transforms; comparator profiles separate from retrieval route and evidence status; Arabic clitic scheme/version; bidi-safe KWIC; identity/nomen/term/lemma/root/morphology/structural traversal; occurrence grouping; saved recipes, corpus receipts, match explanations, denominators, phrase environments, facets, coverage, and relational shelf browse. Edits create new anchors or attributed continuation assertions. |
+| **Index and reader apparatus** | Named reader and question charters, authored concepts/entries/subentries, double postings, `see`/`see also`, exact semantic anchors, multilingual access headings/collation profiles, edition-specific locator projections, attributed notes/glosses/bibliographies/legends, backlinks, and navigation/output witnesses. Concordance proposes occurrences; it never authors the index. |
 | **Poetry / prosody / recitation** | Exact expression and authored lineation, reflow conditions, plural prosodic readings, Arabic vocalization/pronunciation and declared `ʿarūḍ`/`qāfiya` profiles where applicable, sound-return networks, motif families, optional recitation scores, and separate performed witnesses. Corpus, Translation, Rehearsal, Stage, and Archive retain their owners. |
 | **Calligraphic text / mark-making** | Text–Mark Companion, visual composition unit, optional Guide and Proportion Charter, Counterform/Field Study, voluntary Construction/Commitment Witness, Grand Pin-Up comparison, External Studio Treaty handoff/return, access companion, target proof, and archive witness. Arabic Production owns shaping; Lettering owns embedded visual-text geometry; Katib owns no vector, glyph, or font editor. |
 | **Editions / treatments** | Format Topology, language witnesses, venue overlays/site configurations, direction profiles, publication products, design options, Resolved Expression Stack, Variation Axes Contracts, projection-local overlays, semantic conflict staging, compatibility/override upgrade trials, adaptive reuse, and remount treatments. |
 | **Translation / Localization** | Visual-Text and Redraw Ledgers, language/vocalization witnesses, LEX-028/029 canonical term concepts/forms/decisions, many-to-many source-revision anchor alignment, context-rich work packages linking independently owned source/target expressions, protected inline objects, match explanations, source-change staleness, instruction layers, register/direction profiles, LAW-006 applicability, Rights restrictions, XLIFF exchange projection, and language-specific plates. LIB-010 and LANG-007 are curatorial and time-bounded operational term projections, not competing stores. |
 | **Output Theatre** | Real destination UI, page-turn/scroll/guided/listening encounters, Here-ness, access routes, person/environment/interface conditions, critical routes, bounded route exploration, representative matrices, exploratory versus confirmation evidence, audience position sets, multi-position/site-route rehearsal, optical/viewing conditions, truthful rendering, cross-renderer matrix, safe-area/surface overlays, color transforms, imposition, proofs by purpose, and actual public capture. |
-| **Production Packet / Deliverables** | Tech pack, bill of materials, scoped working set, turnover, package/channel closure, External Execution Boundary Manifest, preflight profile/exceptions, proof/acceptance, rights/access/fallback, active baseline, realization-state evidence, recipient-specific part, Live Output Traveller, source interlocks, inspection position/method, first-instance witness, cumulative tolerance, process/product evidence pair, recipient/return witness, return covenant, and intended-versus-delivered reconciliation. |
+| **Production Packet / Deliverables** | Tech pack, bill of materials, scoped working set, turnover, package/channel closure, External Execution Boundary Manifest, versioned interchange profile, mapped/transformed/unsupported/dropped/opaque/unknown field ledger, return reconciliation and round-trip witness, preflight profile/exceptions, proof/acceptance, rights/access/fallback, active baseline, realization-state evidence, recipient-specific part, Live Output Traveller, source interlocks, inspection position/method, first-instance witness, cumulative tolerance, process/product evidence pair, recipient/return witness, return covenant, and intended-versus-delivered reconciliation. |
 | **Agent Control Room** | Crew deck, source scope, mandates, concern channel, front/support rooms, external voice, receiver-authored console handoff, Reference Desk routes, Semantic Service Contracts, Bounded Instrument Charters, Consequence Signatures, deterministic run and variation records, readable derived rules, Rule Run Explanations, response guards, and capability-bounded realization edges. |
 | **Archive** | Preservation Package, Representation Kit, Significant Properties, Witness Apparatus, prompt-copy and audio/image witnesses, capture/master/surrogate distinctions, frozen working representations with thaw/invalidation routes, finding aids, received/studio arrangements, series, shelfmarks, cataloguing coverage, migration/emulation, stewardship option/probe/change records, technique-transmission witnesses, edition-closure/plate-retirement certificates, condition/repair, Edition Cabinet, and deinstallation. |
-| **Accessibility** | Equivalent Encounter Contract, accessible narrative track, accessibility tree, screen-reader rehearsal, sensory equivalents, audience-position/access-waypoint sets, instruction dependencies, hearing-zone witnesses, representative condition matrices, and test/retest logs. |
+| **Accessibility** | Equivalent Encounter Contract, signed-expression witnesses and spatial/framing contracts, independent signed/spoken/caption/transcript channels, Accessible Adaptation Contracts, selectable support layers with return routes, adaptation-drift witnesses, figure data/description companions, accessible narrative track, accessibility tree, screen-reader rehearsal, sensory equivalents, audience-position/access-waypoint sets, instruction dependencies, hearing-zone witnesses, representative condition matrices, and test/retest logs. |
 | **Public Life / corrections** | Public Truth Network, statement alignment across languages/destinations, release-reality reconciliation, open differences, recall, right of reply, critique–reply couplets, community address/accountability routes, contested context, edition notices, currency, response routing, consequence record, continuity/adaptation, repair, programs, and observed condition. |
 | **Rehearsal / performance** | Mission range, portable scenarios, counterfactual stage, deliberate disturbances, stage score, generative tasks and pattern domains, ephemeral/record choice, consent-bound recall, Capture Envelopes, take lineage, capture-to-score proposals, part amendments, re-entry landmarks, prompt-copy witness, role/cover routes, routed observations, session consent, single-pass listening, timing performances, serendipity adoption, movement phrase passports/multi-angle witnesses/staging variations, site and access routes, cue-isolated preview, technical protocols, commissioning, route replay, and fallback. |
 | **Layouts / Storyboards + asset lineage** | Encounter/Lettering/Acoustic Scene graphs, spatial surfaces/placements/effects, Spatial Proposition Layers, production plates and channels, contact/select sets, crop/retouch and adjustment lineage, thumbnail/cadence views, page/spread/scroll/site topology, temporal coordinates/placements and cue bindings, exposure/key-state/morph projections, expressive macros, reuse coupling, model/variation envelopes, and articulation witnesses. Plate/site states remain outside authorial History. |
-| **Rights / provenance** | Custody and handling/transfer events, mixed-rights assemblies, negotiated/session consent, Authorship Scope Claims, Room Engagement Boundaries, Provision/Production/Rights Separation Cards, Collective/Individual Boundary Ledgers, commission constitutions/counterproposals, residency envelopes, selection genealogies/invitation chains, participation positions, narrator review packets, technique-transmission permissions, community stewardship, return covenant, revival/remount re-engagement, effectivity, travel passport, use-obligation receipts, revocation propagation, and source shield. Occurrence stays with exact links/lineage; origin proposals stay with History/Interpretation. |
+| **Moving-media annotation** | Compound temporal/spatial/track selector addresses, source/rendition transforms, attached/ambiguous/stale/detached/unavailable conditions, and reviewed re-anchor proposals for captions, citations, translations, notes, facts, corrections, and exact moving subjects. Coordinates never become identity. |
+| **Rights / provenance** | Custody and handling/transfer events, mixed-rights assemblies, external credential receipts and separately authorized credential actions, negotiated/session consent, Authorship Scope Claims, Room Engagement Boundaries, Provision/Production/Rights Separation Cards, Collective/Individual Boundary Ledgers, commission constitutions/counterproposals, residency envelopes, selection genealogies/invitation chains, participation positions, narrator review packets, technique-transmission permissions, partner-authored community protocol applicability and consultation/change packets, return covenant, revival/remount re-engagement, effectivity, travel passport, use-obligation receipts, revocation propagation, and source shield. Occurrence stays with exact links/lineage; origin proposals stay with History/Interpretation. Credentials never become truth or rights. |
 | **Identity Graph / terminology** | LIB-008/009 owns named entities and attested name forms; ARCHIVE-013 owns textual witness variants; LEX-025 owns lexical forms/senses; LEX-028/029 owns term concepts/forms/decisions. LIB-010 is their discovery/curatorial projection, LANG-007 their time-bounded operational projection, and LEX-030 their occurrence overlay. Add contributor roles, pronunciation, Place Gazetteer, language/time/applicability, reuse coupling, and explicit rejected or disputed matches without merging these layers. |
 | **Evidence / interpretation** | Working Representations, Key-Judgment Dossiers, Evidence-Condition Cards, Question-to-Evidence Coverage, independent challenge, Inquiry Cell and Selection Capture Receipts, Analytic Mark Basis Cards, explicit obligation/assumption state, Constraint Negotiation Dossiers, target-condition possibilities, Minimal Support Slices, Counterexample Cabinet, scenario logic/exposure, causal mechanisms/feedback/delays, anticipatory-frame witnesses, Practice Exposition Weaves, Method-Revision/Voluntary Process Witnesses, Critique Frames and Review Relay Integrity Cards, Evidence Conference, Critical Reframing Pause, plural testimony, participation positions, reflexive method, negative evidence, proof obligations, and interpretation constellations. Constructed Argument, System Story, and Practice-as-Knowledge are modes over these owners, not new truth stores. |
+| **Evidence-bearing figures** | Figure Evidence and Encoding Contracts, declared data/measure/transformation/uncertainty, visual keys and annotation routes, structured-data/table and description companions, destination proof, and revision/interpretation witnesses. Evidence Room, Map, Type/Image, Output Theatre, and Archive retain their owners; no dashboard or automatic insight system. |
 | **Public operations / reconciliation** | Essential-Facts Strip, chosen process feed, responsibility transfer, capability availability, statement alignment, semantic breakpoints, declared live-change entry, stop-the-line holds, downstream-mismatch backflow, recipient witness, signal/control/acknowledgement/observed-effect separation, intended/approved/packaged/delivered/observed comparison, Open Difference Register, and conditional independent reconciliation. |
 | **Semantic composition / Workbench** | Direct Semantic Manipulation, Projection Lens Contracts, Reified Selection Expressions, Selection Capture and Analytic Mark Basis, Visible Vocabulary Field, Concrete-to-Pattern Lift, Example Generalization Interrogation, Situated Instrument Seeds and Bounded Instrument Charters, Authorial Grammar Profiles, tolerant fault/ambiguity cards, Semantic Service Contracts, Inquiry Cell Receipts, Consequence Signatures, Derived Rule Cards, Constraint Negotiation and target/possibility exploration, Expressive Macros, obligation/assumption state, structural refactoring, semantic patch algebra, state/flow scrubbing, and source/action receipts. Formalization stays progressive; neither a parser, projection, instrument, nor service owns the work's meaning. |
 | **Generated output causality** | Reproducible Output Recipes, dependency invalidation, transform-order comparison, Semantic Breakpoints, Projection Cost Traces, Compatibility Contracts, Verification Intent Maps, Portable Rehearsal Scenarios, Conditional Equivalence Dossiers, Pattern-as-Generator Contracts, deterministic-variation receipts, Generative Invariants, Perturbation Families, Counterexample Cabinet, frozen working representations, and bounded reruns. Tests, models, recipes, generators, and caches never substitute for actual target/recipient/public evidence. |
@@ -2115,8 +2319,11 @@ Calligraphic treatment becomes inspectable and durable without reducing it to fo
 | **Production recomposition** | Multidimensional Scene Breakdown Cards, Realization-Order Board, Presence Window Matrix, role-specific Parts, scoped working sets, and actual-instance witnesses. Story order remains authored truth; production order, dependency, and phase views are projections. |
 | **Expressive treatment / modulation** | Resolved Expression Stack, temporal placements, per-occurrence expression locks, curves, keyed influence routes, parallel treatment returns, interruption/precedence, and Live Intervention Capture Modes. Influence, local exception, trying, writing, and observed effect remain separate. |
 | **Publishing thresholds / editorial memory** | Threshold Assembly, Cover/Text Block separation, Claim/Disclosure units, Story Spine, Scoped Editorial Style Memory, destination applicability, Output Theatre, and public correction/withdrawal. Framing and local editorial guidance never silently rewrite the work or acquire authorial authority. |
+| **Public route stewardship** | Typed link/embed/download/action purposes, targets/fragments/attributes, interaction and consent effects, time-bounded target observations, redirects/change/removal/restriction, lawful historical references, fallback, recheck, correction, and affected uses. No crawler, endorsement, safety verdict, or availability guarantee. |
 | **Revision genesis / reference study** | Witness Sets, variants, Editorial Palimpsest, Genetic Revision Campaign Dossiers, Reference Study Treaties, Precedent Anatomy, transformation contracts, and rights/provenance. Campaigns remain tentative and studies never issue permission or legal clearance. |
 | **Repair / future care** | Repair Conservatory, conservation posture, Stewardship Option Portfolio, Intervention Probe, Emergent-Finding Change Request, non-intervention, disclosed result, remaining limits, and future-care route. Conservation handling remains proportionate to consequential stewardship. |
+| **Performance documentation / secondary encounter** | Documentation Treatment Charters, Capture Envelopes, witness positions, blind spots, deliberate absence, separately addressable documents, archive/access/public/rehearsal routes, reuse restrictions, and re-performance questions. No document becomes the event or a master future score. |
+| **Direction / scenography** | Attributed Directorial Propositions, playable beat readings, rehearsal responses, Scenographic Proposition Layers, Scenic Element Transformation Ledgers, models/returns as proposals, and named-owner adoption/rework/decline. Compose, Shape, Rehearsal, Stage, Projection, Grand Pin-Up, and Live/Site retain ownership. |
 | **Studio Map / navigation** | Map Room, scale and frame selection, topology, thematic layers, legend, coverage, sheet index, context insets, off-map continuations, landmarks, and universal work addresses. |
 
 # XXXIV. Architecture consequences
@@ -2157,6 +2364,14 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 32. Poetry, prosody, and recitation operate over exact expression witnesses. Authored lineation, destination reflow, attributed analysis, proposed recitation, synthetic rendering, and performed witness stay separately addressable.
 33. Sequence-edit operations declare their affected placement set, preserved relationships, gap/channel/sync consequences, preview, and counter-operation. Moving a placement never rewrites its source.
 34. Calligraphic treatments pair logical text with graphic mark compositions through explicit mappings, optional supplied process witnesses, accessible companions, specialist returns, and target proofs. Katib does not infer making or absorb drawing and font engines.
+35. Index entries and reader apparatus use stable semantic anchors while headings, access terms, collation, hierarchy, locators, placement, and navigation remain attributed edition/destination projections.
+36. External interchange is profile-driven and loss-aware. Every field can remain mapped, transformed, unsupported, dropped, opaque, or unknown; returned artifacts reconcile against both the outbound basis and current work.
+37. Compound moving-media selectors carry source revision, time, region, track, and rendition mapping. Reframing and conforming may detach an address; re-anchoring is a reviewed proposal.
+38. External content credentials and public route observations are bounded evidence with separate internal lineage, authority, privacy, correction, and fallback. Validation or resolution never becomes truth or permanence.
+39. Signed language and access adaptations are first-class expression relationships throughout the studio. They preserve language, roles, spatial conditions, differences, return routes, rights, and drift rather than living as flattened output attachments.
+40. Evidence figures bind question, data basis, transformation, encoding, uncertainty, explanatory/access companions, destination proof, and revision without becoming dashboards or automated conclusions.
+41. Community-provided protocols retain external governance, permitted wording, exact applicability, consultation/change routes, and withdrawal. Katib cannot issue cultural authority or force disclosure to explain a restriction.
+42. Performance documentation, direction, and scenography are attributed treatment layers with explicit purpose, position, blind spots, adoption, refusal, and separate event/score/site/public witnesses.
 
 # XXXV. Explicit rejections and guardrails
 
@@ -2255,6 +2470,29 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 | REJECT-091 | A calligraphy canvas, vector/path editor, font editor, trace scorer, or automated better-lettering engine | Text–mark relationships, specialist handoff/return, comparison, target proof, and archive links while external tools retain execution. |
 | REJECT-092 | Splitting a visual composition into independent letters, or reflowing it across destinations, without an explicit recomposition treatment | Calligraphic Composition Unit with logical-text component mapping, intentional grouping, target condition, and a deliberate new treatment when conditions change. |
 | REJECT-093 | Guide, underdrawing, committed mark, retouch, external return, proof, and observed output flattened into one undifferentiated artwork version | Optional construction witnesses and production-plate lineage related to—but distinct from—authorial History, returned artifact, proof, and public witness. |
+| REJECT-094 | Concordance hits, named entities, headings, AI summaries, or automatic keywords presented as an authored index | Index Purpose/Audience Charter and human-authored concept entries, hierarchy, locators, cross-references, notes, alternatives, and omissions over exact anchors. |
+| REJECT-095 | Page numbers, timestamps, screen locations, or other locators treated as permanent identity or silently carried into a reflowed edition | Edition-Aware Locator Projection with stable semantic anchors, exact edition/destination, stale/split/missing states, regeneration, and proof. |
+| REJECT-096 | Default alphabetical/code-point sorting, transliteration, normalized form, or one access heading presented as the culturally correct order or name | Multilingual Access-Heading and Collation Profile with preserved originals, declared language/profile/version, alternate routes, manual exceptions, and attribution. |
+| REJECT-097 | Authorial, editorial, translator, source, community, platform, and public notes flattened into one house voice or manuscript stream | Reader Apparatus Layer Contract with responsibility, purpose, attachment, placement, edition, visibility, backlink, correction, and non-manuscript status. |
+| REJECT-098 | Locator spot checks, generated backlinks, structural conformance, or index length presented as proof of completeness, usefulness, accessibility, or reader understanding | Apparatus Navigation and Locator Witness scoped to one edition/destination, known omissions and detached states, plus real reader evidence where the question requires it. |
+| REJECT-099 | A visual back-of-book index, glossary, bibliography, or note system without labelled structure, keyboard/assistive navigation, meaningful backlinks, or destination-appropriate alternatives | Accessible publication semantics and Output Theatre proof tied to the same semantic apparatus entries. |
+| REJECT-100 | Successful export, import, schema validation, matching IDs, or round-trip fixture presented as semantic, editorial, legal, timing, visual, or perceptual equivalence | External Interchange Profile, field-level mapping/loss states, three-way return reconciliation, and independently scoped target evidence. |
+| REJECT-101 | Unsupported, dropped, opaque-carried, transformed, and unknown external fields collapsed into one warning or silently discarded | Semantic Mapping, Opaque, and Loss Ledger with exact source/target addresses, rationale, affected uses, and repair/adoption decisions. |
+| REJECT-102 | A returned specialist artifact silently overwriting newer Katib work because it came from the official tool, vendor, or package | Return Reconciliation against outbound basis and current state, conflict staging, named authority, adoption/refusal, and retained witnesses. |
+| REJECT-103 | A timecode, rectangle, region track, waveform, or tracking result treated as content identity, or silently re-anchored after crop/conform | Compound Media Selector plus attached/ambiguous/stale/detached condition and a separately reviewed re-anchor proposal. |
+| REJECT-104 | Valid external credential presented as truth, authenticity, authorship, consent, rights, non-AI origin, or quality; missing credential presented as deception | Credential Boundary Receipt limited to manifest/asset binding, signer assertions, coverage, validation status, stripping, tool/time, and explicit non-claims. |
+| REJECT-105 | Credential preservation, issuance for a declared derived asset, stripping, or disclosure performed through ambient authority or hidden private fields; a prior credential treated as valid for altered bytes | Separately authorized external action request, prior-asset ingredient relation where applicable, disclosed/withheld field policy, returned artifact, validation receipt, privacy boundary, and refusal/failure state. |
+| REJECT-106 | A successful link, embed, download, or action resolution treated as endorsement, permission, safety, accessibility, correctness, or permanent availability | Typed External Route plus time-bounded observation, interaction/disclosure effect, correction, fallback, and recheck policy. |
+| REJECT-107 | Ambient crawling, monitoring, archiving, or bypassing access controls to maintain public routes and citations | Author-chosen route observations at named times; lawful historical references and fallbacks; inaccessible, private, removed, or unknown targets remain honest states. |
+| REJECT-108 | One universal sign language, default synthetic avatar, automatic gloss-to-sign conversion, or inference of identity, fluency, community, or culture from signed material | Signed Expression Witness with declared language/variety, skilled roles, source relation, rights, review, and community-specific limits. |
+| REJECT-109 | Sign, speech, caption, transcript, gloss, or visual channel treated as automatically equivalent, synchronized, understood, or interchangeable | Independent Channel Relation and signed encounter witness with separate expression identity, sync, framing, fallback, and observed conditions. |
+| REJECT-110 | A universal easy version, readability/cognitive-load score, infantilising register, or disability/diagnosis disclosure used to claim accessibility | Accessible Adaptation Contract with intended support, source relation, visible changes/omissions, choice, return route, participant-described difficulty, and scoped evidence. |
+| REJECT-111 | An access adaptation silently changing legal, historical, authorial, community, or protected wording, or remaining public after its source becomes stale | Separate support expression, Significant Properties, Adaptation Drift Witness, review authority, public-instance routing, correction, and withdrawal. |
+| REJECT-112 | A figure hiding population, denominator, units, transforms, unknowns, exclusions, freshness, or access companion; visual salience or chart polish presented as evidentiary importance or truth | Figure Evidence/Encoding Contract, equivalent data and explanation, uncertainty, destination proof, and revision witness without auto-insight or dashboard scoring. |
+| REJECT-113 | Katib or an institution authoring, validating, generalizing, or auto-applying a cultural protocol; collaborator identity or silence treated as community mandate | Permitted partner-authored Protocol Applicability Card and external consultation/change route with unknown, no-response, restriction, withdrawal, and non-disclosure states. |
+| REJECT-114 | A recording, photograph, transcript, synchronized group, or public documentary edition treated as the event, complete history, participant consent, audience experience, or future-performance authority | Documentation Treatment Charter, Capture Envelope, witness position/blind spots, distinct encounter routes, restrictions, and future-use questions. |
+| REJECT-115 | A directorial note, playable-action label, scenographic model, or cross-department proposal treated as fact of character psychology, mandatory instruction, contractual obligation, superior authorship, or site proof | Attributed propositions and readings with scope, authority, alternatives, rehearsal response, named-owner adoption/rework/decline, and separate score/site/performed/observed witnesses. |
+| REJECT-116 | Refusal or deliberate absence of documentation forced into explanation, exposure, assessment, a missing deliverable, or production failure | Valid no-document outcome and Witness Position/Deliberate Absence Card that records only safe-to-state scope and protects rationale. |
 
 # XXXVI. Owner-decision mechanism for this atlas
 
