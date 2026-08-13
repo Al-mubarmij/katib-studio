@@ -35,7 +35,7 @@ import { type CanvasHistory } from './undoRoute'
 import { readTakes } from '@/shared/persistence/takesStore'
 import { listVersions } from '@/shared/persistence/versionsStore'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
-import { appendCut, CUTS_KEY, listCuts, makeCut } from '@/shared/persistence/cutsStore'
+import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
 import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
 
 declare global {
@@ -587,6 +587,62 @@ describe('nothing else moved', () => {
     act(() => harness?.studio().restoreVersion(savedVersion.id))
     expect(harness.studio().activeDocument?.heldBeats?.[0]?.durationSeconds).toBe(4)
     expect(harness.studio().dirty).toBe(true)
+  })
+
+  it('owns range comments as one undoable edit and preserves them through Save and Cuts restore without changing runtime', async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness.studio().editSection(sectionId, { body: 'قبل مرحبًا بعد' }))
+    const runtime = harness.studio().runtimeMinutes
+    act(() => harness.studio().addRangeComment(sectionId, 4, 10, 'راجع هذه العبارة'))
+    expect(harness.studio().activeDocument?.comments?.[0]).toMatchObject({
+      body: 'راجع هذه العبارة', state: 'open', anchor: { quote: 'مرحبًا', state: 'attached' },
+    })
+    expect(harness.studio().runtimeMinutes).toBe(runtime)
+    act(() => harness.studio().undo())
+    expect(harness.studio().activeDocument?.comments).toBeUndefined()
+    act(() => harness.studio().redo())
+    await act(async () => { await harness.studio().save() })
+    expect(harness.repository.docs.get(harness.studio().activeDocument!.id)?.comments).toHaveLength(1)
+    act(() => harness.studio().removeSection(sectionId))
+    expect(harness.studio().activeDocument?.comments).toBeUndefined()
+    expect(listCuts(harness.studio().activeDocument!.id)[0]?.comments).toHaveLength(1)
+    const cutId = listCuts(harness.studio().activeDocument!.id)[0]!.id
+    act(() => harness.studio().restoreCut(cutId))
+    expect(harness.studio().activeDocument?.comments?.[0]?.anchor.sectionId).toBe(sectionId)
+  })
+
+  it('keeps a Cut intact when its comment identities conflict with the live document', async () => {
+    const harness = mountStudio()
+    const firstSectionId = await openDocument(harness)
+    act(() => {
+      harness.studio().editSection(firstSectionId, { body: 'first words' })
+      harness.studio().addRangeComment(firstSectionId, 0, 5, 'first comment')
+      harness.studio().addSection(firstSectionId)
+    })
+    const secondSectionId = harness.studio().activeDocument!.sections[1]!.id
+    act(() => {
+      harness.studio().editSection(secondSectionId, { body: 'second words' })
+      harness.studio().addRangeComment(secondSectionId, 0, 6, 'second comment')
+      harness.studio().removeSection(firstSectionId)
+    })
+    const doc = harness.studio().activeDocument!
+    const liveCommentId = doc.comments![0]!.id
+    const cut = listCuts(doc.id)[0]!
+    replaceCutsVerified(doc.id, [{
+      ...cut,
+      comments: cut.comments!.map((comment) => ({ ...comment, id: liveCommentId })),
+    }])
+    const sectionCountBeforeRestore = doc.sections.length
+
+    act(() => harness.studio().restoreCut(cut.id))
+
+    expect(harness.studio().activeDocument?.sections).toHaveLength(sectionCountBeforeRestore)
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
+    expect(listCuts(doc.id)).toHaveLength(1)
+    expect(harness.studio().notice?.text).toBe(
+      'This Cut was not restored because its comment identities conflict.',
+    )
   })
 
   it('keeps the Section and its Held Beats live when the verified Cut write fails', async () => {

@@ -50,6 +50,7 @@ import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
+import { matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString } from './schema'
@@ -83,6 +84,8 @@ export interface ProseCanvasWiring {
   onPaste?: (sectionId: string, text: string) => void
   /** Follow the caret, so the Inspector still knows which section is being worked in. */
   onSelectSection?: (id: string) => void
+  /** Keep command eligibility honest as the writer changes or collapses the selection. */
+  onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /** Hand each section's element up, for the binder's jump-to and the scroll-spy. */
   registerSection?: (id: string, el: HTMLElement | null) => void
   /**
@@ -248,6 +251,52 @@ export interface ProseCanvasHandle {
    * document selection.
    */
   focusTitle: () => void
+  readBodySelection: () => CanvasBodySelection | null
+  focusBodyRange: (sectionId: string, start: number, end: number) => void
+}
+
+export interface CanvasBodySelection {
+  sectionId: string
+  start: number
+  end: number
+  quote: string
+}
+
+export function bodyOffsetAt(state: EditorState, pos: number): { sectionId: string; offset: number } | null {
+  const $pos = state.doc.resolve(pos)
+  let sectionDepth = -1
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).type.name === 'section') { sectionDepth = depth; break }
+  }
+  if (sectionDepth < 0 || $pos.parent.type.name !== 'paragraph') return null
+  const section = $pos.node(sectionDepth)
+  const sectionPos = $pos.before(sectionDepth)
+  let bodyBase = 0
+  let result: number | null = null
+  section.forEach((block, offset) => {
+    if (result !== null || block.type.name === 'heading') return
+    const textStart = sectionPos + 1 + offset + 1
+    const textEnd = textStart + block.content.size
+    if (pos >= textStart && pos <= textEnd) result = bodyBase + (pos - textStart)
+    bodyBase += block.content.size + (attrString(block, 'sep') || '\n\n').length
+  })
+  const sectionId = attrString(section, 'id')
+  return result === null || !sectionId ? null : { sectionId, offset: result }
+}
+
+export function readCanvasBodySelection(state: EditorState, source: CanvasSource): CanvasBodySelection | null {
+  if (state.selection.empty) return null
+  const from = bodyOffsetAt(state, state.selection.from)
+  const to = bodyOffsetAt(state, state.selection.to)
+  if (!from || !to || from.sectionId !== to.sectionId || to.offset <= from.offset) return null
+  const section = source.sections.find((candidate) => candidate.id === from.sectionId)
+  if (!section) return null
+  const boundaries = new Set<number>([0, section.body.length])
+  for (const item of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(section.body)) {
+    boundaries.add(item.index)
+  }
+  if (!boundaries.has(from.offset) || !boundaries.has(to.offset)) return null
+  return { sectionId: from.sectionId, start: from.offset, end: to.offset, quote: section.body.slice(from.offset, to.offset) }
 }
 
 /**
@@ -304,6 +353,14 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (signature === historySignature.current) return
     historySignature.current = signature
     report(signature === null ? null : historyHandle.current)
+  }, [])
+
+  const publishBodySelection = useCallback(() => {
+    const view = viewRef.current
+    const source = wiringRef.current.doc
+    wiringRef.current.onBodySelectionChange?.(
+      view && source ? readCanvasBodySelection(view.state, source) : null,
+    )
   }, [])
 
   const publishSectionElements = useCallback(() => {
@@ -378,6 +435,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
           selectedRef.current = sectionId
           wiringRef.current.onSelectSection?.(sectionId)
         }
+        publishBodySelection()
       },
     })
 
@@ -386,6 +444,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     selectedRef.current = null
     publishSectionElements()
     publishHistory()
+    publishBodySelection()
 
     return () => {
       const register = wiringRef.current.registerSection
@@ -396,8 +455,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // The history goes with the page: nothing outside may hold a handle to a view
       // that no longer exists.
       publishHistory()
+      wiringRef.current.onBodySelectionChange?.(null)
     }
-  }, [mountKey, publishSectionElements, publishHistory])
+  }, [mountKey, publishSectionElements, publishHistory, publishBodySelection])
 
   // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
   // a section added, removed or moved, an undo of any of those). Bring the change in
@@ -482,5 +542,22 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     view.focus()
   }, [])
 
-  return { mountRef, focusSection, focusTitle }
+  const readBodySelection = useCallback((): CanvasBodySelection | null => {
+    const view = viewRef.current
+    const source = wiringRef.current.doc
+    return view && source ? readCanvasBodySelection(view.state, source) : null
+  }, [])
+
+  const focusBodyRange = useCallback((sectionId: string, start: number, end: number) => {
+    const view = viewRef.current
+    if (!view) return
+    const ranges = matchRanges(view.state.doc, { sectionId, field: 'body', start, end })
+    const first = ranges[0]
+    const last = ranges.at(-1)
+    if (!first || !last) return
+    view.dispatch(view.state.tr.setSelection(TextSelection.between(view.state.doc.resolve(first.from), view.state.doc.resolve(last.to))).scrollIntoView())
+    view.focus()
+  }, [])
+
+  return { mountRef, focusSection, focusTitle, readBodySelection, focusBodyRange }
 }

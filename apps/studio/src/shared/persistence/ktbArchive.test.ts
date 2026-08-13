@@ -232,6 +232,28 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     const { document: bare } = remapImportedDocument(makeDoc({ id: 'b' }), [], sequentialIds())
     expect('links' in bare).toBe(false)
   })
+
+  it('remints comment and anchor identities that exist only in a History snapshot', () => {
+    const doc = makeDoc({ id: 'a' })
+    const snapshot = makeDoc({
+      id: 'a',
+      comments: [{
+        id: 'history-comment', body: 'Remember this', state: 'resolved',
+        createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+        anchor: { id: 'history-anchor', sectionId: 's1', start: 0, end: 3, quote: 'one', prefix: '', suffix: ' two three', state: 'attached' },
+      }],
+    })
+    const versions = [{ ...makeVersion('a', 'v1'), snapshot }]
+
+    const remapped = remapImportedDocument(doc, versions, sequentialIds())
+    const comment = remapped.versions[0]?.snapshot.comments?.[0]
+
+    expect(remapped.document.comments).toBeUndefined()
+    expect(comment?.id).not.toBe('history-comment')
+    expect(comment?.anchor.id).not.toBe('history-anchor')
+    expect(comment?.anchor.sectionId).toBe(remapped.document.sections[0]?.id)
+    expect(snapshot.comments?.[0]?.id).toBe('history-comment')
+  })
 })
 
 describe('importKtbIntoLibrary (additive, never destructive)', () => {
@@ -242,6 +264,11 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
         id: 'live-beat', sectionId: 's1', durationSeconds: 4,
         intention: 'دعها تتنفس', createdAt: '2026-08-13T00:00:00.000Z',
       }],
+      comments: [{
+        id: 'live-comment', body: 'راجع', state: 'open',
+        createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
+        anchor: { id: 'live-anchor', sectionId: 's1', start: 0, end: 3, quote: 'one', prefix: '', suffix: ' two three', state: 'attached' },
+      }],
     })
     const version: DocumentVersion = {
       id: 'version-1', docId: document.id, label: 'Saved',
@@ -250,11 +277,16 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     }
     const cut: KtbCut = {
       id: 'cut-1', docId: document.id,
-      section: { id: 'removed-section', title: 'Removed', body: '' },
+      section: { id: 'removed-section', title: 'Removed', body: 'cut text' },
       title: 'Removed', preview: '', cutAt: '2026-08-13T00:01:00.000Z',
       heldBeats: [{
         id: 'cut-beat', sectionId: 'removed-section', durationSeconds: 2,
         createdAt: '2026-08-13T00:00:00.000Z',
+      }],
+      comments: [{
+        id: 'cut-comment', body: 'Keep this', state: 'resolved',
+        createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
+        anchor: { id: 'cut-anchor', sectionId: 'removed-section', start: 0, end: 3, quote: 'cut', prefix: '', suffix: ' text', state: 'attached' },
       }],
     }
     const project = {
@@ -289,6 +321,13 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     expect(document.heldBeats?.[0]?.id).toBe('live-beat')
     expect(version.snapshot.heldBeats?.[0]?.id).toBe('live-beat')
     expect(cut.heldBeats?.[0]?.id).toBe('cut-beat')
+    expect(imported?.comments?.[0]?.id).not.toBe('live-comment')
+    expect(imported?.comments?.[0]?.anchor.id).not.toBe('live-anchor')
+    expect(imported?.comments?.[0]?.anchor.sectionId).toBe(imported?.sections[0]?.id)
+    expect(versions[0]?.snapshot.comments).toEqual(imported?.comments)
+    expect(cuts[0]?.comments?.[0]?.id).not.toBe('cut-comment')
+    expect(cuts[0]?.comments?.[0]?.anchor.id).not.toBe('cut-anchor')
+    expect(cuts[0]?.comments?.[0]?.anchor.sectionId).toBe(cuts[0]?.section.id)
   })
 
   it('adds imported documents without overwriting an existing one of the same original id', async () => {
@@ -557,6 +596,29 @@ describe('import preflight', () => {
     expect(await documents.get(existing.id)).toEqual(existing)
     expect(await documents.list()).toHaveLength(1)
     expect(importedVersions).toEqual([])
+  })
+
+  it('reserves comment and anchor identities found only in existing History snapshots', async () => {
+    const existing = makeDoc({ id: 'existing-document' })
+    const documents = memoryRepo([existing])
+    const historicalSnapshot = makeDoc({
+      id: existing.id,
+      comments: [{
+        id: 'history-only-comment', body: 'old note', state: 'open',
+        createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+        anchor: { id: 'history-only-anchor', sectionId: 's1', start: 0, end: 3, quote: 'one', prefix: '', suffix: ' two three', state: 'attached' },
+      }],
+    })
+    const existingVersion = { ...makeVersion(existing.id, 'existing-version'), snapshot: historicalSnapshot }
+    const minted = ['new-document', 'new-section-1', 'new-section-2', 'history-only-comment']
+
+    await expect(
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+        newId: () => minted.shift() ?? 'unexpected-id',
+        listAllVersions: () => [existingVersion],
+      }),
+    ).rejects.toThrow(/fresh id collided/i)
+    expect(await documents.list()).toHaveLength(1)
   })
 
   it('rejects an unresolved Saved Line before it can attach to a destination document', async () => {
@@ -936,6 +998,52 @@ describe('one-Project .ktb copy', () => {
     expect(bundle.cuts?.[stored.id]).toEqual([cut])
     expect(bundle.takes?.[stored.id]).toEqual(takes)
     expect(bundle.savedLines).toHaveLength(1)
+  })
+
+  it('round-trips one stable comment identity from saved History into its Cut and rejects conflicts', async () => {
+    const section = { id: 'commented-section', title: 'Opening', body: 'one two three' }
+    const comment = {
+      id: 'stable-comment', body: 'Keep this note', state: 'open' as const,
+      createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
+      anchor: {
+        id: 'stable-comment-anchor', sectionId: section.id, start: 0, end: 3,
+        quote: 'one', prefix: '', suffix: ' two three', state: 'attached' as const,
+      },
+    }
+    const saved = makeDoc({ id: 'commented-doc', projectId: 'series', sections: [section], comments: [comment] })
+    const current = { ...saved, sections: [], comments: undefined }
+    const version = { ...makeVersion(saved.id, 'commented-version'), snapshot: structuredClone(saved) }
+    const cut: KtbCut = {
+      id: 'commented-cut', docId: saved.id, section: structuredClone(section),
+      title: section.title, preview: section.body, cutAt: '2026-08-13T01:00:00.000Z',
+      comments: [structuredClone(comment)],
+    }
+    const project = {
+      ...createProject({ id: 'series', now: '2026-08-13T00:00:00.000Z' }),
+      documentIds: [saved.id],
+    }
+
+    const exported = await exportProjectToKtb(memoryRepo([current]), {
+      now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
+      listVersions: () => [version], listCuts: () => [cut], readSavedLines: () => [],
+    })
+    const roundTripped = parseKtb(serializeKtb(exported))
+    expect(roundTripped.versions[saved.id]?.[0]?.snapshot.comments?.[0]).toEqual(comment)
+    expect(roundTripped.cuts?.[saved.id]?.[0]?.comments?.[0]).toEqual(comment)
+
+    const conflictingCut = structuredClone(cut)
+    conflictingCut.comments![0]!.anchor.id = 'conflicting-anchor'
+    await expect(exportProjectToKtb(memoryRepo([current]), {
+      now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
+      listVersions: () => [version], listCuts: () => [conflictingCut], readSavedLines: () => [],
+    })).rejects.toThrow(KtbFormatError)
+
+    await expect(exportProjectToKtb(memoryRepo([current]), {
+      now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
+      listVersions: () => [version],
+      listCuts: () => [cut, { ...structuredClone(cut), id: 'duplicate-comment-cut' }],
+      readSavedLines: () => [],
+    })).rejects.toThrow(KtbFormatError)
   })
 
   it('exports only the selected Project, in validated Project order, then imports one fresh copy', async () => {

@@ -34,7 +34,7 @@ import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
-import { useProseCanvas, type CanvasChangeMeta } from './useProseCanvas'
+import { useProseCanvas, type CanvasBodySelection, type CanvasChangeMeta } from './useProseCanvas'
 import { type CanvasChrome, type CanvasFind } from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
@@ -54,6 +54,8 @@ interface ProseCanvasProps {
    * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
+  onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /** The caret moved into a section — what the section commands and the Inspector act on. */
   onSelectSection?: (id: string) => void
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -90,6 +92,8 @@ export function ProseCanvas({
   scrollRef,
   registerSection,
   registerTitleFocus,
+  registerRangeActions,
+  onBodySelectionChange,
   onSelectSection,
   onRemove,
   threads,
@@ -234,16 +238,24 @@ export function ProseCanvas({
       focus: focus && !lensOn,
       sections: sectionInfo,
       handlers,
+      comments: (activeDocument?.comments ?? []).map((comment) => ({
+        sectionId: comment.anchor.sectionId,
+        start: comment.anchor.start,
+        end: comment.anchor.end,
+        state: comment.state,
+        attached: comment.anchor.state === 'attached',
+      })),
     }),
-    [find, focus, lensOn, sectionInfo, handlers],
+    [find, focus, lensOn, sectionInfo, handlers, activeDocument?.comments],
   )
 
-  const { mountRef, focusSection, focusTitle } = useProseCanvas({
+  const { mountRef, focusSection, focusTitle, readBodySelection, focusBodyRange } = useProseCanvas({
     doc: source,
     marker,
     onChange,
     onPaste: capturePaste,
     onSelectSection,
+    onBodySelectionChange,
     registerSection,
     chrome,
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
@@ -265,6 +277,11 @@ export function ProseCanvas({
     registerTitleFocus(focusTitle)
     return () => registerTitleFocus(null)
   }, [registerTitleFocus, focusTitle])
+  useEffect(() => {
+    if (!registerRangeActions) return
+    registerRangeActions({ read: readBodySelection, focus: focusBodyRange, focusSection })
+    return () => registerRangeActions(null)
+  }, [registerRangeActions, readBodySelection, focusBodyRange, focusSection])
 
   // Picking a row out of a read lens means: leave the lens and take me to that section.
   // The editor is still mounted underneath (the lens only hides it), so the caret can be

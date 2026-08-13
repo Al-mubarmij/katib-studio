@@ -13,8 +13,10 @@
  */
 import {
   isValidIsoTimestamp,
+  rangeCommentIntegrity,
   type HeldBeat,
   type MaterialItem,
+  type RangeComment,
   type Section,
   type StudioDocument,
 } from './document'
@@ -43,6 +45,7 @@ export interface KtbCut {
   cutAt: string
   /** Held Beats owned by the removed Section, preserved and restored with it. */
   heldBeats?: HeldBeat[]
+  comments?: RangeComment[]
 }
 
 /**
@@ -177,6 +180,50 @@ function parseHeldBeats(
   })
 }
 
+function parseRangeComments(value: unknown, path: string, sections: readonly Section[]): RangeComment[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const commentIds = new Set<string>()
+  const anchorIds = new Set<string>()
+  const sectionById = new Map(sections.map((section) => [section.id, section]))
+  const comments: RangeComment[] = value.map((record, index) => {
+    const commentPath = `${path}[${index}]`
+    if (!isPlainObject(record) || !isPlainObject(record.anchor)) invalidArchiveField(commentPath)
+    const id = requiredString(record.id, `${commentPath}.id`)
+    const anchorId = requiredString(record.anchor.id, `${commentPath}.anchor.id`)
+    if (!id.trim() || commentIds.has(id)) invalidArchiveField(`${commentPath}.id`)
+    if (!anchorId.trim() || anchorIds.has(anchorId)) invalidArchiveField(`${commentPath}.anchor.id`)
+    commentIds.add(id); anchorIds.add(anchorId)
+    const sectionId = requiredString(record.anchor.sectionId, `${commentPath}.anchor.sectionId`)
+    const section = sectionById.get(sectionId)
+    if (!section) invalidArchiveField(`${commentPath}.anchor.sectionId`)
+    const start = record.anchor.start
+    const end = record.anchor.end
+    const quote = requiredString(record.anchor.quote, `${commentPath}.anchor.quote`)
+    const prefix = requiredString(record.anchor.prefix, `${commentPath}.anchor.prefix`)
+    const suffix = requiredString(record.anchor.suffix, `${commentPath}.anchor.suffix`)
+    const rawAnchorState = record.anchor.state
+    if (!Number.isInteger(start) || !Number.isInteger(end) || (start as number) < 0 || (end as number) <= (start as number) || (end as number) - (start as number) !== quote.length || !quote || prefix.length > 32 || suffix.length > 32 || (rawAnchorState !== 'attached' && rawAnchorState !== 'detached')) invalidArchiveField(`${commentPath}.anchor`)
+    const anchorState: RangeComment['anchor']['state'] = rawAnchorState
+    if (anchorState === 'attached' && ((end as number) > section.body.length || section.body.slice(start as number, end as number) !== quote)) invalidArchiveField(`${commentPath}.anchor`)
+    const rawState = record.state
+    if (rawState !== 'open' && rawState !== 'resolved') invalidArchiveField(`${commentPath}.state`)
+    const state: RangeComment['state'] = rawState
+    const createdAt = requiredString(record.createdAt, `${commentPath}.createdAt`)
+    const updatedAt = requiredString(record.updatedAt, `${commentPath}.updatedAt`)
+    if (!isValidIsoTimestamp(createdAt) || !isValidIsoTimestamp(updatedAt)) invalidArchiveField(`${commentPath}.updatedAt`)
+    const body = requiredString(record.body, `${commentPath}.body`)
+    if (!body.trim()) invalidArchiveField(`${commentPath}.body`)
+    return { id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt }
+  })
+  const validationDoc: StudioDocument = {
+    id: 'range-validation', title: '', formatId: '', status: 'draft', sections: [...sections],
+    comments, createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z',
+  }
+  if (rangeCommentIntegrity(validationDoc).length > 0) invalidArchiveField(path)
+  return comments
+}
+
 /** One exact record shape, shared by live imported documents and History snapshots. */
 function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocument['importRecord']> {
   if (!isPlainObject(value)) invalidArchiveField(path)
@@ -238,6 +285,7 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
       if (recordDocId !== docId) invalidArchiveField(`${path}.docId`)
       const section = parseSection(record.section, `${path}.section`)
       const heldBeats = parseHeldBeats(record.heldBeats, `${path}.heldBeats`, new Set([section.id]))
+      const comments = parseRangeComments(record.comments, `${path}.comments`, [section])
       return {
         id: requiredString(record.id, `${path}.id`),
         docId: recordDocId,
@@ -246,6 +294,7 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
         preview: requiredString(record.preview, `${path}.preview`),
         cutAt: requiredString(record.cutAt, `${path}.cutAt`),
         ...(heldBeats === undefined || heldBeats.length === 0 ? {} : { heldBeats }),
+        ...(comments === undefined || comments.length === 0 ? {} : { comments }),
       }
     })
   }
@@ -349,6 +398,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   const snapshotSectionIds = new Set(snapshot.sections.map((section) => section.id))
   const heldBeats = parseHeldBeats(value.heldBeats, `${path}.heldBeats`, snapshotSectionIds)
   if (heldBeats !== undefined && heldBeats.length > 0) snapshot.heldBeats = heldBeats
+  const comments = parseRangeComments(value.comments, `${path}.comments`, snapshot.sections)
+  if (comments !== undefined && comments.length > 0) snapshot.comments = comments
 
   const notes = optionalString(value.notes, `${path}.notes`)
   if (notes !== undefined) snapshot.notes = notes
@@ -449,6 +500,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     }
     promiseIds.add(promise.id)
   }
+  if (rangeCommentIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.comments`)
   return snapshot
 }
 
@@ -480,6 +532,28 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   const claim = (id: string, path: string): void => {
     if (!id || claimedIds.has(id)) invalidArchiveField(path)
     claimedIds.add(id)
+  }
+  const commentIdentityOwners = new Map<string, { documentId: string; anchorId: string }>()
+  const anchorIdentityOwners = new Map<string, { documentId: string; commentId: string }>()
+  const claimCommentIdentity = (documentId: string, comment: RangeComment, path: string): void => {
+    const commentOwner = commentIdentityOwners.get(comment.id)
+    if (commentOwner) {
+      if (commentOwner.documentId !== documentId || commentOwner.anchorId !== comment.anchor.id) {
+        invalidArchiveField(`${path}.id`)
+      }
+    } else {
+      claim(comment.id, `${path}.id`)
+      commentIdentityOwners.set(comment.id, { documentId, anchorId: comment.anchor.id })
+    }
+    const anchorOwner = anchorIdentityOwners.get(comment.anchor.id)
+    if (anchorOwner) {
+      if (anchorOwner.documentId !== documentId || anchorOwner.commentId !== comment.id) {
+        invalidArchiveField(`${path}.anchor.id`)
+      }
+    } else {
+      claim(comment.anchor.id, `${path}.anchor.id`)
+      anchorIdentityOwners.set(comment.anchor.id, { documentId, commentId: comment.id })
+    }
   }
   claim(project.id, 'project.id')
   if (
@@ -532,6 +606,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const link of document.links ?? []) claim(link.id, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
     for (const beat of document.heldBeats ?? []) claim(beat.id, `documents[${index}].heldBeats`)
+    for (const comment of document.comments ?? []) {
+      claimCommentIdentity(document.id, comment, `documents[${index}].comments`)
+    }
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -545,18 +622,23 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     }
   }
 
-  for (const records of Object.values(bundle.versions)) {
+  for (const [docId, records] of Object.entries(bundle.versions)) {
     const versionIds = new Set(records.map((version) => version.id))
     for (const id of versionIds) claim(id, 'versions.id')
     for (const version of records) {
       if (version.parentId !== undefined && !versionIds.has(version.parentId)) {
         invalidArchiveField('versions.parentId')
       }
+      for (const comment of version.snapshot.comments ?? []) {
+        claimCommentIdentity(docId, comment, `versions.${docId}.snapshot.comments`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
     if (!documentIds.has(docId)) invalidArchiveField(`cuts.${docId}`)
     const ids = new Set<string>()
+    const cutCommentIds = new Set<string>()
+    const cutAnchorIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -565,6 +647,14 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const beat of cut.heldBeats ?? []) {
         if (beat.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.heldBeats.sectionId`)
         claim(beat.id, `cuts.${docId}.heldBeats.id`)
+      }
+      for (const comment of cut.comments ?? []) {
+        if (comment.anchor.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.comments.sectionId`)
+        if (cutCommentIds.has(comment.id)) invalidArchiveField(`cuts.${docId}.comments.id`)
+        if (cutAnchorIds.has(comment.anchor.id)) invalidArchiveField(`cuts.${docId}.comments.anchor.id`)
+        cutCommentIds.add(comment.id)
+        cutAnchorIds.add(comment.anchor.id)
+        claimCommentIdentity(docId, comment, `cuts.${docId}.comments`)
       }
     }
   }

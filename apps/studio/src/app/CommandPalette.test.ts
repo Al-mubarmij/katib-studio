@@ -85,6 +85,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     findReplace: () => {},
     heldBeatsDeclared: false,
     addHeldBeat: () => {},
+    addComment: () => {},
+    canAddComment: false,
     ...overrides,
   }
 }
@@ -135,6 +137,16 @@ describe('portable output promises', () => {
 })
 
 describe('buildCommandGroups', () => {
+  it('routes Add comment through the shared Edit command and command palette registry', () => {
+    const addComment = vi.fn()
+    const ctx = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge({ addComment, canAddComment: true }) })
+    const command = resolveCommands(ctx).find((item) => item.id === 'edit.addComment')
+    expect(command?.shortcut).toBe('Mod+Alt+M')
+    expect(buildCommandGroups(ctx, 'add comment').flatMap((group) => group.rows).map((row) => row.command.id)).toContain('edit.addComment')
+    command?.run(ctx)
+    expect(addComment).toHaveBeenCalledOnce()
+    expect(commandEnabled(command!, libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() }))).toBe(false)
+  })
   it('keeps Compare selected versions disabled until History has exactly two selections', () => {
     const noSelection = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })
     const ready = libraryCtx({

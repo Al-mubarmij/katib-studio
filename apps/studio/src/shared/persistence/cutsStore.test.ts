@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type Section } from '@katib/core'
+import { type RangeComment, type Section } from '@katib/core'
 import {
   appendCut,
   clearCuts,
@@ -45,6 +45,19 @@ describe('cutsStore (the "nothing is lost" tray for removed sections)', () => {
 
   it('returns an empty array for a document with no cuts', () => {
     expect(listCuts('nope')).toEqual([])
+  })
+
+  it('deeply preserves range comments with their removed Section', () => {
+    const source = section('s', 'Hook', 'Arabic مرحبًا')
+    const comment: RangeComment = {
+      id: 'comment', body: 'راجع', state: 'open', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+      anchor: { id: 'anchor', sectionId: 's', start: 7, end: 13, quote: 'مرحبًا', prefix: 'Arabic ', suffix: '', state: 'attached' },
+    }
+    const made = makeCut('doc', source, '2026-01-01T00:00:00.000Z', [], [comment])
+    source.body = 'changed'
+    comment.body = 'changed'
+    expect(made.section.body).toBe('Arabic مرحبًا')
+    expect(made.comments?.[0]?.body).toBe('راجع')
   })
 
   it('keeps cuts for different documents isolated from each other', () => {

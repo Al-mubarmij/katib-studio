@@ -10,7 +10,7 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import { HeldBeatsGroup, ThreadsCard } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, ThreadsCard } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -68,6 +68,13 @@ function setInputValue(field: HTMLInputElement, value: string): void {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
 }
 
+function setTextareaValue(field: HTMLTextAreaElement, value: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')
+  if (!descriptor?.set) throw new Error('textarea value setter is unavailable')
+  descriptor.set.call(field, value)
+  field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
+}
+
 function mountHeldBeats() {
   let latest: StudioValue | null = null
   const requested = vi.fn()
@@ -105,6 +112,83 @@ function mountHeldBeats() {
   }
   return { studio, requested, host: container }
 }
+
+function mountComments() {
+  let latest: StudioValue | null = null
+
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    return (
+      <CommentsGroup
+        section={studio.activeDocument?.sections[0] ?? null}
+        selection={null}
+        onSelectionChange={() => undefined}
+      />
+    )
+  }
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, host: container }
+}
+
+describe('range comments Inspector state and accessible actions', () => {
+  it('resets an in-progress local edit after provider change and undo without stale blur overwrite', async () => {
+    const { studio, host } = mountComments()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().editSection(sectionId, { body: 'alpha beta' })
+      studio().addRangeComment(sectionId, 0, 5, 'original note')
+    })
+    const commentId = studio().activeDocument!.comments![0]!.id
+    const field = () => host.querySelector<HTMLTextAreaElement>('[data-comment-id] textarea')!
+
+    act(() => setTextareaValue(field(), 'stale local draft'))
+    expect(field().value).toBe('stale local draft')
+    act(() => studio().editRangeComment(commentId, 'provider edit'))
+    expect(field().value).toBe('provider edit')
+    act(() => studio().undo())
+    expect(field().value).toBe('original note')
+    act(() => { field().dispatchEvent(new FocusEvent('blur', { bubbles: true })) })
+    expect(studio().activeDocument?.comments?.[0]?.body).toBe('original note')
+  })
+
+  it('gives every action a specific name and focuses the remaining comment after removal', async () => {
+    const { studio, host } = mountComments()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().editSection(sectionId, { body: 'alpha beta' })
+      studio().addRangeComment(sectionId, 0, 5, 'first note')
+      studio().addRangeComment(sectionId, 6, 10, 'second note')
+    })
+    const remove = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Remove comment"]')]
+    expect(remove).toHaveLength(2)
+    expect(new Set(remove.map((button) => button.getAttribute('aria-label'))).size).toBe(2)
+
+    act(() => remove[0]!.click())
+
+    const remaining = host.querySelector<HTMLTextAreaElement>('[data-comment-id] textarea')!
+    expect(document.activeElement).toBe(remaining)
+    expect(remaining.getAttribute('aria-label')).toContain('second note')
+
+    const lastRemove = host.querySelector<HTMLButtonElement>('[aria-label^="Remove comment"]')!
+    act(() => lastRemove.click())
+    expect(document.activeElement).toBe(host.querySelector('.ed-insp-card-title'))
+  })
+})
 
 describe('Held Beats Inspector focus and accessible actions', () => {
   it('routes Add through the supplied shared action and returns focus on Escape', async () => {

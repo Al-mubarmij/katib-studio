@@ -9,7 +9,7 @@ import {
   validateKtbAggregate,
   type KtbBundle,
 } from './ktb'
-import { createDocument, type MaterialItem } from './document'
+import { addRangeComment, createDocument, type MaterialItem } from './document'
 import {
   createProject,
   DEFAULT_PROJECT_ID,
@@ -139,6 +139,28 @@ describe('serializeKtb → parseKtb round-trip', () => {
     const parsed = parseKtb(serializeKtb(bundle))
     expect(parsed.project.metadata).toEqual({ note: 'a forward-compat bag' })
     expect(parsed.project.sharedMaterials).toEqual(bundle.project.sharedMaterials)
+  })
+
+  it('preserves and strictly validates durable range comments in live and History documents', () => {
+    const bundle = makeBundle()
+    bundle.materials = structuredClone(bundle.project.sharedMaterials)
+    const source = bundle.documents[0]!
+    source.sections[0]!.body = 'قبل مرحبًا بعد'
+    const commented = addRangeComment(source, source.sections[0]!.id, 4, 10, 'راجع', {
+      commentId: 'comment-1', anchorId: 'anchor-1', now: NOW,
+    })
+    bundle.documents[0] = commented
+    bundle.versions[commented.id] = [makeVersion(commented, NOW)]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]?.comments?.[0]?.anchor.quote).toBe('مرحبًا')
+    const bad = structuredClone(bundle)
+    bad.documents[0]!.comments![0]!.anchor.start = 5
+    expect(() => validateKtbAggregate(bad)).toThrow(KtbFormatError)
+
+    const historicalCollision = structuredClone(bundle)
+    historicalCollision.documents[0]!.comments = undefined
+    historicalCollision.versions[commented.id]![0]!.snapshot.comments![0]!.id = 'sm1'
+    expect(() => validateKtbAggregate(historicalCollision)).toThrow(KtbFormatError)
   })
 })
 

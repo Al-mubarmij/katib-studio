@@ -27,6 +27,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { EditorToolbar } from './EditorToolbar'
 import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDock'
 import { ProseCanvas } from './canvas/ProseCanvas'
+import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { VersionComparisonLens } from './VersionComparisonLens'
@@ -225,6 +226,9 @@ export interface EditorCommandBridge {
   heldBeatsDeclared: boolean
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
+  /** Add a comment to a valid selected manuscript body range. */
+  addComment?: () => void
+  canAddComment?: boolean
 }
 
 interface EditorPageProps {
@@ -278,12 +282,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     restoreCut,
     notice,
     dismissNotice,
+    addRangeComment,
   } = useStudio()
 
   // The manuscript scroll container + a live map of section-id → element, shared
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null>(null)
+  const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
+  const [canAddComment, setCanAddComment] = useState(false)
+  const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
   // "What am I looking at" and "what am I working on" are two different questions,
   // so they get two different answers. Scrolling alone must never re-aim a command
@@ -760,10 +769,25 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setPropertiesTab('inspector')
     setHeldBeatComposerOpen(true)
   }, [selectedSection, heldBeatsDeclared])
+  const openCommentComposer = useCallback(() => {
+    const selection = rangeActions.current?.read() ?? null
+    if (!selection) {
+      addRangeComment('', 0, 0, '')
+      return
+    }
+    setPickedSectionId(selection.sectionId)
+    setCommentSelection(selection)
+    setShowProperties(true)
+    setPropertiesTab('inspector')
+  }, [addRangeComment])
 
   useEffect(() => {
     setHeldBeatComposerOpen(false)
   }, [activeDocId, selectedSection?.id])
+  useEffect(() => {
+    setCommentSelection(null)
+    setCanAddComment(false)
+  }, [activeDocId])
 
   // ---- what this screen contributes to the command registry ---------------
   // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
@@ -810,6 +834,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       findReplace: openFind,
       heldBeatsDeclared,
       addHeldBeat: openHeldBeatComposer,
+      addComment: openCommentComposer,
+      canAddComment,
     }),
     [
       selectedId,
@@ -840,6 +866,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openFind,
       heldBeatsDeclared,
       openHeldBeatComposer,
+      openCommentComposer,
+      canAddComment,
     ],
   )
   useEffect(() => {
@@ -981,6 +1009,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           scrollRef={scrollRef}
           registerSection={registerSection}
           registerTitleFocus={registerTitleFocus}
+          registerRangeActions={registerRangeActions}
+          onBodySelectionChange={(selection) => setCanAddComment(selection !== null)}
           onSelectSection={setPickedSectionId}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -1021,6 +1051,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             heldBeatComposerOpen={heldBeatComposerOpen}
             onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
             onRequestAddHeldBeat={openHeldBeatComposer}
+            commentSelection={commentSelection}
+            onCommentSelectionChange={setCommentSelection}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
@@ -1043,6 +1075,21 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onRunChecks={runChecksNow}
             onJump={scrollToSection}
             promises={promiseRows}
+            comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
+            onJumpComment={(comment) => {
+              transitionReadLens('manuscript')
+              setPickedSectionId(comment.anchor.sectionId)
+              setShowProperties(true)
+              setPropertiesTab('inspector')
+              requestAnimationFrame(() => {
+                if (comment.anchor.state === 'attached') {
+                  rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
+                } else {
+                  scrollToSection(comment.anchor.sectionId)
+                  rangeActions.current?.focusSection(comment.anchor.sectionId)
+                }
+              })
+            }}
             sections={activeDocument.sections}
             format={activeFormat}
             document={activeDocument}

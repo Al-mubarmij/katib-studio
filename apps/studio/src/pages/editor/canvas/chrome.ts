@@ -20,7 +20,7 @@
 import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
-import { findHighlights, type CanvasMatch } from './find'
+import { findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { attrString } from './schema'
 import {
@@ -44,6 +44,7 @@ export interface CanvasChrome {
   /** What each section is showing in its tool row, keyed by section id. */
   sections: ReadonlyMap<string, SectionToolsInfo>
   handlers: SectionToolsHandlers
+  comments?: readonly { sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -77,7 +78,8 @@ export function chromeSignature(chrome: CanvasChrome): string {
         `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}`,
     )
     .join(',')
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}`
+  const comments = (chrome.comments ?? []).map((comment) => `${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -121,6 +123,12 @@ export function chromePlugin(box: ChromeBox): Plugin {
         // ---- find: every hit quietly, the current one brightly ----------------
         if (chrome.find) {
           decorations.push(...findHighlights(doc, chrome.find.matches, chrome.find.current))
+        }
+        for (const comment of chrome.comments ?? []) {
+          if (!comment.attached) continue
+          for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
+            decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: true }))
+          }
         }
 
         // ---- focus: the one paragraph that stays lit --------------------------

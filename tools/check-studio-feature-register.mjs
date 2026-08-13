@@ -12,8 +12,8 @@ const expected = {
 };
 const allowed = new Set(['shipped', 'next', 'sequenced', 'candidate', 'owner-decision', 'cut/out-of-scope']);
 const current = {
-  shipped: new Set(['FR-U170', 'FR-U177', 'FR-U128', 'FR-U261']),
-  next: new Set(['FR-U039']),
+  shipped: new Set(['FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261']),
+  next: new Set(),
   sequenced: new Set(['FR-U059', 'FR-U184', 'FR-U185']),
 };
 const reviewedIdentityDigest = 'af1d6c4395df7d9bf3e17aecc259bd8545e1ddbf94738a24c89c575072c094f4';

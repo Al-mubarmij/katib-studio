@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { type CheckFinding, type CheckId } from '@katib/core'
+import { type CheckFinding, type CheckId, type RangeComment } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 
 /**
@@ -33,9 +33,10 @@ export interface OpenPromiseRow {
 
 /** The Promises category id — a sibling of the check ids, never one of them. */
 const PROMISES = 'promises' as const
+const COMMENTS = 'comments' as const
 
 /** What the filter chips select: one check, the promises, or everything. */
-type FindingCategory = CheckId | typeof PROMISES
+type FindingCategory = CheckId | typeof PROMISES | typeof COMMENTS
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -50,10 +51,10 @@ const CHECK_LABELS: Record<CheckId, string> = {
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
-const CATEGORY_ORDER: FindingCategory[] = [PROMISES, ...CHECK_ORDER]
+const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, PROMISES, ...CHECK_ORDER]
 
 const categoryLabel = (category: FindingCategory): string =>
-  category === PROMISES ? 'Promises' : CHECK_LABELS[category]
+  category === PROMISES ? 'Promises' : category === COMMENTS ? 'Comments' : CHECK_LABELS[category]
 
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */
@@ -63,19 +64,22 @@ interface FindingsPanelProps {
    * listed, even before the checks have ever been run. Defaults to none.
    */
   promises?: OpenPromiseRow[]
+  comments?: RangeComment[]
   onRun: () => void
   onJump: (sectionId: string) => void
+  onJumpComment?: (comment: RangeComment) => void
 }
 
-export function FindingsPanel({ findings, promises = [], onRun, onJump }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], onRun, onJump, onJumpComment }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
     const tally = new Map<FindingCategory, number>()
     if (promises.length > 0) tally.set(PROMISES, promises.length)
+    if (comments.length > 0) tally.set(COMMENTS, comments.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
     return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
-  }, [findings, promises])
+  }, [findings, promises, comments])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
@@ -86,19 +90,22 @@ export function FindingsPanel({ findings, promises = [], onRun, onJump }: Findin
         ? (findings ?? [])
         : active === PROMISES
           ? []
+          : active === COMMENTS
+            ? []
           : (findings ?? []).filter((f) => f.check === active),
     [findings, active],
   )
   const shownPromises = active === 'all' || active === PROMISES ? promises : []
+  const shownComments = active === 'all' || active === COMMENTS ? comments : []
 
-  const total = (findings?.length ?? 0) + promises.length
-  const shownCount = shownChecks.length + shownPromises.length
+  const total = (findings?.length ?? 0) + promises.length + comments.length
+  const shownCount = shownChecks.length + shownPromises.length + shownComments.length
 
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="ed-findings-count">
-          {findings === null && promises.length === 0
+          {findings === null && promises.length === 0 && comments.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
@@ -143,6 +150,16 @@ export function FindingsPanel({ findings, promises = [], onRun, onJump }: Findin
         <ul className="ed-findings-list">
           {/* The writer's own open promises come first: they are the only rows here
               that are not the app's observation but the writer's own note to self. */}
+          {shownComments.map((comment) => (
+            <li key={`comment-${comment.id}`}>
+              <button type="button" className="ed-findings-row" onClick={() => onJumpComment?.(comment)}>
+                <span className="ed-findings-kind">Comments</span>
+                <Bidi className="ed-findings-msg">{comment.body}</Bidi>
+                <Bidi className="ed-findings-snippet">“{comment.anchor.quote}”</Bidi>
+                <span className="ed-findings-where">{comment.anchor.state === 'attached' ? 'Open comment' : 'Detached comment'}</span>
+              </button>
+            </li>
+          ))}
           {shownPromises.map((promise) => (
             <li key={`promise-${promise.id}`}>
               <button

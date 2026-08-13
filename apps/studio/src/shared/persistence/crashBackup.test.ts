@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe('crashBackup', () => {
   it('roundtrips a backup through write then read', () => {
-    const doc = makeDoc()
+    const doc = makeDoc({ comments: [{ id: 'comment', body: 'Keep', state: 'open', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', anchor: { id: 'range', sectionId: 's1', start: 0, end: 3, quote: 'one', prefix: '', suffix: ' two three', state: 'attached' } }] })
     const backedUpAt = '2026-02-01T12:00:00.000Z'
     writeBackup(doc, backedUpAt)
     expect(readBackup(doc.id)).toEqual({ doc, backedUpAt })

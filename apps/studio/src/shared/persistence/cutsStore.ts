@@ -1,4 +1,4 @@
-import { type HeldBeat, type Section } from '@katib/core'
+import { type HeldBeat, type RangeComment, type Section } from '@katib/core'
 import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
@@ -34,6 +34,7 @@ export interface Cut {
   preview: string
   cutAt: string // ISO
   heldBeats?: HeldBeat[]
+  comments?: RangeComment[]
 }
 
 /** A one-line, whitespace-collapsed preview of a section body, capped for the list. */
@@ -51,6 +52,7 @@ export function makeCut(
   section: Section,
   cutAt: string,
   heldBeats: readonly HeldBeat[] = [],
+  comments: readonly RangeComment[] = [],
 ): Cut {
   const cut: Cut = {
     id: crypto.randomUUID(),
@@ -61,6 +63,7 @@ export function makeCut(
     cutAt,
   }
   if (heldBeats.length > 0) cut.heldBeats = structuredClone([...heldBeats])
+  if (comments.length > 0) cut.comments = structuredClone([...comments])
   return cut
 }
 

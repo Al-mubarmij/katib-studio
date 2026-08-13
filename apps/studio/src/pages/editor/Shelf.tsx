@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type Format, type Section, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type Format, type RangeComment, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
@@ -52,6 +52,8 @@ interface ShelfProps {
    * here" — so it belongs in the list that already jumps.
    */
   promises: OpenPromiseRow[]
+  comments: RangeComment[]
+  onJumpComment: (comment: RangeComment) => void
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -78,6 +80,8 @@ export function Shelf({
   onRunChecks,
   onJump,
   promises,
+  comments,
+  onJumpComment,
   sections,
   format,
   document,
@@ -111,6 +115,8 @@ export function Shelf({
           <FindingsPanel
             findings={findings}
             promises={promises}
+            comments={comments}
+            onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
           />

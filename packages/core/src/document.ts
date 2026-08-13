@@ -122,6 +122,29 @@ export interface HeldBeat {
   createdAt: string // ISO
 }
 
+export type RangeAnchorState = 'attached' | 'detached'
+
+/** A durable body-only text range. Offsets are UTF-16, matching DOM/ProseMirror text offsets. */
+export interface RangeAnchor {
+  id: string
+  sectionId: string
+  start: number
+  end: number
+  quote: string
+  prefix: string
+  suffix: string
+  state: RangeAnchorState
+}
+
+export interface RangeComment {
+  id: string
+  anchor: RangeAnchor
+  body: string
+  state: 'open' | 'resolved'
+  createdAt: string
+  updatedAt: string
+}
+
 export interface StudioDocument {
   id: string
   title: string
@@ -138,6 +161,8 @@ export interface StudioDocument {
   promises?: StoryPromise[]
   /** Ordered measured silences associated with Sections. Missing means none. */
   heldBeats?: HeldBeat[]
+  /** Writer-authored comments attached to durable manuscript body ranges. */
+  comments?: RangeComment[]
   /**
    * @deprecated Superseded by `materials` (a first-class linked sibling, not a
    * generic bin). Kept for lossless loading of older documents; `migrateLegacyNotes`
@@ -264,6 +289,9 @@ export interface DuplicateDocumentOptions {
   ownedId?: () => string
   /** Remints a Held Beat id. Receives the old id so side records can share the map. */
   heldBeatId?: (oldId: string) => string
+  /** Remints comment and range-anchor identities. */
+  commentId?: (oldId: string) => string
+  rangeAnchorId?: (oldId: string) => string
 }
 
 /**
@@ -311,6 +339,15 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     id: opts.heldBeatId?.(beat.id) ?? mintOwnedId(),
     sectionId: idMap.get(beat.sectionId) ?? beat.sectionId,
   }))
+  const comments: RangeComment[] = (doc.comments ?? []).map((comment) => ({
+    ...structuredClone(comment),
+    id: opts.commentId?.(comment.id) ?? mintOwnedId(),
+    anchor: {
+      ...comment.anchor,
+      id: opts.rangeAnchorId?.(comment.anchor.id) ?? mintOwnedId(),
+      sectionId: idMap.get(comment.anchor.sectionId) ?? comment.anchor.sectionId,
+    },
+  }))
   // The Material↔Section links move the same way the promises above do: each one keeps the
   // material it points at (materials are copied with their own ids) and is re-pointed at
   // the COPY's section through the same map. Fresh link ids, because a copy shares no id
@@ -344,6 +381,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
+  if (comments.length > 0) copy.comments = comments
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
@@ -367,6 +405,241 @@ export function reorderSections(doc: StudioDocument, fromId: string, toId: strin
   return { ...doc, sections }
 }
 
+const RANGE_CONTEXT = 32
+
+function graphemeBoundaries(text: string): Set<number> {
+  const boundaries = new Set<number>([0])
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  for (const item of segmenter.segment(text)) boundaries.add(item.index)
+  boundaries.add(text.length)
+  return boundaries
+}
+
+function graphemes(text: string): string[] {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  return [...segmenter.segment(text)].map((item) => item.segment)
+}
+
+/** At most RANGE_CONTEXT UTF-16 units, always beginning and ending on grapheme boundaries. */
+function rangePrefix(text: string, at: number): string {
+  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary <= at)
+  const floor = Math.max(0, at - RANGE_CONTEXT)
+  const start = boundaries.find((boundary) => boundary >= floor) ?? at
+  return text.slice(start, at)
+}
+
+/** At most RANGE_CONTEXT UTF-16 units, always beginning and ending on grapheme boundaries. */
+function rangeSuffix(text: string, at: number): string {
+  const ceiling = Math.min(text.length, at + RANGE_CONTEXT)
+  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary >= at && boundary <= ceiling)
+  const end = boundaries.at(-1) ?? at
+  return text.slice(at, end)
+}
+
+export interface RangeCommentStamp {
+  commentId: string
+  anchorId: string
+  now: string
+}
+
+export interface RangeCommentIntegrityIssue {
+  index: number
+  reason: 'duplicate-comment-id' | 'duplicate-anchor-id' | 'owner' | 'range' | 'quote' | 'context' | 'body' | 'state' | 'timestamp'
+}
+
+/** Create one body-range comment. Invalid, collapsed, and non-grapheme ranges are rejected. */
+export function addRangeComment(
+  doc: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  body: string,
+  stamp: RangeCommentStamp,
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const boundaries = section ? graphemeBoundaries(section.body) : new Set<number>()
+  if (
+    !section || body.trim().length === 0 || !isValidIsoTimestamp(stamp.now) ||
+    !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start ||
+    end > section.body.length || !boundaries.has(start) || !boundaries.has(end) ||
+    !stamp.commentId.trim() || !stamp.anchorId.trim() ||
+    (doc.comments ?? []).some((comment) => comment.id === stamp.commentId || comment.anchor.id === stamp.anchorId)
+  ) return doc
+  const comment: RangeComment = {
+    id: stamp.commentId,
+    anchor: {
+      id: stamp.anchorId,
+      sectionId,
+      start,
+      end,
+      quote: section.body.slice(start, end),
+      prefix: rangePrefix(section.body, start),
+      suffix: rangeSuffix(section.body, end),
+      state: 'attached',
+    },
+    body: body.trim(),
+    state: 'open',
+    createdAt: stamp.now,
+    updatedAt: stamp.now,
+  }
+  return { ...doc, comments: [...(doc.comments ?? []), comment] }
+}
+
+export function updateRangeComment(doc: StudioDocument, id: string, body: string, now: string): StudioDocument {
+  if (!body.trim() || !isValidIsoTimestamp(now)) return doc
+  let changed = false
+  const comments = (doc.comments ?? []).map((comment) => {
+    if (comment.id !== id || comment.body === body.trim()) return comment
+    changed = true
+    return { ...comment, body: body.trim(), updatedAt: now }
+  })
+  return changed ? { ...doc, comments } : doc
+}
+
+function setRangeCommentState(doc: StudioDocument, id: string, state: RangeComment['state'], now: string): StudioDocument {
+  if (!isValidIsoTimestamp(now)) return doc
+  let changed = false
+  const comments = (doc.comments ?? []).map((comment) => {
+    if (comment.id !== id || comment.state === state) return comment
+    changed = true
+    return { ...comment, state, updatedAt: now }
+  })
+  return changed ? { ...doc, comments } : doc
+}
+
+export const resolveRangeComment = (doc: StudioDocument, id: string, now: string): StudioDocument =>
+  setRangeCommentState(doc, id, 'resolved', now)
+
+export const reopenRangeComment = (doc: StudioDocument, id: string, now: string): StudioDocument =>
+  setRangeCommentState(doc, id, 'open', now)
+
+export function removeRangeComment(doc: StudioDocument, id: string): StudioDocument {
+  if (!(doc.comments ?? []).some((comment) => comment.id === id)) return doc
+  const comments = (doc.comments ?? []).filter((comment) => comment.id !== id)
+  if (comments.length === 0) {
+    const copy = { ...doc }
+    delete copy.comments
+    return copy
+  }
+  return { ...doc, comments }
+}
+
+export const rangeCommentsForSection = (doc: StudioDocument, sectionId: string): RangeComment[] =>
+  (doc.comments ?? []).filter((comment) => comment.anchor.sectionId === sectionId)
+
+export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
+  (doc.comments ?? []).filter((comment) => comment.state === 'open')
+
+function occurrences(text: string, quote: string): number[] {
+  const found: number[] = []
+  let from = 0
+  while (quote && from <= text.length - quote.length) {
+    const at = text.indexOf(quote, from)
+    if (at < 0) break
+    found.push(at)
+    from = at + 1
+  }
+  return found
+}
+
+function reanchorOne(anchor: RangeAnchor, nextBody: string): RangeAnchor {
+  const boundaries = graphemeBoundaries(nextBody)
+  const validAt = (start: number) => boundaries.has(start) && boundaries.has(start + anchor.quote.length)
+  const candidates = occurrences(nextBody, anchor.quote).filter(validAt)
+  const scored = candidates.map((start) => {
+    const end = start + anchor.quote.length
+    const prefix = graphemes(rangePrefix(nextBody, start))
+    const suffix = graphemes(rangeSuffix(nextBody, end))
+    const expectedPrefix = graphemes(anchor.prefix)
+    const expectedSuffix = graphemes(anchor.suffix)
+    let score = 0
+    for (let i = 1; i <= Math.min(prefix.length, expectedPrefix.length); i += 1) {
+      if (prefix.at(-i) !== expectedPrefix.at(-i)) break
+      score += 1
+    }
+    for (let i = 0; i < Math.min(suffix.length, expectedSuffix.length); i += 1) {
+      if (suffix[i] !== expectedSuffix[i]) break
+      score += 1
+    }
+    return { start, score }
+  }).sort((a, b) => b.score - a.score || a.start - b.start)
+  const winner = scored[0]
+  if (!winner || winner.score === 0 || (scored[1] && scored[1].score === winner.score)) {
+    return { ...anchor, state: 'detached' }
+  }
+  const start = winner.start
+  const end = start + anchor.quote.length
+  return {
+    ...anchor,
+    start,
+    end,
+    prefix: rangePrefix(nextBody, start),
+    suffix: rangeSuffix(nextBody, end),
+    state: 'attached',
+  }
+}
+
+/** Re-anchor every comment in one Section; ambiguous/missing matches detach and retain their quote. */
+export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string): StudioDocument {
+  let changed = false
+  const comments = (doc.comments ?? []).map((comment) => {
+    if (comment.anchor.sectionId !== sectionId) return comment
+    const anchor = reanchorOne(comment.anchor, nextBody)
+    if (JSON.stringify(anchor) === JSON.stringify(comment.anchor)) return comment
+    changed = true
+    return { ...comment, anchor }
+  })
+  return changed ? { ...doc, comments } : doc
+}
+
+export function rangeCommentIntegrity(doc: StudioDocument): RangeCommentIntegrityIssue[] {
+  const issues: RangeCommentIntegrityIssue[] = []
+  const commentIds = new Set<string>()
+  const anchorIds = new Set<string>()
+  const sections = new Map(doc.sections.map((section) => [section.id, section]))
+  for (const [index, comment] of (doc.comments ?? []).entries()) {
+    const anchor = comment?.anchor
+    const section = anchor ? sections.get(anchor.sectionId) : undefined
+    if (!comment?.id?.trim() || commentIds.has(comment.id)) issues.push({ index, reason: 'duplicate-comment-id' })
+    else commentIds.add(comment.id)
+    if (!anchor?.id?.trim() || anchorIds.has(anchor.id)) issues.push({ index, reason: 'duplicate-anchor-id' })
+    else anchorIds.add(anchor.id)
+    if (!section) issues.push({ index, reason: 'owner' })
+    if (!comment?.body?.trim()) issues.push({ index, reason: 'body' })
+    if (comment?.state !== 'open' && comment?.state !== 'resolved') issues.push({ index, reason: 'state' })
+    if (!isValidIsoTimestamp(comment?.createdAt) || !isValidIsoTimestamp(comment?.updatedAt)) issues.push({ index, reason: 'timestamp' })
+    if (!anchor || (anchor.state !== 'attached' && anchor.state !== 'detached')) issues.push({ index, reason: 'range' })
+    if (!anchor || typeof anchor.quote !== 'string' || anchor.quote.length === 0) issues.push({ index, reason: 'quote' })
+    if (anchor && (!Number.isInteger(anchor.start) || !Number.isInteger(anchor.end) || anchor.start < 0 || anchor.end <= anchor.start || anchor.end - anchor.start !== anchor.quote.length)) issues.push({ index, reason: 'range' })
+    if (!anchor || typeof anchor.prefix !== 'string' || typeof anchor.suffix !== 'string' || anchor.prefix.length > RANGE_CONTEXT || anchor.suffix.length > RANGE_CONTEXT) issues.push({ index, reason: 'context' })
+    if (section && anchor && anchor.state === 'attached') {
+      const boundaries = graphemeBoundaries(section.body)
+      const valid = Number.isInteger(anchor.start) && Number.isInteger(anchor.end) && anchor.start >= 0 && anchor.end > anchor.start && anchor.end <= section.body.length && boundaries.has(anchor.start) && boundaries.has(anchor.end)
+      if (!valid || section.body.slice(anchor.start, anchor.end) !== anchor.quote) issues.push({ index, reason: 'range' })
+      if (valid && (anchor.prefix !== rangePrefix(section.body, anchor.start) || anchor.suffix !== rangeSuffix(section.body, anchor.end))) {
+        issues.push({ index, reason: 'context' })
+      }
+    }
+  }
+  return issues
+}
+
+export function removeRangeCommentsForSection(doc: StudioDocument, sectionId: string): StudioDocument {
+  const comments = (doc.comments ?? []).filter((comment) => comment.anchor.sectionId !== sectionId)
+  if (comments.length === (doc.comments ?? []).length) return doc
+  const copy: StudioDocument = { ...doc, comments }
+  if (comments.length === 0) delete copy.comments
+  return copy
+}
+
+export function restoreRangeComments(doc: StudioDocument, sectionId: string, comments: readonly RangeComment[]): StudioDocument {
+  if (comments.length === 0 || !doc.sections.some((section) => section.id === sectionId)) return doc
+  const ids = new Set((doc.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]))
+  if (comments.some((comment) => comment.anchor.sectionId !== sectionId || ids.has(comment.id) || ids.has(comment.anchor.id))) return doc
+  const next = { ...doc, comments: [...(doc.comments ?? []), ...structuredClone([...comments])] }
+  return rangeCommentIntegrity(next).length === 0 ? next : doc
+}
+
 /** Patch a section's title, body, and/or threads. Returns the same doc reference if nothing matched. */
 export function updateSection(
   doc: StudioDocument,
@@ -379,7 +652,10 @@ export function updateSection(
     changed = true
     return { ...s, ...patch }
   })
-  return changed ? { ...doc, sections } : doc
+  if (!changed) return doc
+  const next = { ...doc, sections }
+  if (patch.body === undefined) return next
+  return reanchorCommentsForSection(next, sectionId, patch.body)
 }
 
 /**

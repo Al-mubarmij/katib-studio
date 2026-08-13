@@ -428,6 +428,18 @@ export function remapImportedDocument(
     heldBeatIdMap.set(oldId, fresh)
     return fresh
   }
+  const commentIdMap = new Map<string, string>()
+  const mapCommentId = (oldId: string): string => {
+    const existing = commentIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); commentIdMap.set(oldId, fresh); return fresh
+  }
+  const rangeAnchorIdMap = new Map<string, string>()
+  const mapRangeAnchorId = (oldId: string): string => {
+    const existing = rangeAnchorIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); rangeAnchorIdMap.set(oldId, fresh); return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -468,6 +480,17 @@ export function remapImportedDocument(
         ...beat,
         id: mapHeldBeatId(beat.id),
         sectionId: mapSectionId(beat.sectionId),
+      }))
+    }
+    if (doc.comments && doc.comments.length > 0) {
+      next.comments = doc.comments.map((comment) => ({
+        ...comment,
+        id: mapCommentId(comment.id),
+        anchor: {
+          ...comment.anchor,
+          id: mapRangeAnchorId(comment.anchor.id),
+          sectionId: mapSectionId(comment.anchor.sectionId),
+        },
       }))
     }
     if (mappedProjectId) next.projectId = mappedProjectId
@@ -615,11 +638,15 @@ export async function importKtbIntoLibrary(
   const reservedIds = new Set<string>([
     ...existingDocuments.map((document) => document.id),
     ...existingLoadedDocuments.flatMap((document) =>
-      (document.heldBeats ?? []).map((beat) => beat.id),
+      [
+        ...(document.heldBeats ?? []).map((beat) => beat.id),
+        ...(document.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
+      ],
     ),
     ...existingVersions.flatMap((version) => [
       version.id,
       ...(version.snapshot.heldBeats ?? []).map((beat) => beat.id),
+      ...(version.snapshot.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
     ]),
     ...existingSavedLines.map((line) => line.id),
     ...bundle.documents.flatMap((document) => [
@@ -629,9 +656,13 @@ export async function importKtbIntoLibrary(
       ...(document.links ?? []).map((link) => link.id),
       ...(document.promises ?? []).map((promise) => promise.id),
       ...(document.heldBeats ?? []).map((beat) => beat.id),
+      ...(document.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
       ...(bundle.versions[document.id] ?? []).map((version) => version.id),
       ...(bundle.versions[document.id] ?? []).flatMap((version) =>
         (version.snapshot.heldBeats ?? []).map((beat) => beat.id),
+      ),
+      ...(bundle.versions[document.id] ?? []).flatMap((version) =>
+        (version.snapshot.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
       ),
     ]),
     ...Object.values(bundle.cuts ?? {}).flatMap((cuts) =>
@@ -639,6 +670,7 @@ export async function importKtbIntoLibrary(
         cut.id,
         cut.section.id,
         ...(cut.heldBeats ?? []).map((beat) => beat.id),
+        ...(cut.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
       ]),
     ),
     ...(bundle.savedLines ?? []).map((line) => line.id),
@@ -652,6 +684,7 @@ export async function importKtbIntoLibrary(
     for (const cut of readCuts(document.id)) {
       reservedIds.add(cut.id)
       for (const beat of cut.heldBeats ?? []) reservedIds.add(beat.id)
+      for (const comment of cut.comments ?? []) { reservedIds.add(comment.id); reservedIds.add(comment.anchor.id) }
     }
   }
   const sourceDocumentIds = new Set<string>()
@@ -740,6 +773,19 @@ export async function importKtbIntoLibrary(
                 ...beat,
                 id: mapped.mapHeldBeatId(beat.id),
                 sectionId: mapped.mapSectionId(beat.sectionId),
+              })),
+            }
+          : {}),
+        ...(cut.comments && cut.comments.length > 0
+          ? {
+              comments: cut.comments.map((comment) => ({
+                ...comment,
+                id: newId(),
+                anchor: {
+                  ...comment.anchor,
+                  id: newId(),
+                  sectionId: mapped.mapSectionId(comment.anchor.sectionId),
+                },
               })),
             }
           : {}),

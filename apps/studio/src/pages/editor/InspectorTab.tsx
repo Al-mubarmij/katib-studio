@@ -29,6 +29,7 @@ import {
   type DocStatus,
   type Format,
   type HeldBeat,
+  type RangeComment,
   type Section,
   type StoryPromise,
   type StudioDocument,
@@ -36,6 +37,7 @@ import {
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
 import './clips.css'
 import './promises.css'
@@ -65,6 +67,8 @@ interface InspectorTabProps {
   heldBeatComposerOpen?: boolean
   onHeldBeatComposerOpenChange?: (open: boolean) => void
   onRequestAddHeldBeat?: () => void
+  commentSelection?: CanvasBodySelection | null
+  onCommentSelectionChange?: (selection: CanvasBodySelection | null) => void
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -205,6 +209,133 @@ function ThreadsGroup({ section }: { section: Section | null }) {
       suggestions={documentThreads(activeDocument)}
       onSetThreads={setSectionThreads}
     />
+  )
+}
+
+function shortCommentText(value: string, max = 48): string {
+  const compact = value.replace(/\s+/g, ' ').trim()
+  return compact.length > max ? `${compact.slice(0, max)}…` : compact
+}
+
+function CommentCard({
+  comment,
+  index,
+  onRemove,
+}: {
+  comment: RangeComment
+  index: number
+  onRemove: () => void
+}) {
+  const { editRangeComment, resolveRangeComment, reopenRangeComment } = useStudio()
+  const [editBody, setEditBody] = useState(comment.body)
+  const sourceBodyRef = useRef(comment.body)
+  const quote = shortCommentText(comment.anchor.quote)
+  const body = shortCommentText(comment.body)
+  const accessibleSubject = `comment ${index + 1} on “${quote}”: ${body}`
+
+  useEffect(() => {
+    sourceBodyRef.current = comment.body
+    setEditBody(comment.body)
+  }, [comment.body, comment.updatedAt])
+
+  const commitBody = (): void => {
+    const trimmed = editBody.trim()
+    if (!trimmed) {
+      setEditBody(sourceBodyRef.current)
+      return
+    }
+    if (trimmed !== sourceBodyRef.current) editRangeComment(comment.id, trimmed)
+  }
+
+  return (
+    <article
+      className="ed-comment"
+      data-comment-id={comment.id}
+      aria-label={`${comment.state} ${accessibleSubject}`}
+    >
+      <div className="ed-comment-status">
+        {comment.state === 'open' ? 'Open' : 'Resolved'} · {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
+      </div>
+      <Bidi className="ed-comment-quote">“{comment.anchor.quote}”</Bidi>
+      <textarea
+        dir="auto"
+        aria-label={`Edit ${accessibleSubject}`}
+        value={editBody}
+        onChange={(event) => setEditBody(event.target.value)}
+        onBlur={commitBody}
+      />
+      <div className="ed-comment-actions">
+        {comment.state === 'open' ? (
+          <button type="button" aria-label={`Resolve ${accessibleSubject}`} onClick={() => resolveRangeComment(comment.id)}>Resolve</button>
+        ) : (
+          <button type="button" aria-label={`Reopen ${accessibleSubject}`} onClick={() => reopenRangeComment(comment.id)}>Reopen</button>
+        )}
+        <button type="button" aria-label={`Remove ${accessibleSubject}`} onClick={onRemove}>Remove</button>
+      </div>
+    </article>
+  )
+}
+
+export function CommentsGroup({
+  section,
+  selection,
+  onSelectionChange,
+}: {
+  section: Section | null
+  selection: CanvasBodySelection | null
+  onSelectionChange: (selection: CanvasBodySelection | null) => void
+}) {
+  const { activeDocument, addRangeComment, removeRangeComment } = useStudio()
+  const [draft, setDraft] = useState('')
+  const groupRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
+  const comments = useMemo(
+    () => (activeDocument?.comments ?? []).filter((comment) => comment.anchor.sectionId === section?.id),
+    [activeDocument?.comments, section?.id],
+  )
+  const commit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!selection || !draft.trim()) return
+    addRangeComment(selection.sectionId, selection.start, selection.end, draft)
+    setDraft('')
+    onSelectionChange(null)
+  }
+  useEffect(() => {
+    const targetId = pendingRemovalFocusRef.current
+    if (targetId === undefined) return
+    pendingRemovalFocusRef.current = undefined
+    if (targetId === null) headingRef.current?.focus()
+    else [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
+      .find((item) => item.dataset.commentId === targetId)
+      ?.querySelector<HTMLTextAreaElement>('textarea')
+      ?.focus()
+  }, [comments])
+
+  const removeAt = (comment: RangeComment, index: number): void => {
+    pendingRemovalFocusRef.current = comments[index + 1]?.id ?? comments[index - 1]?.id ?? null
+    removeRangeComment(comment.id)
+  }
+  return (
+    <section ref={groupRef} className="ed-insp-card" aria-label="Comments">
+      <h3 ref={headingRef} tabIndex={-1} className="ed-insp-card-title">Comments</h3>
+      {selection && selection.sectionId === section?.id && (
+        <form className="ed-comment-compose" onSubmit={commit}>
+          <Bidi className="ed-comment-quote">“{selection.quote}”</Bidi>
+          <textarea autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <div className="ed-comment-actions">
+            <button type="submit" disabled={!draft.trim()}>Add comment</button>
+            <button type="button" onClick={() => onSelectionChange(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {comments.length === 0 && !selection ? <p className="ed-insp-empty">No comments in this Section.</p> : null}
+      <div className="ed-comments-list">
+        {comments.map((comment: RangeComment, index) => (
+          <CommentCard key={comment.id} comment={comment} index={index} onRemove={() => removeAt(comment, index)} />
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -844,6 +975,8 @@ export function InspectorTab({
   heldBeatComposerOpen,
   onHeldBeatComposerOpenChange,
   onRequestAddHeldBeat,
+  commentSelection = null,
+  onCommentSelectionChange = () => undefined,
 }: InspectorTabProps) {
   return (
     <div className="ed-insp">
@@ -865,6 +998,8 @@ export function InspectorTab({
       </section>
 
       <ThreadsGroup key={section?.id ?? 'no-section'} section={section} />
+
+      <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} />
 
       <TakesGroup section={section} />
 

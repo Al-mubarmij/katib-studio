@@ -27,3 +27,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0016](0016-lifecycle-foundation.md) — Document-owned Project membership, protected lifecycle transitions, complete Duplicate, durable Trash, and recoverable one-Project `.ktb` copies.
 - [0017](0017-held-beats-declared-silence.md) — Held Beats as explicit Section-associated declared silence added to speaking/playable runtime for Formats that declare the lane.
 - [0018](0018-feature-register-and-planning-continuity.md) — [Feature Register](../FEATURE-REGISTER.md), clear record ownership, and mechanical anti-drift checks.
+- [0019](0019-durable-range-comments.md) — Durable document-owned manuscript range comments with deterministic re-anchoring and visible detachment.

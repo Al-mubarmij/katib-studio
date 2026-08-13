@@ -346,6 +346,15 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.addHeldBeat(),
   },
   {
+    id: 'edit.addComment',
+    label: 'Add comment',
+    menu: ['Edit'],
+    group: 'comments',
+    shortcut: 'Mod+Alt+M',
+    enabled: (c) => inEditor(c) && c.editor?.canAddComment === true,
+    run: (c) => c.editor?.addComment?.(),
+  },
+  {
     id: 'edit.toggleReel',
     // "Mark this moment for a reel" (surface brief 002). Same "acts on the section you
     // are in" story as the rows above, and the label says which WAY it will flip — a

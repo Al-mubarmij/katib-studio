@@ -195,3 +195,14 @@
 .pc-section.is-off-lane.is-caret {
   opacity: 1;
 }
+.pc-comment {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-accent-nile);
+}
+
+.pc-comment--resolved {
+  text-decoration-style: dotted;
+}

@@ -34,8 +34,26 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   })
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
 })
-afterEach(() => { act(() => root?.unmount()); root = null; host?.remove(); host = null; latest = null; bridge = null; vi.unstubAllGlobals(); globalThis.IS_REACT_ACT_ENVIRONMENT = false })
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  latest = null
+  bridge = null
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  vi.unstubAllGlobals()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
 
 function mount(repository: CountingDocuments) {
   function Probe() { latest = useStudio(); return null }
@@ -68,6 +86,7 @@ describe('History comparison acceptance', () => {
     act(() => studio().restoreVersion(rootVersion.id))
     act(() => studio().editSection(sectionId, { body: 'other branch' }))
     await act(async () => { await studio().save() })
+    act(() => studio().addRangeComment(sectionId, 0, 5, 'Review this exact line'))
 
     act(() => bridge?.versionHistory())
     const choices = () => [...(host?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])]
@@ -104,7 +123,18 @@ describe('History comparison acceptance', () => {
     act(() => bridge?.toggleReelsLens())
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
 
-    // Open it again, then Return must reveal the manuscript rather than the Reels lens.
+    // Open it again, then an attached comment jump must reveal and select the live manuscript.
+    act(() => bridge?.compareVersions?.())
+    act(() => bridge?.review())
+    const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
+      .find((button) => button.textContent?.includes('Review this exact line'))
+    act(() => commentJump?.click())
+    expect(host?.querySelector('[aria-label="Version comparison"]')).toBeNull()
+    expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
+    expect(bridge?.canAddComment).toBe(true)
+
+    // Return from comparison uses that same manuscript transition seam.
     act(() => bridge?.compareVersions?.())
     act(() => host?.querySelector<HTMLButtonElement>('.ed-version-compare-return')?.click())
     expect(host?.querySelector('[aria-label="Version comparison"]')).toBeNull()
@@ -114,8 +144,38 @@ describe('History comparison acceptance', () => {
     expect(repository.save).toHaveBeenCalledTimes(saveCallsBefore)
 
     // This version write is intentional test setup: identity changes invalidate A/B.
+    act(() => bridge?.versionHistory())
     act(() => studio().lockDraft('A new History node'))
     expect(host?.textContent).toContain('A: not chosen')
     expect(host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')?.disabled).toBe(true)
+  })
+
+  it('leaves Skim and focuses the owning Section when a detached comment is opened', async () => {
+    const repository = new CountingDocuments()
+    mount(repository)
+    const format = listFormats()[0]
+    if (!format) throw new Error('A format is required')
+    await act(async () => { await studio().createDocument(format.id) })
+    const sectionId = studio().activeDocument?.sections[0]?.id
+    if (!sectionId) throw new Error('A section is required')
+    act(() => {
+      studio().editSection(sectionId, { body: 'alpha beta' })
+      studio().addRangeComment(sectionId, 0, 5, 'Detached note')
+      studio().editSection(sectionId, { body: 'completely rewritten' })
+    })
+    expect(studio().activeDocument?.comments?.[0]?.anchor.state).toBe('detached')
+
+    act(() => bridge?.toggleSkimLens())
+    expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
+    act(() => bridge?.review())
+    const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
+      .find((button) => button.textContent?.includes('Detached note'))
+    expect(commentJump?.textContent).toContain('Detached comment')
+    act(() => commentJump?.click())
+
+    expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
+    expect(host?.textContent).toContain('Detached — the original words no longer have one clear place')
+    expect(bridge?.canAddComment).toBe(false)
   })
 })

@@ -7,6 +7,7 @@ import {
 } from '@katib/core'
 import { CraftTab } from './CraftTab'
 import { InspectorTab } from './InspectorTab'
+import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 import './properties.css'
@@ -59,6 +60,8 @@ interface PropertiesPanelProps {
   heldBeatComposerOpen: boolean
   onHeldBeatComposerOpenChange: (open: boolean) => void
   onRequestAddHeldBeat: () => void
+  commentSelection: CanvasBodySelection | null
+  onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
 
   // History data (the version graph + Lock draft)
   versions: DocumentVersion[]
@@ -95,6 +98,8 @@ export function PropertiesPanel({
   heldBeatComposerOpen,
   onHeldBeatComposerOpenChange,
   onRequestAddHeldBeat,
+  commentSelection,
+  onCommentSelectionChange,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
@@ -134,6 +139,8 @@ export function PropertiesPanel({
             heldBeatComposerOpen={heldBeatComposerOpen}
             onHeldBeatComposerOpenChange={onHeldBeatComposerOpenChange}
             onRequestAddHeldBeat={onRequestAddHeldBeat}
+            commentSelection={commentSelection}
+            onCommentSelectionChange={onCommentSelectionChange}
           />
         )}
         {activeTab === 'history' && (

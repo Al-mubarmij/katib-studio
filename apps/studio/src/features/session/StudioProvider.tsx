@@ -21,6 +21,7 @@ import {
 } from 'react'
 import {
   addHeldBeat as addHeldBeatPure,
+  addRangeComment as addRangeCommentPure,
   addMaterial as addMaterialPure,
   addPromiseSetup,
   addSavedLine as addSavedLinePure,
@@ -60,17 +61,23 @@ import {
   reanchorTakes,
   heldBeatIntegrity,
   heldBeatsForSection,
+  rangeCommentsForSection,
   removeMaterial as removeMaterialPure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
   removeHeldBeat as removeHeldBeatPure,
   removeHeldBeatsForSection,
+  removeRangeComment as removeRangeCommentPure,
+  removeRangeCommentsForSection,
   renameProject as renameProjectPure,
   reopenPromise as reopenPromisePure,
+  reopenRangeComment as reopenRangeCommentPure,
+  resolveRangeComment as resolveRangeCommentPure,
   reorderSections as reorderSectionsPure,
   reorderHeldBeat as reorderHeldBeatPure,
   restoreHeldBeats,
+  restoreRangeComments,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
@@ -81,6 +88,7 @@ import {
   updateMaterial as updateMaterialPure,
   updateSection,
   updateHeldBeat as updateHeldBeatPure,
+  updateRangeComment as updateRangeCommentPure,
   withDefaultProject,
   type DocStatus,
   type DocTakes,
@@ -90,6 +98,7 @@ import {
   type Format,
   type HeldBeat,
   type Project,
+  type RangeComment,
   type ProjectRepository,
   type SavedLine,
   type SceneCard,
@@ -369,6 +378,11 @@ export interface StudioValue {
   ) => void
   reorderHeldBeat: (beatId: string, toBeatId: string) => void
   removeHeldBeat: (beatId: string) => void
+  addRangeComment: (sectionId: string, start: number, end: number, body: string) => void
+  editRangeComment: (id: string, body: string) => void
+  resolveRangeComment: (id: string) => void
+  reopenRangeComment: (id: string) => void
+  removeRangeComment: (id: string) => void
   reorderSections: (fromId: string, toId: string) => void
   /** Add a blank section after `afterId` (or at the end). */
   addSection: (afterId?: string) => void
@@ -1188,6 +1202,19 @@ export function StudioProvider({
                   id: mapHeldBeat(beat.id),
                   sectionId: mapSection(beat.sectionId),
                 })),
+            }
+          : {}),
+          ...(cut.comments && cut.comments.length > 0
+            ? {
+                comments: cut.comments.map((comment) => ({
+                  ...structuredClone(comment),
+                  id: crypto.randomUUID(),
+                  anchor: {
+                    ...structuredClone(comment.anchor),
+                    id: crypto.randomUUID(),
+                    sectionId: mapSection(comment.anchor.sectionId),
+                  },
+                } satisfies RangeComment)),
               }
             : {}),
         }))
@@ -1730,6 +1757,30 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string) => {
+    const cur = activeDocRef.current
+    if (!cur) return
+    const next = addRangeCommentPure(cur, sectionId, start, end, body, {
+      commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(),
+    })
+    if (next === cur) { setNotice(errorNotice('Select manuscript words in one Section and enter a comment.')); return }
+    commitEdit(cur, { ...next, updatedAt: nowIso() })
+    setNotice(infoNotice('Comment added to the selected words.'))
+  }, [commitEdit])
+
+  const editRangeComment = useCallback((id: string, body: string) => {
+    applyEdit((cur) => updateRangeCommentPure(cur, id, body, nowIso()))
+  }, [applyEdit])
+  const resolveRangeComment = useCallback((id: string) => {
+    applyEdit((cur) => resolveRangeCommentPure(cur, id, nowIso()))
+  }, [applyEdit])
+  const reopenRangeComment = useCallback((id: string) => {
+    applyEdit((cur) => reopenRangeCommentPure(cur, id, nowIso()))
+  }, [applyEdit])
+  const removeRangeComment = useCallback((id: string) => {
+    applyEdit((cur) => removeRangeCommentPure(cur, id))
+  }, [applyEdit])
+
   // ---- Held Beats (writer-authored measured silence) --------------------
   // The active Format opts in through its lane data. Every mutation is an ordinary
   // provider-owned document edit: one undo step, crash-backed-up, dirty until Save.
@@ -1840,9 +1891,18 @@ export function StudioProvider({
       const beforeCuts = listCuts(doc.id)
       try {
         appendCutVerified(
-          makeCut(doc.id, removed, nowIso(), heldBeatsForSection(doc, removed.id)),
+          makeCut(
+            doc.id,
+            removed,
+            nowIso(),
+            heldBeatsForSection(doc, removed.id),
+            rangeCommentsForSection(doc, removed.id),
+          ),
         )
-        const next = removeSectionPure(removeHeldBeatsForSection(doc, id), id)
+        const next = removeSectionPure(
+          removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+          id,
+        )
         const filed = takesRef.current
         commitSnapshot(
           { doc, takes: filed, cuts: beforeCuts },
@@ -1856,12 +1916,12 @@ export function StudioProvider({
       } catch {
         setNotice(
           errorNotice(
-            'This Section was not removed because its Cut and Held Beats could not be preserved.',
+            'This Section was not removed because its Cut records could not be preserved.',
           ),
         )
         return
       }
-      setNotice(infoNotice('Section and its Held Beats moved to Cuts.'))
+      setNotice(infoNotice('Section and its attached records moved to Cuts.'))
     },
     [bumpCuts, commitSnapshot, reportHeldBeatIntegrity],
   )
@@ -1873,9 +1933,14 @@ export function StudioProvider({
       const cut = listCuts(cur.id).find((candidate) => candidate.section.id === section.id)
       const beforeCuts = listCuts(cur.id)
       const inserted = insertSectionAt(cur, section, atIndex)
-      const restored = restoreHeldBeats(inserted, section.id, cut?.heldBeats ?? [])
-      if ((cut?.heldBeats?.length ?? 0) > 0 && restored === inserted) {
+      const withBeats = restoreHeldBeats(inserted, section.id, cut?.heldBeats ?? [])
+      if ((cut?.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {
         setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
+        return
+      }
+      const restored = restoreRangeComments(withBeats, section.id, cut?.comments ?? [])
+      if ((cut?.comments?.length ?? 0) > 0 && restored === withBeats) {
+        setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
         return
       }
       try {
@@ -1890,7 +1955,7 @@ export function StudioProvider({
         { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(cur.id) },
       )
       if (cut) bumpCuts()
-      setNotice(infoNotice('Section and its Held Beats restored from Cuts.'))
+      setNotice(infoNotice('Section and its attached records restored from Cuts.'))
     },
     [commitSnapshot, bumpCuts],
   )
@@ -2349,9 +2414,14 @@ export function StudioProvider({
       }
       const inserted = insertSectionAt(doc, cut.section, doc.sections.length)
       const beforeCuts = listCuts(doc.id)
-      const restored = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
-      if ((cut.heldBeats?.length ?? 0) > 0 && restored === inserted) {
+      const withBeats = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
+      if ((cut.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {
         setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
+        return
+      }
+      const restored = restoreRangeComments(withBeats, cut.section.id, cut.comments ?? [])
+      if ((cut.comments?.length ?? 0) > 0 && restored === withBeats) {
+        setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
         return
       }
       try {
@@ -2366,7 +2436,7 @@ export function StudioProvider({
         { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(doc.id) },
       )
       bumpCuts()
-      setNotice(infoNotice('Section and its Held Beats restored from Cuts.'))
+      setNotice(infoNotice('Section and its attached records restored from Cuts.'))
     },
     [commitSnapshot, bumpCuts],
   )
@@ -2442,6 +2512,11 @@ export function StudioProvider({
       editHeldBeat,
       reorderHeldBeat,
       removeHeldBeat,
+      addRangeComment,
+      editRangeComment,
+      resolveRangeComment,
+      reopenRangeComment,
+      removeRangeComment,
       reorderSections,
       addSection,
       removeSection,
@@ -2534,6 +2609,11 @@ export function StudioProvider({
       editHeldBeat,
       reorderHeldBeat,
       removeHeldBeat,
+      addRangeComment,
+      editRangeComment,
+      resolveRangeComment,
+      reopenRangeComment,
+      removeRangeComment,
       reorderSections,
       addSection,
       removeSection,

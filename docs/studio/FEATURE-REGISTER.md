@@ -8,7 +8,7 @@ Every recovered capability below keeps its `FR-U###` identity permanently. A row
 
 The original reconciliation's top-five rank was: `FR-U128` bounded import, `FR-U177` two-version comparison, `FR-U170` Arabic-correct matching, `FR-U184`/`FR-U185` names-and-terms, then `FR-U039` comments. That rank remains recorded; it is not silently replaced.
 
-The later owner-accepted sequence is different and is the build sequence: the integrity gate and thin format Timeline are complete; then `FR-U170`, `FR-U128`/`FR-U261`, and `FR-U177` are complete. Next: `FR-U039` durable range annotations/comments; exact Material-passage to manuscript-range linking on the same substrate; one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
+The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, and `FR-U039` are complete. Next: exact Material-passage to manuscript-range linking on the shipped range substrate; one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
 
 Required bounds for that sequence:
 
@@ -21,12 +21,12 @@ Required bounds for that sequence:
 <!-- REGISTER-ROWS-START -->
 | ID | Bucket | Capability | Disposition | Phase / sequence | Evidence / decision |
 | --- | --- | --- | --- | --- | --- |
-| FR-U039 | B | Annotations, flags, margin notes, and global list | next | Next 1 — durable comments/range substrate | reconciliation; accepted sequence; ADR 0018 |
+| FR-U039 | B | Annotations, flags, margin notes, and global list | shipped | Completed — durable range comments | roadmap; NOW; ADR 0019; automated acceptance 2026-08-13 |
 | FR-U066 | B | Settings for reading tempo, appearance, shortcuts, and backups | candidate | Future — unsequenced | reconciliation |
 | FR-U015 | B | Project/session word and runtime targets | candidate | Future — unsequenced | reconciliation |
 | FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |
 | FR-U008 | B | Split editor / side-by-side view | candidate | Future — unsequenced | reconciliation |
-| FR-U059 | B | Export preflight report | sequenced | Next 3 — Production Packet preflight | reconciliation; accepted sequence; ADR 0018 |
+| FR-U059 | B | Export preflight report | sequenced | Next 2 — Production Packet preflight | reconciliation; accepted sequence; ADR 0018 |
 | FR-U010 | B | Rough-draft stamp and export warning | candidate | Future — unsequenced | reconciliation |
 | FR-U055 | B | Story Bible entity pages and mention index | candidate | Future — unsequenced | reconciliation |
 | FR-U061 | B | Private writing journal | candidate | Future — unsequenced | reconciliation |
@@ -61,8 +61,8 @@ Required bounds for that sequence:
 | FR-U160 | B | Argument map for factual pieces | candidate | Future — unsequenced | reconciliation |
 | FR-U246 | B | Deterministic spoken-form checks | candidate | Future — unsequenced | reconciliation |
 | FR-U275 | B | Assistance-mode ladder | candidate | Future — unsequenced | reconciliation |
-| FR-U184 | B | Names and terms index with canonical spelling and mention list | sequenced | Next 4 if capacity — names/terms | reconciliation; accepted sequence |
-| FR-U185 | B | Entity curation, merge, split, redirect | sequenced | Next 4 if capacity — names/terms | reconciliation; accepted sequence |
+| FR-U184 | B | Names and terms index with canonical spelling and mention list | sequenced | Next 3 if capacity — names/terms | reconciliation; accepted sequence |
+| FR-U185 | B | Entity curation, merge, split, redirect | sequenced | Next 3 if capacity — names/terms | reconciliation; accepted sequence |
 | FR-U186 | B | Timeline explorer for dated events | candidate | Future — unsequenced | reconciliation |
 | FR-U128 | B | Bounded back-catalogue import | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
 | FR-U229 | B | In-product help | candidate | Future — unsequenced | reconciliation |
