@@ -12,7 +12,7 @@ This file is **candidate memory, not build authority**. It deliberately preserve
 - Moving an entry into the Feature Register or roadmap requires an explicit owner decision. Rejecting or consolidating an entry should leave its ID and reason here instead of deleting it.
 - This atlas does not authorize edits to the product, the current five-container Compose workspace, or another session's worktree.
 
-The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), and [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md).
+The supporting research and citations live in [`reference/studio-borrowing-research-2026-08-13.md`](reference/studio-borrowing-research-2026-08-13.md), [`reference/studio-borrowing-research-2026-08-13-02.md`](reference/studio-borrowing-research-2026-08-13-02.md), [`reference/studio-borrowing-research-2026-08-13-03.md`](reference/studio-borrowing-research-2026-08-13-03.md), [`reference/studio-borrowing-research-2026-08-13-04.md`](reference/studio-borrowing-research-2026-08-13-04.md), [`reference/studio-borrowing-research-2026-08-13-05.md`](reference/studio-borrowing-research-2026-08-13-05.md), and [`reference/studio-borrowing-research-2026-08-13-06.md`](reference/studio-borrowing-research-2026-08-13-06.md).
 
 ## The conclusion
 
@@ -51,6 +51,18 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 14. **A commission is a negotiated relationship.** It may end in a public work, restricted knowledge, a changed method, or no deliverable.
 15. **Creative practice can produce knowledge through authored exposition.** A process log alone is not an inquiry.
 16. **Unknown and indeterminate are first-class states.** The studio never manufactures closure to keep a board green.
+17. **Constraints are authored commitments, not optimization objectives.** Required, tolerated, preferred, conflicting, and relaxed conditions remain named and attributable.
+18. **Possibility can be explored forward and backward without becoming a verdict.** A target, sweep, or generator returns proposals, never the best work.
+19. **A selection is a query with a frame and time, not a neutral fact.** Dynamic views and frozen evidence remain distinguishable.
+20. **A reusable instrument is a bounded contract grown from work, not an ambient plugin.** Its inputs, actions, consequences, visibility, and expiry are inspectable.
+21. **Live changes enter at declared boundaries.** Proposed, standing-by, entered, acknowledged, and observed are different states.
+22. **Structural events and continuous modulation remain distinct.** A threshold crossing does not silently invent a scene, cue, or meaning.
+23. **Generative systems expose domains, rules, state, and seeds.** Their outputs are possibilities until a creator adopts them.
+24. **Capture is opt-in and volatile until promoted.** A performance can become material without converting creative life into surveillance.
+25. **Participation states actual influence and power.** Attendance, consultation, identity, and channel access never manufacture mandate or representation.
+26. **Work, credit, fee, provision, production, rights, and reuse remain separate.** One relationship never silently proves another.
+27. **Revival and remount reopen the relationship.** Earlier involvement, payment, permission, or availability is not perpetual consent.
+28. **Frozen representations retain a route to invalidation and thaw.** A fast working result never replaces the generating truth.
 
 ## Fast map of the destination
 
@@ -93,6 +105,19 @@ These are the deeper commitments behind the candidate mechanisms. They are not a
 | **Practice-as-Knowledge Exposition** | Weave inquiry, material encounters, changing method, counter-material, contributor positions, and chosen public routes into an authored multimodal expression. |
 | **Ensemble Making Loop** | Generate, improvise, observe, adopt, amend parts, rehearse, and perform while preserving consent, local authorship, accidents, and the right not to record. |
 | **Commission-to-Afterlife Relation** | Carry invitations, counterproposals, resources, rights, residency, selection, publicness, return, reuse, withdrawal, and valid no-output endings as one relationship. |
+| **Constraint and Possibility Studio** | Explore required conditions, conflicts, target states, and bounded variable fields without converting creative judgment into optimization. |
+| **Evidence-Bearing Selection Ecology** | Let semantic selections coordinate views, explain analytical marks, and become dated evidence receipts without becoming collection truth. |
+| **Situated Instrument Cultivation** | Grow local, reusable instruments from concrete selections, queries, comparisons, and arrangements while preserving their origin and authority boundary. |
+| **Temporal Responsibility Stack** | Declare time bases, placements, live entry boundaries, modulation, precedence, signals, acknowledgements, and observed effects. |
+| **Bounded Generative Interpretation** | Generate replayable possibilities inside named domains and limits, then keep adoption authorial. |
+| **Capture Into Deliberation** | Carry consent-scoped performance events through takes and exact selections into explicit score or treatment proposals. |
+| **Encounter-State Lens** | Inspect template, instance, state lifetime, guards, transitions, and one exact encounter trace without profiling the participant. |
+| **Expressive State Palette** | Coordinate inspectable macro controls, state morphs, curves, and frozen working representations without hiding their mappings or source truth. |
+| **Plural Contribution Constitution** | Keep engagement, individual and team authorship claims, labor, credit, fee, production, rights, and disputes separately legible. |
+| **Addressed Participation Loop** | State who framed, advised, influenced, decided, received the result, and holds the route for response, repair, and return. |
+| **Living Repertoire Compact** | Reopen contributor, rights, touring, site, access, credit, payment, and return relationships when a work is revived or remounted. |
+| **Transmission Commons** | Carry permissioned technique demonstration and practice with material conditions, attribution, reuse boundaries, and admitted non-transferable knowledge. |
+| **Editorial Relay, Not Editorial Capture** | Preserve submitted object, critique, facilitation, reply, revision, correction, and unresolved difference as attributed acts. |
 | **Bounded Deliverable and Reconciliation Loop** | Trace what was assembled or transformed, what a recipient actually received, and every difference between intended, packaged, delivered, and observed public reality. |
 | **Agent Crew Studio** | Let specialized agents work inside explicit source, authority, visibility, action, evidence, and handoff boundaries. |
 
@@ -103,38 +128,38 @@ This index is the retrieval surface for the atlas. Use a stable candidate ID whe
 | Domain | Stable range |
 |---|---|
 | [Shared semantic foundation](#i-shared-semantic-foundation) | CORE-001–020 |
-| [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–049 |
-| [Architecture, spatial design, and critique](#iii-architecture-spatial-design-and-critique-culture) | ARC-001–021 |
+| [IDE and programming-language philosophy](#ii-ide-and-programming-language-philosophy) | IDE-001–060 |
+| [Architecture, spatial design, and critique](#iii-architecture-spatial-design-and-critique-culture) | ARC-001–024 |
 | [Film, editing, sound, and post](#iv-film-editing-sound-and-post-production) | FILM-001–020 |
-| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–019 |
-| [Broadcast and operational media](#vi-broadcast-control-rooms-and-operational-media) | LIVE-001–015 |
+| [Music, performance, choreography, and live production](#v-music-performance-choreography-and-live-production) | PERF-001–025 |
+| [Broadcast and operational media](#vi-broadcast-control-rooms-and-operational-media) | LIVE-001–018 |
 | [Comics and authored revelation](#vii-comics-graphic-narrative-and-authored-revelation) | COMIC-001–025 |
 | [Museum and curatorial practice](#viii-museum-exhibition-and-curatorial-practice) | MUSE-001–037 |
 | [Mission operations](#ix-aviation-spaceflight-and-mission-operations) | MISSION-001–025 |
-| [Databases, observability, and state](#x-databases-observability-control-theory-and-configuration-management) | STATE-001–015 |
-| [CAD, BIM, engineering, and lifecycle](#xi-cad-bim-engineering-and-product-lifecycle) | ENG-001–031 |
+| [Databases, observability, and state](#x-databases-observability-control-theory-and-configuration-management) | STATE-001–018 |
+| [CAD, BIM, engineering, and lifecycle](#xi-cad-bim-engineering-and-product-lifecycle) | ENG-001–033 |
 | [Science, laboratories, and scholarship](#xii-science-laboratories-scholarship-and-field-research) | KNOW-001–020 |
-| [Law, negotiation, and deliberation](#xiii-law-legislative-drafting-negotiation-and-deliberation) | LAW-001–020 |
+| [Law, negotiation, and deliberation](#xiii-law-legislative-drafting-negotiation-and-deliberation) | LAW-001–024 |
 | [Arabic, localization, and multilingual production](#xiv-localization-interpretation-arabic-typography-and-multilingual-production) | LANG-001–022 |
 | [Archives, textual scholarship, and preservation](#xv-archives-textual-scholarship-and-preservation) | ARCHIVE-001–020 |
-| [Material craft](#xvi-print-fashion-bookbinding-culinary-ceramic-and-material-craft) | CRAFT-001–034 |
+| [Material craft](#xvi-print-fashion-bookbinding-culinary-ceramic-and-material-craft) | CRAFT-001–036 |
 | [Publishing, newsroom, advertising, and public life](#xvii-publishing-newsroom-advertising-and-public-life) | PUB-001–020 |
-| [Interactive narrative, services, and learning](#xviii-games-interactive-narrative-service-design-and-learning-environments) | INTERACT-001–014 |
+| [Interactive narrative, services, and learning](#xviii-games-interactive-narrative-service-design-and-learning-environments) | INTERACT-001–018 |
 | [Accessibility, privacy, safety, and trustworthy agency](#xix-accessibility-privacy-safety-and-trustworthy-agency) | TRUST-001–018 |
 | [Cartography and navigation](#xx-cartography-atlases-wayfinding-and-navigation) | MAP-001–030 |
-| [Archaeology, context, ethnography, and oral history](#xxi-archaeology-field-context-ethnography-and-oral-history) | FIELD-001–021 |
+| [Archaeology, context, ethnography, and oral history](#xxi-archaeology-field-context-ethnography-and-oral-history) | FIELD-001–024 |
 | [Libraries, cataloguing, and discovery](#xxii-libraries-cataloguing-finding-aids-and-reader-discovery) | LIB-001–032 |
 | [Consequential handoff and continuity](#xxiii-clinical-reasoning-handoff-consequence-and-continuity) | CLIN-001–012 |
 | [Lexicography, corpora, terminology, and translation](#xxiv-lexicography-corpus-linguistics-terminology-and-translation-tooling) | LEX-001–044 |
 | [Type, editorial production, color, and imaging](#xxv-type-design-editorial-production-color-and-photographic-imaging) | TYPE-001–005; PRESS-001–007; COLOR-001–004; IMAGE-001–006 |
-| [Dramaturgy, stage, audio, and animation](#xxvi-dramaturgy-stage-management-audio-documentary-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–004; ANIM-001–007 |
+| [Dramaturgy, stage, audio, and animation](#xxvi-dramaturgy-stage-management-audio-documentary-and-animation-production) | DRAM-001; STAGE-001–004; AUDIO-001–004; ANIM-001–013 |
 | [Analysis, coordination, traceability, and reconciliation](#xxvii-structured-analysis-public-coordination-traceability-and-reconciliation) | INTEL-001–004; COORD-001–004; CHAIN-001–004; RECON-001–004 |
-| [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–027 |
+| [Live, spatial, and site realization](#xxviii-live-spatial-and-site-realization) | SPATIAL-001–028 |
 | [Collective narrative, scenarios, and systems](#xxix-collective-narrative-scenarios-and-systems) | SCEN-001–002; SYS-001; FUT-001 |
 | [Human factors and built-in quality](#xxx-human-factors-and-built-in-production-quality) | HUMAN-001–008; QUALITY-001–010 |
 | [Rooms and cross-room workspaces](#xxxi-additional-studio-forms-and-specialized-rooms) | ROOM-001–036 |
-| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–046 |
-| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–046 |
+| [High-value compound systems](#xxxii-high-value-compound-systems) | CMP-001–059 |
+| [Explicit rejections and guardrails](#xxxv-explicit-rejections-and-guardrails) | REJECT-001–062 |
 
 ## How the future studio stays coherent
 
@@ -261,6 +286,17 @@ The best IDE lesson is not syntax highlighting. It is that a meaningful object c
 | IDE-047 | **Visible Vocabulary Field** | NEW | IDE-001 + CMP-015 + ROOM-024 own object knowledge and discovery. Beside active material, show available object types, relations, transformations, examples, and required inputs; trying one creates a temporary result, not an opaque recommendation feed. |
 | IDE-048 | **Concrete-to-Pattern Lift** | EXTEND | IDE-006 + INTERACT-004 + STATE-014 own demonstrated rule, reusable encounter, and package. Begin from concrete authored instances, name variable parts and invariant relations, compare examples, then optionally promote a reusable assembly without erasing origins. |
 | IDE-049 | **State and Flow Scrubber** | EXTEND | Timeline + IDE-014/016 + ENG-003 + STATE-013 own time, workbench, route, transformation, and privacy boundary. Move through one exact run/route/recipe and see active objects, state, effects, and accumulated output; never record private thought or every keystroke. |
+| IDE-050 | **Constraint Negotiation Dossier** | EXTEND | CORE-005/006/007 + ENG-005 + IDE-024/025/038 + STATE-002 own properties, invariants, transformations, dependencies, alternatives, conflict, and transaction. Declare required conditions, tolerances, preferences, responsible owners, conflicting combinations, and proposed relaxations for one treatment; never silently weaken a promise or optimize the work. |
+| IDE-051 | **Target-Condition Explorer** | EXTEND | IDE-014 + ENG-005/025 + KNOW-009 own evaluation, dependencies, verification intent, and method. Name one measurable desired condition, explicitly adjustable properties, limits, held-constant facts, and evidence boundary; return candidate values/ranges or no result, never a “best version.” |
+| IDE-052 | **Reified Selection Expression** | NEW | CORE-002/019 + IDE-013 + MAP-002/007/009/026 + ENG-023 own identity, sets, scratch, frames, layers, coverage, representation, and working set. A selection becomes a named semantic query with source scope, identity projection, predicate, frame, resolver, and current result set; it coordinates views without becoming collection truth. |
+| IDE-053 | **Selection Capture Receipt** | EXTEND | IDE-052 + FIELD-006 + KNOW-009/016 + LEX-010/022 own dynamic selection, sample, method, query, corpus slice, and coverage. Freeze expression/version, source scope, included identities, exclusions, capture time, and freshness; later change never rewrites the receipt. |
+| IDE-054 | **Analytic Mark Basis Card** | EXTEND | IDE-039/040 + KNOW-009/016 + FIELD-006 + LEX-022 + MAP-002/009 own calculations, explanations, method/query, population/sample, denominator, frame, and coverage. Any count, highlight, distribution, density, or warning reveals expression, inputs/population, exclusions, aggregation, frame, dependencies, and stale/unavailable boundary without inheriting evidence status from the computation. |
+| IDE-055 | **Example Generalization Interrogation Deck** | EXTEND | IDE-006/007/038/048 + CRAFT-020 own demonstration, structural recipes, conflict, pattern lift, and proof comparison. Before promotion, show real candidate cases for author marking as apply, do-not-apply, ambiguous, or needs-condition; one demonstration never establishes the rule. |
+| IDE-056 | **Situated Instrument Seed** | EXTEND | IDE-013/014/047/048/052/057 + ARC-022 own scratch, workbench, vocabulary, pattern lift, selection, charter, and spatial proposition. Capture an active selection, comparison, query, route, or arrangement as a local read-only/proposal-only seed with its concrete origin; it cannot perform semantic actions or become reusable beyond that scope until a Bounded Instrument Charter declares data, actions, visibility, expiry, and maintainer. |
+| IDE-057 | **Bounded Instrument Charter** | NEW | IDE-021/042/046 + TRUST-015/016 + CORE-019 own service, lens, consequence, authority, and set boundaries. Declare inputs, views, controls, read/propose/semantic actions, result/evidence, visibility, reuse, expiry, and maintainer; it grants no ambient scripting or plugin authority. |
+| IDE-058 | **Pattern-as-Generator Contract** | EXTEND | CORE-010/012 + ANIM-002 + STATE-018 + INTERACT-015/016 own generated artifacts, state, time, variation, continuation, and instances. Preserve input domain, rule, state, seed if any, query interval, produced event set, and excluded/undefined regions; each realization remains a candidate until adopted. |
+| IDE-059 | **Possibility Sweep Cabinet** | COMPOUND | IDE-051/052/054 + ENG-022 + CRAFT-020 own target exploration, selection, mark basis, variation axes, and comparative proof. Sweep one or two named variables across declared ranges and pin small-multiple treatments with result properties; preserve several interesting possibilities without rank or optimum. |
+| IDE-060 | **Expressive Macro Contract** | EXTEND | IDE-057 + ANIM-010/013 + CORE-005/007 own bounded instruments, automation, state morph, properties, and transformation. Map one author-named control to several declared properties with targets, units, ranges, inversion/curve, affected projections, and owner; never a qualitative magic knob. |
 
 # III. Architecture, spatial design, and critique culture
 
@@ -289,6 +325,9 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | ARC-019 | **RFI / Change Order** | EXTEND | Ask a precise question about ambiguity or missing authority; record consequential scope changes separately from ordinary revision. |
 | ARC-020 | **Afterlife Studio / Adaptive Reuse Yard** | NEW | Reuse an existing work in a new context while preserving original identity, public history, constraints, and what was materially altered. |
 | ARC-021 | **Critique Frame Contract** | EXTEND | ARC-015/016 + LAW-009 + STAGE-004 + KNOW-003 own critique, consent, and observation. The presenter declares object/version, question, desired response modes, non-questions, participants, visibility, recording, reply/revision round, and expiry; observations stay attributed and declinable. |
+| ARC-022 | **Spatial Proposition Layer** | EXTEND | ARC-001/008/015 + MAP-006 + IDE-042/052 + CORE-002 own drafting, trace, pin-up, geometry/topology, lens, selection, and semantic identity. Placement, adjacency, grouping, distance, overlap, and alignment may express a provisional argument; geometry remains a study until its proposed relationships are explicitly adopted. |
+| ARC-023 | **Review Relay Integrity Card** | EXTEND | ARC-015/016/021 + LAW-009 + KNOW-003 + CORE-012 own critique, frame, consent, observation, and state. Preserve submitted object/version, review question, reviewer position, original review, relayed/published form, facilitator/editor interventions, proposed changes, reviewer consultation/approval where required, author disposition, visibility, timing, and unresolved boundaries. Named, collective, pseudonymous, protected, and no-publication/no-relay modes are valid; voices never merge. |
+| ARC-024 | **Critique–Reply Couplet** | EXTEND | ARC-023 + PUB-012/018 + CORE-016/020 own review relay, right of reply, statement alignment, public identity, and edition. Connect a named, collective, pseudonymous, or protected critique to a separately attributed or protected reply and later revision/correction while allowing either item to stand, be declined, restricted, unpublished, or unresolved. |
 
 # IV. Film, editing, sound, and post-production
 
@@ -338,6 +377,12 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | PERF-017 | **Re-entry Landmark Card** | COMPONENT | STAGE-002 + PERF-008/009 + LIVE-013 + INTERACT-009 own track, cues, role handover, and recovery. Give one role the landmark, prerequisites, cue source, active variation, and safe fallback after interruption, long rest, cover change, or technical failure. |
 | PERF-018 | **Generative Task Card** | NEW | PERF-005/010 + ROOM-005 + STAGE-004 + DRAM-001 own rehearsal, recording, consent, and dramaturgical query. A making score holds inquiry/purpose, stimulus, constraints, allowed transformations, roles, consent/access, duration/stop, observation question, and retention/reuse boundary. Refusal and non-recording remain valid; deliberate under-specification is allowed. |
 | PERF-019 | **Serendipity Adoption Receipt** | EXTEND | ENG-002 + DRAM-001 + PERF-006 + KNOW-003 + CORE-012 own intent, query, take, observation, and state. Preserve an accident, mistake, material behavior, or improvisatory discovery with conditions/witnesses, then explicitly adopt, adapt, hold, or release it without rewriting intent or settling authorship automatically. |
+| PERF-020 | **Temporal Coordinate Contract** | EXTEND | Timeline + ANIM-002 + SPATIAL-008 + STATE-004 own temporal binding, cue basis, and event/knowledge clocks. Name score-relative, scene-relative, media timecode, wall clock, performer pulse, event count, or another time basis and the permitted mappings, precision, drift, and authority between them. |
+| PERF-021 | **Capture Envelope** | EXTEND | PERF-005/006 + STAGE-004 + TRUST-007 + ARCHIVE-003/004 own rehearsal, takes, consent, capture, and witnesses. Before capture, name session, sources, participants/roles, consent state, clocks, conditions, visibility, retention, and stopping rule. |
+| PERF-022 | **Take Lineage and Layered Rehearsal** | EXTEND | PERF-006/021 + CORE-008/012 + ANIM-002/008 own takes, transformation/loss, state, temporal binding, and placement. Each take retains source versions, starting state, time mappings, performers/operators, captured channels, local overlays, notes, and relationships to prior takes. |
+| PERF-023 | **Capture-to-Score Proposal** | EXTEND | PERF-003/004/006/022 + IDE-003/020 own interpretation, score, takes, lineage, refactoring, and rehearsal. Select exact events, timing, gestures, or decisions from takes and propose them into a score/treatment with source addresses, transformations, exclusions, and explicit adoption. |
+| PERF-024 | **Revival / Remount Re-engagement Offer** | EXTEND | LAW-018/019/021–024 + MUSE-013/032 + SPATIAL-024/025 own agreement, commission, authorship, labor/rights, travel, remount, and portability. Before revival, state prior contributor/agreement evidence, new context/changes, role, credit, payment, rights, access, and unresolved questions. Contact only where permitted, safe, and appropriate; do-not-contact, unreachable, protected identity, unknown, and no retained route are valid. Silence never implies assent, substitution, or loss of credit/payment. |
+| PERF-025 | **Consent-Bound Recall Buffer** | NEW | PERF-021/022 + STAGE-004 + TRUST-007 + STATE-017 own capture, take, consent, and state lifetime. When visibly armed for named sources, retain a short volatile window of rehearsal gesture/control events; promotion creates a Capture Envelope and Take, otherwise it expires. Raw audio, screen, private thought, and general keystrokes are excluded by default. |
 
 # VI. Broadcast, control rooms, and operational media
 
@@ -358,6 +403,9 @@ Architecture contributes projection, scale, circulation, joint design, option-ma
 | LIVE-013 | **Rundown** | NEW | A dynamic running order with durations, dependencies, assets, roles, alternates, status, and last-safe-change point. |
 | LIVE-014 | **Source-to-air lineage** | COMPOUND | Trace every public word, image, caption, and claim back through the exact production route to its origin. |
 | LIVE-015 | **As-run record** | NEW | What actually happened in sequence, including deviations, holds, substitutions, and public corrections. |
+| LIVE-016 | **Chosen Process Feed Contract** | EXTEND | LIVE-003/004/005 + MISSION-012 + ARC-021 + IDE-046 + TRUST-006/007/018 own multiview, live state, handover, critique frame, consequence, data flow, consent, and public-action authority. A selected feed remains a proposed/preflighted public action until the relevant authority and receipt permit it; declare fields, audience, delay, expiry, and withdrawal. Never expose raw screen, private reasoning, or compulsory process. |
+| LIVE-017 | **Live Change Entry Contract** | EXTEND | LIVE-002/006/010/015 + PERF-020 + ANIM-002 + MISSION-014 own proposed/on-air state, synchronization, as-run history, time basis, and confirmation. Declare immediate rehearsal, next cue, next beat/section, next page/manifestation, manual call, or held entry; proposed, standing-by, entered, acknowledged, and observed remain separate. |
+| LIVE-018 | **Signal / Control / Observed-Effect Split** | EXTEND | MISSION-014 + SPATIAL-011 + STATE-003 + INTERACT-018 own confirmation, command/effect separation, event history, and encounter trace. Separate event notice, instruction, technical acknowledgement, and independently observed effect with sender, receiver, time basis, scope, and evidence status. |
 
 # VII. Comics, graphic narrative, and authored revelation
 
@@ -486,6 +534,9 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | STATE-013 | **Session recorder with privacy boundary** | EXTEND | Preserve explicit state transitions and consequential commands, not private thought, ambient talk, or every keystroke. |
 | STATE-014 | **Content Package Manager** | NEW | Declare reusable assemblies and their versions, dependencies, compatibility, changes, and consumers without turning prose into code packages. |
 | STATE-015 | **Deterministic agent runs** | EXTEND | Record exact source scope, model/tool, instructions, configuration, inputs, outputs, and accepted mutations so a run can be audited or repeated where possible. |
+| STATE-016 | **Peripheral Watch Contract** | EXTEND | STATE-011/013 + IDE-013/027/052 + MISSION-015 + CLIN-007 + TRUST-006 own degraded state, interruption, scratch, declared conditions, selection, surfaced concern, routing, and data flow. Observe a small author-chosen set and author-declared condition at the edge of attention with dependency/freshness, permitted receiver, escalation route, visibility, expiry, suppression, and privacy; it never becomes a hidden alert/risk system, and protected live windows can silence it. |
+| STATE-017 | **State Lifetime and Reset Contract** | NEW | CORE-011/012 + INTERACT-003/013/016/018 + TRUST-006 own state, play, sandbox, instances, traces, and data flow. Declare momentary, encounter, rehearsal, manifestation, collaborator, or durable lifetime plus initialization, persistence, reset, recovery, and privacy behavior. |
+| STATE-018 | **Deterministic-Variation Receipt** | EXTEND | STATE-015 + IDE-033/058 + PERF-019 own deterministic runs, generative invariants, pattern generators, and adoption. For procedural or chance choice, retain generator/version, domain, seed or non-replayable declaration, queried interval, inputs, emitted choices, and adopted result. |
 
 # XI. CAD, BIM, engineering, and product lifecycle
 
@@ -522,6 +573,8 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | ENG-029 | **Realization State Contract** | EXTEND | MISSION-001–004/008 + QUALITY-001–005 + SPATIAL-021–025 + RECON-001 own bounded operation, hold, proof, commissioning, remount, and reconciliation. Project a vector of independently owned conditions, not one canonical lifecycle: declaration, assembly, rehearsability, proof, commissioning, external execution, observed witness, reconciliation, hold, exception, fallback, and retirement retain their distinct owners and evidence. |
 | ENG-030 | **External Execution Boundary Manifest** | EXTEND | IDE-021 + CMP-023/029 + SPATIAL-021–025 own service, package, deliverable, specialist handoff, and realization. Bind an external artifact by semantic address to role, version/resolver state, input package, authority, return contract, returned artifact, and evidence limits. |
 | ENG-031 | **Intent / Instance / Observed-State Triangle** | EXTEND | ENG-014/015/019 + PERF-015 + MISSION-016/017 + RECON-001 own twin, actual state, conform, record, and reconciliation. Keep authored intent, configured/issued instance, and actual witness separate; each difference remains addressable. |
+| ENG-032 | **Capability-Bounded Realization Graph** | EXTEND | ENG-027/029/030 + COORD-004 + TRUST-017 own federated receipt, realization state, external boundary, availability, and tool routing. Resolve which tool, device, operator, model, format, or service can perform each declared operation and expose unavailable, substituted, degraded, or unverified edges. |
+| ENG-033 | **Frozen Working Representation** | EXTEND | ENG-003/010/017/021/030 + STATE-014 own recipe, dependency, environment, resolved layers, external boundary, and package version. Materialize a costly, external, or fragile result for responsive rehearsal or exchange while retaining generating recipe, source revisions, capability/environment, conditions, invalidation, and deliberate thaw or branch. |
 
 # XII. Science, laboratories, scholarship, and field research
 
@@ -572,6 +625,10 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | LAW-018 | **Living Agreement** | COMPOUND | Effective state, proposals, amendments, consent, performance, delivery, dispute, and archive remain linked across time. |
 | LAW-019 | **Commission Relationship Constitution** | EXTEND | ARC-011 + LAW-018/013 + MUSE-013 + FIELD-013/014 + KNOW-014 own brief, agreement, authority, travel, participation, return, and roles. Declare question/context, resources/fees, inquiry versus deliverable, reviews, credit, IP/reuse, privacy/publicness, change/termination, retention/return, and valid no-output closure. |
 | LAW-020 | **Refusable Brief / Counterproposal Packet** | EXTEND | LAW-011/012/014/015 + TRUST-016 own alternatives, reservations, scope, private note, and escalation. An invited maker may accept, decline, narrow, reframe, or counter-propose while sharing only chosen rationale, changed obligations, consequences, and required authority. |
+| LAW-021 | **Authorship Scope Claim** | EXTEND | LAW-008/009/019 + CORE-015/018 + LIB-021 own attribution, consent, commission, roles, custody, and contributor authority. A contributor states exact object/portion, role, collaboration mode, source witnesses, dates, known predecessors, exclusions, dispute state, intended credit, and claimant-controlled visibility/retention. It is an evidenced claim, not automatic legal authorship, and never forces disclosure of restricted drafts or sources. |
+| LAW-022 | **Room Engagement Boundary** | EXTEND | LAW-018/021 + STAGE-004 + ARC-021 + TRUST-007 own agreement, authorship claim, consent, critique, and session boundary. Declare whether participation includes discussion, pitching, drafting, revision, performance, review, availability, recording, compensation reference, credit consideration, and later-use contact—and what it excludes. Availability/contact creates no scheduled duty or ongoing labor without a separate agreement; private details may be reduced to the minimum enforceable record. |
+| LAW-023 | **Provision / Production / Rights Separation Card** | EXTEND | LAW-003/006/018/019 + CORE-018 + CHAIN-004 own rights, applicability, agreement, commission, custody, and mixed-rights assembly. Show separately labor/fee, reimbursed provision, production/programming cost, ownership, license/use, credit, access, reuse, and withdrawal terms; one never proves another. |
+| LAW-024 | **Collective / Individual Boundary Ledger** | EXTEND | LAW-013/021–023 + FIELD-013 + PERF-018 + CORE-015 + KNOW-014 own authority, claims, engagement, rights separation, mandate, part amendment, roles, and contribution. Preserve individual contributions, team relationships, shared objects, separate work, later rewrites, consent boundaries, disputes, and any attested collective decision with authority/mandate and scope. Unknown, disputed, and no-mandate are valid; membership or attendance never manufactures a collective decision. |
 
 # XIV. Localization, interpretation, Arabic typography, and multilingual production
 
@@ -663,6 +720,8 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | CRAFT-032 | **Stewardship Option Portfolio** | EXTEND | CRAFT-025 + MUSE-017 + CORE-005 + MUSE-021/022 own repair, posture, significance, claims, and contested context. Compare intervention and non-intervention choices with purpose, significance, loss, uncertainty, authority, follow-up, and non-adoption outcome; never auto-select “least invasive.” |
 | CRAFT-033 | **Intervention Probe Receipt** | COMPONENT | CRAFT-025/027 + KNOW-009 + PRESS-006 + LAW-018 own repair, dry fit, method, proof, and agreement. Only under applicable authority, a bounded reversible or surrogate-only trial records sample/proxy, method, condition, observed difference, unknown transferability, stop point, and decision. Choosing no probe is valid; a probe proves nothing about the whole work. |
 | CRAFT-034 | **Emergent-Finding Change Request** | EXTEND | CRAFT-025 + ARC-019 + LAW-018 own repair, consequential change, and agreement. If intervention reveals a plan-changing fact, freeze the prior plan, attach the discovery, revise alternatives/affected scope, and seek the relevant new authority before continuing. |
+| CRAFT-035 | **Technique Transmission Permission** | EXTEND | CRAFT-003/011/013/025 + LAW-009/018 + ARCHIVE-003/004 own material process, tolerances, repair, consent, agreement, and capture witnesses. State claimed/attested holder or teacher authority, learner, material/tool conditions, demonstration/practice scope, recording, onward-teaching, reuse and disclosure permissions, attribution, safety boundary, non-transferable knowledge, expiry, and review. Unrecorded demonstration and refusal of capture, reuse, disclosure, or onward teaching are valid. |
+| CRAFT-036 | **Edition Closure and Plate-Retirement Certificate** | EXTEND | CRAFT-001/031 + ARCHIVE-020 + CORE-020 + CHAIN-001 own proof, edition declaration, edition graph, public edition, and handling event. Declare edition type/count/rule, proofs, matrix or generating basis, declared producer roles, closure/retirement act, retained evidence, later-use policy, exceptions, and unknown/disputed impressions. Closure neither prevents later impressions nor determines authenticity, ownership, scarcity, or market validity. |
 
 # XVII. Publishing, newsroom, advertising, and public life
 
@@ -707,6 +766,10 @@ Mission operations contributes a layer distinct from composition, preview, or pu
 | INTERACT-012 | **Facilitator score** | EXTEND | A flexible path through material for teacher, host, guide, workshop lead, or agent with timing branches and escalation. |
 | INTERACT-013 | **Sandbox and consequence reset** | NEW | Explore changes in a temporary world state, inspect effects, then branch, adopt, or discard cleanly. |
 | INTERACT-014 | **Audience route coverage** | NEW | Which meaningful paths are authored, accessible, sourced, tested, or currently broken; presence map, not engagement analytics. |
+| INTERACT-015 | **Conditional Continuation Contract** | EXTEND | INTERACT-002/005/006 + PERF-020 + LIVE-017 own routes, obligations, rehearsal, time basis, and live entry. Declare when a segment continues, repeats, chooses a named successor, waits, ends, or falls back, including domain, weight/chance if used, guard, maximum duration/repetition, and reset. |
+| INTERACT-016 | **Template / Live-Instance Separation** | EXTEND | INTERACT-003/004/013 + CORE-009/011/020 + STATE-017 own play, reusable encounters, sandbox, assembly, state, instance, and lifetime. Keep a reusable encounter, cue assembly, or instrument template distinct from each live instance, local parameters, runtime state, observations, and returned changes. |
+| INTERACT-017 | **Bounded Response Guard** | NEW | INTERACT-015/016 + TRUST-015/016 + ENG-032 own continuation, instances, tool authority, escalation, and capability. A live or interactive response declares permitted inputs, output/action domain, latency window, maximum repetition/resource budget, fallback, stop condition, and human override. |
+| INTERACT-018 | **Encounter Debug Trace** | EXTEND | IDE-016/017 + INTERACT-003/006/016/017 + LIVE-018 + STATE-017 own narrative debugging, reader-state, play, simulator, instance, guards, signals, and state lifetime. Replay one exact encounter through emitted signals, active state, guards, chosen transitions, controls, acknowledgements, visible effects, omissions, and unknown observations without profiling the participant. |
 
 # XIX. Accessibility, privacy, safety, and trustworthy agency
 
@@ -795,6 +858,9 @@ The central import is an obligation: **extraction changes what can be known**. W
 | FIELD-019 | **Responsible Extraction mode** | COMPONENT | A mode inside CMP-014: Protected Source + Context Envelope + Sample Receipt + Material Loss Ledger + irreversible-transform record + public-use lineage record what was taken, left, consumed, lost, permitted, and returnable. |
 | FIELD-020 | **Method-Revision Witness** | EXTEND | FIELD-016 + KNOW-009/002 + CORE-012 + FIELD-013 + LAW-018 own reflexive method, method card, assumptions, state, community mandate, and agreement. Preserve former method, trigger/context, proposer, proposed/adopted/declined disposition, adopting or declining authority/mandate, affected materials, changed support boundary, and whether earlier findings were revisited. A suggestion or cultural protocol never becomes operative by implication. |
 | FIELD-021 | **Process-First Residency Envelope** | EXTEND | FIELD-004 + MUSE-012/013 + SPATIAL-025 + LAW-019 own situated work, venue/travel, site portability, and commission. Declare host/place relationship, access, local protocols, roles/resources, public options, capture, materials, return, and a valid learning/no-finished-manifestation outcome. |
+| FIELD-022 | **Participation Position Card** | EXTEND | FIELD-013/015/016 + LAW-018 + KNOW-014 + TRUST-007 own community mandate, plural testimony, reflexive method, agreement, roles, and consent. Record, at the permitted granularity, initiation, framing, refusal, information/support, advice, decision authority, actual influence, return, and what remained outside participants' authority. Named, role, proxy, aggregate, protected, and no-record evidence are valid; never a participation score. |
+| FIELD-023 | **Community Address and Accountability Route** | EXTEND | FIELD-013/014/022 + PUB-012/013 + CORE-016 + LAW-018 own mandate, return, participation, reply, response, public identity, and agreement. For a work addressing a named public/community, record valid mandate if any, language/access routes, invitations to respond, accountable receiving role at permitted visibility, response/repair limits, return obligation, expiry, and honest absence of representation. Private, unable-to-respond, and no-response outcomes remain valid. |
+| FIELD-024 | **Narrator Publication Review Packet** | EXTEND | FIELD-010/011/012 + ARCHIVE-012 + LAW-018 + LANG-002 own consent, narrator review, context, witness set, agreement, and interpretation. For an optional agreed review round, assemble exact recording/transcript/translation/excerpts/summary, intended contexts, credits, restrictions, requested changes, adopted/declined/unresolved disposition, publication timing, and responsible contact. No response or no review never implies approval; non-release, withdrawal where applicable, and restricted access remain available. |
 
 # XXII. Libraries, cataloguing, finding aids, and reader discovery
 
@@ -956,6 +1022,12 @@ These traditions make interpretation operational without confusing it with autho
 | ANIM-005 | **Reuse Coupling Contract** | EXTEND | When reusing a passage, scene, asset, cue assembly, or layout, choose live-linked content, timing, treatment, translation, or nothing; inspect propagation and deliberate forks. Existing rights obligations may stay referenced, but every new use requires its own applicability determination: propagate awareness, never authorization. |
 | ANIM-006 | **Model / Variation Envelope** | EXTEND | A recurring identity carries reference views, relative scale, Significant Properties, expressive range, edition exceptions, and deliberate departures without an “on-model” score. |
 | ANIM-007 | **Speech Articulation Witness** | EXTEND | Bind one exact audio witness/timebase to language, tool/model version, detected phoneme intervals, selected articulation/viseme, manual corrections, and derivative state. Each dub gets a separate witness; transcript, translation, and captions are related evidence, not interchangeable lip-sync inputs. Never impose English mappings on Arabic. |
+| ANIM-008 | **Temporal Placement Instance** | EXTEND | ANIM-002 + CORE-001/010 + PERF-020 own temporal binding, work/manifestation, generated artifact, and time basis. Bind a source object/interval to a composition interval with rate, offset, trim, loop/hold/cut behavior, and mapping witness; moving placement never rewrites source. |
+| ANIM-009 | **Structural Event / Continuous Modulation Split** | NEW | ANIM-002/004 + PERF-020 + CORE-002 own time, key states, coordinate, and semantic identity. Reveals, cuts, cues, entries, and section boundaries remain events; opacity, volume, speed, position, or another declared property may vary continuously. Modulation cannot invent structure by threshold accident. |
+| ANIM-010 | **Automation Curve Contract** | EXTEND | ANIM-002/009 + CORE-005/007 + STATE-002 own temporal binding, event/modulation split, properties, transformation, and transaction. Attach a named curve, units, domain, range, interpolation, clamps, target properties, source basis, and authorial status to one treatment. |
+| ANIM-011 | **Resolution / Sampling Declaration** | EXTEND | ANIM-009/010 + PRESS-003/006 + ENG-025 own modulation, curve, target conditions, proof, and verification intent. State evaluation/sampling/render rate, tolerance, target, aliasing or quantization risk, and known divergence; a sampled witness proves only its declared conditions. |
+| ANIM-012 | **Automation Interruption and Precedence** | NEW | ANIM-010 + LIVE-017/018 + INTERACT-017 + STATE-012 own automation, entry, signal/effect, response guard, and override. Define how manual input, another curve, cue, state transition, or failure cancels, holds, blends, supersedes, or resumes automation; the winning source is inspectable. |
+| ANIM-013 | **State Morph Contract** | EXTEND | ANIM-004/010 + IDE-060 + STATE-017 + CORE-005/007 own key states, curves, macro, state lifetime, properties, and transformation. Move between named states with per-property linear, curved, threshold, stepped, or disabled interpolation and explicit exclusions; text, rights, attribution, authority, evidence state, and public history do not interpolate by default. |
 
 # XXVII. Structured analysis, public coordination, traceability, and reconciliation
 
@@ -1013,6 +1085,7 @@ The missing live-production layer connects authored work and score to intended s
 | SPATIAL-025 | **Portable Site Envelope** | EXTEND | MUSE-013 + CORE-005/007/008 + STATE-009 own travel, properties, transformation/loss, and effectivity. Classify unchanged/substitutable/reauthored/local-only/non-travelling conditions without authorizing substitution. |
 | SPATIAL-026 | **Arrival, Threshold, and Exit Contract** | EXTEND | MUSE-005/008 + INTERACT-009 + TRUST-003/004 own route, choice, and access. Author entry, orientation, rest, language/access switch, leave/re-entry, and emergency-information waypoints without code-compliance or movement prediction claims. |
 | SPATIAL-027 | **Site Route Rehearsal** | EXTEND | MUSE-010 + INTERACT-014 + SPATIAL-006 own access rehearsal and route coverage. Move declared positions through arrival, zones, breaks, exits, and recovery; attach attributed barriers/alternatives without crowd simulation or surveillance. |
+| SPATIAL-028 | **Touring Conditions Capsule** | EXTEND | SPATIAL-024/025/027 + PERF-024 + MUSE-013 + TRUST-004 + CHAIN-003 own remount fit, portable site, route rehearsal, re-engagement, travel, equivalent encounter, and receipt. Carry only necessary role-scoped human/access, spatial, technical, schedule/travel, material, local-adaptation, care, return, receiver, confidentiality, exception, and delivery-witness conditions for one tour leg. It proves neither provision nor safety and does not replace the Site Envelope. |
 
 # XXIX. Collective narrative, scenarios, and systems
 
@@ -1632,13 +1705,179 @@ invitation / refusable brief
 
 The commission remains a relationship across its whole life rather than collapsing into a customer ticket or mandatory deliverable.
 
+## CMP-047 — Constraint and Possibility Studio
+
+```text
+named treatment + commitments
+  -> required / tolerated / preferred conditions
+  -> target condition or bounded variable sweep
+  -> conflict, relaxation, possibilities, or no result
+  -> comparative expressions
+  -> author adopts, revises, or discards
+```
+
+Katib can think both forward and backward without declaring an editorial optimum.
+
+## CMP-048 — Evidence-Bearing Selection Ecology
+
+```text
+semantic selection expression
+  -> coordinated projections
+  -> analytic marks with inspectable basis
+  -> optional frozen selection receipt
+  -> comparison, citation, handoff, or later refresh
+```
+
+A highlight or set is never a neutral fact; its frame and time remain attached.
+
+## CMP-049 — Situated Instrument Cultivation
+
+```text
+concrete work arrangement / query / comparison
+  -> local instrument seed
+  -> bounded instrument charter
+  -> spatial proposition or peripheral watch
+  -> repeated situated use
+  -> optional shared pattern with origin intact
+```
+
+Katib can become deeply personal without becoming an unbounded plugin host.
+
+## CMP-050 — Temporal Responsibility Stack
+
+```text
+temporal coordinate
+  -> source interval + placement instance
+  -> structural event or continuous modulation
+  -> effective-at boundary + precedence / interruption
+  -> signal / acknowledgement / observed effect
+  -> as-run witness
+```
+
+Every live or timed change can explain when it enters, what drives it, and what was actually observed. Cross-medium handoff carries the coordinate mapping, adapter, resolution, precedence, capability, and known loss rather than pretending page, score, media, device, and wall-clock time are interchangeable.
+
+## CMP-051 — Bounded Generative Interpretation
+
+```text
+pattern domain + generator + state / seed
+  -> optional conditional continuation / bounded response for live or interactive realization
+  -> deterministic-variation receipt
+  -> realized candidate
+  -> compare / adopt / reject / retain as realization
+  -> retain as Take only through a Capture Envelope
+```
+
+Generative machinery produces inspectable possibilities, never automatic authorship.
+
+## CMP-052 — Capture Into Deliberation
+
+```text
+visible consent-bound recall or declared capture envelope
+  -> source-scoped take
+  -> layered rehearsal lineage
+  -> exact select and transformation
+  -> capture-to-score proposal
+  -> authorial adoption or discard
+```
+
+Performance can become material without turning the studio into a surveillance recorder.
+
+## CMP-053 — Encounter-State Lens
+
+```text
+template + live instance
+  -> declared state lifetime / reset
+  -> bounded response guard
+  -> signals, controls, transitions, effects
+  -> exact encounter debug trace
+```
+
+The studio can debug a stateful work while refusing to model or profile the human participant.
+
+## CMP-054 — Expressive State Palette
+
+```text
+named states + expressive macro mappings
+  -> curves / thresholds / exclusions
+  -> rehearsal and comparison
+  -> optional frozen working representation
+  -> thaw, branch, or adopt
+```
+
+Expressive complexity becomes playable and inspectable without losing its generating truth.
+
+## CMP-055 — Plural Contribution Constitution
+
+```text
+room engagement boundaries + refusal / dissent / visibility
+  + individual authorship scope claims
+  + team / separate / rewrite relations
+  + labor / provision / production / rights separation
+  -> collective-individual boundary ledger
+  -> agreement / separate alternatives / no agreement / no output
+```
+
+Collaboration remains legible without scoring contribution or flattening it into one owner.
+
+## CMP-056 — Addressed Participation Loop
+
+```text
+participation position + valid mandate if any
+  -> question / information / support / refusal
+  -> actual influence and decision authority
+  -> public or community address
+  -> response, repair, return, or honest non-response
+```
+
+“Participation” and “community” become accountable claims rather than decorative language.
+
+## CMP-057 — Living Repertoire Compact
+
+```text
+prior work + contributors + agreements
+  -> permitted/safe re-contact or protected/unreachable/do-not-contact state
+  -> revival / remount offer where possible
+  -> new context, changes, rights, roles, conditions
+  -> touring capsule + site envelope
+  -> new instance witness
+  -> renewed return / archive relationship
+```
+
+A work can live again without treating its earlier people and permissions as permanently available.
+
+## CMP-058 — Transmission Commons
+
+```text
+technique holder + learner + conditions
+  -> permissioned demonstration / practice / capture
+  -> material witness + limits of representation
+  -> attributed reuse or deliberate non-transfer
+  -> later review / succession
+```
+
+Katib can carry how practice travels while admitting what cannot be captured in a file.
+
+## CMP-059 — Editorial Relay, Not Editorial Capture
+
+```text
+submitted object / version + review frame
+  -> named / collective / pseudonymous / protected critique
+  -> original-to-relayed distinction + editorial intervention
+  -> reviewer consultation where required or no relay
+  -> separately attributed / protected reply
+  -> revision / correction / no change / unresolved
+  -> publication and archive routes remain distinct
+```
+
+Response improves the work without allowing the studio to launder one person's words into another's voice.
+
 # XXXIII. Merge map: what extends what
 
 | Existing or already identified system | Add these ideas; do not create competing systems |
 |---|---|
-| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; semantic/scene/boundary/absolute temporal bindings; cue-basis/dependency projections; site transformation states; spatial trajectories; state/flow scrubbing; format-specific exposure plans; authored key states and in-between contracts. |
+| **Timeline** | Story/public/encounter clocks; Gutter relationships; Reader-Knowledge Horizon; mission events; language incidents; as-run markers; performance-derived timing; declared Temporal Coordinate Contracts and placement instances; live effective-at boundaries; structural-event/continuous-modulation separation; automation curves, resolution, interruption, and precedence; cue-basis/dependency projections; site transformation states; spatial trajectories; state/flow scrubbing; format-specific exposure plans; authored key states, morphs, and in-between contracts. |
 | **Threads / Promises / Curves** | Meaning Sections; interpretive thesis; visual cadence; obligation traces; reader-knowledge views; no duplicate theme system. |
-| **History** | Semantic version comparison, Creative Bisect, Encounter Diff (`FR-U177` extension), semantic patch relations/order, local history, Local Authority Envelopes and sync receipts, serendipity adoption, method revisions, Operative History, direct relative-sequence relations, occurrence/proposed-origin, base/update cells, and edition notices. Keep parse/inquiry/run receipts, production plates, archive events, public instances, and curatorial revisions as related but different histories. |
+| **History** | Semantic version comparison, Creative Bisect, Encounter Diff (`FR-U177` extension), semantic patch relations/order, local history, Local Authority Envelopes and sync receipts, serendipity adoption, method revisions, Operative History, direct relative-sequence relations, occurrence/proposed-origin, base/update cells, edition notices, Selection Capture Receipts, take lineage, generator/variation receipts, and critique–reply relations. Keep parse/inquiry/run receipts, production plates, archive events, public instances, and curatorial revisions as related but different histories. |
 | **Takes / Comping** | Dailies, recorded reads, performance witnesses, timing performances, auditions, best-of comping. No separate alternative-draft system. |
 | **Materials / exact passage links** | Protected sources, working copies, Lined Work, Context Envelopes, Context Units, assemblages, samples/residue, witnesses, observed occurrence, evidence-condition cards, acoustic elements, image captures/contact sets, observation/interpretation, disclosure bundles, and method records. Custody remains outside Materials. |
 | **Concordance / search** | Immutable `source-witness revision + coordinate system + [start,end)` anchors; explicit `1:1` / `1:n` / `n:1` / unmapped transforms; comparator profiles separate from retrieval route and evidence status; Arabic clitic scheme/version; bidi-safe KWIC; identity/nomen/term/lemma/root/morphology/structural traversal; occurrence grouping; saved recipes, corpus receipts, match explanations, denominators, phrase environments, facets, coverage, and relational shelf browse. Edits create new anchors or attributed continuation assertions. |
@@ -1646,23 +1885,23 @@ The commission remains a relationship across its whole life rather than collapsi
 | **Translation / Localization** | Visual-Text and Redraw Ledgers, language/vocalization witnesses, LEX-028/029 canonical term concepts/forms/decisions, many-to-many source-revision anchor alignment, context-rich work packages linking independently owned source/target expressions, protected inline objects, match explanations, source-change staleness, instruction layers, register/direction profiles, LAW-006 applicability, Rights restrictions, XLIFF exchange projection, and language-specific plates. LIB-010 and LANG-007 are curatorial and time-bounded operational term projections, not competing stores. |
 | **Output Theatre** | Real destination UI, page-turn/scroll/guided/listening encounters, Here-ness, access routes, person/environment/interface conditions, critical routes, bounded route exploration, representative matrices, exploratory versus confirmation evidence, audience position sets, multi-position/site-route rehearsal, optical/viewing conditions, truthful rendering, cross-renderer matrix, safe-area/surface overlays, color transforms, imposition, proofs by purpose, and actual public capture. |
 | **Production Packet / Deliverables** | Tech pack, bill of materials, scoped working set, turnover, package/channel closure, External Execution Boundary Manifest, preflight profile/exceptions, proof/acceptance, rights/access/fallback, active baseline, realization-state evidence, recipient-specific part, Live Output Traveller, source interlocks, inspection position/method, first-instance witness, cumulative tolerance, process/product evidence pair, recipient/return witness, return covenant, and intended-versus-delivered reconciliation. |
-| **Agent Control Room** | Crew deck, source scope, mandates, concern channel, front/support rooms, external voice, receiver-authored console handoff, Reference Desk routes, Semantic Service Contracts, Consequence Signatures, deterministic run records, readable derived rules, and Rule Run Explanations. |
-| **Archive** | Preservation Package, Representation Kit, Significant Properties, Witness Apparatus, prompt-copy and audio/image witnesses, capture/master/surrogate distinctions, finding aids, received/studio arrangements, series, shelfmarks, cataloguing coverage, migration/emulation, stewardship option/probe/change records, condition/repair, Edition Cabinet, and deinstallation. |
+| **Agent Control Room** | Crew deck, source scope, mandates, concern channel, front/support rooms, external voice, receiver-authored console handoff, Reference Desk routes, Semantic Service Contracts, Bounded Instrument Charters, Consequence Signatures, deterministic run and variation records, readable derived rules, Rule Run Explanations, response guards, and capability-bounded realization edges. |
+| **Archive** | Preservation Package, Representation Kit, Significant Properties, Witness Apparatus, prompt-copy and audio/image witnesses, capture/master/surrogate distinctions, frozen working representations with thaw/invalidation routes, finding aids, received/studio arrangements, series, shelfmarks, cataloguing coverage, migration/emulation, stewardship option/probe/change records, technique-transmission witnesses, edition-closure/plate-retirement certificates, condition/repair, Edition Cabinet, and deinstallation. |
 | **Accessibility** | Equivalent Encounter Contract, accessible narrative track, accessibility tree, screen-reader rehearsal, sensory equivalents, audience-position/access-waypoint sets, instruction dependencies, hearing-zone witnesses, representative condition matrices, and test/retest logs. |
-| **Public Life / corrections** | Public Truth Network, statement alignment across languages/destinations, release-reality reconciliation, open differences, recall, right of reply, contested context, edition notices, currency, response routing, consequence record, continuity/adaptation, repair, programs, and observed condition. |
-| **Rehearsal / performance** | Mission range, portable scenarios, counterfactual stage, deliberate disturbances, stage score, generative tasks, ephemeral/record choice, part amendments, re-entry landmarks, prompt-copy witness, role/cover routes, routed observations, session consent, single-pass listening, timing performances, serendipity adoption, movement phrase passports/multi-angle witnesses/staging variations, site and access routes, cue-isolated preview, technical protocols, commissioning, route replay, and fallback. |
-| **Layouts / Storyboards + asset lineage** | Encounter/Lettering/Acoustic Scene graphs, spatial surfaces/placements/effects, production plates and channels, contact/select sets, crop/retouch and adjustment lineage, thumbnail/cadence views, page/spread/scroll/site topology, temporal and cue bindings, exposure/key-state projections, reuse coupling, model/variation envelopes, and articulation witnesses. Plate/site states remain outside authorial History. |
-| **Rights / provenance** | Custody and handling/transfer events, mixed-rights assemblies, negotiated/session consent, commission constitutions/counterproposals, residency envelopes, selection genealogies/invitation chains, narrator review, community stewardship, return covenant, effectivity, travel passport, use-obligation receipts, revocation propagation, and source shield. Occurrence stays with exact links/lineage; origin proposals stay with History/Interpretation. |
+| **Public Life / corrections** | Public Truth Network, statement alignment across languages/destinations, release-reality reconciliation, open differences, recall, right of reply, critique–reply couplets, community address/accountability routes, contested context, edition notices, currency, response routing, consequence record, continuity/adaptation, repair, programs, and observed condition. |
+| **Rehearsal / performance** | Mission range, portable scenarios, counterfactual stage, deliberate disturbances, stage score, generative tasks and pattern domains, ephemeral/record choice, consent-bound recall, Capture Envelopes, take lineage, capture-to-score proposals, part amendments, re-entry landmarks, prompt-copy witness, role/cover routes, routed observations, session consent, single-pass listening, timing performances, serendipity adoption, movement phrase passports/multi-angle witnesses/staging variations, site and access routes, cue-isolated preview, technical protocols, commissioning, route replay, and fallback. |
+| **Layouts / Storyboards + asset lineage** | Encounter/Lettering/Acoustic Scene graphs, spatial surfaces/placements/effects, Spatial Proposition Layers, production plates and channels, contact/select sets, crop/retouch and adjustment lineage, thumbnail/cadence views, page/spread/scroll/site topology, temporal coordinates/placements and cue bindings, exposure/key-state/morph projections, expressive macros, reuse coupling, model/variation envelopes, and articulation witnesses. Plate/site states remain outside authorial History. |
+| **Rights / provenance** | Custody and handling/transfer events, mixed-rights assemblies, negotiated/session consent, Authorship Scope Claims, Room Engagement Boundaries, Provision/Production/Rights Separation Cards, Collective/Individual Boundary Ledgers, commission constitutions/counterproposals, residency envelopes, selection genealogies/invitation chains, participation positions, narrator review packets, technique-transmission permissions, community stewardship, return covenant, revival/remount re-engagement, effectivity, travel passport, use-obligation receipts, revocation propagation, and source shield. Occurrence stays with exact links/lineage; origin proposals stay with History/Interpretation. |
 | **Identity Graph / terminology** | LIB-008/009 owns named entities and attested name forms; ARCHIVE-013 owns textual witness variants; LEX-025 owns lexical forms/senses; LEX-028/029 owns term concepts/forms/decisions. LIB-010 is their discovery/curatorial projection, LANG-007 their time-bounded operational projection, and LEX-030 their occurrence overlay. Add contributor roles, pronunciation, Place Gazetteer, language/time/applicability, reuse coupling, and explicit rejected or disputed matches without merging these layers. |
-| **Evidence / interpretation** | Working Representations, Key-Judgment Dossiers, Evidence-Condition Cards, Question-to-Evidence Coverage, independent challenge, Inquiry Cell Receipts, explicit obligation/assumption state, Minimal Support Slices, Counterexample Cabinet, scenario logic/exposure, causal mechanisms/feedback/delays, anticipatory-frame witnesses, Practice Exposition Weaves, Method-Revision/Voluntary Process Witnesses, Critique Frame Contracts, Evidence Conference, Critical Reframing Pause, plural testimony, reflexive method, negative evidence, proof obligations, and interpretation constellations. Constructed Argument, System Story, and Practice-as-Knowledge are modes over these owners, not new truth stores. |
-| **Public operations / reconciliation** | Essential-Facts Strip, responsibility transfer, capability availability, statement alignment, semantic breakpoints, stop-the-line holds, downstream-mismatch backflow, recipient witness, command/acknowledgement/effect triplets, intended/approved/packaged/delivered/observed comparison, Open Difference Register, and conditional independent reconciliation. |
-| **Semantic composition / Workbench** | Direct Semantic Manipulation, Projection Lens Contracts, Visible Vocabulary Field, Concrete-to-Pattern Lift, Authorial Grammar Profiles, tolerant fault/ambiguity cards, Semantic Service Contracts, Inquiry Cell Receipts, Consequence Signatures, Derived Rule Cards, obligation/assumption state, structural refactoring, semantic patch algebra, state/flow scrubbing, and source/action receipts. Formalization stays progressive; neither a parser, projection, nor service owns the work's meaning. |
-| **Generated output causality** | Reproducible Output Recipes, dependency invalidation, transform-order comparison, Semantic Breakpoints, Projection Cost Traces, Compatibility Contracts, Verification Intent Maps, Portable Rehearsal Scenarios, Conditional Equivalence Dossiers, Generative Invariants, Perturbation Families, Counterexample Cabinet, and bounded reruns. Tests, models, and recipes never substitute for actual target/recipient/public evidence. |
-| **Live / site realization** | Site Configuration, Spatial Addresses/Surfaces/States, Perceptual Effect Contracts, cue basis/dependency graph, isolated preview, projection placement/calibration/continuity, acoustic fields/trajectories/zones, technical protocols, commissioning, as-installed receipts, portable envelopes, remount dossiers, and actual-position witnesses. Specialist control/project files stay external. |
+| **Evidence / interpretation** | Working Representations, Key-Judgment Dossiers, Evidence-Condition Cards, Question-to-Evidence Coverage, independent challenge, Inquiry Cell and Selection Capture Receipts, Analytic Mark Basis Cards, explicit obligation/assumption state, Constraint Negotiation Dossiers, target-condition possibilities, Minimal Support Slices, Counterexample Cabinet, scenario logic/exposure, causal mechanisms/feedback/delays, anticipatory-frame witnesses, Practice Exposition Weaves, Method-Revision/Voluntary Process Witnesses, Critique Frames and Review Relay Integrity Cards, Evidence Conference, Critical Reframing Pause, plural testimony, participation positions, reflexive method, negative evidence, proof obligations, and interpretation constellations. Constructed Argument, System Story, and Practice-as-Knowledge are modes over these owners, not new truth stores. |
+| **Public operations / reconciliation** | Essential-Facts Strip, chosen process feed, responsibility transfer, capability availability, statement alignment, semantic breakpoints, declared live-change entry, stop-the-line holds, downstream-mismatch backflow, recipient witness, signal/control/acknowledgement/observed-effect separation, intended/approved/packaged/delivered/observed comparison, Open Difference Register, and conditional independent reconciliation. |
+| **Semantic composition / Workbench** | Direct Semantic Manipulation, Projection Lens Contracts, Reified Selection Expressions, Selection Capture and Analytic Mark Basis, Visible Vocabulary Field, Concrete-to-Pattern Lift, Example Generalization Interrogation, Situated Instrument Seeds and Bounded Instrument Charters, Authorial Grammar Profiles, tolerant fault/ambiguity cards, Semantic Service Contracts, Inquiry Cell Receipts, Consequence Signatures, Derived Rule Cards, Constraint Negotiation and target/possibility exploration, Expressive Macros, obligation/assumption state, structural refactoring, semantic patch algebra, state/flow scrubbing, and source/action receipts. Formalization stays progressive; neither a parser, projection, instrument, nor service owns the work's meaning. |
+| **Generated output causality** | Reproducible Output Recipes, dependency invalidation, transform-order comparison, Semantic Breakpoints, Projection Cost Traces, Compatibility Contracts, Verification Intent Maps, Portable Rehearsal Scenarios, Conditional Equivalence Dossiers, Pattern-as-Generator Contracts, deterministic-variation receipts, Generative Invariants, Perturbation Families, Counterexample Cabinet, frozen working representations, and bounded reruns. Tests, models, recipes, generators, and caches never substitute for actual target/recipient/public evidence. |
+| **Live / site realization** | Site Configuration, Spatial Addresses/Surfaces/States, Perceptual Effect Contracts, cue basis/dependency graph, temporal coordinates and live-entry contracts, isolated preview, projection placement/calibration/continuity, acoustic fields/trajectories/zones, technical protocols, commissioning, as-installed receipts, portable envelopes, remount dossiers, touring conditions capsules, and actual-position witnesses. Specialist control/project files stay external. |
 | **Human encounter / built-in quality** | Person-environment-interface triad, critical route, perception/feedback trace, representative conditions, evidence-phase labels, use-difficulty/close-call records, instruction dependence, maintainer rehearsal, source interlocks, inspection position/method, first instance, boundary specimens, cumulative tolerance, process/product evidence, and downstream-mismatch backflow. No scores or QA silo. |
-| **Layered realization / external studios** | Resolved Expression Stack, Variation Axes, Scoped Working Set, Override/Upgrade Trial, Federated Model Receipt, Counterfactual Stage, Realization State Contract, External Execution Boundary Manifest, and Intent/Instance/Observed triangle. Specialist execution and telemetry remain external and evidence-bounded. |
-| **Ensemble / critique / artistic inquiry** | Generative Task Cards, play/record choice, Serendipity Adoption, Part Amendment Packets, Re-entry Landmarks, Critique Frame Contracts, Voluntary Process Witnesses, Practice Exposition Weave, and Method-Revision Witnesses. No compulsory exposure, voting, score, or single-master overwrite. |
-| **Commission / curation / residency** | Commission Relationship Constitution, Refusable Brief/Counterproposal, Selection Genealogy, Reciprocal Invitation Chain, Process-First Residency Envelope, return, reuse, withdrawal, and no-output closure. No customer-ownership or social-recommendation model. |
+| **Layered realization / external studios** | Resolved Expression Stack, Variation Axes, Scoped Working Set, Override/Upgrade Trial, Federated Model Receipt, Counterfactual Stage, Realization State Contract, External Execution Boundary Manifest, Capability-Bounded Realization Graph, Frozen Working Representation, and Intent/Instance/Observed triangle. Specialist execution and telemetry remain external and evidence-bounded. |
+| **Ensemble / critique / artistic inquiry** | Generative Task Cards, play/record choice, Consent-Bound Recall, Serendipity Adoption, Part Amendment Packets, Re-entry Landmarks, Critique Frame Contracts, Review Relay Integrity, Critique–Reply Couplets, Authorship Scope Claims, Room Engagement Boundaries, Collective/Individual Boundary Ledgers, Voluntary/Chosen Process Witnesses, Practice Exposition Weave, and Method-Revision Witnesses. No compulsory exposure, voting, score, or single-master overwrite. |
+| **Commission / curation / residency** | Commission Relationship Constitution, Refusable Brief/Counterproposal, Selection Genealogy, Reciprocal Invitation Chain, Process-First Residency Envelope, Provision/Production/Rights Separation, Participation Position, Community Address/Accountability, Revival/Remount Re-engagement, touring conditions, return, reuse, withdrawal, and no-output closure. No customer-ownership, perpetual engagement, or social-recommendation model. |
 | **Repair / future care** | Repair Conservatory, conservation posture, Stewardship Option Portfolio, Intervention Probe, Emergent-Finding Change Request, non-intervention, disclosed result, remaining limits, and future-care route. Conservation handling remains proportionate to consequential stewardship. |
 | **Studio Map / navigation** | Map Room, scale and frame selection, topology, thematic layers, legend, coverage, sheet index, context insets, off-map continuations, landmarks, and universal work addresses. |
 
@@ -1686,6 +1925,14 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 14. Layered expressions, working sets, variations, overrides, and external artifacts resolve through inspectable read-only contributions rather than hidden synchronization. Changes return through scoped Treatment/Edition operations and refuse ambiguous write-back.
 15. External studios remain first-class collaborators through input/return treaties; Katib does not absorb their specialist creation or execution engines.
 16. Critique, ensemble work, artistic inquiry, commission, selection, residency, and conservation support refusal, non-recording, non-intervention, and no-output closure as legitimate outcomes.
+17. Selection is a first-class semantic expression with scope, projection, predicate, frame, and resolver; a dated Selection Capture Receipt, not the mutable selection itself, carries evidentiary identity.
+18. Instruments may grow from concrete studio activity, but each has a Bounded Instrument Charter and inherits Lens and Consequence contracts; there is no ambient scripting or plugin authority.
+19. Timed realization supports multiple declared coordinate systems, explicit placement mappings, structural-event/continuous-modulation separation, and effective-at entry boundaries rather than one universal timeline truth.
+20. Generators, curves, state morphs, conditional continuations, and bounded responses expose their domains, state, seeds, precedence, limits, and results. No generated or interpolated result becomes authored material without adoption.
+21. Capture begins with a visible consent/source envelope and remains a Take until selected material is proposed into the score or treatment. Recall buffers are volatile and narrowly armed, never general activity recording.
+22. Stateful encounters separate template, live instance, state lifetime/reset, signals, controls, acknowledgements, transitions, and observed effects. Debugging describes the declared system, not the person encountering it.
+23. Authorship, engagement, participation, labor, provision, production, credit, rights, reuse, review, reply, and community mandate require separate objects or projections with no inferred conversion between them.
+24. Frozen Working Representations, revived works, remounted instances, touring packages, transmitted techniques, and closed editions retain explicit lineage, conditions, authority, invalidation, and reopening rules.
 
 # XXXV. Explicit rejections and guardrails
 
@@ -1737,6 +1984,22 @@ The current Compose shell should not accept all of this as tabs. **If the owner 
 | REJECT-044 | Conservation status/risk scores, a pristine-state ideal, universal least-intervention rule, or a promise that every treatment is reversible | Stewardship Option Portfolio, bounded probes, significance/authority, explicit loss, non-intervention, future care, and honest irreversibility. |
 | REJECT-045 | One ensemble master silently overwriting local parts, mandatory “yes, and,” forced consensus, or accidents rewritten as prior authorial intent | Part Amendment Packets, refusal/dissent, independent alternatives, Serendipity Adoption Receipts, and explicit propagation decisions. |
 | REJECT-046 | Commission as customer ownership, curator as final author, residency as content extraction, invitation chain as social proof, or mandatory public deliverable | Negotiated commission/counterproposal, selection genealogy, process-first residency, return/reuse/withdrawal terms, plurality, and valid no-output closure. |
+| REJECT-047 | Solver, Goal Seek, constraint system, target condition, or possibility sweep treated as an editorial optimizer or “best version” machine | Authored constraints and bounded possibility fields whose conflicts, relaxations, candidates, and no-result states remain proposals for human judgment. |
+| REJECT-048 | A live semantic selection, dashboard mark, count, highlight, or chart treated as frozen evidence or collection truth | Reified Selection Expression, Analytic Mark Basis Card, and dated Selection Capture Receipt with scope, exclusions, frame, and freshness. |
+| REJECT-049 | Blank-canvas app builder, unrestricted plugin marketplace, arbitrary user scripting, or situated instrument with ambient data/action authority | Instrument seeds grown from concrete work under Bounded Instrument, Lens, Consequence, visibility, expiry, and maintainer contracts. |
+| REJECT-050 | Spatial placement, adjacency, distance, peripheral status, notification volume, or visual salience silently treated as meaning, importance, or urgency | Explicit Spatial Proposition adoption and author-chosen Peripheral Watch conditions with suppression and expiry. |
+| REJECT-051 | Always-on process feed, screen sharing, hidden rehearsal exposure, or private experimentation converted into public content, critique, or assessment data | Chosen Process Feed with selected fields, audience, delay, expiry, withdrawal, consent, and protected live windows. |
+| REJECT-052 | One universal timeline/timebase, hidden clock conversion, or source media time silently rewritten by composition placement | Temporal Coordinate Contracts, placement instances, mapping witnesses, precision/drift limits, and source/placement separation. |
+| REJECT-053 | Live changes entering immediately or silently, or proposal, standing-by, entry, acknowledgement, and observation collapsed into one state | Live Change Entry Contract with declared effective-at boundary and separate operational/observed states. |
+| REJECT-054 | Generated patterns, probabilistic choices, follow actions, interpolated states, or captured performances silently becoming authored text, score, intent, or rights-bearing material | Pattern/variation receipts, state-morph exclusions, bounded continuation, take lineage, capture-to-score proposals, and explicit adoption. |
+| REJECT-055 | Continuous modulation crossing an arbitrary threshold and thereby inventing a reveal, cue, section, transition, or other semantic event | Structural Event / Continuous Modulation Split with an explicit authored relation when one is intended. |
+| REJECT-056 | Capture-everything buffer, raw screen/audio recall, general keystroke logging, or private-thought reconstruction presented as creative recovery | Visibly armed source-scoped volatile recall for rehearsal gesture/control events, consent boundary, short expiry, and deliberate promotion into a Take. |
+| REJECT-057 | Runtime state leaking into source truth, or state persisting, resetting, personalizing, or sharing without declared lifetime and privacy behavior | Template/instance separation plus State Lifetime and Reset Contract with explicit initialization, persistence, recovery, reset, and scope. |
+| REJECT-058 | Signal, command, technical acknowledgement, state transition, visible output, and independently observed effect collapsed into “done” | Signal / Control / Observed-Effect Split and exact Encounter Debug Trace with honest unknown observation. |
+| REJECT-059 | Attendance, consultation label, demographic identity, community mention, channel access, or a participation ladder treated as mandate, representation, consent, or collective decision | Participation Position Card and Community Address/Accountability Route naming actual influence, authority, refusal, mandate if any, return, and non-response. |
+| REJECT-060 | Labor, fee, resource provision, production cost, credit, authorship, ownership, license, reuse, withdrawal, or collective contribution standing in for one another | Separate Authorship Scope, Engagement Boundary, Provision/Production/Rights, and Collective/Individual records without contribution scores. |
+| REJECT-061 | Prior engagement, payment, permission, availability, recorded technique, or earlier site fit treated as perpetual duty or consent for revival, remount, touring, transmission, or reuse | Fresh re-engagement offer, touring/site conditions, technique permission, applicable rights review, contact outcome, dissent, withdrawal, and unresolved state. |
+| REJECT-062 | Reviewer, editor, facilitator, narrator, community member, contributor, or author language merged into an unattributed house voice; edition closure or plate retirement presented as a scarcity/authenticity guarantee | Review Relay and Critique–Reply attribution, Narrator Review Packet, retained contribution boundaries, and factual Edition Closure evidence with disputes and exceptions. |
 
 # XXXVI. Owner-decision mechanism for this atlas
 
