@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addHeldBeat,
   addMaterial,
   addPromiseSetup,
   blankMaterial,
@@ -18,20 +19,27 @@ import {
   SPEAKING_WPM,
   twoClocksMethod,
   documentRuntimeMinutes,
+  documentPlayableRuntimeMinutes,
   documentThreads,
   documentWordCount,
   duplicateDocument,
+  heldBeatIntegrity,
+  heldBeatSeconds,
+  heldBeatsForSection,
   insertSectionAt,
   migrateLegacyNotes,
   reelRuntimeMinutes,
   reelSections,
   reelWordCount,
   removeMaterial,
+  removeHeldBeat,
   removeSection,
   reorderSections,
+  reorderHeldBeat,
   toggleSectionReel,
   toggleSectionThread,
   updateMaterial,
+  updateHeldBeat,
   updateSection,
   type MaterialItem,
   type Section,
@@ -65,6 +73,77 @@ const FORMAT: Format = {
 }
 
 const NOW = '2026-08-12T00:00:00.000Z'
+
+describe('Held Beats document operations', () => {
+  it('adds, edits, reorders and removes immutably with stable identity', () => {
+    const source = createDocument(FORMAT, { now: NOW })
+    const sectionId = source.sections[0]!.id
+    const one = addHeldBeat(source, sectionId, 2, 'hold the look', {
+      id: 'beat-1', now: NOW,
+    })
+    const two = addHeldBeat(one, sectionId, 4, '', {
+      id: 'beat-2', now: NOW,
+    })
+    const edited = updateHeldBeat(two, 'beat-1', { durationSeconds: 3, intention: 'دعها تتنفس' })
+    const reordered = reorderHeldBeat(edited, 'beat-2', 'beat-1')
+    const removed = removeHeldBeat(reordered, 'beat-1')
+
+    expect(source.heldBeats).toBeUndefined()
+    expect(one).not.toBe(source)
+    expect(one.heldBeats?.[0]).toEqual({
+      id: 'beat-1', sectionId, durationSeconds: 2, intention: 'hold the look', createdAt: NOW,
+    })
+    expect(two.heldBeats?.[1]).not.toHaveProperty('intention')
+    expect(edited.heldBeats?.[0]?.id).toBe('beat-1')
+    expect(edited.heldBeats?.[0]?.createdAt).toBe(NOW)
+    expect(heldBeatsForSection(reordered, sectionId).map((beat) => beat.id)).toEqual(['beat-2', 'beat-1'])
+    expect(removed.heldBeats?.map((beat) => beat.id)).toEqual(['beat-2'])
+    expect(two.heldBeats?.map((beat) => beat.id)).toEqual(['beat-1', 'beat-2'])
+  })
+
+  it('reports invalid ownership, duration, timestamp and duplicate ids without mutating input', () => {
+    const source = createDocument(FORMAT, { now: NOW })
+    const sectionId = source.sections[0]!.id
+    const bad: StudioDocument = {
+      ...source,
+      heldBeats: [
+        { id: 'same', sectionId, durationSeconds: 1, createdAt: NOW },
+        { id: 'same', sectionId: 'missing', durationSeconds: Number.NaN, createdAt: 'today' },
+      ],
+    }
+    const before = structuredClone(bad)
+    expect(heldBeatIntegrity(bad).map((issue) => issue.reason)).toEqual(
+      expect.arrayContaining(['duplicate-id', 'owner', 'duration', 'createdAt']),
+    )
+    expect(bad).toEqual(before)
+  })
+
+  it('adds exact valid seconds only to playable and reel runtime when the Format declares the lane', () => {
+    const words = Array.from({ length: 150 }, () => 'word').join(' ')
+    const source = createDocument({ ...FORMAT, timelineLanes: ['held-beats'] }, { now: NOW })
+    const first = source.sections[0]!
+    const second = source.sections[1]!
+    const doc: StudioDocument = {
+      ...source,
+      sections: source.sections.map((section) => ({
+        ...section,
+        body: section.id === first.id ? words : '',
+        ...(section.id === first.id ? { reel: true } : {}),
+      })),
+      heldBeats: [
+        { id: 'included', sectionId: first.id, durationSeconds: 6, createdAt: NOW },
+        { id: 'not-in-reel', sectionId: second.id, durationSeconds: 9, createdAt: NOW },
+        { id: 'invalid', sectionId: first.id, durationSeconds: Number.NaN, createdAt: NOW },
+      ],
+    }
+    const declared: Format = { ...FORMAT, timelineLanes: ['held-beats'] }
+    expect(documentRuntimeMinutes(doc, 150)).toBe(1.1)
+    expect(heldBeatSeconds(doc, declared)).toBe(15)
+    expect(documentPlayableRuntimeMinutes(doc, 150, declared)).toBe(1.35)
+    expect(reelRuntimeMinutes(doc, 150, declared)).toBeCloseTo(1.2)
+    expect(documentPlayableRuntimeMinutes(doc, 150, FORMAT)).toBe(1.1)
+  })
+})
 
 describe('createDocument', () => {
   it('seeds one Section per structureTemplate slot, in order, with empty bodies', () => {
@@ -860,7 +939,7 @@ describe('two clocks', () => {
 
   it('says what it counted, in the same breath (ADR 0004)', () => {
     const note = twoClocksMethod(documentTwoClocks(piece(), spoken))
-    expect(note).toBe('Counted from your words: reading at 240 words a minute, speaking at 150.')
+    expect(note).toBe('Counted from your words: reading at 240 words a minute, speaking at 150; no held silence is counted.')
   })
 
   it('is zero on both clocks for an empty document', () => {

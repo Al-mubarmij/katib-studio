@@ -1,4 +1,4 @@
-import { type Section } from '@katib/core'
+import { type HeldBeat, type Section } from '@katib/core'
 import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
@@ -33,6 +33,7 @@ export interface Cut {
   title: string
   preview: string
   cutAt: string // ISO
+  heldBeats?: HeldBeat[]
 }
 
 /** A one-line, whitespace-collapsed preview of a section body, capped for the list. */
@@ -45,8 +46,13 @@ export function previewOf(body: string): string {
  * Build a Cut from a section about to be removed. The section is deep-cloned so later
  * edits to the live document can never mutate the stored copy (mirrors `makeVersion`).
  */
-export function makeCut(docId: string, section: Section, cutAt: string): Cut {
-  return {
+export function makeCut(
+  docId: string,
+  section: Section,
+  cutAt: string,
+  heldBeats: readonly HeldBeat[] = [],
+): Cut {
+  const cut: Cut = {
     id: crypto.randomUUID(),
     docId,
     section: structuredClone(section),
@@ -54,6 +60,8 @@ export function makeCut(docId: string, section: Section, cutAt: string): Cut {
     preview: previewOf(section.body),
     cutAt,
   }
+  if (heldBeats.length > 0) cut.heldBeats = structuredClone([...heldBeats])
+  return cut
 }
 
 function readAll(): Record<string, Cut[]> {
@@ -82,6 +90,18 @@ export function appendCut(cut: Cut): void {
   writeAll(all)
 }
 
+/** Required by Section removal: write and read back before live words/beats may leave. */
+export function appendCutVerified(cut: Cut): void {
+  const all = readCutsState()
+  const existing = all[cut.docId] ?? []
+  all[cut.docId] = [cut, ...existing].slice(0, MAX_CUTS_PER_DOC)
+  writeCutsStateVerified(all)
+  const stored = readCutsState()[cut.docId]?.find((record) => record.id === cut.id)
+  if (!stored || JSON.stringify(stored) !== JSON.stringify(cut)) {
+    throw new Error('Cut could not be verified')
+  }
+}
+
 /** All cuts for a document, newest first. Empty array if none exist. */
 export function listCuts(docId: string): Cut[] {
   return readAll()[docId] ?? []
@@ -101,6 +121,26 @@ export function removeCut(cutId: string): void {
     }
   }
   if (changed) writeAll(all)
+}
+
+export function removeCutVerified(cutId: string): void {
+  const all = readCutsState()
+  let changed = false
+  for (const docId in all) {
+    const records = all[docId]
+    if (!records) continue
+    const next = records.filter((cut) => cut.id !== cutId)
+    if (next.length !== records.length) {
+      if (next.length === 0) delete all[docId]
+      else all[docId] = next
+      changed = true
+    }
+  }
+  if (!changed) return
+  writeCutsStateVerified(all)
+  if (Object.values(readCutsState()).some((records) => records.some((cut) => cut.id === cutId))) {
+    throw new Error('Cut remained after verified removal')
+  }
 }
 
 /** Drop every cut for a document — used when the document itself is deleted. */
@@ -123,4 +163,20 @@ export function replaceCutsVerified(docId: string, cuts: readonly Cut[]): void {
   if (cuts.length === 0) delete all[docId]
   else all[docId] = [...cuts]
   writeCutsStateVerified(all)
+}
+
+/** Verified per-document replacement with rollback when a post-write check fails. */
+export function replaceCutsVerifiedAtomic(docId: string, cuts: readonly Cut[]): void {
+  const before = structuredClone(listCuts(docId))
+  try {
+    replaceCutsVerified(docId, cuts)
+  } catch (cause) {
+    if (JSON.stringify(listCuts(docId)) !== JSON.stringify(before)) {
+      try { replaceCutsVerified(docId, before) } catch { /* verified below */ }
+    }
+    if (JSON.stringify(listCuts(docId)) !== JSON.stringify(before)) {
+      throw new Error('Cuts replacement failed and rollback could not be verified', { cause })
+    }
+    throw cause
+  }
 }

@@ -12,7 +12,14 @@
  * (plus the universals every document can always produce). See
  * `exportMenuEntries`.
  */
-import { type MaterialItem, type Section, type StudioDocument } from './document'
+import {
+  formatHeldSeconds,
+  heldBeatsForSection,
+  type HeldBeat,
+  type MaterialItem,
+  type Section,
+  type StudioDocument,
+} from './document'
 import { type Format } from './types'
 
 /**
@@ -45,17 +52,28 @@ export interface ExportedFile {
  * section with only one of the two renders just that part.
  */
 export function toPlainText(doc: StudioDocument): string {
-  const blocks = [doc.title, ...doc.sections.map(plainTextSectionBlock).filter(isNonEmpty)]
+  const blocks = [
+    doc.title,
+    ...doc.sections.map((section) => plainTextSectionBlock(doc, section)).filter(isNonEmpty),
+  ]
   return `${blocks.join('\n\n')}\n`
 }
 
-function plainTextSectionBlock(section: Section): string | null {
+function heldBeatCue(beat: HeldBeat): string {
+  const intention = beat.intention?.trim()
+  return `[HELD IN THIS SECTION — ${formatHeldSeconds(beat.durationSeconds)}${intention ? ` — ${intention}` : ''}]`
+}
+
+function sectionHeldBeatCues(doc: StudioDocument, section: Section): string[] {
+  return heldBeatsForSection(doc, section.id).map(heldBeatCue)
+}
+
+function plainTextSectionBlock(doc: StudioDocument, section: Section): string | null {
   const title = section.title.trim()
   const body = section.body.trim()
-  if (!title && !body) return null
-  if (!title) return body
-  if (!body) return title
-  return `${title}\n${body}`
+  const cues = sectionHeldBeatCues(doc, section)
+  const parts = [title, body, ...cues].filter(Boolean)
+  return parts.length > 0 ? parts.join('\n') : null
 }
 
 /**
@@ -65,17 +83,22 @@ function plainTextSectionBlock(section: Section): string | null {
  * through as-is.
  */
 export function toMarkdown(doc: StudioDocument): string {
-  const blocks = [`# ${doc.title}`, ...doc.sections.map(markdownSectionBlock).filter(isNonEmpty)]
+  const blocks = [
+    `# ${doc.title}`,
+    ...doc.sections.map((section) => markdownSectionBlock(doc, section)).filter(isNonEmpty),
+  ]
   return `${blocks.join('\n\n')}\n`
 }
 
-function markdownSectionBlock(section: Section): string | null {
+function markdownSectionBlock(doc: StudioDocument, section: Section): string | null {
   const title = section.title.trim()
   const body = section.body.trim()
-  if (!title && !body) return null
-  if (!title) return body
-  if (!body) return `## ${title}`
-  return `## ${title}\n\n${body}`
+  const cues = sectionHeldBeatCues(doc, section)
+  const content = [body, ...cues].filter(Boolean).join('\n\n')
+  if (!title && !content) return null
+  if (!title) return content
+  if (!content) return `## ${title}`
+  return `## ${title}\n\n${content}`
 }
 
 /* ---- Autocue / teleprompter (export.autocue) ----------------------------- */
@@ -90,14 +113,14 @@ function markdownSectionBlock(section: Section): string | null {
  * part of the spoken script, so they are excluded (like every manuscript export).
  */
 export function toAutocue(doc: StudioDocument): string {
-  const blocks = doc.sections.map(autocueSectionBlock).filter(isNonEmpty)
+  const blocks = doc.sections.map((section) => autocueSectionBlock(doc, section)).filter(isNonEmpty)
   if (blocks.length === 0) return ''
   return `${blocks.join('\n\n')}\n`
 }
 
-function autocueSectionBlock(section: Section): string | null {
+function autocueSectionBlock(doc: StudioDocument, section: Section): string | null {
   const header = section.title.trim() || section.role?.trim() || ''
-  const lines = splitSentences(section.body)
+  const lines = [...splitSentences(section.body), ...sectionHeldBeatCues(doc, section)]
   if (!header && lines.length === 0) return null
   return (header ? [`[${header}]`, ...lines] : lines).join('\n')
 }
@@ -143,6 +166,9 @@ export function toEmailHtml(doc: StudioDocument): string {
     if (title) parts.push(`<h2 style="${EMAIL_H2_STYLE}">${escapeHtml(title)}</h2>`)
     for (const p of paragraphs) {
       parts.push(`<p style="${EMAIL_P_STYLE}">${escapeHtml(p).replace(/\n/g, '<br>\n')}</p>`)
+    }
+    for (const cue of sectionHeldBeatCues(doc, section)) {
+      parts.push(`<p style="${EMAIL_P_STYLE}"><strong>${escapeHtml(cue)}</strong></p>`)
     }
   }
   return [

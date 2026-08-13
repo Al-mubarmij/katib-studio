@@ -55,7 +55,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   const unit = activeFormat?.lengthUnit ?? 'read-min'
   const readout = formatTickerReadout(
     reelWordCount(activeDocument),
-    reelRuntimeMinutes(activeDocument, tempo),
+    reelRuntimeMinutes(activeDocument, tempo, activeFormat),
     unit,
   )
 

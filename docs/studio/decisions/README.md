@@ -25,3 +25,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0014](0014-editor-engine-prosemirror.md) — ProseMirror editor-engine decision and staged migration.
 - [0015](0015-honest-proxies.md) — Two Clocks and the tension/Spine Drift signal as honest readings.
 - [0016](0016-lifecycle-foundation.md) — Document-owned Project membership, protected lifecycle transitions, complete Duplicate, durable Trash, and recoverable one-Project `.ktb` copies.
+- [0017](0017-held-beats-declared-silence.md) — Held Beats as explicit Section-associated declared silence added to speaking/playable runtime for Formats that declare the lane.

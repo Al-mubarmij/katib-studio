@@ -88,6 +88,38 @@ describe('format-driven Timeline lanes', () => {
     expect(laneCards(present, 'reels')).toEqual(['Second', 'Third'])
   })
 
+  it('shows Held Beats in Section then beat order, with duration, Bidi text and jump targets', () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    const source = documentWith({
+      heldBeats: [
+        { id: 'second-a', sectionId: 'second', durationSeconds: 4, intention: 'دعها تتنفس', createdAt: '2026-08-13T00:00:00.000Z' },
+        { id: 'first-a', sectionId: 'first', durationSeconds: 2, intention: 'look', createdAt: '2026-08-13T00:00:01.000Z' },
+        { id: 'first-b', sectionId: 'first', durationSeconds: 6, createdAt: '2026-08-13T00:00:02.000Z' },
+      ],
+    })
+    const onJump = vi.fn<(id: string) => void>()
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <TimelineLanes document={source} lanes={['held-beats']} onJump={onJump} renderCurve={() => null} />,
+    ))
+
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>('[data-timeline-lane="held-beats"] button')]
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      expect.stringContaining('First'),
+      expect.stringContaining('First'),
+      expect.stringContaining('Second'),
+    ])
+    expect(container.textContent).toContain('2 sec')
+    expect(container.textContent).toContain('6 sec')
+    expect(container.textContent).toContain('4 sec')
+    expect([...container.querySelectorAll('bdi.isolate-auto')].map((node) => node.textContent))
+      .toEqual(expect.arrayContaining(['look', 'دعها تتنفس']))
+    act(() => buttons[2]?.click())
+    expect(onJump).toHaveBeenCalledWith('second')
+  })
+
   it('keeps every positional lane in document order after a reorder', () => {
     const document = documentWith()
     const reordered = { ...document, sections: [document.sections[2]!, document.sections[0]!, document.sections[1]!] }

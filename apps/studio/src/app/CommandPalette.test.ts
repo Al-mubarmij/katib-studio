@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { isPaletteShortcut } from './AppShell'
 import { commandEnabled, resolveCommands, type CommandContext } from './commands'
@@ -83,6 +83,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     versionHistory: () => {},
     lockDraft: () => {},
     findReplace: () => {},
+    heldBeatsDeclared: false,
+    addHeldBeat: () => {},
     ...overrides,
   }
 }
@@ -225,6 +227,33 @@ describe('buildCommandGroups', () => {
 
     const addTakeRow = rows.find((r) => r.command.id === 'edit.addTake')
     expect(addTakeRow?.label).toBe('Add take to "Cold open"')
+  })
+
+  it('routes Add Held Beat through the one registry command used by menu and palette', () => {
+    const addHeldBeat = vi.fn()
+    const ctx = libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      editor: editorBridge({
+        selectedSection: { id: 'sec-1', title: 'Cold open', body: '', reel: false },
+        heldBeatsDeclared: true,
+        addHeldBeat,
+      }),
+    })
+    const command = resolveCommands(ctx).find((item) => item.id === 'edit.addHeldBeat')
+    expect(command).toBeDefined()
+    expect(commandEnabled(command!, ctx)).toBe(true)
+    expect(buildCommandGroups(ctx, 'held beat').flatMap((group) => group.rows).map((row) => row.command.id))
+      .toContain('edit.addHeldBeat')
+    command?.run(ctx)
+    expect(addHeldBeat).toHaveBeenCalledOnce()
+
+    const undeclared = { ...ctx, editor: editorBridge({
+      selectedSection: { id: 'sec-1', title: 'Cold open', body: '', reel: false },
+      heldBeatsDeclared: false,
+      addHeldBeat,
+    }) }
+    expect(commandEnabled(command!, undeclared)).toBe(false)
   })
 
   it('drops Edit ▸ Add take when the selected section has no words yet', () => {

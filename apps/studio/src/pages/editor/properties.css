@@ -876,3 +876,76 @@
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-faint);
 }
+
+/* Held Beats are factual Section properties: flat ordered records, with duration kept
+   visually distinct from free-direction intention text. */
+.ed-held > summary { cursor: pointer; }
+.ed-held-note,
+.ed-held-error {
+  margin: var(--w-space-2) 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-held-error { color: var(--w-ink-primary); }
+.ed-held-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-held-item {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-held-fact {
+  display: grid;
+  gap: var(--w-space-1);
+  font-size: var(--w-text-body-sm);
+}
+.ed-held-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1);
+}
+.ed-held-actions button,
+.ed-held-add {
+  font: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-1) var(--w-space-2);
+  cursor: pointer;
+}
+.ed-held-actions button:disabled,
+.ed-held-add:disabled { color: var(--w-ink-faint); cursor: default; }
+.ed-held-form {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+}
+.ed-held-field {
+  display: grid;
+  gap: var(--w-space-1);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-held-field input,
+.ed-held-field textarea {
+  inline-size: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: none;
+  padding: var(--w-space-2);
+}
+.ed-held-field input:focus-visible,
+.ed-held-field textarea:focus-visible,
+.ed-held-actions button:focus-visible,
+.ed-held-add:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

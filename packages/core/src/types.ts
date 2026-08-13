@@ -29,7 +29,13 @@ export type EditorSurface =
   | 'oneliners'
   | 'fountain'
 
-export type TimelineLane = 'sections' | 'threads' | 'promises' | 'curves' | 'reels'
+export type TimelineLane =
+  | 'sections'
+  | 'threads'
+  | 'promises'
+  | 'curves'
+  | 'reels'
+  | 'held-beats'
 
 /** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
 export interface SectionSlot {

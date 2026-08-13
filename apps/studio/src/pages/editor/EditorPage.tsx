@@ -221,6 +221,10 @@ export interface EditorCommandBridge {
   compareVersions?: () => void
   lockDraft: () => void
   findReplace: () => void
+  /** Whether this Format declares the Held Beats lane. */
+  heldBeatsDeclared: boolean
+  /** Open the one Inspector composer used by button, menu and palette. */
+  addHeldBeat: () => void
 }
 
 interface EditorPageProps {
@@ -312,6 +316,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [showShelf, setShowShelf] = useState(false)
   const [navigatorTab, setNavigatorTab] = useState<NavigatorTab>('sections')
   const [propertiesTab, setPropertiesTab] = useState<PropertiesTab>('inspector')
+  const [heldBeatComposerOpen, setHeldBeatComposerOpen] = useState(false)
   const [shelfTab, setShelfTab] = useState<ShelfTab>('findings')
 
   // The reading/writing LENSES over the manuscript — Focus (dim everything but the
@@ -509,7 +514,14 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setPropertiesTab('history')
   }, [])
 
-  const historyVersions = activeDocument ? versions(activeDocument.id) : []
+  // The localStorage reader returns a fresh array on every call. Memoize it by the
+  // document/version-store identities so an unrelated render (such as opening Rhythm)
+  // cannot recreate `openComparison`, then the command bridge, then feed a new bridge
+  // back through AppShell forever.
+  const historyVersions = useMemo(
+    () => (activeDocument ? versions(activeDocument.id) : []),
+    [activeDocument, versions],
+  )
   // Only an identity-set change invalidates an A/B choice. The graph can be re-laid
   // out or its labels changed without silently clearing the writer's selection.
   const historyVersionIdentity = [...new Set(historyVersions.map((version) => version.id))].sort().join('\u0000')
@@ -517,9 +529,13 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setComparisonSelection([])
     transitionReadLens('manuscript')
   }, [activeDocId, historyVersionIdentity, transitionReadLens])
-  const selectedComparisonVersions = comparisonSelection
-    .map((id) => historyVersions.find((version) => version.id === id))
-    .filter((version): version is DocumentVersion => version !== undefined)
+  const selectedComparisonVersions = useMemo(
+    () =>
+      comparisonSelection
+        .map((id) => historyVersions.find((version) => version.id === id))
+        .filter((version): version is DocumentVersion => version !== undefined),
+    [comparisonSelection, historyVersions],
+  )
   const canCompareVersions = selectedComparisonVersions.length === 2 && selectedComparisonVersions[0]!.id !== selectedComparisonVersions[1]!.id
   const openComparison = useCallback(() => {
     if (!canCompareVersions) return
@@ -737,6 +753,18 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     [activeDocument, selectedSectionId],
   )
 
+  const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
+  const openHeldBeatComposer = useCallback(() => {
+    if (!selectedSection || !heldBeatsDeclared) return
+    setShowProperties(true)
+    setPropertiesTab('inspector')
+    setHeldBeatComposerOpen(true)
+  }, [selectedSection, heldBeatsDeclared])
+
+  useEffect(() => {
+    setHeldBeatComposerOpen(false)
+  }, [activeDocId, selectedSection?.id])
+
   // ---- what this screen contributes to the command registry ---------------
   // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
   // registry, so ⌘S and ⌘F can never say something different from the File and Edit
@@ -780,6 +808,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       compareVersions: openComparison,
       lockDraft: openLockDraft,
       findReplace: openFind,
+      heldBeatsDeclared,
+      addHeldBeat: openHeldBeatComposer,
     }),
     [
       selectedId,
@@ -808,6 +838,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openComparison,
       openLockDraft,
       openFind,
+      heldBeatsDeclared,
+      openHeldBeatComposer,
     ],
   )
   useEffect(() => {
@@ -986,6 +1018,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             createdAt={activeDocument.createdAt}
             updatedAt={activeDocument.updatedAt}
             tempo={tempo}
+            heldBeatComposerOpen={heldBeatComposerOpen}
+            onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
+            onRequestAddHeldBeat={openHeldBeatComposer}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}

@@ -1,8 +1,17 @@
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Section } from '@katib/core'
-import { ThreadsCard } from './InspectorTab'
+import { listFormats } from '@katib/packs'
+import {
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type Section,
+  type StudioDocument,
+} from '@katib/core'
+import { HeldBeatsGroup, ThreadsCard } from './InspectorTab'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -13,6 +22,11 @@ let container: HTMLElement | null = null
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
 })
 
 afterEach(() => {
@@ -21,6 +35,142 @@ afterEach(() => {
   container?.remove()
   container = null
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  vi.unstubAllGlobals()
+})
+
+class MemoryDocuments implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve([...this.docs.values()].map((doc) => ({
+      id: doc.id,
+      title: doc.title,
+      formatId: doc.formatId,
+      status: doc.status,
+      updatedAt: doc.updatedAt,
+      wordCount: 0,
+    })))
+  }
+  get(id: string): Promise<StudioDocument | undefined> { return Promise.resolve(this.docs.get(id)) }
+  save(doc: StudioDocument): Promise<void> { this.docs.set(doc.id, doc); return Promise.resolve() }
+  delete(id: string): Promise<void> { this.docs.delete(id); return Promise.resolve() }
+}
+
+const noProjects: ProjectRepository = {
+  list: () => Promise.resolve([] as Project[]),
+  save: () => Promise.resolve(),
+  delete: () => Promise.resolve(),
+}
+
+function setInputValue(field: HTMLInputElement, value: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+  if (!descriptor?.set) throw new Error('input value setter is unavailable')
+  descriptor.set.call(field, value)
+  field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
+}
+
+function mountHeldBeats() {
+  let latest: StudioValue | null = null
+  const requested = vi.fn()
+
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    const [composerOpen, setComposerOpen] = useState(false)
+    const section = studio.activeDocument?.sections[0] ?? null
+    return (
+      <HeldBeatsGroup
+        section={section}
+        format={studio.activeFormat}
+        composerOpen={composerOpen}
+        onComposerOpenChange={setComposerOpen}
+        onRequestAddHeldBeat={() => {
+          requested()
+          setComposerOpen(true)
+        }}
+      />
+    )
+  }
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, requested, host: container }
+}
+
+describe('Held Beats Inspector focus and accessible actions', () => {
+  it('routes Add through the supplied shared action and returns focus on Escape', async () => {
+    const { studio, requested, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const add = host.querySelector<HTMLButtonElement>('.ed-held-add')!
+    act(() => add.click())
+    expect(requested).toHaveBeenCalledOnce()
+    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    expect(document.activeElement).toBe(duration)
+    act(() => { duration.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    expect(document.activeElement).toBe(host.querySelector('.ed-held-add'))
+  })
+
+  it('restores beat-specific Edit focus after Escape and Save', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().addHeldBeat(sectionId, 2, 'first'))
+    const edit = () => host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
+
+    act(() => edit().click())
+    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    act(() => { duration.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    expect(document.activeElement).toBe(edit())
+
+    act(() => edit().click())
+    const changed = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    act(() => setInputValue(changed, '3'))
+    act(() => changed.form?.requestSubmit())
+    expect(document.activeElement).toBe(edit())
+    expect(edit().getAttribute('aria-label')).toContain('3 sec')
+  })
+
+  it('uses unique action names and moves focus deterministically after removal', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().addHeldBeat(sectionId, 2, 'first')
+      studio().addHeldBeat(sectionId, 4, 'second')
+    })
+    const editNames = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Edit Held Beat"]')]
+      .map((button) => button.getAttribute('aria-label'))
+    const remove = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Remove Held Beat"]')]
+    const removeNames = remove.map((button) => button.getAttribute('aria-label'))
+    expect(new Set(editNames).size).toBe(2)
+    expect(new Set(removeNames).size).toBe(2)
+
+    act(() => remove[0]!.click())
+    const remainingEdit = host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
+    expect(document.activeElement).toBe(remainingEdit)
+    expect(remainingEdit.getAttribute('aria-label')).toContain('4 sec')
+  })
+
+  it('associates and announces an invalid duration message', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())
+    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    act(() => setInputValue(duration, '0'))
+    const message = host.querySelector<HTMLElement>('.ed-held-error[role="alert"]')!
+    expect(duration.getAttribute('aria-invalid')).toBe('true')
+    expect(duration.getAttribute('aria-describedby')).toBe(message.id)
+    expect(message.textContent).toMatch(/greater than zero/i)
+  })
 })
 
 describe('the selected section’s Threads card', () => {

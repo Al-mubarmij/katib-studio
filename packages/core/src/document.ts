@@ -106,6 +106,22 @@ export interface StoryPromise {
   createdAt: string // ISO
 }
 
+/**
+ * An explicit, writer-authored measured silence associated with one Section.
+ *
+ * A Held Beat deliberately does NOT claim a sentence, paragraph, or inline editor
+ * position. `sectionId` says only which Section holds it; records for one Section keep
+ * their order in `StudioDocument.heldBeats`. The exact duration is authored data, not
+ * an inferred craft score or a word-derived proxy.
+ */
+export interface HeldBeat {
+  id: string
+  sectionId: string
+  durationSeconds: number
+  intention?: string
+  createdAt: string // ISO
+}
+
 export interface StudioDocument {
   id: string
   title: string
@@ -120,6 +136,8 @@ export interface StudioDocument {
    * so it travels with save, export/import and version restore.
    */
   promises?: StoryPromise[]
+  /** Ordered measured silences associated with Sections. Missing means none. */
+  heldBeats?: HeldBeat[]
   /**
    * @deprecated Superseded by `materials` (a first-class linked sibling, not a
    * generic bin). Kept for lossless loading of older documents; `migrateLegacyNotes`
@@ -244,6 +262,8 @@ export interface DuplicateDocumentOptions {
   linkId?: () => string
   /** Mints fresh ids for copied Materials and Promises. */
   ownedId?: () => string
+  /** Remints a Held Beat id. Receives the old id so side records can share the map. */
+  heldBeatId?: (oldId: string) => string
 }
 
 /**
@@ -286,6 +306,11 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     }
     return next
   })
+  const heldBeats: HeldBeat[] = (doc.heldBeats ?? []).map((beat) => ({
+    ...beat,
+    id: opts.heldBeatId?.(beat.id) ?? mintOwnedId(),
+    sectionId: idMap.get(beat.sectionId) ?? beat.sectionId,
+  }))
   // The Material↔Section links move the same way the promises above do: each one keeps the
   // material it points at (materials are copied with their own ids) and is re-pointed at
   // the COPY's section through the same map. Fresh link ids, because a copy shares no id
@@ -318,6 +343,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  if (heldBeats.length > 0) copy.heldBeats = heldBeats
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
@@ -523,6 +549,195 @@ export function promisesSetUpIn(doc: StudioDocument, sectionId: string): StoryPr
   return (doc.promises ?? []).filter((p) => p.setupSectionId === sectionId)
 }
 
+/* ---- Held Beats (measured silence associated with a Section) ------------ */
+
+export interface HeldBeatStamp {
+  id: string
+  now: string
+}
+
+export interface HeldBeatIntegrityIssue {
+  index: number
+  id: string | null
+  reason: 'id' | 'owner' | 'duration' | 'intention' | 'createdAt' | 'duplicate-id'
+}
+
+/** A valid ISO timestamp must parse and round-trip through Date without throwing. */
+export function isValidIsoTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0) return false
+  const match = value.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?Z$/)
+  if (!match) return false
+  const time = Date.parse(value)
+  if (!Number.isFinite(time)) return false
+  const canonicalInput = `${match[1]}.${(match[2] ?? '').padEnd(3, '0')}Z`
+  return new Date(time).toISOString() === canonicalInput
+}
+
+/** Report malformed local Held Beats without rewriting or silently normalising them. */
+export function heldBeatIntegrity(doc: StudioDocument): HeldBeatIntegrityIssue[] {
+  const sectionIds = new Set(doc.sections.map((section) => section.id))
+  const seen = new Set<string>()
+  const issues: HeldBeatIntegrityIssue[] = []
+  for (const [index, beat] of (doc.heldBeats ?? []).entries()) {
+    const id = typeof beat?.id === 'string' ? beat.id : null
+    if (!id || id.trim().length === 0) issues.push({ index, id, reason: 'id' })
+    else if (seen.has(id)) issues.push({ index, id, reason: 'duplicate-id' })
+    else seen.add(id)
+    if (typeof beat?.sectionId !== 'string' || !sectionIds.has(beat.sectionId)) {
+      issues.push({ index, id, reason: 'owner' })
+    }
+    if (
+      typeof beat?.durationSeconds !== 'number' ||
+      !Number.isFinite(beat.durationSeconds) ||
+      beat.durationSeconds <= 0
+    ) {
+      issues.push({ index, id, reason: 'duration' })
+    }
+    if (
+      beat?.intention !== undefined &&
+      (typeof beat.intention !== 'string' || beat.intention.trim().length === 0)
+    ) {
+      issues.push({ index, id, reason: 'intention' })
+    }
+    if (!isValidIsoTimestamp(beat?.createdAt)) issues.push({ index, id, reason: 'createdAt' })
+  }
+  return issues
+}
+
+/** Valid records only, preserving their document order; invalid local data remains untouched. */
+export function validHeldBeats(doc: StudioDocument): HeldBeat[] {
+  const bad = new Set(heldBeatIntegrity(doc).map((issue) => issue.index))
+  return (doc.heldBeats ?? []).filter((_beat, index) => !bad.has(index))
+}
+
+export function heldBeatsForSection(doc: StudioDocument, sectionId: string): HeldBeat[] {
+  return validHeldBeats(doc).filter((beat) => beat.sectionId === sectionId)
+}
+
+/** Add one valid record at the end of the document-owned order. Invalid input is a no-op. */
+export function addHeldBeat(
+  doc: StudioDocument,
+  sectionId: string,
+  durationSeconds: number,
+  intention: string,
+  stamp: HeldBeatStamp,
+): StudioDocument {
+  if (
+    !doc.sections.some((section) => section.id === sectionId) ||
+    stamp.id.trim().length === 0 ||
+    (doc.heldBeats ?? []).some((beat) => beat.id === stamp.id) ||
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= 0 ||
+    !isValidIsoTimestamp(stamp.now)
+  ) return doc
+  const trimmed = intention.trim()
+  const beat: HeldBeat = {
+    id: stamp.id,
+    sectionId,
+    durationSeconds,
+    createdAt: stamp.now,
+  }
+  if (trimmed.length > 0) beat.intention = trimmed
+  return { ...doc, heldBeats: [...(doc.heldBeats ?? []), beat] }
+}
+
+export function updateHeldBeat(
+  doc: StudioDocument,
+  beatId: string,
+  patch: { durationSeconds?: number; intention?: string },
+): StudioDocument {
+  if (
+    patch.durationSeconds !== undefined &&
+    (!Number.isFinite(patch.durationSeconds) || patch.durationSeconds <= 0)
+  ) return doc
+  let changed = false
+  const heldBeats = (doc.heldBeats ?? []).map((beat) => {
+    if (beat.id !== beatId) return beat
+    const next = { ...beat }
+    if (patch.durationSeconds !== undefined && patch.durationSeconds !== beat.durationSeconds) {
+      next.durationSeconds = patch.durationSeconds
+      changed = true
+    }
+    if (patch.intention !== undefined) {
+      const intention = patch.intention.trim()
+      if (intention.length > 0) {
+        if (next.intention !== intention) changed = true
+        next.intention = intention
+      } else if (next.intention !== undefined) {
+        delete next.intention
+        changed = true
+      }
+    }
+    return next
+  })
+  return changed ? { ...doc, heldBeats } : doc
+}
+
+/** Reorder two beats associated with the same Section; cross-Section moves are refused. */
+export function reorderHeldBeat(doc: StudioDocument, beatId: string, toBeatId: string): StudioDocument {
+  if (beatId === toBeatId) return doc
+  const heldBeats = doc.heldBeats ?? []
+  const from = heldBeats.findIndex((beat) => beat.id === beatId)
+  const to = heldBeats.findIndex((beat) => beat.id === toBeatId)
+  if (from < 0 || to < 0 || heldBeats[from]?.sectionId !== heldBeats[to]?.sectionId) return doc
+  const next = [...heldBeats]
+  const [moved] = next.splice(from, 1)
+  if (!moved) return doc
+  next.splice(to, 0, moved)
+  return { ...doc, heldBeats: next }
+}
+
+export function removeHeldBeat(doc: StudioDocument, beatId: string): StudioDocument {
+  const heldBeats = doc.heldBeats ?? []
+  if (!heldBeats.some((beat) => beat.id === beatId)) return doc
+  const next = heldBeats.filter((beat) => beat.id !== beatId)
+  if (next.length === 0) {
+    const copy = { ...doc }
+    delete copy.heldBeats
+    return copy
+  }
+  return { ...doc, heldBeats: next }
+}
+
+/** Remove every beat owned by a Section as part of that Section's Cut transition. */
+export function removeHeldBeatsForSection(doc: StudioDocument, sectionId: string): StudioDocument {
+  const heldBeats = doc.heldBeats ?? []
+  if (!heldBeats.some((beat) => beat.sectionId === sectionId)) return doc
+  const next = heldBeats.filter((beat) => beat.sectionId !== sectionId)
+  if (next.length === 0) {
+    const copy = { ...doc }
+    delete copy.heldBeats
+    return copy
+  }
+  return { ...doc, heldBeats: next }
+}
+
+/** Restore Cut-owned beats only when all ids and the owner are safe; otherwise no-op. */
+export function restoreHeldBeats(
+  doc: StudioDocument,
+  sectionId: string,
+  beats: readonly HeldBeat[],
+): StudioDocument {
+  if (beats.length === 0) return doc
+  if (!doc.sections.some((section) => section.id === sectionId)) return doc
+  const ids = new Set((doc.heldBeats ?? []).map((beat) => beat.id))
+  if (
+    beats.some(
+      (beat) =>
+        beat.sectionId !== sectionId ||
+        ids.has(beat.id) ||
+        beat.id.trim().length === 0 ||
+        !Number.isFinite(beat.durationSeconds) ||
+        beat.durationSeconds <= 0 ||
+        (beat.intention !== undefined &&
+          (typeof beat.intention !== 'string' || beat.intention.trim().length === 0)) ||
+        !isValidIsoTimestamp(beat.createdAt),
+    ) ||
+    new Set(beats.map((beat) => beat.id)).size !== beats.length
+  ) return doc
+  return { ...doc, heldBeats: [...(doc.heldBeats ?? []), ...beats.map((beat) => structuredClone(beat))] }
+}
+
 /* ---- Two Clocks (ADR 0015) ---------------------------------------------- */
 /* Nothing new is computed here. Both numbers already existed and were already shown,
  * just apart: the reading pace is the core's own default tempo, and the speaking pace
@@ -564,6 +779,7 @@ export function clockTempos(format: Format | null | undefined): ClockTempos {
 export interface TwoClocks extends ClockTempos {
   readingMinutes: number
   speakingMinutes: number
+  heldSeconds: number
 }
 
 /** The whole document on both clocks (the same runtime proxy, at two paces). */
@@ -576,7 +792,8 @@ export function documentTwoClocks(
     readingWpm,
     speakingWpm,
     readingMinutes: documentRuntimeMinutes(doc, readingWpm),
-    speakingMinutes: documentRuntimeMinutes(doc, speakingWpm),
+    speakingMinutes: documentPlayableRuntimeMinutes(doc, speakingWpm, format),
+    heldSeconds: heldBeatSeconds(doc, format),
   }
 }
 
@@ -592,7 +809,9 @@ export function formatTwoClocks(clocks: TwoClocks): string {
  * ride with any proxy (ADR 0004). Never a verdict, just the method.
  */
 export function twoClocksMethod(clocks: TwoClocks): string {
-  return `Counted from your words: reading at ${clocks.readingWpm} words a minute, speaking at ${clocks.speakingWpm}.`
+  return clocks.heldSeconds > 0
+    ? `Counted from your words: reading at ${clocks.readingWpm} words a minute excludes held silence; speaking at ${clocks.speakingWpm} includes ${formatHeldSeconds(clocks.heldSeconds)} of held silence you entered.`
+    : `Counted from your words: reading at ${clocks.readingWpm} words a minute, speaking at ${clocks.speakingWpm}; no held silence is counted.`
 }
 
 /** A fresh empty section with a stable id — for "add a section". */
@@ -697,6 +916,30 @@ export function documentRuntimeMinutes(doc: StudioDocument, wpm: number): number
   return doc.sections.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
 }
 
+function declaresHeldBeats(format: Format | null | undefined): boolean {
+  return format?.timelineLanes.includes('held-beats') === true
+}
+
+/** Exact valid writer-entered seconds, enabled only by Format data. */
+export function heldBeatSeconds(doc: StudioDocument, format: Format | null | undefined): number {
+  if (!declaresHeldBeats(format)) return 0
+  return validHeldBeats(doc).reduce((total, beat) => total + beat.durationSeconds, 0)
+}
+
+/** Word-derived speaking proxy plus exact writer-entered held silence. */
+export function documentPlayableRuntimeMinutes(
+  doc: StudioDocument,
+  wpm: number,
+  format: Format | null | undefined,
+): number {
+  return documentRuntimeMinutes(doc, wpm) + heldBeatSeconds(doc, format) / 60
+}
+
+export function formatHeldSeconds(seconds: number): string {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : 0
+  return `${Number.isInteger(safe) ? safe : Number(safe.toFixed(2))} sec`
+}
+
 /** Total words across the MARKED sections only — the Reels lens header's first fact. */
 export function reelWordCount(doc: StudioDocument): number {
   return reelSections(doc).reduce((sum, s) => sum + countWords(s.body), 0)
@@ -706,6 +949,17 @@ export function reelWordCount(doc: StudioDocument): number {
  * Total runtime minutes across the MARKED sections only, at a given tempo — the same
  * honest proxy the status bar uses, measured over just the marked material (ADR 0004).
  */
-export function reelRuntimeMinutes(doc: StudioDocument, wpm: number): number {
-  return reelSections(doc).reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
+export function reelRuntimeMinutes(
+  doc: StudioDocument,
+  wpm: number,
+  format?: Format | null,
+): number {
+  const reels = reelSections(doc)
+  const reelIds = new Set(reels.map((section) => section.id))
+  const heldSeconds = declaresHeldBeats(format)
+    ? validHeldBeats(doc)
+        .filter((beat) => reelIds.has(beat.sectionId))
+        .reduce((total, beat) => total + beat.durationSeconds, 0)
+    : 0
+  return reels.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0) + heldSeconds / 60
 }

@@ -34,7 +34,9 @@ import {
 import { type CanvasHistory } from './undoRoute'
 import { readTakes } from '@/shared/persistence/takesStore'
 import { listVersions } from '@/shared/persistence/versionsStore'
-import { readBackup } from '@/shared/persistence/crashBackup'
+import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import { appendCut, CUTS_KEY, listCuts, makeCut } from '@/shared/persistence/cutsStore'
+import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
 
 declare global {
   // React's own flag for "act() is available here" — set once, for this file.
@@ -523,6 +525,219 @@ describe('the canvas history, once it is registered', () => {
 })
 
 describe('nothing else moved', () => {
+  it('reports the owning Section and exact Held Beat duration in bidi-safe notices', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const title = 'المقدمة Hook'
+    const isolatedTitle = `\u2068${title}\u2069`
+
+    act(() => harness?.studio().editSection(sectionId, { title }))
+    act(() => harness?.studio().addHeldBeat(sectionId, 2.5, 'first'))
+    expect(harness.studio().notice?.text).toBe(
+      `Added 2.5 sec Held Beat to Section ${isolatedTitle}.`,
+    )
+    const firstId = harness.studio().activeDocument!.heldBeats![0]!.id
+
+    act(() => harness?.studio().editHeldBeat(firstId, { durationSeconds: 3.25 }))
+    expect(harness.studio().notice?.text).toBe(
+      `Edited Held Beat in Section ${isolatedTitle} to 3.25 sec.`,
+    )
+
+    act(() => harness?.studio().addHeldBeat(sectionId, 4, 'second'))
+    const secondId = harness.studio().activeDocument!.heldBeats![1]!.id
+    act(() => harness?.studio().reorderHeldBeat(firstId, secondId))
+    expect(harness.studio().notice?.text).toBe(
+      `Reordered 3.25 sec Held Beat in Section ${isolatedTitle}.`,
+    )
+
+    act(() => harness?.studio().removeHeldBeat(firstId))
+    expect(harness.studio().notice?.text).toBe(
+      `Removed 3.25 sec Held Beat from Section ${isolatedTitle}.`,
+    )
+  })
+
+  it('owns Held Beat add/edit/reorder/remove, undo, explicit Save and History restore', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().addHeldBeat(sectionId, 2, 'first'))
+    const firstId = harness.studio().activeDocument!.heldBeats![0]!.id
+    act(() => harness?.studio().addHeldBeat(sectionId, 4, 'الثانية'))
+    const secondId = harness.studio().activeDocument!.heldBeats![1]!.id
+    act(() => {
+      harness?.studio().editHeldBeat(firstId, { durationSeconds: 3, intention: 'updated' })
+      harness?.studio().reorderHeldBeat(secondId, firstId)
+      harness?.studio().removeHeldBeat(firstId)
+    })
+    expect(harness.studio().dirty).toBe(true)
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([secondId])
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([secondId, firstId])
+    expect(harness.studio().activeDocument?.heldBeats?.find((beat) => beat.id === firstId))
+      .toMatchObject({ durationSeconds: 3, intention: 'updated' })
+
+    await act(async () => { await harness?.studio().save() })
+    expect(harness.studio().dirty).toBe(false)
+    const docId = harness.studio().activeDocument!.id
+    const savedVersion = harness.studio().versions(docId)[0]!
+    expect(savedVersion.snapshot.heldBeats?.map((beat) => beat.id)).toEqual([secondId, firstId])
+
+    act(() => harness?.studio().editHeldBeat(secondId, { durationSeconds: 9 }))
+    expect(harness.studio().activeDocument?.heldBeats?.[0]?.durationSeconds).toBe(9)
+    act(() => harness?.studio().restoreVersion(savedVersion.id))
+    expect(harness.studio().activeDocument?.heldBeats?.[0]?.durationSeconds).toBe(4)
+    expect(harness.studio().dirty).toBe(true)
+  })
+
+  it('keeps the Section and its Held Beats live when the verified Cut write fails', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().addHeldBeat(sectionId, 4, 'دعها تتنفس'))
+    const before = structuredClone(harness.studio().activeDocument)
+    const nativeSetItem = Storage.prototype.setItem.bind(localStorage)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+      if (key === CUTS_KEY) throw new Error('quota full')
+      return nativeSetItem(key, value)
+    })
+
+    act(() => harness?.studio().removeSection(sectionId))
+
+    expect(harness.studio().activeDocument).toEqual(before)
+    expect(harness.studio().activeDocument?.heldBeats).toHaveLength(1)
+    expect(listCuts(before!.id)).toEqual([])
+    expect(harness.studio().notice?.text).toMatch(/not removed/i)
+    setItem.mockRestore()
+  })
+
+  it('moves Held Beats through Cuts and keeps global undo/redo free of duplicate identities', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => {
+      harness?.studio().addHeldBeat(sectionId, 2, 'first')
+      harness?.studio().addHeldBeat(sectionId, 4, 'الثانية')
+    })
+    const docId = harness.studio().activeDocument!.id
+    const beatIds = harness.studio().activeDocument!.heldBeats!.map((beat) => beat.id)
+
+    act(() => harness?.studio().removeSection(sectionId))
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === sectionId)).toBe(false)
+    expect(harness.studio().activeDocument?.heldBeats ?? []).toHaveLength(0)
+    expect(listCuts(docId)[0]?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
+    expect(listCuts(docId)).toEqual([])
+
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.heldBeats ?? []).toHaveLength(0)
+    expect(listCuts(docId)[0]?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
+
+    const cutId = listCuts(docId)[0]!.id
+    act(() => harness?.studio().restoreCut(cutId))
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
+    expect(listCuts(docId)).toEqual([])
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.heldBeats ?? []).toHaveLength(0)
+    expect(listCuts(docId)[0]?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
+  })
+
+  it('removes only conflicting Cuts on History restore, with Cut-aware undo/redo and a valid Project round-trip', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().addHeldBeat(sectionId, 4, 'history beat'))
+    const beatId = harness.studio().activeDocument!.heldBeats![0]!.id
+    await act(async () => { await harness?.studio().save() })
+    const docId = harness.studio().activeDocument!.id
+    const version = harness.studio().versions(docId)[0]!
+    act(() => harness?.studio().removeSection(sectionId))
+    const cutId = listCuts(docId)[0]!.id
+    const unrelated = makeCut(
+      docId,
+      { id: 'unrelated-cut-section', title: 'Unrelated', body: 'Keep this Cut.' },
+      '2026-08-13T09:00:00.000Z',
+    )
+    appendCut(unrelated)
+
+    act(() => harness?.studio().restoreVersion(version.id))
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === sectionId)).toBe(true)
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
+    expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
+    expect(listCuts(docId).some((cut) => cut.id === unrelated.id)).toBe(true)
+
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === sectionId)).toBe(false)
+    expect(listCuts(docId).map((cut) => cut.id)).toContain(cutId)
+    expect(listCuts(docId).map((cut) => cut.id)).toContain(unrelated.id)
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
+    expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
+    expect(listCuts(docId).some((cut) => cut.id === unrelated.id)).toBe(true)
+
+    await act(async () => { await harness?.studio().save() })
+    const bundle = await exportLibraryToKtb(harness.repository, {
+      now: '2026-08-13T10:00:00.000Z',
+      appVersion: 'test',
+      listCuts,
+    })
+    const destination = new MemoryDocuments()
+    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination)).resolves.toMatchObject({ imported: 1 })
+  })
+
+  it('removes conflicting Cuts on crash restore and reverses both halves through undo/redo', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().addHeldBeat(sectionId, 3, 'backup beat'))
+    const backupDoc = structuredClone(harness.studio().activeDocument!)
+    expect(writeBackup(backupDoc, '2026-08-13T10:00:00.000Z')).toBe(true)
+    const beatId = backupDoc.heldBeats![0]!.id
+    const docId = backupDoc.id
+    act(() => harness?.studio().removeSection(sectionId))
+    const cutId = listCuts(docId)[0]!.id
+
+    act(() => harness?.studio().crashRestore.onRestore())
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
+    expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.heldBeats ?? []).toHaveLength(0)
+    expect(listCuts(docId).map((cut) => cut.id)).toContain(cutId)
+    act(() => harness?.studio().redo())
+    expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
+    expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
+  })
+
+  it.each(['History', 'crash backup'] as const)(
+    'aborts %s restore when conflicting Cuts cannot be verified, leaving document and Cuts unchanged',
+    async (route) => {
+      harness = mountStudio()
+      const sectionId = await openDocument(harness)
+      act(() => harness?.studio().addHeldBeat(sectionId, 5, `${route} beat`))
+      await act(async () => { await harness?.studio().save() })
+      const docId = harness.studio().activeDocument!.id
+      const target = structuredClone(harness.studio().activeDocument!)
+      const versionId = harness.studio().versions(docId)[0]!.id
+      if (route === 'crash backup') expect(writeBackup(target, '2026-08-13T11:00:00.000Z')).toBe(true)
+      act(() => harness?.studio().removeSection(sectionId))
+      const beforeDoc = structuredClone(harness.studio().activeDocument)
+      const beforeCuts = structuredClone(listCuts(docId))
+      const nativeSetItem = Storage.prototype.setItem.bind(localStorage)
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+        if (key === CUTS_KEY) throw new Error('cut store unavailable')
+        return nativeSetItem(key, value)
+      })
+
+      act(() => {
+        if (route === 'History') harness?.studio().restoreVersion(versionId)
+        else harness?.studio().crashRestore.onRestore()
+      })
+
+      expect(harness.studio().activeDocument).toEqual(beforeDoc)
+      expect(listCuts(docId)).toEqual(beforeCuts)
+      expect(harness.studio().notice?.text).toMatch(/restore was stopped/i)
+      setItem.mockRestore()
+    },
+  )
+
   it('protects dirty visible work before Open replaces it and offers it on reopen', async () => {
     const first = createDocument(listFormats()[0]!, { id: 'first', now: '2026-08-13T00:00:00.000Z' })
     const second = createDocument(listFormats()[0]!, { id: 'second', now: '2026-08-13T00:00:01.000Z' })

@@ -20,6 +20,7 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  addHeldBeat as addHeldBeatPure,
   addMaterial as addMaterialPure,
   addPromiseSetup,
   addSavedLine as addSavedLinePure,
@@ -36,12 +37,13 @@ import {
   cutTake as cutTakePure,
   DEFAULT_PROJECT_ID,
   documentLinks,
-  documentRuntimeMinutes,
+  documentPlayableRuntimeMinutes,
   documentTwoClocks,
   documentWordCount,
   duplicateDocument as duplicateDocumentPure,
   emptyTakes,
   fileDocumentInProject,
+  formatHeldSeconds,
   hasLink,
   insertSectionAt,
   isDefaultProject,
@@ -56,13 +58,19 @@ import {
   projectIdOf,
   reconcileProjectDocumentOrder,
   reanchorTakes,
+  heldBeatIntegrity,
+  heldBeatsForSection,
   removeMaterial as removeMaterialPure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
+  removeHeldBeat as removeHeldBeatPure,
+  removeHeldBeatsForSection,
   renameProject as renameProjectPure,
   reopenPromise as reopenPromisePure,
   reorderSections as reorderSectionsPure,
+  reorderHeldBeat as reorderHeldBeatPure,
+  restoreHeldBeats,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
@@ -72,6 +80,7 @@ import {
   unlinkFromDocument,
   updateMaterial as updateMaterialPure,
   updateSection,
+  updateHeldBeat as updateHeldBeatPure,
   withDefaultProject,
   type DocStatus,
   type DocTakes,
@@ -79,6 +88,7 @@ import {
   type DocumentSummary,
   type DocumentVersion,
   type Format,
+  type HeldBeat,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -111,11 +121,12 @@ import {
   updateVersionLabel,
 } from '@/shared/persistence/versionsStore'
 import {
-  appendCut,
+  appendCutVerified,
   listCuts,
   makeCut,
-  removeCut,
+  removeCutVerified,
   replaceCutsVerified,
+  replaceCutsVerifiedAtomic,
   type Cut,
 } from '@/shared/persistence/cutsStore'
 import {
@@ -350,6 +361,14 @@ export interface StudioValue {
   reopenPromise: (promiseId: string) => void
   /** Take a promise mark off the piece entirely. */
   removePromise: (promiseId: string) => void
+  /** Add measured silence associated with a Section. */
+  addHeldBeat: (sectionId: string, durationSeconds: number, intention: string) => void
+  editHeldBeat: (
+    beatId: string,
+    patch: { durationSeconds?: number; intention?: string },
+  ) => void
+  reorderHeldBeat: (beatId: string, toBeatId: string) => void
+  removeHeldBeat: (beatId: string) => void
   reorderSections: (fromId: string, toId: string) => void
   /** Add a blank section after `afterId` (or at the end). */
   addSection: (afterId?: string) => void
@@ -484,6 +503,14 @@ const StudioContext = createContext<StudioValue | null>(null)
 
 const nowIso = () => new Date().toISOString()
 
+/** Keep a writer-authored Section title intact inside an English plain-text notice. */
+const isolateNoticeText = (text: string): string => `\u2068${text}\u2069`
+
+const heldBeatSectionTitle = (doc: StudioDocument, sectionId: string): string => {
+  const title = doc.sections.find((section) => section.id === sectionId)?.title.trim()
+  return isolateNoticeText(title || 'Untitled Section')
+}
+
 /** The clock + id source the pure takes operations ask for (they mint nothing themselves). */
 const takeStamp = () => ({ now: nowIso(), mint: () => crypto.randomUUID() })
 
@@ -499,6 +526,8 @@ const takeStamp = () => ({ now: nowIso(), mint: () => crypto.randomUUID() })
 interface EditSnapshot {
   doc: StudioDocument
   takes: DocTakes
+  /** Durable Cuts side state travels with structural undo so identities never duplicate. */
+  cuts: Cut[]
   /**
    * How deep the writing canvas's own history was when this step happened — the one
    * number that lets the two ledgers be read as one timeline (see `undoRoute.ts`). It is
@@ -508,7 +537,7 @@ interface EditSnapshot {
 }
 
 /** A snapshot as the callers build it; the depth is stamped on at commit time. */
-type SnapshotInput = Omit<EditSnapshot, 'pmDepth'>
+type SnapshotInput = Omit<EditSnapshot, 'pmDepth' | 'cuts'> & { cuts?: Cut[] }
 
 /** How one in-memory change is recorded. */
 interface CommitOptions {
@@ -574,6 +603,8 @@ export function StudioProvider({
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
+  const [cutsRev, setCutsRev] = useState(0)
+  const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
 
   // The takes filed against the OPEN document (alternates + where each is pinned).
   // Like the document itself it is held in state for rendering and mirrored into a ref
@@ -716,7 +747,11 @@ export function StudioProvider({
         canvasHistoryRef.current?.startBranch()
         undoRef.current = recordEdit(
           undoRef.current,
-          { ...before, pmDepth: canvasDepth() },
+          {
+            ...before,
+            cuts: before.cuts ?? listCuts(before.doc.id),
+            pmDepth: canvasDepth(),
+          },
           { coalesceKey },
         )
       } else {
@@ -771,12 +806,6 @@ export function StudioProvider({
   const [versionsRev, setVersionsRev] = useState(0)
   const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
 
-  // The same idea for the Cuts tray: bumped when the cuts store changes, so the Cuts
-  // tab re-reads it. (Removals/restores also change document state, but bumping keeps
-  // the tab correct even for a store-only change.)
-  const [cutsRev, setCutsRev] = useState(0)
-  const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
-
   /**
    * Re-pin every take to a section and say so when one could not be placed. Run on
    * document OPEN and on SAVE — the two moments the stored takes meet a document that
@@ -798,6 +827,18 @@ export function StudioProvider({
       setNotice({ kind: 'error', text: lostTakesMessage(result.lostTakeCount), sticky: true })
     }
     return result.next
+  }, [])
+
+  /** Malformed local state is reported and preserved; arithmetic safely excludes it. */
+  const reportHeldBeatIntegrity = useCallback((doc: StudioDocument): boolean => {
+    const issues = heldBeatIntegrity(doc)
+    if (issues.length === 0) return true
+    setNotice(
+      errorNotice(
+        `Held Beats data has ${issues.length} integrity ${issues.length === 1 ? 'issue' : 'issues'}. It was not changed; fix or restore this document before using Held Beats.`,
+      ),
+    )
+    return false
   }, [])
 
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
@@ -926,6 +967,7 @@ export function StudioProvider({
       // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
       // leaves updatedAt untouched, so it only persists once the writer really edits.
       const doc = migrateLegacyNotes(loaded)
+      reportHeldBeatIntegrity(doc)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
       // Continue this document's own line: the next save chains from its newest version.
@@ -943,7 +985,7 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork],
+    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity],
   )
 
   // Leave the editor and drop every piece of per-document state. Shared by an ordinary
@@ -1092,15 +1134,25 @@ export function StudioProvider({
           await refreshLibrary()
           return
         }
+        if (!reportHeldBeatIntegrity(src)) return
         const copiedAt = nowIso()
         const sourceTakes = active?.id === id ? takesRef.current : readTakes(id)
         const sourceCuts = listCuts(id)
+        const heldBeatIds = new Map<string, string>()
+        const mapHeldBeat = (beatId: string): string => {
+          const existing = heldBeatIds.get(beatId)
+          if (existing) return existing
+          const fresh = crypto.randomUUID()
+          heldBeatIds.set(beatId, fresh)
+          return fresh
+        }
         const copy = duplicateDocumentPure(src, {
           now: copiedAt,
           id: crypto.randomUUID(),
           sectionId: () => crypto.randomUUID(),
           linkId: () => crypto.randomUUID(),
           ownedId: () => crypto.randomUUID(),
+          heldBeatId: mapHeldBeat,
         })
         copyId = copy.id
         const sectionIds = new Map(src.sections.map((section, index) => [section.id, copy.sections[index]?.id ?? crypto.randomUUID()]))
@@ -1129,6 +1181,15 @@ export function StudioProvider({
           id: crypto.randomUUID(),
           docId: copy.id,
           section: { ...structuredClone(cut.section), id: mapSection(cut.section.id) },
+          ...(cut.heldBeats && cut.heldBeats.length > 0
+            ? {
+                heldBeats: cut.heldBeats.map((beat: HeldBeat) => ({
+                  ...structuredClone(beat),
+                  id: mapHeldBeat(beat.id),
+                  sectionId: mapSection(beat.sectionId),
+                })),
+              }
+            : {}),
         }))
         await repository.save(copy)
         writeTakesVerified(copy.id, copiedTakes)
@@ -1166,7 +1227,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, reportHeldBeatIntegrity],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -1669,6 +1730,86 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // ---- Held Beats (writer-authored measured silence) --------------------
+  // The active Format opts in through its lane data. Every mutation is an ordinary
+  // provider-owned document edit: one undo step, crash-backed-up, dirty until Save.
+
+  const supportsHeldBeats = useCallback((doc: StudioDocument): boolean =>
+    formatFor(doc.formatId).timelineLanes.includes('held-beats'), [])
+
+  const addHeldBeat = useCallback(
+    (sectionId: string, durationSeconds: number, intention: string) => {
+      const cur = activeDocRef.current
+      if (!cur || !supportsHeldBeats(cur) || !reportHeldBeatIntegrity(cur)) return
+      const next = addHeldBeatPure(cur, sectionId, durationSeconds, intention, {
+        id: crypto.randomUUID(),
+        now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Enter a duration greater than zero for this Held Beat.'))
+        return
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      setNotice(infoNotice(
+        `Added ${formatHeldSeconds(durationSeconds)} Held Beat to Section ${heldBeatSectionTitle(cur, sectionId)}.`,
+      ))
+    },
+    [commitEdit, reportHeldBeatIntegrity, supportsHeldBeats],
+  )
+
+  const editHeldBeat = useCallback(
+    (beatId: string, patch: { durationSeconds?: number; intention?: string }) => {
+      const cur = activeDocRef.current
+      if (!cur || !supportsHeldBeats(cur) || !reportHeldBeatIntegrity(cur)) return
+      const next = updateHeldBeatPure(cur, beatId, patch)
+      if (next === cur) {
+        if (patch.durationSeconds !== undefined && (!Number.isFinite(patch.durationSeconds) || patch.durationSeconds <= 0)) {
+          setNotice(errorNotice('Enter a duration greater than zero for this Held Beat.'))
+        }
+        return
+      }
+      const editedBeat = next.heldBeats?.find((beat) => beat.id === beatId)
+      if (!editedBeat) return
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      setNotice(infoNotice(
+        `Edited Held Beat in Section ${heldBeatSectionTitle(cur, editedBeat.sectionId)} to ${formatHeldSeconds(editedBeat.durationSeconds)}.`,
+      ))
+    },
+    [commitEdit, reportHeldBeatIntegrity, supportsHeldBeats],
+  )
+
+  const reorderHeldBeat = useCallback(
+    (beatId: string, toBeatId: string) => {
+      const cur = activeDocRef.current
+      if (!cur || !supportsHeldBeats(cur) || !reportHeldBeatIntegrity(cur)) return
+      const movedBeat = cur.heldBeats?.find((beat) => beat.id === beatId)
+      if (!movedBeat) return
+      const next = reorderHeldBeatPure(cur, beatId, toBeatId)
+      if (next === cur) return
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      setNotice(infoNotice(
+        `Reordered ${formatHeldSeconds(movedBeat.durationSeconds)} Held Beat in Section ${heldBeatSectionTitle(cur, movedBeat.sectionId)}.`,
+      ))
+    },
+    [commitEdit, reportHeldBeatIntegrity, supportsHeldBeats],
+  )
+
+  const removeHeldBeat = useCallback(
+    (beatId: string) => {
+      const cur = activeDocRef.current
+      if (!cur || !supportsHeldBeats(cur) || !reportHeldBeatIntegrity(cur)) return
+      const removedBeat = cur.heldBeats?.find((beat) => beat.id === beatId)
+      if (!removedBeat) return
+      const next = removeHeldBeatPure(cur, beatId)
+      if (next === cur) return
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      setNotice(infoNotice(
+        `Removed ${formatHeldSeconds(removedBeat.durationSeconds)} Held Beat from Section ${heldBeatSectionTitle(cur, removedBeat.sectionId)}.`,
+      ))
+    },
+    [commitEdit, reportHeldBeatIntegrity, supportsHeldBeats],
+  )
+
   const reorderSections = useCallback(
     (fromId: string, toId: string) => {
       applyEdit((cur) => reorderSectionsPure(cur, fromId, toId))
@@ -1695,34 +1836,63 @@ export function StudioProvider({
       // it from the ref (not inside the updater), so this side effect runs exactly once.
       const doc = activeDocRef.current
       const removed = doc?.sections.find((s) => s.id === id)
-      if (doc && removed) {
-        appendCut(makeCut(doc.id, removed, nowIso()))
+      if (!doc || !removed || !reportHeldBeatIntegrity(doc)) return
+      const beforeCuts = listCuts(doc.id)
+      try {
+        appendCutVerified(
+          makeCut(doc.id, removed, nowIso(), heldBeatsForSection(doc, removed.id)),
+        )
+        const next = removeSectionPure(removeHeldBeatsForSection(doc, id), id)
+        const filed = takesRef.current
+        commitSnapshot(
+          { doc, takes: filed, cuts: beforeCuts },
+          {
+            doc: { ...next, updatedAt: nowIso() },
+            takes: filed,
+            cuts: listCuts(doc.id),
+          },
+        )
         bumpCuts()
+      } catch {
+        setNotice(
+          errorNotice(
+            'This Section was not removed because its Cut and Held Beats could not be preserved.',
+          ),
+        )
+        return
       }
-      applyEdit((cur) => removeSectionPure(cur, id))
+      setNotice(infoNotice('Section and its Held Beats moved to Cuts.'))
     },
-    [applyEdit, bumpCuts],
+    [bumpCuts, commitSnapshot, reportHeldBeatIntegrity],
   )
 
   const restoreSection = useCallback(
     (section: Section, atIndex: number) => {
-      applyEdit((cur) => insertSectionAt(cur, section, atIndex))
-      // This is the 6-second undo bringing the section straight back, so drop the Cut we
-      // just recorded for it — otherwise the tray would still offer to restore a section
-      // that is already back in place (the toast and the tray must not duplicate it).
-      const docId = activeDocRef.current?.id
-      if (docId) {
-        let dropped = false
-        for (const c of listCuts(docId)) {
-          if (c.section.id === section.id) {
-            removeCut(c.id)
-            dropped = true
-          }
-        }
-        if (dropped) bumpCuts()
+      const cur = activeDocRef.current
+      if (!cur || cur.sections.some((existing) => existing.id === section.id)) return
+      const cut = listCuts(cur.id).find((candidate) => candidate.section.id === section.id)
+      const beforeCuts = listCuts(cur.id)
+      const inserted = insertSectionAt(cur, section, atIndex)
+      const restored = restoreHeldBeats(inserted, section.id, cut?.heldBeats ?? [])
+      if ((cut?.heldBeats?.length ?? 0) > 0 && restored === inserted) {
+        setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
+        return
       }
+      try {
+        if (cut) removeCutVerified(cut.id)
+      } catch {
+        setNotice(errorNotice('This Cut remains in the tray because its restore could not be verified.'))
+        return
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc: cur, takes: filed, cuts: beforeCuts },
+        { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(cur.id) },
+      )
+      if (cut) bumpCuts()
+      setNotice(infoNotice('Section and its Held Beats restored from Cuts.'))
     },
-    [applyEdit, bumpCuts],
+    [commitSnapshot, bumpCuts],
   )
 
   const setStatus = useCallback(
@@ -1910,8 +2080,16 @@ export function StudioProvider({
   const stepTo = useCallback(
     (step: UndoResult<EditSnapshot> | null) => {
       if (!step) return
+      const { doc, takes: filed, cuts: filedCuts } = step.value
+      try {
+        if (JSON.stringify(listCuts(doc.id)) !== JSON.stringify(filedCuts)) {
+          replaceCutsVerifiedAtomic(doc.id, filedCuts)
+        }
+      } catch {
+        setNotice(errorNotice('Undo was stopped because the Cuts tray could not be preserved.'))
+        return
+      }
       undoRef.current = step.stack
-      const { doc, takes: filed } = step.value
       // Only what actually moved is put back: stepping over a takes-only edit must not
       // stamp the manuscript dirty, and stepping over a typing run must not rewrite the
       // takes store. (Both halves are compared by reference — they are shared snapshots.)
@@ -1926,9 +2104,10 @@ export function StudioProvider({
         setTakes(filed)
         writeTakes(doc.id, filed)
       }
+      bumpCuts()
       syncUndoFlags()
     },
-    [syncUndoFlags],
+    [syncUndoFlags, bumpCuts],
   )
 
   /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
@@ -1936,6 +2115,7 @@ export function StudioProvider({
     (doc: StudioDocument): EditSnapshot => ({
       doc,
       takes: takesRef.current,
+      cuts: listCuts(doc.id),
       pmDepth: canvasDepth(),
     }),
     [canvasDepth],
@@ -1982,6 +2162,7 @@ export function StudioProvider({
   const save = useCallback(async () => {
     const doc = activeDocRef.current
     if (!doc) return
+    if (!reportHeldBeatIntegrity(doc)) return
     const seqAtStart = editSeqRef.current
     setSaving(true)
     try {
@@ -2040,10 +2221,39 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity])
   useEffect(() => {
     saveRef.current = save
   }, [save])
+
+  /** Restore one document snapshot after verified removal of Cuts it makes live again. */
+  const restoreDocumentWithCuts = useCallback(
+    (cur: StudioDocument, restored: StudioDocument): boolean => {
+      const beforeCuts = listCuts(cur.id)
+      const restoredSectionIds = new Set(restored.sections.map((section) => section.id))
+      const afterCuts = beforeCuts.filter((cut) => !restoredSectionIds.has(cut.section.id))
+      if (afterCuts.length !== beforeCuts.length) {
+        try {
+          replaceCutsVerifiedAtomic(cur.id, afterCuts)
+        } catch {
+          setNotice(
+            errorNotice(
+              'Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept.',
+            ),
+          )
+          return false
+        }
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc: cur, takes: filed, cuts: beforeCuts },
+        { doc: restored, takes: filed, cuts: afterCuts },
+      )
+      if (afterCuts.length !== beforeCuts.length) bumpCuts()
+      return true
+    },
+    [bumpCuts, commitSnapshot],
+  )
 
   const onRestore = useCallback(() => {
     const cur = activeDocRef.current
@@ -2053,12 +2263,10 @@ export function StudioProvider({
       setBackup(null)
       return
     }
-    // Pulling back a crash-backup is ONE undoable step: a writer who restores by mistake
-    // gets ⌘Z back to what was on screen. It also marks dirty — restored unsaved changes
-    // still need an explicit save.
-    commitEdit(cur, found.doc)
+    if (!reportHeldBeatIntegrity(found.doc)) return
+    if (!restoreDocumentWithCuts(cur, found.doc)) return
     setBackup(null)
-  }, [commitEdit])
+  }, [reportHeldBeatIntegrity, restoreDocumentWithCuts])
 
   const onDismiss = useCallback(() => {
     const id = activeDocRef.current?.id
@@ -2084,14 +2292,13 @@ export function StudioProvider({
       if (!cur) return
       const v = getVersion(versionId)
       if (!v) return
-      // One undoable step, and dirty: restoring a past version is an edit like any
-      // other, and an explicit save is what commits it.
-      commitEdit(cur, v.snapshot)
+      if (!reportHeldBeatIntegrity(v.snapshot)) return
+      if (!restoreDocumentWithCuts(cur, v.snapshot)) return
       // Sit on the restored node so the next save BRANCHES from it, not from the newest
       // save — this is "branch from any past node".
       currentVersionIdRef.current = versionId
     },
-    [commitEdit],
+    [reportHeldBeatIntegrity, restoreDocumentWithCuts],
   )
 
   // Lock draft — snapshot the current state as a NAMED milestone in the graph, without
@@ -2136,12 +2343,32 @@ export function StudioProvider({
       if (!doc) return
       const cut = listCuts(doc.id).find((c) => c.id === cutId)
       if (!cut) return
-      // One undoable step, like every other structural move.
-      applyEdit((cur) => insertSectionAt(cur, cut.section, cur.sections.length))
-      removeCut(cutId)
+      if (doc.sections.some((section) => section.id === cut.section.id)) {
+        setNotice(errorNotice('This Cut was not restored because its Section identity already exists.'))
+        return
+      }
+      const inserted = insertSectionAt(doc, cut.section, doc.sections.length)
+      const beforeCuts = listCuts(doc.id)
+      const restored = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
+      if ((cut.heldBeats?.length ?? 0) > 0 && restored === inserted) {
+        setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
+        return
+      }
+      try {
+        removeCutVerified(cutId)
+      } catch {
+        setNotice(errorNotice('This Cut remains in the tray because its restore could not be verified.'))
+        return
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, cuts: beforeCuts },
+        { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(doc.id) },
+      )
       bumpCuts()
+      setNotice(infoNotice('Section and its Held Beats restored from Cuts.'))
     },
-    [applyEdit, bumpCuts],
+    [commitSnapshot, bumpCuts],
   )
 
   const activeFormat = useMemo(
@@ -2154,8 +2381,11 @@ export function StudioProvider({
     [activeDocument],
   )
   const runtimeMinutes = useMemo(
-    () => (activeDocument ? documentRuntimeMinutes(activeDocument, tempo) : 0),
-    [activeDocument, tempo],
+    () =>
+      activeDocument
+        ? documentPlayableRuntimeMinutes(activeDocument, tempo, activeFormat)
+        : 0,
+    [activeDocument, tempo, activeFormat],
   )
   // Both clocks, computed once here so the status bar and the Inspector can never
   // disagree about them (they are the same two numbers, read from one place).
@@ -2163,7 +2393,7 @@ export function StudioProvider({
     () =>
       activeDocument
         ? documentTwoClocks(activeDocument, activeFormat)
-        : { ...clockTempos(activeFormat), readingMinutes: 0, speakingMinutes: 0 },
+        : { ...clockTempos(activeFormat), readingMinutes: 0, speakingMinutes: 0, heldSeconds: 0 },
     [activeDocument, activeFormat],
   )
 
@@ -2208,6 +2438,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      addHeldBeat,
+      editHeldBeat,
+      reorderHeldBeat,
+      removeHeldBeat,
       reorderSections,
       addSection,
       removeSection,
@@ -2296,6 +2530,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      addHeldBeat,
+      editHeldBeat,
+      reorderHeldBeat,
+      removeHeldBeat,
       reorderSections,
       addSection,
       removeSection,

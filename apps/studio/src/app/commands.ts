@@ -333,6 +333,19 @@ const REGISTRY: CommandEntry[] = [
     },
   },
   {
+    id: 'edit.addHeldBeat',
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Add Held Beat to "${shown}"` : 'Add Held Beat'
+    },
+    menu: ['Edit'],
+    group: 'sections',
+    enabled: (c) =>
+      c.editor?.selectedSection != null && c.editor.heldBeatsDeclared,
+    run: (c) => c.editor?.addHeldBeat(),
+  },
+  {
     id: 'edit.toggleReel',
     // "Mark this moment for a reel" (surface brief 002). Same "acts on the section you
     // are in" story as the rows above, and the label says which WAY it will flip — a

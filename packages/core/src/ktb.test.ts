@@ -143,6 +143,35 @@ describe('serializeKtb → parseKtb round-trip', () => {
 })
 
 describe('parseKtb validation', () => {
+  it('rejects a Held Beat owned by a Section in another document', () => {
+    const bundle = makeBundle()
+    const first = bundle.documents[0]!
+    const other = createDocument(FORMAT, { now: NOW, id: 'doc-2' })
+    first.heldBeats = [{
+      id: 'beat-1',
+      sectionId: other.sections[0]!.id,
+      durationSeconds: 4,
+      createdAt: NOW,
+    }]
+    bundle.documents.push(other)
+    bundle.project.documentIds.push(other.id)
+    bundle.project.sharedMaterials = []
+    bundle.materials = []
+    bundle.projects = []
+    expect(() => validateKtbAggregate(parseKtb(JSON.stringify(bundle)))).toThrow(/heldBeats.*sectionId/i)
+  })
+
+  it('rejects malformed and duplicate Held Beats before writes', () => {
+    const bundle = makeBundle()
+    const doc = bundle.documents[0]!
+    const sectionId = doc.sections[0]!.id
+    doc.heldBeats = [
+      { id: 'beat-1', sectionId, durationSeconds: 0, createdAt: NOW },
+      { id: 'beat-1', sectionId, durationSeconds: 2, createdAt: 'not-iso' },
+    ]
+    expect(() => validateKtbAggregate(parseKtb(JSON.stringify(bundle)))).toThrow(KtbFormatError)
+  })
+
   it('throws KtbFormatError on non-JSON text', () => {
     expect(() => parseKtb('not json at all {')).toThrow(KtbFormatError)
   })

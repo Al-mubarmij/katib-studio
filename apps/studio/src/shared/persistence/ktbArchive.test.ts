@@ -235,6 +235,62 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
 })
 
 describe('importKtbIntoLibrary (additive, never destructive)', () => {
+  it('remints Held Beat identities consistently in live History and Cut records', async () => {
+    const document = makeDoc({
+      id: 'source-doc',
+      heldBeats: [{
+        id: 'live-beat', sectionId: 's1', durationSeconds: 4,
+        intention: 'دعها تتنفس', createdAt: '2026-08-13T00:00:00.000Z',
+      }],
+    })
+    const version: DocumentVersion = {
+      id: 'version-1', docId: document.id, label: 'Saved',
+      createdAt: '2026-08-13T00:00:00.000Z', wordCount: 0,
+      snapshot: structuredClone(document),
+    }
+    const cut: KtbCut = {
+      id: 'cut-1', docId: document.id,
+      section: { id: 'removed-section', title: 'Removed', body: '' },
+      title: 'Removed', preview: '', cutAt: '2026-08-13T00:01:00.000Z',
+      heldBeats: [{
+        id: 'cut-beat', sectionId: 'removed-section', durationSeconds: 2,
+        createdAt: '2026-08-13T00:00:00.000Z',
+      }],
+    }
+    const project = {
+      ...createProject({ id: 'project-1', now: '2026-08-13T00:00:00.000Z' }),
+      documentIds: [document.id],
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1, app: 'katib-studio', appVersion: '0.0.0',
+      project, documents: [document], materials: [],
+      versions: { [document.id]: [version] }, cuts: { [document.id]: [cut] },
+    })
+    const repository = memoryRepo()
+    const versions: DocumentVersion[] = []
+    const cuts: KtbCut[] = []
+
+    await importKtbIntoLibrary(bundle, repository, {
+      newId: sequentialIds('fresh'),
+      appendVersion: (item) => versions.push(item),
+      appendCut: (item) => cuts.push(item),
+    })
+
+    const [summary] = await repository.list()
+    const imported = summary ? await repository.get(summary.id) : undefined
+    const liveBeat = imported?.heldBeats?.[0]
+    expect(liveBeat?.id).not.toBe('live-beat')
+    expect(liveBeat?.sectionId).toBe(imported?.sections[0]?.id)
+    expect(versions[0]?.snapshot.heldBeats?.[0]?.id).toBe(liveBeat?.id)
+    expect(versions[0]?.snapshot.heldBeats?.[0]?.sectionId).toBe(liveBeat?.sectionId)
+    expect(cuts[0]?.heldBeats?.[0]?.id).not.toBe('cut-beat')
+    expect(cuts[0]?.heldBeats?.[0]?.sectionId).toBe(cuts[0]?.section.id)
+    expect(new Set([liveBeat?.id, cuts[0]?.heldBeats?.[0]?.id]).size).toBe(2)
+    expect(document.heldBeats?.[0]?.id).toBe('live-beat')
+    expect(version.snapshot.heldBeats?.[0]?.id).toBe('live-beat')
+    expect(cut.heldBeats?.[0]?.id).toBe('cut-beat')
+  })
+
   it('adds imported documents without overwriting an existing one of the same original id', async () => {
     const existing = makeDoc({ id: 'a', title: 'Existing — keep me' })
     const repo = memoryRepo([existing])

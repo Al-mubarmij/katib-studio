@@ -192,6 +192,95 @@
     'stage'
     'shelf';
 }
+
+/* At narrow desktop/tablet widths, fixed side-dock columns can consume the entire
+   manuscript. Keep the existing four containers and controls, but recompose them in
+   normal flow and the same order as the DOM/focus sequence: Navigator, manuscript,
+   Properties, Shelf. Each receives the full viewport width; the body scrolls vertically,
+   never horizontally. */
+@media (max-width: 48rem) {
+  .ed-body,
+  .ed-body.no-navigator,
+  .ed-body.no-properties,
+  .ed-body.no-navigator.no-properties {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 12rem minmax(28rem, auto) 12rem auto;
+    grid-template-areas:
+      'nav nav'
+      'stage stage'
+      'props props'
+      'shelf shelf';
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-content: start;
+  }
+  .ed-body.no-navigator {
+    grid-template-rows: minmax(28rem, auto) 12rem auto;
+    grid-template-areas:
+      'stage stage'
+      'props props'
+      'shelf shelf';
+  }
+  .ed-body.no-properties {
+    grid-template-rows: 12rem minmax(28rem, auto) auto;
+    grid-template-areas:
+      'nav nav'
+      'stage stage'
+      'shelf shelf';
+  }
+  .ed-body.no-navigator.no-properties {
+    grid-template-rows: minmax(28rem, 1fr) auto;
+    grid-template-areas:
+      'stage stage'
+      'shelf shelf';
+  }
+  .ed-manuscript {
+    min-inline-size: 0;
+    min-block-size: 28rem;
+  }
+  .ed-shelf {
+    max-inline-size: 100%;
+  }
+  .ed-dock .ed-resizer--start,
+  .ed-dock .ed-resizer--end {
+    display: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .ed-body,
+  .ed-body.no-navigator,
+  .ed-body.no-properties {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 12rem minmax(28rem, auto) 12rem auto;
+    grid-template-areas:
+      'nav'
+      'stage'
+      'props'
+      'shelf';
+  }
+  .ed-body.no-navigator {
+    grid-template-rows: minmax(28rem, auto) 12rem auto;
+    grid-template-areas:
+      'stage'
+      'props'
+      'shelf';
+  }
+  .ed-body.no-properties {
+    grid-template-rows: 12rem minmax(28rem, auto) auto;
+    grid-template-areas:
+      'nav'
+      'stage'
+      'shelf';
+  }
+  .ed-body.no-navigator.no-properties {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(28rem, 1fr) auto;
+    grid-template-areas:
+      'stage'
+      'shelf';
+  }
+}
 .ed-dock--left {
   grid-area: nav;
 }

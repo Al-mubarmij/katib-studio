@@ -56,6 +56,9 @@ interface PropertiesPanelProps {
   createdAt: string
   updatedAt: string
   tempo: number
+  heldBeatComposerOpen: boolean
+  onHeldBeatComposerOpenChange: (open: boolean) => void
+  onRequestAddHeldBeat: () => void
 
   // History data (the version graph + Lock draft)
   versions: DocumentVersion[]
@@ -89,6 +92,9 @@ export function PropertiesPanel({
   createdAt,
   updatedAt,
   tempo,
+  heldBeatComposerOpen,
+  onHeldBeatComposerOpenChange,
+  onRequestAddHeldBeat,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
@@ -125,6 +131,9 @@ export function PropertiesPanel({
             createdAt={createdAt}
             updatedAt={updatedAt}
             tempo={tempo}
+            heldBeatComposerOpen={heldBeatComposerOpen}
+            onHeldBeatComposerOpenChange={onHeldBeatComposerOpenChange}
+            onRequestAddHeldBeat={onRequestAddHeldBeat}
           />
         )}
         {activeTab === 'history' && (

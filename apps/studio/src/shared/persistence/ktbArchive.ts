@@ -359,6 +359,8 @@ export interface RemappedDocument {
    * in the Cuts tray.
    */
   mapSectionId: (oldId: string) => string
+  /** Re-home a Held Beat id through the same map in live state, History, and Cuts. */
+  mapHeldBeatId: (oldId: string) => string
 }
 
 /**
@@ -418,6 +420,14 @@ export function remapImportedDocument(
     promiseIdMap.set(oldId, fresh)
     return fresh
   }
+  const heldBeatIdMap = new Map<string, string>()
+  const mapHeldBeatId = (oldId: string): string => {
+    const existing = heldBeatIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId()
+    heldBeatIdMap.set(oldId, fresh)
+    return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -453,6 +463,13 @@ export function remapImportedDocument(
         return mapped
       })
     }
+    if (doc.heldBeats && doc.heldBeats.length > 0) {
+      next.heldBeats = doc.heldBeats.map((beat) => ({
+        ...beat,
+        id: mapHeldBeatId(beat.id),
+        sectionId: mapSectionId(beat.sectionId),
+      }))
+    }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
     return next
@@ -470,7 +487,7 @@ export function remapImportedDocument(
     snapshot: rekeyDoc(v.snapshot),
   }))
 
-  return { document: remappedDocument, versions: remappedVersions, mapSectionId }
+  return { document: remappedDocument, versions: remappedVersions, mapSectionId, mapHeldBeatId }
 }
 
 export interface ImportKtbOptions {
@@ -590,10 +607,20 @@ export async function importKtbIntoLibrary(
 
   const bundle = validateKtbAggregate(parseKtb(text))
   const existingDocuments = await repository.list()
+  const existingLoadedDocuments = (
+    await Promise.all(existingDocuments.map((document) => repository.get(document.id)))
+  ).filter((document): document is StudioDocument => document !== undefined)
+  const existingVersions = readAllVersions()
   const existingSavedLines = readLines()
   const reservedIds = new Set<string>([
     ...existingDocuments.map((document) => document.id),
-    ...readAllVersions().map((version) => version.id),
+    ...existingLoadedDocuments.flatMap((document) =>
+      (document.heldBeats ?? []).map((beat) => beat.id),
+    ),
+    ...existingVersions.flatMap((version) => [
+      version.id,
+      ...(version.snapshot.heldBeats ?? []).map((beat) => beat.id),
+    ]),
     ...existingSavedLines.map((line) => line.id),
     ...bundle.documents.flatMap((document) => [
       document.id,
@@ -601,10 +628,18 @@ export async function importKtbIntoLibrary(
       ...(document.materials ?? []).map((material) => material.id),
       ...(document.links ?? []).map((link) => link.id),
       ...(document.promises ?? []).map((promise) => promise.id),
+      ...(document.heldBeats ?? []).map((beat) => beat.id),
       ...(bundle.versions[document.id] ?? []).map((version) => version.id),
+      ...(bundle.versions[document.id] ?? []).flatMap((version) =>
+        (version.snapshot.heldBeats ?? []).map((beat) => beat.id),
+      ),
     ]),
     ...Object.values(bundle.cuts ?? {}).flatMap((cuts) =>
-      cuts.flatMap((cut) => [cut.id, cut.section.id]),
+      cuts.flatMap((cut) => [
+        cut.id,
+        cut.section.id,
+        ...(cut.heldBeats ?? []).map((beat) => beat.id),
+      ]),
     ),
     ...(bundle.savedLines ?? []).map((line) => line.id),
     ...bundle.project.sharedMaterials.map((material) => material.id),
@@ -614,7 +649,10 @@ export async function importKtbIntoLibrary(
     ]),
   ])
   for (const document of existingDocuments) {
-    for (const cut of readCuts(document.id)) reservedIds.add(cut.id)
+    for (const cut of readCuts(document.id)) {
+      reservedIds.add(cut.id)
+      for (const beat of cut.heldBeats ?? []) reservedIds.add(beat.id)
+    }
   }
   const sourceDocumentIds = new Set<string>()
   for (const document of bundle.documents) {
@@ -663,14 +701,23 @@ export async function importKtbIntoLibrary(
   const documentIds = new Map<string, string>()
   const remappedDocuments = new Map<
     string,
-    { documentId: string; mapSectionId: (oldId: string) => string }
+    {
+      documentId: string
+      mapSectionId: (oldId: string) => string
+      mapHeldBeatId: (oldId: string) => string
+    }
   >()
   const plannedDocuments: Array<{ document: StudioDocument; versions: DocumentVersion[] }> = []
   for (const doc of bundle.documents) {
     const history = bundle.versions[doc.id] ?? []
-    const { document, versions, mapSectionId } = remapImportedDocument(doc, history, newId, projectIds)
+    const { document, versions, mapSectionId, mapHeldBeatId } = remapImportedDocument(
+      doc,
+      history,
+      newId,
+      projectIds,
+    )
     documentIds.set(doc.id, document.id)
-    remappedDocuments.set(doc.id, { documentId: document.id, mapSectionId })
+    remappedDocuments.set(doc.id, { documentId: document.id, mapSectionId, mapHeldBeatId })
     plannedDocuments.push({ document, versions })
   }
 
@@ -687,6 +734,15 @@ export async function importKtbIntoLibrary(
         id: newId(),
         docId: mapped.documentId,
         section: { ...cut.section, id: mapped.mapSectionId(cut.section.id) },
+        ...(cut.heldBeats && cut.heldBeats.length > 0
+          ? {
+              heldBeats: cut.heldBeats.map((beat) => ({
+                ...beat,
+                id: mapped.mapHeldBeatId(beat.id),
+                sectionId: mapped.mapSectionId(beat.sectionId),
+              })),
+            }
+          : {}),
       })
     }
   }

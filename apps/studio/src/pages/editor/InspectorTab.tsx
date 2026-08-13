@@ -1,7 +1,10 @@
 import {
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
+  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -11,6 +14,9 @@ import {
   cutTakesFor,
   documentThreads,
   formatMinutes,
+  formatHeldSeconds,
+  heldBeatIntegrity,
+  heldBeatsForSection,
   formatTwoClocks,
   lostTakes,
   openPromises,
@@ -22,6 +28,7 @@ import {
   twoClocksMethod,
   type DocStatus,
   type Format,
+  type HeldBeat,
   type Section,
   type StoryPromise,
   type StudioDocument,
@@ -55,6 +62,9 @@ interface InspectorTabProps {
   updatedAt: string
   /** Speaking/reading tempo for the per-section runtime proxy. */
   tempo: number
+  heldBeatComposerOpen?: boolean
+  onHeldBeatComposerOpenChange?: (open: boolean) => void
+  onRequestAddHeldBeat?: () => void
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -559,6 +569,233 @@ function PromisesGroup({ section }: { section: Section | null }) {
   )
 }
 
+interface HeldBeatFormProps {
+  initial?: HeldBeat
+  onSubmit: (durationSeconds: number, intention: string) => void
+  onCancel: () => void
+}
+
+function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
+  const [duration, setDuration] = useState(String(initial?.durationSeconds ?? 1))
+  const [intention, setIntention] = useState(initial?.intention ?? '')
+  const durationRef = useRef<HTMLInputElement>(null)
+  const durationErrorId = useId()
+  const parsed = Number(duration)
+  const valid = Number.isFinite(parsed) && parsed > 0
+
+  useEffect(() => durationRef.current?.focus(), [])
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (valid) onSubmit(parsed, intention)
+  }
+
+  return (
+    <form className="ed-held-form" onSubmit={submit} onKeyDown={(event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCancel()
+      }
+    }}>
+      <label className="ed-held-field">
+        <span>Duration in seconds</span>
+        <input
+          ref={durationRef}
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputMode="decimal"
+          dir="ltr"
+          value={duration}
+          onChange={(event) => setDuration(event.target.value)}
+          aria-invalid={!valid}
+          aria-describedby={!valid ? durationErrorId : undefined}
+        />
+      </label>
+      <label className="ed-held-field">
+        <span>Playable intention (optional)</span>
+        <textarea
+          dir="auto"
+          rows={2}
+          value={intention}
+          onChange={(event) => setIntention(event.target.value)}
+        />
+      </label>
+      {!valid ? <p id={durationErrorId} className="ed-held-error" role="alert">Enter a duration greater than zero.</p> : null}
+      <div className="ed-held-actions">
+        <button type="submit" disabled={!valid}>{initial ? 'Save changes' : 'Add Held Beat'}</button>
+        <button type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+/** Selection-owned Held Beats: associated with this Section, never an inline claim. */
+export function HeldBeatsGroup({
+  section,
+  format,
+  composerOpen = false,
+  onComposerOpenChange = () => undefined,
+  onRequestAddHeldBeat = () => undefined,
+}: {
+  section: Section | null
+  format: Format | null
+  composerOpen?: boolean
+  onComposerOpenChange?: (open: boolean) => void
+  onRequestAddHeldBeat?: () => void
+}) {
+  const {
+    activeDocument,
+    addHeldBeat,
+    editHeldBeat,
+    reorderHeldBeat,
+    removeHeldBeat,
+  } = useStudio()
+  const [expanded, setExpanded] = useState(true)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [focusEditId, setFocusEditId] = useState<string | null>(null)
+  const [focusAfterRemoval, setFocusAfterRemoval] = useState<
+    { kind: 'beat'; id: string } | { kind: 'add' } | null
+  >(null)
+  const addRef = useRef<HTMLButtonElement>(null)
+  const focusAddAfterClose = useRef(false)
+  const editRefs = useRef(new Map<string, HTMLButtonElement>())
+  const declared = format?.timelineLanes.includes('held-beats') === true
+  const beats = useMemo(
+    () => (section && activeDocument ? heldBeatsForSection(activeDocument, section.id) : []),
+    [activeDocument, section],
+  )
+  const issues = activeDocument ? heldBeatIntegrity(activeDocument) : []
+
+  const closeComposer = () => {
+    focusAddAfterClose.current = true
+    onComposerOpenChange(false)
+  }
+  const closeEditor = (beatId: string) => {
+    setEditingId(null)
+    setFocusEditId(beatId)
+  }
+
+  useEffect(() => {
+    if (composerOpen || !focusAddAfterClose.current) return
+    focusAddAfterClose.current = false
+    requestAnimationFrame(() => addRef.current?.focus())
+  }, [composerOpen])
+
+  useEffect(() => {
+    if (editingId !== null || focusEditId === null) return
+    const targetId = focusEditId
+    setFocusEditId(null)
+    requestAnimationFrame(() => editRefs.current.get(targetId)?.focus())
+  }, [editingId, focusEditId])
+
+  useEffect(() => {
+    if (focusAfterRemoval === null) return
+    const target = focusAfterRemoval
+    setFocusAfterRemoval(null)
+    requestAnimationFrame(() => {
+      if (target.kind === 'add') addRef.current?.focus()
+      else editRefs.current.get(target.id)?.focus()
+    })
+  }, [beats, focusAfterRemoval])
+
+  if (!declared || !activeDocument) return null
+
+  return (
+    <details className="ed-insp-card ed-held" open={expanded || composerOpen} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary className="ed-insp-card-title">Held beats</summary>
+      {section ? (
+        <>
+          <p className="ed-held-note">Measured silence associated with this Section. It does not claim an inline position.</p>
+          {issues.length > 0 ? (
+            <p className="ed-held-error" role="alert">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p>
+          ) : null}
+          {beats.length > 0 ? (
+            <ol className="ed-held-list">
+              {beats.map((beat, index) => (
+                <li key={beat.id} className="ed-held-item">
+                  {editingId === beat.id ? (
+                    <HeldBeatForm
+                      initial={beat}
+                      onSubmit={(durationSeconds, intention) => {
+                        editHeldBeat(beat.id, { durationSeconds, intention })
+                        closeEditor(beat.id)
+                      }}
+                      onCancel={() => closeEditor(beat.id)}
+                    />
+                  ) : (
+                    <>
+                      <div className="ed-held-fact">
+                        <span dir="ltr">{formatHeldSeconds(beat.durationSeconds)}</span>
+                        {beat.intention ? <Bidi>{beat.intention}</Bidi> : <span>No intention entered.</span>}
+                      </div>
+                      <div className="ed-held-actions">
+                        <button
+                          type="button"
+                          disabled={index === 0 || issues.length > 0}
+                          aria-label={`Move Held Beat ${index + 1} earlier in this Section`}
+                          onClick={() => reorderHeldBeat(beat.id, beats[index - 1]!.id)}
+                        >Earlier</button>
+                        <button
+                          type="button"
+                          disabled={index === beats.length - 1 || issues.length > 0}
+                          aria-label={`Move Held Beat ${index + 1} later in this Section`}
+                          onClick={() => reorderHeldBeat(beat.id, beats[index + 1]!.id)}
+                        >Later</button>
+                        <button
+                          type="button"
+                          disabled={issues.length > 0}
+                          ref={(node) => {
+                            if (node) editRefs.current.set(beat.id, node)
+                            else editRefs.current.delete(beat.id)
+                          }}
+                          onClick={() => {
+                            setEditingId(beat.id)
+                          }}
+                          aria-label={`Edit Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, in ${section.title.trim() || 'Untitled Section'}`}
+                        >Edit</button>
+                        <button
+                          type="button"
+                          disabled={issues.length > 0}
+                          aria-label={`Remove Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, from ${section.title.trim() || 'Untitled Section'}`}
+                          onClick={() => {
+                            const returnId = beats[index + 1]?.id ?? beats[index - 1]?.id
+                            removeHeldBeat(beat.id)
+                            setFocusAfterRemoval(
+                              returnId ? { kind: 'beat', id: returnId } : { kind: 'add' },
+                            )
+                          }}
+                        >Remove</button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : <p className="ed-insp-empty">No Held Beats in this Section.</p>}
+          {composerOpen ? (
+            <HeldBeatForm
+              onSubmit={(durationSeconds, intention) => {
+                addHeldBeat(section.id, durationSeconds, intention)
+                closeComposer()
+              }}
+              onCancel={closeComposer}
+            />
+          ) : (
+            <button
+              ref={addRef}
+              type="button"
+              className="ed-held-add"
+              disabled={issues.length > 0}
+              onClick={onRequestAddHeldBeat}
+            >Add Held Beat</button>
+          )}
+        </>
+      ) : <p className="ed-insp-empty">Select a Section to add a Held Beat.</p>}
+    </details>
+  )
+}
+
 /**
  * TWO CLOCKS (ADR 0015) — the same piece measured at both paces, side by side, so
  * "reads short, plays long" is visible without doing arithmetic. Nothing new is
@@ -604,6 +841,9 @@ export function InspectorTab({
   createdAt,
   updatedAt,
   tempo,
+  heldBeatComposerOpen,
+  onHeldBeatComposerOpenChange,
+  onRequestAddHeldBeat,
 }: InspectorTabProps) {
   return (
     <div className="ed-insp">
@@ -629,6 +869,14 @@ export function InspectorTab({
       <TakesGroup section={section} />
 
       <PromisesGroup section={section} />
+
+      <HeldBeatsGroup
+        section={section}
+        format={format}
+        composerOpen={heldBeatComposerOpen}
+        onComposerOpenChange={onHeldBeatComposerOpenChange}
+        onRequestAddHeldBeat={onRequestAddHeldBeat}
+      />
 
       <section className="ed-insp-card" aria-label="Document">
         <h3 className="ed-insp-card-title">Document</h3>

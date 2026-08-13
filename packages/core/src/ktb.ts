@@ -11,7 +11,13 @@
  * objects; the browser I/O (File System Access / download) is wired in the UI
  * layer later. These functions only turn a bundle into a string and back.
  */
-import { type MaterialItem, type Section, type StudioDocument } from './document'
+import {
+  isValidIsoTimestamp,
+  type HeldBeat,
+  type MaterialItem,
+  type Section,
+  type StudioDocument,
+} from './document'
 import { type SavedLine } from './craft'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
@@ -35,6 +41,8 @@ export interface KtbCut {
   title: string
   preview: string
   cutAt: string
+  /** Held Beats owned by the removed Section, preserved and restored with it. */
+  heldBeats?: HeldBeat[]
 }
 
 /**
@@ -131,6 +139,44 @@ function optionalString(value: unknown, path: string): string | undefined {
   return requiredString(value, path)
 }
 
+function parseHeldBeats(
+  value: unknown,
+  path: string,
+  ownedSectionIds: ReadonlySet<string>,
+): HeldBeat[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  return value.map((record, index) => {
+    const beatPath = `${path}[${index}]`
+    if (!isPlainObject(record)) invalidArchiveField(beatPath)
+    const id = requiredString(record.id, `${beatPath}.id`)
+    if (id.trim().length === 0 || ids.has(id)) invalidArchiveField(`${beatPath}.id`)
+    ids.add(id)
+    const sectionId = requiredString(record.sectionId, `${beatPath}.sectionId`)
+    if (!ownedSectionIds.has(sectionId)) invalidArchiveField(`${beatPath}.sectionId`)
+    const durationSeconds = record.durationSeconds
+    if (
+      typeof durationSeconds !== 'number' ||
+      !Number.isFinite(durationSeconds) ||
+      durationSeconds <= 0
+    ) invalidArchiveField(`${beatPath}.durationSeconds`)
+    const createdAt = requiredString(record.createdAt, `${beatPath}.createdAt`)
+    if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${beatPath}.createdAt`)
+    const intention = optionalString(record.intention, `${beatPath}.intention`)
+    if (intention !== undefined && intention.trim().length === 0) {
+      invalidArchiveField(`${beatPath}.intention`)
+    }
+    return {
+      id,
+      sectionId,
+      durationSeconds,
+      ...(intention === undefined ? {} : { intention }),
+      createdAt,
+    }
+  })
+}
+
 /** One exact record shape, shared by live imported documents and History snapshots. */
 function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocument['importRecord']> {
   if (!isPlainObject(value)) invalidArchiveField(path)
@@ -190,13 +236,16 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
       if (!isPlainObject(record)) invalidArchiveField(path)
       const recordDocId = requiredString(record.docId, `${path}.docId`)
       if (recordDocId !== docId) invalidArchiveField(`${path}.docId`)
+      const section = parseSection(record.section, `${path}.section`)
+      const heldBeats = parseHeldBeats(record.heldBeats, `${path}.heldBeats`, new Set([section.id]))
       return {
         id: requiredString(record.id, `${path}.id`),
         docId: recordDocId,
-        section: parseSection(record.section, `${path}.section`),
+        section,
         title: requiredString(record.title, `${path}.title`),
         preview: requiredString(record.preview, `${path}.preview`),
         cutAt: requiredString(record.cutAt, `${path}.cutAt`),
+        ...(heldBeats === undefined || heldBeats.length === 0 ? {} : { heldBeats }),
       }
     })
   }
@@ -296,6 +345,10 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     createdAt: requiredString(value.createdAt, `${path}.createdAt`),
     updatedAt: requiredString(value.updatedAt, `${path}.updatedAt`),
   }
+
+  const snapshotSectionIds = new Set(snapshot.sections.map((section) => section.id))
+  const heldBeats = parseHeldBeats(value.heldBeats, `${path}.heldBeats`, snapshotSectionIds)
+  if (heldBeats !== undefined && heldBeats.length > 0) snapshot.heldBeats = heldBeats
 
   const notes = optionalString(value.notes, `${path}.notes`)
   if (notes !== undefined) snapshot.notes = notes
@@ -478,6 +531,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
     for (const link of document.links ?? []) claim(link.id, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
+    for (const beat of document.heldBeats ?? []) claim(beat.id, `documents[${index}].heldBeats`)
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -508,6 +562,10 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       ids.add(cut.id)
       claim(cut.id, `cuts.${docId}.id`)
       claim(cut.section.id, `cuts.${docId}.section.id`)
+      for (const beat of cut.heldBeats ?? []) {
+        if (beat.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.heldBeats.sectionId`)
+        claim(beat.id, `cuts.${docId}.heldBeats.id`)
+      }
     }
   }
   for (const [docId, takes] of Object.entries(bundle.takes ?? {})) {

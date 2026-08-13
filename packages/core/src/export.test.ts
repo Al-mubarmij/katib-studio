@@ -36,6 +36,18 @@ function makeDoc(overrides: Partial<StudioDocument> = {}): StudioDocument {
 }
 
 describe('toPlainText', () => {
+  it('keeps Held Beats as factual section-associated cues with Bidi intention text', () => {
+    const doc = makeDoc({
+      heldBeats: [{ id: 'b1', sectionId: 's1', durationSeconds: 4, intention: 'دعها تتنفس', createdAt: NOW }],
+    })
+    const cue = '[HELD IN THIS SECTION — 4 sec — دعها تتنفس]'
+    expect(toPlainText(doc)).toContain(cue)
+    expect(toMarkdown(doc)).toContain(cue)
+    expect(toAutocue(doc)).toContain(cue)
+    expect(toEmailHtml(doc)).toContain(cue)
+    expect(toScriptWithSources(doc)).toContain(cue)
+  })
+
   it('renders the title, then each section as title line + body, blank-line separated, with a trailing newline', () => {
     const doc = makeDoc()
     expect(toPlainText(doc)).toBe(

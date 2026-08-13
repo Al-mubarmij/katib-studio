@@ -1,6 +1,6 @@
 # NOW — current state and stop boundary
 
-_Single resume pointer. Last reconciled: 2026-08-13 after the Lifecycle Foundation Gate; implementation intentionally remains uncommitted for owner review._
+_Single resume pointer. Last reconciled: 2026-08-13 after accepted Held Beats browser and integrity review._
 
 ## Cold-start check
 
@@ -12,7 +12,7 @@ _Single resume pointer. Last reconciled: 2026-08-13 after the Lifecycle Foundati
 ## Current verified state
 
 - The Studio monorepo and core local-first workflow are in place. The old Deewan `app/` is separate and untouched.
-- **Git truth:** `a9317e1` is the owner-authorized lifecycle documentation checkpoint. The gate implementation and this reconciliation are intentionally uncommitted. Verify the live branch, HEAD, and worktree before continuing; do not infer current Git state from an older chat.
+- **Git truth:** the accepted Lifecycle Foundation Gate is committed at `8d8f036`; the Held Beats increment starts from that checkpoint. Verify the live branch, HEAD, and worktree before continuing; do not infer current Git state from an older chat.
 - **ADR 0014 Stages 1–4 are accepted.** Commit `58519ab` makes ProseMirror the only manuscript canvas. The old per-section textarea stack, preview-canvas command/state, `Manuscript`, and `SectionBlock` were removed.
 - **One undo route remains.** Text edits use ProseMirror’s granular history; provider-owned mutations remain in its undo ledger. Each provider step carries a canvas-depth stamp. Keyboard, menu, and palette commands use the registry; native ProseMirror `beforeinput` undo/redo is intercepted and converges directly on the provider undo/redo route.
 - **No Stage-4 parity regression recorded in the implementation:** selected-section Threads now live in Inspector; the canvas retains its per-section source-count marker; Materials retain the shared `autoGrow` textarea behavior.
@@ -20,16 +20,17 @@ _Single resume pointer. Last reconciled: 2026-08-13 after the Lifecycle Foundati
 - Two Clocks is no longer an owner-decision gate: ADR 0015 decided it as the already-real reading and speaking values. Promise and Tension / Spine Drift are recorded as shipped in the roadmap.
 - **Lifecycle Foundation Gate:** ADR 0016 is implemented. `document.projectId` owns membership and Project lists are order only; visible dirty work is protected across lifecycle transitions; Rename is metadata-only; Duplicate stays in scope with reminted owned state, fresh History, and ancestry; Delete uses durable Trash; Move blocks unresolved Project-shared dependencies.
 - **Portable Project copies:** one `.ktb` contains one selected Project and related state, including visible dirty text. Add a Copy validates the complete aggregate, remints identities, uses a durable rollback journal, reads back every category, and recovers failed or interrupted writes. Whole-Library backup remains a separate future promise.
-- **Timeline foundation:** Shelf ▸ Rhythm reads `activeFormat.timelineLanes` and renders only Sections, Threads, Promises, Curves, and Reels in configured order. Reels is now part of `TimelineLane` and current pack configuration. All lanes are read-only derivations with existing jump targets; sentence Rhythm remains reachable. This foundation was functionally checked in a fresh browser tab.
+- **Held Beats:** explicit valid seconds, optional intention, stable identity, and Section association—never inline placement, inference, scoring, judgment, or AI. Formats opt in through `timelineLanes`. Inspector actions are direct and undoable; Timeline is factual and jumpable; reading/words stay unchanged while speaking/playable and marked-reel runtime add exact declared silence. Save/History/crash restore, Cuts, Duplicate/Trash, `.ktb`, and factual manuscript outputs preserve the record (ADR 0017).
+- **Timeline foundation:** Shelf ▸ Rhythm reads `activeFormat.timelineLanes` and renders Sections, Threads, Promises, Held Beats, Curves, and Reels in configured order with existing jump targets; sentence Rhythm remains reachable.
 - **Arabic-correct shared matching:** concordance and Find/Replace fold Alef variants, Arabic-script diacritics, Arabic/Persian/Western digits, and bidi controls through one service. Results map to original UTF-16 offsets and complete graphemes, so original snippets, highlights, and replacements remain safe. Automated acceptance only.
 - **Bounded back-catalogue import:** one project and format per TXT/Markdown batch; each file succeeds or fails independently; successful files are read back from persistence, receive an initial History version, and are explicitly marked `sourceTrail: unknown`. Automated acceptance only.
 - **Read-only version comparison:** exactly two selected History snapshots; raw section/title/body additions and deletions; grapheme-safe; no score, summary, merge, or write path. A provider-backed integration test verifies that comparison does not save or mutate live state. Automated acceptance only.
-- **Integrated evidence:** 417 core tests, 364 Studio tests, both typechecks, Studio lint, and `git diff --check` pass. The acceptance suite covers dirty-state transitions, Duplicate, Move, Trash, membership/order, two-Project export scope, strict aggregate rejection, and import recovery at every write boundary.
-- **Fresh-browser evidence:** distinct Project-copy labels, mixed Arabic/English content, keyboard Save, dirty Duplicate, Delete/Undo, reload-persistent Trash, Restore, permanent erase, and live-region notices passed. The walkthrough found an overlapping Trash-action hit target; the controls were widened and the exact path then passed.
+- **Integrated evidence:** 423 core tests, 381 Studio tests, all workspace typechecks, Studio ESLint and Stylelint, production build, and `git diff --check` pass. Held Beats are covered through domain/runtime, UI, undo/restore, Cuts/lifecycle, `.ktb`, output, and Long/Newsletter Rhythm stability tests. Independent integrity review accepted the bounded contract.
+- **Fresh-browser evidence:** the persisted Held Beats path passed after the walkthrough found and closed a Rhythm render loop, 640×720 manuscript squeeze, incomplete mutation notices, and responsive visual/focus-order mismatch. The corrected layout keeps Navigator → manuscript → Properties → Shelf in DOM order, remains vertically reachable, and has no horizontal document overflow.
 
 ## Stop boundary
 
-The Lifecycle Foundation Gate is complete in the uncommitted worktree. Stop for owner review. Do not start another roadmap phase, craft instrument, or any deferred lifecycle expansion without a new explicit instruction.
+Held Beats are accepted, but their combined roadmap row remains open. Stop before Spark, Worry Ledger, the constraints/corset family, Obvious List, any other roadmap phase, or deferred lifecycle expansion unless explicitly authorized.
 
 ## Boundaries to preserve
 

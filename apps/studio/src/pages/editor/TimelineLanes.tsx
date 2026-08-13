@@ -1,5 +1,11 @@
-import { Fragment, type ReactNode, useMemo } from 'react'
-import { reelSections, type StudioDocument, type TimelineLane } from '@katib/core'
+import { Fragment, type CSSProperties, type ReactNode, useMemo } from 'react'
+import {
+  formatHeldSeconds,
+  heldBeatsForSection,
+  reelSections,
+  type StudioDocument,
+  type TimelineLane,
+} from '@katib/core'
 import { Bidi } from '@katib/ui'
 
 /** Labels belong beside their data, never in the pack: packs choose lanes, not chrome copy. */
@@ -9,6 +15,7 @@ const LANE_LABELS: Record<TimelineLane, string> = {
   promises: 'Promises',
   curves: 'Curves',
   reels: 'Reels',
+  'held-beats': 'Held beats',
 }
 
 interface TimelineLanesProps {
@@ -190,6 +197,38 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
         }
 
         if (lane === 'curves') return <Lane key={lane} lane={lane}>{renderCurve()}</Lane>
+
+        if (lane === 'held-beats') {
+          const entries = document.sections.flatMap((section) =>
+            heldBeatsForSection(document, section.id).map((beat) => ({ section, beat })),
+          )
+          return (
+            <Lane key={lane} lane={lane}>
+              {entries.length === 0 ? (
+                <p className="ed-timeline-empty">No Held Beats added yet.</p>
+              ) : (
+                <div className="ed-timeline-track">
+                  {entries.map(({ section, beat }) => (
+                    <button
+                      key={beat.id}
+                      type="button"
+                      className="ed-timeline-card ed-timeline-held"
+                      style={{ '--held-width': `${9 + Math.min(30, beat.durationSeconds) * 0.15}rem` } as CSSProperties}
+                      aria-label={`Open ${sectionTitle(section.title)} — Held Beat ${formatHeldSeconds(beat.durationSeconds)}`}
+                      onClick={() => onJump(section.id)}
+                    >
+                      <Bidi className="ed-timeline-card-title">{sectionTitle(section.title)}</Bidi>
+                      <span className="ed-timeline-held-duration" dir="ltr">
+                        Held in this Section · {formatHeldSeconds(beat.durationSeconds)}
+                      </span>
+                      {beat.intention ? <Bidi className="ed-timeline-card-line">{beat.intention}</Bidi> : null}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Lane>
+          )
+        }
 
         const reels = reelSections(document)
         return (
