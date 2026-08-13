@@ -27,10 +27,11 @@ Read this file and [`NOW.md`](NOW.md) first. The authority is the Charter, ADRs,
 - Bounded back-catalogue import accepts TXT and Markdown, applies one chosen project and format to a batch, isolates per-file failures, verifies document persistence, creates the initial History version, and marks every import as having an unknown source trail.
 - History can compare exactly two chosen saved versions in a read-only lens. It shows raw section/text additions and deletions with grapheme-safe boundaries; it does not score, summarize, merge, or write to the manuscript or stores.
 - Timeline received a fresh-tab functional browser check. The Arabic search/find, batch import, and version comparison slices have automated acceptance only; no live-browser claim is made for them. The latest integrated validation before this documentation reconciliation was **401 core tests and 353 Studio tests**, both typechecks, Studio lint, and `git diff --check`.
+- A read-only Project/Document/`.ktb` lifecycle audit at `ca47937` confirmed critical contract and integrity gaps. The owner approved the bounded **Lifecycle Foundation Gate** as the next run. The audit, recommended contract defaults, implementation order, acceptance matrix, and stop conditions are in [`reference/project-lifecycle-audit-2026-08-13.md`](reference/project-lifecycle-audit-2026-08-13.md). No lifecycle implementation has started.
 
 ## Stop boundary
 
-The requested bounded run is complete and must stop here. Held Beats, Spark, Worry Ledger, the constraint/corset family, Obvious List, and other new craft instruments remain scheduled but unstarted. Do not begin them—or broaden any completed slice—without a new owner-approved run.
+The completed archive/Timeline/search/import/comparison run remains closed. The next approved work is the bounded Lifecycle Foundation Gate, after the launcher explicitly accepts its seven product-contract defaults. Do not begin Held Beats, Spark, Worry Ledger, the constraint/corset family, Obvious List, or another roadmap/craft slice first.
 
 ## Run and verify
 

@@ -24,10 +24,11 @@ _Single resume pointer. Last reconciled: 2026-08-13 in the checkpoint commit con
 - **Bounded back-catalogue import:** one project and format per TXT/Markdown batch; each file succeeds or fails independently; successful files are read back from persistence, receive an initial History version, and are explicitly marked `sourceTrail: unknown`. Automated acceptance only.
 - **Read-only version comparison:** exactly two selected History snapshots; raw section/title/body additions and deletions; grapheme-safe; no score, summary, merge, or write path. A provider-backed integration test verifies that comparison does not save or mutate live state. Automated acceptance only.
 - **Integrated evidence before this documentation reconciliation:** 401 core tests, 353 Studio tests, both typechecks, Studio lint, and `git diff --check` passed.
+- **Lifecycle decision gate:** the read-only audit at `ca47937` confirmed critical dirty-state, Duplicate, Delete/Trash, `.ktb` scope/validation/atomicity, and Project membership/order gaps. The owner approved lifecycle stabilization as the next bounded run. The saved evidence and implementation contract are [`reference/project-lifecycle-audit-2026-08-13.md`](reference/project-lifecycle-audit-2026-08-13.md). No implementation has started; the seven recommended lifecycle defaults require explicit acceptance through the launcher before code changes.
 
 ## Stop boundary
 
-The owner-requested bounded run is complete. Stop: do not automatically continue to Held Beats or any later lane/craft instrument. Held Beats, Spark, Worry Ledger, the constraint/corset family, and Obvious List remain scheduled and unstarted; starting one requires a new owner-approved run with its own scope and evidence.
+The prior bounded implementation run is complete. The next approved run is the Lifecycle Foundation Gate; do not start another roadmap phase or craft instrument before it. Use [`LAUNCHER-PROMPT.md`](LAUNCHER-PROMPT.md), establish a clean immutable checkpoint, and enforce the audit’s stop conditions.
 
 ## Boundaries to preserve
 
@@ -35,3 +36,5 @@ The owner-requested bounded run is complete. Stop: do not automatically continue
 - No hardcoded format/product configuration; packs remain data-driven.
 - Do not turn coverage into a score or provenance into fact-checking.
 - Do not claim exact text-range lineage until both ends have stable, user-visible range semantics and persistence/re-anchoring evidence.
+- Do not rewrite ADR 0012/0013 or edit the roadmap during lifecycle stabilization. If the accepted contract changes ADR 0012, add a new ADR that narrowly supersedes only the affected portions.
+- Keep Save, Project copy, Library backup, content export, and Deliverables as distinct promises.
