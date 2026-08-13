@@ -8,7 +8,7 @@ Every recovered capability below keeps its `FR-U###` identity permanently. A row
 
 The original reconciliation's top-five rank was: `FR-U128` bounded import, `FR-U177` two-version comparison, `FR-U170` Arabic-correct matching, `FR-U184`/`FR-U185` names-and-terms, then `FR-U039` comments. That rank remains recorded; it is not silently replaced.
 
-The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, `FR-U039`, and exact Material-passage to manuscript-range linking are complete. Next: one deterministic Production Packet; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
+The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, `FR-U039`, exact Material-passage linking, and the recipient-neutral Production Packet foundation are complete. Next: prove one deterministic Production Packet for one real recipient and one Format; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
 
 Required bounds for that sequence:
 
@@ -26,7 +26,7 @@ Required bounds for that sequence:
 | FR-U015 | B | Project/session word and runtime targets | candidate | Future — unsequenced | reconciliation |
 | FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |
 | FR-U008 | B | Split editor / side-by-side view | candidate | Future — unsequenced | reconciliation |
-| FR-U059 | B | Export preflight report | sequenced | Next 2 — Production Packet preflight | reconciliation; accepted sequence; ADR 0018 |
+| FR-U059 | B | Export preflight report | sequenced | Next — prove one real recipient / one Format | reconciliation; accepted sequence; ADR 0018; ADR 0021 foundation only |
 | FR-U010 | B | Rough-draft stamp and export warning | candidate | Future — unsequenced | reconciliation |
 | FR-U055 | B | Story Bible entity pages and mention index | candidate | Future — unsequenced | reconciliation |
 | FR-U061 | B | Private writing journal | candidate | Future — unsequenced | reconciliation |

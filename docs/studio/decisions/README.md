@@ -29,3 +29,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0018](0018-feature-register-and-planning-continuity.md) — [Feature Register](../FEATURE-REGISTER.md), clear record ownership, and mechanical anti-drift checks.
 - [0019](0019-durable-range-comments.md) — Durable document-owned manuscript range comments with deterministic re-anchoring and visible detachment.
 - [0020](0020-exact-material-passage-links.md) — Exact document-owned Material-passage ↔ manuscript-range pointers on the durable range substrate.
+- [0021](0021-recipient-neutral-production-packet-foundation.md) — Deterministic recipient-neutral packet contracts and stale-source facts, without a speculative first-party recipe.

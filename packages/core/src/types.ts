@@ -70,6 +70,8 @@ export interface Format {
   /** Preview lens ids; the first is the Format's native default. */
   previewLenses: string[]
   shipPresets: string[]
+  /** Optional Production Packet recipes. Missing means this Format declares none (ADR 0021). */
+  deliverableSetIds?: string[]
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
   methodTags: string[]

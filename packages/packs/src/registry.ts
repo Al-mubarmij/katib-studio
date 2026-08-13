@@ -17,6 +17,11 @@ export function listFormats(): Format[] {
   return Object.values(FORMATS)
 }
 
+/** Strict lookup for callers that must distinguish an unknown id from the fallback policy. */
+export function findFormat(id: string): Format | undefined {
+  return FORMATS[id]
+}
+
 /**
  * Resolve a format by id. Falls back to Long video so an unknown id never crashes
  * the shell (the fallback-pack rule; salvage §6).
