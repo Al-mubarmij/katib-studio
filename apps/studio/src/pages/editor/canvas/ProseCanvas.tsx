@@ -35,6 +35,7 @@ import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
 import { useProseCanvas, type CanvasBodySelection, type CanvasChangeMeta } from './useProseCanvas'
+import { SelectionCommentBar } from './SelectionCommentBar'
 import { type CanvasChrome, type CanvasFind } from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
@@ -56,6 +57,11 @@ interface ProseCanvasProps {
   registerTitleFocus?: (focus: (() => void) | null) => void
   registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
+  /**
+   * Start a comment on the current body selection — the contextual button raised over the
+   * selection routes here, the exact same path as Edit ▸ Add comment (ADR 0019).
+   */
+  onAddComment?: () => void
   /** The caret moved into a section — what the section commands and the Inspector act on. */
   onSelectSection?: (id: string) => void
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -94,6 +100,7 @@ export function ProseCanvas({
   registerTitleFocus,
   registerRangeActions,
   onBodySelectionChange,
+  onAddComment,
   onSelectSection,
   onRemove,
   threads,
@@ -256,13 +263,26 @@ export function ProseCanvas({
     [find, focus, lensOn, sectionInfo, handlers, activeDocument?.comments, activeDocument?.passageLinks],
   )
 
-  const { mountRef, focusSection, focusTitle, readBodySelection, focusBodyRange } = useProseCanvas({
+  // The live body selection, kept here so the contextual "Add comment" button can be
+  // raised over it. It rides alongside the page's own `onBodySelectionChange` — the same
+  // signal, just also read locally — so the button appears on exactly the selections the
+  // Edit-menu command is enabled for, and no others.
+  const [commentTarget, setCommentTarget] = useState<CanvasBodySelection | null>(null)
+  const handleBodySelectionChange = useCallback(
+    (selection: CanvasBodySelection | null) => {
+      setCommentTarget(selection)
+      onBodySelectionChange?.(selection)
+    },
+    [onBodySelectionChange],
+  )
+
+  const { mountRef, focusSection, focusTitle, readBodySelection, selectionRect, focusBodyRange } = useProseCanvas({
     doc: source,
     marker,
     onChange,
     onPaste: capturePaste,
     onSelectSection,
-    onBodySelectionChange,
+    onBodySelectionChange: handleBodySelectionChange,
     registerSection,
     chrome,
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
@@ -349,6 +369,20 @@ export function ProseCanvas({
           )}
         </div>
       </div>
+
+      {/* The contextual entry point: shown only for a valid body selection while writing,
+          hidden the instant it is acted on so it never lingers over the composer. */}
+      {onAddComment && commentTarget && !lensOn && (
+        <SelectionCommentBar
+          token={`${commentTarget.sectionId}:${commentTarget.start}:${commentTarget.end}`}
+          getRect={selectionRect}
+          scrollRef={scrollRef}
+          onAddComment={() => {
+            setCommentTarget(null)
+            onAddComment()
+          }}
+        />
+      )}
     </main>
   )
 }

@@ -8,7 +8,7 @@
  * page. If any of those silently stopped rendering, every unit test above would still
  * pass, which is exactly why this exists.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { redo, undo } from 'prosemirror-history'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
@@ -21,11 +21,42 @@ import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
 import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse } from './sync'
 import {
+  bodySelectionRect,
   canvasChangeMeta,
   createCanvasHistoryHandle,
   handleCanvasPaste,
   routeNativeHistoryInput,
 } from './useProseCanvas'
+
+/**
+ * jsdom has no layout engine, so the nodes ProseMirror measures have no `getClientRects`
+ * / `getBoundingClientRect`. Anything that measures — `splitBlock`'s `scrollIntoView`,
+ * `coordsAtPos` — then throws "not a function" here rather than in a real browser. Hand
+ * those calls flat zero-rects for the span of a describe so they are silent no-ops;
+ * nothing in these tests reads real geometry. Returns a restore function.
+ */
+function stubLayoutGeometry(): () => void {
+  const ZERO_RECT = {
+    x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}),
+  } as DOMRect
+  const NO_RECTS = Object.assign([] as DOMRect[], { item: () => null }) as unknown as DOMRectList
+  const protos = [Element.prototype, Range.prototype] as unknown as Record<string, unknown>[]
+  const saved = protos.map((proto) => ({
+    proto,
+    getClientRects: proto.getClientRects,
+    getBoundingClientRect: proto.getBoundingClientRect,
+  }))
+  for (const proto of protos) {
+    proto.getClientRects = () => NO_RECTS
+    proto.getBoundingClientRect = () => ZERO_RECT
+  }
+  return () => {
+    for (const entry of saved) {
+      entry.proto.getClientRects = entry.getClientRects
+      entry.proto.getBoundingClientRect = entry.getBoundingClientRect
+    }
+  }
+}
 
 const PAGE = {
   title: 'Essay',
@@ -506,5 +537,170 @@ describe('typing, an outside change, and ⌘Z', () => {
       title: PAGE.title,
       sections: PAGE.sections.map((s) => ({ id: s.id, title: s.title, body: s.body })),
     })
+  })
+})
+
+/**
+ * Return inside a section body (settles the 2026-08-15 finding).
+ *
+ * A stress-test session reported that pressing Return in a section body did not start a
+ * new paragraph — a second sentence ran straight into the first ("…tall.The tank…"). The
+ * keymap unit tests exercise `splitBlock` as a pure command; they never send a real
+ * `Enter` through a mounted view, so they could not tell a live regression from a testing
+ * artifact. This does exactly that: a genuine keydown on the real EditorView with the
+ * whole `canvasPlugins()` stack, then a check that the split both HAPPENED and SURVIVES
+ * the round-trip out to the stored `{id, title, body}` the provider keeps.
+ */
+describe('Return inside a section body', () => {
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  /** The document position at a character offset inside a section's first body paragraph. */
+  function bodyCaret(editor: EditorView, id: string, offset: number): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        // section open (+1) · past the whole heading · paragraph open (+1) · offset
+        at = pos + 1 + node.child(0).nodeSize + 1 + offset
+      }
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  /** How many body paragraphs a section currently holds. */
+  function paragraphsIn(editor: EditorView, id: string): number {
+    let count = -1
+    editor.state.doc.forEach((node) => {
+      if (count < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        count = 0
+        node.forEach((block) => {
+          if (block.type.name === 'paragraph') count += 1
+        })
+      }
+    })
+    return count
+  }
+
+  const bodyOf = (editor: EditorView, id: string): string =>
+    proseToSections(editor.state.doc).sections.find((s) => s.id === id)?.body ?? ''
+
+  /** A real Enter, the way a keyboard delivers it — not `splitBlock` called by hand. */
+  function pressEnter(editor: EditorView): void {
+    editor.focus()
+    editor.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
+  }
+
+  it('starts a second paragraph at the end of a line, and the next sentence lands in it', () => {
+    const { view: editor } = mount(chromeWith())
+    // Section b is one paragraph, "third para". Put the caret at its very end and press
+    // Return, exactly as a writer finishing a sentence would.
+    const end = bodyCaret(editor, 'b', (PAGE.sections[1]?.body ?? '').length)
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, end)))
+    expect(paragraphsIn(editor, 'b')).toBe(1)
+
+    pressEnter(editor)
+    expect(paragraphsIn(editor, 'b')).toBe(2)
+
+    // The next sentence lands in the NEW paragraph, so the stored body carries the blank
+    // line between them instead of running the two sentences together.
+    editor.dispatch(editor.state.tr.insertText('next sentence'))
+    expect(bodyOf(editor, 'b')).toBe('third para\n\nnext sentence')
+    // The section count never changed — Return makes a paragraph here, never a section.
+    expect(editor.state.doc.childCount).toBe(3) // title + the same two sections
+  })
+
+  it('splits a paragraph in the middle, keeping both halves in the same section', () => {
+    const { view: editor } = mount(chromeWith())
+    const mid = bodyCaret(editor, 'b', 'third'.length) // between "third" and " para"
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, mid)))
+
+    pressEnter(editor)
+    expect(paragraphsIn(editor, 'b')).toBe(2)
+    expect(bodyOf(editor, 'b')).toBe('third\n\n para')
+    expect(editor.state.doc.childCount).toBe(3)
+  })
+})
+
+/**
+ * The anchor for the contextual "Add comment" affordance (ADR 0019).
+ *
+ * `bodySelectionRect` decides both WHETHER the button shows and WHERE. Its validity gate is
+ * `readCanvasBodySelection` — the same gate the Edit-menu command's enabled-state uses — so
+ * these pin that the button appears on exactly the selections a comment could be started on,
+ * and nowhere else. The coordinates themselves are the browser's job; here they are the
+ * jsdom zero-rects, so we only assert presence and shape.
+ */
+describe('body selection rect (the comment affordance anchor)', () => {
+  // `bodySelectionRect` reads only `source.sections`, but the CanvasSource type carries the
+  // document id too, so give it one.
+  const SOURCE = { id: 'doc', ...PAGE }
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  /** A document position at a character offset inside a section's first body paragraph. */
+  function bodyPos(editor: EditorView, id: string, offset: number): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        at = pos + 1 + node.child(0).nodeSize + 1 + offset
+      }
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  it('offers an anchor rect for a valid single-section body selection', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'a', 6)),
+      ),
+    )
+    const rect = bodySelectionRect(editor, SOURCE)
+    expect(rect).not.toBeNull()
+    expect(typeof rect?.top).toBe('number')
+    expect(typeof rect?.left).toBe('number')
+    expect(typeof rect?.right).toBe('number')
+    expect(typeof rect?.bottom).toBe('number')
+  })
+
+  it('offers no anchor for an empty selection', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2))))
+    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
+  })
+
+  it('offers no anchor for a title selection', () => {
+    const { view: editor } = mount(chromeWith())
+    const title = editor.state.doc.child(0)
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 1 + title.content.size)),
+    )
+    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
+  })
+
+  it('offers no anchor for a selection that spans two sections', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'b', 2)),
+      ),
+    )
+    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
   })
 })

@@ -252,6 +252,8 @@ export interface ProseCanvasHandle {
    */
   focusTitle: () => void
   readBodySelection: () => CanvasBodySelection | null
+  /** The current valid body selection's place on screen, for anchoring the comment affordance. */
+  selectionRect: () => SelectionRect | null
   focusBodyRange: (sectionId: string, start: number, end: number) => void
 }
 
@@ -297,6 +299,44 @@ export function readCanvasBodySelection(state: EditorState, source: CanvasSource
   }
   if (!boundaries.has(from.offset) || !boundaries.has(to.offset)) return null
   return { sectionId: from.sectionId, start: from.offset, end: to.offset, quote: section.body.slice(from.offset, to.offset) }
+}
+
+/** A selection's place on the screen, in viewport coordinates. */
+export interface SelectionRect {
+  top: number
+  bottom: number
+  left: number
+  right: number
+}
+
+/**
+ * Where a valid body selection sits on the screen, so the studio can anchor a contextual
+ * "Add comment" affordance over it — the Google-Docs / Notion / Word-web convention, and
+ * the shape a ProseMirror bubble menu takes. It returns null for exactly the selections
+ * `readCanvasBodySelection` rejects (empty, spanning two sections, off a grapheme edge, or
+ * outside a body paragraph), so the affordance appears only when a comment could really be
+ * started. Coordinates come straight from the engine, so they are correct for an Arabic /
+ * RTL run and for a selection spread across several lines alike.
+ */
+export function bodySelectionRect(view: EditorView, source: CanvasSource): SelectionRect | null {
+  if (!readCanvasBodySelection(view.state, source)) return null
+  const { from, to } = view.state.selection
+  // Screen coordinates need a layout engine. A real browser always has one; a headless
+  // environment (jsdom, the test harness) does not, and `coordsAtPos` throws there. An
+  // affordance we cannot place is one we simply do not show — so measurement failure
+  // degrades to "no anchor", never a crash over the writer's page.
+  try {
+    const start = view.coordsAtPos(from)
+    const end = view.coordsAtPos(to)
+    return {
+      top: Math.min(start.top, end.top),
+      bottom: Math.max(start.bottom, end.bottom),
+      left: Math.min(start.left, end.left),
+      right: Math.max(start.right, end.right),
+    }
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -548,6 +588,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return view && source ? readCanvasBodySelection(view.state, source) : null
   }, [])
 
+  const selectionRect = useCallback((): SelectionRect | null => {
+    const view = viewRef.current
+    const source = wiringRef.current.doc
+    return view && source ? bodySelectionRect(view, source) : null
+  }, [])
+
   const focusBodyRange = useCallback((sectionId: string, start: number, end: number) => {
     const view = viewRef.current
     if (!view) return
@@ -559,5 +605,5 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     view.focus()
   }, [])
 
-  return { mountRef, focusSection, focusTitle, readBodySelection, focusBodyRange }
+  return { mountRef, focusSection, focusTitle, readBodySelection, selectionRect, focusBodyRange }
 }

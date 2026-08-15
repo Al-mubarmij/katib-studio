@@ -1080,6 +1080,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)
           }}
+          onAddComment={openCommentComposer}
           onSelectSection={setPickedSectionId}
           onRemove={handleRemoveSection}
           threads={threads}

@@ -211,3 +211,44 @@
   background: color-mix(in srgb, var(--w-accent) 10%, transparent);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--w-accent) 55%, transparent);
 }
+
+/* ---- the contextual "Add comment" affordance ---------------------------- */
+/* Selecting body text raises a small floating action over the selection — the Google-Docs
+   / Notion / Word-web convention for "comment on this", and the native ProseMirror
+   bubble-menu shape. It is the visible, discoverable partner to Edit ▸ Add comment and
+   ⌥⌘M; all of them start the same comment (ADR 0013, ADR 0019). Its position is set inline
+   from the engine's own selection coordinates, so it is correct at any width and for
+   Arabic / RTL runs; only the offset lives in JS, everything else is a token here. */
+.pc-comment-bar {
+  position: fixed;
+  z-index: var(--w-z-popover);
+}
+.pc-comment-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  box-shadow: var(--w-shadow-popover);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pc-comment-bar-btn:hover {
+  background-color: var(--w-surface-sunken);
+}
+.pc-comment-bar-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.pc-comment-bar-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--w-accent-nile);
+}

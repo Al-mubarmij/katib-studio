@@ -21,7 +21,7 @@ Required bounds for that sequence:
 <!-- REGISTER-ROWS-START -->
 | ID | Bucket | Capability | Disposition | Phase / sequence | Evidence / decision |
 | --- | --- | --- | --- | --- | --- |
-| FR-U039 | B | Annotations, flags, margin notes, and global list | shipped | Shipped core; next correction — comment UI discoverability and first-use acceptance | roadmap; NOW; ADR 0019; automated acceptance 2026-08-13; owner-observed discovery failure 2026-08-13 |
+| FR-U039 | B | Annotations, flags, margin notes, and global list | shipped | Shipped core; discoverability correction accepted (fresh-browser) | roadmap; NOW; ADR 0019; automated acceptance 2026-08-13; owner-observed discovery failure 2026-08-13; visible selection-driven "Add comment" entry + fresh-browser first-use acceptance (EN+AR) 2026-08-15 |
 | FR-U066 | B | Settings for reading tempo, appearance, shortcuts, and backups | candidate | Future — unsequenced | reconciliation |
 | FR-U015 | B | Project/session word and runtime targets | candidate | Future — unsequenced | reconciliation |
 | FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |

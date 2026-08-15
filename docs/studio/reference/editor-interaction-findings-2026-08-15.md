@@ -2,6 +2,8 @@
 
 **Status:** Evidence record from a fresh-browser stress-test session plus a read-only code investigation. This is not a rewrite of ADR 0019, NOW.md, or the Feature Register — it exists to hand the already-authorized comment correction (see `NOW.md` Stop boundary, ADR 0019 "Required follow-up interaction gate") a real starting point in the code, and to record one new, unconfirmed finding for the next session to verify.
 
+> **Both findings are now resolved (2026-08-15).** Finding A (comment entry point) was corrected: a visible selection-driven "Add comment" button (`SelectionCommentBar.tsx`) now routes to the existing `edit.addComment` command, accepted by a fresh-browser walkthrough in English and Arabic. Finding B (Return in a section body) was confirmed a testing-tool artifact, not a product bug: a genuine `Enter` on a real `EditorView` (DOM-level test, and a live dispatch on the running editor) splits the paragraph correctly, while the browser test-driver's synthetic keys did not reach the editor. See `NOW.md`, `HANDOFF.md`, and `roadmap.md` for the authoritative current state; the sections below are preserved as the original evidence.
+
 ## Audited checkpoint
 
 - Branch: `main`
