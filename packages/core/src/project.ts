@@ -164,6 +164,41 @@ export function withDefaultProject(stored: readonly Project[], now = ''): Projec
   return [storedDefault ?? defaultProject(now), ...rest]
 }
 
+/* ---- The project's TYPE: which production kind it is (ADR 0023) --------------
+ *
+ * A project type ("Long video") is DATA in the packs; core only owns WHERE the chosen
+ * id is stored, so the resolver can live with the data it resolves. It goes in the
+ * forward-compat `metadata` bag rather than a new required field, which is what makes
+ * the migration lossless in both directions: a project written before types existed
+ * simply has no key, reads as the plain type, and is never rewritten to gain one.
+ */
+
+/** The `metadata` key a project's chosen type id is stored under. Never renamed. */
+export const PROJECT_TYPE_KEY = 'projectTypeId'
+
+/**
+ * The project's stored type id, or null when it has none (every project written before
+ * types existed, and every plain project since). A non-string or blank value reads as
+ * null rather than throwing — an unreadable bag must never make a project unopenable.
+ */
+export function projectTypeIdOf(project: { metadata?: Record<string, unknown> }): string | null {
+  const raw = project.metadata?.[PROJECT_TYPE_KEY]
+  if (typeof raw !== 'string') return null
+  const id = raw.trim()
+  return id ? id : null
+}
+
+/**
+ * Record a project's type. Returns the SAME reference (no-op) when the id is already
+ * stored, so a caller can skip a write. Deliberately does NOT stamp `updatedAt`: the
+ * type is chosen once, at creation, and is not an edit to the work.
+ */
+export function withProjectType(project: Project, typeId: string): Project {
+  const id = typeId.trim()
+  if (!id || projectTypeIdOf(project) === id) return project
+  return { ...project, metadata: { ...project.metadata, [PROJECT_TYPE_KEY]: id } }
+}
+
 /** One project's header row plus the documents filed under it, ready to render. */
 export interface ProjectGroup<T> {
   project: Project

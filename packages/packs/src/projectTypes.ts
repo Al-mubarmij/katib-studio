@@ -1,0 +1,101 @@
+/**
+ * First-party Project Type records (DATA, ADR 0002; contract in ADR 0023).
+ *
+ * A **project type** is the production kind of a whole project — "Long video" is one.
+ * It is the level ABOVE a document Format, and the two must not be confused:
+ *
+ *   project type   "Long video"     the production you are making
+ *   document Format "Video script"  the writing surface one document uses
+ *
+ * A *Long video project* contains a *Script document* in the *Video script format*.
+ *
+ * A type is a template, never a gate: it declares which document(s) a new project
+ * starts with, which root nodes its tree shows, which deliverable sets it declares,
+ * and which publish recipe it will use. It is read at create time and at render time;
+ * it never rewrites anything already on disk.
+ *
+ * The seeded ids referenced here (`deliverableSetIds`, `publishRecipeId`) point at
+ * registries that later phases fill (ADR 0021). A dangling id stays inert, exactly as
+ * the Format pack's leaf ids do — it is never rendered as a promise that is kept.
+ */
+
+/**
+ * The root nodes a project tree can show, as ids the tree resolves to a view.
+ * `documents` and `materials` are the two every project has; the rest are declared by
+ * a type, so a plain project never shows a node it has nothing behind.
+ */
+export type ProjectRootNodeId =
+  | 'brief'
+  | 'documents'
+  | 'materials'
+  | 'packaging'
+  | 'deliverables'
+
+/** One document a new project of this type starts with. */
+export interface ProjectTypeDocumentSeed {
+  /** Plain writer-facing name, e.g. "Script". Never an internal id. */
+  title: string
+  /** The Format it is written in, by pack id (e.g. `format.long-video`). */
+  formatId: string
+  /**
+   * The document you land in when the project opens. Exactly one seed per type sets
+   * this; `landingSeed` falls back to the first seed if none does.
+   */
+  landing?: boolean
+}
+
+export interface ProjectType {
+  /** Stable id stored on the project (`metadata.projectTypeId`). Never renamed. */
+  id: string
+  /** Plain writer language, shown in File ▸ New project and in the project bar. */
+  label: string
+  /** One honest sentence for the menu row and the tree's project node. */
+  blurb: string
+  /** What a new project of this type starts with, in order. May be empty. */
+  documents: readonly ProjectTypeDocumentSeed[]
+  /** The tree's root nodes for this type, in display order. */
+  rootNodes: readonly ProjectRootNodeId[]
+  /** Deliverable sets this type declares (ADR 0021). Empty until a real recipe exists. */
+  deliverableSetIds: readonly string[]
+  /** The File ▸ Publish recipe (ledger §1.7). Undefined until that phase builds one. */
+  publishRecipeId?: string
+}
+
+/**
+ * The plain project — what every project made before types existed already is, and
+ * what File ▸ New project makes when no type is chosen. It seeds nothing and shows
+ * only the two nodes every project really has, so an existing project gains no node
+ * that has nothing behind it (the lossless-migration rule, ADR 0023).
+ */
+export const BLANK_PROJECT_TYPE: ProjectType = {
+  id: 'project.blank',
+  label: 'Blank project',
+  blurb: 'An empty project. Add documents as you go.',
+  documents: [],
+  rootNodes: ['documents', 'materials'],
+  deliverableSetIds: [],
+}
+
+/**
+ * The long-video (YouTube) production: one script, packaged and handed to an edit.
+ * It starts with a Script in the Video script format and lands you in it writing.
+ */
+export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
+  id: 'project.long-video',
+  label: 'Long video',
+  blurb: 'A video script, its packaging, and what the edit needs.',
+  documents: [{ title: 'Script', formatId: 'format.long-video', landing: true }],
+  rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables'],
+  // Filled when one real recipient and one Format choose the first recipe (ADR 0021).
+  deliverableSetIds: [],
+}
+
+/** The document a new project of this type opens on — its landing seed, or the first. */
+export function landingSeed(type: ProjectType): ProjectTypeDocumentSeed | undefined {
+  return type.documents.find((seed) => seed.landing) ?? type.documents[0]
+}
+
+/** Does this type's tree show that root node? Pure lookup over the declared list. */
+export function showsRootNode(type: ProjectType, node: ProjectRootNodeId): boolean {
+  return type.rootNodes.includes(node)
+}

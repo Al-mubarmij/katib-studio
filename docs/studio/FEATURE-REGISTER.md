@@ -10,6 +10,11 @@ The original reconciliation's top-five rank was: `FR-U128` bounded import, `FR-U
 
 The later owner-accepted sequence is different and is the build sequence: the integrity gate, thin format Timeline, `FR-U170`, `FR-U128`/`FR-U261`, `FR-U177`, `FR-U039`, exact Material-passage linking, and the recipient-neutral Production Packet foundation are complete. Next: prove one deterministic Production Packet for one real recipient and one Format; then `FR-U184`/`FR-U185` only if capacity remains. This does not authorize a new craft-instrument expansion.
 
+**Recorded 2026-08-16 (ADR 0023, the project environment).** That phase changed no recovered capability's disposition, so no `FR-U###` row moved — it is new work from the build-plan ledger, not a recovery. Two rows are nonetheless touched by it and are named here so the connection is not lost:
+
+- **`FR-U011` Quick Capture into a Project inbox** — explicitly deferred by ADR 0023 (logged, not built). Still `candidate`; the project tree gives it an obvious future home under the project root, which is why it is worth keeping named.
+- **`FR-U216` Bilingual chrome i18n seam** — still `owner-decision`, and deliberately not invented. The project tree, project bar and promise strip are LTR-English chrome built on logical properties with bidi-isolated content, so mirroring stays free if that decision is ever taken.
+
 Required bounds for that sequence:
 
 - Comments are open/resolved, durable through lifecycle, current-comment facts live in Inspector, and open comments are reachable from Findings.

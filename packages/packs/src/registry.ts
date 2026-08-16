@@ -1,10 +1,11 @@
 /**
- * The format registry — formats are DATA, resolved by id (ADR 0002). First-party
- * only for now: no plugin SDK, no marketplace, no dynamic loading (salvage §5 —
- * first-party packs are the correct end state for now).
+ * The pack registries — formats and project types are DATA, resolved by id (ADR 0002).
+ * First-party only for now: no plugin SDK, no marketplace, no dynamic loading
+ * (salvage §5 — first-party packs are the correct end state for now).
  */
 import { type Format } from '@katib/core'
 import { LONG_VIDEO_FORMAT, NEWSLETTER_FORMAT, SHORT_VIDEO_FORMAT } from './formats'
+import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE, type ProjectType } from './projectTypes'
 
 const FORMATS: Record<string, Format> = {
   [LONG_VIDEO_FORMAT.id]: LONG_VIDEO_FORMAT,
@@ -23,9 +24,42 @@ export function findFormat(id: string): Format | undefined {
 }
 
 /**
- * Resolve a format by id. Falls back to Long video so an unknown id never crashes
- * the shell (the fallback-pack rule; salvage §6).
+ * Resolve a format by id. Falls back to the Video script format so an unknown id
+ * never crashes the shell (the fallback-pack rule; salvage §6).
  */
 export function formatFor(id: string): Format {
   return FORMATS[id] ?? LONG_VIDEO_FORMAT
+}
+
+/* ---- project types (ADR 0023) ------------------------------------------------
+ *
+ * The level ABOVE a Format: the production kind of a whole project. Registered the
+ * same way formats are, so File ▸ New project is one row per type with no code change
+ * when another is added.
+ */
+const PROJECT_TYPES: Record<string, ProjectType> = {
+  [LONG_VIDEO_PROJECT_TYPE.id]: LONG_VIDEO_PROJECT_TYPE,
+  [BLANK_PROJECT_TYPE.id]: BLANK_PROJECT_TYPE,
+}
+
+/** Every registered project type, in registration order — for the File ▸ New project rows. */
+export function listProjectTypes(): ProjectType[] {
+  return Object.values(PROJECT_TYPES)
+}
+
+/** Strict lookup for callers that must tell an unknown id apart from the fallback policy. */
+export function findProjectType(id: string): ProjectType | undefined {
+  return PROJECT_TYPES[id]
+}
+
+/**
+ * Resolve a project type by stored id. A project written before types existed has no
+ * id at all, and an id from a pack that is no longer installed is unknown — both
+ * resolve to the plain BLANK type, so an existing project keeps working and never
+ * grows a tree node with nothing behind it (the lossless rule, ADR 0023). Mirrors
+ * `formatFor`'s fallback-pack policy.
+ */
+export function projectTypeFor(id: string | null | undefined): ProjectType {
+  if (!id) return BLANK_PROJECT_TYPE
+  return PROJECT_TYPES[id] ?? BLANK_PROJECT_TYPE
 }

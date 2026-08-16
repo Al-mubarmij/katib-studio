@@ -57,6 +57,13 @@ export interface CommandContext {
   canRedo: boolean
   /** The formats that can be started — DATA, so File ▸ New is never hardcoded. */
   formats: readonly { id: string; label: string }[]
+  /**
+   * The project types that can be started — DATA (a pack), so File ▸ New project is one
+   * row per production kind with no code change when another is added (ADR 0023).
+   */
+  projectTypes: readonly { id: string; label: string }[]
+  /** The open project's name, for the rows that say which project they act on. */
+  projectTitle: string | null
   /** The active format's export rows — DATA, so File ▸ Export follows the format. */
   exportEntries: readonly ExportMenuEntry[]
   /** What the editor screen contributes; null while the library is showing. */
@@ -64,8 +71,13 @@ export interface CommandContext {
 
   // The studio actions themselves (all from the provider, wired by the AppShell).
   newDocument: (formatId: string) => void
-  /** Start a new project in the library — the grouping above documents (ADR 0012). */
-  newProject: () => void
+  /**
+   * Start a project of a chosen TYPE and go to work inside it: the type seeds its
+   * documents and you land in the one you write first (ADR 0023).
+   */
+  newProjectOfType: (typeId: string) => void
+  /** Add a blank document to the project you are inside, in the chosen format. */
+  addDocument: (formatId: string) => void
   save: () => void
   duplicate: () => void
   deleteDocument: () => void
@@ -154,18 +166,30 @@ const REGISTRY: CommandEntry[] = [
       menu: ['File', 'New'],
       run: (c: CommandContext) => c.newDocument(format.id),
     })),
-  {
-    id: 'file.newProject',
-    // A project is a shelf in the LIBRARY, never something you are inside while
-    // writing (ADR 0013) — so the row greys out in the editor rather than doing
-    // something surprising there. The "…" is the promise every menu makes: it doesn't
-    // finish the job on the spot, it drops a new project into the library with its
-    // name selected, ready to be typed over (non-modal — no dialog to fill in).
-    label: 'New project…',
-    menu: ['File'],
-    enabled: (c) => c.view === 'library',
-    run: (c) => c.newProject(),
-  },
+  // A project is a WORKSPACE YOU OPEN AND WORK INSIDE (ADR 0023, superseding the
+  // earlier "a shelf in the library, never something you are inside" rule). So these
+  // rows work from anywhere: starting a new project from inside another one simply
+  // takes you into the new one, which is what every project-based tool does.
+  //
+  // One row per project TYPE, from the pack DATA — adding a type adds a row with no
+  // code change here, exactly as File ▸ New does for formats (ADR 0002).
+  (ctx) =>
+    ctx.projectTypes.map((type) => ({
+      id: `file.newProject.${type.id}`,
+      label: type.label,
+      menu: ['File', 'New project'],
+      run: (c: CommandContext) => c.newProjectOfType(type.id),
+    })),
+  // Add a blank document to the project you are already inside — the "+ by Documents"
+  // action, as a menu row (ledger §1.6). One row per format, again from the DATA.
+  (ctx) =>
+    ctx.formats.map((format) => ({
+      id: `file.addDocument.${format.id}`,
+      label: format.label,
+      menu: ['File', 'Add document'],
+      enabled: (c: CommandContext) => c.view === 'editor',
+      run: (c: CommandContext) => c.addDocument(format.id),
+    })),
   {
     id: 'file.save',
     label: 'Save',

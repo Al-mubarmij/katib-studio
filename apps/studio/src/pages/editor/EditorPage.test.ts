@@ -12,6 +12,8 @@ describe('saved workspace compatibility', () => {
       leftWidth: 250,
       rightWidth: 340,
       shelfHeight: 220,
+      // The Navigator's four tabs became one tree plus two panels (ADR 0023). A layout
+      // saved by an older build still names a TAB, and it must be read forward.
       navigatorTab: 'materials',
       propertiesTab: 'history',
       shelfTab: 'rhythm',
@@ -25,7 +27,7 @@ describe('saved workspace compatibility', () => {
       leftWidth: 250,
       rightWidth: 340,
       shelfHeight: 220,
-      navigatorTab: 'materials',
+      navigatorPanel: 'materials',
       propertiesTab: 'history',
       shelfTab: 'rhythm',
     })
@@ -46,5 +48,28 @@ describe('pending passage target validity', () => {
 
     const removed = { ...document, sections: document.sections.slice(1) }
     expect(isCurrentPassageTarget(removed, target)).toBe(false)
+  })
+})
+
+describe('the Navigator tabs read forward into the tree (ADR 0023)', () => {
+  const base = { showProperties: true, leftWidth: 250, rightWidth: 340 }
+
+  it('keeps the two tabs that kept a panel', () => {
+    expect(parseSavedLayout({ ...base, navigatorTab: 'materials' })?.navigatorPanel).toBe('materials')
+    expect(parseSavedLayout({ ...base, navigatorTab: 'cuts' })?.navigatorPanel).toBe('cuts')
+  })
+
+  it('opens with the tree alone for the two the tree absorbed', () => {
+    // Sections became the tree's own outline rows and Clips became "Shorts to cut",
+    // so neither has a panel to restore — and neither is an error.
+    expect(parseSavedLayout({ ...base, navigatorTab: 'sections' })?.navigatorPanel).toBeNull()
+    expect(parseSavedLayout({ ...base, navigatorTab: 'clips' })?.navigatorPanel).toBeNull()
+  })
+
+  it('prefers a layout saved by this build, and ignores a junk value', () => {
+    expect(
+      parseSavedLayout({ ...base, navigatorPanel: 'cuts', navigatorTab: 'materials' })?.navigatorPanel,
+    ).toBe('cuts')
+    expect(parseSavedLayout({ ...base, navigatorPanel: 'nonsense' })?.navigatorPanel).toBeNull()
   })
 })

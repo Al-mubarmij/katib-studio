@@ -1,0 +1,404 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import { Bidi } from '@katib/ui'
+import { cn } from '@katib/ui'
+import { type TreeRow } from './projectTreeModel'
+
+/**
+ * The PROJECT TREE — the Navigator's one navigation surface (ADR 0023). It replaces the
+ * dock's four tabs with the shape writers already know from a binder or a file
+ * explorer: the project, its documents, and what hangs off each document.
+ *
+ * PATTERN, not invention. It follows the WAI-ARIA Authoring Practices "Tree View"
+ * pattern exactly — `role="tree"` over `role="treeitem"` rows carrying `aria-level`,
+ * `aria-expanded` and `aria-selected`, with ONE tab stop and roving focus inside it:
+ *
+ *   ↑ / ↓        move to the previous / next VISIBLE row
+ *   →            expand a collapsed row, else move to its first child
+ *   ←            collapse an expanded row, else move to its parent
+ *   Home / End   first / last visible row
+ *   Enter        activate the row AND go there (focus follows to the destination)
+ *   Space        activate the row but STAY in the tree — the "peek" gesture
+ *
+ * That Enter/Space asymmetry is VS Code's (`list.select` vs `list.toggleExpand`, which
+ * selects with `preserveFocus`), and it gives the keyboard the same "look vs go" choice
+ * the mouse gets from single versus double click — without adding any UI for it.
+ *
+ * The rows are rendered FLAT with `aria-level` rather than as nested lists. That is the
+ * APG's own "flat" variant, and it is what keeps roving focus, scroll position and the
+ * selection stable while the document underneath is being edited — a nested-list tree
+ * re-parents its DOM on every change and loses both. Because the set is flat, the APG's
+ * warning applies: `aria-level`, `aria-setsize` and `aria-posinset` are DECLARED, never
+ * left for the browser to compute (some browser/AT pairs simply do not).
+ *
+ * TWO CLICK BEHAVIOURS (ledger §1.3), and the row says which it has:
+ *  - a PRIMARY row goes somewhere — it opens a document, swaps the middle to a view, or
+ *    reveals a list in the container that already owns it (ADR 0013);
+ *  - a LOCATOR row (a section, a comment, a short-candidate) jumps to where that thing
+ *    lives and PULSES it, without taking over the middle. Those rows are marked with
+ *    `.is-locator` so they read as "goes there", not "opens here".
+ *
+ * They are not two roles — they are two default ACTIONS on one tree, which is exactly
+ * how the APG's own navigation treeview and WinUI's `ItemInvoked` model it. The
+ * difference shows up in ARIA as currency: `aria-current="page"` marks the ONE row
+ * whose view fills the middle, and a locator row never takes it, because a jump does
+ * not change what the middle is showing. `aria-selected` is the separate fact of where
+ * the tree's own cursor is, and either kind of row can hold it.
+ *
+ * Chrome stays LTR-English (the `FR-U216` bilingual-chrome seam is a separate, unbuilt
+ * owner decision), so ←/→ keep their LTR meaning. Content inside a row — a document
+ * title, a quoted comment — renders in a bidi isolate, so an Arabic title stays RTL
+ * without dragging the row around it. Indentation uses a logical property.
+ */
+interface ProjectTreeProps {
+  rows: readonly TreeRow[]
+  /** The focused row id — the tree's single tab stop follows it (roving tabindex). */
+  focusedId: string | null
+  onFocusedIdChange: (id: string) => void
+  /** The row whose destination is currently showing, for `aria-selected`. */
+  selectedId: string | null
+  expanded: ReadonlySet<string>
+  onToggle: (id: string) => void
+  /**
+   * Run the row's action. `moveFocus` is false for the Space "peek" — the destination
+   * updates but the caret stays in the tree, so the writer can keep arrowing.
+   */
+  onActivate: (row: TreeRow, moveFocus: boolean) => void
+  /** Move one reorderable row to another's place — the binder's drag, kept (ADR 0008). */
+  onReorder: (fromId: string, toId: string) => void
+}
+
+function ChevronUp() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ChevronDown() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M6 9l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * `aria-setsize` / `aria-posinset` for a FLAT tree: a row's siblings are the rows at
+ * its own depth, bounded by the nearest shallower row on either side. Computed once per
+ * render rather than stored on the row, so the model stays a plain list.
+ */
+function siblingPositions(rows: readonly TreeRow[]): { size: number; pos: number }[] {
+  const out: { size: number; pos: number }[] = []
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i]
+    if (!row) continue
+    let size = 0
+    let pos = 0
+    for (let j = i; j >= 0; j -= 1) {
+      const other = rows[j]
+      if (!other || other.depth < row.depth) break
+      if (other.depth === row.depth) {
+        size += 1
+        pos += 1
+      }
+    }
+    for (let j = i + 1; j < rows.length; j += 1) {
+      const other = rows[j]
+      if (!other || other.depth < row.depth) break
+      if (other.depth === row.depth) size += 1
+    }
+    out[i] = { size, pos }
+  }
+  return out
+}
+
+/** The disclosure triangle. Rotated by CSS when open, so one glyph serves both states. */
+function Twisty() {
+  return (
+    <svg className="pt-twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function ProjectTree({
+  rows,
+  focusedId,
+  onFocusedIdChange,
+  selectedId,
+  expanded,
+  onToggle,
+  onActivate,
+  onReorder,
+}: ProjectTreeProps) {
+  // Drag-reorder state, scoped to one reorderable group at a time.
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [overId, setOverId] = useState<string | null>(null)
+  const clearDrag = () => {
+    setDraggingId(null)
+    setOverId(null)
+  }
+
+  const rowEls = useRef(new Map<string, HTMLDivElement>())
+  // Move DOM focus only when the tree already owns it. Otherwise selecting a row from
+  // elsewhere (a jump, an open) would steal the caret out of the manuscript.
+  const shouldFocus = useRef(false)
+
+  const registerRow = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) rowEls.current.set(id, el)
+    else rowEls.current.delete(id)
+  }, [])
+
+  useEffect(() => {
+    if (!shouldFocus.current || !focusedId) return
+    shouldFocus.current = false
+    rowEls.current.get(focusedId)?.focus()
+  }, [focusedId, rows])
+
+  const move = useCallback(
+    (id: string) => {
+      shouldFocus.current = true
+      onFocusedIdChange(id)
+    },
+    [onFocusedIdChange],
+  )
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number) => {
+    const row = rows[index]
+    if (!row) return
+    const isOpen = expanded.has(row.id)
+
+    switch (event.key) {
+      case 'ArrowDown': {
+        const next = rows[index + 1]
+        if (next) move(next.id)
+        break
+      }
+      case 'ArrowUp': {
+        const prev = rows[index - 1]
+        if (prev) move(prev.id)
+        break
+      }
+      case 'ArrowRight': {
+        // Expand, or step into the subtree that is already open. On a leaf, nothing —
+        // the APG's "do nothing" rather than a surprising jump.
+        if (row.expandable && !isOpen) onToggle(row.id)
+        else {
+          const child = rows[index + 1]
+          if (child && child.depth > row.depth) move(child.id)
+        }
+        break
+      }
+      case 'ArrowLeft': {
+        // Collapse, or step out to the parent — the row above at a shallower depth.
+        if (row.expandable && isOpen) onToggle(row.id)
+        else {
+          for (let i = index - 1; i >= 0; i -= 1) {
+            const candidate = rows[i]
+            if (candidate && candidate.depth < row.depth) {
+              move(candidate.id)
+              break
+            }
+          }
+        }
+        break
+      }
+      case 'Home': {
+        const first = rows[0]
+        if (first) move(first.id)
+        break
+      }
+      case 'End': {
+        const last = rows[rows.length - 1]
+        if (last) move(last.id)
+        break
+      }
+      case 'Enter': {
+        onActivate(row, true)
+        break
+      }
+      case ' ': {
+        // Peek: do the thing, stay in the tree. On a branch it is just a toggle, which
+        // is the only sensible "activation" a pure container has.
+        if (row.action.kind === 'branch' && row.expandable) {
+          onToggle(row.id)
+          break
+        }
+        onActivate(row, false)
+        // A jump focuses the manuscript on its way past, so peek takes focus back on
+        // the next frame — the writer keeps arrowing down the list without being
+        // dropped into the page they were only glancing at.
+        requestAnimationFrame(() => rowEls.current.get(row.id)?.focus())
+        break
+      }
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+
+  // The tab stop: the focused row, or the first one before anything has been focused.
+  const tabStopId = focusedId && rows.some((row) => row.id === focusedId) ? focusedId : rows[0]?.id
+  const positions = siblingPositions(rows)
+
+  return (
+    <div className="pt-tree" role="tree" aria-label="Project">
+      {rows.map((row, index) => {
+        const isOpen = expanded.has(row.id)
+        const locator =
+          row.action.kind === 'locate-section' ||
+          row.action.kind === 'locate-comment' ||
+          row.action.kind === 'restore-cut'
+        const position = positions[index]
+        const labelId = `${row.id}--label`
+
+        // Reorder neighbours: the rows sharing this row's group, in tree order. Only a
+        // row that declares a group participates, so nothing else can be dragged.
+        const group = row.reorder?.group
+        const siblings = group ? rows.filter((other) => other.reorder?.group === group) : []
+        const here = group ? siblings.findIndex((other) => other.id === row.id) : -1
+        const previous = here > 0 ? siblings[here - 1] : undefined
+        const next = here !== -1 ? siblings[here + 1] : undefined
+        const dragging = rows.find((other) => other.id === draggingId)
+        const sameGroup = dragging?.reorder?.group === group
+        const isOver = overId === row.id && draggingId !== null && draggingId !== row.id && sameGroup
+        // `reorderSections` drops AFTER the target when moving down the list and BEFORE
+        // it when moving up, so the indicator line matches where the row will land.
+        const fromIndex = dragging ? siblings.findIndex((other) => other.id === dragging.id) : -1
+        const after = isOver && fromIndex !== -1 && fromIndex < here
+        const before = isOver && !after
+
+        return (
+          <div
+            key={row.id}
+            ref={(el) => registerRow(row.id, el)}
+            role="treeitem"
+            draggable={row.reorder !== undefined}
+            onDragStart={(event) => {
+              if (!row.reorder) return
+              setDraggingId(row.id)
+              event.dataTransfer.effectAllowed = 'move'
+              event.dataTransfer.setData('text/plain', row.reorder.id)
+            }}
+            onDragOver={(event) => {
+              if (!row.reorder || !sameGroup || draggingId === null || draggingId === row.id) return
+              event.preventDefault()
+              event.dataTransfer.dropEffect = 'move'
+              setOverId(row.id)
+            }}
+            onDragLeave={() => setOverId((current) => (current === row.id ? null : current))}
+            onDrop={(event) => {
+              if (!row.reorder || !dragging?.reorder || !sameGroup) return
+              event.preventDefault()
+              if (dragging.id !== row.id) onReorder(dragging.reorder.id, row.reorder.id)
+              clearDrag()
+            }}
+            onDragEnd={clearDrag}
+            aria-level={row.depth + 1}
+            aria-setsize={position?.size}
+            aria-posinset={position?.pos}
+            // Only a parent row carries `aria-expanded`; on an end node the APG says to
+            // leave it off entirely rather than announce a state it does not have.
+            aria-expanded={row.expandable ? isOpen : undefined}
+            aria-selected={row.id === selectedId}
+            // Currency is "whose view is on screen", and only a primary row can own it —
+            // a locator jumps WITHIN the current view, so it never takes it.
+            aria-current={row.current ? 'page' : undefined}
+            // The name lives on the inner span: some screen readers do not take a
+            // treeitem's name from its inner text alone.
+            aria-labelledby={labelId}
+            tabIndex={row.id === tabStopId ? 0 : -1}
+            className={cn(
+              'pt-row',
+              row.current && 'is-current',
+              row.id === selectedId && 'is-selected',
+              locator && 'is-locator',
+              draggingId === row.id && 'is-dragging',
+              before && 'drop-before',
+              after && 'drop-after',
+            )}
+            // The indent is the tree's depth made visible. A logical property, so the
+            // nesting still reads inward if the chrome is ever mirrored.
+            style={{ paddingInlineStart: `calc(var(--w-space-2) + ${row.depth} * var(--w-space-4))` }}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            onFocus={() => onFocusedIdChange(row.id)}
+            // Single click activates — the writing-app convention (Scrivener's binder
+            // loads what you click; VS Code's `openMode` defaults to single click).
+            // A branch row has nothing to open, so its click is the toggle.
+            onClick={() => {
+              if (row.action.kind === 'branch' && row.expandable) onToggle(row.id)
+              else onActivate(row, true)
+            }}
+          >
+            {/* The twisty is its own hit target: clicking it only expands, so opening a
+                document and looking inside it stay two separate, undoable moves. */}
+            {row.expandable ? (
+              <span
+                className="pt-twisty-hit"
+                role="presentation"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onToggle(row.id)
+                }}
+              >
+                <Twisty />
+              </span>
+            ) : (
+              <span className="pt-twisty-hit" aria-hidden="true" />
+            )}
+
+            {/* The label is CONTENT — a document title or a quoted comment may be
+                Arabic inside this LTR chrome, so it renders in a bidi isolate and
+                cannot reorder the row's own punctuation or truncation. */}
+            <span className="pt-label" id={labelId}>
+              <Bidi>{row.label}</Bidi>
+            </span>
+
+            {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
+            {row.note && <span className="pt-note">{row.note}</span>}
+            {row.count !== undefined && <span className="pt-count">{row.count}</span>}
+
+            {/* Drag is mouse-only, so a reorderable row also carries a quiet
+                keyboard-operable Move-up / Move-down pair (WCAG 2.1.1) — the same pair
+                the binder shipped with. */}
+            {row.reorder && (previous || next) && (
+              <span className="pt-move">
+                <button
+                  type="button"
+                  className="pt-move-btn"
+                  aria-label={`Move ${row.label} up`}
+                  disabled={!previous}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    if (previous?.reorder && row.reorder) onReorder(row.reorder.id, previous.reorder.id)
+                  }}
+                >
+                  <ChevronUp />
+                </button>
+                <button
+                  type="button"
+                  className="pt-move-btn"
+                  aria-label={`Move ${row.label} down`}
+                  disabled={!next}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    if (next?.reorder && row.reorder) onReorder(row.reorder.id, next.reorder.id)
+                  }}
+                >
+                  <ChevronDown />
+                </button>
+              </span>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}

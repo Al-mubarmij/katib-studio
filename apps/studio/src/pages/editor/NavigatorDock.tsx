@@ -1,57 +1,55 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
 import { type Lineage, type MaterialItem, type MaterialPassageLink, type Section } from '@katib/core'
 import { type Cut } from '@/shared/persistence/cutsStore'
-import { Binder } from './Binder'
 import { MaterialsTab } from './MaterialsTab'
 import { CutsTab } from './CutsTab'
-import { ClipsTab } from './ClipsTab'
-import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
+import { ProjectTree } from './ProjectTree'
+import { type NavigatorPanelId, type TreeRow } from './projectTreeModel'
 
 /**
  * The left dock — the NAVIGATOR (ADR 0013, container 1): the browsable lists you jump
  * to, or later drag FROM. Analog: the Scrivener binder / the Premiere project panel.
  *
- * Sections is the binder (the derived outline of the one continuous page). Materials
- * and Cuts moved here out of the right dock, because they are lists of THINGS, not
- * properties of the current selection — and a list you will one day drag a card out of
- * belongs on the binder side of the screen.
+ * ADR 0023 replaces this dock's four tabs with ONE project tree. The four things the
+ * tabs held are all still here, and none of them moved container:
+ *
+ *   Sections  → the outline, as the tree's own rows under each document
+ *   Clips     → "Shorts to cut" rows (the code id stays `reel`; only the word changed)
+ *   Cuts      → still its own panel, below the tree — the tray also holds removed
+ *               TAKES, which are not sections and have no row shape in a tree
+ *   Materials → still its own panel — its rows are editable and are the drag source
+ *               for source links, which is exactly why ADR 0013 put them on this side
+ *
+ * So the tree is the NAVIGATION and the panel is the WORKBENCH: selecting Materials or
+ * Cuts fills the panel beneath the tree, and everything else the tree can express it
+ * expresses as rows. This is the VS Code sidebar shape (a tree plus a view beneath it),
+ * and it keeps the dock at ZERO tabs — comfortably inside ADR 0013's budget of four.
  *
  * The frame (.ed-dock, its header, the resizer) is the same one the Properties dock
- * uses; the tab strip is the shared one (TabStrip). Collapsible from its header
- * (mirrors View ▸ Show navigator) and resizable from its inline-end edge.
+ * uses. Collapsible from its header (mirrors View ▸ Show navigator) and resizable from
+ * its inline-end edge.
  */
-
-export type NavigatorTab = 'sections' | 'materials' | 'cuts' | 'clips'
-
-const TABS: TabSpec<NavigatorTab>[] = [
-  { id: 'sections', label: 'Sections' },
-  { id: 'materials', label: 'Materials' },
-  { id: 'cuts', label: 'Cuts' },
-  // Clips — the moments marked for a reel (surface brief 002). The fourth and LAST
-  // tab this dock gets: ADR 0013 budgets the Navigator at four, and it is now full.
-  { id: 'clips', label: 'Clips' },
-]
-
-/** Is this a tab this dock actually has? Guards what comes back out of a saved layout. */
-export function isNavigatorTab(value: unknown): value is NavigatorTab {
-  return typeof value === 'string' && TABS.some((t) => t.id === value)
-}
-
 interface NavigatorDockProps {
-  activeTab: NavigatorTab
-  onTabChange: (tab: NavigatorTab) => void
   onCollapse: () => void
   /** Pointer-drag to resize the dock's width (a progressive enhancement). */
   onResizeStart: (e: ReactPointerEvent) => void
 
-  // Sections (the binder)
-  sections: Section[]
-  /** The section on screen — the binder highlight follows the scroll, not the caret. */
-  visibleSectionId: string | null
-  onNavigate: (id: string) => void
-  onReorder: (fromId: string, toId: string) => void
+  // The project tree
+  rows: readonly TreeRow[]
+  treeFocusedId: string | null
+  onTreeFocusedIdChange: (id: string) => void
+  treeSelectedId: string | null
+  expanded: ReadonlySet<string>
+  onToggleNode: (id: string) => void
+  onActivateNode: (row: TreeRow, moveFocus: boolean) => void
+  /** Drag/keyboard reorder inside a reorderable group (the section outline today). */
+  onReorderNode: (fromId: string, toId: string) => void
+  /** Which list fills the panel under the tree, or null when the tree alone is showing. */
+  panel: NavigatorPanelId | null
 
   // Materials (research kept as a linked sibling of the draft)
+  sections: Section[]
+  onNavigate: (id: string) => void
   materials: MaterialItem[]
   onAddMaterial: () => void
   onEditMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
@@ -83,15 +81,26 @@ function CollapseLeftIcon() {
   )
 }
 
+/** The plain heading over the panel, so it always says what it is showing. */
+const PANEL_LABELS: Record<NavigatorPanelId, string> = {
+  materials: 'Materials',
+  cuts: 'Cuts',
+}
+
 export function NavigatorDock({
-  activeTab,
-  onTabChange,
   onCollapse,
   onResizeStart,
+  rows,
+  treeFocusedId,
+  onTreeFocusedIdChange,
+  treeSelectedId,
+  expanded,
+  onToggleNode,
+  onActivateNode,
+  onReorderNode,
+  panel,
   sections,
-  visibleSectionId,
   onNavigate,
-  onReorder,
   materials,
   onAddMaterial,
   onEditMaterial,
@@ -124,47 +133,52 @@ export function NavigatorDock({
         </button>
       </header>
 
-      <TabStrip container="Navigator" tabs={TABS} active={activeTab} onChange={onTabChange} />
+      {/* The tree scrolls itself and keeps its own share of the dock; the panel below
+          takes the rest only when there is one, so the tree is full-height otherwise. */}
+      <div className="ed-nav-tree">
+        <ProjectTree
+          rows={rows}
+          focusedId={treeFocusedId}
+          onFocusedIdChange={onTreeFocusedIdChange}
+          selectedId={treeSelectedId}
+          expanded={expanded}
+          onToggle={onToggleNode}
+          onActivate={onActivateNode}
+          onReorder={onReorderNode}
+        />
+      </div>
 
-      {/* The binder scrolls itself, so its panel stays flush — no padding, no second
-          scrollbar. Materials and Cuts are ordinary padded panel bodies. */}
-      <TabPanel container="Navigator" active={activeTab} flush={activeTab === 'sections'}>
-        {activeTab === 'sections' && (
-          <Binder
-            sections={sections}
-            activeId={visibleSectionId}
-            onNavigate={onNavigate}
-            onReorder={onReorder}
-          />
-        )}
-        {activeTab === 'materials' && (
-          /* Materials reuses the binder's own jump (`onNavigate`), exactly as Clips
-             does — a linked section is one click from the page it lives on. */
-          <MaterialsTab
-            materials={materials}
-            onAdd={onAddMaterial}
-            onEdit={onEditMaterial}
-            onRemove={onRemoveMaterial}
-            links={links}
-            sections={sections}
-            onJump={onNavigate}
-            onUnlink={onUnlinkMaterial}
-            passageLinks={passageLinks}
-            passageTarget={passageTarget}
-            onCancelPassageTarget={onCancelPassageTarget}
-            onLinkPassage={onLinkPassage}
-            onJumpPassage={onJumpPassage}
-            onUnlinkPassage={onUnlinkPassage}
-            onRepinMaterialPassage={onRepinMaterialPassage}
-            sourceJumpLinkId={sourceJumpLinkId}
-            onSourceJumpHandled={onSourceJumpHandled}
-          />
-        )}
-        {activeTab === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}
-        {/* Clips reuses the binder's own jump (`onNavigate`), so a marked moment is one
-            click from the page it lives on — no second scrolling mechanism. */}
-        {activeTab === 'clips' && <ClipsTab sections={sections} onNavigate={onNavigate} />}
-      </TabPanel>
+      {panel && (
+        <section className="ed-nav-panel" aria-label={PANEL_LABELS[panel]}>
+          <h3 className="ed-nav-panel-title">{PANEL_LABELS[panel]}</h3>
+          <div className="ed-nav-panel-body">
+            {panel === 'materials' && (
+              /* Materials reuses the tree's own jump (`onNavigate`) — a linked section
+                 is one click from the page it lives on. */
+              <MaterialsTab
+                materials={materials}
+                onAdd={onAddMaterial}
+                onEdit={onEditMaterial}
+                onRemove={onRemoveMaterial}
+                links={links}
+                sections={sections}
+                onJump={onNavigate}
+                onUnlink={onUnlinkMaterial}
+                passageLinks={passageLinks}
+                passageTarget={passageTarget}
+                onCancelPassageTarget={onCancelPassageTarget}
+                onLinkPassage={onLinkPassage}
+                onJumpPassage={onJumpPassage}
+                onUnlinkPassage={onUnlinkPassage}
+                onRepinMaterialPassage={onRepinMaterialPassage}
+                sourceJumpLinkId={sourceJumpLinkId}
+                onSourceJumpHandled={onSourceJumpHandled}
+              />
+            )}
+            {panel === 'cuts' && <CutsTab cuts={cuts} onRestore={onRestoreCut} />}
+          </div>
+        </section>
+      )}
 
       <div
         className="ed-resizer ed-resizer--end"

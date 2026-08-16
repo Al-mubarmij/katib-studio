@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
+  DEFAULT_PROJECT_TITLE,
   DEFAULT_WPM,
   DOC_STATUSES,
   documentThreads,
@@ -15,6 +16,8 @@ import {
   formatTickerReadout,
   formatTwoClocks,
   openPromises,
+  projectIdOf,
+  projectTypeIdOf,
   replaceAll,
   runChecks,
   twoClocksMethod,
@@ -24,10 +27,23 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
+import { formatFor, projectTypeFor } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { EditorToolbar } from './EditorToolbar'
-import { NavigatorDock, isNavigatorTab, type NavigatorTab } from './NavigatorDock'
+import { ProjectBar } from './ProjectBar'
+import { NavigatorDock } from './NavigatorDock'
+import {
+  buildProjectTree,
+  defaultExpanded,
+  documentBranchIds,
+  DOCUMENTS_ID,
+  ROOT_ID,
+  type NavigatorPanelId,
+  type ProjectViewId,
+  type TreeRow,
+} from './projectTreeModel'
+import { ProjectNodeView } from './ProjectNodeView'
+import './projectTree.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
@@ -38,6 +54,22 @@ import './editor.css'
 
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
+
+/**
+ * How long the jump PULSE is held before it is taken off (ADR 0023). Matched to the
+ * CSS animation in `projectTree.css`, which follows Chrome DevTools' own 1.4s
+ * dwell-then-decay — long enough to survive the scroll and a beat of eye travel.
+ */
+const PULSE_MS = 1400
+/** How long to let a smooth scroll settle before starting the pulse, when `scrollend`
+ *  is unavailable or the target needed no scrolling at all. */
+const SCROLL_SETTLE_MS = 320
+
+/** Read a Warraq design token's live value, so the pulse never hardcodes a colour. */
+function readToken(name: string): string {
+  if (typeof window === 'undefined') return 'transparent'
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'transparent'
+}
 
 /** How long a passing (non-sticky) status line stays on screen before it clears. */
 const NOTICE_WINDOW_MS = 6000
@@ -81,9 +113,19 @@ export interface LayoutState {
   leftWidth: number
   rightWidth: number
   shelfHeight: number
-  navigatorTab: NavigatorTab
+  /**
+   * Which list fills the Navigator's panel under the project tree, or null for the
+   * tree alone (ADR 0023). It replaced `navigatorTab`; a layout saved by an older
+   * build is read forward rather than discarded — see `parseSavedLayout`.
+   */
+  navigatorPanel: NavigatorPanelId | null
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
+}
+
+/** Is this a panel this dock actually has? Guards what comes back out of a saved layout. */
+export function isNavigatorPanel(value: unknown): value is NavigatorPanelId {
+  return value === 'materials' || value === 'cuts'
 }
 
 /** A pending manuscript end is usable only while its exact owner and words still exist. */
@@ -131,7 +173,15 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
     leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
     rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
     shelfHeight: readNum(parsed.shelfHeight, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
-    navigatorTab: isNavigatorTab(parsed.navigatorTab) ? parsed.navigatorTab : 'sections',
+    // The Navigator's four tabs became one tree plus two panels (ADR 0023). A layout
+    // saved by an older build still names a tab, so it is READ FORWARD: the two tabs
+    // that kept a panel select it, and the two the tree absorbed (Sections, Clips)
+    // simply open with the tree alone. Nothing is thrown away and nothing is guessed.
+    navigatorPanel: isNavigatorPanel(parsed.navigatorPanel)
+      ? parsed.navigatorPanel
+      : isNavigatorPanel(parsed.navigatorTab)
+        ? parsed.navigatorTab
+        : null,
     propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
     shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
   }
@@ -274,8 +324,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const {
     activeDocument,
     activeFormat,
+    activeProject,
+    documents,
+    openDocument,
     closeDocument,
-    save,
     dirty,
     saving,
     editSection,
@@ -305,6 +357,14 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     dismissNotice,
     addRangeComment,
   } = useStudio()
+
+  // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
+  // no recorded type — every project made before types existed — resolves to the plain
+  // type, so it shows only the nodes it really has and nothing on disk is rewritten.
+  const activeProjectType = useMemo(
+    () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
+    [activeProject],
+  )
 
   // The manuscript scroll container + a live map of section-id → element, shared
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
@@ -347,10 +407,50 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [showNavigator, setShowNavigator] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
   const [showShelf, setShowShelf] = useState(false)
-  const [navigatorTab, setNavigatorTab] = useState<NavigatorTab>('sections')
+  // The Navigator is one project tree plus, when a node asks for it, one list panel
+  // beneath it (ADR 0023). Null means the tree has the dock to itself.
+  const [navigatorPanel, setNavigatorPanel] = useState<NavigatorPanelId | null>(null)
   const [propertiesTab, setPropertiesTab] = useState<PropertiesTab>('inspector')
   const [heldBeatComposerOpen, setHeldBeatComposerOpen] = useState(false)
   const [shelfTab, setShelfTab] = useState<ShelfTab>('findings')
+
+  /* ---- the project tree (ADR 0023) ------------------------------------------
+   * Which nodes are open, which row the tree's cursor is on, and which node's view is
+   * showing. All three are VIEW state: they live here, never in the document, and are
+   * never written to a save or a `.ktb` copy.
+   */
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(() => defaultExpanded(activeDocId))
+  const [treeFocusedId, setTreeFocusedId] = useState<string | null>(null)
+  const [treeSelectedId, setTreeSelectedId] = useState<string | null>(null)
+  // Which project view fills the middle. Null = the manuscript, the default and the
+  // place you land. Brief/Packaging/Deliverables are labelled destinations whose
+  // contents later phases build.
+  const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+
+  // Opening a different document re-opens ITS branch, so the tree always shows where
+  // you now are without collapsing anything the writer opened themselves. It never
+  // scrolls the tree or moves the cursor — Figma tested full auto-reveal and found it
+  // disorienting ("I've lost all context of the parent items"); Scrivener refuses it
+  // outright. This is the damped version: reveal, do not chase.
+  useEffect(() => {
+    if (!activeDocId) return
+    setProjectView(null)
+    setExpandedNodes((current) => {
+      const next = new Set(current)
+      for (const id of documentBranchIds(activeDocId)) next.add(id)
+      next.add(ROOT_ID)
+      next.add(DOCUMENTS_ID)
+      return next
+    })
+  }, [activeDocId])
+
+  const toggleNode = useCallback((id: string) => {
+    setExpandedNodes((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }, [])
 
   // The reading/writing LENSES over the manuscript — Focus (dim everything but the
   // paragraph being written) and Skim (collapse the piece to its shape). They live
@@ -426,7 +526,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       leftWidth,
       rightWidth,
       shelfHeight,
-      navigatorTab,
+      navigatorPanel,
       propertiesTab,
       shelfTab,
     })
@@ -438,7 +538,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     leftWidth,
     rightWidth,
     shelfHeight,
-    navigatorTab,
+    navigatorPanel,
     propertiesTab,
     shelfTab,
   ])
@@ -452,7 +552,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setLeftWidth(layout.leftWidth)
     setRightWidth(layout.rightWidth)
     setShelfHeight(layout.shelfHeight)
-    setNavigatorTab(layout.navigatorTab)
+    setNavigatorPanel(layout.navigatorPanel)
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
   }, [])
@@ -514,6 +614,100 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     sectionEls.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
+  /**
+   * The PULSE (ADR 0023) — the short highlight a locator leaves on the place it just
+   * took you to, so the eye can find it without the tool having to announce anything.
+   *
+   * It waits for the scroll to settle before it starts: a highlight that begins during
+   * a smooth scroll is usually over by the time you arrive, and smooth-scroll duration
+   * is not something a page can control. `scrollend` answers exactly that question
+   * where it exists; elsewhere a short timer stands in.
+   *
+   * No `aria-live`. Moving focus IS the announcement, and firing both at once makes
+   * screen readers talk over themselves.
+   */
+  const pulseAnimations = useRef(new Map<string, Animation>())
+  const pulseSection = useCallback((id: string) => {
+    const el = sectionEls.current.get(id)
+    if (!el || typeof el.animate !== 'function') return
+    // Restart cleanly if the same target is pulsed twice in a row.
+    pulseAnimations.current.get(id)?.cancel()
+
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const start = () => {
+      // DELIBERATELY the Web Animations API rather than a CSS class. A section's
+      // element belongs to ProseMirror, which rewrites `class` on its nodes whenever
+      // it re-renders — a `.pc-pulse` class is silently stripped before it is ever
+      // seen. An animation is not an attribute, so PM cannot erase it, and this needs
+      // no new decoration plugin in the canvas.
+      const tint = readToken('--w-accent-nile-tint')
+      const accent = readToken('--w-accent-nile')
+      const bar = `inset 2px 0 0 ${accent}`
+      // Chrome DevTools' own shape: hold the colour to 80%, release it in the last
+      // fifth, once. Under reduced motion the colour is simply held — a colour change
+      // is not "motion animation" (WCAG 2.3.3), so the cue stays rather than vanishing.
+      const frames = reduced
+        ? [
+            { backgroundColor: tint, boxShadow: bar },
+            { backgroundColor: tint, boxShadow: bar },
+          ]
+        : [
+            { backgroundColor: tint, boxShadow: bar, offset: 0 },
+            { backgroundColor: tint, boxShadow: bar, offset: 0.8 },
+            { backgroundColor: 'transparent', boxShadow: bar, offset: 1 },
+          ]
+      const animation = el.animate(frames, {
+        duration: PULSE_MS,
+        iterations: 1,
+        easing: reduced ? 'linear' : 'cubic-bezier(0, 0, 0.2, 1)',
+      })
+      animation.addEventListener('finish', () => pulseAnimations.current.delete(id))
+      pulseAnimations.current.set(id, animation)
+    }
+
+    // Under reduced motion the scroll is instant, so there is nothing to wait for.
+    if (reduced) {
+      start()
+      return
+    }
+    const scroller = scrollRef.current
+    if (scroller && 'onscrollend' in window) {
+      const onEnd = () => {
+        scroller.removeEventListener('scrollend', onEnd)
+        window.clearTimeout(fallback)
+        start()
+      }
+      // A jump that needs no scrolling fires no `scrollend`, so the fallback is not
+      // an optimisation — it is what makes the already-visible case work at all.
+      const fallback = window.setTimeout(onEnd, SCROLL_SETTLE_MS)
+      scroller.addEventListener('scrollend', onEnd)
+      return
+    }
+    window.setTimeout(start, SCROLL_SETTLE_MS)
+  }, [])
+
+  useEffect(() => {
+    const running = pulseAnimations.current
+    return () => {
+      for (const animation of running.values()) animation.cancel()
+      running.clear()
+    }
+  }, [])
+
+  /** Jump to a section AND pulse it — what a locator row in the project tree does. */
+  const locateSection = useCallback(
+    (id: string) => {
+      transitionReadLens('manuscript')
+      setProjectView(null)
+      scrollToSection(id)
+      pulseSection(id)
+    },
+    [scrollToSection, pulseSection, transitionReadLens],
+  )
+
   // Selection follows the caret through ProseCanvas's explicit callback. The focus
   // listener also preserves selection when a section tool receives keyboard focus.
   useEffect(() => {
@@ -555,6 +749,142 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     () => (activeDocument ? versions(activeDocument.id) : []),
     [activeDocument, versions],
   )
+  /* ---- the tree's rows, and what a click on one does ------------------------- */
+
+  const documentCuts = useMemo(
+    () => (activeDocument ? cuts(activeDocument.id) : []),
+    [activeDocument, cuts],
+  )
+
+  // The project's documents in the project's own display order. Every row reads a
+  // record the studio already keeps — the tree invents nothing.
+  const projectDocuments = useMemo(() => {
+    if (!activeDocument) return []
+    const projectId = projectIdOf(activeDocument)
+    const members = documents.filter((doc) => projectIdOf(doc) === projectId)
+    const order = activeProject?.documentIds ?? []
+    return [...members]
+      .sort((left, right) => {
+        const l = order.indexOf(left.id)
+        const r = order.indexOf(right.id)
+        if (l === -1 && r === -1) return 0
+        if (l === -1) return 1
+        if (r === -1) return -1
+        return l - r
+      })
+      .map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+        formatLabel: formatFor(doc.formatId).label,
+      }))
+  }, [documents, activeDocument, activeProject])
+
+  const treeRows = useMemo(
+    () =>
+      activeDocument
+        ? buildProjectTree({
+            projectTitle: activeProject?.title ?? DEFAULT_PROJECT_TITLE,
+            projectType: activeProjectType,
+            documents: projectDocuments,
+            activeDocumentId: activeDocument.id,
+            sections: activeDocument.sections,
+            comments: activeDocument.comments ?? [],
+            cuts: documentCuts,
+            versionCount: historyVersions.length,
+            materialCount: (activeDocument.materials ?? []).length,
+            expanded: expandedNodes,
+            activeView: projectView,
+          })
+        : [],
+    [
+      activeDocument,
+      activeProject,
+      activeProjectType,
+      projectDocuments,
+      documentCuts,
+      historyVersions.length,
+      expandedNodes,
+      projectView,
+    ],
+  )
+
+  /**
+   * ONE router for every tree row, so a node's behaviour is decided by its own declared
+   * action rather than by where it happens to sit. A primary row goes to a destination;
+   * a locator row jumps to a place and pulses it, leaving the middle alone.
+   *
+   * `moveFocus` is false for the Space "peek" — the destination updates but the caret
+   * stays in the tree.
+   */
+  const activateTreeRow = useCallback(
+    (row: TreeRow, moveFocus: boolean) => {
+      setTreeSelectedId(row.id)
+      const action = row.action
+      switch (action.kind) {
+        case 'branch':
+          break
+        case 'open-document':
+          if (action.documentId !== activeDocId) void openDocument(action.documentId)
+          else setProjectView(null)
+          break
+        case 'open-view':
+          // A project view fills the middle; the manuscript is not torn down, it is
+          // simply not what is showing (ADR 0003 — navigation, never a mode).
+          setProjectView(action.view)
+          break
+        case 'open-panel':
+          setNavigatorPanel(action.panel)
+          break
+        case 'reveal':
+          // Versions already have a home — Properties ▸ History (ADR 0013). The tree
+          // reveals that home rather than growing a second copy of the version graph.
+          setShowProperties(true)
+          setPropertiesTab('history')
+          break
+        case 'locate-section':
+          locateSection(action.sectionId)
+          break
+        case 'locate-comment': {
+          const comment = (activeDocument?.comments ?? []).find((c) => c.id === action.commentId)
+          if (!comment) break
+          // The same route the Findings list uses: leave any read lens, aim the
+          // section commands, then focus the exact range — or the section when the
+          // anchor has detached, which is said plainly rather than guessed at.
+          transitionReadLens('manuscript')
+          setProjectView(null)
+          setPickedSectionId(comment.anchor.sectionId)
+          requestAnimationFrame(() => {
+            if (comment.anchor.state === 'attached') {
+              rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
+            } else {
+              scrollToSection(comment.anchor.sectionId)
+              rangeActions.current?.focusSection(comment.anchor.sectionId)
+            }
+            pulseSection(comment.anchor.sectionId)
+          })
+          break
+        }
+        case 'restore-cut':
+          restoreCut(action.cutId)
+          break
+      }
+      // Focus itself is handled by the tree: the existing jump machinery always focuses
+      // the manuscript, so "peek" is expressed by the tree taking focus back afterwards
+      // rather than by asking every jump route to behave differently.
+      void moveFocus
+    },
+    [
+      activeDocId,
+      activeDocument,
+      openDocument,
+      locateSection,
+      scrollToSection,
+      pulseSection,
+      transitionReadLens,
+      restoreCut,
+    ],
+  )
+
   // Only an identity-set change invalidates an A/B choice. The graph can be re-laid
   // out or its labels changed without silently clearing the writer's selection.
   const historyVersionIdentity = [...new Set(historyVersions.map((version) => version.id))].sort().join('\u0000')
@@ -809,7 +1139,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     if (!selection) return
     setPassageTarget(selection)
     setShowNavigator(true)
-    setNavigatorTab('materials')
+    setNavigatorPanel('materials')
   }, [])
 
   useEffect(() => {
@@ -947,7 +1277,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const readout = formatTickerReadout(wordCount, runtimeMinutes, unit)
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
-  // ADR 0011 — this only REPORTS state; the Save action stays in the toolbar).
+  // ADR 0011 — this only REPORTS state; the Save action lives in the File menu).
   const savedAt = lastSavedAt ? formatSavedAt(lastSavedAt) : ''
   const saveState = saving
     ? 'Saving…'
@@ -992,12 +1322,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
 
   return (
     <div className="ed-root">
-      <EditorToolbar
-        title={activeDocument.title}
-        dirty={dirty}
-        saving={saving}
-        onSave={() => void save()}
-        onBack={closeDocument}
+      <ProjectBar
+        projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
+        typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
+        onBackToLibrary={closeDocument}
       />
 
       {crashRestore.available && (
@@ -1028,14 +1356,19 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       >
         {showNavigator && (
           <NavigatorDock
-            activeTab={navigatorTab}
-            onTabChange={setNavigatorTab}
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
+            rows={treeRows}
+            treeFocusedId={treeFocusedId}
+            onTreeFocusedIdChange={setTreeFocusedId}
+            treeSelectedId={treeSelectedId}
+            expanded={expandedNodes}
+            onToggleNode={toggleNode}
+            onActivateNode={activateTreeRow}
+            onReorderNode={reorderSections}
+            panel={navigatorPanel}
             sections={activeDocument.sections}
-            visibleSectionId={visibleSectionId}
             onNavigate={scrollToSection}
-            onReorder={reorderSections}
             materials={activeDocument.materials ?? []}
             onAddMaterial={addMaterial}
             onEditMaterial={editMaterial}
@@ -1066,11 +1399,18 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onRepinMaterialPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
             sourceJumpLinkId={sourceJumpLinkId}
             onSourceJumpHandled={() => setSourceJumpLinkId(null)}
-            cuts={cuts(activeDocument.id)}
+            cuts={documentCuts}
             onRestoreCut={restoreCut}
           />
         )}
 
+        {/* The manuscript stays MOUNTED while a project view is showing, and is only
+            hidden. That is what makes "switching is navigation, never a mode" true
+            (ADR 0003): the caret, the current lens, the find bar and the live
+            ProseMirror document all survive a trip to Packaging and back, and nothing
+            is committed or lost on the way. Unmounting it would destroy the editor
+            view, its undo history and the writer's place in the page. */}
+        <div className="ed-centre" hidden={projectView !== null}>
         <ProseCanvas
           scrollRef={scrollRef}
           registerSection={registerSection}
@@ -1102,6 +1442,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           )}
           findBar={findBar}
         />
+        </div>
+
+        {/* A project node's own view. Empty of state, so it is mounted on demand. */}
+        {projectView !== null && <ProjectNodeView view={projectView} />}
 
         {showProperties && (
           <PropertiesPanel
@@ -1133,7 +1477,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onJumpSourcePassage={(link) => {
               transitionReadLens('manuscript')
               setShowNavigator(true)
-              setNavigatorTab('materials')
+              setNavigatorPanel('materials')
               setSourceJumpLinkId(link.id)
             }}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
@@ -1150,7 +1494,11 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           />
         )}
 
-        {showShelf && (
+        {/* The Shelf is positioned ALONG the manuscript (findings to jump to, the
+            rhythm strip). With a project view in the middle there is no manuscript
+            under it to be along, so it stands down rather than pointing at a page that
+            is not showing. It returns, in the same state, when the script does. */}
+        {showShelf && projectView === null && (
           <Shelf
             activeTab={shelfTab}
             onTabChange={setShelfTab}
@@ -1186,7 +1534,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
               } else if (link.material.state === 'attached') {
                 transitionReadLens('manuscript')
                 setShowNavigator(true)
-                setNavigatorTab('materials')
+                setNavigatorPanel('materials')
                 setSourceJumpLinkId(link.id)
               } else {
                 transitionReadLens('manuscript')

@@ -16,6 +16,8 @@ interface ProjectHeaderProps {
   canDelete: boolean
   /** Open for editing the moment it appears (a project the writer just made). */
   autoRename?: boolean
+  /** Go INSIDE the project and land on its first document (ADR 0023). */
+  onOpen: () => void
   onRename: (title: string) => void
   onDelete: () => void
   onExport: () => void
@@ -34,6 +36,11 @@ interface ProjectHeaderProps {
  * pencil, type, Enter (or click away) to keep it, Escape to put it back. Deleting is
  * offered only when the project is empty, which is why it needs no "are you sure?" —
  * there is nothing inside to lose.
+ *
+ * "Open" is the header's PRIMARY action (ADR 0023): a project is a workspace you go
+ * inside, so the row that names one must offer the way in. It is a button of its own
+ * rather than a click on the name, because the name already owns double-click-to-rename
+ * and one target must not mean two things.
  */
 export function ProjectHeader({
   project,
@@ -41,6 +48,7 @@ export function ProjectHeader({
   total,
   canDelete,
   autoRename = false,
+  onOpen,
   onRename,
   onDelete,
   onExport,
@@ -69,6 +77,14 @@ export function ProjectHeader({
       <span className="project-count">{projectCountLabel(count, total)}</span>
 
       <div className="project-actions">
+        <button
+          type="button"
+          className="icon-btn icon-btn--primary"
+          aria-label={`Open ${project.title}`}
+          onClick={onOpen}
+        >
+          Open
+        </button>
         <button
           type="button"
           className="icon-btn"

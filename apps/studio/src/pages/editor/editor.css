@@ -56,11 +56,12 @@
   background-color: var(--w-line-hairline);
 }
 
-/* The toolbar's title is a READ-ONLY echo — a breadcrumb naming the open document,
-   not an editable field (the title is edited on the manuscript's first line). It
-   takes the free space and truncates with an ellipsis. */
-.ed-title-label {
-  flex: 1;
+/* The bar names the PROJECT you are inside (ADR 0023) — a read-only breadcrumb, not
+   an editable field (a project is renamed in the Library). It truncates rather than
+   pushing the promise strip off the row. */
+.ed-project-name {
+  flex: none;
+  max-inline-size: 22rem;
   min-inline-size: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -71,43 +72,51 @@
   color: var(--w-ink-secondary);
 }
 
-.ed-save {
+/* The project's TYPE, as a quiet factual qualifier beside its name — plain text, not
+   a badge or a colour verdict (ADR 0004). */
+.ed-project-type {
   flex: none;
-  min-inline-size: 84px;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  border: 1px solid var(--w-accent-nile);
-  border-radius: var(--w-radius-control);
-  background-color: var(--w-accent-nile);
-  color: var(--w-ink-on-accent);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-4);
-  cursor: pointer;
-}
-.ed-save:hover:not(:disabled) {
-  background-color: var(--w-accent-nile-hover);
-  border-color: var(--w-accent-nile-hover);
-}
-/* A control's own edge is a different job from a panel's hairline: it has to stay
-   visible as a BUTTON even when the button can't be pressed. --w-line-control is the
-   token for that boundary; --w-line-hairline stays for structure (panel edges,
-   separators, rules). */
-.ed-save:disabled {
-  cursor: default;
-  background: transparent;
+  font-size: var(--w-text-meta);
   color: var(--w-ink-faint);
-  border-color: var(--w-line-control);
+  white-space: nowrap;
 }
 
 /* One clearly-visible keyboard focus indicator for every toolbar/banner control
    (WCAG 2.4.11) — a solid ring, not the old faint tint. The 2px offset lands the
    ring on the light surface behind each control, so it reads at any fill. */
 .ed-back:focus-visible,
-.ed-save:focus-visible,
 .ed-banner-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* ---- pinned promise strip (in the project bar) --------------------------
+   Shipped under ADR 0022 at the top of the retired "Write" room; ADR 0023 re-homes it
+   in the project bar, unchanged. It takes the free space at the end of the row, so the
+   promise reads as pinned beside the project it belongs to. */
+.promise-strip {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  margin-inline-start: var(--w-space-4);
+}
+.promise-strip__label {
+  flex: none;
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+.promise-strip__placeholder {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
 }
 
 /* ---- crash-restore banner ---------------------------------------------- */
@@ -284,8 +293,65 @@
 .ed-dock--left {
   grid-area: nav;
 }
+/* The centre slot. The manuscript keeps its own grid area through this wrapper, which
+   exists only so the live editor can be HIDDEN rather than unmounted while a project
+   view is showing (ADR 0023) — the same rule that keeps the caret, the lens and the
+   undo history alive across a switch. */
+.ed-centre {
+  grid-area: stage;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+/* REQUIRED: the wrapper sets its own `display`, which would otherwise beat the UA
+   `[hidden]` rule and leave the manuscript on screen behind the project view. */
+.ed-centre[hidden] {
+  display: none;
+}
+.ed-centre > .ed-manuscript {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 .ed-manuscript {
   grid-area: stage;
+}
+
+/* A project node whose view a later phase builds — honestly empty, and reachable. */
+.ed-node-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-space-8);
+  background-color: var(--w-surface-page);
+}
+.ed-node-view__card {
+  max-inline-size: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  text-align: center;
+}
+.ed-node-view__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.ed-node-view__blurb {
+  margin: 0;
+  font-size: var(--w-text-body);
+  line-height: var(--w-leading-body);
+  color: var(--w-ink-secondary);
+}
+.ed-node-view__note {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
 }
 .ed-dock--right {
   grid-area: props;

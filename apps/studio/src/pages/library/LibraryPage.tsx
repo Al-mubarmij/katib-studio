@@ -86,6 +86,7 @@ export function LibraryPage() {
     searchLibrary,
     projects,
     createProject,
+    openProject,
     renameProject,
     deleteProject,
     moveDocumentToProject,
@@ -410,6 +411,7 @@ export function LibraryPage() {
                     total={group.held}
                     canDelete={!isDefaultProject(group.project.id) && group.held === 0}
                     autoRename={group.project.id === justCreatedProjectId}
+                    onOpen={() => void openProject(group.project.id)}
                     onRename={(title) => void renameProject(group.project.id, title)}
                     onDelete={() => void deleteProject(group.project.id)}
                     onExport={() => void exportProject(group.project.id)}

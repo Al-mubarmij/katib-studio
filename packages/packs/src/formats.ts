@@ -2,7 +2,11 @@
  * First-party Format records (DATA, ADR 0002). Ported from the `tableread`
  * prototype's cluster. Three peers to start (ADR 0007 — every format is a
  * first-class starting point, none is THE source you must go through):
- * Long video, Short, Newsletter.
+ * Video script, Short, Newsletter.
+ *
+ * A Format is a document's WRITING SURFACE. The production kind of a whole project
+ * is a project type (`projectTypes.ts`) — "Long video" is one of those, and it
+ * contains a Script document written in the "Video script" format (ADR 0023).
  *
  * Leaf-pack ids referenced here (previewLenses / shipPresets / repurposeTargets)
  * are seeded now and wired as those surfaces land; dangling ids stay inert.
@@ -10,9 +14,13 @@
 import { type Format } from '@katib/core'
 
 export const LONG_VIDEO_FORMAT: Format = {
+  // The stored id and family stay `long-video` on purpose: every document already on
+  // disk carries this `formatId`, and renaming it would silently fall every one of
+  // them through `formatFor`'s fallback. Only the writer-facing label changes here
+  // (ADR 0023) — the rename is data-only and nothing on disk is rewritten.
   id: 'format.long-video',
   family: 'long-video',
-  label: 'Long video',
+  label: 'Video script',
   lengthUnit: 'run-min',
   tempoWpm: 150, // spoken tempo, slower than the 240-wpm reading default
   editorSurface: 'teleprompter',

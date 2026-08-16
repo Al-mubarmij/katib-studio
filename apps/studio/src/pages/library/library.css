@@ -595,15 +595,35 @@
 .project-actions {
   flex: none;
   display: flex;
+  align-items: center;
   gap: var(--w-space-1);
   margin-inline-start: auto;
+}
+
+/* The secondary actions still appear on hover, like every other row's. Open does not:
+   it is the way INTO the project (ADR 0023), and the primary route must be visible
+   without hunting for it — the same discoverability rule the comment entry learned. */
+.project-actions .icon-btn:not(.icon-btn--primary) {
   opacity: 0;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
-
-.project-head:hover .project-actions,
-.project-head:focus-within .project-actions {
+.project-head:hover .project-actions .icon-btn,
+.project-head:focus-within .project-actions .icon-btn {
   opacity: 1;
+}
+
+/* A project action whose label is WORDS sizes to its words, like the trash actions —
+   the square glyph box would otherwise clip them. */
+.project-actions .icon-btn {
+  inline-size: auto;
+  min-inline-size: var(--w-control-height-sm);
+  padding-inline: var(--w-space-2);
+  white-space: nowrap;
+}
+
+.project-actions .icon-btn--primary {
+  color: var(--w-ink-secondary);
+  border-color: var(--w-line-hairline);
 }
 
 .project-empty {

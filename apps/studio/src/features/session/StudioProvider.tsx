@@ -100,6 +100,7 @@ import {
   updateHeldBeat as updateHeldBeatPure,
   updateRangeComment as updateRangeCommentPure,
   withDefaultProject,
+  withProjectType,
   type DocStatus,
   type DocTakes,
   type DocumentRepository,
@@ -118,7 +119,7 @@ import {
   type Take,
   type TwoClocks,
 } from '@katib/core'
-import { formatFor } from '@katib/packs'
+import { formatFor, landingSeed, projectTypeFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
@@ -324,8 +325,25 @@ export interface StudioValue {
    * screen show no project chrome at all until a second one exists.
    */
   projects: Project[]
-  /** Make a new project. Answers with its id (or null if it could not be created). */
-  createProject: (title?: string) => Promise<string | null>
+  /**
+   * Make a new project. Answers with its id (or null if it could not be created).
+   * `typeId` records the production kind (ADR 0023); omitting it makes a plain project,
+   * exactly as before types existed.
+   */
+  createProject: (title?: string, typeId?: string) => Promise<string | null>
+  /**
+   * File ▸ New project ▸ <type> — make a typed project, seed the documents its type
+   * declares, and land in the one you write first (ADR 0023).
+   */
+  createProjectOfType: (typeId: string) => Promise<void>
+  /** Open a project: go INSIDE it and land on its first document (ADR 0023). */
+  openProject: (projectId: string) => Promise<void>
+  /**
+   * The project the open document belongs to, resolved through `projectIdOf` — so an
+   * unfiled document reads as the default project rather than as nothing. Null in the
+   * library, where no one project is open.
+   */
+  activeProject: Project | null
   renameProject: (id: string, title: string) => Promise<void>
   /**
    * Remove a project. ONLY ever succeeds on an EMPTY one — a project never takes its
@@ -960,11 +978,15 @@ export function StudioProvider({
   }, [activeDocument, dirty])
 
   const createDocumentAction = useCallback(
-    async (formatId: string, projectId = DEFAULT_PROJECT_ID) => {
+    async (formatId: string, projectId = DEFAULT_PROJECT_ID, title?: string) => {
       if (!protectVisibleWork('start a new document')) return
       try {
         const created = createDocument(formatFor(formatId), { now: nowIso() })
-        const doc = fileDocumentInProject(created, projectId)
+        // A project type may name the document it seeds ("Script"), so the tree reads
+        // as the production rather than as three "Untitled"s. A blank New still uses
+        // the format's own default title — this only overrides when a name is given.
+        const named = title?.trim() ? { ...created, title: title.trim() } : created
+        const doc = fileDocumentInProject(named, projectId)
         await repository.save(doc)
         currentVersionIdRef.current = null // a fresh document: its first save is a root
         resetHistory()
@@ -1445,15 +1467,18 @@ export function StudioProvider({
   // notice, never an unhandled rejection, and none of these ever reject.
 
   const createProjectAction = useCallback(
-    async (title?: string): Promise<string | null> => {
+    async (title?: string, typeId?: string): Promise<string | null> => {
       try {
-        const project = createProjectPure({
+        const blank = createProjectPure({
           id: crypto.randomUUID(),
           now: nowIso(),
           // Plain writer language, and a name the writer is expected to replace right
           // away — the library opens it for editing the moment it appears.
           title: title?.trim() || 'Untitled project',
         })
+        // The chosen type is recorded once, at creation, in the forward-compat bag
+        // (ADR 0023). A project made with no type is the plain type and stores nothing.
+        const project = typeId ? withProjectType(blank, typeId) : blank
         await projectsRepo.save(project)
         setJustCreatedProjectId(project.id)
         await refreshProjects()
@@ -1464,6 +1489,76 @@ export function StudioProvider({
       }
     },
     [projectsRepo, refreshProjects],
+  )
+
+  /**
+   * File ▸ New project ▸ <type> — make a typed project and go straight to work in it
+   * (ADR 0023). The type is DATA (a pack): it says which documents the project starts
+   * with and which one you land in, so nothing here is hardcoded per production kind.
+   *
+   * Seeding reuses `createDocumentAction` unchanged, so a seeded document is created,
+   * filed, persisted and opened by exactly the same route as File ▸ New — one path, one
+   * set of guarantees. A type that seeds nothing simply drops a project into the
+   * library, which is what File ▸ New project has always done.
+   */
+  const createProjectOfType = useCallback(
+    async (typeId: string): Promise<void> => {
+      const type = projectTypeFor(typeId)
+      // A type that seeds documents names the project after the production ("Long
+      // video"); a type that seeds nothing keeps the plain "Untitled project" the
+      // library's own + affordance uses, so both routes read the same in the list.
+      const projectId = await createProjectAction(
+        type.documents.length > 0 ? type.label : undefined,
+        type.id,
+      )
+      if (!projectId) return
+      const seeds = type.documents
+      if (seeds.length === 0) return
+      const landing = landingSeed(type)
+      for (const seed of seeds) {
+        // The landing document is created LAST so it is the one left open — the writer
+        // ends up in it, writing immediately, with no extra click.
+        if (seed === landing) continue
+        await createDocumentAction(seed.formatId, projectId, seed.title)
+      }
+      if (landing) await createDocumentAction(landing.formatId, projectId, landing.title)
+    },
+    [createProjectAction, createDocumentAction],
+  )
+
+  /**
+   * Open a project — enter it and land on its first document (ADR 0023). This is the
+   * action that makes a project "somewhere you are" rather than a shelf you look at.
+   * It adds no new opening machinery: it picks the document and hands it to
+   * `openDocument`, which already protects visible work and settles takes/history.
+   *
+   * An empty project has nothing to land on, so it says so plainly instead of opening
+   * a blank screen.
+   */
+  const openProject = useCallback(
+    async (projectId: string): Promise<void> => {
+      const members = documentsRef.current.filter((doc) => projectIdOf(doc) === projectId)
+      const project = projectsRef.current.find((candidate) => candidate.id === projectId)
+      // The project's own display order decides which document is "first"; anything it
+      // does not list yet falls back to the library order, so nothing is unreachable.
+      const ordered = project
+        ? [...members].sort((left, right) => {
+            const l = project.documentIds.indexOf(left.id)
+            const r = project.documentIds.indexOf(right.id)
+            if (l === -1 && r === -1) return 0
+            if (l === -1) return 1
+            if (r === -1) return -1
+            return l - r
+          })
+        : members
+      const first = ordered[0]
+      if (!first) {
+        setNotice(infoNotice('That project has no documents yet. Add one to start writing.'))
+        return
+      }
+      await openDocument(first.id)
+    },
+    [openDocument],
   )
 
   const clearJustCreatedProject = useCallback(() => setJustCreatedProjectId(null), [])
@@ -2672,6 +2767,14 @@ export function StudioProvider({
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
   )
+  // The project you are INSIDE (ADR 0023). `projectIdOf` is the one membership rule, so
+  // an unfiled document resolves to the default project — there is always a real project
+  // behind an open document, never a nameless "somewhere".
+  const activeProject = useMemo(() => {
+    if (!activeDocument) return null
+    const id = projectIdOf(activeDocument)
+    return projects.find((candidate) => candidate.id === id) ?? null
+  }, [activeDocument, projects])
   const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
   const wordCount = useMemo(
     () => (activeDocument ? documentWordCount(activeDocument) : 0),
@@ -2717,6 +2820,9 @@ export function StudioProvider({
       importBackCatalogue,
       projects,
       createProject: createProjectAction,
+      createProjectOfType,
+      openProject,
+      activeProject,
       renameProject: renameProjectAction,
       deleteProject: deleteProjectAction,
       moveDocumentToProject,
@@ -2817,6 +2923,9 @@ export function StudioProvider({
       importBackCatalogue,
       projects,
       createProjectAction,
+      createProjectOfType,
+      openProject,
+      activeProject,
       renameProjectAction,
       deleteProjectAction,
       moveDocumentToProject,

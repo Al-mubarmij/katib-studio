@@ -30,3 +30,5 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0019](0019-durable-range-comments.md) — Durable document-owned manuscript range comments with deterministic re-anchoring and visible detachment.
 - [0020](0020-exact-material-passage-links.md) — Exact document-owned Material-passage ↔ manuscript-range pointers on the durable range substrate.
 - [0021](0021-recipient-neutral-production-packet-foundation.md) — Deterministic recipient-neutral packet contracts and stale-source facts, without a speculative first-party recipe.
+- [0022](0022-rooms-layer-over-the-workspace.md) — A rooms layer (Plan · Write · Package · Hand off · Ship) ABOVE ADR 0013's containers. **Superseded by 0023** — the room bar is retired for the project tree; the mounted-editor rule and the promise strip carry forward.
+- [0023](0023-a-project-is-a-workspace-you-open.md) — A project is a workspace you open and work inside: typed projects as pack data, one left project tree over the Navigator's four tabs, jump-and-pulse locators, File-menu actions. Narrowly supersedes the "library shelf" rule and retires 0022.

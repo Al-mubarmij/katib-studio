@@ -1,0 +1,359 @@
+/**
+ * The project tree MODEL (ADR 0023) — the pure function that turns the project, its
+ * documents, and the open document's own records into the rows the Navigator renders.
+ *
+ * It is deliberately data-only: no React, no DOM, no stores. That is what makes the
+ * tree's shape testable on its own, and it keeps the component a renderer of rows
+ * rather than a second place where product rules live.
+ *
+ * TWO CLICK BEHAVIOURS, and every row declares which one it has (ledger §1.3):
+ *
+ *  - a **primary** row goes somewhere: it opens a document, swaps the middle to a
+ *    view, or reveals a list in the container that already owns it (ADR 0013 — one
+ *    fact, one home; the tree navigates TO those homes, it does not move them);
+ *  - a **locator** row points at a place in the writing: it jumps there and pulses it,
+ *    without taking over the middle.
+ *
+ * Nothing here invents data. Every row reads a record the studio already keeps.
+ */
+import { type RangeComment, type Section } from '@katib/core'
+import { type ProjectRootNodeId, type ProjectType } from '@katib/packs'
+import { type Cut } from '@/shared/persistence/cutsStore'
+
+/** What clicking a row does. `branch` rows only expand; they are not a destination. */
+export type TreeAction =
+  /** Pure container (the project root, "Documents"). Expands, goes nowhere. */
+  | { kind: 'branch' }
+  /** Open this document in the editor — the centre becomes its manuscript. */
+  | { kind: 'open-document'; documentId: string }
+  /** Swap the middle to a named project view (Brief · Packaging · Deliverables). */
+  | { kind: 'open-view'; view: ProjectViewId }
+  /** Show a list in the Navigator's own panel (Materials · Cuts keep their rich UI). */
+  | { kind: 'open-panel'; panel: NavigatorPanelId }
+  /** Reveal a list in the container that already owns it (Versions → Properties ▸ History). */
+  | { kind: 'reveal'; target: 'history' }
+  /** Jump to a section and pulse it. */
+  | { kind: 'locate-section'; sectionId: string }
+  /** Jump to a comment's range (or its section when the anchor detached) and pulse it. */
+  | { kind: 'locate-comment'; commentId: string }
+  /** Restore a cut section, in place, from its row. */
+  | { kind: 'restore-cut'; cutId: string }
+
+/** The middle-pane views the tree can swap to. Their contents arrive in Phases 2–4. */
+export type ProjectViewId = 'brief' | 'packaging' | 'deliverables'
+
+/** The two lists that keep a rich Navigator panel of their own. */
+export type NavigatorPanelId = 'materials' | 'cuts'
+
+export interface TreeRow {
+  /** Stable within one tree — also the row's React key and its `aria-activedescendant`. */
+  id: string
+  /** Plain writer language. Never an internal id (the reel id renders as "Shorts to cut"). */
+  label: string
+  /** Nesting depth, 0 for the project root. Drives `aria-level` and the indent. */
+  depth: number
+  action: TreeAction
+  /** Present when the row has children; absent when it is a leaf. */
+  expandable?: boolean
+  /**
+   * A neutral count shown after the label (ADR 0004 — a fact, never a verdict). Absent
+   * rather than 0 so an empty group reads as empty, not as a scored zero.
+   */
+  count?: number
+  /**
+   * A short, factual qualifier — a document's format, or "detached" on a comment whose
+   * anchor no longer matches. Never a judgement.
+   */
+  note?: string
+  /** True for the row the writer is currently in (the open document, the open view). */
+  current?: boolean
+  /**
+   * Rows that can be dragged to reorder each other carry the same group key, and the
+   * id they reorder BY. Today only the section outline does — this is the shipped
+   * binder's drag-reorder, kept rather than dropped when the binder became tree rows
+   * (ADR 0008: a capability leaves the plan by ADR, never by omission).
+   */
+  reorder?: { group: string; id: string }
+}
+
+/** A document as the tree needs to see it — the summary fields, not the whole record. */
+export interface TreeDocument {
+  id: string
+  title: string
+  formatLabel: string
+}
+
+export interface ProjectTreeInput {
+  projectTitle: string
+  projectType: ProjectType
+  /** Every document in this project, in the project's own display order. */
+  documents: readonly TreeDocument[]
+  /** The open document's id, or null when none is open. */
+  activeDocumentId: string | null
+  /** The open document's sections, in order. */
+  sections: readonly Section[]
+  /** The open document's comments (both states — the tree shows what exists). */
+  comments: readonly RangeComment[]
+  /** The open document's cuts. */
+  cuts: readonly Cut[]
+  /** How many saved versions the open document has. */
+  versionCount: number
+  /** How many shared/owned materials the open document has. */
+  materialCount: number
+  /** Which node ids are expanded. A node not listed is collapsed. */
+  expanded: ReadonlySet<string>
+  /** The middle view showing now, so the matching row can read as current. */
+  activeView: ProjectViewId | null
+}
+
+/* ---- stable node ids ---------------------------------------------------------
+ * Built from the record's own id, so a row keeps its identity across re-renders and
+ * across a data refresh — which is what lets expansion state and the selection
+ * survive editing (the "selection lost on refresh" failure mode).
+ */
+export const ROOT_ID = 'node:project'
+export const DOCUMENTS_ID = 'node:documents'
+const rootNodeId = (node: ProjectRootNodeId): string => `node:${node}`
+const documentNodeId = (docId: string): string => `doc:${docId}`
+/** A per-document group, e.g. `doc:abc/sections`. */
+const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
+
+/** UI wording for the per-document groups. `reel` stays the code id; the label doesn't. */
+const GROUP_LABELS = {
+  sections: 'Sections',
+  comments: 'Comments',
+  reels: 'Shorts to cut',
+  cuts: 'Cuts',
+  versions: 'Versions',
+} as const
+
+/** The plain name for a root node. Order comes from the project TYPE, not from here. */
+const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
+  brief: 'Brief',
+  documents: 'Documents',
+  materials: 'Materials',
+  packaging: 'Packaging',
+  deliverables: 'Deliverables',
+}
+
+/** A count worth showing: absent at zero, so an empty group reads as empty. */
+function countOf(n: number): number | undefined {
+  return n > 0 ? n : undefined
+}
+
+/**
+ * Flatten the project into the visible rows, parents before children, skipping the
+ * subtree of anything collapsed. A flat list is what the renderer wants (one element
+ * per row, `aria-level` carrying the depth) and what keyboard roving needs.
+ */
+export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
+  const rows: TreeRow[] = []
+  const isOpen = (id: string): boolean => input.expanded.has(id)
+
+  const push = (row: TreeRow): void => {
+    rows.push(row)
+  }
+
+  // The project root. Always present and always a real project: an unfiled document
+  // belongs to the default project, so there is never a nameless "somewhere".
+  push({
+    id: ROOT_ID,
+    label: input.projectTitle,
+    depth: 0,
+    action: { kind: 'branch' },
+    expandable: true,
+    // A new typed project is named after its type until the writer renames it, and
+    // "Long video Long video" says nothing twice. Show the type only once it differs.
+    note: input.projectType.label === input.projectTitle ? undefined : input.projectType.label,
+  })
+  if (!isOpen(ROOT_ID)) return rows
+
+  for (const node of input.projectType.rootNodes) {
+    if (node === 'documents') {
+      pushDocuments(input, push, isOpen)
+      continue
+    }
+    if (node === 'materials') {
+      push({
+        id: rootNodeId('materials'),
+        label: ROOT_LABELS.materials,
+        depth: 1,
+        action: { kind: 'open-panel', panel: 'materials' },
+        count: countOf(input.materialCount),
+      })
+      continue
+    }
+    // Brief · Packaging · Deliverables are labelled destinations now; their views are
+    // filled by later phases. They carry no count and no invented content (ADR 0004).
+    const view: ProjectViewId = node
+    push({
+      id: rootNodeId(node),
+      label: ROOT_LABELS[node],
+      depth: 1,
+      action: { kind: 'open-view', view },
+      current: input.activeView === view,
+    })
+  }
+
+  return rows
+}
+
+function pushDocuments(
+  input: ProjectTreeInput,
+  push: (row: TreeRow) => void,
+  isOpen: (id: string) => boolean,
+): void {
+  push({
+    id: DOCUMENTS_ID,
+    label: ROOT_LABELS.documents,
+    depth: 1,
+    action: { kind: 'branch' },
+    expandable: true,
+    count: countOf(input.documents.length),
+  })
+  if (!isOpen(DOCUMENTS_ID)) return
+
+  for (const doc of input.documents) {
+    const active = doc.id === input.activeDocumentId
+    const nodeId = documentNodeId(doc.id)
+    push({
+      id: nodeId,
+      label: doc.title || 'Untitled',
+      depth: 2,
+      action: { kind: 'open-document', documentId: doc.id },
+      // Only the OPEN document can show its own records — its sections, comments, cuts
+      // and versions are loaded state, not library summary. A closed document expands
+      // to nothing, so the tree never implies it knows something it has not read.
+      expandable: active,
+      note: doc.formatLabel,
+      // Currency is "whose view fills the middle", and exactly one row may hold it.
+      // While a project view is showing, the document is open but is not what you are
+      // looking at, so it keeps its open state without claiming the page.
+      current: active && input.activeView === null,
+    })
+    if (!active || !isOpen(nodeId)) continue
+    pushDocumentGroups(doc.id, input, push, isOpen)
+  }
+}
+
+function pushDocumentGroups(
+  docId: string,
+  input: ProjectTreeInput,
+  push: (row: TreeRow) => void,
+  isOpen: (id: string) => boolean,
+): void {
+  const reelSections = input.sections.filter((section) => section.reel === true)
+
+  // Sections — the outline. These were the Navigator's "Sections" tab (the binder);
+  // consolidating them here keeps the capability rather than dropping it (ADR 0008).
+  const sectionsId = groupId(docId, 'sections')
+  push({
+    id: sectionsId,
+    label: GROUP_LABELS.sections,
+    depth: 3,
+    action: { kind: 'branch' },
+    expandable: input.sections.length > 0,
+    count: countOf(input.sections.length),
+  })
+  if (isOpen(sectionsId)) {
+    for (const section of input.sections) {
+      push({
+        id: `${sectionsId}/${section.id}`,
+        label: section.title || 'Untitled section',
+        depth: 4,
+        action: { kind: 'locate-section', sectionId: section.id },
+        // The outline is the one list you rearrange by hand, exactly as the binder did.
+        reorder: { group: sectionsId, id: section.id },
+      })
+    }
+  }
+
+  // Comments — every comment the document owns, open or resolved. A detached anchor
+  // says so plainly instead of pretending it still points somewhere (ADR 0019).
+  const commentsId = groupId(docId, 'comments')
+  push({
+    id: commentsId,
+    label: GROUP_LABELS.comments,
+    depth: 3,
+    action: { kind: 'branch' },
+    expandable: input.comments.length > 0,
+    count: countOf(input.comments.length),
+  })
+  if (isOpen(commentsId)) {
+    for (const comment of input.comments) {
+      const detached = comment.anchor.state !== 'attached'
+      const resolved = comment.state === 'resolved'
+      const notes = [detached ? 'detached' : null, resolved ? 'resolved' : null].filter(
+        (value): value is string => value !== null,
+      )
+      push({
+        id: `${commentsId}/${comment.id}`,
+        label: comment.anchor.quote || comment.body || 'Comment',
+        depth: 4,
+        action: { kind: 'locate-comment', commentId: comment.id },
+        note: notes.length > 0 ? notes.join(' · ') : undefined,
+      })
+    }
+  }
+
+  // Shorts to cut — the sections marked for a reel. The code id stays `reel`; only the
+  // writer-facing word changes (ledger §1.5).
+  const reelsId = groupId(docId, 'reels')
+  push({
+    id: reelsId,
+    label: GROUP_LABELS.reels,
+    depth: 3,
+    action: { kind: 'branch' },
+    expandable: reelSections.length > 0,
+    count: countOf(reelSections.length),
+  })
+  if (isOpen(reelsId)) {
+    for (const section of reelSections) {
+      push({
+        id: `${reelsId}/${section.id}`,
+        label: section.title || 'Untitled section',
+        depth: 4,
+        action: { kind: 'locate-section', sectionId: section.id },
+      })
+    }
+  }
+
+  // Cuts keep their own panel: the tray also holds removed TAKES, which are not
+  // sections and have no row shape here. The tree navigates to that panel.
+  push({
+    id: groupId(docId, 'cuts'),
+    label: GROUP_LABELS.cuts,
+    depth: 3,
+    action: { kind: 'open-panel', panel: 'cuts' },
+    count: countOf(input.cuts.length),
+  })
+
+  // Versions live in Properties ▸ History (ADR 0013). The tree reveals that home; it
+  // does not grow a second copy of the version graph.
+  push({
+    id: groupId(docId, 'versions'),
+    label: GROUP_LABELS.versions,
+    depth: 3,
+    action: { kind: 'reveal', target: 'history' },
+    count: countOf(input.versionCount),
+  })
+}
+
+/**
+ * What is expanded the first time a project opens: the project, its Documents list, the
+ * open document, and that document's outline. Deep enough to see where you are and
+ * start writing; shallow enough that the tree is not a wall of rows.
+ */
+export function defaultExpanded(activeDocumentId: string | null): Set<string> {
+  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID])
+  if (activeDocumentId) {
+    ids.add(documentNodeId(activeDocumentId))
+    ids.add(groupId(activeDocumentId, 'sections'))
+  }
+  return ids
+}
+
+/** The row ids for one document's subtree — used to open it when it becomes active. */
+export function documentBranchIds(docId: string): string[] {
+  return [documentNodeId(docId), groupId(docId, 'sections')]
+}

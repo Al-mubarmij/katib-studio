@@ -1,0 +1,218 @@
+/*
+ * The project tree (ADR 0023) — the Navigator's one navigation surface, and the pulse
+ * a locator row leaves on what it jumped to.
+ *
+ * Warraq tokens and LOGICAL properties only (the repo's own lint gate), so the tree
+ * indents inward rather than leftward and would mirror for free if the bilingual-chrome
+ * seam (`FR-U216`) is ever decided.
+ */
+
+/* ---- the tree ---------------------------------------------------------- */
+.ed-nav-tree {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.pt-tree {
+  padding-block: var(--w-space-2);
+}
+
+.pt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  padding-block: var(--w-space-1);
+  padding-inline-end: var(--w-space-2);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+  /* A row never wraps and never scrolls the tree sideways: it truncates, and the
+     title attribute carries the whole label. */
+  white-space: nowrap;
+}
+.pt-row:hover {
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+.pt-row:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* SELECTED is "where the tree's cursor is". CURRENT is "whose view is on screen".
+   They are different facts, so they get different marks — and both must stay legible
+   while focus is in the manuscript, which is the normal state in a writing app. */
+.pt-row.is-selected {
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+.pt-row.is-current {
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  /* A leading accent bar, so "current" is never carried by colour alone (WCAG 1.4.1). */
+  box-shadow: inset 2px 0 0 var(--w-accent-nile);
+}
+
+/* A LOCATOR row goes to a place instead of opening a view, so it reads lighter: it is
+   showing you content (a section title, a quoted comment), not naming a destination. */
+.pt-row.is-locator {
+  color: var(--w-ink-faint);
+}
+.pt-row.is-locator:hover,
+.pt-row.is-locator.is-selected {
+  color: var(--w-ink-secondary);
+}
+
+/* The twisty is its own hit target, carved out of the row so expanding and opening
+   never compete for the same click. It keeps its box on leaf rows too, so labels at
+   one level stay aligned whether or not they have children. */
+.pt-twisty-hit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  border-radius: var(--w-radius-control);
+}
+.pt-twisty {
+  inline-size: var(--w-space-3);
+  block-size: var(--w-space-3);
+  color: var(--w-ink-faint);
+  transition: transform var(--w-motion-overlay) var(--w-motion-easing);
+}
+/* Closed points along the reading direction; open points down (Apple/Microsoft). */
+.pt-row[aria-expanded='true'] .pt-twisty {
+  transform: rotate(90deg);
+}
+
+.pt-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A plain qualifier and a plain count — facts, never verdicts (ADR 0004). */
+.pt-note {
+  flex: none;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+.pt-count {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--w-text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-faint);
+}
+
+/* Drag-reorder, carried over from the binder: the dragged row fades, and a hairline
+   shows exactly where it will land. */
+.pt-row.is-dragging {
+  opacity: 0.5;
+}
+.pt-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--w-accent-nile);
+}
+.pt-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--w-accent-nile);
+}
+
+/* Drag is mouse-only, so a reorderable row carries a keyboard pair too (WCAG 2.1.1).
+   Quiet until the row is hovered or holds focus, like every other row action here. */
+.pt-move {
+  flex: none;
+  display: inline-flex;
+  gap: var(--w-space-1);
+  margin-inline-start: var(--w-space-1);
+  opacity: 0;
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+}
+.pt-row:hover .pt-move,
+.pt-row:focus-within .pt-move {
+  opacity: 1;
+}
+.pt-move-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-faint);
+  cursor: pointer;
+}
+.pt-move-btn svg {
+  inline-size: var(--w-space-3);
+  block-size: var(--w-space-3);
+}
+.pt-move-btn:hover:not(:disabled) {
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+}
+.pt-move-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.pt-move-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+
+/* ---- the panel under the tree (Materials · Cuts) ------------------------ */
+.ed-nav-panel {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-nav-panel-title {
+  flex: none;
+  margin: 0;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+.ed-nav-panel-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding-inline: var(--w-space-3);
+  padding-block-end: var(--w-space-3);
+}
+
+/* ---- the pulse ---------------------------------------------------------
+ * What a locator row leaves behind after it jumps: one short highlight on the place it
+ * took you to, so the eye can find it without the tool having to say anything.
+ *
+ * It is NOT declared here, and that is deliberate. A section's element belongs to
+ * ProseMirror, which rewrites `class` on its own nodes whenever it re-renders — a
+ * pulse class is silently stripped before it is ever seen (found in a fresh browser,
+ * 2026-08-16). So the pulse is applied with the Web Animations API in `EditorPage`,
+ * which PM cannot erase and which needs no new decoration plugin in the canvas.
+ *
+ * The shape it uses is Chrome DevTools' own `dom-update-highlight`: ~1.4s, ONE
+ * iteration, colour HELD to 80% and released only in the last fifth. That
+ * dwell-then-decay is the point — a linear fade is usually over before the smooth
+ * scroll has finished and the eye has arrived.
+ *
+ * Accessibility, checked rather than assumed:
+ *  - ONE flash, so WCAG 2.3.1 (three flashes) passes outright; it is never infinite,
+ *    which is what would make it "blinking" under 2.2.2;
+ *  - it lasts well under five seconds, so 2.2.2 needs no pause control;
+ *  - a colour change is NOT "motion animation" under 2.3.3, so reduced motion KEEPS
+ *    the highlight (held flat) rather than losing the cue — what reduced motion
+ *    switches off is the SCROLL, which really is motion;
+ *  - the tint is not the only carrier: a leading bar rides with it (WCAG 1.4.1);
+ *  - the tint is translucent, so decorations underneath it stay visible.
+ */

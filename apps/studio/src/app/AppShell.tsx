@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { exportDocument, exportMenuEntries, openPromises } from '@katib/core'
-import { listFormats } from '@katib/packs'
+import { listFormats, listProjectTypes } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { downloadFile } from '@/shared/download'
 import { selectedText, watchSelection } from '@/shared/selection'
@@ -60,6 +60,12 @@ export function AppShell() {
 
   // The formats are DATA (the packs), read once — File ▸ New is never hardcoded.
   const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
+  // The project types are DATA too (ADR 0023) — File ▸ New project is one row per
+  // production kind, and adding a kind adds a row with no code change here.
+  const projectTypes = useMemo(
+    () => listProjectTypes().map((t) => ({ id: t.id, label: t.label })),
+    [],
+  )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
 
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
@@ -107,10 +113,16 @@ export function AppShell() {
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,
+      projectTypes,
+      projectTitle: studio.activeProject?.title ?? null,
       exportEntries,
       editor: editorBridge,
       newDocument: (formatId) => void studio.createDocument(formatId),
-      newProject: () => void studio.createProject(),
+      newProjectOfType: (typeId) => void studio.createProjectOfType(typeId),
+      // "Add document" acts on the project you are inside, so it files the new document
+      // under the open document's project rather than dropping it in the default one.
+      addDocument: (formatId) =>
+        void studio.createDocument(formatId, studio.activeProject?.id),
       save: () => void studio.save(),
       duplicate: () => {
         const id = studio.activeDocument?.id
@@ -144,7 +156,7 @@ export function AppShell() {
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
     }),
-    [studio, formats, exportEntries, editorBridge, promiseRows, materialRows],
+    [studio, formats, projectTypes, exportEntries, editorBridge, promiseRows, materialRows],
   )
 
   // The menu model, rebuilt from the registry on every render so a row can never show
@@ -204,6 +216,9 @@ export function AppShell() {
       <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
       <div className="app-shell__view">
         {studio.view === 'editor' ? (
+          // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
+          // project workspace, navigated by its left project tree. It is the shell's
+          // direct child, so the height contract in styles.css stays one hop.
           <EditorPage onCommandBridge={setEditorBridge} />
         ) : (
           <LibraryPage />
