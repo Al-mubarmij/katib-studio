@@ -62,6 +62,22 @@ interface ProseCanvasProps {
    * selection routes here, the exact same path as Edit ▸ Add comment (ADR 0019).
    */
   onAddComment?: () => void
+  /** Start an on-screen-text note over the selection (ADR 0025). */
+  onAddOnScreenText?: () => void
+  /** Start a quote card over the selection (ADR 0025). */
+  onAddQuoteCard?: () => void
+  /** The pack's own words for those two, so no label is invented in the canvas. */
+  screenNoteLabels?: { lowerThird: string; quoteCard: string }
+  /**
+   * True while a project view fills the middle and the manuscript is hidden.
+   *
+   * The canvas stays MOUNTED when that happens (ADR 0023), which is the whole point —
+   * the caret and the undo history survive. But the selection bar renders through a
+   * PORTAL onto `document.body`, so hiding the manuscript does not hide it, and it
+   * would float over Packaging or a Deliverable pointing at writing nobody can see.
+   * Found in the fresh-browser walkthrough for ADR 0025.
+   */
+  manuscriptHidden?: boolean
   /** The caret moved into a section — what the section commands and the Inspector act on. */
   onSelectSection?: (id: string) => void
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -101,6 +117,10 @@ export function ProseCanvas({
   registerRangeActions,
   onBodySelectionChange,
   onAddComment,
+  onAddOnScreenText,
+  onAddQuoteCard,
+  screenNoteLabels,
+  manuscriptHidden,
   onSelectSection,
   onRemove,
   threads,
@@ -372,7 +392,7 @@ export function ProseCanvas({
 
       {/* The contextual entry point: shown only for a valid body selection while writing,
           hidden the instant it is acted on so it never lingers over the composer. */}
-      {onAddComment && commentTarget && !lensOn && (
+      {onAddComment && commentTarget && !lensOn && !manuscriptHidden && (
         <SelectionCommentBar
           token={`${commentTarget.sectionId}:${commentTarget.start}:${commentTarget.end}`}
           getRect={selectionRect}
@@ -381,6 +401,21 @@ export function ProseCanvas({
             setCommentTarget(null)
             onAddComment()
           }}
+          onAddOnScreenText={
+            onAddOnScreenText &&
+            (() => {
+              setCommentTarget(null)
+              onAddOnScreenText()
+            })
+          }
+          onAddQuoteCard={
+            onAddQuoteCard &&
+            (() => {
+              setCommentTarget(null)
+              onAddQuoteCard()
+            })
+          }
+          screenNoteLabels={screenNoteLabels}
         />
       )}
     </main>

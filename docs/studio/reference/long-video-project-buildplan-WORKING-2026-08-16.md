@@ -173,7 +173,7 @@ EXISTS = shipped, re-presented.
 | + Add document (manual Script/Short/Newsletter) | Documents | BUILD (Phase 1) |
 | Title · Thumbnail text · Description · Chapters · Tags · Pinned comment · previews | Packaging | BUILD (Phase 2) |
 | Fill the EXISTING PromiseStrip with the primary title/hook | Script | BUILD (Phase 2) |
-| Shot list · On-screen text · Quote cards · Captions · Pronunciation · Shorts export · Editor handoff view | Deliverables | BUILD (Phase 3) |
+| Shot list · On-screen text · Quote cards · Captions · Pronunciation · Shorts export · Editor handoff view | Deliverables | **DONE** (Phase 3, ADR 0025) |
 | Brief · Targets · Outline=sections · Sponsor type · Used/unused research · Retained source copy+rights | Brief/Script/Materials | BUILD (Phase 4) |
 | Publish = ZIP of OUT nodes (+ existing exports, CSV) | File ▸ Publish | BUILD (Phase 5) |
 | Idea inbox+swipe file · read-aloud+delivery marks · formatting marks · reader-state · fake tiles/Home/safe-area · music cues · asset checklist · auto-promote/repurpose · translate/dub · DOCX/PDF · full archive | (their nodes, later) | DEFER |
@@ -368,7 +368,15 @@ PromiseStrip shows the primary title/hook; frames produce no file on export; fre
 checks green; register/roadmap/NOW updated; guard run.
 ```
 
-### Phase 3 — Deliverables (for the edit)
+### Phase 3 — Deliverables (for the edit)  ✅ DONE (ADR 0025, 2026-08-16)
+
+Built as written, with three deliberate deviations, all recorded in ADR 0025:
+- the shorts node is labelled **"Shorts export"**, not "Shorts to cut" — the document tree already has a
+  "Shorts to cut" locator group and two identically-named rows cannot be navigated (§1.2's own word);
+- the shot list's type column is **"Footage type"**, because "Shot type" already means CAMERA ANGLE in the
+  trade and would have misled;
+- on-screen text and quote cards share ONE anchored record family (two kinds), rather than two — same fields,
+  views and frames as specified, one anchor lifecycle underneath (§3 M4, "one system reused").
 ```
 /goal Phase 3 — Deliverables nodes (shot list · on-screen text · quote cards · captions · pronunciation · shorts export · handoff view)
 

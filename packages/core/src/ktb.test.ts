@@ -9,7 +9,20 @@ import {
   validateKtbAggregate,
   type KtbBundle,
 } from './ktb'
-import { addRangeComment, createDocument, type MaterialItem } from './document'
+import {
+  addRangeComment,
+  createDocument,
+  createScreenNote,
+  editScreenNote,
+  type MaterialItem,
+} from './document'
+import {
+  addPronunciationTerm,
+  deliverablesOf,
+  setPronunciationField,
+  setShortPlanField,
+  setShotRowField,
+} from './documentDeliverables'
 import {
   emptyPackaging,
   packagingOf,
@@ -473,5 +486,114 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     delete bundle.documents[0]!.packaging
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
     expect(parsed.documents[0]?.packaging).toBeUndefined()
+  })
+})
+
+describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
+  /** A document with every deliverables shape filled in, in a valid aggregate. */
+  function deliverableBundle(deliverables?: unknown): KtbBundle {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'Hook', body: 'The opening line.' }]
+    let record = createScreenNote(document, 'section', 4, 11, 'lower-third', {
+      noteId: 'note',
+      anchorId: 'anchor',
+      now: NOW,
+    })
+    record = editScreenNote(record, 'note', 'primary', 'Anatoly Dyatlov')
+    let value = deliverablesOf(record)
+    value = setShotRowField(value, 'section', 'visual', 'Archive, control room')
+    value = setShotRowField(value, 'section', 'footageType', 'footage.archival')
+    value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
+    value = addPronunciationTerm(value, 'term')
+    value = setPronunciationField(value, 'term', 'term', 'Pripyat')
+    value = setPronunciationField(value, 'term', 'ipa', 'ˈprɪpjətʲ')
+    document.deliverables = (deliverables ?? value) as typeof value
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: {},
+    }
+  }
+
+  it('carries the shot rows, screen notes, terms and short plans through the file', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle())))
+    const record = deliverablesOf(parsed.documents[0]!)
+    expect(record.shots?.section).toEqual({
+      visual: 'Archive, control room',
+      footageType: 'footage.archival',
+      source: '',
+      notes: '',
+    })
+    expect(record.shorts?.section?.hook).toBe('It was already too late.')
+    expect(record.terms).toEqual([{ id: 'term', term: 'Pripyat', respelling: '', ipa: 'ˈprɪpjətʲ' }])
+    const note = record.screenNotes?.[0]
+    expect(note?.kind).toBe('lower-third')
+    expect(note?.primary).toBe('Anatoly Dyatlov')
+    expect(note?.anchor.quote).toBe('opening')
+    expect(note?.anchor.sectionId).toBe('section')
+  })
+
+  it('refuses a screen note whose anchor claims a section the file does not contain', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      screenNotes: value.screenNotes?.map((note) => ({
+        ...note,
+        anchor: { ...note.anchor, sectionId: 'not-in-the-file' },
+      })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it('refuses an attached anchor whose quote is not what the section actually says', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      screenNotes: value.screenNotes?.map((note) => ({
+        ...note,
+        anchor: { ...note.anchor, quote: 'nothing', end: note.anchor.start + 7 },
+      })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it('refuses a screen note with an unknown kind', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      screenNotes: value.screenNotes?.map((note) => ({ ...note, kind: 'poster' })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it('refuses a shot row whose fields are not text', () => {
+    const broken = { shots: { section: { visual: 7 } } }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it('keeps a shot row keyed to a section the file no longer has — an orphan row is inert', () => {
+    const broken = { shots: { gone: { visual: 'Words the writer typed', footageType: '', source: '', notes: '' } } }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))
+    expect(deliverablesOf(parsed.documents[0]!).shots?.gone?.visual).toBe('Words the writer typed')
+  })
+
+  it('a document with no deliverables reads back with none — no key is invented', () => {
+    const bundle = deliverableBundle()
+    delete bundle.documents[0]!.deliverables
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]?.deliverables).toBeUndefined()
   })
 })

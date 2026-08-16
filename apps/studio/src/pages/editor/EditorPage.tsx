@@ -16,6 +16,8 @@ import {
   formatTickerReadout,
   formatTwoClocks,
   openPromises,
+  deliverablesOf,
+  type ScreenNoteKind,
   packagingOf,
   projectIdOf,
   projectTypeIdOf,
@@ -29,7 +31,13 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import { formatFor, packagingProfileFor, projectTypeFor } from '@katib/packs'
+import {
+  deliverablesProfileFor,
+  screenNoteSpecFor,
+  formatFor,
+  packagingProfileFor,
+  projectTypeFor,
+} from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ProjectBar } from './ProjectBar'
@@ -37,6 +45,7 @@ import { NavigatorDock } from './NavigatorDock'
 import {
   buildProjectTree,
   defaultExpanded,
+  DELIVERABLES_ID,
   documentBranchIds,
   DOCUMENTS_ID,
   ROOT_ID,
@@ -45,9 +54,11 @@ import {
   type TreeRow,
 } from './projectTreeModel'
 import { ProjectNodeView } from './ProjectNodeView'
+import { DeliverablesView } from './deliverables/DeliverablesView'
 import { PackagingView } from './packaging/PackagingView'
 import './projectTree.css'
 import './packaging/packaging.css'
+import './deliverables/deliverables.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
@@ -298,6 +309,10 @@ export interface EditorCommandBridge {
   /** Add a comment to a valid selected manuscript body range. */
   addComment?: () => void
   canAddComment?: boolean
+  /** True when a valid selection exists AND this project declares deliverables. */
+  canAddScreenNote?: boolean
+  addOnScreenText?: () => void
+  addQuoteCard?: () => void
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
@@ -361,6 +376,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     dismissNotice,
     addRangeComment,
     editPackaging,
+    editDeliverables,
+    addScreenNote,
+    editScreenNote,
+    removeScreenNote,
   } = useStudio()
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
@@ -376,6 +395,31 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const packagingProfile = useMemo(
     () => packagingProfileFor(activeProjectType.packagingProfileId),
     [activeProjectType],
+  )
+  // What the edit needs from this kind of production, as DATA declared by the project
+  // type (ADR 0025). Null for a type that declares no deliverables, which is also why
+  // such a project's Deliverables node has nothing under it.
+  const deliverablesProfile = useMemo(
+    () => deliverablesProfileFor(activeProjectType.deliverablesProfileId),
+    [activeProjectType],
+  )
+  // The two selection-bar labels come from the pack, never from the component, so the
+  // bar says the same words the deliverable's own node does.
+  const screenNoteLabels = useMemo(
+    () =>
+      deliverablesProfile
+        ? {
+            lowerThird: screenNoteSpecFor(deliverablesProfile, 'lower-third')?.label ?? 'On-screen text',
+            quoteCard: screenNoteSpecFor(deliverablesProfile, 'quote-card')?.label ?? 'Quote card',
+          }
+        : undefined,
+    [deliverablesProfile],
+  )
+  // The open document's deliverables. `deliverablesOf` supplies an empty record for a
+  // document that has none, so nothing downstream has to ask whether it exists.
+  const deliverables = useMemo(
+    () => (activeDocument ? deliverablesOf(activeDocument) : null),
+    [activeDocument],
   )
   // The open document's packaging. `packagingOf` supplies an empty record for a
   // document that has none, so nothing downstream has to ask whether it exists.
@@ -444,6 +488,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+  // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
+  // showing, so exactly one tree row can read as current (ADR 0023).
+  const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
 
   // Opening a different document re-opens ITS branch, so the tree always shows where
   // you now are without collapsing anything the writer opened themselves. It never
@@ -453,6 +500,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
+    setActiveDeliverableId(null)
     setExpandedNodes((current) => {
       const next = new Set(current)
       for (const id of documentBranchIds(activeDocId)) next.add(id)
@@ -812,6 +860,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             materialCount: (activeDocument.materials ?? []).length,
             expanded: expandedNodes,
             activeView: projectView,
+            deliverableNodes: deliverablesProfile?.nodes ?? [],
+            activeDeliverableId,
           })
         : [],
     [
@@ -823,6 +873,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       historyVersions.length,
       expandedNodes,
       projectView,
+      deliverablesProfile,
+      activeDeliverableId,
     ],
   )
 
@@ -849,6 +901,11 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           // A project view fills the middle; the manuscript is not torn down, it is
           // simply not what is showing (ADR 0003 — navigation, never a mode).
           setProjectView(action.view)
+          setActiveDeliverableId(null)
+          break
+        case 'open-deliverable':
+          setProjectView('deliverables')
+          setActiveDeliverableId(action.deliverable)
           break
         case 'open-panel':
           setNavigatorPanel(action.panel)
@@ -1152,6 +1209,33 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setShowProperties(true)
     setPropertiesTab('inspector')
   }, [addRangeComment])
+  /**
+   * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
+   *
+   * Deliberately the same route as a comment: read the same body selection through the
+   * same substrate, and let the provider refuse an invalid one with a plain notice.
+   * After it is made it opens that deliverable's own view, so the writer lands where
+   * they can fill in its two fields rather than being left wondering where it went.
+   */
+  const startScreenNote = useCallback(
+    (kind: ScreenNoteKind) => {
+      const selection = rangeActions.current?.read() ?? null
+      if (!selection) {
+        addScreenNote('', 0, 0, kind)
+        return
+      }
+      addScreenNote(selection.sectionId, selection.start, selection.end, kind)
+      setProjectView('deliverables')
+      setActiveDeliverableId(
+        kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text',
+      )
+      setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
+    },
+    [addScreenNote],
+  )
+  const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
+  const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
+
   const openPassageTarget = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) return
@@ -1225,6 +1309,12 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       canAddComment,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
+      addOnScreenText: openOnScreenText,
+      addQuoteCard: openQuoteCard,
+      // The two deliverable notes are only offered when this project type declares
+      // deliverables at all — a project with none must not grow a menu row that leads
+      // to a view it does not have.
+      canAddScreenNote: canAddComment && deliverablesProfile !== null,
     }),
     [
       selectedId,
@@ -1258,6 +1348,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       openPassageTarget,
+      openOnScreenText,
+      openQuoteCard,
+      deliverablesProfile,
     ],
   )
   useEffect(() => {
@@ -1443,6 +1536,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             setLiveBodySelection(selection)
           }}
           onAddComment={openCommentComposer}
+          onAddOnScreenText={deliverablesProfile ? openOnScreenText : undefined}
+          onAddQuoteCard={deliverablesProfile ? openQuoteCard : undefined}
+          screenNoteLabels={screenNoteLabels}
+          manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -1476,6 +1573,24 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             profile={packagingProfile}
             packaging={packaging}
             onEdit={editPackaging}
+          />
+        ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
+          <DeliverablesView
+            document={activeDocument}
+            format={activeFormat}
+            profile={deliverablesProfile}
+            deliverables={deliverables}
+            activeId={activeDeliverableId}
+            onEdit={editDeliverables}
+            onEditScreenNote={editScreenNote}
+            onRemoveScreenNote={removeScreenNote}
+            onLocateSection={locateSection}
+            onOpen={(id) => {
+              setActiveDeliverableId(id)
+              // Opening a child from the overview reveals its row in the tree too, so
+              // the two never disagree about where you are.
+              setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
+            }}
           />
         ) : (
           projectView !== null && <ProjectNodeView view={projectView} />

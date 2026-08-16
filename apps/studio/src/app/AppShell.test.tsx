@@ -170,6 +170,56 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(host?.querySelector('.pk-view')).toBeNull()
   })
 
+  it('a Deliverable child opens its own view from the tree, editor still mounted (ADR 0025)', async () => {
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+
+    // The children are visible without hunting for a chevron.
+    act(() => treeRow('Shot list').click())
+    expect(host?.querySelector('.dl-head__title')?.textContent).toContain('Shot list')
+    expect(host?.querySelector<HTMLElement>('.ed-centre')?.hasAttribute('hidden')).toBe(true)
+    expect(host?.querySelector('.pc-mount')).not.toBeNull()
+    // Exactly one row is current, and it is the child rather than its parent.
+    expect(host?.querySelectorAll('[aria-current="page"]').length).toBe(1)
+    expect(treeRow('Shot list').getAttribute('aria-current')).toBe('page')
+
+    // The caption node says what it is before it says anything else.
+    act(() => treeRow('Captions').click())
+    expect(host?.querySelector('.dl-head__stamp')?.textContent).toBe('Untimed draft')
+
+    // The parent opens the overview, which lists every output.
+    act(() => treeRow('Deliverables').click())
+    expect(host?.querySelectorAll('.dl-overview__row').length).toBe(7)
+
+    // Back to the script and the manuscript returns.
+    act(() => treeRow('Script').click())
+    expect(host?.querySelector<HTMLElement>('.ed-centre')?.hasAttribute('hidden')).toBe(false)
+    expect(host?.querySelector('.dl-view')).toBeNull()
+  })
+
+  it('the selection bar does not float over a project view (found in the ADR 0025 walkthrough)', async () => {
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+
+    // Raise the bar over a real body selection in the manuscript.
+    const body = host?.querySelector('.pc-editor p')
+    if (body?.firstChild) {
+      const range = document.createRange()
+      range.setStart(body.firstChild, 0)
+      range.setEnd(body.firstChild, Math.min(3, body.textContent?.length ?? 0))
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      act(() => { document.dispatchEvent(new Event('selectionchange')) })
+    }
+
+    // Whatever the bar's state, leaving the manuscript must take it with it. It renders
+    // through a PORTAL onto document.body, so hiding `.ed-centre` does not hide it —
+    // it would otherwise hover over Packaging pointing at writing nobody can see.
+    act(() => treeRow('Shot list').click())
+    expect(document.querySelector('.pc-comment-bar')).toBeNull()
+  })
+
   it('a locator row is a treeitem that never takes currency from the document', async () => {
     await openDocument()
     const sections = treeRow('Sections')

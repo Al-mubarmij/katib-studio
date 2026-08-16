@@ -1,4 +1,6 @@
 import {
+  isDeliverablesEmpty,
+  type Deliverables,
   type HeldBeat,
   type Lineage,
   type MaterialPassageLink,
@@ -43,6 +45,13 @@ export interface Cut {
   comments?: RangeComment[]
   links?: Lineage[]
   passageLinks?: MaterialPassageLink[]
+  /**
+   * The deliverables that belonged to this section — its shot row, its short plan and
+   * its on-screen text / quote cards (ADR 0025). Kept for the same reason its comments
+   * and links are: a removed section is never truly deleted, so restoring it has to
+   * bring back everything that was hanging off it.
+   */
+  deliverables?: Deliverables
 }
 
 /** A one-line, whitespace-collapsed preview of a section body, capped for the list. */
@@ -63,6 +72,7 @@ export function makeCut(
   comments: readonly RangeComment[] = [],
   links: readonly Lineage[] = [],
   passageLinks: readonly MaterialPassageLink[] = [],
+  deliverables: Deliverables = {},
 ): Cut {
   const cut: Cut = {
     id: crypto.randomUUID(),
@@ -76,6 +86,7 @@ export function makeCut(
   if (comments.length > 0) cut.comments = structuredClone([...comments])
   if (links.length > 0) cut.links = structuredClone([...links])
   if (passageLinks.length > 0) cut.passageLinks = structuredClone([...passageLinks])
+  if (!isDeliverablesEmpty(deliverables)) cut.deliverables = structuredClone(deliverables)
   return cut
 }
 

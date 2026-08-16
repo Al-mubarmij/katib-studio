@@ -22,6 +22,12 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import {
+  isDeliverablesEmpty,
+  type Deliverables,
+  type PronunciationTerm,
+  type ScreenNote,
+} from './documentDeliverables'
 import { type Packaging, type PackagingOption } from './packaging'
 import { type SavedLine } from './craft'
 import { type Project } from './project'
@@ -53,6 +59,8 @@ export interface KtbCut {
   comments?: RangeComment[]
   links?: Lineage[]
   passageLinks?: MaterialPassageLink[]
+  /** The section's own deliverables, kept so a restore brings them back (ADR 0025). */
+  deliverables?: Deliverables
 }
 
 /**
@@ -223,6 +231,123 @@ function parsePackaging(value: unknown, path: string): Packaging | undefined {
     packaging.pinnedComment === '' &&
     packaging.chapterLabels === undefined
   return empty ? undefined : packaging
+}
+
+/**
+ * Validate a document's deliverables record (ADR 0025). The same posture as
+ * `parsePackaging`: strict about SHAPE, because a malformed record read straight into
+ * the UI is a broken panel — and deliberately tolerant about a section-keyed row whose
+ * section is no longer here, because an orphan row is inert and dropping it would
+ * quietly destroy words the writer typed if the archive ever travels back.
+ *
+ * Screen-note ANCHORS are the exception, and are validated like a comment's: their
+ * section must exist, their ids must be unique, and an anchor that says it is
+ * `attached` must really match the text it claims. An anchor that lies is not inert —
+ * it would point a quote card at the wrong words.
+ */
+function parseDeliverables(
+  value: unknown,
+  path: string,
+  sections: readonly Section[],
+): Deliverables | undefined {
+  if (!isPlainObject(value)) invalidArchiveField(path)
+  const next: Deliverables = {}
+  const sectionById = new Map(sections.map((section) => [section.id, section]))
+
+  const parseKeyed = <T>(
+    raw: unknown,
+    keyedPath: string,
+    read: (item: Record<string, unknown>, itemPath: string) => T,
+  ): Record<string, T> | undefined => {
+    if (raw === undefined) return undefined
+    if (!isPlainObject(raw)) invalidArchiveField(keyedPath)
+    const out: Record<string, T> = {}
+    for (const [sectionId, item] of Object.entries(raw)) {
+      const itemPath = `${keyedPath}.${sectionId}`
+      if (!sectionId.trim() || !isPlainObject(item)) invalidArchiveField(itemPath)
+      out[sectionId] = read(item, itemPath)
+    }
+    return Object.keys(out).length > 0 ? out : undefined
+  }
+  const text = (raw: unknown, textPath: string): string => {
+    if (raw === undefined) return ''
+    if (typeof raw !== 'string') invalidArchiveField(textPath)
+    return raw
+  }
+
+  const shots = parseKeyed(value.shots, `${path}.shots`, (item, itemPath) => ({
+    visual: text(item.visual, `${itemPath}.visual`),
+    footageType: text(item.footageType, `${itemPath}.footageType`),
+    source: text(item.source, `${itemPath}.source`),
+    notes: text(item.notes, `${itemPath}.notes`),
+  }))
+  if (shots) next.shots = shots
+
+  const shorts = parseKeyed(value.shorts, `${path}.shorts`, (item, itemPath) => ({
+    hook: text(item.hook, `${itemPath}.hook`),
+    caption: text(item.caption, `${itemPath}.caption`),
+  }))
+  if (shorts) next.shorts = shorts
+
+  if (value.screenNotes !== undefined) {
+    const notesPath = `${path}.screenNotes`
+    if (!Array.isArray(value.screenNotes)) invalidArchiveField(notesPath)
+    const ids = new Set<string>()
+    const notes: ScreenNote[] = value.screenNotes.map((record, index) => {
+      const notePath = `${notesPath}[${index}]`
+      if (!isPlainObject(record) || !isPlainObject(record.anchor)) invalidArchiveField(notePath)
+      const id = requiredString(record.id, `${notePath}.id`)
+      if (!id.trim() || ids.has(id)) invalidArchiveField(`${notePath}.id`)
+      ids.add(id)
+      const anchor = parseDurableRange(record.anchor, `${notePath}.anchor`)
+      if (ids.has(anchor.id)) invalidArchiveField(`${notePath}.anchor.id`)
+      ids.add(anchor.id)
+      const sectionId = requiredString(record.anchor.sectionId, `${notePath}.anchor.sectionId`)
+      const section = sectionById.get(sectionId)
+      if (!section) invalidArchiveField(`${notePath}.anchor.sectionId`)
+      if (
+        anchor.state === 'attached' &&
+        (anchor.end > section.body.length || section.body.slice(anchor.start, anchor.end) !== anchor.quote)
+      ) invalidArchiveField(`${notePath}.anchor`)
+      const kind = record.kind
+      if (kind !== 'lower-third' && kind !== 'quote-card') invalidArchiveField(`${notePath}.kind`)
+      const createdAt = requiredString(record.createdAt, `${notePath}.createdAt`)
+      if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${notePath}.createdAt`)
+      return {
+        id,
+        kind,
+        anchor: { ...anchor, sectionId },
+        primary: text(record.primary, `${notePath}.primary`),
+        secondary: text(record.secondary, `${notePath}.secondary`),
+        createdAt,
+      }
+    })
+    if (notes.length > 0) next.screenNotes = notes
+  }
+
+  if (value.terms !== undefined) {
+    const termsPath = `${path}.terms`
+    if (!Array.isArray(value.terms)) invalidArchiveField(termsPath)
+    const ids = new Set<string>()
+    const terms: PronunciationTerm[] = value.terms.map((record, index) => {
+      const termPath = `${termsPath}[${index}]`
+      if (!isPlainObject(record)) invalidArchiveField(termPath)
+      const id = requiredString(record.id, `${termPath}.id`)
+      if (!id.trim() || ids.has(id)) invalidArchiveField(`${termPath}.id`)
+      ids.add(id)
+      const term: PronunciationTerm = {
+        id,
+        term: text(record.term, `${termPath}.term`),
+        respelling: text(record.respelling, `${termPath}.respelling`),
+      }
+      const ipa = text(record.ipa, `${termPath}.ipa`).trim()
+      if (ipa) term.ipa = ipa
+      return term
+    })
+    if (terms.length > 0) next.terms = terms
+  }
+
+  return isDeliverablesEmpty(next) ? undefined : next
 }
 
 function parseHeldBeats(
@@ -452,6 +577,10 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
       }
       const passageLinks = parsePassageLinks(record.passageLinks, `${path}.passageLinks`, [section], [], false)
       if (passageLinks?.some((link) => link.manuscript.sectionId !== section.id)) invalidArchiveField(`${path}.passageLinks`)
+      const deliverables =
+        record.deliverables === undefined
+          ? undefined
+          : parseDeliverables(record.deliverables, `${path}.deliverables`, [section])
       return {
         id: requiredString(record.id, `${path}.id`),
         docId: recordDocId,
@@ -463,6 +592,7 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
         ...(comments === undefined || comments.length === 0 ? {} : { comments }),
         ...(links === undefined || links.length === 0 ? {} : { links }),
         ...(passageLinks === undefined || passageLinks.length === 0 ? {} : { passageLinks }),
+        ...(deliverables === undefined ? {} : { deliverables }),
       }
     })
   }
@@ -634,6 +764,10 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     const packaging = parsePackaging(value.packaging, `${path}.packaging`)
     if (packaging !== undefined) snapshot.packaging = packaging
   }
+  if (value.deliverables !== undefined) {
+    const deliverables = parseDeliverables(value.deliverables, `${path}.deliverables`, snapshot.sections)
+    if (deliverables !== undefined) snapshot.deliverables = deliverables
+  }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`
     if (!isPlainObject(value.ancestry) || value.ancestry.kind !== 'duplicate') {
@@ -733,6 +867,34 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     } else {
       claim(comment.anchor.id, `${path}.anchor.id`)
       anchorIdentityOwners.set(comment.anchor.id, { documentId, commentId: comment.id })
+    }
+  }
+  /**
+   * Screen-note identity, with the same tolerance a comment's has: the SAME note may
+   * legitimately appear in the live document, in every History snapshot, and in a Cut
+   * it was removed with — but always as the same note, in the same document, over the
+   * same anchor. A second thing wearing that id is refused (ADR 0025).
+   */
+  const screenNoteIdentityOwners = new Map<string, { documentId: string; anchorId: string }>()
+  const screenNoteAnchorOwners = new Map<string, { documentId: string; noteId: string }>()
+  const claimScreenNoteIdentity = (documentId: string, note: ScreenNote, path: string): void => {
+    const owner = screenNoteIdentityOwners.get(note.id)
+    if (owner) {
+      if (owner.documentId !== documentId || owner.anchorId !== note.anchor.id) {
+        invalidArchiveField(`${path}.id`)
+      }
+    } else {
+      claim(note.id, `${path}.id`)
+      screenNoteIdentityOwners.set(note.id, { documentId, anchorId: note.anchor.id })
+    }
+    const anchorOwner = screenNoteAnchorOwners.get(note.anchor.id)
+    if (anchorOwner) {
+      if (anchorOwner.documentId !== documentId || anchorOwner.noteId !== note.id) {
+        invalidArchiveField(`${path}.anchor.id`)
+      }
+    } else {
+      claim(note.anchor.id, `${path}.anchor.id`)
+      screenNoteAnchorOwners.set(note.anchor.id, { documentId, noteId: note.id })
     }
   }
   const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
@@ -854,6 +1016,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const link of document.passageLinks ?? []) {
       claimPassageIdentity(document.id, link, `documents[${index}].passageLinks`)
     }
+    for (const note of document.deliverables?.screenNotes ?? []) {
+      claimScreenNoteIdentity(document.id, note, `documents[${index}].deliverables.screenNotes`)
+    }
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -883,6 +1048,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const link of version.snapshot.passageLinks ?? []) {
         claimPassageIdentity(docId, link, `versions.${docId}.snapshot.passageLinks`)
       }
+      for (const note of version.snapshot.deliverables?.screenNotes ?? []) {
+        claimScreenNoteIdentity(docId, note, `versions.${docId}.snapshot.deliverables.screenNotes`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
@@ -893,6 +1061,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const cutLinkIds = new Set<string>()
     const cutPassageIds = new Set<string>()
     const cutPassageAnchorIds = new Set<string>()
+    const cutScreenNoteIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -914,6 +1083,15 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         if (link.sectionId !== cut.section.id || !materialIdsByDocument.get(docId)?.has(link.materialId) || cutLinkIds.has(link.id)) invalidArchiveField(`cuts.${docId}.links`)
         cutLinkIds.add(link.id)
         claimLineageIdentity(docId, link, `cuts.${docId}.links`)
+      }
+      for (const note of cut.deliverables?.screenNotes ?? []) {
+        if (note.anchor.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.deliverables.screenNotes.sectionId`)
+        if (cutScreenNoteIds.has(note.id) || cutScreenNoteIds.has(note.anchor.id)) {
+          invalidArchiveField(`cuts.${docId}.deliverables.screenNotes.id`)
+        }
+        cutScreenNoteIds.add(note.id)
+        cutScreenNoteIds.add(note.anchor.id)
+        claimScreenNoteIdentity(docId, note, `cuts.${docId}.deliverables.screenNotes`)
       }
       for (const link of cut.passageLinks ?? []) {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)

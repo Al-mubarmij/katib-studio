@@ -379,6 +379,25 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.addComment?.(),
   },
   {
+    // On-screen text and quote cards start from the same gesture a comment does — a
+    // selected line — so they sit beside it in Edit, share its enabled state, and run
+    // the same route the selection bar's own buttons do (ADR 0025).
+    id: 'edit.addOnScreenText',
+    label: 'Add on-screen text',
+    menu: ['Edit'],
+    group: 'comments',
+    enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
+    run: (c) => c.editor?.addOnScreenText?.(),
+  },
+  {
+    id: 'edit.addQuoteCard',
+    label: 'Add quote card',
+    menu: ['Edit'],
+    group: 'comments',
+    enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
+    run: (c) => c.editor?.addQuoteCard?.(),
+  },
+  {
     id: 'edit.linkSourcePassage',
     label: 'Link source passage',
     menu: ['Edit'],

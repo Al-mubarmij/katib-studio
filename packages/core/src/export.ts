@@ -198,7 +198,8 @@ function toParagraphs(body: string): string[] {
     .filter((p) => p.length > 0)
 }
 
-function escapeHtml(s: string): string {
+/** Exported so the deliverable HTML view escapes exactly as the email export does. */
+export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -288,7 +289,7 @@ const EXPORT_PRESETS: Record<ExportPresetId, ExportPresetInfo> = {
  * stripped. Falls back to "untitled" when nothing safe survives (empty
  * title, or a title made entirely of unsafe/non-ASCII characters).
  */
-function slugify(title: string): string {
+export function slugify(title: string): string {
   const slug = title
     .trim()
     .toLowerCase()

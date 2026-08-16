@@ -54,8 +54,16 @@ import {
   linkMaterialToSection,
   linksForSection,
   matchPastedText,
+  createScreenNote as createScreenNotePure,
+  deleteScreenNote as deleteScreenNotePure,
+  deliverablesOf,
+  deliverablesSliceForSection,
+  removeDeliverablesForSection,
+  restoreDeliverables,
+  editScreenNote as editScreenNotePure,
   isDefaultPackaging,
   packagingOf,
+  withDeliverables,
   makeSavedLine,
   makeVersion,
   markPromisePayoff as markPromisePayoffPure,
@@ -110,7 +118,9 @@ import {
   type DocumentVersion,
   type Format,
   type HeldBeat,
+  type Deliverables,
   type Packaging,
+  type ScreenNoteKind,
   type Project,
   type RangeComment,
   type ProjectRepository,
@@ -434,6 +444,16 @@ export interface StudioValue {
    * a candidate, moving the primary mark — so it cuts its own step.
    */
   editPackaging: (updater: (packaging: Packaging) => Packaging, coalesceKey?: string) => void
+  /**
+   * Change the open document's deliverables (ADR 0025). One door for the whole record,
+   * exactly like `editPackaging`. `coalesceKey` names the field being typed into
+   * (`deliverables:shot:<sectionId>:visual`) so a run of typing is ONE undo step.
+   */
+  editDeliverables: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
+  /** Start an on-screen-text note or quote card over a live manuscript body selection. */
+  addScreenNote: (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => void
+  editScreenNote: (id: string, field: 'primary' | 'secondary', value: string) => void
+  removeScreenNote: (id: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -2063,12 +2083,16 @@ export function StudioProvider({
             rangeCommentsForSection(doc, removed.id),
             linksForSection(documentLinks(doc), removed.id),
             passageLinksForSection(doc, removed.id),
+            deliverablesSliceForSection(doc, removed.id),
           ),
         )
         const next = removeSectionPure(
-          removePassageLinksForSection(
-            removeLinksForSection(
-              removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+          removeDeliverablesForSection(
+            removePassageLinksForSection(
+              removeLinksForSection(
+                removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+                id,
+              ),
               id,
             ),
             id,
@@ -2120,9 +2144,14 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
         return
       }
-      const restored = restorePassageLinks(withLinks, section.id, cut?.passageLinks ?? [])
-      if ((cut?.passageLinks?.length ?? 0) > 0 && restored === withLinks) {
+      const withPassages = restorePassageLinks(withLinks, section.id, cut?.passageLinks ?? [])
+      if ((cut?.passageLinks?.length ?? 0) > 0 && withPassages === withLinks) {
         setNotice(errorNotice('This Cut was not restored because its passage-link identities conflict.'))
+        return
+      }
+      const restored = restoreDeliverables(withPassages, section.id, cut?.deliverables)
+      if (cut?.deliverables !== undefined && restored === withPassages) {
+        setNotice(errorNotice('This Cut was not restored because its deliverable identities conflict.'))
         return
       }
       try {
@@ -2184,6 +2213,65 @@ export function StudioProvider({
         if (cur.packaging === undefined && isDefaultPackaging(next)) return cur
         return { ...cur, packaging: next }
       }, { coalesceKey })
+    },
+    [applyEdit],
+  )
+
+  /**
+   * The one door for every deliverables change (ADR 0025) — the same shape as
+   * `editPackaging` above, and for the same reason. Going through `applyEdit` is what
+   * buys undo at the right grain, the dirty mark, crash backup, explicit Save, History
+   * and `.ktb` without a second persistence model.
+   *
+   * `withDeliverables` keeps the record residue-free: an emptied record removes the key
+   * instead of leaving `deliverables: {}` behind, and an unchanged record returns the
+   * SAME document so no write happens at all.
+   */
+  const editDeliverables = useCallback(
+    (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => {
+      applyEdit((cur) => withDeliverables(cur, updater(deliverablesOf(cur))), { coalesceKey })
+    },
+    [applyEdit],
+  )
+
+  /**
+   * Start one on-screen-text note or quote card over the writer's live selection.
+   *
+   * Deliberately the same shape as `addRangeComment`: it captures the range through
+   * the shared substrate, refuses an invalid selection with a plain notice rather than
+   * silently doing nothing, and commits one undoable step.
+   */
+  const addScreenNote = useCallback(
+    (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => {
+      const cur = activeDocRef.current
+      if (!cur) return
+      const next = createScreenNotePure(cur, sectionId, start, end, kind, {
+        noteId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Select the manuscript words this should belong to, inside one Section.'))
+        return
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      setNotice(infoNotice(kind === 'quote-card' ? 'Quote card added.' : 'On-screen text added.'))
+    },
+    [commitEdit],
+  )
+
+  const editScreenNote = useCallback(
+    (id: string, field: 'primary' | 'secondary', value: string) => {
+      // Typing into one field of one note coalesces into a single undo step, exactly as
+      // a section title or a packaging field does.
+      applyEdit((cur) => editScreenNotePure(cur, id, field, value), {
+        coalesceKey: `deliverables:note:${id}:${field}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const removeScreenNote = useCallback(
+    (id: string) => {
+      applyEdit((cur) => deleteScreenNotePure(cur, id))
     },
     [applyEdit],
   )
@@ -2897,6 +2985,10 @@ export function StudioProvider({
       setStatus,
       renameActive,
       editPackaging,
+      editDeliverables,
+      addScreenNote,
+      editScreenNote,
+      removeScreenNote,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -3001,6 +3093,10 @@ export function StudioProvider({
       setStatus,
       renameActive,
       editPackaging,
+      editDeliverables,
+      addScreenNote,
+      editScreenNote,
+      removeScreenNote,
       addMaterial,
       editMaterial,
       removeMaterial,

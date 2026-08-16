@@ -58,6 +58,20 @@ export interface ProjectType {
   /** Deliverable sets this type declares (ADR 0021). Empty until a real recipe exists. */
   deliverableSetIds: readonly string[]
   /**
+   * What the edit needs from this kind of production, by deliverables-profile id
+   * (ADR 0025). It is what the Deliverables node reads its child nodes, its shot-list
+   * vocabulary, its caption norms and its on-screen-text conventions from.
+   * Undefined means this type declares no deliverables — so it shows no Deliverables
+   * node, exactly as an undeclared destination shows no Packaging node.
+   *
+   * NOT the same thing as `deliverableSetIds` above, despite the near-identical word.
+   * That names Production Packet SETS in the ADR 0021 packet engine — a recipe for
+   * assembling files with digests and a manifest, still empty. This names a DATA
+   * record of what a writer fills in and hands over. They will meet when File ▸
+   * Publish is built; until then they are separate and neither stands in for the other.
+   */
+  deliverablesProfileId?: string
+  /**
    * Where this production is published, by packaging-profile id (ADR 0024). It is
    * what the Packaging node reads its limits, rules and preview surfaces from.
    * Undefined means this type has no declared destination — so it shows no
@@ -98,6 +112,10 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // A long video is published to YouTube, so its Packaging node reads YouTube's own
   // limits and rules from that profile rather than from anything hardcoded (ADR 0024).
   packagingProfileId: 'packaging.youtube',
+  // What the edit needs from a long video, as DATA: which outputs its Deliverables
+  // node offers, the footage vocabulary its shot list uses, and the published caption
+  // and on-screen-text norms it states (ADR 0025).
+  deliverablesProfileId: 'deliverables.long-video',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

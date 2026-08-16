@@ -1,0 +1,588 @@
+/* The Deliverables node and its children (ADR 0025).
+ *
+ * One scrolling page per output, in the same posture as Packaging: plain fields, no
+ * wizard, no modes. It obeys the studio's CSS law — colours come only from --w-*
+ * tokens, fields are FLAT (the caret and the sunken fill are the affordance), and edges
+ * belong to panels.
+ *
+ * Nothing carries meaning by colour alone. "Untimed draft" is a WORD in the header, a
+ * detached anchor says so in a sentence, and the preview frames say in text that they
+ * are drawings.
+ *
+ * Wide content — the shot-list table above all — scrolls inside its own container, so
+ * the page itself never scrolls sideways at any dock arrangement.
+ */
+
+.dl-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  /* This pane's width, not the window's: both side docks can be open, which leaves the
+     middle far narrower than the viewport (the container-query lesson from ADR 0024). */
+  container-type: inline-size;
+}
+
+.dl-head {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-5);
+}
+.dl-head__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* The honest stamp beside a title — "Untimed draft", "Read only". A word, not a hue. */
+.dl-head__stamp {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.15em 0.5em;
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-secondary);
+}
+.dl-head__meta {
+  margin: var(--w-space-1) 0 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+.dl-head__blurb {
+  margin: var(--w-space-2) 0 0;
+  max-inline-size: var(--w-max-measure, 60ch);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+
+.dl-note {
+  margin: 0 0 var(--w-space-4);
+  max-inline-size: var(--w-max-measure, 60ch);
+  font-size: var(--w-text-meta);
+  line-height: 1.55;
+  color: var(--w-ink-faint);
+}
+.dl-note code {
+  font-family: var(--w-font-mono, monospace);
+}
+
+/* A statement the reader must not miss. It is a sentence first; the tint only agrees. */
+.dl-warn {
+  margin: 0 0 var(--w-space-4);
+  max-inline-size: var(--w-max-measure, 60ch);
+  padding: var(--w-space-3) var(--w-space-4);
+  border-inline-start: 3px solid var(--w-ink-secondary);
+  background-color: var(--w-surface-sunken);
+  font-size: var(--w-text-meta);
+  line-height: 1.55;
+  color: var(--w-ink-primary);
+}
+.dl-warn--inline {
+  margin-block: var(--w-space-2);
+}
+
+.dl-empty {
+  margin: 0 0 var(--w-space-4);
+  font-size: var(--w-text-meta);
+  font-style: italic;
+  color: var(--w-ink-faint);
+}
+
+/* ---- actions --------------------------------------------------------------- */
+
+.dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin-block-end: var(--w-space-3);
+}
+.dl-btn {
+  font: inherit;
+  font-size: var(--w-text-meta);
+  padding: var(--w-space-2) var(--w-space-3);
+  border: 1px solid var(--w-line-quiet);
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-raised);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.dl-btn:hover {
+  background-color: var(--w-surface-sunken);
+}
+.dl-btn:focus-visible {
+  outline: 2px solid var(--w-focus);
+  outline-offset: 2px;
+}
+.dl-btn--quiet {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--w-ink-faint);
+}
+
+/* A section name that jumps to the writing and pulses it — the tree's locator, inline. */
+.dl-locator {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dl-locator:focus-visible {
+  outline: 2px solid var(--w-focus);
+  outline-offset: 2px;
+}
+
+/* ---- fields ---------------------------------------------------------------- */
+
+.dl-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font: inherit;
+  font-size: var(--w-text-body);
+  padding: var(--w-space-2);
+  border: 0;
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+.dl-input:focus-visible {
+  outline: 2px solid var(--w-focus);
+  outline-offset: -1px;
+}
+.dl-select {
+  font: inherit;
+  font-size: var(--w-text-meta);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--w-space-2);
+  border: 1px solid var(--w-line-quiet);
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-raised);
+  color: var(--w-ink-primary);
+}
+
+.dl-labelled {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+.dl-labelled > span {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+
+/* ---- the overview ---------------------------------------------------------- */
+
+.dl-overview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  max-inline-size: var(--w-max-content);
+}
+.dl-overview__row {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  text-align: start;
+  font: inherit;
+  padding: var(--w-space-3) var(--w-space-4);
+  border: 1px solid var(--w-line-quiet);
+  border-radius: var(--w-radius-md);
+  background-color: var(--w-surface-raised);
+  cursor: pointer;
+}
+.dl-overview__row:hover {
+  background-color: var(--w-surface-sunken);
+}
+.dl-overview__row:focus-visible {
+  outline: 2px solid var(--w-focus);
+  outline-offset: 2px;
+}
+.dl-overview__label {
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.dl-overview__blurb {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+
+/* ---- the shot list table ---------------------------------------------------- */
+
+/* The table is the one genuinely wide thing here, so it scrolls INSIDE this box. The
+   document itself must never scroll sideways (the Held Beats walkthrough finding). */
+.dl-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  margin-block-end: var(--w-space-4);
+}
+.dl-table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  min-inline-size: 44rem;
+}
+.dl-table th,
+.dl-table td {
+  border-block-end: 1px solid var(--w-line-quiet);
+  padding: var(--w-space-2);
+  text-align: start;
+  vertical-align: top;
+  font-size: var(--w-text-meta);
+}
+.dl-table thead th {
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}
+.dl-table__num {
+  inline-size: 2.5rem;
+  color: var(--w-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.dl-table__section {
+  inline-size: 10rem;
+  font-weight: var(--w-weight-regular);
+}
+
+/* ---- the facts list (caption norms) ----------------------------------------- */
+
+.dl-facts {
+  margin: 0 0 var(--w-space-5);
+  max-inline-size: var(--w-max-measure, 60ch);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.dl-facts dt {
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-secondary);
+}
+.dl-facts dd {
+  margin: var(--w-space-1) 0 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+}
+.dl-facts__src {
+  display: block;
+  margin-block-start: var(--w-space-1);
+  color: var(--w-ink-faint);
+}
+
+/* ---- captions --------------------------------------------------------------- */
+
+.dl-cues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-inline-size: var(--w-max-content);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.dl-cue {
+  display: flex;
+  gap: var(--w-space-3);
+  padding: var(--w-space-2) var(--w-space-3);
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-sunken);
+  min-inline-size: 0;
+}
+.dl-cue__num {
+  flex: 0 0 2rem;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.dl-cue__lines {
+  margin: 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--w-font-mono, monospace);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+}
+/* Each caption LINE resolves its own base direction, which is what WebVTT itself
+   specifies — and it is the same fix the packaging description fold needed, where one
+   Arabic opening flipped every Latin line in the block. */
+.dl-cue__line {
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+
+/* ---- pronunciation ---------------------------------------------------------- */
+
+.dl-terms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-inline-size: var(--w-max-content);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.dl-term {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--w-space-2);
+  align-items: center;
+}
+@container (max-width: 40rem) {
+  .dl-term {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- shorts ----------------------------------------------------------------- */
+
+.dl-shorts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-inline-size: var(--w-max-content);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+.dl-short {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding: var(--w-space-4);
+  border: 1px solid var(--w-line-quiet);
+  border-radius: var(--w-radius-md);
+  min-inline-size: 0;
+}
+.dl-short__title {
+  margin: 0;
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.dl-short__text {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- on-screen text and quote cards ----------------------------------------- */
+
+.dl-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-inline-size: var(--w-max-content);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-5);
+}
+.dl-note-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  gap: var(--w-space-5);
+  align-items: start;
+  padding: var(--w-space-4);
+  border: 1px solid var(--w-line-quiet);
+  border-radius: var(--w-radius-md);
+}
+/* One column as soon as two would squeeze the fields. The frame follows in DOM order,
+   so the visual order and the focus order stay the same. */
+@container (max-width: 48rem) {
+  .dl-note-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dl-note-card__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+}
+.dl-quote {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the preview frames ------------------------------------------------------
+ * A DRAWING of where the words sit, never the graphic and never a file. Deliberately
+ * plain: a neutral stage, no image, no brand, no type choices.
+ */
+
+.dl-frame {
+  margin: 0;
+  min-inline-size: 0;
+}
+.dl-frame__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-sunken);
+  border: 1px dashed var(--w-line-quiet);
+  overflow: hidden;
+  display: flex;
+  padding: var(--w-space-3);
+}
+.dl-frame__lower {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  max-inline-size: 70%;
+  padding: var(--w-space-2);
+  border-radius: var(--w-radius-sm);
+  background-color: var(--w-surface-raised);
+}
+.dl-frame__line1 {
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.dl-frame__line2 {
+  font-size: var(--w-text-caption, 0.75rem);
+  color: var(--w-ink-secondary);
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.dl-frame__card {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  text-align: start;
+  max-inline-size: 90%;
+}
+.dl-frame__quote {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-primary);
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.dl-frame__speaker {
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-secondary);
+  unicode-bidi: plaintext;
+}
+.dl-frame__source {
+  font-size: var(--w-text-caption, 0.75rem);
+  color: var(--w-ink-faint);
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.dl-frame__caption {
+  margin-block-start: var(--w-space-2);
+  font-size: var(--w-text-caption, 0.75rem);
+  line-height: 1.5;
+  color: var(--w-ink-faint);
+}
+
+/* ---- the handoff page --------------------------------------------------------- */
+
+.dl-handoff__part {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-8);
+}
+.dl-handoff__title {
+  margin: 0 0 var(--w-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.dl-handoff__section {
+  margin-block-end: var(--w-space-5);
+  padding-block-end: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-quiet);
+  min-inline-size: 0;
+}
+.dl-handoff__section-title {
+  margin: 0 0 var(--w-space-2);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  unicode-bidi: plaintext;
+}
+.dl-handoff__body {
+  margin: 0 0 var(--w-space-3);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: 1.65;
+  color: var(--w-ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.dl-handoff__meta {
+  margin: 0 0 var(--w-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.dl-handoff__meta dt {
+  font-size: var(--w-text-caption, 0.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--w-ink-faint);
+}
+.dl-handoff__meta dd {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+/* The screenplay form for a super: the cue in capitals, the words in quotes. */
+.dl-handoff__cue {
+  margin: 0 0 var(--w-space-1);
+  font-family: var(--w-font-mono, monospace);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.dl-handoff__list {
+  margin: 0;
+  padding-inline-start: var(--w-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.dl-handoff__list li {
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}

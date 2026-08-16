@@ -1,0 +1,336 @@
+/**
+ * DELIVERABLE specs (DATA, ADR 0002; contract in ADR 0025).
+ *
+ * Everything the Deliverables node knows about the trade it is handing work to:
+ * which outputs a production of this kind makes, the vocabulary its shot list uses,
+ * the caption norms it chunks to, and the conventions its on-screen text follows —
+ * each with the plain sentence saying whose rule it is.
+ *
+ * DATA for the same reason a Format or a packaging profile is: none of these numbers
+ * are ours. Netflix moves a character limit, a house adopts a different footage
+ * vocabulary, a second kind of production wants a different set of outputs — that is
+ * a change to this file and to no component.
+ *
+ * THREE KINDS OF NUMBER, kept apart on purpose (ADR 0004 — an honest label rides with
+ * every proxy). This is the same three-way split the packaging profile uses, and for
+ * the same reason: the studio must never be able to present one as another.
+ *
+ *  - a **rule** is enforced by somebody. Nothing in this file is: no destination
+ *    rejects a shot list, and captions here are untimed, so there are no enforced
+ *    numbers here at all. The type exists so that a future one cannot be smuggled in
+ *    as a convention.
+ *  - a **norm** is a published editorial standard from a named body (Netflix's 42
+ *    characters a line, BBC's 160–180 words a minute). Real, citable, and other
+ *    people's.
+ *  - a **convention** is what the trade does without anybody publishing it as a
+ *    standard. It is always labelled, and it never colours anything as an error.
+ *
+ * What is deliberately NOT here: anything that would make the studio produce a
+ * VISUAL DESIGN. No fonts, no colours, no sizes, no safe-area geometry, no image
+ * dimensions. The studio holds the words that go on a graphic; somebody else makes
+ * the graphic.
+ */
+
+/** A published editorial standard from a named body. Never presented as enforced. */
+export interface DeliverableNorm {
+  value: number
+  /** Whose standard this is, and where it is written down. */
+  source: string
+}
+
+/** What the trade does, without anyone publishing it as a standard. Always labelled. */
+export interface DeliverableConvention {
+  low: number
+  high: number
+  /** Whose habit this is, and why it is not a rule. */
+  source: string
+}
+
+/* ---- the shot / B-roll list ------------------------------------------------ */
+
+/**
+ * One value of the shot list's "Footage type" column.
+ *
+ * NOT called "shot type": in StudioBinder's own template "Shot Type" means the CAMERA
+ * ANGLE, and framing is "Shot Size". This column is the other axis entirely — where
+ * the picture comes from — so it takes a different word and cannot be mistaken for a
+ * camera spec the studio has no business having an opinion about.
+ */
+export interface FootageTypeOption {
+  id: string
+  label: string
+}
+
+/* ---- captions -------------------------------------------------------------- */
+
+export interface CaptionNorms {
+  /** Characters a line, counted in grapheme clusters. */
+  charactersPerLine: DeliverableNorm
+  /** How many lines one caption may use. */
+  linesPerCaption: DeliverableNorm
+  /** Reading speed, in characters a second. Stated, never used to invent a timing. */
+  charactersPerSecond: DeliverableNorm
+  /** Reading speed, in words a minute — the same fact from the other tradition. */
+  wordsPerMinute: DeliverableConvention
+  /**
+   * Why this draft carries no timecodes, in the writer's own language. Load-bearing
+   * text, not a disclaimer: it is the single honest reason the studio refuses to emit
+   * WebVTT or SRT (ADR 0004).
+   */
+  untimedNote: string
+  /** What the file is for and who accepts it in this shape. */
+  handoffNote: string
+  /** The trade's own warning about automatic line breaking, quoted. */
+  automationCaution: string
+}
+
+/* ---- on-screen text -------------------------------------------------------- */
+
+/** The two kinds of on-screen words this studio writes. Ids match core's `ScreenNoteKind`. */
+export type ScreenNoteKindId = 'lower-third' | 'quote-card'
+
+export interface ScreenNoteSpec {
+  kind: ScreenNoteKindId
+  /** The writer-facing name. The neutral trade word, never a genericised brand. */
+  label: string
+  /** One plain sentence: what this is and where it appears. */
+  blurb: string
+  /** What the first slot holds. */
+  primaryLabel: string
+  /** What the second slot holds. */
+  secondaryLabel: string
+  /**
+   * The script cue this is written as in a screenplay — cue word in capitals, colon,
+   * the words in quotation marks. It is what the handoff view prints.
+   */
+  scriptCue: string
+  /** Roughly how many characters fit on one line. Convention, never enforced. */
+  lineCharacters?: DeliverableConvention
+  /** How long it typically stays up, in seconds. Convention. */
+  screenSeconds?: DeliverableConvention
+  /** Anything else the writer should know, in plain words. */
+  note: string
+}
+
+/* ---- the set of outputs ----------------------------------------------------- */
+
+/**
+ * One child node under Deliverables. The tree renders these in order, so which
+ * outputs a production makes is DATA — a different kind of production declares a
+ * different list and no component changes.
+ */
+export interface DeliverableNodeSpec {
+  /** Stable id; also the middle-pane view id (`deliverable.shot-list`). Never renamed. */
+  id: string
+  /** Plain writer language. */
+  label: string
+  /** One honest sentence for the node's own header. */
+  blurb: string
+}
+
+export interface DeliverablesProfile {
+  id: string
+  label: string
+  nodes: readonly DeliverableNodeSpec[]
+  footageTypes: readonly FootageTypeOption[]
+  captions: CaptionNorms
+  screenNotes: readonly ScreenNoteSpec[]
+  /**
+   * The shot list's column headers, in order, as the trade names them. Data because
+   * they are somebody else's words: "Visual" is Boords', "Notes" is universal, and
+   * "Footage type" exists because "Shot type" is already taken (see above).
+   */
+  shotColumns: {
+    ordinal: string
+    section: string
+    visual: string
+    footageType: string
+    source: string
+    notes: string
+  }
+  /** Where the shot list's one-row-per-section shape comes from. */
+  shotListNote: string
+}
+
+/**
+ * The long-video (YouTube documentary/explainer) deliverable set, as of the
+ * 2026-08-16 research pass. Every `source` below names a real published document;
+ * see ADR 0025's research record.
+ */
+export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
+  id: 'deliverables.long-video',
+  label: 'Long video',
+  nodes: [
+    {
+      id: 'deliverable.shot-list',
+      label: 'Shot list',
+      blurb:
+        'What the edit puts on screen over each part of the script, and where it comes from. One row per section.',
+    },
+    {
+      id: 'deliverable.on-screen-text',
+      label: 'On-screen text',
+      blurb:
+        'Lower thirds and other words that appear over the picture, each belonging to the exact line of script it goes with.',
+    },
+    {
+      id: 'deliverable.quote-cards',
+      label: 'Quote cards',
+      blurb:
+        'A quoted line, who said it, and where it came from. The words only — the studio never makes the card itself.',
+    },
+    {
+      id: 'deliverable.captions',
+      label: 'Captions',
+      blurb:
+        'The script as caption-sized lines, with no timings. Real WebVTT or SRT needs the recorded audio.',
+    },
+    {
+      id: 'deliverable.pronunciation',
+      label: 'Pronunciation',
+      blurb: 'How to say the names and terms in this script, for whoever reads it aloud.',
+    },
+    {
+      id: 'deliverable.shorts',
+      // "Shorts export", not "Shorts to cut": the DOCUMENT already has a "Shorts to cut"
+      // group of locator rows in the tree, and two rows reading the same words is a tree
+      // that cannot be navigated. This one is the list you hand over (ledger §1.2).
+      label: 'Shorts export',
+      blurb:
+        'The moments already marked in the script, with the hook and caption each one would be posted with.',
+    },
+    {
+      id: 'deliverable.handoff',
+      label: 'Editor handoff',
+      blurb: 'The script and everything above, on one read-only page to hand over.',
+    },
+  ],
+  // The origin axis, drawn from documentary/explainer practice: archival, stock,
+  // re-enactment and establishing shots (Riverside, Wikipedia "B-roll"), plus the
+  // screen recordings, motion graphics and talking-head rows an explainer really uses
+  // (TechSmith, Celtx's AV video-column list).
+  footageTypes: [
+    { id: 'footage.talking-head', label: 'Talking head' },
+    { id: 'footage.original', label: 'Original footage' },
+    { id: 'footage.stock', label: 'Stock' },
+    { id: 'footage.archival', label: 'Archival' },
+    { id: 'footage.screen-recording', label: 'Screen recording' },
+    { id: 'footage.graphic', label: 'Graphic / motion graphic' },
+    { id: 'footage.animation', label: 'Animation' },
+    { id: 'footage.still', label: 'Still or photo' },
+    { id: 'footage.reenactment', label: 'Re-enactment' },
+    { id: 'footage.text-on-screen', label: 'Text on screen' },
+  ],
+  shotColumns: {
+    ordinal: '#',
+    section: 'Section',
+    visual: 'Visual',
+    footageType: 'Footage type',
+    source: 'Source',
+    notes: 'Notes',
+  },
+  shotListNote:
+    'One row per section, because that is the shape of an AV script and a documentary paper edit — what they hear on one side, what they see on the other. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',
+  captions: {
+    charactersPerLine: {
+      value: 42,
+      source:
+        'Netflix’s Timed Text Style Guide: 42 characters a line, for English and for Arabic. The BBC’s broadcast figure is 37, because Teletext only has 40 bytes a line and some are control codes.',
+    },
+    linesPerCaption: {
+      value: 2,
+      source:
+        'Netflix and the BBC both cap a caption at two lines, and Netflix asks for one line unless the characters exceed the limit. The BBC allows a third line for vertical video.',
+    },
+    charactersPerSecond: {
+      value: 20,
+      source:
+        'Netflix: up to 20 characters a second for adult programming, 17 for children’s. Stated here as a fact about reading speed — nothing in this studio turns it into a timecode.',
+    },
+    wordsPerMinute: {
+      low: 160,
+      high: 180,
+      source:
+        'The BBC’s recommended subtitle speed. The same reading speed as Netflix’s figure, counted the other way.',
+    },
+    untimedNote:
+      'This is an untimed draft. Every caption line below is the script’s own words, split at caption length — but there are no timecodes in it, because timecodes would have to come from the recorded audio and there is no audio yet. A WebVTT or SRT file made from a words-a-minute guess would look like a measurement and would be wrong.',
+    handoffNote:
+      'Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video, and it treats a blank line as the start of a new caption — which is exactly how this file is written, so the way it is split here survives into the timed result.',
+    automationCaution:
+      'The BBC’s subtitle guidelines say line breaks are better inserted by hand and that “implementers should avoid automatic line breaking”. This split is a starting draft on that basis: it breaks at sentences and never inside a word, and it is meant to be read over.',
+  },
+  screenNotes: [
+    {
+      kind: 'lower-third',
+      label: 'Lower third',
+      blurb:
+        'The name and role that appear over someone speaking, in the bottom third of the frame.',
+      primaryLabel: 'Name',
+      secondaryLabel: 'Role',
+      scriptCue: 'LOWER THIRD',
+      lineCharacters: {
+        low: 30,
+        high: 40,
+        source:
+          'A working default, not a broadcast standard. The only published number found is CBC/Radio-Canada’s, and that is their advertising spec: 30 characters a frame, 60 at most.',
+      },
+      screenSeconds: {
+        low: 3,
+        high: 6,
+        source:
+          'Trade convention, not a standard. Frame.io and StudioBinder both give the same rule of thumb: leave it up long enough to read every word twice.',
+      },
+      note:
+        'Two lines: the name on the first, the role on the second. That is the convention on screen and it is what the broadcast graphics systems themselves store — Vizrt’s lower-third template fields are literally “name” and “role”. The separator is the line break, so no dash or comma is added here. Whether the role line is capitalised is a house choice: AP’s rule depends on whether a title sits before or after a name, and a line of its own is neither.',
+    },
+    {
+      kind: 'quote-card',
+      label: 'Quote card',
+      blurb: 'A quoted line held on screen, with who said it and where it came from.',
+      primaryLabel: 'Speaker',
+      secondaryLabel: 'Source',
+      scriptCue: 'FULLSCREEN',
+      screenSeconds: {
+        low: 3,
+        high: 6,
+        source: 'The same read-it-twice convention as a lower third.',
+      },
+      note:
+        'The quote is the script’s own words, taken from the line you marked — it is not a field you retype, so it cannot drift from what the script says. In a newsroom this is a “fullscreen”, which is the word NBCU uses for a quotation held on screen. Leave the source blank to use the one the script already records for that passage.',
+    },
+  ],
+}
+
+const PROFILES: Record<string, DeliverablesProfile> = {
+  [LONG_VIDEO_DELIVERABLES_PROFILE.id]: LONG_VIDEO_DELIVERABLES_PROFILE,
+}
+
+/** Every registered deliverables profile, in registration order. */
+export function listDeliverablesProfiles(): DeliverablesProfile[] {
+  return Object.values(PROFILES)
+}
+
+/**
+ * Resolve a deliverables profile by id, or null when the project type declares none.
+ * Null is a real answer — such a project shows no Deliverables node — so this does
+ * NOT fall back to a default, and an unknown id reads as null rather than silently
+ * becoming the long-video set. Same posture as `packagingProfileFor`.
+ */
+export function deliverablesProfileFor(id: string | null | undefined): DeliverablesProfile | null {
+  if (!id) return null
+  return PROFILES[id] ?? null
+}
+
+/** One footage-type option's writer-facing label, or the raw id when it is unknown. */
+export function footageTypeLabel(profile: DeliverablesProfile, id: string): string {
+  return profile.footageTypes.find((option) => option.id === id)?.label ?? id
+}
+
+/** The spec for one kind of screen note. */
+export function screenNoteSpecFor(
+  profile: DeliverablesProfile,
+  kind: ScreenNoteKindId,
+): ScreenNoteSpec | undefined {
+  return profile.screenNotes.find((spec) => spec.kind === kind)
+}

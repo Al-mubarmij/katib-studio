@@ -10,6 +10,25 @@
  * The functions below are PURE (no I/O, no clock unless a timestamp is passed in),
  * so they are trivially unit-testable and the state layer stays thin.
  */
+// Same shape of edge as `packaging.ts` below: this module's TYPES only travel the
+// other way, so the cycle disappears at compile time.
+import {
+  addScreenNote,
+  deliverablesOf,
+  isDeliverablesEmpty,
+  makeScreenNote,
+  reanchorScreenNotes,
+  remapDeliverables,
+  removeScreenNote,
+  removeScreenNotesForSection,
+  removeSectionKeyedDeliverables,
+  restoreDeliverablesForSection,
+  sliceDeliverablesForSection,
+  setScreenNoteField,
+  type Deliverables,
+  type ScreenNoteKind,
+  type ScreenNoteStamp,
+} from './documentDeliverables'
 import { remapLineage, type Lineage } from './lineage'
 // `packaging.ts` imports this module's TYPES only, so that edge disappears at compile
 // time and this value import is not a run-time cycle.
@@ -264,6 +283,22 @@ export interface StudioDocument {
    * Ordinary content exports never include it — a description is not the manuscript.
    */
   packaging?: Packaging
+  /**
+   * What the edit needs, derived from this script: the shot rows, the on-screen text
+   * and quote cards anchored to their lines, the pronunciation list, and the hook and
+   * caption for each marked short (`documentDeliverables.ts`, ADR 0025).
+   *
+   * Document-owned for exactly the reasons `packaging` is, and it is not a second
+   * decision — it is the same one applied again. Every one of these hangs off the
+   * script's own sections and ranges, so putting it anywhere else would mean a
+   * separate persistence model and a separate undo route for records that cannot
+   * outlive the writing they point into.
+   *
+   * Optional and residue-free: a document nobody has opened Deliverables on carries
+   * no key, and every reader goes through `deliverablesOf(doc)`, which reads a missing
+   * or damaged value as an empty record. Ordinary content exports never include it.
+   */
+  deliverables?: Deliverables
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -445,6 +480,17 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.packaging !== undefined) {
     copy.packaging = remapPackaging(
       packagingOf(doc),
+      () => mintOwnedId(),
+      (id) => idMap.get(id) ?? id,
+    )
+  }
+  // The deliverables record travels for the same reason and through the same two maps:
+  // its screen-note and anchor and term ids are reminted, and every section-keyed row —
+  // the shot rows, the short plans, each screen note's anchor — is re-pointed at the
+  // copy's own sections.
+  if (doc.deliverables !== undefined) {
+    copy.deliverables = remapDeliverables(
+      deliverablesOf(doc),
       () => mintOwnedId(),
       (id) => idMap.get(id) ?? id,
     )
@@ -801,7 +847,118 @@ export function updateSection(
   let next = { ...doc, sections }
   if (patch.body === undefined) return next
   next = reanchorCommentsForSection(next, sectionId, patch.body)
-  return reanchorPassageLinksForSection(next, sectionId, patch.body)
+  next = reanchorPassageLinksForSection(next, sectionId, patch.body)
+  // On-screen text and quote cards ride the same substrate as the two above, so they
+  // re-anchor in the same breath and detach by exactly the same rules (ADR 0025).
+  return reanchorScreenNotesForSection(next, sectionId, patch.body)
+}
+
+/**
+ * Write a deliverables record back onto a document, residue-free: a record that has
+ * gone empty removes the key rather than leaving `deliverables: {}` behind, and a
+ * no-op returns the SAME document reference so callers can skip a write.
+ */
+export function withDeliverables(doc: StudioDocument, next: Deliverables): StudioDocument {
+  const empty = isDeliverablesEmpty(next)
+  if (empty && doc.deliverables === undefined) return doc
+  if (doc.deliverables === next) return doc
+  const copy: StudioDocument = { ...doc }
+  if (empty) delete copy.deliverables
+  else copy.deliverables = next
+  return copy
+}
+
+/** Re-anchor every screen note in one Section against its new body. */
+export function reanchorScreenNotesForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  nextBody: string,
+): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, reanchorScreenNotes(current, sectionId, nextBody))
+}
+
+/**
+ * Drop everything the deliverables record holds FOR one section — its screen notes,
+ * its shot row and its short plan. The move a Cut makes, so a removed section leaves
+ * no orphan rows keyed to a section that is no longer there.
+ */
+export function removeDeliverablesForSection(
+  doc: StudioDocument,
+  sectionId: string,
+): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  const next = removeSectionKeyedDeliverables(removeScreenNotesForSection(current, sectionId), sectionId)
+  return withDeliverables(doc, next)
+}
+
+/** This section's deliverables, as the slice a Cut keeps. */
+export function deliverablesSliceForSection(doc: StudioDocument, sectionId: string): Deliverables {
+  return sliceDeliverablesForSection(deliverablesOf(doc), sectionId)
+}
+
+/**
+ * Put a Cut's deliverables slice back with its section. Returns the SAME document when
+ * the slice is empty or its identities conflict, so the caller can tell a refusal from
+ * a no-op — the contract `restoreRangeComments` already has.
+ */
+export function restoreDeliverables(
+  doc: StudioDocument,
+  sectionId: string,
+  slice: Deliverables | undefined,
+): StudioDocument {
+  if (!slice || isDeliverablesEmpty(slice)) return doc
+  if (!doc.sections.some((section) => section.id === sectionId)) return doc
+  const current = deliverablesOf(doc)
+  const next = restoreDeliverablesForSection(current, sectionId, slice)
+  if (next === current) return doc
+  return withDeliverables(doc, next)
+}
+
+/**
+ * Create one on-screen-text note or quote card over an exact body range, capturing its
+ * quote through the shared durable-range substrate.
+ *
+ * Refuses exactly what `addRangeComment` refuses — no such section, a collapsed or
+ * non-grapheme-aligned range, a blank or duplicate id — and returns the SAME document
+ * on refusal, so a caller can tell that nothing happened.
+ */
+export function createScreenNote(
+  doc: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  kind: ScreenNoteKind,
+  stamp: ScreenNoteStamp,
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const captured = section ? captureDurableTextRange(section.body, start, end, stamp.anchorId) : null
+  if (!section || !captured || !stamp.noteId.trim() || !stamp.anchorId.trim()) return doc
+  if (!isValidIsoTimestamp(stamp.now)) return doc
+  const current = deliverablesOf(doc)
+  const next = addScreenNote(current, makeScreenNote(sectionId, kind, stamp, captured))
+  if (next === current) return doc
+  return withDeliverables(doc, next)
+}
+
+/** Change one screen note's own two fields. */
+export function editScreenNote(
+  doc: StudioDocument,
+  id: string,
+  field: 'primary' | 'secondary',
+  value: string,
+): StudioDocument {
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, setScreenNoteField(current, id, field, value))
+}
+
+/** Remove one screen note. */
+export function deleteScreenNote(doc: StudioDocument, id: string): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, removeScreenNote(current, id))
 }
 
 /**

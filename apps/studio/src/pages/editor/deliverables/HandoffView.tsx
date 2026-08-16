@@ -1,0 +1,219 @@
+import { useMemo } from 'react'
+import {
+  derivedCaptions,
+  screenNotesOfKind,
+  screenNoteSource,
+  shortRows,
+  shotListRows,
+  type StudioDocument,
+} from '@katib/core'
+import { footageTypeLabel, screenNoteSpecFor } from '@katib/packs'
+import { Bidi } from '@katib/ui'
+import { type DeliverablesViewProps } from './DeliverablesView'
+
+/**
+ * The EDITOR HANDOFF view (ADR 0025) — the script and everything derived from it, on
+ * one page, to hand over.
+ *
+ * STRICTLY READ-ONLY, and that is a contract rather than a style: there is not a single
+ * input, button or command in this file, and it calls no editing function, so it cannot
+ * mutate the draft even by mistake. It renders what the other views hold; nothing here
+ * writes anything.
+ *
+ * It also invents nothing. A section with no shot row shows no shot row. The captions
+ * are labelled untimed here as loudly as they are in their own view, because this is
+ * the page most likely to be read by somebody who did not write the script.
+ */
+
+interface HandoffViewProps extends DeliverablesViewProps {
+  node: { id: string; label: string; blurb: string }
+}
+
+/** The script's sections with everything that hangs off each one, gathered once. */
+function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
+  const { deliverables } = props
+  return useMemo(() => {
+    const shots = new Map(shotListRows(doc, deliverables).map((row) => [row.sectionId, row]))
+    const lowerThirds = screenNotesOfKind(deliverables, 'lower-third')
+    const quoteCards = screenNotesOfKind(deliverables, 'quote-card')
+    return doc.sections.map((section) => ({
+      section,
+      shot: shots.get(section.id),
+      lowerThirds: lowerThirds.filter((note) => note.anchor.sectionId === section.id),
+      quoteCards: quoteCards.filter((note) => note.anchor.sectionId === section.id),
+    }))
+  }, [doc, deliverables])
+}
+
+export function HandoffView(props: HandoffViewProps) {
+  const { document: doc, profile, deliverables, node } = props
+  const rows = useHandoff(doc, props)
+  const norms = profile.captions
+  const cues = useMemo(
+    () =>
+      derivedCaptions(doc, {
+        charactersPerLine: norms.charactersPerLine.value,
+        linesPerCaption: norms.linesPerCaption.value,
+      }),
+    [doc, norms.charactersPerLine.value, norms.linesPerCaption.value],
+  )
+  const shorts = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
+  const terms = deliverables.terms ?? []
+  const lowerThirdCue = screenNoteSpecFor(profile, 'lower-third')?.scriptCue ?? 'LOWER THIRD'
+  const quoteCue = screenNoteSpecFor(profile, 'quote-card')?.scriptCue ?? 'FULLSCREEN'
+
+  const materialSource = useMemo(() => {
+    const byId = new Map((doc.materials ?? []).map((material) => [material.id, material]))
+    return (materialId: string): string => {
+      const material = byId.get(materialId)
+      if (!material) return ''
+      const title = material.title.trim()
+      const source = material.source.trim()
+      if (title && source) return `${title} — ${source}`
+      return title || source
+    }
+  }, [doc.materials])
+
+  return (
+    <div className="dl-view dl-handoff">
+      <header className="dl-head">
+        <h2 className="dl-head__title">
+          {node.label} <span className="dl-head__stamp">Read only</span>
+        </h2>
+        <p className="dl-head__meta">
+          For <Bidi>{doc.title || 'Untitled'}</Bidi>
+        </p>
+        <p className="dl-head__blurb">{node.blurb}</p>
+      </header>
+      <p className="dl-note">
+        Nothing on this page can be edited. It shows the script and what has been written
+        beside it; change any of it in its own view or in the manuscript.
+      </p>
+
+      <section className="dl-handoff__part">
+        <h3 className="dl-handoff__title">The script, with what goes over it</h3>
+        {rows.length === 0 ? (
+          <p className="dl-empty">The script has no sections yet.</p>
+        ) : (
+          rows.map(({ section, shot, lowerThirds, quoteCards }) => (
+            <article className="dl-handoff__section" key={section.id}>
+              <h4 className="dl-handoff__section-title" dir="auto">
+                {section.title || 'Untitled section'}
+              </h4>
+              {section.body.trim() ? (
+                <p className="dl-handoff__body" dir="auto">
+                  {section.body}
+                </p>
+              ) : (
+                <p className="dl-empty">Nothing written in this section yet.</p>
+              )}
+
+              {shot && (shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes) && (
+                <dl className="dl-handoff__meta">
+                  {shot.row.visual && (
+                    <div>
+                      <dt>{profile.shotColumns.visual}</dt>
+                      <dd dir="auto">{shot.row.visual}</dd>
+                    </div>
+                  )}
+                  {shot.row.footageType && (
+                    <div>
+                      <dt>{profile.shotColumns.footageType}</dt>
+                      <dd>{footageTypeLabel(profile, shot.row.footageType)}</dd>
+                    </div>
+                  )}
+                  {shot.row.source && (
+                    <div>
+                      <dt>{profile.shotColumns.source}</dt>
+                      <dd dir="auto">{shot.row.source}</dd>
+                    </div>
+                  )}
+                  {shot.row.notes && (
+                    <div>
+                      <dt>{profile.shotColumns.notes}</dt>
+                      <dd dir="auto">{shot.row.notes}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+
+              {/* The screenplay form: the cue in capitals, then the words in quotes.
+                  That is how a super is written in a script, and it is what an editor
+                  reading this page already recognises. */}
+              {lowerThirds.map((note) => (
+                <p className="dl-handoff__cue" key={note.id} dir="auto">
+                  {lowerThirdCue}: “{note.primary}
+                  {note.secondary ? ` — ${note.secondary}` : ''}”
+                </p>
+              ))}
+              {quoteCards.map((note) => {
+                const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
+                return (
+                  <p className="dl-handoff__cue" key={note.id} dir="auto">
+                    {quoteCue}: “{note.anchor.quote}”
+                    {note.primary.trim() ? ` — ${note.primary.trim()}` : ''}
+                    {source.text ? ` (${source.text})` : ''}
+                  </p>
+                )
+              })}
+            </article>
+          ))
+        )}
+      </section>
+
+      {terms.length > 0 && (
+        <section className="dl-handoff__part">
+          <h3 className="dl-handoff__title">How to say it</h3>
+          <ul className="dl-handoff__list">
+            {terms.map((term) => (
+              <li key={term.id} dir="auto">
+                <strong>{term.term}</strong> — {term.respelling}
+                {term.ipa ? ` · ${term.ipa}` : ''}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {shorts.length > 0 && (
+        <section className="dl-handoff__part">
+          <h3 className="dl-handoff__title">Shorts to cut</h3>
+          <ul className="dl-handoff__list">
+            {shorts.map((short) => (
+              <li key={short.sectionId} dir="auto">
+                <strong>{short.sectionTitle}</strong>
+                {short.plan.hook ? ` · hook: ${short.plan.hook}` : ''}
+                {short.plan.caption ? ` · caption: ${short.plan.caption}` : ''}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="dl-handoff__part">
+        <h3 className="dl-handoff__title">
+          Captions <span className="dl-head__stamp">Untimed draft</span>
+        </h3>
+        <p className="dl-warn">{norms.untimedNote}</p>
+        {cues.length === 0 ? (
+          <p className="dl-empty">There is no prose to caption yet.</p>
+        ) : (
+          <ol className="dl-cues">
+            {cues.map((cue) => (
+              <li className="dl-cue" key={cue.index}>
+                <span className="dl-cue__num">{cue.index}</span>
+                <p className="dl-cue__lines">
+                  {cue.lines.map((line, index) => (
+                    <span className="dl-cue__line" key={index}>
+                      {line}
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  )
+}

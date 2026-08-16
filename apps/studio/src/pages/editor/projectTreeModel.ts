@@ -28,6 +28,13 @@ export type TreeAction =
   | { kind: 'open-document'; documentId: string }
   /** Swap the middle to a named project view (Brief · Packaging · Deliverables). */
   | { kind: 'open-view'; view: ProjectViewId }
+  /**
+   * Swap the middle to ONE deliverable's own view, by its pack-declared id (ADR 0025).
+   * Separate from `open-view` because the set of deliverables is DATA — a production
+   * type declares its own list — so its ids cannot be a closed union the way the three
+   * root views are.
+   */
+  | { kind: 'open-deliverable'; deliverable: string }
   /** Show a list in the Navigator's own panel (Materials · Cuts keep their rich UI). */
   | { kind: 'open-panel'; panel: NavigatorPanelId }
   /** Reveal a list in the container that already owns it (Versions → Properties ▸ History). */
@@ -104,6 +111,14 @@ export interface ProjectTreeInput {
   expanded: ReadonlySet<string>
   /** The middle view showing now, so the matching row can read as current. */
   activeView: ProjectViewId | null
+  /**
+   * The deliverables this project type declares, in display order (ADR 0025). Empty
+   * when the type declares none — and then the Deliverables node does not expand,
+   * because there would be nothing behind it.
+   */
+  deliverableNodes: readonly { id: string; label: string }[]
+  /** Which deliverable's view is showing, when `activeView` is `deliverables`. */
+  activeDeliverableId: string | null
 }
 
 /* ---- stable node ids ---------------------------------------------------------
@@ -113,6 +128,7 @@ export interface ProjectTreeInput {
  */
 export const ROOT_ID = 'node:project'
 export const DOCUMENTS_ID = 'node:documents'
+export const DELIVERABLES_ID = 'node:deliverables'
 const rootNodeId = (node: ProjectRootNodeId): string => `node:${node}`
 const documentNodeId = (docId: string): string => `doc:${docId}`
 /** A per-document group, e.g. `doc:abc/sections`. */
@@ -183,8 +199,12 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
       })
       continue
     }
-    // Brief · Packaging · Deliverables are labelled destinations now; their views are
-    // filled by later phases. They carry no count and no invented content (ADR 0004).
+    if (node === 'deliverables') {
+      pushDeliverables(input, push, isOpen)
+      continue
+    }
+    // Brief is still a labelled destination; its view is filled by a later phase. It
+    // carries no count and no invented content (ADR 0004).
     const view: ProjectViewId = node
     push({
       id: rootNodeId(node),
@@ -196,6 +216,43 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
   }
 
   return rows
+}
+
+/**
+ * Deliverables, and one child row per output the project type declares (ADR 0025).
+ *
+ * The parent row is BOTH a branch and a destination — the same shape a document row
+ * has: it expands to show what is under it, and opening it shows the overview that
+ * names each output and what it is for. It never carries a count, because "how many
+ * deliverables" is a fact about the pack, not about the writer's work.
+ */
+function pushDeliverables(
+  input: ProjectTreeInput,
+  push: (row: TreeRow) => void,
+  isOpen: (id: string) => boolean,
+): void {
+  const id = rootNodeId('deliverables')
+  const nodes = input.deliverableNodes
+  push({
+    id,
+    label: ROOT_LABELS.deliverables,
+    depth: 1,
+    action: { kind: 'open-view', view: 'deliverables' },
+    expandable: nodes.length > 0,
+    // The parent is current only when the overview itself is showing — opening a child
+    // moves currency to the child, so exactly one row holds it (ADR 0023).
+    current: input.activeView === 'deliverables' && input.activeDeliverableId === null,
+  })
+  if (nodes.length === 0 || !isOpen(id)) return
+  for (const node of nodes) {
+    push({
+      id: `${id}/${node.id}`,
+      label: node.label,
+      depth: 2,
+      action: { kind: 'open-deliverable', deliverable: node.id },
+      current: input.activeView === 'deliverables' && input.activeDeliverableId === node.id,
+    })
+  }
 }
 
 function pushDocuments(
@@ -345,7 +402,10 @@ function pushDocumentGroups(
  * start writing; shallow enough that the tree is not a wall of rows.
  */
 export function defaultExpanded(activeDocumentId: string | null): Set<string> {
-  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID])
+  // Deliverables opens by default: its children are the whole point of the node, and a
+  // collapsed parent labelled "Deliverables" is exactly the discoverability failure the
+  // comment entry point already taught us to avoid (NOW, 2026-08-15).
+  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID, DELIVERABLES_ID])
   if (activeDocumentId) {
     ids.add(documentNodeId(activeDocumentId))
     ids.add(groupId(activeDocumentId, 'sections'))

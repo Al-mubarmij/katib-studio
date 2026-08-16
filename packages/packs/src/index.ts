@@ -2,5 +2,6 @@
 export * from './formats'
 export * from './projectTypes'
 export * from './packagingProfiles'
+export * from './deliverableSpecs'
 export * from './registry'
 export * from './deliverables'

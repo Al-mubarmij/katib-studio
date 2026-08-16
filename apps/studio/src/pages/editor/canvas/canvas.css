@@ -222,6 +222,13 @@
 .pc-comment-bar {
   position: fixed;
   z-index: var(--w-z-popover);
+  /* Three actions sit in one bar (ADR 0025). It wraps rather than overflowing, so on a
+     narrow layout it becomes two rows instead of running off the edge. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1);
+  justify-content: center;
+  max-inline-size: min(90vw, 22rem);
 }
 .pc-comment-bar-btn {
   display: inline-flex;

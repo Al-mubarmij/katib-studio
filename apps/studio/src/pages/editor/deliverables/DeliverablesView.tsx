@@ -1,0 +1,518 @@
+import { useMemo } from 'react'
+import {
+  addPronunciationTerm,
+  captionsText,
+  derivedCaptions,
+  documentPlayableRuntimeMinutes,
+  formatSeconds,
+  longestCaptionLine,
+  pronunciationCsv,
+  removePronunciationTerm,
+  setPronunciationField,
+  setShortPlanField,
+  setShotRowField,
+  shortRows,
+  shortsCsv,
+  shotListCsv,
+  shotListHtml,
+  shotListRows,
+  clockTempos,
+  type Deliverables,
+  type ExportedFile,
+  type Format,
+  type StudioDocument,
+} from '@katib/core'
+import { type DeliverablesProfile } from '@katib/packs'
+import { Bidi } from '@katib/ui'
+import { downloadFile } from '@/shared/download'
+import { ScreenNotesView } from './ScreenNotesView'
+import { HandoffView } from './HandoffView'
+import { exportLabelsFor } from './exportLabels'
+
+/**
+ * The DELIVERABLES node and its children (ADR 0025) — what the edit needs, derived from
+ * the script that is already written.
+ *
+ * ONE RULE ABOVE THE REST, and it decides the shape of every view below: **the studio
+ * makes words, data and specs — never a visual design.** A lower third here is two
+ * lines of text. A quote card is a quote, a speaker and a source. There is no image, no
+ * font, no colour and no layout anywhere in this feature, and the preview frames are
+ * plainly-labelled drawings that never become a file.
+ *
+ * Everything that can be derived IS derived, from the writing that already exists: the
+ * shot list's rows are the script's sections, the caption draft is the script's own
+ * prose re-chunked, the shorts list is the sections already marked. None of it is a
+ * second copy to keep in step.
+ *
+ * Every number, column name and norm below is read from the deliverables PROFILE in the
+ * packs (ADR 0002). Nothing about YouTube, Netflix or the BBC is hardcoded here.
+ */
+
+export interface DeliverablesViewProps {
+  document: StudioDocument
+  format: Format | null
+  profile: DeliverablesProfile
+  deliverables: Deliverables
+  /** Which child node is showing; null for the overview. */
+  activeId: string | null
+  onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
+  onEditScreenNote: (id: string, field: 'primary' | 'secondary', value: string) => void
+  onRemoveScreenNote: (id: string) => void
+  /** Jump to a section in the manuscript and pulse it — the tree's own locator route. */
+  onLocateSection: (sectionId: string) => void
+  /** Open a child node by id, from the overview's own list. */
+  onOpen: (id: string) => void
+}
+
+/** A download button that names the file it will produce. */
+function DownloadButton({ file, label }: { file: () => ExportedFile; label: string }) {
+  return (
+    <button type="button" className="dl-btn" onClick={() => downloadFile(file())}>
+      {label}
+    </button>
+  )
+}
+
+function Head({ title, blurb, doc }: { title: string; blurb: string; doc: StudioDocument }) {
+  return (
+    <header className="dl-head">
+      <h2 className="dl-head__title">{title}</h2>
+      <p className="dl-head__meta">
+        For <Bidi>{doc.title || 'Untitled'}</Bidi>
+      </p>
+      <p className="dl-head__blurb">{blurb}</p>
+    </header>
+  )
+}
+
+export function DeliverablesView(props: DeliverablesViewProps) {
+  const { profile, activeId } = props
+  const node = profile.nodes.find((candidate) => candidate.id === activeId)
+  if (!node) return <Overview {...props} />
+  switch (node.id) {
+    case 'deliverable.shot-list':
+      return <ShotList {...props} node={node} />
+    case 'deliverable.on-screen-text':
+      return <ScreenNotesView {...props} node={node} kind="lower-third" />
+    case 'deliverable.quote-cards':
+      return <ScreenNotesView {...props} node={node} kind="quote-card" />
+    case 'deliverable.captions':
+      return <Captions {...props} node={node} />
+    case 'deliverable.pronunciation':
+      return <Pronunciation {...props} node={node} />
+    case 'deliverable.shorts':
+      return <Shorts {...props} node={node} />
+    case 'deliverable.handoff':
+      return <HandoffView {...props} node={node} />
+    default:
+      return <Overview {...props} />
+  }
+}
+
+/* ---- the overview ---------------------------------------------------------- */
+
+function Overview({ document: doc, profile, onOpen }: DeliverablesViewProps) {
+  return (
+    <div className="dl-view">
+      <Head
+        title="Deliverables"
+        blurb="What the edit needs, derived from the script you already wrote. Each one below is words, data or a spec — the studio never makes the picture itself."
+        doc={doc}
+      />
+      <ul className="dl-overview">
+        {profile.nodes.map((node) => (
+          <li key={node.id}>
+            <button type="button" className="dl-overview__row" onClick={() => onOpen(node.id)}>
+              <span className="dl-overview__label">{node.label}</span>
+              <span className="dl-overview__blurb">{node.blurb}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+interface NodeProps extends DeliverablesViewProps {
+  node: { id: string; label: string; blurb: string }
+}
+
+/* ---- the shot / B-roll list ------------------------------------------------ */
+
+function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocateSection }: NodeProps) {
+  const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
+  const columns = profile.shotColumns
+  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+
+  return (
+    <div className="dl-view">
+      <Head title={node.label} blurb={node.blurb} doc={doc} />
+      <p className="dl-note">{profile.shotListNote}</p>
+
+      <div className="dl-actions">
+        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels)} />
+        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
+      </div>
+      <p className="dl-note">
+        The CSV is UTF-8 with every field quoted, so a comma or an Arabic line opens
+        correctly in a spreadsheet. A cell that starts with <code>=</code>, <code>+</code>,{' '}
+        <code>-</code> or <code>@</code> is written with a leading tab, because a
+        spreadsheet would otherwise read it as a formula rather than as your words.
+      </p>
+
+      {rows.length === 0 ? (
+        <p className="dl-empty">Your script has no sections yet, so there are no rows to fill in.</p>
+      ) : (
+        <div className="dl-table-scroll">
+          <table className="dl-table">
+            <thead>
+              <tr>
+                <th scope="col" className="dl-table__num">{columns.ordinal}</th>
+                <th scope="col">{columns.section}</th>
+                <th scope="col">{columns.visual}</th>
+                <th scope="col">{columns.footageType}</th>
+                <th scope="col">{columns.source}</th>
+                <th scope="col">{columns.notes}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.sectionId}>
+                  <td className="dl-table__num">{row.ordinal}</td>
+                  <th scope="row" className="dl-table__section">
+                    {/* The section name is a LOCATOR, exactly as it is in the tree: it
+                        jumps to the writing and pulses it, rather than opening a copy. */}
+                    <button
+                      type="button"
+                      className="dl-locator"
+                      onClick={() => onLocateSection(row.sectionId)}
+                    >
+                      <Bidi>{row.sectionTitle}</Bidi>
+                    </button>
+                  </th>
+                  <td>
+                    <input
+                      className="dl-input"
+                      dir="auto"
+                      value={row.row.visual}
+                      aria-label={`${columns.visual} for ${row.sectionTitle}`}
+                      onChange={(event) =>
+                        onEdit(
+                          (current) => setShotRowField(current, row.sectionId, 'visual', event.target.value),
+                          `deliverables:shot:${row.sectionId}:visual`,
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <select
+                      className="dl-select"
+                      value={row.row.footageType}
+                      aria-label={`${columns.footageType} for ${row.sectionTitle}`}
+                      onChange={(event) =>
+                        onEdit((current) =>
+                          setShotRowField(current, row.sectionId, 'footageType', event.target.value),
+                        )
+                      }
+                    >
+                      <option value="">—</option>
+                      {profile.footageTypes.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      className="dl-input"
+                      dir="auto"
+                      value={row.row.source}
+                      aria-label={`${columns.source} for ${row.sectionTitle}`}
+                      onChange={(event) =>
+                        onEdit(
+                          (current) => setShotRowField(current, row.sectionId, 'source', event.target.value),
+                          `deliverables:shot:${row.sectionId}:source`,
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="dl-input"
+                      dir="auto"
+                      value={row.row.notes}
+                      aria-label={`${columns.notes} for ${row.sectionTitle}`}
+                      onChange={(event) =>
+                        onEdit(
+                          (current) => setShotRowField(current, row.sectionId, 'notes', event.target.value),
+                          `deliverables:shot:${row.sectionId}:notes`,
+                        )
+                      }
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="dl-note">
+        “{columns.footageType}”, not “shot type”: in a shot list “shot type” means the
+        camera angle, and this column says where the picture comes from.
+      </p>
+    </div>
+  )
+}
+
+/* ---- captions --------------------------------------------------------------- */
+
+function Captions({ document: doc, format, profile, node }: NodeProps) {
+  const norms = profile.captions
+  const cues = useMemo(
+    () =>
+      derivedCaptions(doc, {
+        charactersPerLine: norms.charactersPerLine.value,
+        linesPerCaption: norms.linesPerCaption.value,
+      }),
+    [doc, norms.charactersPerLine.value, norms.linesPerCaption.value],
+  )
+  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const speaking = formatSeconds(
+    documentPlayableRuntimeMinutes(doc, clockTempos(format).speakingWpm, format) * 60,
+  )
+
+  return (
+    <div className="dl-view">
+      <header className="dl-head">
+        {/* The header IS the honesty. Whoever opens this must read "Untimed draft"
+            before they read a single caption line (ADR 0004). */}
+        <h2 className="dl-head__title">
+          {node.label} <span className="dl-head__stamp">Untimed draft</span>
+        </h2>
+        <p className="dl-head__meta">
+          For <Bidi>{doc.title || 'Untitled'}</Bidi> · {cues.length}{' '}
+          {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
+          {longestCaptionLine(cues)} characters
+        </p>
+        <p className="dl-head__blurb">{node.blurb}</p>
+      </header>
+
+      <p className="dl-warn">{norms.untimedNote}</p>
+      <p className="dl-note">{norms.handoffNote}</p>
+      <p className="dl-note">{norms.automationCaution}</p>
+
+      <div className="dl-actions">
+        <DownloadButton label="Download the untimed draft" file={() => captionsText(doc, labels)} />
+      </div>
+
+      <dl className="dl-facts">
+        <div>
+          <dt>Characters a line</dt>
+          <dd>
+            {norms.charactersPerLine.value} <span className="dl-facts__src">{norms.charactersPerLine.source}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Lines a caption</dt>
+          <dd>
+            {norms.linesPerCaption.value} <span className="dl-facts__src">{norms.linesPerCaption.source}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Reading speed</dt>
+          <dd>
+            {norms.charactersPerSecond.value} characters a second ·{' '}
+            {norms.wordsPerMinute.low}–{norms.wordsPerMinute.high} words a minute{' '}
+            <span className="dl-facts__src">{norms.charactersPerSecond.source}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Speaking clock</dt>
+          <dd>
+            {speaking}{' '}
+            <span className="dl-facts__src">
+              Counted from your words, not from recorded audio — which is exactly why
+              there are no timecodes here.
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      {cues.length === 0 ? (
+        <p className="dl-empty">There is no prose in the script yet, so there is nothing to caption.</p>
+      ) : (
+        <ol className="dl-cues">
+          {cues.map((cue) => (
+            <li className="dl-cue" key={cue.index}>
+              <span className="dl-cue__num">{cue.index}</span>
+              {/* Each LINE resolves its own direction: WebVTT does the same, and it is
+                  what stops an Arabic caption dragging a Latin line around with it. */}
+              <p className="dl-cue__lines">
+                {cue.lines.map((line, index) => (
+                  <span className="dl-cue__line" key={index}>
+                    {line}
+                  </span>
+                ))}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}
+
+/* ---- pronunciation ---------------------------------------------------------- */
+
+function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps) {
+  const terms = deliverables.terms ?? []
+  return (
+    <div className="dl-view">
+      <Head title={node.label} blurb={node.blurb} doc={doc} />
+      <p className="dl-note">
+        A respelling is for whoever reads the script aloud; the IPA is the exact form for
+        anyone who reads it. Both are yours to write — nothing here guesses a
+        pronunciation from spelling.
+      </p>
+
+      <div className="dl-actions">
+        <button
+          type="button"
+          className="dl-btn"
+          onClick={() => onEdit((current) => addPronunciationTerm(current, crypto.randomUUID()))}
+        >
+          Add a term
+        </button>
+        <DownloadButton label="Download CSV" file={() => pronunciationCsv(doc)} />
+      </div>
+
+      {terms.length === 0 ? (
+        <p className="dl-empty">No terms yet. Add the names this script would be read wrong without.</p>
+      ) : (
+        <ul className="dl-terms">
+          {terms.map((term) => (
+            <li className="dl-term" key={term.id}>
+              <input
+                className="dl-input"
+                dir="auto"
+                value={term.term}
+                placeholder="Term"
+                aria-label="Term"
+                onChange={(event) =>
+                  onEdit(
+                    (current) => setPronunciationField(current, term.id, 'term', event.target.value),
+                    `deliverables:term:${term.id}:term`,
+                  )
+                }
+              />
+              <input
+                className="dl-input"
+                dir="auto"
+                value={term.respelling}
+                placeholder="Say it like"
+                aria-label="Say it like"
+                onChange={(event) =>
+                  onEdit(
+                    (current) => setPronunciationField(current, term.id, 'respelling', event.target.value),
+                    `deliverables:term:${term.id}:respelling`,
+                  )
+                }
+              />
+              <input
+                className="dl-input"
+                dir="auto"
+                value={term.ipa ?? ''}
+                placeholder="IPA (optional)"
+                aria-label="IPA"
+                onChange={(event) =>
+                  onEdit(
+                    (current) => setPronunciationField(current, term.id, 'ipa', event.target.value),
+                    `deliverables:term:${term.id}:ipa`,
+                  )
+                }
+              />
+              <button
+                type="button"
+                className="dl-btn dl-btn--quiet"
+                aria-label={`Remove ${term.term || 'this term'}`}
+                onClick={() => onEdit((current) => removePronunciationTerm(current, term.id))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/* ---- shorts ------------------------------------------------------------------ */
+
+function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: NodeProps) {
+  const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
+  return (
+    <div className="dl-view">
+      <Head title={node.label} blurb={node.blurb} doc={doc} />
+      <p className="dl-note">
+        These are the sections you marked in the script. Nothing here picks a moment for
+        you — mark one in the manuscript and it appears in this list.
+      </p>
+
+      <div className="dl-actions">
+        <DownloadButton label="Download CSV" file={() => shortsCsv(doc)} />
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="dl-empty">
+          Nothing marked yet. Mark a section for a Short in the manuscript and it will show here.
+        </p>
+      ) : (
+        <ul className="dl-shorts">
+          {rows.map((row) => (
+            <li className="dl-short" key={row.sectionId}>
+              <h3 className="dl-short__title">
+                <button type="button" className="dl-locator" onClick={() => onLocateSection(row.sectionId)}>
+                  <Bidi>{row.sectionTitle}</Bidi>
+                </button>
+              </h3>
+              <p className="dl-short__text" dir="auto">
+                {row.text || 'Nothing written in this section yet.'}
+              </p>
+              <label className="dl-labelled">
+                <span>Hook</span>
+                <input
+                  className="dl-input"
+                  dir="auto"
+                  value={row.plan.hook}
+                  onChange={(event) =>
+                    onEdit(
+                      (current) => setShortPlanField(current, row.sectionId, 'hook', event.target.value),
+                      `deliverables:short:${row.sectionId}:hook`,
+                    )
+                  }
+                />
+              </label>
+              <label className="dl-labelled">
+                <span>Caption</span>
+                <input
+                  className="dl-input"
+                  dir="auto"
+                  value={row.plan.caption}
+                  onChange={(event) =>
+                    onEdit(
+                      (current) => setShortPlanField(current, row.sectionId, 'caption', event.target.value),
+                      `deliverables:short:${row.sectionId}:caption`,
+                    )
+                  }
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+

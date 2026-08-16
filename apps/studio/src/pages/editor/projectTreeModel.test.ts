@@ -57,6 +57,11 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     materialCount: 0,
     expanded: defaultExpanded(DOC_ID),
     activeView: null,
+    deliverableNodes: [
+      { id: 'deliverable.shot-list', label: 'Shot list' },
+      { id: 'deliverable.captions', label: 'Captions' },
+    ],
+    activeDeliverableId: null,
     ...over,
   }
 }
@@ -213,5 +218,51 @@ describe('the project tree model', () => {
       }),
     )
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length)
+  })
+})
+
+describe('Deliverables and its children (ADR 0025)', () => {
+  it('shows one child row per output the project type declares, in order', () => {
+    const rows = buildProjectTree(input())
+    const children = rows.filter((row) => row.action.kind === 'open-deliverable')
+    expect(children.map((row) => row.label)).toEqual(['Shot list', 'Captions'])
+    expect(children.map((row) => row.depth)).toEqual([2, 2])
+    expect(children[0]?.action).toEqual({
+      kind: 'open-deliverable',
+      deliverable: 'deliverable.shot-list',
+    })
+  })
+
+  it('the parent is both a branch and a destination — it opens its own overview', () => {
+    const parent = find(buildProjectTree(input()), 'Deliverables')
+    expect(parent?.action).toEqual({ kind: 'open-view', view: 'deliverables' })
+    expect(parent?.expandable).toBe(true)
+  })
+
+  it('opens by default, so its children are not hidden behind a chevron', () => {
+    expect(defaultExpanded(DOC_ID).has('node:deliverables')).toBe(true)
+  })
+
+  it('does not expand for a type that declares no deliverables', () => {
+    const rows = buildProjectTree(input({ deliverableNodes: [] }))
+    expect(find(rows, 'Deliverables')?.expandable).toBeFalsy()
+    expect(rows.filter((row) => row.action.kind === 'open-deliverable')).toHaveLength(0)
+  })
+
+  it('EXACTLY ONE row is current: the parent for the overview, the child for a child', () => {
+    const onOverview = buildProjectTree(input({ activeView: 'deliverables' }))
+    expect(onOverview.filter((row) => row.current)).toHaveLength(1)
+    expect(find(onOverview, 'Deliverables')?.current).toBe(true)
+
+    const onChild = buildProjectTree(
+      input({ activeView: 'deliverables', activeDeliverableId: 'deliverable.captions' }),
+    )
+    expect(onChild.filter((row) => row.current)).toHaveLength(1)
+    expect(find(onChild, 'Captions')?.current).toBe(true)
+    expect(find(onChild, 'Deliverables')?.current).toBe(false)
+  })
+
+  it('never carries a count — how many deliverables exist is a fact about the pack', () => {
+    expect(find(buildProjectTree(input()), 'Deliverables')?.count).toBeUndefined()
   })
 })

@@ -29,11 +29,13 @@ import {
   KTB_EXTENSION,
   KTB_MIME,
   KtbFormatError,
+  deliverablesOf,
   packagingOf,
   parseKtb,
   projectIdOf,
   reconcileProjectDocumentOrder,
   remapLineage,
+  remapDeliverables,
   remapPackaging,
   serializeKtb,
   validateKtbAggregate,
@@ -370,6 +372,8 @@ export interface RemappedDocument {
   mapPassageLinkId: (oldId: string) => string
   mapPassageMaterialAnchorId: (oldId: string) => string
   mapPassageManuscriptAnchorId: (oldId: string) => string
+  /** Re-home a deliverable-owned id (a screen note, its anchor, a pronunciation row). */
+  mapDeliverableId: (oldId: string) => string
 }
 
 /**
@@ -476,6 +480,16 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); packagingOptionIdMap.set(oldId, fresh); return fresh
   }
+  // Deliverable-owned ids — screen notes, their anchors, pronunciation rows — are
+  // memoised for exactly the reason the packaging option ids are: `rekeyDoc` runs once
+  // for the live document and again for every version snapshot, and a note must keep
+  // the same identity across all of them.
+  const deliverableIdMap = new Map<string, string>()
+  const mapDeliverableId = (oldId: string): string => {
+    const existing = deliverableIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); deliverableIdMap.set(oldId, fresh); return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -550,6 +564,12 @@ export function remapImportedDocument(
     if (doc.packaging !== undefined) {
       next.packaging = remapPackaging(packagingOf(doc), mapPackagingOptionId, mapSectionId)
     }
+    // Deliverables ride both maps too: fresh note/anchor/term ids, and every
+    // section-keyed row — the shot rows, the short plans, each note's anchor —
+    // re-pointed at the imported copy's own sections.
+    if (doc.deliverables !== undefined) {
+      next.deliverables = remapDeliverables(deliverablesOf(doc), mapDeliverableId, mapSectionId)
+    }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
     return next
@@ -579,6 +599,7 @@ export function remapImportedDocument(
     mapPassageLinkId,
     mapPassageMaterialAnchorId,
     mapPassageManuscriptAnchorId,
+    mapDeliverableId,
   }
 }
 
@@ -752,6 +773,8 @@ export async function importKtbIntoLibrary(
         ...(cut.comments ?? []).flatMap((comment) => [comment.id, comment.anchor.id]),
         ...(cut.links ?? []).map((link) => link.id),
         ...(cut.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]),
+        ...(cut.deliverables?.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]),
+        ...(cut.deliverables?.terms ?? []).map((term) => term.id),
       ]),
     ),
     ...(bundle.savedLines ?? []).map((line) => line.id),
@@ -770,6 +793,10 @@ export async function importKtbIntoLibrary(
       for (const link of cut.passageLinks ?? []) {
         reservedIds.add(link.id); reservedIds.add(link.material.id); reservedIds.add(link.manuscript.id)
       }
+      for (const note of cut.deliverables?.screenNotes ?? []) {
+        reservedIds.add(note.id); reservedIds.add(note.anchor.id)
+      }
+      for (const term of cut.deliverables?.terms ?? []) reservedIds.add(term.id)
     }
   }
   const sourceDocumentIds = new Set<string>()
@@ -830,6 +857,7 @@ export async function importKtbIntoLibrary(
       mapPassageLinkId: (oldId: string) => string
       mapPassageMaterialAnchorId: (oldId: string) => string
       mapPassageManuscriptAnchorId: (oldId: string) => string
+      mapDeliverableId: (oldId: string) => string
     }
   >()
   const plannedDocuments: Array<{ document: StudioDocument; versions: DocumentVersion[] }> = []
@@ -910,6 +938,18 @@ export async function importKtbIntoLibrary(
               })),
             }
           : {}),
+        // A Cut's deliverables ride the same two maps the live record does: fresh
+        // note/anchor/term ids, and the note's anchor re-pointed at the imported copy's
+        // own section (which for a Cut is the cut section itself).
+        ...(cut.deliverables === undefined
+          ? {}
+          : {
+              deliverables: remapDeliverables(
+                cut.deliverables,
+                mapped.mapDeliverableId,
+                mapped.mapSectionId,
+              ),
+            }),
       })
     }
   }

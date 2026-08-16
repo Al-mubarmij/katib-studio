@@ -1,11 +1,18 @@
 /**
- * The contextual "Add comment" affordance (ADR 0019, the required follow-up interaction).
+ * The contextual SELECTION BAR (ADR 0019; extended by ADR 0025).
  *
- * Selecting body text raises this small button just over the selection — the Google-Docs
- * margin button / Notion / Word-web convention for "comment on this", and the shape a
- * ProseMirror bubble menu takes. It is the visible, discoverable partner to Edit ▸ Add
- * comment, the command palette and ⌥⌘M: every one of them starts the SAME comment through
- * the one `edit.addComment` command, so there is never a second way in (ADR 0013).
+ * Selecting body text raises this small bar just over the selection — the Google-Docs
+ * margin button / Notion / Word-web convention, and the shape a ProseMirror bubble menu
+ * takes. It is the visible, discoverable partner to the Edit menu, the command palette
+ * and the keyboard: every action on it runs the SAME registry command its menu row does,
+ * so there is never a second way in (ADR 0013).
+ *
+ * It now carries THREE actions, because all three are the same gesture — "this selected
+ * line means something" — and a bubble menu holding several actions is the convention
+ * everywhere it appears. They are here rather than in the menu alone because the menu
+ * alone is exactly what the owner could not discover when comments shipped (NOW,
+ * 2026-08-15); on-screen text and quote cards would have repeated that failure, since
+ * their own views cannot start one — the manuscript is hidden while a project view shows.
  *
  * It renders through a portal in physical viewport coordinates read straight from the
  * engine (`view.coordsAtPos`), so it floats correctly at any reading-column width and
@@ -24,7 +31,7 @@ const EDGE_MARGIN = 8
  * the margin would push half of it off-screen. The real button is ~110px wide; 64 leaves
  * headroom without measuring, which keeps it reachable on the narrowest layout.
  */
-const HALF_WIDTH = 64
+const HALF_WIDTH = 150
 /** The gap left between the selection and the bubble. */
 const GAP = 8
 /** How much room the bubble needs above the selection before it flips below instead. */
@@ -45,6 +52,12 @@ interface SelectionCommentBarProps {
   scrollRef: RefObject<HTMLElement | null>
   /** Start a comment on the current selection — the same path as Edit ▸ Add comment. */
   onAddComment: () => void
+  /** Start an on-screen-text note — the same path as Edit ▸ Add on-screen text. */
+  onAddOnScreenText?: () => void
+  /** Start a quote card — the same path as Edit ▸ Add quote card. */
+  onAddQuoteCard?: () => void
+  /** Writer-facing labels, from the deliverables pack, so no wording is invented here. */
+  screenNoteLabels?: { lowerThird: string; quoteCard: string }
 }
 
 function CommentIcon() {
@@ -65,7 +78,15 @@ function CommentIcon() {
   )
 }
 
-export function SelectionCommentBar({ token, getRect, scrollRef, onAddComment }: SelectionCommentBarProps) {
+export function SelectionCommentBar({
+  token,
+  getRect,
+  scrollRef,
+  onAddComment,
+  onAddOnScreenText,
+  onAddQuoteCard,
+  screenNoteLabels,
+}: SelectionCommentBarProps) {
   const [place, setPlace] = useState<Placement | null>(null)
 
   const reposition = useCallback(() => {
@@ -126,6 +147,26 @@ export function SelectionCommentBar({ token, getRect, scrollRef, onAddComment }:
         <CommentIcon />
         Add comment
       </button>
+      {onAddOnScreenText && (
+        <button
+          type="button"
+          className="pc-comment-bar-btn"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onAddOnScreenText}
+        >
+          {screenNoteLabels?.lowerThird ?? 'On-screen text'}
+        </button>
+      )}
+      {onAddQuoteCard && (
+        <button
+          type="button"
+          className="pc-comment-bar-btn"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onAddQuoteCard}
+        >
+          {screenNoteLabels?.quoteCard ?? 'Quote card'}
+        </button>
+      )}
     </div>,
     document.body,
   )
