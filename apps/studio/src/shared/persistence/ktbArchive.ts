@@ -29,10 +29,12 @@ import {
   KTB_EXTENSION,
   KTB_MIME,
   KtbFormatError,
+  packagingOf,
   parseKtb,
   projectIdOf,
   reconcileProjectDocumentOrder,
   remapLineage,
+  remapPackaging,
   serializeKtb,
   validateKtbAggregate,
   type DocumentRepository,
@@ -465,6 +467,15 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); passageManuscriptAnchorIdMap.set(oldId, fresh); return fresh
   }
+  // Packaging option ids are memoised for the same reason link ids are: `rekeyDoc` runs
+  // once for the live document and again for every version snapshot, and the PRIMARY
+  // mark inside each of those must still name the same option.
+  const packagingOptionIdMap = new Map<string, string>()
+  const mapPackagingOptionId = (oldId: string): string => {
+    const existing = packagingOptionIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); packagingOptionIdMap.set(oldId, fresh); return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -533,6 +544,11 @@ export function remapImportedDocument(
           sectionId: mapSectionId(link.manuscript.sectionId),
         },
       }))
+    }
+    // Packaging rides both maps: fresh option ids (with the primary marks re-pointed
+    // at them) and chapter labels re-keyed onto the imported copy's own sections.
+    if (doc.packaging !== undefined) {
+      next.packaging = remapPackaging(packagingOf(doc), mapPackagingOptionId, mapSectionId)
     }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId

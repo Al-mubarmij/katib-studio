@@ -57,6 +57,13 @@ export interface ProjectType {
   rootNodes: readonly ProjectRootNodeId[]
   /** Deliverable sets this type declares (ADR 0021). Empty until a real recipe exists. */
   deliverableSetIds: readonly string[]
+  /**
+   * Where this production is published, by packaging-profile id (ADR 0024). It is
+   * what the Packaging node reads its limits, rules and preview surfaces from.
+   * Undefined means this type has no declared destination — so it shows no
+   * Packaging node, and none of those numbers exist for it.
+   */
+  packagingProfileId?: string
   /** The File ▸ Publish recipe (ledger §1.7). Undefined until that phase builds one. */
   publishRecipeId?: string
 }
@@ -88,6 +95,9 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables'],
   // Filled when one real recipient and one Format choose the first recipe (ADR 0021).
   deliverableSetIds: [],
+  // A long video is published to YouTube, so its Packaging node reads YouTube's own
+  // limits and rules from that profile rather than from anything hardcoded (ADR 0024).
+  packagingProfileId: 'packaging.youtube',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

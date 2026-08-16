@@ -1,0 +1,193 @@
+/**
+ * Packaging DESTINATION profiles (DATA, ADR 0002; contract in ADR 0024).
+ *
+ * A packaging profile is everything the studio knows about the place a video is
+ * published to: the field limits that place enforces, the rules it applies to
+ * chapters, the surfaces a viewer meets the packaging on, and the plain sentences
+ * that say where each of those facts came from.
+ *
+ * It is DATA for the same reason a Format is: these numbers belong to somebody
+ * else's product and they change. When YouTube moves a limit, this file changes and
+ * no component does. A second destination is a second record, not a second panel.
+ *
+ * TWO KINDS OF NUMBER, kept apart on purpose (ADR 0004 — an honest label rides with
+ * every proxy):
+ *
+ *  - a **limit** is enforced by the destination. Over it, the field is refused. We
+ *    can state it as a fact, and we cite where it is written down.
+ *  - an **estimate** is how much of the field a viewer typically sees before it is
+ *    cut off. YouTube publishes NO number for this, and the figures in circulation
+ *    come from creator tooling, disagree with each other, and depend on the viewer's
+ *    screen. So an estimate is always labelled as an estimate, is never coloured as
+ *    an error, and never blocks anything.
+ *
+ * Nothing here scores, grades or predicts. There is no "SEO score", no traffic
+ * light, no click likelihood, and no verdict on the writer's sentence.
+ */
+
+/** A field the destination enforces a hard character limit on. */
+export interface PackagingFieldRule {
+  /** The destination's enforced maximum. Stating it is a fact, not a judgement. */
+  max: number
+  /**
+   * Roughly how much a viewer sees before it is cut off — an ESTIMATE, never a
+   * limit, and always presented as one. Omitted where there is nothing honest to say.
+   */
+  visibleEstimate?: number
+  /** Where the limit is written down, in plain words. */
+  limitSource: string
+  /** Where the estimate came from, and why it is only an estimate. Omitted with it. */
+  estimateSource?: string
+}
+
+/** The destination's rules for chapter timestamps written into the description. */
+export interface PackagingChapterRule {
+  /** The exact first timestamp the destination requires. */
+  firstStamp: string
+  /** How many timestamps it needs before it will read them as chapters at all. */
+  minCount: number
+  /** The shortest a single chapter may be, in seconds. */
+  minSeconds: number
+  limitSource: string
+}
+
+/** Guidance the destination does NOT enforce, kept plainly marked as convention. */
+export interface PackagingConventionRule {
+  low: number
+  high: number
+  /** Whose convention this is. Never presented as a rule the destination applies. */
+  source: string
+}
+
+/** One place a viewer meets the packaging. Drawn as a frame with slots. */
+export interface PackagingSurface {
+  id: string
+  /** The name creators already use for this place. */
+  label: string
+  /** One plain sentence: where this is, and which fields it actually shows. */
+  blurb: string
+}
+
+export interface PackagingProfile {
+  /** Stable id. Named by a project type; never renamed. */
+  id: string
+  /** The destination in plain words — the name the writer knows it by. */
+  label: string
+  title: PackagingFieldRule
+  description: PackagingFieldRule & { foldEstimate: number }
+  tags: PackagingFieldRule
+  chapters: PackagingChapterRule
+  thumbnailTextWords: PackagingConventionRule
+  /** The surfaces the preview can draw, in the order the selector shows them. */
+  surfaces: readonly PackagingSurface[]
+  /**
+   * What the destination itself says about how much a field matters. Quoted, with
+   * the source, so it reads as their statement rather than our opinion.
+   */
+  tagsNote: string
+  /** What the destination requires when a video is sponsored. */
+  paidPromotionNote: string
+  /**
+   * A starting disclosure line the writer can drop into the description and then
+   * edit. It is a starting point, not legal advice, and it says the one thing
+   * writers most often get wrong: the description alone is not enough.
+   */
+  disclosureLine: string
+  disclosureNote: string
+  /** How the destination treats a pinned comment. */
+  pinnedCommentNote: string
+}
+
+/**
+ * YouTube, as of the 2026-08-16 research pass. Every `limitSource` below points at
+ * something published by Google; every estimate points at creator tooling and says
+ * so. See `docs/studio/reference/long-video-project-buildplan-WORKING-2026-08-16.md`
+ * §4a and the ADR 0024 research record.
+ */
+export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
+  id: 'packaging.youtube',
+  label: 'YouTube',
+  title: {
+    max: 100,
+    visibleEstimate: 60,
+    limitSource: 'YouTube Help: video titles have a limit of 100 characters.',
+    estimateSource:
+      'An estimate from creator tooling, not a YouTube number — YouTube only says viewers may see part of your title. How much shows depends on the screen.',
+  },
+  description: {
+    max: 5000,
+    foldEstimate: 157,
+    limitSource: 'YouTube Help: video descriptions have a limit of 5,000 characters.',
+    estimateSource:
+      'An estimate from creator tooling, not a YouTube number. Where “Show more” falls depends on the screen, and a line break moves it.',
+  },
+  tags: {
+    max: 500,
+    limitSource:
+      'YouTube Data API: 500 characters across all tags, including the commas between them.',
+  },
+  chapters: {
+    firstStamp: '00:00',
+    minCount: 3,
+    minSeconds: 10,
+    limitSource:
+      'YouTube Help: the first timestamp must be 00:00, there must be at least three in ascending order, and each chapter must run at least 10 seconds.',
+  },
+  thumbnailTextWords: {
+    low: 3,
+    high: 5,
+    source:
+      'A creator-tooling convention, not a YouTube rule. YouTube only says to keep the design simple and the type readable at small sizes.',
+  },
+  surfaces: [
+    {
+      id: 'search',
+      label: 'Search',
+      blurb: 'A search result: the thumbnail beside the title, with the first line or two of the description.',
+    },
+    {
+      id: 'suggested',
+      label: 'Suggested',
+      blurb: 'The rail beside a playing video. The thumbnail is small and the title has the least room here.',
+    },
+    {
+      id: 'mobile',
+      label: 'Mobile',
+      blurb: 'A phone feed: a wide thumbnail with the title beneath it, on the narrowest screen.',
+    },
+    {
+      id: 'thumbnail',
+      label: 'Thumbnail only',
+      blurb: 'The image on its own, with your thumbnail text and the duration badge that sits over its corner.',
+    },
+  ],
+  tagsNote:
+    'YouTube says tags “play a minimal role in your video’s discovery”, and that the title, thumbnail and description matter more.',
+  paidPromotionNote:
+    'If the video is sponsored, YouTube asks you to tick “paid promotion” in the upload details. That is separate from what you write here.',
+  disclosureLine: 'This video is sponsored. Thank you to [sponsor] for supporting the channel.',
+  disclosureNote:
+    'A starting line to edit, not legal advice. The US FTC says a disclosure in the description alone is not enough for a video — it has to be in the video itself, where viewers will not miss it.',
+  pinnedCommentNote:
+    'A normal comment you pin after publishing. Only one can be pinned at a time, and on a phone viewers have to open the comments to see it.',
+}
+
+const PROFILES: Record<string, PackagingProfile> = {
+  [YOUTUBE_PACKAGING_PROFILE.id]: YOUTUBE_PACKAGING_PROFILE,
+}
+
+/** Every registered destination profile, in registration order. */
+export function listPackagingProfiles(): PackagingProfile[] {
+  return Object.values(PROFILES)
+}
+
+/**
+ * Resolve a destination profile by id, or null when the project type declares none.
+ * Null is a real answer — a project with no declared destination has no packaging
+ * node — so this deliberately does NOT fall back to a default the way `formatFor`
+ * does. An unknown id also reads as null rather than silently becoming YouTube.
+ */
+export function packagingProfileFor(id: string | null | undefined): PackagingProfile | null {
+  if (!id) return null
+  return PROFILES[id] ?? null
+}

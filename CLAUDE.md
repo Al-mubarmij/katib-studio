@@ -14,7 +14,7 @@ _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-
 
 ## Current state (2026-08-13)
 
-Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md). Verify the live branch and HEAD before making Git claims. Held Beats is already shipped; do not automatically continue into Spark, Worry Ledger, or later craft instruments. The accepted next high-ROI sequence is controlled by the Feature Register and still needs explicit implementation authorization.
+Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md), the project environment (ADR 0023) and **Packaging** (ADR 0024). Verify the live branch and HEAD before making Git claims. Held Beats is already shipped; do not automatically continue into Spark, Worry Ledger, or later craft instruments, and do not build the Brief or Deliverables node contents without authorization. The accepted next high-ROI sequence is controlled by the Feature Register and still needs explicit implementation authorization.
 
 ## Working rules
 

@@ -1,26 +1,59 @@
+import { Bidi } from '@katib/ui'
+import { type VideoPromise } from '@katib/core'
+
 /**
  * The pinned promise strip — a slim, always-present line in the project bar at the top
- * of the workspace. It reserves the home for a video's PROMISE (its title and hook),
- * which the tree's **Packaging** node will supply in a later phase (packaging-first,
- * ledger §5.1): set the promise early, keep it pinned while you draft.
+ * of the workspace, holding the video's PROMISE: its chosen title, and the line the
+ * script opens with.
  *
- * Shipped under ADR 0022 at the top of the retired "Write" room; ADR 0023 retires the
- * room bar and re-homes the strip in the project bar, unchanged in substance. It stays
- * in the non-scrolling chrome above the manuscript, so it stays put ("pinned") while
- * the writing scrolls beneath it.
+ * This is the packaging-first working order (ledger §5.1, ADR 0024): decide what the
+ * video promises, then keep that promise in front of you while you write the thing
+ * that has to deliver it. It lives in the non-scrolling chrome above the manuscript,
+ * so it stays put ("pinned") while the writing scrolls beneath it.
  *
- * In THIS phase it is empty, so it is an honest placeholder — it names what will pin
- * here and where it comes from, shows no invented title, and carries no dead control
- * (ADR 0004). When Packaging lands, the title/hook render here inside a bidi isolate so
- * an Arabic promise stays RTL in the English chrome.
+ * Both halves are read LIVE and neither is a copy: the title is whichever option is
+ * marked chosen in Packaging, and the hook is the first line of the script's own hook
+ * section. Rewriting either updates this strip, which is the whole point — a pinned
+ * promise that could go stale would be worse than none.
+ *
+ * Until the writer has written a title, the strip says plainly where one comes from
+ * rather than showing an invented line (ADR 0004). Both halves render inside a bidi
+ * isolate, so an Arabic promise stays RTL inside the LTR English chrome.
+ *
+ * Shipped under ADR 0022 at the top of the retired "Write" room; ADR 0023 re-homed it
+ * in the project bar; ADR 0024 filled it. It was never rebuilt.
  */
-export function PromiseStrip() {
+interface PromiseStripProps {
+  /** The live promise, or null in a context with no open document. */
+  promise: VideoPromise | null
+}
+
+export function PromiseStrip({ promise }: PromiseStripProps) {
+  const title = promise?.title ?? ''
+  const hook = promise?.hook ?? ''
+
   return (
     <div className="promise-strip" aria-label="Promise">
       <span className="promise-strip__label">Promise</span>
-      <span className="promise-strip__placeholder">
-        Set the title and hook in Packaging to pin them here while you write.
-      </span>
+      {title || hook ? (
+        <span className="promise-strip__promise">
+          {title && (
+            <span className="promise-strip__title">
+              <Bidi>{title}</Bidi>
+            </span>
+          )}
+          {title && hook && <span className="promise-strip__sep" aria-hidden="true" />}
+          {hook && (
+            <span className="promise-strip__hook">
+              <Bidi>{hook}</Bidi>
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="promise-strip__placeholder">
+          Set the title in Packaging, and write the hook, to pin them here while you work.
+        </span>
+      )}
     </div>
   )
 }

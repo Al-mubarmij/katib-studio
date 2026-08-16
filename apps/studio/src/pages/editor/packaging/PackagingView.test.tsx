@@ -1,0 +1,448 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  exportDocument,
+  packagingOf,
+  primaryOptionText,
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type StudioDocument,
+} from '@katib/core'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { EditorPage } from '../EditorPage'
+
+/**
+ * Packaging, driven the way the writer drives it (ADR 0024): mount the real editor
+ * page, make a Long video project, click the tree's Packaging row, and then only
+ * touch the DOM. Nothing here reaches into the view's internals, so these tests
+ * describe the product rather than the implementation.
+ *
+ * The page is mounted directly rather than through `AppShell`: this file sits in the
+ * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002), and
+ * everything under test — the project tree, the project bar's promise strip and the
+ * Packaging view itself — belongs to the page.
+ */
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+class MemoryDocuments implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve([...this.docs.values()].map((doc) => ({
+      id: doc.id,
+      title: doc.title,
+      formatId: doc.formatId,
+      status: doc.status,
+      updatedAt: doc.updatedAt,
+      wordCount: 0,
+      projectId: doc.projectId,
+    })))
+  }
+  get(id: string): Promise<StudioDocument | undefined> { return Promise.resolve(this.docs.get(id)) }
+  save(doc: StudioDocument): Promise<void> { this.docs.set(doc.id, doc); return Promise.resolve() }
+  delete(id: string): Promise<void> { this.docs.delete(id); return Promise.resolve() }
+}
+
+class MemoryProjects implements ProjectRepository {
+  readonly items = new Map<string, Project>()
+  list(): Promise<Project[]> { return Promise.resolve([...this.items.values()]) }
+  save(project: Project): Promise<void> { this.items.set(project.id, project); return Promise.resolve() }
+  delete(id: string): Promise<void> { this.items.delete(id); return Promise.resolve() }
+}
+
+let root: Root | null = null
+let host: HTMLElement | null = null
+let latest: StudioValue | null = null
+let documents: MemoryDocuments
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  latest = null
+  vi.unstubAllGlobals()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+function studio(): StudioValue {
+  if (!latest) throw new Error('Studio did not mount')
+  return latest
+}
+
+function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const proto =
+    field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')
+  if (!descriptor?.set) throw new Error('value setter is unavailable')
+  act(() => {
+    descriptor.set?.call(field, value)
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
+  })
+}
+
+function treeRow(label: string): HTMLElement {
+  const rows = [...(host?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])]
+  const row = rows.find((el) => el.querySelector('.pt-label')?.textContent === label)
+  if (!row) throw new Error(`tree row "${label}" not found`)
+  return row
+}
+
+function q<T extends Element>(selector: string): T {
+  const el = host?.querySelector<T>(selector)
+  if (!el) throw new Error(`no element for "${selector}"`)
+  return el
+}
+
+function all<T extends Element>(selector: string): T[] {
+  return [...(host?.querySelectorAll<T>(selector) ?? [])]
+}
+
+/** Every button in the Packaging view whose label reads exactly like this. */
+function button(label: string): HTMLButtonElement {
+  const found = all<HTMLButtonElement>('button').find((el) => el.textContent?.trim() === label)
+  if (!found) throw new Error(`no button "${label}"`)
+  return found
+}
+
+/** Make a Long video project, write a real script into it, and open Packaging. */
+async function openPackaging(sections?: { title: string; body: string }[]) {
+  function Probe() { latest = useStudio(); return null }
+  documents = new MemoryDocuments()
+  host = window.document.createElement('div')
+  window.document.body.append(host)
+  root = createRoot(host)
+  act(() => root?.render(
+    <StudioProvider repository={documents} projectRepository={new MemoryProjects()}>
+      <Probe />
+      <EditorPage />
+    </StudioProvider>,
+  ))
+  await act(async () => { await studio().createProjectOfType('project.long-video') })
+
+  if (sections) {
+    const seeded = studio().activeDocument?.sections ?? []
+    for (const [index, section] of sections.entries()) {
+      const target = seeded[index]
+      if (!target) continue
+      act(() => studio().editSection(target.id, { title: section.title, body: section.body }))
+    }
+  }
+  act(() => treeRow('Packaging').click())
+}
+
+/** Enough words that a section is comfortably longer than the 10-second minimum. */
+function words(count: number): string {
+  return Array.from({ length: count }, (_, i) => `word${i}`).join(' ')
+}
+
+describe('the Packaging node (ADR 0024)', () => {
+  it('opens from the project tree, named and honest about where it publishes', async () => {
+    await openPackaging()
+    expect(q('.pk-head__title').textContent).toBe('Packaging')
+    expect(q('.pk-head__meta').textContent).toContain('YouTube')
+    // It says it is a drawing, in the frame, before anything else about the preview.
+    expect(q('.pk-preview__disclaimer').textContent).toMatch(/not the real thing/i)
+  })
+
+  it('offers three title options by default, with exactly one chosen', async () => {
+    await openPackaging()
+    const radios = all<HTMLInputElement>('input[name="pk-primary-title"]')
+    expect(radios).toHaveLength(3)
+    expect(radios.filter((radio) => radio.checked)).toHaveLength(1)
+    expect(radios[0]?.checked).toBe(true)
+  })
+
+  it('adds options without limit, and never removes one', async () => {
+    await openPackaging()
+    act(() => button('Add another title').click())
+    expect(all('input[name="pk-primary-title"]')).toHaveLength(4)
+    // There is no delete anywhere in the list: a rejected line stays available.
+    const labels = all<HTMLButtonElement>('.pk-field button').map((el) => el.textContent ?? '')
+    expect(labels.some((label) => /remove|delete/i.test(label))).toBe(false)
+  })
+
+  it('moves the chosen mark like a radio group, without touching the text', async () => {
+    await openPackaging()
+    const inputs = all<HTMLInputElement>('.pk-option__field .pk-input')
+    setValue(inputs[1]!, 'The second idea')
+    act(() => all<HTMLInputElement>('input[name="pk-primary-title"]')[1]!.click())
+
+    const packaging = packagingOf(studio().activeDocument!)
+    expect(primaryOptionText(packaging, 'title')).toBe('The second idea')
+    expect(packaging.titles).toHaveLength(3)
+  })
+
+  it('says plainly when a title is past YouTube’s 100-character limit', async () => {
+    await openPackaging()
+    const first = all<HTMLInputElement>('.pk-option__field .pk-input')[0]!
+
+    setValue(first, 'a'.repeat(40))
+    // Well under the limit, the counter stays quiet rather than nagging.
+    expect(q('.pk-option .pk-count').className).toContain('is-quiet')
+
+    setValue(first, 'a'.repeat(101))
+    const count = q('.pk-option .pk-count')
+    expect(count.className).toContain('is-over')
+    // The WORDS carry the state, not only the colour.
+    expect(count.textContent).toContain('1 character too many')
+    expect(count.textContent).toContain('100')
+  })
+
+  it('counts what a reader counts, so Arabic and emoji are not double-counted', async () => {
+    await openPackaging()
+    const first = all<HTMLInputElement>('.pk-option__field .pk-input')[0]!
+    // 100 flag emoji is 400 UTF-16 units but exactly 100 characters: not over.
+    setValue(first, '🇪🇬'.repeat(100))
+    expect(q('.pk-option .pk-count').className).not.toContain('is-over')
+    setValue(first, '🇪🇬'.repeat(101))
+    expect(q('.pk-option .pk-count').className).toContain('is-over')
+  })
+
+  it('derives chapters from the script’s sections and the speaking clock', async () => {
+    await openPackaging([
+      { title: 'Hook', body: words(120) },
+      { title: 'Context', body: words(300) },
+      { title: 'Payoff beat', body: words(200) },
+      { title: 'CTA', body: words(60) },
+    ])
+    const stamps = all('.pk-chapter__stamp').map((el) => el.textContent)
+    expect(stamps[0]).toBe('00:00')
+    expect(stamps).toHaveLength(4)
+    const labels = all<HTMLInputElement>('.pk-chapter__label').map((el) => el.value)
+    expect(labels).toEqual(['Hook', 'Context', 'Payoff beat', 'CTA'])
+  })
+
+  it('states YouTube’s three chapter rules against the list, as facts', async () => {
+    await openPackaging([
+      { title: 'Hook', body: words(120) },
+      { title: 'Context', body: words(300) },
+      { title: 'Payoff beat', body: words(200) },
+      { title: 'CTA', body: words(60) },
+    ])
+    const findings = all('.pk-finding')
+    expect(findings).toHaveLength(3)
+    // First 00:00, at least three, each at least ten seconds — all satisfied here.
+    expect(findings.every((el) => el.className.includes('is-met'))).toBe(true)
+    expect(findings.map((el) => el.textContent).join(' ')).toContain('00:00')
+  })
+
+  it('names the chapters that run under ten seconds instead of scoring the script', async () => {
+    await openPackaging([
+      { title: 'Hook', body: words(120) },
+      { title: 'Aside', body: 'two words' },
+      { title: 'Payoff beat', body: words(200) },
+      { title: 'CTA', body: words(60) },
+    ])
+    const length = all('.pk-finding').find((el) => el.textContent?.includes('10 seconds'))
+    expect(length?.className).not.toContain('is-met')
+    expect(length?.textContent).toContain('Aside')
+    expect(length?.querySelector('.pk-finding__mark')?.textContent).toBe('Not yet')
+  })
+
+  it('a chapter label is an override — blanking it goes back to the section title', async () => {
+    await openPackaging([
+      { title: 'Hook', body: words(120) },
+      { title: 'Context', body: words(300) },
+      { title: 'Payoff beat', body: words(200) },
+      { title: 'CTA', body: words(60) },
+    ])
+    const label = all<HTMLInputElement>('.pk-chapter__label')[0]!
+    setValue(label, 'Why I quit')
+    expect(packagingOf(studio().activeDocument!).chapterLabels).toEqual({
+      [studio().activeDocument!.sections[0]!.id]: 'Why I quit',
+    })
+    setValue(all<HTMLInputElement>('.pk-chapter__label')[0]!, '')
+    expect(packagingOf(studio().activeDocument!).chapterLabels).toBeUndefined()
+    expect(all<HTMLInputElement>('.pk-chapter__label')[0]!.value).toBe('Hook')
+  })
+
+  it('drops the derived chapters into the description, once', async () => {
+    await openPackaging([
+      { title: 'Hook', body: words(120) },
+      { title: 'Context', body: words(300) },
+      { title: 'Payoff beat', body: words(200) },
+      { title: 'CTA', body: words(60) },
+    ])
+    act(() => button('Add the chapters').click())
+    const description = packagingOf(studio().activeDocument!).description
+    expect(description.split('\n')[0]).toBe('00:00 Hook')
+    expect(description).toContain('CTA')
+
+    act(() => button('Add the chapters').click())
+    expect(packagingOf(studio().activeDocument!).description).toBe(description)
+  })
+
+  it('drops the script’s existing sources into the description as plain text', async () => {
+    await openPackaging()
+    act(() => studio().addMaterial())
+    const material = studio().activeDocument!.materials![0]!
+    act(() =>
+      studio().editMaterial(material.id, {
+        title: 'The report',
+        source: 'https://example.org/report',
+      }),
+    )
+    act(() => button('Add the sources').click())
+    const description = packagingOf(studio().activeDocument!).description
+    expect(description).toContain('Sources')
+    expect(description).toContain('The report — https://example.org/report')
+    // Plain text, not Markdown a description would publish literally.
+    expect(description).not.toContain('**')
+  })
+
+  it('offers a sponsorship line to edit, and says the description alone is not enough', async () => {
+    await openPackaging()
+    act(() => button('Add a sponsorship line').click())
+    expect(packagingOf(studio().activeDocument!).description).toContain('sponsored')
+    expect(host?.textContent).toContain('FTC')
+    expect(host?.textContent).toMatch(/in the video itself/i)
+  })
+
+  it('marks where “Show more” falls, and says it is an estimate', async () => {
+    await openPackaging()
+    const description = q<HTMLTextAreaElement>('.pk-textarea--tall')
+    setValue(description, 'x'.repeat(300))
+    expect(q('.pk-fold__marker').textContent).toContain('Show more')
+    expect(q('.pk-fold__label').textContent).toMatch(/estimate, not a limit/i)
+  })
+
+  it('counts tags against YouTube’s 500, and repeats YouTube’s own words about them', async () => {
+    await openPackaging()
+    const tags = all<HTMLTextAreaElement>('.pk-textarea').at(-2)!
+    setValue(tags, 'a'.repeat(501))
+    expect(q('.pk-field .pk-count.is-over')).not.toBeNull()
+    expect(host?.textContent).toContain('minimal role')
+  })
+
+  it('takes a pinned comment, and invents no limit for it', async () => {
+    await openPackaging()
+    const pinned = all<HTMLTextAreaElement>('.pk-textarea').at(-1)!
+    setValue(pinned, 'Timestamps are in the description. What should I cover next?')
+    expect(packagingOf(studio().activeDocument!).pinnedComment).toContain('Timestamps')
+    // No counter under it: YouTube publishes no comment limit to count against.
+    const pinnedField = pinned.closest('.pk-field')
+    expect(pinnedField?.querySelector('.pk-count')).toBeNull()
+  })
+})
+
+describe('the preview', () => {
+  it('draws one frame per surface, and switches between them', async () => {
+    await openPackaging()
+    const tabs = all<HTMLButtonElement>('.pk-tab').map((el) => el.textContent)
+    expect(tabs).toEqual(['Search', 'Suggested', 'Mobile', 'Thumbnail only'])
+    expect(q('.pk-frame').className).toContain('pk-frame--search')
+
+    act(() => all<HTMLButtonElement>('.pk-tab')[3]!.click())
+    expect(q('.pk-frame').className).toContain('pk-frame--thumbnail')
+  })
+
+  it('shows the writer’s own words in the frame', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'The Tuesday I quit')
+    expect(q('.pk-frame__title').textContent).toBe('The Tuesday I quit')
+  })
+
+  it('invents no channel name and no view count — only obvious placeholders', async () => {
+    await openPackaging()
+    expect(all('.pk-chrome__bar').length).toBeGreaterThan(0)
+    expect(q('.pk-preview__note').textContent).toMatch(/grey bars stand in/i)
+    // The image slot says there is no image rather than drawing a fake one.
+    expect(q('.pk-thumb__empty').textContent).toMatch(/no thumbnail text/i)
+  })
+
+  it('flips a candidate in the frame WITHOUT changing which one is chosen', async () => {
+    await openPackaging()
+    const inputs = all<HTMLInputElement>('.pk-option__field .pk-input')
+    setValue(inputs[0]!, 'First idea')
+    setValue(inputs[1]!, 'Second idea')
+
+    const chips = all<HTMLButtonElement>('.pk-flipper .pk-chip')
+    act(() => chips[1]!.click())
+
+    expect(q('.pk-frame__title').textContent).toBe('Second idea')
+    expect(q('.pk-flipper__note').textContent).toMatch(/chosen one is unchanged/i)
+    // The record still says the first one is chosen.
+    expect(primaryOptionText(packagingOf(studio().activeDocument!), 'title')).toBe('First idea')
+  })
+
+  it('produces no file: exports read sections, and packaging is not one', async () => {
+    await openPackaging([{ title: 'Hook', body: 'The opening line.' }])
+    const before = exportDocument(studio().activeDocument!, 'export.plaintext').content
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'A title nobody exports')
+    setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'A description nobody exports')
+
+    const after = exportDocument(studio().activeDocument!, 'export.plaintext').content
+    expect(after).toBe(before)
+    expect(after).not.toContain('nobody exports')
+    // Nor does the script-plus-sources export, which is the one that goes furthest.
+    expect(exportDocument(studio().activeDocument!, 'export.script-sources').content).not.toContain(
+      'nobody exports',
+    )
+  })
+})
+
+describe('the pinned promise strip', () => {
+  it('pins the chosen title and the script’s own opening line', async () => {
+    await openPackaging([{ title: 'Hook', body: 'I quit my job on a Tuesday.' }])
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'The Tuesday I quit')
+
+    expect(q('.promise-strip__title').textContent).toBe('The Tuesday I quit')
+    expect(q('.promise-strip__hook').textContent).toBe('I quit my job on a Tuesday.')
+    expect(host?.querySelector('.promise-strip__placeholder')).toBeNull()
+  })
+
+  it('follows the chosen option rather than the first one written', async () => {
+    await openPackaging()
+    const inputs = all<HTMLInputElement>('.pk-option__field .pk-input')
+    setValue(inputs[0]!, 'First idea')
+    setValue(inputs[2]!, 'Third idea')
+    act(() => all<HTMLInputElement>('input[name="pk-primary-title"]')[2]!.click())
+    expect(q('.promise-strip__title').textContent).toBe('Third idea')
+  })
+})
+
+describe('packaging is document-owned writing (ADR 0024)', () => {
+  it('a packaging edit is undoable on the studio’s one undo route', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'A title')
+    expect(studio().canUndo).toBe(true)
+
+    act(() => studio().undo())
+    expect(primaryOptionText(packagingOf(studio().activeDocument!), 'title')).toBe('')
+
+    act(() => studio().redo())
+    expect(primaryOptionText(packagingOf(studio().activeDocument!), 'title')).toBe('A title')
+  })
+
+  it('marks the manuscript unsaved, and survives an explicit save', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'A saved title')
+    expect(studio().dirty).toBe(true)
+
+    await act(async () => { await studio().save() })
+    const stored = documents.docs.get(studio().activeDocument!.id)
+    expect(primaryOptionText(packagingOf(stored!), 'title')).toBe('A saved title')
+  })
+
+  it('writes no packaging field at all onto a document nobody has packaged', async () => {
+    await openPackaging()
+    await act(async () => { await studio().save() })
+    expect(documents.docs.get(studio().activeDocument!.id)?.packaging).toBeUndefined()
+  })
+})

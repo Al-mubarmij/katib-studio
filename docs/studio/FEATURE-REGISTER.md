@@ -15,6 +15,11 @@ The later owner-accepted sequence is different and is the build sequence: the in
 - **`FR-U011` Quick Capture into a Project inbox** — explicitly deferred by ADR 0023 (logged, not built). Still `candidate`; the project tree gives it an obvious future home under the project root, which is why it is worth keeping named.
 - **`FR-U216` Bilingual chrome i18n seam** — still `owner-decision`, and deliberately not invented. The project tree, project bar and promise strip are LTR-English chrome built on logical properties with bidi-isolated content, so mirroring stays free if that decision is ever taken.
 
+**Recorded 2026-08-16 (ADR 0024, Packaging).** Packaging is new work from the build-plan ledger, not a recovery, so no row moved *into* `shipped`. One row is decided by it, and one is named so the connection is not lost:
+
+- **`FR-U142` Title-promise versus script-delivery check** — still `candidate`, and deliberately so. The phase that owns the title has now shipped and refuses to build it: Packaging states counts, the destination's own published limits, and clearly-labelled estimates, and it never claims a title does or does not "match" the script (ADR 0024, "Not included"; ADR 0004 forbids the fake measure such a check would need). Its disposition is left alone rather than moved to `cut/out-of-scope`, because a cut is an OWNER decision and moving it would also mean loosening this register's mechanical guard — neither belongs in a build phase. It is named here so the refusal is on the record and the row cannot drift into being built by assumption.
+- **`FR-U059` Export preflight report** — untouched, still `sequenced`. Packaging's chapter findings are factual statements about a derived list against YouTube's published rules; they are not the Production Packet preflight and do not stand in for it.
+
 Required bounds for that sequence:
 
 - Comments are open/resolved, durable through lifecycle, current-comment facts live in Inspector, and open comments are reachable from Findings.

@@ -11,6 +11,15 @@ import {
 } from './ktb'
 import { addRangeComment, createDocument, type MaterialItem } from './document'
 import {
+  emptyPackaging,
+  packagingOf,
+  primaryOptionText,
+  setChapterLabel,
+  setPackagingText,
+  setPrimaryPackagingOption,
+  updatePackagingOption,
+} from './packaging'
+import {
   createProject,
   DEFAULT_PROJECT_ID,
   defaultProject,
@@ -405,5 +414,64 @@ describe('grouping survives a .ktb round-trip', () => {
     expect(groups).toHaveLength(1)
     expect(groups[0]?.project.id).toBe(DEFAULT_PROJECT_ID)
     expect(groups[0]?.documents.map((d) => d.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
+  /** A packaged document inside a valid one-Project aggregate. */
+  function packagedBundle(packaging?: unknown): KtbBundle {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'Hook', body: 'The opening line.' }]
+    let record = emptyPackaging()
+    record = updatePackagingOption(record, 'title', 'title-1', 'The first idea')
+    record = updatePackagingOption(record, 'title', 'title-2', 'The Tuesday I quit')
+    record = setPrimaryPackagingOption(record, 'title', 'title-2')
+    record = setPackagingText(record, 'description', '00:00 Hook\n\nSources\nA — b')
+    record = setPackagingText(record, 'tags', 'one, two')
+    record = setPackagingText(record, 'pinnedComment', 'Timestamps below.')
+    record = setChapterLabel(record, 'section', 'Why I quit')
+    document.packaging = (packaging ?? record) as typeof record
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: {},
+    }
+  }
+
+  it('carries every field, the chosen mark and the chapter labels through the file', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(packagedBundle())))
+    const packaging = packagingOf(parsed.documents[0]!)
+    expect(primaryOptionText(packaging, 'title')).toBe('The Tuesday I quit')
+    // The rejected candidate travels too — nothing is deleted.
+    expect(packaging.titles.map((option) => option.text)).toContain('The first idea')
+    expect(packaging.description).toContain('00:00 Hook')
+    expect(packaging.tags).toBe('one, two')
+    expect(packaging.pinnedComment).toBe('Timestamps below.')
+    expect(packaging.chapterLabels).toEqual({ section: 'Why I quit' })
+  })
+
+  it('refuses a chosen mark that names an option the file does not contain', () => {
+    const broken = packagedBundle({
+      titles: [{ id: 'title-1', text: 'one' }],
+      primaryTitleId: 'not-in-the-file',
+    })
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(broken)))).toThrow(KtbFormatError)
+  })
+
+  it('refuses a candidate that is not an { id, text } record', () => {
+    const broken = packagedBundle({ titles: [{ id: 'title-1', text: 7 }] })
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(broken)))).toThrow(KtbFormatError)
+  })
+
+  it('a document with no packaging reads back with none — no key is invented', () => {
+    const bundle = packagedBundle()
+    delete bundle.documents[0]!.packaging
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]?.packaging).toBeUndefined()
   })
 })

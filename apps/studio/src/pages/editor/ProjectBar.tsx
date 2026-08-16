@@ -1,4 +1,5 @@
 import { Bidi } from '@katib/ui'
+import { type VideoPromise } from '@katib/core'
 import { PromiseStrip } from './PromiseStrip'
 
 /**
@@ -14,7 +15,7 @@ import { PromiseStrip } from './PromiseStrip'
  *  - the PROJECT's name and its type, which is the one fact that says where you are.
  *    The open DOCUMENT's name is not repeated here: it is the first line of the
  *    manuscript and the current row of the project tree (one fact, one home);
- *  - the pinned promise strip, which later phases fill from Packaging.
+ *  - the pinned promise strip, filled from Packaging (ADR 0024).
  *
  * The name renders inside a bidi isolate, so an Arabic project name stays RTL inside
  * the LTR English chrome without dragging the row around it.
@@ -24,9 +25,16 @@ interface ProjectBarProps {
   /** The project type's plain label ("Long video"), or null for a plain project. */
   typeLabel: string | null
   onBackToLibrary: () => void
+  /** The video's live promise — its chosen title and the script's hook (ADR 0024). */
+  promise: VideoPromise | null
 }
 
-export function ProjectBar({ projectTitle, typeLabel, onBackToLibrary }: ProjectBarProps) {
+export function ProjectBar({
+  projectTitle,
+  typeLabel,
+  onBackToLibrary,
+  promise,
+}: ProjectBarProps) {
   return (
     <header className="ed-topbar">
       <button type="button" className="ed-back" onClick={onBackToLibrary}>
@@ -43,7 +51,7 @@ export function ProjectBar({ projectTitle, typeLabel, onBackToLibrary }: Project
         <span className="ed-project-type">{typeLabel}</span>
       )}
 
-      <PromiseStrip />
+      <PromiseStrip promise={promise} />
     </header>
   )
 }

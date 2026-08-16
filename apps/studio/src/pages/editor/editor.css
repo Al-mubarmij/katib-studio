@@ -118,6 +118,42 @@
   font-size: var(--w-text-caption);
   color: var(--w-ink-faint);
 }
+/* The filled strip (ADR 0024): the chosen title, then the script's opening line. One
+   row that truncates rather than wrapping — the chrome must not change height as the
+   writer types, or the manuscript would shift under the caret. */
+.promise-strip__promise {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.promise-strip__title {
+  flex: none;
+  max-inline-size: 32rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.promise-strip__sep {
+  flex: none;
+  inline-size: 1px;
+  block-size: 0.9em;
+  background-color: var(--w-line-hairline);
+}
+/* The hook is the quieter half: it is context for the title, not a second heading. */
+.promise-strip__hook {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
 
 /* ---- crash-restore banner ---------------------------------------------- */
 .ed-banner {

@@ -1,0 +1,570 @@
+/* The Packaging node's view (ADR 0024).
+ *
+ * Two columns on a wide screen — the writer's fields, and the preview beside them so
+ * it updates as they type (the Hootsuite/Sprout/Yoast convention: a preview behind a
+ * button is a preview nobody opens). One column when there is not room for two.
+ *
+ * It obeys the studio's existing CSS law: colours come from --w-* tokens only, fields
+ * are FLAT (no painted border — the caret and the sunken fill are the affordance) and
+ * edges belong to panels. Nothing in here carries meaning by colour alone: the count
+ * changes its words when it goes over, and a chapter finding says "Met" / "Not yet"
+ * in text.
+ */
+
+.pk-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  /* The breakpoint below is about THIS pane's width, not the window's: the writer can
+     have both side docks open, which leaves the middle far narrower than the viewport.
+     A viewport media query would keep two columns in a 400px slot. */
+  container-type: inline-size;
+}
+
+.pk-head {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-6);
+}
+.pk-head__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.pk-head__meta {
+  margin: var(--w-space-1) 0 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+
+.pk-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: var(--w-space-8);
+  align-items: start;
+  max-inline-size: var(--w-max-content);
+}
+/* One column as soon as two would squeeze the writing. The preview follows the
+   fields in DOM order, so the visual order and the focus order stay the same. */
+@container (max-width: 56rem) {
+  .pk-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--w-space-6);
+  }
+}
+
+.pk-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-8);
+  min-inline-size: 0;
+}
+
+/* ---- one field ----------------------------------------------------------- */
+
+.pk-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+.pk-field__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* "Who writes it, what shape it is" — the plain sentence under every field name. */
+.pk-field__meta {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-secondary);
+}
+/* Quieter still: where a number came from, and what it is not. */
+.pk-field__note {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-faint);
+}
+.pk-empty {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-faint);
+}
+
+/* ---- flat fields --------------------------------------------------------- */
+
+.pk-input,
+.pk-textarea {
+  inline-size: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-2) var(--w-space-3);
+}
+.pk-textarea {
+  min-block-size: 5rem;
+  resize: vertical;
+}
+.pk-textarea--tall {
+  min-block-size: 12rem;
+}
+.pk-input:focus-visible,
+.pk-textarea:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the count ----------------------------------------------------------- */
+
+.pk-count {
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  min-block-size: var(--w-text-caption);
+}
+/* Silent while there is room. The element stays in the flow so nothing jumps when
+   the count appears. */
+.pk-count.is-quiet {
+  color: transparent;
+}
+/* Over the limit. The colour is a SECOND signal only: the sentence itself already
+   says "N characters too many" (WCAG 1.4.1, and the USWDS correction). */
+.pk-count.is-over {
+  color: var(--w-status-block);
+  font-weight: var(--w-weight-semibold);
+}
+
+.pk-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the candidate list -------------------------------------------------- */
+
+.pk-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.pk-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+}
+.pk-option__primary {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-control-height-sm);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.pk-option__primary-label {
+  white-space: nowrap;
+}
+.pk-option__field {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+
+/* ---- buttons ------------------------------------------------------------- */
+
+.pk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+.pk-btn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-1) var(--w-space-3);
+  min-block-size: var(--w-control-height-sm);
+  cursor: pointer;
+}
+.pk-btn:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.pk-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the description fold ------------------------------------------------ */
+
+.pk-fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  padding: var(--w-space-3);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+}
+.pk-fold__label {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.pk-fold__text {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* A description is many lines and they are not all in one language: an Arabic
+     opening above a block of `00:00 Hook` chapter lines is the ordinary case here.
+     `plaintext` resolves the direction of EACH line from its own first strong
+     character (a hard newline starts a new bidi paragraph under `pre-wrap`), so a
+     timestamp line keeps its timestamp at the start instead of being flipped to the
+     end by the Arabic paragraph above it. One isolate around the whole block cannot
+     do this — it would resolve the entire preview as one direction. */
+  unicode-bidi: plaintext;
+}
+/* Where "Show more" is estimated to fall — a marker in the writer's own text, not a
+   verdict on it. */
+.pk-fold__marker {
+  display: inline-block;
+  margin-inline: var(--w-space-1);
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.pk-fold__rest {
+  color: var(--w-ink-faint);
+}
+.pk-fold__empty {
+  color: var(--w-ink-faint);
+}
+
+/* ---- chapters ------------------------------------------------------------ */
+
+.pk-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.pk-chapter {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+}
+.pk-chapter__stamp,
+.pk-chapter__length {
+  flex: none;
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+}
+.pk-chapter__stamp {
+  min-inline-size: 4.5rem;
+}
+.pk-chapter__length {
+  min-inline-size: 3.5rem;
+  text-align: end;
+}
+.pk-chapter__label {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.pk-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.pk-finding {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
+}
+/* The WORD is the state. The colour only agrees with it. */
+.pk-finding__mark {
+  flex: none;
+  min-inline-size: 4rem;
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-status-warn);
+}
+.pk-finding.is-met .pk-finding__mark {
+  color: var(--w-status-pass);
+}
+
+/* ---- the preview --------------------------------------------------------- */
+
+.pk-preview {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+  padding: var(--w-space-4);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+}
+@container (max-width: 56rem) {
+  .pk-preview {
+    position: static;
+  }
+}
+.pk-preview__disclaimer,
+.pk-preview__blurb,
+.pk-preview__note {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-faint);
+}
+
+.pk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1);
+}
+.pk-tab {
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-full);
+  padding: var(--w-space-1) var(--w-space-3);
+  min-block-size: var(--w-chip-height);
+  cursor: pointer;
+}
+.pk-tab.is-current {
+  color: var(--w-ink-primary);
+  border-color: var(--w-line-control);
+  background-color: var(--w-surface-sunken);
+  font-weight: var(--w-weight-semibold);
+}
+.pk-tab:focus-visible,
+.pk-chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the mock frames ----------------------------------------------------- */
+
+.pk-frame {
+  display: flex;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+.pk-frame--search,
+.pk-frame--suggested {
+  flex-direction: row;
+}
+.pk-frame--mobile,
+.pk-frame--thumbnail {
+  flex-direction: column;
+}
+.pk-frame--mobile {
+  max-inline-size: 20rem;
+}
+.pk-frame__body {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+/* Two lines, then it is cut — the destination clips it, so the drawing clips it too.
+   The ellipsis IS the feedback; nothing here predicts truncation with a number. */
+.pk-frame__title {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pk-frame__snippet {
+  margin: 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pk-frame__title.is-empty,
+.pk-frame__snippet.is-empty {
+  color: var(--w-ink-faint);
+  font-weight: var(--w-weight-regular);
+}
+
+/* The image slot. There is no image: the studio holds the WORDS that go on a
+   thumbnail, so the plate is plainly a plate. */
+.pk-thumb {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-space-2);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+}
+.pk-thumb--wide {
+  inline-size: 100%;
+}
+.pk-thumb--small {
+  inline-size: 10.5rem;
+}
+/* In a SEARCH result the image sits BESIDE the words, so it takes a share of the row
+   rather than all of it — otherwise the title and the snippet are squeezed to nothing
+   and the frame stops showing the very truncation it exists to show. */
+.pk-frame--search .pk-thumb--wide {
+  inline-size: 45%;
+  max-inline-size: 20rem;
+}
+.pk-thumb__plate {
+  position: absolute;
+  inset: 0;
+  background-color: var(--w-surface-sunken);
+}
+.pk-thumb__text {
+  position: relative;
+  margin: 0;
+  text-align: center;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  line-height: var(--w-leading-subtitle);
+  color: var(--w-ink-primary);
+  overflow-wrap: anywhere;
+}
+.pk-thumb--small .pk-thumb__text {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+}
+.pk-thumb__empty {
+  position: relative;
+  margin: 0;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+/* Exactly where the destination puts it, because covering the end of the thumbnail's
+   own words is the most common thing it does. */
+.pk-thumb__badge {
+  position: absolute;
+  inset-block-end: var(--w-space-1);
+  inset-inline-end: var(--w-space-1);
+  padding: 0 var(--w-space-1);
+  border-radius: var(--w-radius-control);
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-on-status);
+  background-color: var(--w-ink-primary);
+}
+
+/* Grey bars where the channel name and the view count would be. Obviously a
+   placeholder, so it can never be mistaken for a number the studio knows. */
+.pk-chrome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.pk-chrome__bar {
+  block-size: var(--w-space-2);
+  border-radius: var(--w-radius-full);
+  background-color: var(--w-surface-sunken);
+}
+.pk-chrome__bar--name {
+  inline-size: 45%;
+}
+.pk-chrome__bar--meta {
+  inline-size: 65%;
+}
+
+/* ---- flipping a candidate in the frame ----------------------------------- */
+
+.pk-flipper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--w-space-1);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+.pk-flipper__label {
+  margin-inline-end: var(--w-space-1);
+}
+.pk-flipper__note {
+  inline-size: 100%;
+}
+.pk-chip {
+  font: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-full);
+  min-inline-size: var(--w-space-6);
+  min-block-size: var(--w-space-6);
+  cursor: pointer;
+}
+.pk-chip.is-current {
+  color: var(--w-ink-primary);
+  border-color: var(--w-line-control);
+  background-color: var(--w-surface-sunken);
+  font-weight: var(--w-weight-semibold);
+}
+.pk-chip:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}

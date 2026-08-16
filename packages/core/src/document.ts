@@ -11,6 +11,9 @@
  * so they are trivially unit-testable and the state layer stays thin.
  */
 import { remapLineage, type Lineage } from './lineage'
+// `packaging.ts` imports this module's TYPES only, so that edge disappears at compile
+// time and this value import is not a run-time cycle.
+import { packagingOf, remapPackaging, type Packaging } from './packaging'
 import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
 import {
   captureDurableTextRange,
@@ -245,6 +248,22 @@ export interface StudioDocument {
    * as `[]` (`doc.beatSheet ?? []`).
    */
   beatSheet?: string[]
+  /**
+   * The words this piece is met by before anyone reads or watches it: title and
+   * thumbnail-text candidates, the description, chapter labels, tags and the pinned
+   * comment (`packaging.ts`, ADR 0024).
+   *
+   * It lives on the DOCUMENT, beside the writing it packages, because that is what
+   * gives it every guarantee the studio already keeps without inventing a second
+   * one: one undo route, explicit Save and History, crash restore, Cuts,
+   * Duplicate/Trash/Move and `.ktb` remint all work on a document already.
+   *
+   * Optional and residue-free, the same posture as every field above: a document
+   * nobody has packaged carries no key, and every reader goes through
+   * `packagingOf(doc)`, which reads a missing or damaged value as an empty record.
+   * Ordinary content exports never include it — a description is not the manuscript.
+   */
+  packaging?: Packaging
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -418,6 +437,18 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
+  // Packaging travels with the writing it packages. Its option ids are reminted like
+  // every other owned id (a copy shares none with its source), the PRIMARY marks are
+  // re-pointed at the copy's own options, and the chapter labels move through the SAME
+  // section map the promises and links use — otherwise every label would read as
+  // belonging to a section that is not in this document.
+  if (doc.packaging !== undefined) {
+    copy.packaging = remapPackaging(
+      packagingOf(doc),
+      () => mintOwnedId(),
+      (id) => idMap.get(id) ?? id,
+    )
+  }
   return copy
 }
 

@@ -22,6 +22,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { type Packaging, type PackagingOption } from './packaging'
 import { type SavedLine } from './craft'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
@@ -146,6 +147,82 @@ function requiredString(value: unknown, path: string): string {
 function optionalString(value: unknown, path: string): string | undefined {
   if (value === undefined) return undefined
   return requiredString(value, path)
+}
+
+/**
+ * Validate a document's packaging record (ADR 0024). Strict about SHAPE — an option
+ * is `{ id, text }` with a non-empty unique id, and every text field is a string —
+ * because a malformed record read straight into the UI would be a broken panel.
+ *
+ * Deliberately NOT strict about a chapter label whose section is no longer in the
+ * document: unlike a comment anchor, an orphan label is inert (nothing renders it,
+ * nothing points at it) and dropping it would quietly destroy a line the writer
+ * typed if the archive ever travels back. Shape is validated; content is kept.
+ */
+function parsePackaging(value: unknown, path: string): Packaging | undefined {
+  if (!isPlainObject(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  const parseOptions = (raw: unknown, listPath: string): PackagingOption[] => {
+    if (raw === undefined) return []
+    if (!Array.isArray(raw)) invalidArchiveField(listPath)
+    return raw.map((option, index) => {
+      const optionPath = `${listPath}[${index}]`
+      if (!isPlainObject(option)) invalidArchiveField(optionPath)
+      const id = requiredString(option.id, `${optionPath}.id`)
+      if (ids.has(id)) invalidArchiveField(`${optionPath}.id`)
+      ids.add(id)
+      if (typeof option.text !== 'string') invalidArchiveField(`${optionPath}.text`)
+      return { id, text: option.text }
+    })
+  }
+  const titles = parseOptions(value.titles, `${path}.titles`)
+  const thumbnailTexts = parseOptions(value.thumbnailTexts, `${path}.thumbnailTexts`)
+  const text = (raw: unknown, field: string): string => {
+    if (raw === undefined) return ''
+    if (typeof raw !== 'string') invalidArchiveField(`${path}.${field}`)
+    return raw
+  }
+  const packaging: Packaging = {
+    titles,
+    thumbnailTexts,
+    description: text(value.description, 'description'),
+    tags: text(value.tags, 'tags'),
+    pinnedComment: text(value.pinnedComment, 'pinnedComment'),
+  }
+  // A primary mark must name an option that is really in its own list; anything else
+  // would restore a chosen line that does not exist.
+  const primary = (raw: unknown, options: PackagingOption[], field: string): string | undefined => {
+    if (raw === undefined) return undefined
+    const id = requiredString(raw, `${path}.${field}`)
+    if (!options.some((option) => option.id === id)) invalidArchiveField(`${path}.${field}`)
+    return id
+  }
+  const primaryTitleId = primary(value.primaryTitleId, titles, 'primaryTitleId')
+  if (primaryTitleId !== undefined) packaging.primaryTitleId = primaryTitleId
+  const primaryThumbnailTextId = primary(
+    value.primaryThumbnailTextId,
+    thumbnailTexts,
+    'primaryThumbnailTextId',
+  )
+  if (primaryThumbnailTextId !== undefined) packaging.primaryThumbnailTextId = primaryThumbnailTextId
+  if (value.chapterLabels !== undefined) {
+    const labelsPath = `${path}.chapterLabels`
+    if (!isPlainObject(value.chapterLabels)) invalidArchiveField(labelsPath)
+    const labels: Record<string, string> = {}
+    for (const [sectionId, label] of Object.entries(value.chapterLabels)) {
+      if (typeof label !== 'string') invalidArchiveField(`${labelsPath}.${sectionId}`)
+      labels[sectionId] = label
+    }
+    if (Object.keys(labels).length > 0) packaging.chapterLabels = labels
+  }
+  const empty =
+    titles.length === 0 &&
+    thumbnailTexts.length === 0 &&
+    packaging.description === '' &&
+    packaging.tags === '' &&
+    packaging.pinnedComment === '' &&
+    packaging.chapterLabels === undefined
+  return empty ? undefined : packaging
 }
 
 function parseHeldBeats(
@@ -552,6 +629,10 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
         createdAt: requiredString(promise.createdAt, `${promisePath}.createdAt`),
       }
     })
+  }
+  if (value.packaging !== undefined) {
+    const packaging = parsePackaging(value.packaging, `${path}.packaging`)
+    if (packaging !== undefined) snapshot.packaging = packaging
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`

@@ -54,6 +54,8 @@ import {
   linkMaterialToSection,
   linksForSection,
   matchPastedText,
+  isDefaultPackaging,
+  packagingOf,
   makeSavedLine,
   makeVersion,
   markPromisePayoff as markPromisePayoffPure,
@@ -108,6 +110,7 @@ import {
   type DocumentVersion,
   type Format,
   type HeldBeat,
+  type Packaging,
   type Project,
   type RangeComment,
   type ProjectRepository,
@@ -420,6 +423,17 @@ export interface StudioValue {
   restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
   renameActive: (title: string, options?: EditOptions) => void
+  /**
+   * Change the open document's packaging (ADR 0024). One door for the whole record:
+   * the caller passes a pure `@katib/core` helper, so the product rules stay in core
+   * and this stays a transport.
+   *
+   * `coalesceKey` names the field being typed into (`packaging:description`,
+   * `packaging:title:<optionId>`) so a run of typing is ONE undo step, exactly as a
+   * section body or a material field is. Leave it off for a structural move — adding
+   * a candidate, moving the primary mark — so it cuts its own step.
+   */
+  editPackaging: (updater: (packaging: Packaging) => Packaging, coalesceKey?: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -2148,6 +2162,32 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * The one door for every packaging change (ADR 0024).
+   *
+   * It goes through `applyEdit` like any other document edit, and that is the whole
+   * point of putting packaging on the document: this one line buys undo/redo at the
+   * right grain, the dirty mark, the debounced crash backup, explicit Save, History,
+   * and `.ktb` — with no second persistence model and no change to ADR 0011.
+   *
+   * `packagingOf` supplies an empty record for a document that has none, so the
+   * caller never has to ask whether packaging exists yet; the field is only written
+   * once the record differs from that supplied default, so a document nobody packaged
+   * keeps no residue while a real decision on a still-blank candidate does persist.
+   */
+  const editPackaging = useCallback(
+    (updater: (packaging: Packaging) => Packaging, coalesceKey?: string) => {
+      applyEdit((cur) => {
+        const current = packagingOf(cur)
+        const next = updater(current)
+        if (next === current) return cur
+        if (cur.packaging === undefined && isDefaultPackaging(next)) return cur
+        return { ...cur, packaging: next }
+      }, { coalesceKey })
+    },
+    [applyEdit],
+  )
+
   const addMaterial = useCallback(() => {
     applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
   }, [applyEdit])
@@ -2856,6 +2896,7 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
+      editPackaging,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -2959,6 +3000,7 @@ export function StudioProvider({
       restoreSection,
       setStatus,
       renameActive,
+      editPackaging,
       addMaterial,
       editMaterial,
       removeMaterial,

@@ -16,18 +16,20 @@ import {
   formatTickerReadout,
   formatTwoClocks,
   openPromises,
+  packagingOf,
   projectIdOf,
   projectTypeIdOf,
   replaceAll,
   runChecks,
   twoClocksMethod,
+  videoPromise,
   type CheckFinding,
   type DocumentVersion,
   type MaterialPassageLink,
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import { formatFor, projectTypeFor } from '@katib/packs'
+import { formatFor, packagingProfileFor, projectTypeFor } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ProjectBar } from './ProjectBar'
@@ -43,7 +45,9 @@ import {
   type TreeRow,
 } from './projectTreeModel'
 import { ProjectNodeView } from './ProjectNodeView'
+import { PackagingView } from './packaging/PackagingView'
 import './projectTree.css'
+import './packaging/packaging.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
@@ -356,6 +360,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     notice,
     dismissNotice,
     addRangeComment,
+    editPackaging,
   } = useStudio()
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
@@ -364,6 +369,19 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const activeProjectType = useMemo(
     () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
     [activeProject],
+  )
+  // Where this project publishes, as DATA declared by its type (ADR 0024). Null for a
+  // project type with no declared destination, which is also why such a project shows
+  // no Packaging node: there would be no limits, rules or surfaces behind it.
+  const packagingProfile = useMemo(
+    () => packagingProfileFor(activeProjectType.packagingProfileId),
+    [activeProjectType],
+  )
+  // The open document's packaging. `packagingOf` supplies an empty record for a
+  // document that has none, so nothing downstream has to ask whether it exists.
+  const packaging = useMemo(
+    () => (activeDocument ? packagingOf(activeDocument) : null),
+    [activeDocument],
   )
 
   // The manuscript scroll container + a live map of section-id → element, shared
@@ -1326,6 +1344,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         onBackToLibrary={closeDocument}
+        // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
+        // line. Both are read live, so rewriting either updates the strip — which is
+        // the point of pinning it while you draft.
+        promise={packaging ? videoPromise(activeDocument, packaging) : null}
       />
 
       {crashRestore.available && (
@@ -1444,8 +1466,20 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         />
         </div>
 
-        {/* A project node's own view. Empty of state, so it is mounted on demand. */}
-        {projectView !== null && <ProjectNodeView view={projectView} />}
+        {/* A project node's own view, mounted on demand. Packaging is built (ADR 0024)
+            and shows whenever the project's TYPE declares a destination to publish to;
+            Brief and Deliverables are still honestly-empty labelled destinations. */}
+        {projectView === 'packaging' && packagingProfile && packaging ? (
+          <PackagingView
+            document={activeDocument}
+            format={activeFormat}
+            profile={packagingProfile}
+            packaging={packaging}
+            onEdit={editPackaging}
+          />
+        ) : (
+          projectView !== null && <ProjectNodeView view={projectView} />
+        )}
 
         {showProperties && (
           <PropertiesPanel

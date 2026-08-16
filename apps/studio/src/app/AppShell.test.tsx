@@ -157,7 +157,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     act(() => treeRow('Packaging').click())
 
     // The view is shown and honestly labelled…
-    expect(host?.querySelector('.ed-node-view__title')?.textContent).toBe('Packaging')
+    expect(host?.querySelector('.pk-head__title')?.textContent).toBe('Packaging')
     // …the manuscript is hidden (navigation, not a mode)…
     expect(host?.querySelector<HTMLElement>('.ed-centre')?.hasAttribute('hidden')).toBe(true)
     // …and the live editor is STILL mounted, so nothing is lost on the switch.
@@ -167,7 +167,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     // Back to the script: the manuscript returns, the view is gone.
     act(() => treeRow('Script').click())
     expect(host?.querySelector<HTMLElement>('.ed-centre')?.hasAttribute('hidden')).toBe(false)
-    expect(host?.querySelector('.ed-node-view')).toBeNull()
+    expect(host?.querySelector('.pk-view')).toBeNull()
   })
 
   it('a locator row is a treeitem that never takes currency from the document', async () => {

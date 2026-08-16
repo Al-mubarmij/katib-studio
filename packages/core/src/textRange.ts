@@ -23,6 +23,23 @@ export function graphemeBoundaries(text: string): Set<number> {
   return boundaries
 }
 
+/**
+ * How many characters a READER would count — user-perceived characters (grapheme
+ * clusters), not UTF-16 code units.
+ *
+ * `text.length` is wrong for exactly the content this studio is built for: an emoji
+ * counts as two, a flag as four, and an Arabic letter carrying a diacritic as two.
+ * GOV.UK document this as a known defect in their own character-count component; it
+ * is not one worth inheriting when half the writing here is Arabic.
+ */
+export function countGraphemes(text: string): number {
+  if (text === '') return 0
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  let count = 0
+  for (const _item of segmenter.segment(text)) count += 1
+  return count
+}
+
 function graphemes(text: string): string[] {
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   return [...segmenter.segment(text)].map((item) => item.segment)
