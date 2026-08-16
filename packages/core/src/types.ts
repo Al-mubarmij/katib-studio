@@ -44,6 +44,17 @@ export interface SectionSlot {
   min?: number
   max?: number
   hint?: string
+  /**
+   * Does a NEW document of this Format start with one of these? Missing means yes,
+   * which is what every slot written before this field meant.
+   *
+   * `false` says: this is a real kind of section this Format knows about, and the
+   * writer can give a section that role — but a new document does not begin with one.
+   * A sponsor read is the case that needs it: most videos have no sponsor, and seeding
+   * an empty "Sponsor read" beat into every new script would be the studio deciding
+   * something about the writer's video that it has no business deciding.
+   */
+  seed?: boolean
 }
 
 /**

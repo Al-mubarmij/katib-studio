@@ -193,6 +193,47 @@
   outline-offset: 2px;
 }
 
+/* The two small value controls on an Inspector row: the section's ROLE (one of the
+   Format's own), and the runtime TARGET's two numbers. Both sit on the value side of
+   the row, so a row reads the same whether its value is a fact or a field. The fields
+   stay flat — the card is the only border, the same rule the material cards follow. */
+.ed-insp-select,
+.ed-insp-number {
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  padding-block: 2px;
+  padding-inline: var(--w-space-1);
+  text-align: end;
+}
+.ed-insp-select {
+  max-inline-size: 100%;
+}
+.ed-insp-number {
+  inline-size: 4.5rem;
+}
+.ed-insp-select:hover,
+.ed-insp-number:hover {
+  border-color: var(--w-line-hairline);
+}
+.ed-insp-select:focus-visible,
+.ed-insp-number:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.ed-insp-target {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--w-space-1);
+}
+.ed-insp-unit {
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+}
+
 /* ---- Materials tab ----------------------------------------------------- */
 /* Research/reference kept as a linked sibling of the draft — a vertical list of
    items. Each item is a grouping CARD (a card border is fine); the fields inside

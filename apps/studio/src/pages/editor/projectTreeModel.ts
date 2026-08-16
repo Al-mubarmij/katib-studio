@@ -99,6 +99,16 @@ export interface ProjectTreeInput {
   activeDocumentId: string | null
   /** The open document's sections, in order. */
   sections: readonly Section[]
+  /**
+   * The writer-facing label for each section role the active Format declares, keyed by
+   * role id — so the outline can say what a beat IS ("Hook", "Sponsor read") beside its
+   * title without this model knowing one word of any pack's vocabulary.
+   *
+   * A plain qualifier, exactly like a document's format note: a fact, never a verdict,
+   * and never a colour (ADR 0004). A role with no label here shows no note rather than
+   * a raw id.
+   */
+  roleLabels: Readonly<Record<string, string>>
   /** The open document's comments (both states — the tree shows what exists). */
   comments: readonly RangeComment[]
   /** The open document's cuts. */
@@ -314,11 +324,22 @@ function pushDocumentGroups(
   })
   if (isOpen(sectionsId)) {
     for (const section of input.sections) {
+      // What the beat IS, beside what it is called — the Outliner's own "one small
+      // metadata column beside the title" (Scrivener shows Label and Status that way,
+      // as plain words). It only appears when the writer's title says something
+      // DIFFERENT, so the outline never reads "Hook Hook" down the whole page — the
+      // same rule the manuscript's own section marker follows.
+      const role = section.role ? input.roleLabels[section.role] : undefined
+      const note =
+        role && role.trim().toLowerCase() !== section.title.trim().toLowerCase()
+          ? role
+          : undefined
       push({
         id: `${sectionsId}/${section.id}`,
         label: section.title || 'Untitled section',
         depth: 4,
         action: { kind: 'locate-section', sectionId: section.id },
+        ...(note === undefined ? {} : { note }),
         // The outline is the one list you rearrange by hand, exactly as the binder did.
         reorder: { group: sectionsId, id: section.id },
       })

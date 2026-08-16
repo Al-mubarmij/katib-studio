@@ -128,6 +128,19 @@
   min-inline-size: 0;
   overflow: hidden;
 }
+/* The brief's one idea — the promise proper, so it reads with the same weight as the
+   title and takes less room, because there are now three things on one line. */
+.promise-strip__idea {
+  flex: none;
+  max-inline-size: 24rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
 .promise-strip__title {
   flex: none;
   max-inline-size: 32rem;

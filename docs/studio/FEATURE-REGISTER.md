@@ -27,6 +27,13 @@ The later owner-accepted sequence is different and is the build sequence: the in
 - **`FR-U166` retained copy of what a source said / `FR-U251` source rights and cautions travel with a quote** — both still `candidate`. A quote card carries the exact quote **from the script** plus the source the script already records (ADR 0020), and that is attribution only. It does **not** retain what the source said, and rights and cautions do **not** travel with it. The card's own text says as much, so the gap is visible rather than implied.
 - **`FR-U059` export preflight report** — untouched, still `sequenced`. The deliverable exports are direct serializers; they are not the Production Packet and run none of its preflight.
 
+**Recorded 2026-08-16 (ADR 0026, Phase 4 — Brief · targets · outline · sponsor · Materials).** Unlike the three phases before it, this one DOES move recovered rows: five of the capabilities it builds are recovered ones, in their own words. Five rows move to `shipped` — `FR-U015` (a document runtime goal and its word budget; session/project scope is not included), `FR-U143` and `FR-U179` (used-versus-unused research, as presence), `FR-U166` (a source's retained direct quotation) and `FR-U250` (a source's rights). Each row's evidence states its bound, so "shipped" can never be read wider than what was built. Four more rows are named here so none of them can drift into being assumed done:
+
+- **`FR-U233` Section purpose and question answered** — still `candidate`, and its row now says why: a section's ROLE is settable and the outline shows it, which is the purpose half; the question a section answers is not a field and was not built.
+- **`FR-U251` Source rights and cautions travel with a quote** — still `candidate`. A Material now records its rights, and that is where they stay: they do not travel onto a quote card, an on-screen note or an export. The gap is the whole substance of that row.
+- **`FR-U011` Quick Capture into a Project inbox** — still `candidate` and still explicitly DEFERRED, as ADR 0023 deferred it. The Brief is a card of four fields, not an inbox; nothing here captures a stray idea.
+- **`FR-U142` Title-promise versus script-delivery check** — still `candidate` and still refused, for the reason ADR 0024 gave. The Brief now holds the one idea the video promises, and nothing anywhere reads it back against the script to say whether the script keeps it.
+
 Required bounds for that sequence:
 
 - Comments are open/resolved, durable through lifecycle, current-comment facts live in Inspector, and open comments are reachable from Findings.
@@ -40,7 +47,7 @@ Required bounds for that sequence:
 | --- | --- | --- | --- | --- | --- |
 | FR-U039 | B | Annotations, flags, margin notes, and global list | shipped | Shipped core; discoverability correction accepted (fresh-browser) | roadmap; NOW; ADR 0019; automated acceptance 2026-08-13; owner-observed discovery failure 2026-08-13; visible selection-driven "Add comment" entry + fresh-browser first-use acceptance (EN+AR) 2026-08-15 |
 | FR-U066 | B | Settings for reading tempo, appearance, shortcuts, and backups | candidate | Future — unsequenced | reconciliation |
-| FR-U015 | B | Project/session word and runtime targets | candidate | Future — unsequenced | reconciliation |
+| FR-U015 | B | Project/session word and runtime targets | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. BOUNDED: a DOCUMENT's runtime goal and its derived word budget, counted at the Format's speaking clock or the writer's own pace. Session targets, deadlines, per-day figures and project-scope targets are NOT included |
 | FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |
 | FR-U008 | B | Split editor / side-by-side view | candidate | Future — unsequenced | reconciliation |
 | FR-U059 | B | Export preflight report | sequenced | Next — prove one real recipient / one Format | reconciliation; accepted sequence; ADR 0018; ADR 0021 foundation only |
@@ -62,8 +69,8 @@ Required bounds for that sequence:
 | FR-U241 | B | Derived AI-use disclosure statement | candidate | Future — unsequenced | reconciliation |
 | FR-U245 | B | Prompt-injection defense for imported research | candidate | Future — unsequenced | reconciliation |
 | FR-U142 | B | Title-promise versus script-delivery check | candidate | Future — unsequenced | reconciliation |
-| FR-U143 | B | Research-to-draft gap audit | candidate | Future — unsequenced | reconciliation |
-| FR-U179 | B | Unused-research backlog | candidate | Future — unsequenced | reconciliation |
+| FR-U143 | B | Research-to-draft gap audit | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. BOUNDED to the FACT: which sources have and have not reached the writing, derived from the existing links. It states presence and refuses the audit's verdict half — nothing scores a draft against its research (ADR 0004) |
+| FR-U179 | B | Unused-research backlog | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. Final Cut's shape and word: an "Unused" filter, a per-row mark and a count, scoped to the open script. Not a to-do list and not a reminder |
 | FR-U192 | B | Dialect lexicon and spelling-consistency ledger | candidate | Future — unsequenced | reconciliation |
 | FR-U243 | B | Owner-corpus dialect-fidelity retrieval | candidate | Future — unsequenced | reconciliation |
 | FR-U248 | B | Arabic reading-aid overlay (tashkeel without changing stored text) | candidate | Future — unsequenced | reconciliation |
@@ -88,8 +95,8 @@ Required bounds for that sequence:
 | FR-U267 | B | As-recorded text object | candidate | Future — unsequenced | reconciliation |
 | FR-U189 | B | Joke-versus-claim marking | candidate | Future — unsequenced | reconciliation |
 | FR-U191 | B | Voice fingerprint from owner corpus | candidate | Future — unsequenced | reconciliation |
-| FR-U166 | B | Retained copy of what a source said | candidate | Future — unsequenced | reconciliation |
-| FR-U250 | B | Usage rights recorded on a source | candidate | Future — unsequenced | reconciliation |
+| FR-U166 | B | Retained copy of what a source said | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. A Material's "Direct quotation" (Citavi's own field name): the source's words kept apart from the writer's notes, never tidied, never fact checked |
+| FR-U250 | B | Usage rights recorded on a source | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. A Material's "Rights" free-text field (Zotero / Dublin Core / IPTC-XMP "rights usage terms"). Nothing reads it to permit or refuse anything, and no licence identifier is invented |
 | FR-U251 | B | Source rights and cautions travel with a quote | candidate | Future — unsequenced | reconciliation |
 | FR-U253 | B | Quiet provenance, contradiction, and source-drift aids | candidate | Future — unsequenced | reconciliation |
 | FR-U257 | B | Source-link rot and revision detection | candidate | Future — unsequenced | reconciliation |
@@ -97,7 +104,7 @@ Required bounds for that sequence:
 | FR-U260 | B | Cross-piece source register — which pieces cite this source | candidate | Future — unsequenced | reconciliation |
 | FR-U261 | B | Provenance-poor import marking | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
 | FR-U262 | B | Deadline mode with recoverable omissions | candidate | Future — unsequenced | reconciliation |
-| FR-U233 | B | Section purpose and question answered | candidate | Future — unsequenced | reconciliation |
+| FR-U233 | B | Section purpose and question answered | candidate | Future — unsequenced | reconciliation; ADR 0026 ships the PURPOSE half only — a section's role is settable and the outline says what each beat IS — while the question a section answers is not a field and is not built |
 | FR-U020 | D | Scene split/merge at cursor | owner-decision | Decision gate — restructuring | reconciliation; ADR 0018 |
 | FR-U023 | D | Block kinds, statistics, and highlights | owner-decision | Decision gate — format semantics | reconciliation |
 | FR-U032 | D | Continuity sweep against entity canon | owner-decision | Decision gate — scope conflict | reconciliation |

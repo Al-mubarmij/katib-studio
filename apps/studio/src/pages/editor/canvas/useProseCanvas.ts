@@ -462,7 +462,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             // Undo/redo only navigates, so its invalidated-redo floor stays in place.
             if (!meta.historyNavigation) invalidRedoRef.current = 0
             const out = proseToSections(next.doc)
-            echoRef.current = canvasSignature(out)
+            // The fingerprint comes from the SNAPSHOT, not from `out`: the snapshot
+            // carries each section's role, and the guard has to compare like with like
+            // or every keystroke would look like a role change to the patch effect.
+            echoRef.current = canvasSignature(snapshotProse(next.doc))
             wiringRef.current.onChange(out, meta)
           }
           publishSectionElements()
@@ -517,7 +520,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.
-    echoRef.current = canvasSignature(proseToSections(view.state.doc))
+    echoRef.current = canvasSignature(snapshotProse(view.state.doc))
     publishSectionElements()
   }, [source, marker, publishSectionElements])
 

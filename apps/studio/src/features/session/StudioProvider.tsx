@@ -52,6 +52,7 @@ import {
   keptTakesFor,
   KtbFormatError,
   linkMaterialToSection,
+  setSectionRole as setSectionRolePure,
   linksForSection,
   matchPastedText,
   createScreenNote as createScreenNotePure,
@@ -62,8 +63,12 @@ import {
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
   isDefaultPackaging,
+  briefOf,
+  isBriefEmpty,
   packagingOf,
+  runtimeTargetOf,
   withDeliverables,
+  withRuntimeTarget,
   makeSavedLine,
   makeVersion,
   markPromisePayoff as markPromisePayoffPure,
@@ -118,8 +123,10 @@ import {
   type DocumentVersion,
   type Format,
   type HeldBeat,
+  type Brief,
   type Deliverables,
   type Packaging,
+  type RuntimeTarget,
   type ScreenNoteKind,
   type Project,
   type RangeComment,
@@ -393,6 +400,8 @@ export interface StudioValue {
   ) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
+  /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
+  setSectionRole: (sectionId: string, role: string | null) => void
   /**
    * Mark a section for a reel, or take the mark off again (surface brief 002). The mark
    * is part of the document, so it goes through the same door as every other edit: one
@@ -450,6 +459,21 @@ export interface StudioValue {
    * (`deliverables:shot:<sectionId>:visual`) so a run of typing is ONE undo step.
    */
   editDeliverables: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
+  /**
+   * Change the open document's runtime goal (`targets.ts`). The same one-door shape as
+   * the two above, for the same reason — and `undefined` in or out means "no target",
+   * which is how the goal is cleared without ever storing a zero.
+   */
+  editTarget: (
+    updater: (target: RuntimeTarget | undefined) => RuntimeTarget | undefined,
+    coalesceKey?: string,
+  ) => void
+  /**
+   * Change the open document's brief (ADR 0026). The same one door again — and
+   * `coalesceKey` names the FIELD being typed into (`brief:key-message`) so a run of
+   * typing into one field is one undo step and does not swallow the next field's.
+   */
+  editBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => void
   editScreenNote: (id: string, field: 'primary' | 'secondary', value: string) => void
@@ -1802,6 +1826,17 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // Saying what a beat IS ("this one is the sponsor read") is a structural change, not
+  // typing: no coalesce key, so it cuts its own undo step. `null` takes the role back
+  // off, and the roles on offer are the active Format's own — the caller reads them
+  // from the pack, so nothing about a vocabulary lands here.
+  const setSectionRole = useCallback(
+    (sectionId: string, role: string | null) => {
+      applyEdit((cur) => setSectionRolePure(cur, sectionId, role))
+    },
+    [applyEdit],
+  )
+
   // Marking a moment for a reel is a structural change, not typing: no coalesce key, so
   // it cuts its own undo step and ⌘Z takes the mark straight back off.
   const toggleReel = useCallback(
@@ -2230,6 +2265,41 @@ export function StudioProvider({
   const editDeliverables = useCallback(
     (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => {
       applyEdit((cur) => withDeliverables(cur, updater(deliverablesOf(cur))), { coalesceKey })
+    },
+    [applyEdit],
+  )
+
+  /**
+   * The one door for the runtime goal — the same shape again, and deliberately not a
+   * new mechanism. `withRuntimeTarget` keeps it residue-free: clearing the goal removes
+   * the key, and an unchanged goal returns the SAME document so no write happens.
+   */
+  /**
+   * The one door for the brief — same shape, same reasons. `withBrief` keeps it
+   * residue-free: a brief emptied of every field removes the key rather than leaving
+   * `brief: { fields: {} }` behind.
+   */
+  const editBrief = useCallback(
+    (updater: (brief: Brief) => Brief, coalesceKey?: string) => {
+      applyEdit((cur) => {
+        const current = briefOf(cur)
+        const next = updater(current)
+        if (next === current) return cur
+        const copy = { ...cur }
+        if (isBriefEmpty(next)) delete copy.brief
+        else copy.brief = next
+        return copy
+      }, { coalesceKey })
+    },
+    [applyEdit],
+  )
+
+  const editTarget = useCallback(
+    (
+      updater: (target: RuntimeTarget | undefined) => RuntimeTarget | undefined,
+      coalesceKey?: string,
+    ) => {
+      applyEdit((cur) => withRuntimeTarget(cur, updater(runtimeTargetOf(cur))), { coalesceKey })
     },
     [applyEdit],
   )
@@ -2964,6 +3034,7 @@ export function StudioProvider({
       activeFormat,
       editSection,
       setSectionThreads,
+      setSectionRole,
       toggleReel,
       markPromiseSetup,
       markPromisePayoff,
@@ -2986,6 +3057,8 @@ export function StudioProvider({
       renameActive,
       editPackaging,
       editDeliverables,
+      editTarget,
+      editBrief,
       addScreenNote,
       editScreenNote,
       removeScreenNote,
@@ -3072,6 +3145,7 @@ export function StudioProvider({
       activeFormat,
       editSection,
       setSectionThreads,
+      setSectionRole,
       toggleReel,
       markPromiseSetup,
       markPromisePayoff,
@@ -3094,6 +3168,8 @@ export function StudioProvider({
       renameActive,
       editPackaging,
       editDeliverables,
+      editTarget,
+      editBrief,
       addScreenNote,
       editScreenNote,
       removeScreenNote,

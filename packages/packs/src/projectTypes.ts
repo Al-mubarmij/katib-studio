@@ -78,6 +78,13 @@ export interface ProjectType {
    * Packaging node, and none of those numbers exist for it.
    */
   packagingProfileId?: string
+  /**
+   * The few lines this kind of production is decided by, by brief-profile id (ADR
+   * 0026). It is what the Brief node reads its fields, their order and their help from.
+   * Undefined means this type declares no brief — so it shows no Brief node, exactly as
+   * an undeclared destination shows no Packaging node.
+   */
+  briefProfileId?: string
   /** The File ▸ Publish recipe (ledger §1.7). Undefined until that phase builds one. */
   publishRecipeId?: string
 }
@@ -112,6 +119,9 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // A long video is published to YouTube, so its Packaging node reads YouTube's own
   // limits and rules from that profile rather than from anything hardcoded (ADR 0024).
   packagingProfileId: 'packaging.youtube',
+  // The four optional lines a video is decided by, as DATA (ADR 0026): the one idea,
+  // who it is for, what they should do, and the angle.
+  briefProfileId: 'brief.long-video',
   // What the edit needs from a long video, as DATA: which outputs its Deliverables
   // node offers, the footage vocabulary its shot list uses, and the published caption
   // and on-screen-text norms it states (ADR 0025).

@@ -33,6 +33,13 @@ import { remapLineage, type Lineage } from './lineage'
 // `packaging.ts` imports this module's TYPES only, so that edge disappears at compile
 // time and this value import is not a run-time cycle.
 import { packagingOf, remapPackaging, type Packaging } from './packaging'
+// TYPE only, in the same shape as the `packaging.ts` edge above: `targets.ts` imports
+// this module's values, this module imports only its type, so the cycle disappears at
+// compile time.
+import { type RuntimeTarget } from './targets'
+// TYPE only again, the same edge shape: `brief.ts` is pure and imports nothing from
+// here, so this cannot be a run-time cycle.
+import { briefOf, type Brief } from './brief'
 import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
 import {
   captureDurableTextRange,
@@ -104,6 +111,33 @@ export interface MaterialItem {
   source: string
   /** The material's text: a quote, an excerpt, or a note. */
   body: string
+  /**
+   * What the source ACTUALLY SAID, word for word — the retained copy (`FR-U166`).
+   *
+   * Separate from `body` on purpose. The notes field is the writer's own working text
+   * about a source and gets rewritten as they think; this is the source's own words,
+   * kept exactly, so the studio still holds them after the page moves, the link rots or
+   * the writer's summary has drifted. Citavi calls it a DIRECT QUOTATION — copied word
+   * for word — and the same rule applies here: it is not tidied, and a change to it is
+   * a change to what the source is recorded as having said.
+   *
+   * Optional and residue-free: blanking it deletes the key. It is never fact checking
+   * and it makes no claim that the source is right — only that this is what it said.
+   */
+  quotation?: string
+  /**
+   * What may be done with this source — licence, permission, embargo, or "asked and
+   * waiting" (`FR-U250`), in the writer's own words.
+   *
+   * "Rights" is the standard field name, shared by Zotero, Dublin Core (`dcterms:rights`)
+   * and IPTC/XMP (whose fuller name, "rights usage terms", is what this actually holds:
+   * free-text licensing parameters). Free text on purpose — a licence identifier is a
+   * different, machine-readable field, and inventing one here would imply the studio
+   * checks it. Nothing reads this to permit or refuse anything.
+   *
+   * Optional and residue-free, exactly like `quotation` above.
+   */
+  rights?: string
 }
 
 /**
@@ -299,6 +333,33 @@ export interface StudioDocument {
    * or damaged value as an empty record. Ordinary content exports never include it.
    */
   deliverables?: Deliverables
+  /**
+   * The runtime this script is aiming at, and the pace it is counted at (`targets.ts`).
+   * Two numbers, one of them optional — it is the smallest record in the document.
+   *
+   * Document-owned for the same reason `packaging` and `deliverables` are, and it is
+   * not a third decision: the writer types the goal into a field, so ⌘Z in that field
+   * has to undo THAT and not an unrelated manuscript edit. Being on the document buys
+   * the one undo route, the dirty mark, crash backup, explicit Save, History,
+   * Duplicate/Trash/Move and `.ktb` with no second persistence model.
+   *
+   * Optional and residue-free: a script with no goal carries no key, every reader goes
+   * through `runtimeTargetOf`, and clearing a goal DELETES the field rather than
+   * storing a zero — "no target" is an absent record, never a goal of nothing. It
+   * never gates writing and never appears in a content export.
+   */
+  target?: RuntimeTarget
+  /**
+   * The few plain lines this piece is decided by — the one idea, who it is for, what
+   * they should do, the angle (`brief.ts`). Which fields exist is pack DATA; the record
+   * is a bag of text keyed by field id.
+   *
+   * Document-owned for the third time and for the same reason as `packaging`,
+   * `deliverables` and `target`: the writer types into these fields, so ⌘Z in one has
+   * to undo THAT. Optional, residue-free, read through `briefOf`, never required, never
+   * a gate, and never part of a content export.
+   */
+  brief?: Brief
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -322,12 +383,17 @@ export interface CreateDocumentOptions {
  */
 export function createDocument(format: Format, opts: CreateDocumentOptions = {}): StudioDocument {
   const now = opts.now ?? new Date().toISOString()
-  const sections: Section[] = format.structureTemplate.map((slot) => ({
-    id: newId(),
-    role: slot.role,
-    title: slot.label,
-    body: '',
-  }))
+  // A slot marked `seed: false` is a role this Format KNOWS but does not start you
+  // with — a sponsor read is one. Every slot written before that field is seeded, so
+  // nothing about an existing Format changes here.
+  const sections: Section[] = format.structureTemplate
+    .filter((slot) => slot.seed !== false)
+    .map((slot) => ({
+      id: newId(),
+      role: slot.role,
+      title: slot.label,
+      body: '',
+    }))
   return {
     id: opts.id ?? newId(),
     title: opts.title ?? `Untitled ${format.label}`,
@@ -466,6 +532,12 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  // The goal travels with the copy: a duplicate of an eight-minute script is still
+  // aiming at eight minutes. It owns no ids, so there is nothing to remint.
+  if (doc.target !== undefined) copy.target = { ...doc.target }
+  // The brief travels with the copy: a duplicate of a script is still about the same
+  // idea, for the same people. It owns no ids either.
+  if (doc.brief !== undefined) copy.brief = { fields: { ...briefOf(doc).fields } }
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
   if (passageLinks.length > 0) copy.passageLinks = passageLinks
@@ -868,6 +940,29 @@ export function withDeliverables(doc: StudioDocument, next: Deliverables): Studi
   return copy
 }
 
+/**
+ * Write a runtime target back onto a document, residue-free: clearing the goal removes
+ * the key rather than leaving `target: undefined` behind, and a no-op returns the SAME
+ * document reference so callers can skip a write. The `withDeliverables` contract,
+ * applied to the smallest record in the file.
+ */
+export function withRuntimeTarget(
+  doc: StudioDocument,
+  next: RuntimeTarget | undefined,
+): StudioDocument {
+  const current = doc.target
+  if (next === undefined && current === undefined) return doc
+  if (next === current) return doc
+  if (
+    next !== undefined && current !== undefined &&
+    next.minutes === current.minutes && next.wpm === current.wpm
+  ) return doc
+  const copy: StudioDocument = { ...doc }
+  if (next === undefined) delete copy.target
+  else copy.target = next
+  return copy
+}
+
 /** Re-anchor every screen note in one Section against its new body. */
 export function reanchorScreenNotesForSection(
   doc: StudioDocument,
@@ -959,6 +1054,43 @@ export function deleteScreenNote(doc: StudioDocument, id: string): StudioDocumen
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   return withDeliverables(doc, removeScreenNote(current, id))
+}
+
+/**
+ * Give one section a role from its Format's structure — or take the role off again.
+ *
+ * The role is what a beat IS ("Hook", "Sponsor read"), and until now it could only be
+ * set when the document was minted from its Format template. That was fine while every
+ * role was seeded, and stopped being fine the moment a Format declared a role a script
+ * does not start with (a sponsor read): a writer has to be able to say "this beat is
+ * the sponsor read" about a section they wrote themselves.
+ *
+ * The caller decides which roles are on offer — this stays a pure setter, so core keeps
+ * knowing nothing about any particular pack's vocabulary. Clearing DELETES the key
+ * rather than storing an empty string (the `Section.reel` posture), and the SAME doc
+ * comes back on a no-op.
+ */
+export function setSectionRole(
+  doc: StudioDocument,
+  sectionId: string,
+  role: string | null,
+): StudioDocument {
+  const next = role?.trim() ?? ''
+  let changed = false
+  const sections = doc.sections.map((section) => {
+    if (section.id !== sectionId) return section
+    if (next) {
+      if (section.role === next) return section
+      changed = true
+      return { ...section, role: next }
+    }
+    if (section.role === undefined) return section
+    changed = true
+    const cleared = { ...section }
+    delete cleared.role
+    return cleared
+  })
+  return changed ? { ...doc, sections } : doc
 }
 
 /**
@@ -1435,14 +1567,21 @@ export function addMaterial(doc: StudioDocument, item: MaterialItem): StudioDocu
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: { title?: string; source?: string; body?: string },
+  patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false
   const next = materials.map((m) => {
     if (m.id !== id) return m
     changed = true
-    return { ...m, ...patch }
+    // The two optional fields are residue-free: blanking one DELETES the key rather
+    // than storing an empty string, so a material that was given a quotation and had it
+    // taken away again is byte-identical to one that never had it (the `Section.reel`
+    // posture). The three required fields are plain assignment, as before.
+    const merged = { ...m, ...patch }
+    if (patch.quotation !== undefined && patch.quotation.trim() === '') delete merged.quotation
+    if (patch.rights !== undefined && patch.rights.trim() === '') delete merged.rights
+    return merged
   })
   if (!changed) return doc
   const updated = { ...doc, materials: next }

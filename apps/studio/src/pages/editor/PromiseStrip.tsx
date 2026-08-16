@@ -29,14 +29,24 @@ interface PromiseStripProps {
 }
 
 export function PromiseStrip({ promise }: PromiseStripProps) {
+  const idea = promise?.idea ?? ''
   const title = promise?.title ?? ''
   const hook = promise?.hook ?? ''
 
   return (
     <div className="promise-strip" aria-label="Promise">
       <span className="promise-strip__label">Promise</span>
-      {title || hook ? (
+      {idea || title || hook ? (
         <span className="promise-strip__promise">
+          {/* The brief's one idea leads: it is what is being promised, where the title
+              is how that promise is sold and the hook is how it opens (ADR 0026). Read
+              live from the Brief, like the other two from Packaging and the script. */}
+          {idea && (
+            <span className="promise-strip__idea">
+              <Bidi>{idea}</Bidi>
+            </span>
+          )}
+          {idea && (title || hook) && <span className="promise-strip__sep" aria-hidden="true" />}
           {title && (
             <span className="promise-strip__title">
               <Bidi>{title}</Bidi>
@@ -51,7 +61,8 @@ export function PromiseStrip({ promise }: PromiseStripProps) {
         </span>
       ) : (
         <span className="promise-strip__placeholder">
-          Set the title in Packaging, and write the hook, to pin them here while you work.
+          Write the one idea in the Brief, set the title in Packaging, and write the hook,
+          to pin them here while you work.
         </span>
       )}
     </div>

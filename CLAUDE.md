@@ -12,9 +12,9 @@ For future-studio ideation or feature reconciliation, the durable exploratory in
 
 _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-12/`._
 
-## Current state (2026-08-13)
+## Current state (2026-08-16)
 
-Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md), the project environment (ADR 0023) and **Packaging** (ADR 0024). Verify the live branch and HEAD before making Git claims. Held Beats is already shipped; do not automatically continue into Spark, Worry Ledger, or later craft instruments, and do not build the Brief or Deliverables node contents without authorization. The accepted next high-ROI sequence is controlled by the Feature Register and still needs explicit implementation authorization.
+Katib Studio is the writing tool; Deewan’s show/analytics work remains a separate later product (ADR 0001). The current editor is the single ProseMirror-backed continuous canvas: Stage 4 of ADR 0014 was accepted in `58519ab`. The current checkpoint includes the completed bounded archive/Timeline/search/import/version-comparison run described in [`NOW.md`](docs/studio/NOW.md), the project environment (ADR 0023), **Packaging** (ADR 0024), **Deliverables** (ADR 0025) and **Phase 4 — Brief · targets · outline · sponsor · used-vs-unused research** (ADR 0026). Verify the live branch and HEAD before making Git claims. Held Beats is already shipped; do not automatically continue into Spark, Worry Ledger, or later craft instruments. The next planned item is the ledger's **Phase 5 — File ▸ Publish**, and it needs explicit authorization, as does anything the Feature Register still sequences.
 
 ## Working rules
 

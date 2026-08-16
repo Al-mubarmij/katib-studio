@@ -1,0 +1,96 @@
+/* The Brief node (ADR 0026).
+ *
+ * One narrow column of optional fields — deliberately the plainest page in the studio,
+ * because a brief is four lines and a form that looks like work does not get filled in.
+ * It obeys the same CSS law as Packaging and Deliverables: colours only from --w-*
+ * tokens, fields FLAT (the sunken fill and the caret are the affordance), edges belong
+ * to panels, and nothing carries meaning by colour.
+ *
+ * There is no second column and no preview: there is nothing here to draw.
+ */
+
+.br-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  /* This pane's width, not the window's — both docks can be open (ADR 0024's lesson). */
+  container-type: inline-size;
+}
+
+.br-head {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-6);
+}
+.br-head__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.br-head__meta {
+  margin: var(--w-space-1) 0 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+.br-head__blurb {
+  margin: var(--w-space-3) 0 0;
+  max-inline-size: 46rem;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-secondary);
+}
+
+.br-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-6);
+  max-inline-size: 46rem;
+}
+.br-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+.br-field__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+/* The trade's own word for this field, and what it is not. Quiet, and always visible —
+   never a tooltip only. */
+.br-field__help {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-secondary);
+}
+
+.br-input,
+.br-textarea {
+  inline-size: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+  border: none;
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-2) var(--w-space-3);
+}
+.br-textarea {
+  min-block-size: 4.5rem;
+  resize: vertical;
+}
+.br-input:focus-visible,
+.br-textarea:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

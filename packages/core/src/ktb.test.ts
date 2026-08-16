@@ -32,6 +32,8 @@ import {
   setPrimaryPackagingOption,
   updatePackagingOption,
 } from './packaging'
+import { briefOf } from './brief'
+import { runtimeTargetOf } from './targets'
 import {
   createProject,
   DEFAULT_PROJECT_ID,
@@ -595,5 +597,73 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     delete bundle.documents[0]!.deliverables
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
     expect(parsed.documents[0]?.deliverables).toBeUndefined()
+  })
+})
+
+describe('the brief, the target and a source’s two new fields survive a .ktb round-trip', () => {
+  function bundleWith(document: ReturnType<typeof createDocument>): KtbBundle {
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: {},
+    }
+  }
+
+  function scripted() {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'Hook', body: 'The opening line.' }]
+    return document
+  }
+
+  it('carries the brief’s fields and the runtime goal', () => {
+    const document = scripted()
+    document.brief = { fields: { 'key-message': 'Nuclear power is boring.', angle: 'الزاوية' } }
+    document.target = { minutes: 8, wpm: 165 }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(briefOf(parsed.documents[0]!).fields).toEqual({
+      'key-message': 'Nuclear power is boring.',
+      angle: 'الزاوية',
+    })
+    expect(runtimeTargetOf(parsed.documents[0]!)).toEqual({ minutes: 8, wpm: 165 })
+  })
+
+  it('reads a damaged goal as NO goal rather than refusing to open the file', () => {
+    const document = scripted()
+    ;(document as { target?: unknown }).target = { minutes: -3 }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(runtimeTargetOf(parsed.documents[0]!)).toBeUndefined()
+  })
+
+  it('carries a source’s retained quotation and its rights note', () => {
+    const document = scripted()
+    document.materials = [
+      {
+        id: 'm1',
+        title: 'The report',
+        source: 'example.org',
+        body: 'My own note',
+        quotation: 'قالوا ذلك بالضبط',
+        rights: 'CC BY 4.0 — credit the author',
+      },
+    ]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(parsed.documents[0]?.materials?.[0]).toMatchObject({
+      quotation: 'قالوا ذلك بالضبط',
+      rights: 'CC BY 4.0 — credit the author',
+    })
+  })
+
+  it('leaves a source that has neither field byte-identical to one written before them', () => {
+    const document = scripted()
+    document.materials = [{ id: 'm1', title: 'Plain', source: '', body: 'note' }]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(Object.keys(parsed.documents[0]!.materials![0]!).sort()).toEqual([
+      'body', 'id', 'source', 'title',
+    ])
   })
 })

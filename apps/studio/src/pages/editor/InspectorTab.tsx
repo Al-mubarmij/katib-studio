@@ -10,6 +10,7 @@ import {
 } from 'react'
 import {
   anchorForSection,
+  clockTempos,
   countWords,
   cutTakesFor,
   documentThreads,
@@ -19,11 +20,19 @@ import {
   heldBeatsForSection,
   formatTwoClocks,
   lostTakes,
+  MAX_TARGET_MINUTES,
+  MAX_TARGET_WPM,
+  MIN_TARGET_WPM,
   openPromises,
   paidOffPromises,
   promisesSetUpIn,
   runtimeMinutesForText,
+  runtimeTargetOf,
+  setTargetMinutes,
+  setTargetWpm,
   takePreview,
+  targetMethod,
+  targetReadout,
   toggleSectionThread,
   twoClocksMethod,
   type DocStatus,
@@ -1016,6 +1025,156 @@ function TwoClocksRow() {
   )
 }
 
+/**
+ * What this beat IS, chosen from the Format's own roles.
+ *
+ * It was a read-only fact until a Format declared a role a new script does NOT start
+ * with (the sponsor read), which is a role only the writer can give. The control is a
+ * plain `<select>` because that is what one-of-a-known-list is, and the list comes
+ * straight from the pack — so a second Format brings its own vocabulary with no change
+ * here (ADR 0002).
+ *
+ * A role a section already holds but its Format no longer declares is kept as its own
+ * option rather than silently dropped: nothing is lost because a pack changed.
+ */
+const NO_ROLE = ''
+
+function SectionRoleRow({ section, format }: { section: Section; format: Format | null }) {
+  const { setSectionRole } = useStudio()
+  const slots = format?.structureTemplate ?? []
+  if (slots.length === 0 && !section.role) return null
+  const known = slots.some((slot) => slot.role === section.role)
+  const id = `ed-insp-role-${section.id}`
+  return (
+    <div className="ed-insp-row">
+      <label className="ed-insp-key" htmlFor={id}>
+        Role
+      </label>
+      <select
+        id={id}
+        className="ed-insp-select"
+        value={section.role ?? NO_ROLE}
+        onChange={(event) =>
+          setSectionRole(section.id, event.target.value === NO_ROLE ? null : event.target.value)
+        }
+      >
+        <option value={NO_ROLE}>No role</option>
+        {slots.map((slot) => (
+          <option key={slot.role} value={slot.role}>
+            {slot.label}
+          </option>
+        ))}
+        {section.role && !known ? (
+          <option value={section.role}>{titleCase(section.role)}</option>
+        ) : null}
+      </select>
+    </div>
+  )
+}
+
+/**
+ * The runtime GOAL and how far in the script is (`targets.ts`, ledger §4d).
+ *
+ * A goal is two numbers and it never gates anything: it is here to be glanced at, and
+ * going past it is a fact rather than an error. Every writing tool that has targets —
+ * Scrivener's Project Targets, Ulysses' Goals — behaves this way, and none of them
+ * blocks a keystroke.
+ *
+ * The pace is the Format's own speaking clock unless the writer sets their own, which
+ * every real timing tool lets them do; the readout always says which pace it counted
+ * at, so the number can never read as a fact about their delivery. The word budget is
+ * plain arithmetic and carries its own method line (ADR 0004) — 15% is taken off for
+ * the pauses and breaths a read has and a page does not.
+ */
+function TargetGroup() {
+  const { activeDocument, activeFormat, editTarget } = useStudio()
+  const target = activeDocument ? runtimeTargetOf(activeDocument) : undefined
+  const readout = activeDocument ? targetReadout(activeDocument, target, activeFormat) : null
+  const formatPace = clockTempos(activeFormat).speakingWpm
+  if (!activeDocument) return null
+  return (
+    <>
+      <div className="ed-insp-row">
+        <label className="ed-insp-key" htmlFor="ed-insp-target-minutes">
+          Target
+        </label>
+        <span className="ed-insp-val ed-insp-target">
+          <input
+            id="ed-insp-target-minutes"
+            className="ed-insp-number"
+            type="number"
+            min={1}
+            max={MAX_TARGET_MINUTES}
+            step={1}
+            inputMode="numeric"
+            placeholder="—"
+            value={target?.minutes ?? ''}
+            onChange={(event) => {
+              const value = event.target.value.trim()
+              const minutes = value === '' ? null : Number(value)
+              editTarget(
+                (current) => setTargetMinutes(current, minutes),
+                'target:minutes',
+              )
+            }}
+          />
+          <span className="ed-insp-unit">minutes</span>
+        </span>
+      </div>
+      {readout ? (
+        <>
+          <div className="ed-insp-row">
+            <label className="ed-insp-key" htmlFor="ed-insp-target-wpm">
+              Pace
+            </label>
+            <span className="ed-insp-val ed-insp-target">
+              <input
+                id="ed-insp-target-wpm"
+                className="ed-insp-number"
+                type="number"
+                min={MIN_TARGET_WPM}
+                max={MAX_TARGET_WPM}
+                step={1}
+                inputMode="numeric"
+                placeholder={String(formatPace)}
+                value={target?.wpm ?? ''}
+                onChange={(event) => {
+                  const value = event.target.value.trim()
+                  editTarget(
+                    (current) => setTargetWpm(current, value === '' ? null : Number(value)),
+                    'target:wpm',
+                  )
+                }}
+              />
+              <span className="ed-insp-unit">words a minute</span>
+            </span>
+          </div>
+          <div className="ed-insp-row">
+            <span className="ed-insp-key">Words</span>
+            <span className="ed-insp-val">
+              {readout.words.toLocaleString('en-US')} of{' '}
+              {readout.budgetWords.toLocaleString('en-US')}
+              {readout.over
+                ? ` — ${Math.abs(readout.remainingWords).toLocaleString('en-US')} over`
+                : ` — ${readout.remainingWords.toLocaleString('en-US')} to go`}
+            </span>
+          </div>
+          <div className="ed-insp-row">
+            <span className="ed-insp-key">Plays</span>
+            <span className="ed-insp-val">≈ {formatMinutes(readout.playsMinutes)}</span>
+          </div>
+          <p className="ed-insp-note">{targetMethod(readout)}</p>
+        </>
+      ) : (
+        <p className="ed-insp-note">
+          No target set. Enter the runtime you are aiming at and this says how many words
+          that is — a guide, never a limit.
+        </p>
+      )}
+    </>
+  )
+}
+
 function ImportFactRow() {
   const { activeDocument } = useStudio()
   const record = activeDocument?.importRecord
@@ -1061,7 +1220,7 @@ export function InspectorTab({
             <div className="ed-insp-section-name">
               <Bidi>{section.title || 'Untitled section'}</Bidi>
             </div>
-            {section.role ? <Row label="Role">{roleLabel(section.role, format)}</Row> : null}
+            <SectionRoleRow section={section} format={format} />
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
             <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
             <ReelRow section={section} />
@@ -1112,6 +1271,7 @@ export function InspectorTab({
         <Row label="Length">{readout}</Row>
         <ImportFactRow />
         <TwoClocksRow />
+        <TargetGroup />
         <Row label="Created">{formatDate(createdAt)}</Row>
         <Row label="Updated">{formatDate(updatedAt)}</Row>
       </section>

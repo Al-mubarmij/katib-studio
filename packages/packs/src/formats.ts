@@ -28,6 +28,21 @@ export const LONG_VIDEO_FORMAT: Format = {
     { role: 'hook', label: 'Hook', max: 1, hint: 'Earn the next 30 seconds.' },
     { role: 'context', label: 'Context' },
     { role: 'payoff', label: 'Payoff beat' },
+    // A sponsor read is a real kind of beat in a video script and is marked as one in
+    // trade practice, so it is a ROLE here rather than a section the writer has to
+    // remember to label by hand. `seed: false` keeps it out of a new script: most
+    // videos have no sponsor, and starting every one with an empty "Sponsor read"
+    // would be the studio assuming something about the writer's video.
+    //
+    // Marking it is what makes it visible in the outline and in the shot list; the
+    // DISCLOSURE itself is a separate promise the Packaging node already carries
+    // (ADR 0024's FTC line), because a description alone is not a disclosure.
+    {
+      role: 'sponsor',
+      label: 'Sponsor read',
+      seed: false,
+      hint: 'A paid read. Say it in the video itself, not only in the description.',
+    },
     { role: 'cta', label: 'CTA', max: 1 },
   ],
   timelineLanes: ['sections', 'threads', 'promises', 'held-beats', 'curves', 'reels'],

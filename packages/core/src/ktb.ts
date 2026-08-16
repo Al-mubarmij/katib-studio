@@ -29,6 +29,8 @@ import {
   type ScreenNote,
 } from './documentDeliverables'
 import { type Packaging, type PackagingOption } from './packaging'
+import { runtimeTargetOf } from './targets'
+import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
@@ -715,11 +717,18 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     snapshot.materials = value.materials.map((material, index) => {
       const materialPath = `${path}.materials[${index}]`
       if (!isPlainObject(material)) invalidArchiveField(materialPath)
+      // The retained quotation and the rights note travel with the source, and they
+      // are optional: a material written before those fields existed simply has
+      // neither, and an empty one carries no key on the way back out.
+      const quotation = optionalString(material.quotation, `${materialPath}.quotation`)
+      const rights = optionalString(material.rights, `${materialPath}.rights`)
       return {
         id: requiredString(material.id, `${materialPath}.id`),
         title: requiredString(material.title, `${materialPath}.title`),
         source: requiredString(material.source, `${materialPath}.source`),
         body: requiredString(material.body, `${materialPath}.body`),
+        ...(quotation === undefined || quotation === '' ? {} : { quotation }),
+        ...(rights === undefined || rights === '' ? {} : { rights }),
       }
     })
   }
@@ -767,6 +776,21 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (value.deliverables !== undefined) {
     const deliverables = parseDeliverables(value.deliverables, `${path}.deliverables`, snapshot.sections)
     if (deliverables !== undefined) snapshot.deliverables = deliverables
+  }
+  // The runtime goal (targets.ts). `runtimeTargetOf` is already the tolerant reader for
+  // it — a damaged or out-of-range record reads as NO target rather than as a goal of
+  // nothing — so the archive uses that one rule instead of a second, differently strict
+  // copy of it. A file with no goal keeps no key.
+  if (value.target !== undefined) {
+    const target = runtimeTargetOf({ target: value.target })
+    if (target !== undefined) snapshot.target = target
+  }
+  // The brief, through its own tolerant reader for the same reason: a damaged field
+  // reads as an empty brief rather than as a file that will not open. An empty one
+  // writes no key, so a document with no brief round-trips unchanged.
+  if (value.brief !== undefined) {
+    const brief = briefOf({ brief: value.brief })
+    if (!isBriefEmpty(brief)) snapshot.brief = brief
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`

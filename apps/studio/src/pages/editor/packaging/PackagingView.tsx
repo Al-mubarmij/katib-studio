@@ -49,6 +49,13 @@ import { PackagingPreview } from './PackagingPreview'
  * packs (ADR 0002). Nothing about YouTube is hardcoded here; a second destination is
  * a second data record.
  */
+/**
+ * The role a Format gives a paid read. It is a role ID, not a vocabulary: a Format that
+ * declares no such slot simply has no sponsor sections, and the block below then says
+ * exactly that.
+ */
+const SPONSOR_ROLE = 'sponsor'
+
 interface PackagingViewProps {
   document: StudioDocument
   format: Format | null
@@ -117,6 +124,14 @@ export function PackagingView({
   )
 
   const sources = useMemo(() => sourceLines(doc.materials ?? []), [doc.materials])
+
+  // The sections the writer has marked as the sponsor read. Read off the script's own
+  // roles — the Format declares which role that is, so nothing about sponsorship is
+  // hardcoded here either (ADR 0026).
+  const sponsorSections = useMemo(
+    () => doc.sections.filter((section) => section.role === SPONSOR_ROLE),
+    [doc.sections],
+  )
 
   const titleOption = (id: string | null, kind: PackagingOptionKind): string => {
     const options = kind === 'title' ? packaging.titles : packaging.thumbnailTexts
@@ -250,6 +265,17 @@ export function PackagingView({
             </div>
             <p className="pk-field__note">
               Each button appends text you can then edit. {profile.disclosureNote}
+            </p>
+            {/* The other half of the same fact (ADR 0026): whether the SCRIPT marks a
+                sponsor read. A plain statement, never a warning and never a gate — the
+                studio says what is and is not in the script and leaves the judgement,
+                and the disclosure itself, to the writer. */}
+            <p className="pk-field__note">
+              {sponsorSections.length > 0
+                ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${sponsorSections
+                    .map((section) => section.title || 'Untitled section')
+                    .join(', ')}. The disclosure belongs in those spoken words as well as here.`
+                : 'This script marks no sponsor read. If the video is sponsored, give the section that role in the Inspector — the disclosure has to be in the video itself.'}
             </p>
 
             {/* The fold, rendered rather than described: the part a viewer sees before

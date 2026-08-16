@@ -316,8 +316,18 @@ describe('the promise', () => {
     packaging = updatePackagingOption(packaging, 'title', 'o2', 'The Tuesday I quit')
     packaging = setPrimaryPackagingOption(packaging, 'title', 'o2')
     expect(videoPromise(document, packaging)).toEqual({
+      idea: '',
       title: 'The Tuesday I quit',
       hook: 'I quit my job on a Tuesday.',
+    })
+  })
+
+  it('leads with the brief’s one idea when the writer has written one', () => {
+    const document = doc({ sections: [{ id: 's1', role: 'hook', title: 'Hook', body: 'Words.' }] })
+    expect(videoPromise(document, emptyPackaging(ids('o')), '  Nuclear power is boring.  ')).toEqual({
+      idea: 'Nuclear power is boring.',
+      title: '',
+      hook: 'Words.',
     })
   })
 
@@ -327,7 +337,7 @@ describe('the promise', () => {
   })
 
   it('is empty, not invented, while nothing is written', () => {
-    expect(videoPromise(doc(), emptyPackaging(ids('o')))).toEqual({ title: '', hook: '' })
+    expect(videoPromise(doc(), emptyPackaging(ids('o')))).toEqual({ idea: '', title: '', hook: '' })
   })
 })
 

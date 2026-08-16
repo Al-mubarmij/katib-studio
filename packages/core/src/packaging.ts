@@ -651,6 +651,13 @@ export function descriptionFoldIndex(description: string, estimate: number): num
 
 /** The one line a video promises, and the line that opens it. */
 export interface VideoPromise {
+  /**
+   * The ONE IDEA from the brief — the single-minded proposition, in the writer's own
+   * words (ADR 0026). Empty when the brief has none, or when the production declares no
+   * brief at all. It leads the strip because it is the promise proper: the title is how
+   * the promise is sold, and this is what is being promised.
+   */
+  idea: string
   /** The chosen title, or empty while none is written. */
   title: string
   /** The script's own opening, taken from its hook section. Empty when there is none. */
@@ -658,14 +665,23 @@ export interface VideoPromise {
 }
 
 /**
- * What pins to the promise strip: the chosen title, and the script's hook.
+ * What pins to the promise strip: the brief's one idea, the chosen title, and the
+ * script's hook.
  *
  * The hook is DERIVED, never a second field to keep in step — it is the first line
  * of the section the Format declares as the hook (`role: 'hook'`), falling back to
  * the first section when a Format names no such role. Rewriting the hook in the
  * script therefore updates the strip, which is the entire point of pinning it.
  */
-export function videoPromise(doc: StudioDocument, packaging: Packaging): VideoPromise {
+export function videoPromise(
+  doc: StudioDocument,
+  packaging: Packaging,
+  /**
+   * The brief's own promise line, passed IN rather than read here: which field that is
+   * belongs to the pack (ADR 0026), and core knows no pack's field ids.
+   */
+  idea = '',
+): VideoPromise {
   const hookSection =
     doc.sections.find((section) => section.role === 'hook') ?? doc.sections[0]
   const firstLine =
@@ -673,5 +689,5 @@ export function videoPromise(doc: StudioDocument, packaging: Packaging): VideoPr
       .split('\n')
       .map((line) => line.trim())
       .find((line) => line !== '') ?? ''
-  return { title: primaryOptionText(packaging, 'title'), hook: firstLine }
+  return { idea: idea.trim(), title: primaryOptionText(packaging, 'title'), hook: firstLine }
 }

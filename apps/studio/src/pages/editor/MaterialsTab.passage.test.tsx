@@ -37,6 +37,7 @@ describe('Material passage selection', () => {
           { id: 'm4', title: '   ', source: '', body: 'space blank evidence' },
         ]}
         onAdd={() => undefined} onEdit={() => undefined} onRemove={() => undefined}
+        usage={{ materials: [], used: 0, unused: 0 }}
         links={[]} sections={[{ id: 's', title: 'One', body: 'manuscript words' }]}
         onJump={() => undefined} onUnlink={() => undefined}
         passageTarget={{ sectionId: 's', start: 0, end: 10, quote: 'manuscript' }}
@@ -88,6 +89,7 @@ describe('Material passage selection', () => {
       return <MaterialsTab
         materials={[{ id: 'm', title: 'Interview', source: '', body: 'source evidence' }]}
         onAdd={() => undefined} onEdit={() => undefined} onRemove={() => undefined}
+        usage={{ materials: [], used: 0, unused: 0 }}
         links={[]} sections={[{ id: 's', title: 'One', body: 'manuscript words' }]}
         onJump={() => undefined} onUnlink={() => undefined}
         passageTarget={target}
@@ -130,6 +132,7 @@ describe('Material passage selection', () => {
       return <MaterialsTab
         materials={[{ id: 'm', title: '', source: '', body: 'source evidence' }]}
         onAdd={() => undefined} onEdit={() => undefined} onRemove={() => undefined}
+        usage={{ materials: [], used: 0, unused: 0 }}
         links={[]} sections={[{ id: 's', title: 'One', body: 'manuscript words' }]}
         onJump={() => undefined} onUnlink={() => undefined}
         passageTarget={target}

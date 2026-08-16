@@ -51,6 +51,7 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     documents: [{ id: DOC_ID, title: 'Script', formatLabel: 'Video script' }],
     activeDocumentId: DOC_ID,
     sections: [section({ id: 's1', title: 'Hook' }), section({ id: 's2', title: 'Payoff' })],
+    roleLabels: { hook: 'Hook', sponsor: 'Sponsor read' },
     comments: [],
     cuts: [],
     versionCount: 0,
@@ -195,6 +196,27 @@ describe('the project tree model', () => {
     expect(outline.map((row) => row.reorder?.id)).toEqual(['s1', 's2'])
     // All in one group, so a section can never be dropped onto a comment.
     expect(new Set(outline.map((row) => row.reorder?.group)).size).toBe(1)
+  })
+
+  it('says what a beat IS beside its title, and only when the title does not (ADR 0026)', () => {
+    const rows = buildProjectTree(input({
+      sections: [
+        section({ id: 's1', title: 'Hook', role: 'hook' }),
+        section({ id: 's2', title: 'Why I quit', role: 'sponsor' }),
+      ],
+    }))
+    const outline = rows.filter((row) => row.reorder !== undefined)
+    // "Hook" already says Hook — printing it again would read "Hook Hook" down the page.
+    expect(outline[0]?.note).toBeUndefined()
+    expect(outline[1]?.note).toBe('Sponsor read')
+  })
+
+  it('shows no note for a role its Format does not declare, rather than a raw id', () => {
+    const rows = buildProjectTree(input({
+      sections: [section({ id: 's1', title: 'Beat', role: 'made-up' })],
+      roleLabels: {},
+    }))
+    expect(rows.filter((row) => row.reorder !== undefined)[0]?.note).toBeUndefined()
   })
 
   it('opens deep enough to see where you are, and no deeper', () => {

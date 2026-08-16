@@ -1,5 +1,11 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type Lineage, type MaterialItem, type MaterialPassageLink, type Section } from '@katib/core'
+import {
+  type DocumentMaterialUsage,
+  type Lineage,
+  type MaterialItem,
+  type MaterialPassageLink,
+  type Section,
+} from '@katib/core'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { MaterialsTab } from './MaterialsTab'
 import { CutsTab } from './CutsTab'
@@ -51,8 +57,13 @@ interface NavigatorDockProps {
   sections: Section[]
   onNavigate: (id: string) => void
   materials: MaterialItem[]
+  /** Which sources have made it into the writing, derived from the existing links. */
+  materialUsage: DocumentMaterialUsage
   onAddMaterial: () => void
-  onEditMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  onEditMaterial: (
+    id: string,
+    patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
+  ) => void
   onRemoveMaterial: (id: string) => void
   /** Which material feeds which section — so a material card can say where it is used. */
   links: Lineage[]
@@ -102,6 +113,7 @@ export function NavigatorDock({
   sections,
   onNavigate,
   materials,
+  materialUsage,
   onAddMaterial,
   onEditMaterial,
   onRemoveMaterial,
@@ -157,6 +169,7 @@ export function NavigatorDock({
                  is one click from the page it lives on. */
               <MaterialsTab
                 materials={materials}
+                usage={materialUsage}
                 onAdd={onAddMaterial}
                 onEdit={onEditMaterial}
                 onRemove={onRemoveMaterial}

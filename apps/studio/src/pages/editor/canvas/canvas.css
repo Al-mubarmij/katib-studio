@@ -69,6 +69,13 @@
   gap: var(--w-space-3);
   margin: 0;
   margin-block-end: var(--w-space-3);
+  /* A standing gutter for the section tools, which are absolutely positioned over this
+     line's inline-end corner (`.ed-section-tools`). Found in the ADR 0026 walkthrough:
+     an ARABIC title starts at that very corner, so it sat completely behind the tool
+     chips and the writer could not see their own heading. The gutter is always there
+     rather than appearing with the tools, so a title never jumps when the caret enters
+     the section. */
+  padding-inline-end: 10rem;
 }
 
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a

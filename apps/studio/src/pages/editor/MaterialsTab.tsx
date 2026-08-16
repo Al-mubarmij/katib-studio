@@ -15,11 +15,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   graphemeBoundaries,
+  type DocumentMaterialUsage,
   type Lineage,
   type MaterialItem,
   type MaterialPassageLink,
   type Section,
 } from '@katib/core'
+import { cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
 import './coverage.css'
 
@@ -27,8 +29,16 @@ interface MaterialsTabProps {
   /** The active document's materials (missing on older docs → treated as []). */
   materials: MaterialItem[]
   onAdd: () => void
-  onEdit: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  onEdit: (
+    id: string,
+    patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
+  ) => void
   onRemove: (id: string) => void
+  /**
+   * Which sources have made it into the writing and which have not — derived from the
+   * links that already exist, never from a box the writer ticks (`lineage.ts`).
+   */
+  usage: DocumentMaterialUsage
   /** Which material feeds which section (missing on older docs → treated as []). */
   links: Lineage[]
   /** The document's sections, so a link can be shown by NAME rather than by id. */
@@ -59,8 +69,13 @@ function RemoveIcon() {
 interface MaterialCardProps {
   material: MaterialItem
   materialOrdinal: number
-  onEdit: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  onEdit: (
+    id: string,
+    patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
+  ) => void
   onRemove: (id: string) => void
+  /** Has this source made it into the writing? Derived, never ticked. */
+  used: boolean
   /** This material's links, already resolved to the sections they point at. */
   linked: { linkId: string; sectionId: string; title: string }[]
   onJump: (sectionId: string) => void
@@ -80,6 +95,7 @@ function MaterialCard({
   materialOrdinal,
   onEdit,
   onRemove,
+  used,
   linked,
   onJump,
   onUnlink,
@@ -145,6 +161,8 @@ function MaterialCard({
   const titleId = `mat-${material.id}-title`
   const sourceId = `mat-${material.id}-source`
   const bodyId = `mat-${material.id}-body`
+  const quotationId = `mat-${material.id}-quotation`
+  const rightsId = `mat-${material.id}-rights`
 
   return (
     <li className="ed-material">
@@ -204,6 +222,43 @@ function MaterialCard({
         />
       </div>
 
+      {/* What the source ACTUALLY SAID, word for word (`FR-U166`), kept apart from the
+          notes above: the notes are the writer's own working text and get rewritten,
+          this is the source's own words and does not. Citavi's name for it is a DIRECT
+          QUOTATION — copied word for word — and the same rule holds here: it is not
+          tidied. Recording what was said is not checking whether it is true. */}
+      <div className="ed-field">
+        <label className="ed-field-label" htmlFor={quotationId}>
+          Direct quotation
+        </label>
+        <textarea
+          id={quotationId}
+          className="ed-material-body"
+          value={material.quotation ?? ''}
+          dir="auto"
+          rows={1}
+          placeholder="What the source said, word for word…"
+          onChange={(e) => onEdit(material.id, { quotation: e.target.value })}
+        />
+      </div>
+      {/* What may be done with it. "Rights" is the standard field name (Zotero, Dublin
+          Core, IPTC/XMP, whose fuller "rights usage terms" is what this holds). Free
+          text on purpose: a licence identifier would imply the studio checks it, and
+          nothing here permits or refuses anything. */}
+      <div className="ed-field">
+        <label className="ed-field-label" htmlFor={rightsId}>
+          Rights
+        </label>
+        <input
+          id={rightsId}
+          className="ed-material-source"
+          value={material.rights ?? ''}
+          dir="auto"
+          placeholder="Licence, permission, embargo — in your words"
+          onChange={(e) => onEdit(material.id, { rights: e.target.value })}
+        />
+      </div>
+
       {passageTarget ? (
         <button
           type="button"
@@ -248,8 +303,14 @@ function MaterialCard({
           is to be able to READ your research back ("what did I do with this?") and to
           get to the writing in one click. A material nobody has used yet says so
           plainly rather than showing nothing — an absence you can see is a fact. */}
+      {/* USED or UNUSED, in Final Cut's own word for it — the mark on the row that says
+          whether this made it into the piece. It is DERIVED from the links that exist,
+          never from a box the writer ticks, and it is presence, never a verdict: a
+          source nobody has used yet is not waste (ADR 0004). The passage links above
+          count too, which is why this mark can say "Used" with no chips beneath it. */}
+      <p className="ed-material-usage">{used ? 'Used' : 'Unused'}</p>
       {linked.length === 0 ? (
-        <p className="ed-material-links is-bare">Not linked yet</p>
+        <p className="ed-material-links is-bare">Not linked to a section yet</p>
       ) : (
         <p className="ed-material-links">
           <span className="ed-material-links-key">Linked to:</span>
@@ -280,11 +341,28 @@ function MaterialCard({
   )
 }
 
+/**
+ * Which sources the list is showing. The names and the shape are Final Cut Pro's — its
+ * browser Filter menu offers "All Clips" and "Unused" ("clips … not used in a project"),
+ * and Premiere and Resolve carry the same idea as a usage column. It is the one place
+ * this question has an established answer: no reference manager or writing tool ships
+ * it, and the words those tools DO have ("orphan", "unlinked", "unfiled") each already
+ * mean something else about a link graph, so borrowing one would mislabel this.
+ */
+type UsageFilter = 'all' | 'used' | 'unused'
+
+const USAGE_FILTERS: { id: UsageFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'used', label: 'Used' },
+  { id: 'unused', label: 'Unused' },
+]
+
 export function MaterialsTab({
   materials,
   onAdd,
   onEdit,
   onRemove,
+  usage,
   links,
   sections,
   onJump,
@@ -301,6 +379,11 @@ export function MaterialsTab({
 }: MaterialsTabProps) {
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusAfterCancelRef = useRef(false)
+  const [filter, setFilter] = useState<UsageFilter>('all')
+  const usedIds = new Set(usage.materials.filter((entry) => entry.used).map((e) => e.materialId))
+  const shown = materials.filter((material) =>
+    filter === 'all' ? true : usedIds.has(material.id) === (filter === 'used'),
+  )
   useEffect(() => {
     if (!passageTarget && returnFocusAfterCancelRef.current) {
       returnFocusAfterCancelRef.current = false
@@ -332,19 +415,55 @@ export function MaterialsTab({
           }}>Cancel</button>
         </div>
       ) : null}
+      {/* The two totals and the filter. Facts, in the plainest words: how many sources
+          there are, how many have made it into the writing, and how many have not. It
+          is scoped to THIS script — Final Cut scopes the same mark to the open project —
+          and it is stated rather than scored. */}
+      {materials.length > 0 && (
+        <div className="ed-materials-usage">
+          <p className="ed-materials-usage-count">
+            {materials.length} {materials.length === 1 ? 'source' : 'sources'} · {usage.used} used ·{' '}
+            {usage.unused} unused
+          </p>
+          <div className="ed-status" role="radiogroup" aria-label="Show sources">
+            {USAGE_FILTERS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                className={cn('ed-status-btn', option.id === filter && 'is-active')}
+                aria-checked={option.id === filter}
+                onClick={() => setFilter(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="ed-materials-usage-note">
+            Used means linked to a section in this script, by a section link or an exact
+            passage link. Unused is not a fault — research that changed your mind still
+            did its work.
+          </p>
+        </div>
+      )}
       {materials.length === 0 ? (
         <p className="ed-materials-empty">
           No materials yet. Keep research, sources, and quotes here, alongside this draft.
         </p>
+      ) : shown.length === 0 ? (
+        <p className="ed-materials-empty">
+          {filter === 'used' ? 'No sources are used yet.' : 'Every source is used.'}
+        </p>
       ) : (
         <ul className="ed-materials-list">
-          {materials.map((m, index) => (
+          {shown.map((m, index) => (
             <MaterialCard
               key={m.id}
               material={m}
               materialOrdinal={index + 1}
               onEdit={onEdit}
               onRemove={onRemove}
+              used={usedIds.has(m.id)}
               linked={byMaterial.get(m.id) ?? []}
               onJump={onJump}
               onUnlink={onUnlink}

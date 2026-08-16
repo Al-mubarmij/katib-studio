@@ -218,10 +218,20 @@ export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}
  * canvas must recognise its own echo instead of rebuilding itself on top of the writer's
  * cursor. Only the fields the canvas actually renders are in it, so a change to threads,
  * status or materials never disturbs the page.
+ *
+ * The ROLE is one of those rendered fields: it decides the marker printed beside a
+ * heading ("SPONSOR READ"), so leaving it out made a role change invisible to the guard
+ * — the signature matched, the patch was skipped, and the page kept the old marker.
+ * That could not happen while roles were fixed at creation; it can now that a writer can
+ * say what a beat IS (ADR 0026). A section with no role reads as `''`, so nothing about
+ * an existing document's fingerprint changes.
  */
 export function canvasSignature(doc: {
   title: string
-  sections: readonly { id: string; title: string; body: string }[]
+  sections: readonly { id: string; title: string; body: string; role?: string }[]
 }): string {
-  return JSON.stringify([doc.title, doc.sections.map((s) => [s.id, s.title, s.body])])
+  return JSON.stringify([
+    doc.title,
+    doc.sections.map((s) => [s.id, s.title, s.body, s.role ?? '']),
+  ])
 }

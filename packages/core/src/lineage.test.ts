@@ -16,6 +16,7 @@ import {
   linksForMaterial,
   linksForSection,
   makeLink,
+  materialUsageForDocument,
   matchPastedText,
   PASTE_MIN_CHARS,
   remapLineage,
@@ -299,5 +300,54 @@ describe('duplicateDocument carries the links', () => {
       linkId: counter('k'),
     })
     expect('links' in copy).toBe(false)
+  })
+})
+
+describe('materialUsageForDocument (the other half of coverage)', () => {
+  it('counts a source as used through a coarse link OR an attached exact link, once', () => {
+    const d = doc({
+      links: [{ id: 'L1', materialId: 'm1', sectionId: 's1', createdAt: NOW }],
+      passageLinks: [{
+        id: 'P1', createdAt: NOW,
+        material: { id: 'PM', materialId: 'm1', start: 0, end: 4, quote: 'Rain', prefix: '', suffix: 'fall fell', state: 'attached' },
+        manuscript: { id: 'PS', sectionId: 's1', start: 0, end: 4, quote: 'Body', prefix: '', suffix: ' one', state: 'attached' },
+      }],
+    })
+    const usage = materialUsageForDocument(d)
+    expect(usage.materials[0]).toMatchObject({ materialId: 'm1', used: true, sectionIds: ['s1'] })
+    expect(usage).toMatchObject({ used: 1, unused: 1 })
+  })
+
+  it('lists every source, in the document’s own order, whether used or not', () => {
+    const usage = materialUsageForDocument(doc())
+    expect(usage.materials.map((m) => m.materialId)).toEqual(['m1', 'm2'])
+    expect(usage.materials.every((m) => m.used === false)).toBe(true)
+    expect(usage).toMatchObject({ used: 0, unused: 2 })
+  })
+
+  it('does not count a link into a section that is no longer in the document', () => {
+    const linked = linkMaterialToSection(doc(), 'm1', 's1', stamp('L1'))
+    const cut: StudioDocument = { ...linked, sections: linked.sections.filter((s) => s.id !== 's1') }
+    expect(materialUsageForDocument(cut).materials[0]).toMatchObject({ used: false, sectionIds: [] })
+    // Nothing was pruned — the link is still on the document and comes back with its section.
+    expect(documentLinks(cut)).toHaveLength(1)
+  })
+
+  it('does not count a half-detached exact link — both ends have to hold', () => {
+    const d = doc({
+      passageLinks: [{
+        id: 'P1', createdAt: NOW,
+        material: { id: 'PM', materialId: 'm1', start: 0, end: 4, quote: 'Rain', prefix: '', suffix: '', state: 'detached' },
+        manuscript: { id: 'PS', sectionId: 's1', start: 0, end: 4, quote: 'Body', prefix: '', suffix: '', state: 'attached' },
+      }],
+    })
+    expect(materialUsageForDocument(d)).toMatchObject({ used: 0, unused: 2 })
+  })
+
+  it('agrees with coverage about the same links, read from the other end', () => {
+    let d = linkMaterialToSection(doc(), 'm1', 's1', stamp('L1'))
+    d = linkMaterialToSection(d, 'm2', 's2', stamp('L2'))
+    expect(coverageForDocument(d)).toMatchObject({ linked: 2, unlinked: 0 })
+    expect(materialUsageForDocument(d)).toMatchObject({ used: 2, unused: 0 })
   })
 })

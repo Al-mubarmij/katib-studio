@@ -404,7 +404,7 @@ draft"; the shot-list CSV opens in a spreadsheet with quoted fields; fresh-brows
 green; register/roadmap/NOW updated; guard run.
 ```
 
-### Phase 4 — Brief · Targets · Outline · Sponsor · Materials additions
+### Phase 4 — Brief · Targets · Outline · Sponsor · Materials additions  ✅ DONE (ADR 0026, 2026-08-16)
 ```
 /goal Phase 4 — Brief, targets, outline, sponsor type, and used-vs-unused research
 

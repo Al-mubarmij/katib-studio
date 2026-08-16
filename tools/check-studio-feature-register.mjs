@@ -12,7 +12,13 @@ const expected = {
 };
 const allowed = new Set(['shipped', 'next', 'sequenced', 'candidate', 'owner-decision', 'cut/out-of-scope']);
 const current = {
-  shipped: new Set(['FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261']),
+  // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
+  // capabilities it built are recovered ones in their own words. Each row's evidence
+  // states its bound, so a bounded "shipped" cannot be read wider than what was built.
+  shipped: new Set([
+    'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
+    'FR-U015', 'FR-U143', 'FR-U179', 'FR-U166', 'FR-U250',
+  ]),
   next: new Set(),
   sequenced: new Set(['FR-U059', 'FR-U184', 'FR-U185']),
 };

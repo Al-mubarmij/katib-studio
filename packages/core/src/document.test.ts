@@ -38,6 +38,7 @@ import {
   reorderHeldBeat,
   toggleSectionReel,
   toggleSectionThread,
+  setSectionRole,
   updateMaterial,
   updateHeldBeat,
   updateSection,
@@ -946,5 +947,74 @@ describe('two clocks', () => {
     const clocks = documentTwoClocks(createDocument(FORMAT, { now: NOW }), spoken)
     expect(clocks.readingMinutes).toBe(0)
     expect(clocks.speakingMinutes).toBe(0)
+  })
+})
+
+describe('a Format slot that is offered but not seeded (`seed: false`)', () => {
+  const WITH_SPONSOR: Format = {
+    ...FORMAT,
+    structureTemplate: [
+      ...FORMAT.structureTemplate,
+      { role: 'sponsor', label: 'Sponsor read', seed: false },
+    ],
+  }
+
+  it('does not start a new document with one — most videos have no sponsor', () => {
+    const doc = createDocument(WITH_SPONSOR, { now: NOW })
+    expect(doc.sections.map((section) => section.role)).toEqual(['hook', 'body', 'cta'])
+  })
+
+  it('is still a role the writer can give a section they wrote themselves', () => {
+    const doc = createDocument(WITH_SPONSOR, { now: NOW })
+    const id = doc.sections[1]!.id
+    expect(setSectionRole(doc, id, 'sponsor').sections[1]?.role).toBe('sponsor')
+  })
+})
+
+describe('setSectionRole', () => {
+  it('takes the role off by DELETING the key, not by storing an empty string', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    const cleared = setSectionRole(doc, id, null)
+    expect(cleared.sections[0]?.role).toBeUndefined()
+    expect('role' in cleared.sections[0]!).toBe(false)
+  })
+
+  it('returns the SAME document on a no-op or an unknown section', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(setSectionRole(doc, doc.sections[0]!.id, 'hook')).toBe(doc)
+    expect(setSectionRole(doc, 'nope', 'sponsor')).toBe(doc)
+    expect(setSectionRole(doc, doc.sections[0]!.id, '   ')).not.toBe(doc)
+  })
+
+  it('never mutates the document handed to it', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    setSectionRole(doc, doc.sections[0]!.id, 'sponsor')
+    expect(doc.sections[0]?.role).toBe('hook')
+  })
+})
+
+describe('a material’s retained quotation and rights note', () => {
+  function withMaterial(): StudioDocument {
+    return {
+      ...createDocument(FORMAT, { now: NOW }),
+      materials: [{ id: 'm1', title: 'Report', source: 'example.org', body: 'My note' }],
+    }
+  }
+
+  it('records what the source said, word for word, apart from the writer’s own notes', () => {
+    const doc = updateMaterial(withMaterial(), 'm1', { quotation: 'It was 3:00am exactly.' })
+    expect(doc.materials?.[0]).toMatchObject({
+      body: 'My note',
+      quotation: 'It was 3:00am exactly.',
+    })
+  })
+
+  it('records rights as free text, and blanking either field deletes the key', () => {
+    let doc = updateMaterial(withMaterial(), 'm1', { quotation: 'Said this', rights: 'CC BY 4.0' })
+    expect(doc.materials?.[0]).toMatchObject({ rights: 'CC BY 4.0' })
+    doc = updateMaterial(doc, 'm1', { quotation: '  ', rights: '' })
+    expect('quotation' in doc.materials![0]!).toBe(false)
+    expect('rights' in doc.materials![0]!).toBe(false)
   })
 })

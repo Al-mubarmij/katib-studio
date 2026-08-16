@@ -14,6 +14,12 @@ import {
   documentThreads,
   findMatches,
   formatTickerReadout,
+  briefField,
+  briefOf,
+  materialUsageForDocument,
+  runtimeTargetOf,
+  targetMethod,
+  targetReadout,
   formatTwoClocks,
   openPromises,
   deliverablesOf,
@@ -35,6 +41,7 @@ import {
   deliverablesProfileFor,
   screenNoteSpecFor,
   formatFor,
+  briefProfileFor,
   packagingProfileFor,
   projectTypeFor,
 } from '@katib/packs'
@@ -55,8 +62,11 @@ import {
 } from './projectTreeModel'
 import { ProjectNodeView } from './ProjectNodeView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
+import { BriefView } from './brief/BriefView'
 import { PackagingView } from './packaging/PackagingView'
+import { roleLabel } from './InspectorTab'
 import './projectTree.css'
+import './brief/brief.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
@@ -377,6 +387,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     addRangeComment,
     editPackaging,
     editDeliverables,
+    editBrief,
     addScreenNote,
     editScreenNote,
     removeScreenNote,
@@ -396,6 +407,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     () => packagingProfileFor(activeProjectType.packagingProfileId),
     [activeProjectType],
   )
+  // The Format's own name for each section role, so the outline can say what a beat IS
+  // beside what it is called. Built here, from the pack, through the one function that
+  // already owns that answer (`roleLabel`), so the tree model needs no vocabulary of
+  // its own and the outline can never disagree with the manuscript's section marker.
+  const sectionRoleLabels = useMemo(() => {
+    const labels: Record<string, string> = {}
+    for (const slot of activeFormat?.structureTemplate ?? []) {
+      labels[slot.role] = roleLabel(slot.role, activeFormat)
+    }
+    return labels
+  }, [activeFormat])
   // What the edit needs from this kind of production, as DATA declared by the project
   // type (ADR 0025). Null for a type that declares no deliverables, which is also why
   // such a project's Deliverables node has nothing under it.
@@ -421,6 +443,26 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     () => (activeDocument ? deliverablesOf(activeDocument) : null),
     [activeDocument],
   )
+  // The few lines this production is briefed with, as DATA declared by the project type
+  // (ADR 0026). Null for a type that declares none — and then the Brief node's view has
+  // no fields behind it, exactly as an undeclared destination has no Packaging.
+  const briefProfile = useMemo(
+    () => briefProfileFor(activeProjectType.briefProfileId),
+    [activeProjectType],
+  )
+  // Which research has made it into the writing and which has not — the other half of
+  // Coverage, read from the SAME links from the other end (ADR 0008: a complementary
+  // pair ships together). Derived, never ticked.
+  const materialUsage = useMemo(
+    () =>
+      activeDocument
+        ? materialUsageForDocument(activeDocument)
+        : { materials: [], used: 0, unused: 0 },
+    [activeDocument],
+  )
+  // The open document's brief. `briefOf` supplies an empty record for a document that
+  // has none, so nothing below has to ask whether one exists yet.
+  const brief = useMemo(() => briefOf(activeDocument ?? {}), [activeDocument])
   // The open document's packaging. `packagingOf` supplies an empty record for a
   // document that has none, so nothing downstream has to ask whether it exists.
   const packaging = useMemo(
@@ -854,6 +896,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             documents: projectDocuments,
             activeDocumentId: activeDocument.id,
             sections: activeDocument.sections,
+            roleLabels: sectionRoleLabels,
             comments: activeDocument.comments ?? [],
             cuts: documentCuts,
             versionCount: historyVersions.length,
@@ -869,6 +912,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       activeProject,
       activeProjectType,
       projectDocuments,
+      sectionRoleLabels,
       documentCuts,
       historyVersions.length,
       expandedNodes,
@@ -1400,6 +1444,22 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const backedUpAt = crashRestore.backedUpAt
   const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
 
+  // The runtime goal, if the writer set one (`targets.ts`). It rides in the status bar
+  // beside the length for the same reason the length is there: it is a passive readout
+  // of where the piece stands, and a writer wants it in view while writing rather than
+  // in a panel they have to open. Scrivener puts its target bar in the editor footer
+  // and iA Writer puts its stats there; the goal is SET in the Inspector, and stated
+  // here. Nothing about it gates a keystroke.
+  const target = runtimeTargetOf(activeDocument)
+  const targetLive = targetReadout(activeDocument, target, activeFormat)
+  const targetLine = targetLive
+    ? `Target ${targetLive.minutes} min · ${targetLive.words.toLocaleString('en-US')} / ${targetLive.budgetWords.toLocaleString('en-US')} words${
+        targetLive.over
+          ? ` · ${Math.abs(targetLive.remainingWords).toLocaleString('en-US')} over`
+          : ''
+      }`
+    : ''
+
   // The removal toasts: show the newest few, collapse the rest into one line.
   const shownRemovals = removals.slice(-MAX_VISIBLE_TOASTS)
   const hiddenRemovals = removals.length - shownRemovals.length
@@ -1440,7 +1500,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
         // line. Both are read live, so rewriting either updates the strip — which is
         // the point of pinning it while you draft.
-        promise={packaging ? videoPromise(activeDocument, packaging) : null}
+        // The brief's one idea joins the two it already showed. Which FIELD that is
+        // comes from the pack (ADR 0026), so it is resolved here and passed in.
+        promise={
+          packaging
+            ? videoPromise(
+                activeDocument,
+                packaging,
+                briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : '',
+              )
+            : null
+        }
       />
 
       {crashRestore.available && (
@@ -1485,6 +1555,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             sections={activeDocument.sections}
             onNavigate={scrollToSection}
             materials={activeDocument.materials ?? []}
+            materialUsage={materialUsage}
             onAddMaterial={addMaterial}
             onEditMaterial={editMaterial}
             onRemoveMaterial={removeMaterial}
@@ -1563,10 +1634,18 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         />
         </div>
 
-        {/* A project node's own view, mounted on demand. Packaging is built (ADR 0024)
-            and shows whenever the project's TYPE declares a destination to publish to;
-            Brief and Deliverables are still honestly-empty labelled destinations. */}
-        {projectView === 'packaging' && packagingProfile && packaging ? (
+        {/* A project node's own view, mounted on demand. Each one shows only when the
+            project's TYPE declares the DATA behind it — a destination to publish to
+            (ADR 0024), a set of outputs (ADR 0025), a set of brief fields (ADR 0026) —
+            so a node never opens onto something that does not exist for this project. */}
+        {projectView === 'brief' && briefProfile ? (
+          <BriefView
+            document={activeDocument}
+            profile={briefProfile}
+            brief={brief}
+            onEdit={editBrief}
+          />
+        ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
             document={activeDocument}
             format={activeFormat}
@@ -1764,6 +1843,11 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           {formatTwoClocks(twoClocks)}
         </span>
         <span className="ed-statusbar-item ed-statusbar-length">{readout}</span>
+        {targetLive ? (
+          <span className="ed-statusbar-item ed-statusbar-target" title={targetMethod(targetLive)}>
+            {targetLine}
+          </span>
+        ) : null}
       </footer>
     </div>
   )

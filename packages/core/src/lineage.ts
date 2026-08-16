@@ -235,6 +235,74 @@ export function coverageForDocument(doc: StudioDocument): DocumentCoverage {
   return { sections, linked, unlinked: sections.length - linked }
 }
 
+/* ---- used and unused research (the other half of coverage) ---------------
+ *
+ * Coverage above answers "does this section rest on a source?". This answers the
+ * mirror question the research itself asks: "have I actually used this?" They are one
+ * complementary pair and ship together (ADR 0008) — the same links read from the other
+ * end, with no second record and no new data.
+ *
+ * The same two rules hold. It is PRESENCE, never a verdict: a source nobody has used
+ * yet is not waste — half of research is the reading that stops you writing something
+ * wrong — so the count is stated and never scored or coloured. And nothing is pruned:
+ * a link into a section that is currently sitting in the Cuts tray simply does not
+ * count as used until that section comes back.
+ */
+
+/** One material's answer to "has this been used?" — presence, never a judgement. */
+export interface MaterialUsage {
+  materialId: string
+  /** The material's own title, so a list can name it without a second lookup. */
+  title: string
+  /** The live sections it feeds, de-duplicated across coarse and exact links. */
+  sectionIds: string[]
+  /** `sectionIds.length > 0`. Named so the reading code says what it means. */
+  used: boolean
+}
+
+/** Every material, in the document's own order, plus the two honest totals. */
+export interface DocumentMaterialUsage {
+  materials: MaterialUsage[]
+  used: number
+  /** How many have not been used yet. NOT a failure count — see the note above. */
+  unused: number
+}
+
+/**
+ * Which research has made it into the writing, and which has not.
+ *
+ * Counts a material as used when a coarse Material↔Section link points at a section
+ * that is still in the document, or when a fully attached exact passage link does —
+ * exactly the union `coverageForDocument` takes, de-duplicated the same way, so the
+ * two lists can never disagree about a single link.
+ */
+export function materialUsageForDocument(doc: StudioDocument): DocumentMaterialUsage {
+  const live = new Set(doc.sections.map((section) => section.id))
+  const byId = new Map((doc.materials ?? []).map((material) => [material.id, [] as string[]]))
+  const note = (materialId: string, sectionId: string): void => {
+    if (!live.has(sectionId)) return
+    const bucket = byId.get(materialId)
+    if (!bucket || bucket.includes(sectionId)) return
+    bucket.push(sectionId)
+  }
+  for (const link of documentLinks(doc)) note(link.materialId, link.sectionId)
+  for (const link of doc.passageLinks ?? []) {
+    if (link.material.state !== 'attached' || link.manuscript.state !== 'attached') continue
+    note(link.material.materialId, link.manuscript.sectionId)
+  }
+  const materials: MaterialUsage[] = (doc.materials ?? []).map((material) => {
+    const sectionIds = byId.get(material.id) ?? []
+    return {
+      materialId: material.id,
+      title: material.title,
+      sectionIds,
+      used: sectionIds.length > 0,
+    }
+  })
+  const used = materials.filter((entry) => entry.used).length
+  return { materials, used, unused: materials.length - used }
+}
+
 /* ---- the silent capture on paste ---------------------------------------- */
 
 /**

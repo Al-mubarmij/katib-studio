@@ -189,4 +189,20 @@ describe('canvasSignature', () => {
     const doc = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'one\n\ntwo' }] }
     expect(canvasSignature(proseToSections(docToProse(doc)))).toBe(canvasSignature(doc))
   })
+
+  // Found in the fresh-browser walkthrough of ADR 0026: giving a section the "Sponsor
+  // read" role left the same fingerprint, so the echo guard swallowed the change and the
+  // page kept the old marker beside the heading. The role IS rendered, so it belongs in
+  // the fingerprint.
+  it('changes when a section’s ROLE changes, because the role is drawn beside the heading', () => {
+    const before = { title: 'T', sections: [{ id: 'a', title: 'Context', body: 'x', role: 'context' }] }
+    const after = { title: 'T', sections: [{ id: 'a', title: 'Context', body: 'x', role: 'sponsor' }] }
+    expect(canvasSignature(before)).not.toBe(canvasSignature(after))
+  })
+
+  it('reads a section with no role exactly as one written before roles existed', () => {
+    const none = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x' }] }
+    const blank = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x', role: '' }] }
+    expect(canvasSignature(none)).toBe(canvasSignature(blank))
+  })
 })
