@@ -20,6 +20,7 @@
 import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
+import { placeCaretNear } from './caret'
 import { findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { attrString } from './schema'
@@ -37,6 +38,29 @@ export interface CanvasFind {
   current: number
 }
 
+/**
+ * Which anchored kinds are currently DRAWN (View ▸ Marks).
+ *
+ * Show/hide only. Hiding a kind never touches the record under it or the command that
+ * made it: a comment that is not drawn is still open, still counted in Coverage, still
+ * in Findings and the Inspector — which is Google Docs' own stated behaviour for the
+ * same switch ("won't remove them from the document") and what the durable-range model
+ * already promises (ADR 0019/0020/0025). Find highlights are not here: they are already
+ * governed by whether the find bar is open.
+ */
+export interface CanvasMarkVisibility {
+  comments: boolean
+  sourceLinks: boolean
+  screenNotes: boolean
+}
+
+/** Marks are shown by default — every tool surveyed that ships a toggle starts here. */
+export const ALL_MARKS_SHOWN: CanvasMarkVisibility = {
+  comments: true,
+  sourceLinks: true,
+  screenNotes: true,
+}
+
 export interface CanvasChrome {
   find: CanvasFind | null
   /** Is the Focus lens on? (Caret-driven, paragraph granularity — see focus.ts.) */
@@ -44,8 +68,17 @@ export interface CanvasChrome {
   /** What each section is showing in its tool row, keyed by section id. */
   sections: ReadonlyMap<string, SectionToolsInfo>
   handlers: SectionToolsHandlers
+  /** Which anchored kinds to draw. Absent means all of them (the default). */
+  marks?: CanvasMarkVisibility
   comments?: readonly { sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
   passageLinks?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
+  /**
+   * On-screen text and quote-card anchors (ADR 0025) — the third member of the one
+   * anchored family. It reached N1 drawing NOTHING: `CanvasChrome` was never given
+   * them, so a writer could spend a range on a lower third and the page never said so
+   * (`reference/canvas-markup-conventions-2026-08-17.md`, item 10).
+   */
+  screenNotes?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -81,7 +114,12 @@ export function chromeSignature(chrome: CanvasChrome): string {
     .join(',')
   const comments = (chrome.comments ?? []).map((comment) => `${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
   const passageLinks = (chrome.passageLinks ?? []).map((link) => `${link.id}.${link.sectionId}.${link.start}.${link.end}.${link.attached ? 1 : 0}`).join(',')
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}`
+  const screenNotes = (chrome.screenNotes ?? []).map((note) => `${note.id}.${note.sectionId}.${note.start}.${note.end}.${note.attached ? 1 : 0}`).join(',')
+  // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
+  // — otherwise the editor would keep painting the marks the writer just hid.
+  const marks = chrome.marks ?? ALL_MARKS_SHOWN
+  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -101,9 +139,61 @@ export function caretSectionPos(doc: PMNode, headPos: number): number {
  * studio nudged us). Splitting them would mean four walks of the document per redraw
  * for no gain in clarity.
  */
+/**
+ * The section a DOM node belongs to, read off the element the schema already stamps
+ * (`data-section-id`). Exported so the marker's own handler can be tested without a
+ * browser.
+ */
+export function sectionIdOfElement(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null
+  return target.closest('[data-section-id]')?.getAttribute('data-section-id') ?? null
+}
+
 export function chromePlugin(box: ChromeBox): Plugin {
   return new Plugin({
     props: {
+      /**
+       * TWO THINGS A PRESS ON THE PAGE MEANS, both claimed here because the editor's own
+       * DOM is where they happen (N1).
+       *
+       * The ROLE MARKER is a way in, not just a label (QA 8 / GAP 18c). It is drawn by
+       * the schema's `toDOM` rather than by a widget, so there is no React handler to
+       * hang on it — the press is caught here and handed to the studio, which puts the
+       * writer in the Inspector's existing Role select. Prevented, for the same reason
+       * every tool-row button prevents its own: reaching for a tool must not throw the
+       * caret out of the sentence.
+       *
+       * A press that MISSED THE WRITING — the gap between two sections, the editor's own
+       * padding — puts the caret in the nearest body (ADR 0003, QA 9). It has to be
+       * claimed here rather than left to a handler further out: ProseMirror settles its
+       * own mouse selection on mouse-UP, so anything an ancestor did on mouse-down would
+       * be quietly overwritten a moment later by the engine's answer, which for the gap
+       * between two sections is the heading below it. Returning true is how a prop says
+       * "handled" and stops that.
+       */
+      handleDOMEvents: {
+        mousedown: (view, event) => {
+          const target = event.target
+          if (!(target instanceof Element)) return false
+          if (target.closest('.pc-marker')) {
+            const id = sectionIdOfElement(target)
+            if (!id) return false
+            event.preventDefault()
+            box.current.handlers.onEditRole?.(id)
+            return true
+          }
+          // Only a plain press. A modifier or a second button means something else
+          // (extend the selection, the platform menu) and is the engine's to answer.
+          if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+            return false
+          }
+          if (target.closest('.pc-para, .pc-heading-text, .pc-title, .ed-section-tools')) return false
+          if (!placeCaretNear(view, event.clientX, event.clientY)) return false
+          event.preventDefault()
+          return true
+        },
+      },
+
       /**
        * While Focus is on, the editor as a whole is marked — the stylesheet dims the
        * page and the lit block wins it back. Marking the CONTAINER (rather than dimming
@@ -126,16 +216,34 @@ export function chromePlugin(box: ChromeBox): Plugin {
         if (chrome.find) {
           decorations.push(...findHighlights(doc, chrome.find.matches, chrome.find.current))
         }
-        for (const comment of chrome.comments ?? []) {
-          if (!comment.attached) continue
-          for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
-            decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: true }))
+        // ---- the anchored marks, each rung only while it is SHOWN --------------
+        // Every one of the three obeys the same two gates: the writer is showing this
+        // kind (View ▸ Marks), and this anchor still has a range to draw over. A
+        // detached anchor draws nothing here — it has no place left on the page, which
+        // is what "detached" means — and is answered in Findings instead.
+        const marks = chrome.marks ?? ALL_MARKS_SHOWN
+        if (marks.comments) {
+          for (const comment of chrome.comments ?? []) {
+            if (!comment.attached) continue
+            for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
+              decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: true }))
+            }
           }
         }
-        for (const link of chrome.passageLinks ?? []) {
-          if (!link.attached) continue
-          for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
-            decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
+        if (marks.sourceLinks) {
+          for (const link of chrome.passageLinks ?? []) {
+            if (!link.attached) continue
+            for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
+              decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
+            }
+          }
+        }
+        if (marks.screenNotes) {
+          for (const note of chrome.screenNotes ?? []) {
+            if (!note.attached) continue
+            for (const range of matchRanges(doc, { sectionId: note.sectionId, field: 'body', start: note.start, end: note.end })) {
+              decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note' }, { screenNote: note.id }))
+            }
           }
         }
 

@@ -316,15 +316,25 @@
   outline-offset: 2px;
   border-radius: var(--w-radius-control);
 }
+/* A research NOTE grows to fit — up to a point (N1).
+   It had no ceiling at all: a real 522-word source excerpt made this textarea 3,024px
+   tall, and because the card is inside the Navigator it pushed the project tree, the
+   other materials and the "Add material" button thousands of pixels below the fold, and
+   followed the writer from view to view (QA 16, the worst finding of the pass). Small
+   notes still show whole, which is what the auto-grow is for; a long one stops at
+   roughly a screenful of the dock and scrolls inside itself, which is what every note
+   field in every research tool does. The cap is in `rem` so it follows the text size
+   rather than the pixel grid. */
 .ed-material-body {
   inline-size: 100%;
+  max-block-size: 18rem;
   margin: 0;
   padding: 0;
   font-family: var(--w-font-reading);
   background: transparent;
   border: none;
   resize: none;
-  overflow: hidden; /* it grows to fit — no inner scrollbar */
+  overflow-y: auto;
 }
 .ed-material-body:focus-visible {
   outline: 2px solid var(--w-focus-ring);

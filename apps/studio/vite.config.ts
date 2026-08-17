@@ -24,5 +24,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // jsdom lacks the two measuring calls and the Web Animations API; this fills them
+    // in so a real-browser behaviour cannot read as a test-only crash. See its header.
+    setupFiles: ['./src/testBrowserGaps.ts'],
   },
 })

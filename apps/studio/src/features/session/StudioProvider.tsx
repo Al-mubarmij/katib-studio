@@ -435,8 +435,11 @@ export interface StudioValue {
   reopenRangeComment: (id: string) => void
   removeRangeComment: (id: string) => void
   reorderSections: (fromId: string, toId: string) => void
-  /** Add a blank section after `afterId` (or at the end). */
-  addSection: (afterId?: string) => void
+  /**
+   * Add a blank section after `afterId` (or at the end), and hand back its id so the
+   * screen can reveal it — null when there was no document to add to.
+   */
+  addSection: (afterId?: string) => string | null
   /** Remove a section by id. */
   removeSection: (id: string) => void
   /** Re-insert a removed section at an index (for undo). */
@@ -2125,14 +2128,26 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * Add a blank section, and say which one it is.
+   *
+   * The id comes back so the screen can REVEAL it — scroll to it, put the caret in its
+   * title, pulse it (N1). Before that, a writer who clicked "+" got no scroll, no focus
+   * and no confirmation, and clicked again (QA 11). Null when there was no document to
+   * add to; nothing about the edit itself changed.
+   */
   const addSection = useCallback(
-    (afterId?: string) => {
+    (afterId?: string): string | null => {
+      const created = blankSection()
+      let added = false
       applyEdit((cur) => {
         const at = afterId
           ? cur.sections.findIndex((s) => s.id === afterId) + 1
           : cur.sections.length
-        return insertSectionAt(cur, blankSection(), at)
+        added = true
+        return insertSectionAt(cur, created, at)
       })
+      return added ? created.id : null
     },
     [applyEdit],
   )

@@ -276,7 +276,11 @@ describe('the outline is the sections (ADR 0026)', () => {
   it('adds a beat by adding a section — there is no second outline to keep in step', async () => {
     await openScript()
     const before = studio().activeDocument!.sections.length
-    act(() => studio().addSection())
+    // Braces, not a bare arrow: `addSection` hands back the new section's id now (N1),
+    // and returning it from an `act` callback would read as a thenable.
+    act(() => {
+      studio().addSection()
+    })
     expect(studio().activeDocument!.sections).toHaveLength(before + 1)
     expect(all('[role="treeitem"] .pt-label').map((el) => el.textContent))
       .toContain('Untitled section')

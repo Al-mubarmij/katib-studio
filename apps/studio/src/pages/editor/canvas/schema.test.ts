@@ -64,9 +64,18 @@ describe('canvas schema', () => {
   })
 
   it('prints the scene marker beside the heading, and nothing when there is none', () => {
-    expect(renderToHtml(heading('The turn', 'HOOK'))).toContain(
-      '<span class="pc-marker" contenteditable="false">HOOK</span>',
-    )
+    const html = renderToHtml(heading('The turn', 'HOOK'))
+    expect(html).toContain('class="pc-marker"')
+    expect(html).toContain('>HOOK</button>')
     expect(renderToHtml(heading('The turn'))).not.toContain('pc-marker')
+  })
+
+  it('makes the marker a real button — the way in to the section\'s role (N1)', () => {
+    const html = renderToHtml(heading('The Reveal', 'PAYOFF BEAT'))
+    expect(html).toContain('<button')
+    expect(html).toContain('contenteditable="false"')
+    // Off the Tab path through the writing, and named for what pressing it does.
+    expect(html).toContain('tabindex="-1"')
+    expect(html).toContain('aria-label="PAYOFF BEAT — change this section')
   })
 })

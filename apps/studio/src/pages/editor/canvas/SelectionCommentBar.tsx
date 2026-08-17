@@ -62,6 +62,14 @@ interface SelectionCommentBarProps {
    * this bar opens all use — see the note beside their source in `EditorPage`.
    */
   screenNoteLabels?: { onScreenText: string; quoteCard: string }
+  /**
+   * Why none of these actions applies to the current selection, in one sentence — set
+   * for a selection that crosses a section break, which all three anchored kinds are
+   * single-Section by their own models (ADR 0019/0025). The bar then shows with every
+   * action GREYED and this sentence under them: greyed, never hidden, is the command
+   * registry's own rule, and before N1 the bar simply vanished and said nothing (QA 4).
+   */
+  unavailableReason?: string
 }
 
 function CommentIcon() {
@@ -90,8 +98,10 @@ export function SelectionCommentBar({
   onAddOnScreenText,
   onAddQuoteCard,
   screenNoteLabels,
+  unavailableReason,
 }: SelectionCommentBarProps) {
   const [place, setPlace] = useState<Placement | null>(null)
+  const disabled = unavailableReason !== undefined
 
   const reposition = useCallback(() => {
     const rect = getRect()
@@ -117,14 +127,23 @@ export function SelectionCommentBar({
   }, [reposition, token])
 
   // Follow the writing as the page scrolls under it, and stay put on a resize.
+  //
+  // `selectionchange` is here for the STALENESS the QA pass found: the bar is placed
+  // from a rectangle it asks for, and it only asked when its token changed, so a
+  // selection that moved or collapsed by a route that did not change the token left the
+  // bar drawn at its old coordinates. The browser fires `selectionchange` for every one
+  // of those routes — drag, keyboard, a click that collapses it — so the bar re-measures
+  // and, when there is nothing left to measure, takes itself off the page.
   useEffect(() => {
     const scroller = scrollRef.current
     const onMove = () => reposition()
     scroller?.addEventListener('scroll', onMove, { passive: true })
     window.addEventListener('resize', onMove)
+    document.addEventListener('selectionchange', onMove)
     return () => {
       scroller?.removeEventListener('scroll', onMove)
       window.removeEventListener('resize', onMove)
+      document.removeEventListener('selectionchange', onMove)
     }
   }, [reposition, scrollRef])
 
@@ -143,6 +162,7 @@ export function SelectionCommentBar({
         type="button"
         className="pc-comment-bar-btn"
         aria-label="Add comment"
+        disabled={disabled}
         // Keep the writer's selection: a plain click would move focus and collapse it
         // before the command could read it back.
         onMouseDown={(event) => event.preventDefault()}
@@ -155,6 +175,7 @@ export function SelectionCommentBar({
         <button
           type="button"
           className="pc-comment-bar-btn"
+          disabled={disabled}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onAddOnScreenText}
         >
@@ -165,11 +186,17 @@ export function SelectionCommentBar({
         <button
           type="button"
           className="pc-comment-bar-btn"
+          disabled={disabled}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onAddQuoteCard}
         >
           {screenNoteLabels?.quoteCard ?? 'Quote card'}
         </button>
+      )}
+      {unavailableReason && (
+        <p className="w-note pc-comment-bar-why" role="note">
+          {unavailableReason}
+        </p>
       )}
     </div>,
     document.body,

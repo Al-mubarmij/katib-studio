@@ -48,6 +48,7 @@ import { type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
+import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
 import { matchRanges } from './find'
@@ -86,6 +87,19 @@ export interface ProseCanvasWiring {
   onSelectSection?: (id: string) => void
   /** Keep command eligibility honest as the writer changes or collapses the selection. */
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
+  /**
+   * How far the current selection REACHES, which is a different question from whether a
+   * command may act on it. A selection that crosses a section boundary carries none of
+   * the three anchored actions — but it is a real selection the writer made, and the
+   * bar has to say so rather than vanish (QA 4).
+   */
+  onSelectionSpanChange?: (span: CanvasSelectionSpan, anchorToken: string) => void
+  /**
+   * Put the caret in the writing when this document opens. Every editor does it; this
+   * one did not, so a writer started every session with a wasted click (QA 9). Passed
+   * as false while the manuscript is not the thing on screen.
+   */
+  autoFocus?: boolean
   /** Hand each section's element up, for the binder's jump-to and the scroll-spy. */
   registerSection?: (id: string, el: HTMLElement | null) => void
   /**
@@ -255,6 +269,12 @@ export interface ProseCanvasHandle {
   /** The current valid body selection's place on screen, for anchoring the comment affordance. */
   selectionRect: () => SelectionRect | null
   focusBodyRange: (sectionId: string, start: number, end: number) => void
+  /**
+   * Put the caret at the nearest place in the writing to a point on the screen —
+   * clicking the gap between sections, or the page under the last one. Answers whether
+   * it found somewhere to go, so the caller can leave an unhandled click alone.
+   */
+  placeCaretNear: (x: number, y: number) => boolean
 }
 
 export interface CanvasBodySelection {
@@ -262,6 +282,28 @@ export interface CanvasBodySelection {
   start: number
   end: number
   quote: string
+}
+
+/**
+ * What the writer's current selection REACHES across.
+ *
+ *  · `none`   — no selection, or one no action could ever be anchored to.
+ *  · `single` — a real body range inside ONE section: everything is available.
+ *  · `cross`  — a real body range that crosses a section boundary. Comments, on-screen
+ *    text and quote cards are all single-Section by their own models (ADR 0019/0025),
+ *    so none of them applies — but the selection is real and the studio must say why
+ *    rather than silently drawing nothing (QA 4).
+ */
+export type CanvasSelectionSpan = 'none' | 'single' | 'cross'
+
+/** How far the current selection reaches, told apart from whether it is usable. */
+export function readCanvasSelectionSpan(state: EditorState, source: CanvasSource): CanvasSelectionSpan {
+  if (state.selection.empty) return 'none'
+  const from = bodyOffsetAt(state, state.selection.from)
+  const to = bodyOffsetAt(state, state.selection.to)
+  if (!from || !to) return 'none'
+  if (from.sectionId !== to.sectionId) return 'cross'
+  return readCanvasBodySelection(state, source) ? 'single' : 'none'
 }
 
 export function bodyOffsetAt(state: EditorState, pos: number): { sectionId: string; offset: number } | null {
@@ -319,7 +361,9 @@ export interface SelectionRect {
  * RTL run and for a selection spread across several lines alike.
  */
 export function bodySelectionRect(view: EditorView, source: CanvasSource): SelectionRect | null {
-  if (!readCanvasBodySelection(view.state, source)) return null
+  // A cross-section selection is measured too: the bar still shows over it, saying in
+  // one sentence which actions cannot reach that far (QA 4).
+  if (readCanvasSelectionSpan(view.state, source) === 'none') return null
   const { from, to } = view.state.selection
   // Screen coordinates need a layout engine. A real browser always has one; a headless
   // environment (jsdom, the test harness) does not, and `coordsAtPos` throws there. An
@@ -400,6 +444,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const source = wiringRef.current.doc
     wiringRef.current.onBodySelectionChange?.(
       view && source ? readCanvasBodySelection(view.state, source) : null,
+    )
+    wiringRef.current.onSelectionSpanChange?.(
+      view && source ? readCanvasSelectionSpan(view.state, source) : 'none',
+      // The selection's own positions, so anything anchored to it re-anchors when the
+      // writer drags the selection somewhere else.
+      view ? `${view.state.selection.from}:${view.state.selection.to}` : '',
     )
   }, [])
 
@@ -488,6 +538,22 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishSectionElements()
     publishHistory()
     publishBodySelection()
+
+    // THE CARET LANDS IN THE WRITING (QA 9). Opening a document left focus on `<body>`
+    // with no caret anywhere, so every session began with a wasted click before a word
+    // could be typed — which no editor does. It is deliberately conditional: if
+    // something else already holds focus (a field, a panel, the project-name box the
+    // first save opens) taking it away would be a far worse surprise than a caret that
+    // did not move.
+    if (wiringRef.current.autoFocus !== false) {
+      const active = document.activeElement
+      const idle = active === null || active === document.body
+      const at = firstBodyPos(view.state.doc)
+      if (idle && at >= 0) {
+        view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at), 1)))
+        view.focus()
+      }
+    }
 
     return () => {
       const register = wiringRef.current.registerSection
@@ -608,5 +674,18 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     view.focus()
   }, [])
 
-  return { mountRef, focusSection, focusTitle, readBodySelection, selectionRect, focusBodyRange }
+  const placeCaretNear = useCallback((x: number, y: number): boolean => {
+    const view = viewRef.current
+    return view ? placeCaretAtPoint(view, x, y) : false
+  }, [])
+
+  return {
+    mountRef,
+    focusSection,
+    focusTitle,
+    readBodySelection,
+    selectionRect,
+    focusBodyRange,
+    placeCaretNear,
+  }
 }

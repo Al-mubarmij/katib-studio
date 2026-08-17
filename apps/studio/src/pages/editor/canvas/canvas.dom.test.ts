@@ -13,18 +13,21 @@ import { redo, undo } from 'prosemirror-history'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { routeUndo } from '@/features/session/undoRoute'
-import { type CanvasChrome } from './chrome'
+import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS, FIND_HIT_CLASS } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
 import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse } from './sync'
+import { firstBodyPos } from './caret'
 import {
   bodySelectionRect,
   canvasChangeMeta,
   createCanvasHistoryHandle,
   handleCanvasPaste,
+  readCanvasBodySelection,
+  readCanvasSelectionSpan,
   routeNativeHistoryInput,
 } from './useProseCanvas'
 
@@ -265,6 +268,87 @@ describe('the page the writer sees', () => {
     )
     expect(editor.dom.querySelector('[data-section-id="a"]')?.className).not.toContain('is-off-lane')
     expect(editor.dom.querySelector('[data-section-id="b"]')?.className).toContain('is-off-lane')
+  })
+})
+
+/**
+ * THE MARKS LADDER, on the page (N1).
+ *
+ * One voice per anchored kind is a stylesheet question (`marks.css`, and
+ * `marks.priority.test.ts` guards its order). What this covers is the half that lives in
+ * code: all three kinds actually reach the page, the third one finally among them, and
+ * View ▸ Marks hides exactly the kind it names and nothing else.
+ */
+describe('the marks the canvas draws', () => {
+  const ANCHORS = {
+    comments: [{ sectionId: 'a', start: 2, end: 6, state: 'open' as const, attached: true }],
+    passageLinks: [{ id: 'l1', sectionId: 'a', start: 0, end: 1, attached: true }],
+    screenNotes: [{ id: 'n1', sectionId: 'b', start: 0, end: 5, attached: true }],
+  }
+
+  it('draws a comment, a source link AND a screen-note anchor', () => {
+    const { view: editor } = mount(chromeWith(ANCHORS))
+    expect(editor.dom.querySelector('.pc-comment')).not.toBeNull()
+    expect(editor.dom.querySelector('.pc-source-passage')).not.toBeNull()
+    // The one that drew NOTHING before N1, though its record has always existed.
+    expect(editor.dom.querySelector('.pc-screen-note')).not.toBeNull()
+  })
+
+  it('draws nothing for a DETACHED anchor of any kind — it has no range left', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        comments: [{ ...ANCHORS.comments[0]!, attached: false }],
+        passageLinks: [{ ...ANCHORS.passageLinks[0]!, attached: false }],
+        screenNotes: [{ ...ANCHORS.screenNotes[0]!, attached: false }],
+      }),
+    )
+    expect(editor.dom.querySelector('.pc-comment')).toBeNull()
+    expect(editor.dom.querySelector('.pc-source-passage')).toBeNull()
+    expect(editor.dom.querySelector('.pc-screen-note')).toBeNull()
+  })
+
+  it('hides exactly the kind View ▸ Marks names, and leaves the others drawn', () => {
+    const { view: editor, box } = mount(
+      chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: true, screenNotes: true } }),
+    )
+    expect(editor.dom.querySelector('.pc-comment')).toBeNull()
+    expect(editor.dom.querySelector('.pc-source-passage')).not.toBeNull()
+    expect(editor.dom.querySelector('.pc-screen-note')).not.toBeNull()
+
+    box.current = { ...box.current, marks: { comments: true, sourceLinks: false, screenNotes: false } }
+    editor.dispatch(editor.state.tr)
+    expect(editor.dom.querySelector('.pc-comment')).not.toBeNull()
+    expect(editor.dom.querySelector('.pc-source-passage')).toBeNull()
+    expect(editor.dom.querySelector('.pc-screen-note')).toBeNull()
+  })
+
+  it('takes a change of what is SHOWN as a change worth redrawing', () => {
+    const shown = chromeWith({ ...ANCHORS })
+    const hidden = chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: false, screenNotes: false } })
+    expect(chromeSignature(shown)).not.toBe(chromeSignature(hidden))
+  })
+
+  it('takes the marker press to the section it names, and never moves the caret', () => {
+    const seen: string[] = []
+    const box = { current: chromeWith({ handlers: { ...handlers, onEditRole: (id) => seen.push(id) } }) }
+    const mountEl = document.createElement('div')
+    document.body.append(mountEl)
+    const editor = new EditorView(mountEl, {
+      state: EditorState.create({
+        // A role whose label differs from the title, so the marker earns its place.
+        doc: docToProse(PAGE, { marker: (section) => (section.title === 'Turn' ? 'PAYOFF BEAT' : '') }),
+        plugins: canvasPlugins(box),
+      }),
+      attributes: { class: 'pc-editor' },
+    })
+    view = editor
+    const marker = editor.dom.querySelector('[data-section-id="b"] .pc-marker')
+    expect(marker).not.toBeNull()
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    marker?.dispatchEvent(event)
+    expect(seen).toEqual(['b'])
+    // Prevented, so reaching for the marker cannot throw the caret out of a sentence.
+    expect(event.defaultPrevented).toBe(true)
   })
 })
 
@@ -694,13 +778,71 @@ describe('body selection rect (the comment affordance anchor)', () => {
     expect(bodySelectionRect(editor, SOURCE)).toBeNull()
   })
 
-  it('offers no anchor for a selection that spans two sections', () => {
+  /**
+   * CHANGED BY N1. A cross-section selection used to be measured as nothing, so the bar
+   * simply vanished and the writer was told nothing at all (QA 4). It is now anchored
+   * like any other real selection — the bar shows there with every action greyed and one
+   * sentence saying why, which is the registry's own "greyed, never hidden" rule.
+   */
+  it('anchors a selection that spans two sections, so the bar can say why it cannot act', () => {
     const { view: editor } = mount(chromeWith())
     editor.dispatch(
       editor.state.tr.setSelection(
         TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'b', 2)),
       ),
     )
-    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
+    expect(bodySelectionRect(editor, SOURCE)).not.toBeNull()
+    expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('cross')
+    // …and it is still not a selection any of the three actions may act on.
+    expect(readCanvasBodySelection(editor.state, SOURCE)).toBeNull()
+  })
+
+  it('calls a single-section body selection what it is, and a caret nothing at all', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'a', 6)),
+      ),
+    )
+    expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('single')
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2))),
+    )
+    expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('none')
+  })
+})
+
+/**
+ * THE SMOOTH PAGE (N1) — the two things that make the canvas one document to arrive in
+ * and one page to click at, rather than a stack of blocks (ADR 0003, QA 9).
+ */
+describe('landing in the writing', () => {
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  it('puts the opening caret at the first BODY paragraph, never in a name', () => {
+    const { view: editor } = mount(chromeWith())
+    const at = firstBodyPos(editor.state.doc)
+    expect(at).toBeGreaterThan(0)
+    // The title is the document's first node and the heading its section's first child;
+    // the caret has to clear both, or the next keystroke lands inside a name.
+    const $at = editor.state.doc.resolve(at)
+    expect($at.parent.type.name).toBe('paragraph')
+    expect(attrString($at.node(1), 'id')).toBe('a')
+  })
+
+  it('lands in the FIRST section, whatever the caret did last', () => {
+    const { view: editor } = mount(chromeWith())
+    const first = firstBodyPos(editor.state.doc)
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(editor.state.doc.content.size - 2), -1)))
+    // Reading it again answers the same place: it is a fact about the document, not
+    // about where the writer happens to be standing.
+    expect(firstBodyPos(editor.state.doc)).toBe(first)
   })
 })

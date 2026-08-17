@@ -1,0 +1,252 @@
+/**
+ * A SMOOTH PAGE (N1) — the writing surface, walked the way a writer meets it.
+ *
+ * Every item here is a defect of FEEL that the parts could pass individually while the
+ * whole still failed: the caret that never arrived, the section added out of sight, the
+ * marks with no way to put them away, the column with no width control, the role label
+ * that did nothing when pressed. They are checked on a real mounted editor over a real
+ * provider, because that is the only place "did anything actually happen" is a question.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listFormats } from '@katib/packs'
+import {
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type StudioDocument,
+} from '@katib/core'
+import { EditorPage, type EditorCommandBridge } from './EditorPage'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+class Documents implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  readonly save = vi.fn((document: StudioDocument) => {
+    this.docs.set(document.id, structuredClone(document))
+    return Promise.resolve()
+  })
+  readonly delete = vi.fn((id: string) => {
+    this.docs.delete(id)
+    return Promise.resolve()
+  })
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve(
+      [...this.docs.values()].map((document) => ({
+        id: document.id,
+        title: document.title,
+        formatId: document.formatId,
+        status: document.status,
+        updatedAt: document.updatedAt,
+        wordCount: 0,
+      })),
+    )
+  }
+  get(id: string): Promise<StudioDocument | undefined> {
+    return Promise.resolve(this.docs.get(id))
+  }
+}
+const noProjects: ProjectRepository = {
+  list: () => Promise.resolve([] as Project[]),
+  save: () => Promise.resolve(),
+  delete: () => Promise.resolve(),
+}
+
+let root: Root | null = null
+let host: HTMLElement | null = null
+let latest: StudioValue | null = null
+let bridge: EditorCommandBridge | null = null
+
+function studio(): StudioValue {
+  if (!latest) throw new Error('Studio was not mounted')
+  return latest
+}
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+  // The jump pulse is a Web Animation, which jsdom does not implement — filled in for
+  // every test in `src/testBrowserGaps.ts` rather than here, because the pulse starts on
+  // a short timer and a stub torn down in `afterEach` would leave it throwing into
+  // whatever ran next.
+})
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  latest = null
+  bridge = null
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  vi.unstubAllGlobals()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+function mount(repository: Documents) {
+  function Probe() {
+    latest = useStudio()
+    return null
+  }
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  act(() => {
+    root?.render(
+      <StudioProvider repository={repository} projectRepository={noProjects}>
+        <Probe />
+        <EditorPage
+          onCommandBridge={(next) => {
+            bridge = next
+          }}
+        />
+      </StudioProvider>,
+    )
+  })
+}
+
+async function openAScript(): Promise<void> {
+  mount(new Documents())
+  const format = listFormats()[0]
+  if (!format) throw new Error('A format is required')
+  await act(async () => {
+    await studio().createDocument(format.id)
+  })
+}
+
+describe('the caret lands in the writing', () => {
+  it('puts the writer in the manuscript when a document opens', async () => {
+    await openAScript()
+    // Before N1 this was `<body>`: a writer had to find and click the page before they
+    // could type a word (QA 9).
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
+  })
+})
+
+describe('a new section shows itself', () => {
+  it('adds one, selects it, and puts the caret inside it', async () => {
+    await openAScript()
+    const before = studio().activeDocument!.sections.map((section) => section.id)
+    act(() => bridge?.addSection(before[0]))
+
+    const after = studio().activeDocument!.sections.map((section) => section.id)
+    expect(after).toHaveLength(before.length + 1)
+    const added = after.find((id) => !before.includes(id))!
+    // It is inserted where it was asked for, not appended to the end.
+    expect(after[1]).toBe(added)
+    // The Inspector follows the caret, so "selected" is how we can see the caret went
+    // there: the section commands are now aimed at the new section.
+    expect(bridge?.selectedSection?.id).toBe(added)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
+  })
+
+  /**
+   * A section title must survive somebody else's edit. Written after a walkthrough
+   * observation on 2026-08-17: driving the canvas through `execCommand('insertText')` —
+   * the QA harness's own workaround for synthetic keys not reaching ProseMirror — and
+   * then adding a section left ONE other section reading "Untitled section". It
+   * reproduces the same way on the unmodified shipped build, so it is not N1's, and it
+   * is pinned here in the ordinary edit-then-add path rather than left to memory.
+   */
+  it('adds a section without disturbing another section\'s title', async () => {
+    await openAScript()
+    const titles = () => studio().activeDocument!.sections.map((section) => section.title)
+    const before = titles()
+    for (const section of studio().activeDocument!.sections) {
+      act(() => studio().editSection(section.id, { body: `${section.title} body.` }))
+    }
+    act(() => bridge?.addSection())
+    expect(titles().slice(0, before.length)).toEqual(before)
+    expect(studio().activeDocument!.sections.map((section) => section.body).slice(0, before.length))
+      .toEqual(before.map((title) => `${title} body.`))
+  })
+
+  it('reveals the one added from the END of the page too', async () => {
+    await openAScript()
+    const before = studio().activeDocument!.sections.map((section) => section.id)
+    act(() => bridge?.addSection())
+    const after = studio().activeDocument!.sections.map((section) => section.id)
+    const added = after.at(-1)!
+    expect(before).not.toContain(added)
+    expect(bridge?.selectedSection?.id).toBe(added)
+  })
+})
+
+describe('View ▸ Marks', () => {
+  it('starts with every kind shown', async () => {
+    await openAScript()
+    expect(bridge?.marks).toEqual({ comments: true, sourceLinks: true, screenNotes: true })
+  })
+
+  it('takes a comment mark off the page without touching the comment', async () => {
+    await openAScript()
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'A line worth a note.' }))
+    act(() => studio().addRangeComment(sectionId, 2, 6, 'line'))
+    expect(host?.querySelector('.pc-comment')).not.toBeNull()
+
+    act(() => bridge?.toggleMark('comments'))
+    expect(host?.querySelector('.pc-comment')).toBeNull()
+    // THE RULE: hiding a mark never touches the record under it or the command that
+    // made it (ADR 0019; Google Docs says the same of its own switch).
+    expect(studio().activeDocument!.comments).toHaveLength(1)
+    expect(studio().activeDocument!.comments?.[0]?.state).toBe('open')
+
+    act(() => bridge?.setAllMarks(true))
+    expect(host?.querySelector('.pc-comment')).not.toBeNull()
+    act(() => bridge?.setAllMarks(false))
+    expect(host?.querySelector('.pc-comment')).toBeNull()
+    expect(studio().activeDocument!.comments).toHaveLength(1)
+  })
+})
+
+describe('View ▸ Editor width', () => {
+  it('starts at the studied default and changes the column when the writer says so', async () => {
+    await openAScript()
+    const body = () => host?.querySelector<HTMLElement>('.ed-body')
+    expect(bridge?.editorWidth).toBe('standard')
+    expect(body()?.style.getPropertyValue('--ed-column')).toBe('var(--w-reading-column)')
+
+    act(() => bridge?.setEditorWidth('wide'))
+    expect(body()?.style.getPropertyValue('--ed-column')).toBe('90ch')
+    // The paragraph is capped tighter than the column, so both have to move or the
+    // wider column would show exactly the same lines.
+    expect(body()?.style.getPropertyValue('--ed-measure')).toBe('84ch')
+
+    act(() => bridge?.setEditorWidth('full'))
+    expect(body()?.style.getPropertyValue('--ed-column')).toBe('100%')
+    expect(body()?.style.getPropertyValue('--ed-measure')).toBe('100%')
+  })
+
+  it('survives a reload, the way the dock widths do', async () => {
+    await openAScript()
+    act(() => bridge?.setEditorWidth('wide'))
+    expect(localStorage.getItem('katib.editor.editorWidth')).toBe('wide')
+  })
+
+  it('travels in a saved layout', async () => {
+    await openAScript()
+    act(() => bridge?.setEditorWidth('full'))
+    act(() => bridge?.saveLayout())
+    act(() => bridge?.setEditorWidth('standard'))
+    act(() => bridge?.restoreLayout())
+    expect(bridge?.editorWidth).toBe('full')
+  })
+})

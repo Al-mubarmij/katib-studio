@@ -34,6 +34,13 @@ export interface SectionToolsHandlers {
   onRemove: (id: string) => void
   /** Put the writer in this section, so the Inspector is looking at it. */
   onPick: (id: string) => void
+  /**
+   * Take the writer to this section's ROLE, from the marker that prints it in the
+   * canvas (N1). It is not a second control: it reveals and focuses the Inspector's
+   * existing Role select, because a role has one home (ADR 0013). Optional, so a canvas
+   * mounted without the Inspector simply has an inert marker rather than a broken one.
+   */
+  onEditRole?: (id: string) => void
 }
 
 /**

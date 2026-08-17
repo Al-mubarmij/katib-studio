@@ -77,6 +77,7 @@ import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
+import { ALL_MARKS_SHOWN, type CanvasMarkVisibility } from './canvas/chrome'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
@@ -127,11 +128,43 @@ const SHELF_MAX = 420
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
+const EDITOR_WIDTH_KEY = 'katib.editor.editorWidth'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
+
+/**
+ * HOW WIDE THE WRITING RUNS (View ▸ Editor width, N1).
+ *
+ * The column was a fixed token with no writer-facing control of any kind — no drag, no
+ * menu row, no setting (QA 1) — while iA Writer, Ulysses and Scrivener all expose one,
+ * because how wide a line should run is partly the writer's eyes and partly their
+ * screen. So it becomes three named steps rather than a drag handle: a drag would let a
+ * writer land on a measure no typographer would choose, and the whole point of the
+ * default is that it was chosen.
+ *
+ *  · Standard — the studied default, unchanged: 70ch column over a 64ch measure
+ *    (Butterick's 45–90, ideal ~66). Nothing about it moves.
+ *  · Wide — 90ch over 84ch: Butterick's upper bound, for a big screen or a writer who
+ *    wants fewer, longer lines.
+ *  · Full — the pane itself, for reading a whole draft at once beside the docks.
+ *
+ * Persisted beside the dock widths and carried in the saved layout, because it is part
+ * of the same answer to "how do I have my workspace".
+ */
+export type EditorWidthId = 'standard' | 'wide' | 'full'
+
+export const EDITOR_WIDTHS: readonly { id: EditorWidthId; label: string; column: string; measure: string }[] = [
+  { id: 'standard', label: 'Standard', column: 'var(--w-reading-column)', measure: 'var(--w-reading-measure)' },
+  { id: 'wide', label: 'Wide', column: '90ch', measure: '84ch' },
+  { id: 'full', label: 'Full', column: '100%', measure: '100%' },
+]
+
+export function isEditorWidth(value: unknown): value is EditorWidthId {
+  return value === 'standard' || value === 'wide' || value === 'full'
+}
 
 /**
  * The saveable panel arrangement: which containers are open, how big they are, and
@@ -153,6 +186,8 @@ export interface LayoutState {
   navigatorPanel: NavigatorPanelId | null
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
+  /** How wide the writing runs (N1). A layout saved before this reads as Standard. */
+  editorWidth: EditorWidthId
 }
 
 /** Is this a panel this dock actually has? Guards what comes back out of a saved layout. */
@@ -216,6 +251,16 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
         : null,
     propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
     shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
+    editorWidth: isEditorWidth(parsed.editorWidth) ? parsed.editorWidth : 'standard',
+  }
+}
+
+function readEditorWidth(): EditorWidthId {
+  try {
+    const raw = localStorage.getItem(EDITOR_WIDTH_KEY)
+    return isEditorWidth(raw) ? raw : 'standard'
+  } catch {
+    return 'standard'
   }
 }
 
@@ -295,6 +340,23 @@ export interface EditorCommandBridge {
   reelsLens: boolean
   /** The Coverage lens — which parts of the piece rest on a source, and which don't. */
   coverageLens: boolean
+  /**
+   * Which anchored kinds the manuscript is drawing (View ▸ Marks, N1). Show/hide only:
+   * a mark that is not drawn is still a record, still counted, still reachable, and the
+   * command that made it is still enabled.
+   */
+  marks: CanvasMarkVisibility
+  setAllMarks: (shown: boolean) => void
+  toggleMark: (kind: keyof CanvasMarkVisibility) => void
+  /** How wide the writing runs (View ▸ Editor width, N1). */
+  editorWidth: EditorWidthId
+  setEditorWidth: (width: EditorWidthId) => void
+  /**
+   * Add a section and REVEAL it. It is on the bridge so the Edit-menu row, the palette,
+   * the per-section "+" and the button at the foot of the page all take one route — the
+   * page is the only place that knows how to scroll, focus and pulse (N1).
+   */
+  addSection: (afterId?: string) => void
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
@@ -374,6 +436,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     saving,
     editSection,
     reorderSections,
+    addSection,
     removeSection,
     restoreSection,
     setStatus,
@@ -679,6 +742,34 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
   useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
 
+  // How wide the writing runs (View ▸ Editor width). Persisted the same way and in the
+  // same place as the dock widths — it is one more answer to "how do I have my
+  // workspace", not a document setting: it follows the writer, not the script.
+  const [editorWidth, setEditorWidth] = useState<EditorWidthId>(readEditorWidth)
+  useEffect(() => {
+    try {
+      localStorage.setItem(EDITOR_WIDTH_KEY, editorWidth)
+    } catch {
+      // A blocked/full localStorage must never break the editor — layout is best-effort.
+    }
+  }, [editorWidth])
+
+  /**
+   * WHICH MARKS ARE DRAWN (View ▸ Marks, N1).
+   *
+   * Session state on purpose, not persisted and not per document: every tool that ships
+   * this switch — Word's Show Markup, Google Docs' View ▸ Comments, Premiere's marker
+   * swatches — has the writer reach for it deliberately and opens showing everything.
+   * Hiding a kind changes nothing underneath it (see `CanvasMarkVisibility`).
+   */
+  const [marks, setMarks] = useState<CanvasMarkVisibility>(ALL_MARKS_SHOWN)
+  const setAllMarks = useCallback((shown: boolean) => {
+    setMarks({ comments: shown, sourceLinks: shown, screenNotes: shown })
+  }, [])
+  const toggleMark = useCallback((kind: keyof CanvasMarkVisibility) => {
+    setMarks((current) => ({ ...current, [kind]: !current[kind] }))
+  }, [])
+
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
   // the writer saves, so "Restore saved layout" only lights up once a layout exists.
@@ -693,6 +784,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setLeftWidth(LEFT_DEFAULT)
     setRightWidth(RIGHT_DEFAULT)
     setShelfHeight(SHELF_DEFAULT)
+    setEditorWidth('standard')
   }, [])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
@@ -714,6 +806,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       navigatorPanel,
       propertiesTab,
       shelfTab,
+      editorWidth,
     })
     setHasSavedLayout(true)
   }, [
@@ -726,6 +819,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     navigatorPanel,
     propertiesTab,
     shelfTab,
+    editorWidth,
   ])
 
   const restoreSavedLayout = useCallback(() => {
@@ -740,6 +834,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setNavigatorPanel(layout.navigatorPanel)
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
+    setEditorWidth(layout.editorWidth)
   }, [])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
@@ -892,6 +987,77 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     },
     [scrollToSection, pulseSection, transitionReadLens],
   )
+
+  /**
+   * A NEW SECTION SHOWS ITSELF (N1, QA 11).
+   *
+   * Adding one used to change nothing a writer could see: no scroll, no caret, no word —
+   * so a section added off-screen was invisible, and clicking again (producing a second
+   * empty section) was the reasonable response. Now the page goes there, the caret lands
+   * in the new title ready to be typed over, and the section pulses exactly as a locator
+   * row's jump does — the same three moves, so "I was taken somewhere" reads the same
+   * way whoever asked for it.
+   *
+   * It waits a frame because the section does not exist on the page yet: the provider's
+   * document goes down to the canvas, which patches it in, and only then is there
+   * anything to scroll to or put a caret in.
+   */
+  const [pendingReveal, setPendingReveal] = useState<string | null>(null)
+  const revealSection = useCallback(
+    (id: string) => {
+      transitionReadLens('manuscript')
+      setProjectView(null)
+      setPickedSectionId(id)
+      setPendingReveal(id)
+    },
+    [transitionReadLens],
+  )
+  useEffect(() => {
+    if (!pendingReveal) return
+    // Wait for the section to really be there. It is asked for through the provider, so
+    // it exists on the page one render later — and the canvas patches it into the
+    // editor in its OWN effect, which runs before this one because it is below it. A
+    // timer would have been a guess; this is the moment itself.
+    if (!activeDocument?.sections.some((section) => section.id === pendingReveal)) return
+    setPendingReveal(null)
+    setVisibleSectionId(pendingReveal)
+    rangeActions.current?.focusSection(pendingReveal)
+    pulseSection(pendingReveal)
+  }, [pendingReveal, activeDocument, pulseSection])
+
+  /** Add a section, then reveal it — the one route every "+" in the studio takes. */
+  const addSectionAndReveal = useCallback(
+    (afterId?: string) => {
+      const id = addSection(afterId)
+      if (id) revealSection(id)
+    },
+    [addSection, revealSection],
+  )
+
+  /**
+   * The canvas's role MARKER, pressed (N1, GAP 18c). A role has one home — the
+   * Inspector's Role select (ADR 0013) — so this reveals and focuses that exact control
+   * rather than growing a second one in the canvas. The marker is the way in; the select
+   * is still the place.
+   */
+  const [pendingRoleFocus, setPendingRoleFocus] = useState<string | null>(null)
+  const editSectionRole = useCallback((id: string) => {
+    setPickedSectionId(id)
+    setShowProperties(true)
+    setPropertiesTab('inspector')
+    setPendingRoleFocus(id)
+  }, [])
+  useEffect(() => {
+    if (!pendingRoleFocus) return
+    // The Inspector re-renders around the section that was just picked, so the select
+    // for THIS section exists only after that render — which is exactly when an effect
+    // runs. A timer here would be a guess about how long React takes.
+    const select = document.getElementById(`ed-insp-role-${pendingRoleFocus}`)
+    if (!(select instanceof HTMLSelectElement)) return
+    setPendingRoleFocus(null)
+    select.focus()
+    select.scrollIntoView({ block: 'nearest' })
+  }, [pendingRoleFocus, selectedSectionId, propertiesTab, showProperties])
 
   // Selection follows the caret through ProseCanvas's explicit callback. The focus
   // listener also preserves selection when a section tool receives keyboard focus.
@@ -1404,6 +1570,12 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       skimLens,
       reelsLens,
       coverageLens,
+      marks,
+      setAllMarks,
+      toggleMark,
+      editorWidth,
+      setEditorWidth,
+      addSection: addSectionAndReveal,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
@@ -1458,6 +1630,11 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       skimLens,
       reelsLens,
       coverageLens,
+      marks,
+      setAllMarks,
+      toggleMark,
+      editorWidth,
+      addSectionAndReveal,
       showSkim,
       showReels,
       showCoverage,
@@ -1550,10 +1727,16 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const shownRemovals = removals.slice(-MAX_VISIBLE_TOASTS)
   const hiddenRemovals = removals.length - shownRemovals.length
 
+  // The chosen editor width rides in as two custom properties — the column's cap and
+  // the paragraph's measure — because the paragraph is capped tighter than the column
+  // and widening only one of them would move nothing (`canvas.css`, `editor.css`).
+  const width = EDITOR_WIDTHS.find((step) => step.id === editorWidth) ?? EDITOR_WIDTHS[0]!
   const bodyStyle = {
     '--ed-left-w': `${leftWidth}px`,
     '--ed-right-w': `${rightWidth}px`,
     '--ed-shelf-h': `${shelfHeight}px`,
+    '--ed-column': width.column,
+    '--ed-measure': width.measure,
   } as CSSProperties
 
   // ONE find bar above the manuscript, using the same core query and replace functions
@@ -1700,6 +1883,9 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           screenNoteLabels={screenNoteLabels}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
+          onAddSection={addSectionAndReveal}
+          onEditRole={editSectionRole}
+          marks={marks}
           onRemove={handleRemoveSection}
           threads={threads}
           find={findOpen ? { matches, current: clampedFindIndex } : null}

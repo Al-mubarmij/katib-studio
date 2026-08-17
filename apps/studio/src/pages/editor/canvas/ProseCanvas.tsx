@@ -24,25 +24,32 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
-import { linkedMaterialsFor, type Section } from '@katib/core'
+import { deliverablesOf, linkedMaterialsFor, type Section } from '@katib/core'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
-import { useProseCanvas, type CanvasBodySelection, type CanvasChangeMeta } from './useProseCanvas'
+import {
+  useProseCanvas,
+  type CanvasBodySelection,
+  type CanvasChangeMeta,
+  type CanvasSelectionSpan,
+} from './useProseCanvas'
 import { SelectionCommentBar } from './SelectionCommentBar'
-import { type CanvasChrome, type CanvasFind } from './chrome'
+import { ALL_MARKS_SHOWN, type CanvasChrome, type CanvasFind, type CanvasMarkVisibility } from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
 import '../takes.css'
 import '../clips.css'
 import '../coverage.css'
 import './canvas.css'
+import './marks.css'
 
 interface ProseCanvasProps {
   /** The scrolling element, shared with the binder's jump-to and the scroll-spy. */
@@ -80,6 +87,15 @@ interface ProseCanvasProps {
   manuscriptHidden?: boolean
   /** The caret moved into a section — what the section commands and the Inspector act on. */
   onSelectSection?: (id: string) => void
+  /**
+   * Add a section and REVEAL it (N1). Optional: without it the canvas adds one through
+   * the provider exactly as it always did, and the page simply does not move.
+   */
+  onAddSection?: (afterId?: string) => void
+  /** Take the writer to a section's role, from the marker that prints it (N1). */
+  onEditRole?: (id: string) => void
+  /** Which anchored kinds are drawn (View ▸ Marks). All of them by default. */
+  marks?: CanvasMarkVisibility
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
   onRemove: (section: Section, index: number) => void
   /** The lanes that exist in this document (the Lanes chip's options). */
@@ -122,6 +138,9 @@ export function ProseCanvas({
   screenNoteLabels,
   manuscriptHidden,
   onSelectSection,
+  onAddSection,
+  onEditRole,
+  marks,
   onRemove,
   threads,
   find,
@@ -243,9 +262,18 @@ export function ProseCanvas({
   // A ref, because the tool-row handlers below are built before the editor exists.
   const focusSectionRef = useRef<(id: string) => void>(() => {})
 
+  // Adding a section goes through the page when it is there, because REVEALING the new
+  // one (scroll · caret in its title · pulse) needs the jump machinery the page owns —
+  // and because the "+" chip, the button at the foot of the page and the Edit-menu row
+  // must all do the same thing (QA 11).
+  const addSectionHere = useCallback(
+    (afterId?: string) => (onAddSection ? onAddSection(afterId) : addSection(afterId)),
+    [onAddSection, addSection],
+  )
+
   const handlers = useMemo<SectionToolsHandlers>(
     () => ({
-      onAddAfter: (id) => addSection(id),
+      onAddAfter: (id) => addSectionHere(id),
       onRemove: (id) => {
         const index = sections.findIndex((s) => s.id === id)
         const section = sections[index]
@@ -254,8 +282,9 @@ export function ProseCanvas({
       // The Inspector already follows the caret, so a chip just puts the writer in this
       // section and the Takes / Reel rows are looking at it by the time they arrive.
       onPick: (id) => focusSectionRef.current(id),
+      onEditRole,
     }),
-    [addSection, onRemove, sections],
+    [addSectionHere, onRemove, sections, onEditRole],
   )
 
   const chrome = useMemo<CanvasChrome>(
@@ -265,6 +294,17 @@ export function ProseCanvas({
       focus: focus && !lensOn,
       sections: sectionInfo,
       handlers,
+      marks: marks ?? ALL_MARKS_SHOWN,
+      // The third member of the anchored family finally draws (ADR 0025). The record
+      // and its detachment rules are untouched — what changed is that the page now says
+      // a range is spoken for.
+      screenNotes: (activeDocument ? (deliverablesOf(activeDocument).screenNotes ?? []) : []).map((note) => ({
+        id: note.id,
+        sectionId: note.anchor.sectionId,
+        start: note.anchor.start,
+        end: note.anchor.end,
+        attached: note.anchor.state === 'attached',
+      })),
       comments: (activeDocument?.comments ?? []).map((comment) => ({
         sectionId: comment.anchor.sectionId,
         start: comment.anchor.start,
@@ -280,29 +320,65 @@ export function ProseCanvas({
         attached: link.manuscript.state === 'attached',
       })),
     }),
-    [find, focus, lensOn, sectionInfo, handlers, activeDocument?.comments, activeDocument?.passageLinks],
+    [
+      find,
+      focus,
+      lensOn,
+      sectionInfo,
+      handlers,
+      marks,
+      // The whole document, because the screen-note anchors are read through
+      // `deliverablesOf` rather than off a field of their own. The repaint is still
+      // guarded by `chromeSignature`, so an ordinary keystroke costs a memo and nothing
+      // more (see useProseCanvas).
+      activeDocument,
+    ],
   )
 
   // The live body selection, kept here so the contextual "Add comment" button can be
   // raised over it. It rides alongside the page's own `onBodySelectionChange` — the same
   // signal, just also read locally — so the button appears on exactly the selections the
   // Edit-menu command is enabled for, and no others.
-  const [commentTarget, setCommentTarget] = useState<CanvasBodySelection | null>(null)
+  // The selection the bar has already been used on. Acting on a selection must put the
+  // bar away at once, or it hangs over the composer it just opened — but the selection
+  // itself stays exactly as it is, because the composer is about to read it.
+  const [usedToken, setUsedToken] = useState<string | null>(null)
   const handleBodySelectionChange = useCallback(
     (selection: CanvasBodySelection | null) => {
-      setCommentTarget(selection)
       onBodySelectionChange?.(selection)
     },
     [onBodySelectionChange],
   )
+  // How far the selection reaches, which is not the same question as whether an action
+  // can act on it — a cross-section selection is real and gets an answer (QA 4).
+  const [selectionSpan, setSelectionSpan] = useState<{ span: CanvasSelectionSpan; token: string }>({
+    span: 'none',
+    token: '',
+  })
+  const handleSelectionSpanChange = useCallback(
+    (span: CanvasSelectionSpan, token: string) => setSelectionSpan({ span, token }),
+    [],
+  )
 
-  const { mountRef, focusSection, focusTitle, readBodySelection, selectionRect, focusBodyRange } = useProseCanvas({
+  const {
+    mountRef,
+    focusSection,
+    focusTitle,
+    readBodySelection,
+    selectionRect,
+    focusBodyRange,
+    placeCaretNear,
+  } = useProseCanvas({
     doc: source,
     marker,
     onChange,
     onPaste: capturePaste,
     onSelectSection,
     onBodySelectionChange: handleBodySelectionChange,
+    onSelectionSpanChange: handleSelectionSpanChange,
+    // The caret lands in the writing when a document opens — unless the manuscript is
+    // not what is on screen, in which case there is nothing to land in yet.
+    autoFocus: !manuscriptHidden,
     registerSection,
     chrome,
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
@@ -330,6 +406,56 @@ export function ProseCanvas({
     return () => registerRangeActions(null)
   }, [registerRangeActions, readBodySelection, focusBodyRange, focusSection])
 
+  // Does the writing itself hold focus? The floating bar is anchored to a selection the
+  // ENGINE still holds, and ProseMirror keeps that selection after focus has moved
+  // somewhere else entirely — so the bar was seen hanging in its old place over a
+  // selection the writer had plainly abandoned (QA 4, reproduced twice). Focus is the
+  // honest test: the bar belongs to the writing, so it goes when the writing does. The
+  // selection itself is untouched, which is what keeps Edit ▸ Add comment, the palette
+  // and ⌥⌘M enabled on exactly the same selections as before (ADR 0019).
+  const [writingHasFocus, setWritingHasFocus] = useState(false)
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return
+    const onIn = () => setWritingHasFocus(true)
+    const onOut = () => setWritingHasFocus(false)
+    mount.addEventListener('focusin', onIn)
+    mount.addEventListener('focusout', onOut)
+    setWritingHasFocus(mount.contains(document.activeElement))
+    return () => {
+      mount.removeEventListener('focusin', onIn)
+      mount.removeEventListener('focusout', onOut)
+    }
+  }, [mountRef, source])
+
+  /**
+   * ONE CONTINUOUS PAGE TO CLICK AT (ADR 0003, QA 9).
+   *
+   * Clicking the gap between two sections, or the run of page under the last one, did
+   * nothing at all: focus stayed on `<body>` and no caret appeared, so the sections read
+   * as separate inert blocks rather than one document. Now the nearest place in the
+   * writing takes the caret, which is what Word and Google Docs do with the same click.
+   *
+   * This half answers the clicks that never reach the editor at all: the scroller, the
+   * reading column's own padding, the run of page under the last section. Clicks INSIDE
+   * the editor — the gap between two sections is a section's margin, and still inside
+   * it — are the drawing plugin's, because ProseMirror settles its own mouse selection
+   * on mouse-UP and would otherwise overwrite anything decided out here (see chrome.ts).
+   * A click on real text, a button, a chip or a field is left exactly as it was.
+   */
+  const handlePageMouseDown = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (event.button !== 0 || lensOn) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('.pc-editor')) return
+      if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return
+      if (target.closest('.ed-ms-head')) return
+      if (placeCaretNear(event.clientX, event.clientY)) event.preventDefault()
+    },
+    [lensOn, placeCaretNear],
+  )
+
   // Picking a row out of a read lens means: leave the lens and take me to that section.
   // The editor is still mounted underneath (the lens only hides it), so the caret can be
   // placed straight away — no waiting for a re-render, and the undo history survives.
@@ -346,7 +472,7 @@ export function ProseCanvas({
   return (
     <main className="ed-manuscript">
       {findBar}
-      <div className="ed-ms-scroll" ref={scrollRef}>
+      <div className="ed-ms-scroll" ref={scrollRef} onMouseDown={handlePageMouseDown}>
         <div className="ed-column pc-column">
           <ManuscriptMasthead
             bare={!lensOn}
@@ -380,7 +506,7 @@ export function ProseCanvas({
           {comparisonLens}
 
           {!lensOn && (
-            <button type="button" className="ed-add-section" onClick={() => addSection()}>
+            <button type="button" className="ed-add-section" onClick={() => addSectionHere()}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />
               </span>
@@ -390,34 +516,48 @@ export function ProseCanvas({
         </div>
       </div>
 
-      {/* The contextual entry point: shown only for a valid body selection while writing,
-          hidden the instant it is acted on so it never lingers over the composer. */}
-      {onAddComment && commentTarget && !lensOn && !manuscriptHidden && (
-        <SelectionCommentBar
-          token={`${commentTarget.sectionId}:${commentTarget.start}:${commentTarget.end}`}
-          getRect={selectionRect}
-          scrollRef={scrollRef}
-          onAddComment={() => {
-            setCommentTarget(null)
-            onAddComment()
-          }}
-          onAddOnScreenText={
-            onAddOnScreenText &&
-            (() => {
-              setCommentTarget(null)
-              onAddOnScreenText()
-            })
-          }
-          onAddQuoteCard={
-            onAddQuoteCard &&
-            (() => {
-              setCommentTarget(null)
-              onAddQuoteCard()
-            })
-          }
-          screenNoteLabels={screenNoteLabels}
-        />
-      )}
+      {/* The contextual entry point: shown over a real body selection while writing,
+          hidden the instant it is acted on so it never lingers over the composer — and
+          hidden when the writing loses focus, so it cannot hang over a selection the
+          writer has left behind. Over a CROSS-SECTION selection it still shows, with its
+          actions greyed and one sentence saying why: greyed, never hidden, is the
+          registry's own rule for a command that does not apply. */}
+      {onAddComment &&
+        selectionSpan.span !== 'none' &&
+        selectionSpan.token !== usedToken &&
+        writingHasFocus &&
+        !lensOn &&
+        !manuscriptHidden && (
+          <SelectionCommentBar
+            token={selectionSpan.token}
+            getRect={selectionRect}
+            scrollRef={scrollRef}
+            unavailableReason={
+              selectionSpan.span === 'cross'
+                ? 'These need words inside one section — this selection crosses a section break.'
+                : undefined
+            }
+            onAddComment={() => {
+              setUsedToken(selectionSpan.token)
+              onAddComment()
+            }}
+            onAddOnScreenText={
+              onAddOnScreenText &&
+              (() => {
+                setUsedToken(selectionSpan.token)
+                onAddOnScreenText()
+              })
+            }
+            onAddQuoteCard={
+              onAddQuoteCard &&
+              (() => {
+                setUsedToken(selectionSpan.token)
+                onAddQuoteCard()
+              })
+            }
+            screenNoteLabels={screenNoteLabels}
+          />
+        )}
     </main>
   )
 }

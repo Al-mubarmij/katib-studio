@@ -140,7 +140,11 @@ export function AppShell() {
         const doc = studio.activeDocument
         if (doc) downloadFile(exportDocument(doc, preset))
       },
-      addSection: studio.addSection,
+      // The editor's own add REVEALS the new section (scroll · caret in its title ·
+      // pulse), which only that screen can do — so when it is open the Edit-menu row and
+      // the palette take the same route the canvas's own "+" does (N1). In the library
+      // there is no page to reveal anything on, so the plain provider action stands.
+      addSection: editorBridge?.addSection ?? studio.addSection,
       removeSection: studio.removeSection,
       addTake: studio.addTake,
       toggleReel: studio.toggleReel,

@@ -71,10 +71,19 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
    * The writer's section title, rendered as the manuscript's scene-marker heading: the
    * role marker (HOOK, COLD OPEN) and the title share ONE line.
    *
-   * The marker is static, non-editable ornament, so it sits OUTSIDE the content hole —
-   * the editable text lives in `.pc-heading-text` and the engine never sees the marker
-   * as part of the document. It is display-only: `role` is the real attribute (on the
-   * section), `marker` is just the label resolved from it at build time.
+   * The marker is non-editable ornament, so it sits OUTSIDE the content hole — the
+   * editable text lives in `.pc-heading-text` and the engine never sees the marker as
+   * part of the document. It is display-only as a VALUE: `role` is the real attribute
+   * (on the section), `marker` is just the label resolved from it at build time.
+   *
+   * It is a `<button>` rather than a `<span>` since N1: the word that says what a beat
+   * IS is exactly what a writer reaches for to change it, and before this it did
+   * nothing at all (QA 8). Pressing it takes them to the Inspector's Role select — the
+   * one home a role has (ADR 0013) — through the plugin's own mousedown handler in
+   * `chrome.ts`, since a node's `toDOM` has nowhere to hang a listener. `tabindex="-1"`
+   * keeps it off the Tab path THROUGH the manuscript, the same posture the section tool
+   * row's chips take: it is furniture beside the writing, reachable by pointer, and its
+   * keyboard route is the Inspector row it opens.
    */
   heading: {
     content: 'inline*',
@@ -87,7 +96,18 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
       return [
         'h2',
         { class: 'pc-heading' },
-        ['span', { class: 'pc-marker', contenteditable: 'false' }, marker],
+        [
+          'button',
+          {
+            type: 'button',
+            class: 'pc-marker',
+            contenteditable: 'false',
+            tabindex: '-1',
+            title: `${marker} — change this section's role`,
+            'aria-label': `${marker} — change this section's role`,
+          },
+          marker,
+        ],
         text,
       ]
     },

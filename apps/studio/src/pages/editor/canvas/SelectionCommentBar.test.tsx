@@ -34,6 +34,7 @@ function render(props: {
   onAddOnScreenText?: () => void
   onAddQuoteCard?: () => void
   screenNoteLabels?: { onScreenText: string; quoteCard: string }
+  unavailableReason?: string
 }) {
   const host = document.createElement('div')
   document.body.append(host)
@@ -49,6 +50,7 @@ function render(props: {
         onAddOnScreenText={props.onAddOnScreenText}
         onAddQuoteCard={props.onAddQuoteCard}
         screenNoteLabels={props.screenNoteLabels}
+        unavailableReason={props.unavailableReason}
       />,
     ),
   )
@@ -92,6 +94,48 @@ describe('the contextual Add comment button', () => {
   it('shows nothing when there is no valid selection to anchor to', () => {
     const { root } = render({ getRect: () => null })
     expect(document.body.querySelector('.pc-comment-bar-btn')).toBeNull()
+    act(() => root.unmount())
+  })
+})
+
+/**
+ * A SELECTION THAT REACHES TOO FAR (N1, QA 4).
+ *
+ * Selecting across a section break produced no bar at all — no button, no disabled
+ * state, no word of explanation — so the writer simply got nothing and no way to know
+ * why. All three actions are single-Section by their own models (ADR 0019/0025), and the
+ * command registry's own rule for a command that does not apply is that it is GREYED,
+ * never hidden. The bar now follows it.
+ */
+describe('a selection that crosses a section break', () => {
+  const REASON = 'These need words inside one section — this selection crosses a section break.'
+
+  it('still shows the bar, with every action greyed and one sentence saying why', () => {
+    const { root } = render({
+      getRect: () => RECT,
+      onAddOnScreenText: () => undefined,
+      onAddQuoteCard: () => undefined,
+      unavailableReason: REASON,
+    })
+    const buttons = [...document.body.querySelectorAll<HTMLButtonElement>('.pc-comment-bar-btn')]
+    expect(buttons).toHaveLength(3)
+    expect(buttons.every((button) => button.disabled)).toBe(true)
+    expect(document.body.querySelector('.pc-comment-bar-why')?.textContent).toBe(REASON)
+    act(() => root.unmount())
+  })
+
+  it('cannot start anything while it says so', () => {
+    const onAddComment = vi.fn()
+    const { root } = render({ getRect: () => RECT, onAddComment, unavailableReason: REASON })
+    act(() => document.body.querySelector<HTMLButtonElement>('.pc-comment-bar-btn')!.click())
+    expect(onAddComment).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('says nothing at all when the selection is a usable one', () => {
+    const { root } = render({ getRect: () => RECT })
+    expect(document.body.querySelector('.pc-comment-bar-why')).toBeNull()
+    expect(document.body.querySelector<HTMLButtonElement>('.pc-comment-bar-btn')?.disabled).toBe(false)
     act(() => root.unmount())
   })
 })

@@ -627,6 +627,100 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => c.editor?.coverageLens ?? false,
     run: (c) => c.editor?.toggleCoverageLens(),
   },
+  /**
+   * VIEW ▸ MARKS — what the manuscript draws over the writing (N1).
+   *
+   * Word's Show Markup submenu and Premiere's marker swatches, in this studio's own
+   * terms: a global All / None, then one checkbox per anchored kind. It is a submenu
+   * rather than five more rows in View because the kinds belong together and the menu
+   * already carries three container toggles, four lenses and four layout rows.
+   *
+   * Every one of them is show/hide and nothing else — the record under a hidden mark is
+   * untouched, it is still counted, still in Findings and the Inspector, and Add comment
+   * / Link source passage / On-screen text stay enabled on exactly the same selections
+   * (Google Docs says the same thing about its own switch: hiding "won't remove them
+   * from the document").
+   *
+   * No `group` on these rows: a submenu is one flat run and draws no separators (see
+   * `buildMenus`), so a group here would be configuration that does nothing. The two
+   * actions lead and the three checkboxes follow, in declaration order.
+   */
+  {
+    id: 'view.marks.all',
+    label: 'All',
+    menu: ['View', 'Marks'],
+    enabled: inEditor,
+    run: (c) => c.editor?.setAllMarks(true),
+  },
+  {
+    id: 'view.marks.none',
+    label: 'None',
+    menu: ['View', 'Marks'],
+    enabled: inEditor,
+    run: (c) => c.editor?.setAllMarks(false),
+  },
+  {
+    id: 'view.marks.comments',
+    label: 'Comments',
+    menu: ['View', 'Marks'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.marks.comments ?? true,
+    run: (c) => c.editor?.toggleMark('comments'),
+  },
+  {
+    id: 'view.marks.sourceLinks',
+    // "Source links", the words the Edit menu and the Materials panel already use for
+    // the exact Material-passage pointer (ADR 0020) — never "lineage" or "provenance".
+    label: 'Source links',
+    menu: ['View', 'Marks'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.marks.sourceLinks ?? true,
+    run: (c) => c.editor?.toggleMark('sourceLinks'),
+  },
+  {
+    id: 'view.marks.screenNotes',
+    // One row for the family, not one per kind: on-screen text and quote cards are one
+    // anchored family with two kinds (ADR 0025), and they mark the writing identically.
+    label: 'Screen-note anchors',
+    menu: ['View', 'Marks'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.marks.screenNotes ?? true,
+    run: (c) => c.editor?.toggleMark('screenNotes'),
+  },
+
+  /**
+   * VIEW ▸ EDITOR WIDTH — how wide the writing runs (N1).
+   *
+   * Three named steps, the way iA Writer and Ulysses expose the same setting, with the
+   * studied 70ch measure as the unchanged default. Not a drag handle: the default was
+   * chosen typographically, and a drag would invite a writer to land on a measure nobody
+   * chose. It travels with the layout, because it answers "how do I have my workspace".
+   */
+  {
+    id: 'view.width.standard',
+    label: 'Standard',
+    menu: ['View', 'Editor width'],
+    enabled: inEditor,
+    checked: (c) => (c.editor?.editorWidth ?? 'standard') === 'standard',
+    run: (c) => c.editor?.setEditorWidth('standard'),
+  },
+  {
+    id: 'view.width.wide',
+    label: 'Wide',
+    menu: ['View', 'Editor width'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.editorWidth === 'wide',
+    run: (c) => c.editor?.setEditorWidth('wide'),
+  },
+  {
+    id: 'view.width.full',
+    label: 'Full',
+    menu: ['View', 'Editor width'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.editorWidth === 'full',
+    run: (c) => c.editor?.setEditorWidth('full'),
+  },
+
   {
     id: 'view.defaultLayout',
     label: 'Default layout',

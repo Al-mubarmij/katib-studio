@@ -30,8 +30,26 @@ describe('saved workspace compatibility', () => {
       navigatorPanel: 'materials',
       propertiesTab: 'history',
       shelfTab: 'rhythm',
+      // A layout saved before View ▸ Editor width existed simply has no width in it, so
+      // it reads as the studied default rather than being thrown away (N1) — the same
+      // read-forward rule the shelf and the tabs already had.
+      editorWidth: 'standard',
     })
     expect(restored).not.toHaveProperty('previewCanvas')
+  })
+
+  it('carries the writer\'s chosen editor width, and refuses one it does not have', () => {
+    const base = {
+      showProperties: true,
+      leftWidth: 250,
+      rightWidth: 340,
+      shelfHeight: 220,
+      propertiesTab: 'inspector',
+      shelfTab: 'findings',
+    }
+    expect(parseSavedLayout({ ...base, editorWidth: 'wide' })?.editorWidth).toBe('wide')
+    expect(parseSavedLayout({ ...base, editorWidth: 'full' })?.editorWidth).toBe('full')
+    expect(parseSavedLayout({ ...base, editorWidth: 'enormous' })?.editorWidth).toBe('standard')
   })
 })
 

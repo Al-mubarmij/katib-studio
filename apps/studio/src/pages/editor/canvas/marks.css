@@ -1,0 +1,151 @@
+/*
+ * THE MARKS LADDER — one visual voice per anchored kind, declared once (N1).
+ *
+ * This file is to the canvas's MARKS what `packages/ui/src/type.css` is to the studio's
+ * TEXT: the single place that says what a kind of thing looks like, so no surface has to
+ * choose for itself.
+ *
+ * WHY IT EXISTS. The same pathology the type system fixed existed here. Ten separate
+ * decorations grew up one phase at a time, and eight of them keyed off the single
+ * `--w-accent-nile` / `--w-accent-nile-tint` pair, because no file had ever said "a
+ * comment looks like X, a source link looks like Y". Two of them (the current find hit
+ * and an attached source passage) even set the SAME properties, so where they landed on
+ * the same words one silently erased the other — and nothing had chosen that: it fell
+ * out of which rule happened to be written later in `canvas.css`. The full inventory,
+ * with the mechanism of that collision, is
+ * `docs/studio/reference/canvas-markup-conventions-2026-08-17.md`.
+ *
+ * THE THREE RULES BEHIND THE TABLE, so a new mark settles itself:
+ *   · one KIND, one voice. State (open/resolved, attached/detached) changes the
+ *     STRENGTH of that voice, never the voice itself.
+ *   · treatment carries the difference first, colour second — a fill, an underline, a
+ *     ring are told apart without seeing colour at all (Warraq law 12 §2.3: colour is
+ *     never the only carrier).
+ *   · none of this is a verdict (ADR 0004). Amber does not mean "warning" and blue does
+ *     not mean "good" — they say "a comment" and "a source link", the way Premiere's
+ *     marker colours and Word's per-reviewer colours name a KIND, not a rank. The
+ *     categorical `--w-chart-*` tokens are used for exactly that reason: they are the
+ *     studio's own told-apart palette, and the `--w-status-*` family is deliberately NOT
+ *     used here, because those colours do mean pass/warn/block somewhere else.
+ *
+ * WHAT A MARK IS NOT. Hiding a mark (View ▸ Marks) never touches the record under it or
+ * the command that made it: a comment that is not drawn is still open, still counted,
+ * still in Findings and the Inspector (ADR 0019/0020/0025, and Google Docs' own stated
+ * behaviour for the same switch). The jump-pulse is deliberately outside this file — it
+ * is transient wayfinding rather than a record, it is drawn with the Web Animations API
+ * because ProseMirror strips `class` from its own section nodes (ADR 0023), and hiding
+ * "marks" was never about hiding "you just arrived here".
+ *
+ * RTL: every rung below uses `background-color`, `text-decoration-*` and `box-shadow`,
+ * all of which render identically over Arabic and Latin runs, and the schema's own
+ * `dir="auto"` is untouched.
+ */
+
+/* ---- rung 1 — comments (ADR 0019) ---------------------------------------- */
+/* A quiet background tint, which is what a commented range looks like in Google Docs
+   and in Word. It replaces the 1px WAVY underline this shipped with: wavy underline is
+   the browser's own error language (spelling and grammar), so a comment read as a typo
+   (QA 6). A comment is a fill and nothing else — no underline — so it cannot be
+   confused with the two link-shaped rungs below it.
+   Detached comments draw nothing here: their range no longer exists on the page. They
+   stay visible in Findings, which is where a lost anchor is answered. */
+.pc-comment {
+  background-color: color-mix(in srgb, var(--w-chart-4) 16%, transparent);
+  border-radius: 2px;
+}
+/* RESOLVED is the same voice, quieter — the state changes the strength, never the
+   shape. Docs and Word drop the highlight altogether when a comment is resolved; the
+   record is kept here, so it keeps the faintest trace of itself instead. */
+.pc-comment--resolved {
+  background-color: color-mix(in srgb, var(--w-chart-4) 7%, transparent);
+}
+
+/* ---- rung 2 — exact source-passage endpoints (ADR 0020) ------------------- */
+/* A 1px solid underline: the link convention every writer already reads that way, in a
+   colour the studio's own categorical palette gives for "a different kind of thing".
+   It carries NO fill on purpose — a fill here is what erased the current find hit
+   before this file existed. */
+.pc-source-passage {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-2);
+}
+/* DETACHED endpoints draw nothing on the manuscript, and that is a decision rather than
+   an omission: a detached endpoint has no range left to draw over — that is what makes
+   it detached. It is listed in Findings, and re-attached from there or from the
+   Inspector. `chrome.ts` holds the gate (`if (!link.attached) continue`). */
+
+/* ---- rung 3 — on-screen text and quote-card anchors (ADR 0025) ------------ */
+/* Before N1 these drew NOTHING: the third member of the one anchored family had no
+   voice at all, so a writer could spend a range on a lower third or a quote card and
+   the page never said so. It gets the quietest of the three: a dotted underline. These
+   words are still exactly the script — the mark says they ALSO appear on screen. Same
+   detached rule as rung 2, for the same reason. */
+.pc-screen-note {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-6);
+}
+
+/* ---- rung 4 — find and replace ------------------------------------------- */
+/* Every hit at once — the thing N separate text boxes could never do. The quiet
+   highlight is the browser/VS Code "all matches" wash; the current one is the stronger,
+   unmistakable "you are here". Both are tinted backgrounds, never a colour that means
+   something (ADR 0004): a match is a match. These two are unchanged from the shipped
+   canvas; what changed is that they now sit on a ladder with a stated order. */
+.pc-find-hit {
+  border-radius: 2px;
+  background-color: var(--w-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--w-line-hairline);
+}
+.pc-find-current {
+  background-color: var(--w-accent-nile-tint);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
+}
+
+/* ---- THE PRIORITY RULE --------------------------------------------------- */
+/*
+ * The rungs are ORDERED, and the order is stated here rather than left to whichever
+ * rule happens to be written last: THE CURRENT FIND HIT WINS. Where a search lands
+ * inside a commented range, an attached source passage or a screen-note anchor — an
+ * entirely ordinary case, since a writer searches for the phrase they sourced — the
+ * span shows the find voice and the lower rungs stand down for its length. That is the
+ * whole reason Find has a distinct "current" state at all.
+ *
+ * It is written as COMPOUND selectors (specificity 0,2,0) so it beats every single-class
+ * rung above regardless of where any of them sits in this file or in what order the
+ * stylesheets load. Moving a rule can no longer silently change who wins.
+ * `marks.priority.test.ts` asserts one of these exists for every lower rung.
+ */
+.pc-find-current.pc-comment,
+.pc-find-current.pc-comment--resolved,
+.pc-find-current.pc-source-passage,
+.pc-find-current.pc-screen-note {
+  background-color: var(--w-accent-nile-tint);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
+  text-decoration-line: none;
+}
+
+/* ---- rung 5 — the per-section chips --------------------------------------- */
+/*
+ * The Reel / N sources / N takes chips in a section's hover tool row. Their voice is
+ * deliberately ONE voice for all three kinds — the shared `.ed-chip--mark` shape in
+ * `editor.css` — and they are told apart by their WORDS, never by colour or shape
+ * (ADR 0004). That is a decision, recorded here so the next chip does not arrive with a
+ * colour of its own.
+ *
+ * They are also the one rung that is not drawn ON the writing: they are furniture
+ * pinned to a section's corner, revealed on approach — the caret lives in the editor
+ * rather than inside a section box, so `:focus-within` never fires on a section and the
+ * editor marks the section holding the caret with `.is-caret` instead (see chrome.ts).
+ * That is why View ▸ Marks does not govern them: it hides what is painted over the
+ * writer's words, and a tool row that appears when you reach for it is not that.
+ */
+.pc-section:hover .ed-section-tools,
+.pc-section.is-caret .ed-section-tools {
+  opacity: 1;
+}

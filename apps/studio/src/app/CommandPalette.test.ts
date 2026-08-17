@@ -70,6 +70,12 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     skimLens: false,
     reelsLens: false,
     coverageLens: false,
+    marks: { comments: true, sourceLinks: true, screenNotes: true },
+    setAllMarks: () => {},
+    toggleMark: () => {},
+    editorWidth: 'standard',
+    setEditorWidth: () => {},
+    addSection: () => {},
     toggleSections: () => {},
     toggleProperties: () => {},
     toggleShelf: () => {},
@@ -174,6 +180,67 @@ describe('buildCommandGroups', () => {
     expect(command(noSelection)).toBeDefined()
     expect(commandEnabled(command(noSelection)!, noSelection)).toBe(false)
     expect(commandEnabled(command(ready)!, ready)).toBe(true)
+  })
+
+  /**
+   * VIEW ▸ MARKS and VIEW ▸ EDITOR WIDTH (N1). Both are registry commands beside the
+   * existing `view.*` family, so the menu row, the palette and any later context menu
+   * are three handles on one switch — never a control that only one surface has.
+   */
+  it('offers Marks as All / None plus one checkbox per anchored kind, all shown by default', () => {
+    const setAllMarks = vi.fn()
+    const toggleMark = vi.fn()
+    const ctx = libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      editor: editorBridge({ setAllMarks, toggleMark }),
+    })
+    const rows = resolveCommands(ctx).filter((command) => command.menu[1] === 'Marks')
+    expect(rows.map((command) => command.id)).toEqual([
+      'view.marks.all',
+      'view.marks.none',
+      'view.marks.comments',
+      'view.marks.sourceLinks',
+      'view.marks.screenNotes',
+    ])
+    // Every kind starts SHOWN — every tool that ships this switch opens that way.
+    for (const command of rows.filter((row) => row.checked)) {
+      expect(command.checked?.(ctx)).toBe(true)
+    }
+    rows.find((command) => command.id === 'view.marks.none')?.run(ctx)
+    expect(setAllMarks).toHaveBeenCalledWith(false)
+    rows.find((command) => command.id === 'view.marks.comments')?.run(ctx)
+    expect(toggleMark).toHaveBeenCalledWith('comments')
+  })
+
+  it('offers three named editor widths, with the studied default checked', () => {
+    const setEditorWidth = vi.fn()
+    const ctx = libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      editor: editorBridge({ setEditorWidth }),
+    })
+    const rows = resolveCommands(ctx).filter((command) => command.menu[1] === 'Editor width')
+    expect(rows.map((command) => command.label)).toEqual(['Standard', 'Wide', 'Full'])
+    expect(rows[0]?.checked?.(ctx)).toBe(true)
+    expect(rows[1]?.checked?.(ctx)).toBe(false)
+    rows[1]?.run(ctx)
+    expect(setEditorWidth).toHaveBeenCalledWith('wide')
+  })
+
+  it('routes Add section through the editor, so the new one is revealed however it was asked for', () => {
+    const addSection = vi.fn()
+    const ctx = libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      // The shell hands the editor's own add through as `ctx.addSection` while the
+      // editor is open (AppShell), so the registry row reaches the revealing route.
+      addSection,
+      editor: editorBridge({ selectedSection: { id: 's1', title: 'Hook', body: '', reel: false } }),
+    })
+    const command = resolveCommands(ctx).find((item) => item.id === 'edit.addSection')
+    command?.run(ctx)
+    expect(addSection).toHaveBeenCalledWith('s1')
   })
 
   it('does not expose the retired canvas preview command', () => {
