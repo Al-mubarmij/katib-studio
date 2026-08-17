@@ -38,7 +38,7 @@
 .ed-tab {
   flex: none;
   white-space: nowrap;
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-meta);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-secondary);
@@ -112,17 +112,12 @@
 .ed-insp-card-title {
   margin: 0;
   margin-block-end: var(--w-space-2);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
+/* The card's subject, in the CHROME face like every other word in this panel. It was
+   the reading serif — the writer's-words-are-serif instinct — but it was the only
+   serif in the dock and read as a mistake beside its own labels (owner, 2026-08-17).
+   The reading and display faces belong to the canvas, where the writing is. */
 .ed-insp-section-name {
-  font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   margin-block-end: var(--w-space-2);
 }
 .ed-insp-row {
@@ -139,19 +134,13 @@
 }
 .ed-insp-key {
   flex: none;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-insp-val {
   min-inline-size: 0;
   text-align: end;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-insp-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 /* Editable document Status — a plain segmented value control. The label IS the
@@ -166,9 +155,11 @@
   overflow: hidden;
   background-color: var(--w-surface-page);
 }
+/* A segmented control, so it keeps its own flat divided shape — but it takes the
+   control SIZE like every other control in the panel. */
 .ed-status-btn {
-  font: inherit;
-  font-size: var(--w-text-caption);
+  font-family: inherit;
+  font-size: var(--w-text-meta);
   line-height: 1;
   color: var(--w-ink-secondary);
   background: transparent;
@@ -197,11 +188,10 @@
    Format's own), and the runtime TARGET's two numbers. Both sit on the value side of
    the row, so a row reads the same whether its value is a fact or a field. The fields
    stay flat — the card is the only border, the same rule the material cards follow. */
+/* Type from `.w-value`: a row reads the same whether its value is a fact or a field. */
 .ed-insp-select,
 .ed-insp-number {
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
+  font-family: inherit;
   background-color: transparent;
   border: 1px solid transparent;
   border-radius: var(--w-radius-control);
@@ -228,10 +218,6 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--w-space-1);
-}
-.ed-insp-unit {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* ---- Materials tab ----------------------------------------------------- */
@@ -279,21 +265,10 @@
   flex: 1;
   min-inline-size: 0;
 }
-.ed-field-label {
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
-}
 .ed-material-title {
   inline-size: 100%;
   min-inline-size: 0;
-  font: inherit;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding: 0;
@@ -331,9 +306,7 @@
 }
 .ed-material-source {
   inline-size: 100%;
-  font: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
+  font-family: inherit;
   background: transparent;
   border: none;
   padding: 0;
@@ -347,11 +320,7 @@
   inline-size: 100%;
   margin: 0;
   padding: 0;
-  font: inherit;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-reading-leading);
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   resize: none;
@@ -369,29 +338,10 @@
 }
 .ed-materials-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
+/* Shape, size, hover and focus come from `.ed-control` (see editor.css). */
 .ed-materials-add {
   align-self: flex-start;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-accent-nile);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-.ed-materials-add:hover {
-  border-color: var(--w-line-strong);
-  background-color: var(--w-surface-page);
-}
-.ed-materials-add:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- Rhythm (shelf tab) ------------------------------------------------ */
@@ -435,9 +385,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* The bars stand on a shared baseline — the waveform read. They keep their own
    width and wrap nowhere: a long section simply scrolls with the shelf. */
@@ -457,15 +404,15 @@
 }
 .ed-rhythm-stats {
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }
-.ed-rhythm-note,
+/* A note about the strip, and the strip having nothing in it, are two different roles
+   — see the panel type scale in editor.css. */
+.ed-rhythm-note {
+  margin: 0;
+}
 .ed-rhythm-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 /* ---- Findings (shelf tab) ---------------------------------------------- */
@@ -483,29 +430,15 @@
   align-items: center;
   gap: var(--w-space-3);
 }
-.ed-findings-count {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-}
+/* Shape and size from `.ed-control` (see editor.css); the accent BORDER is this one
+   button's own, because running the checks is the panel's whole purpose. */
 .ed-findings-run {
   margin-inline-start: auto;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-accent-nile);
-  background: transparent;
-  border: 1px solid var(--w-accent-nile);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
+  border-color: var(--w-accent-nile);
 }
-.ed-findings-run:hover {
+.ed-findings-run:hover:not(:disabled) {
+  border-color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
-}
-.ed-findings-run:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* The filter chips: one per kind that actually has findings, plus All. A pressed
@@ -515,37 +448,9 @@
   flex-wrap: wrap;
   gap: var(--w-space-1);
 }
-.ed-findings-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  min-block-size: var(--w-chip-height);
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background-color: var(--w-surface-sunken);
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-full);
-  padding-block: 2px;
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-.ed-findings-chip:hover {
-  color: var(--w-ink-primary);
-}
-.ed-findings-chip.is-active {
-  color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
-  border-color: var(--w-accent-nile);
-}
-.ed-findings-chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
+/* Type, shape, pressed state and focus from `.ed-chip` (editor.css). */
 .ed-findings-chip-count {
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 .ed-findings-chip.is-active .ed-findings-chip-count {
   color: inherit;
@@ -553,8 +458,6 @@
 
 .ed-findings-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 .ed-findings-list {
   list-style: none;
@@ -570,7 +473,7 @@
   gap: var(--w-space-3);
   inline-size: 100%;
   text-align: start;
-  font: inherit;
+  font-family: inherit;
   background: transparent;
   border: none;
   border-block-end: 1px solid var(--w-line-hairline);
@@ -590,10 +493,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--w-text-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--w-accent-nile);
 }
 .ed-findings-msg {
   display: block;
@@ -601,8 +500,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-findings-snippet {
   display: block;
@@ -610,9 +507,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--w-text-meta);
   font-style: italic;
-  color: var(--w-ink-secondary);
 }
 .ed-findings-where {
   display: block;
@@ -621,8 +516,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: end;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
+  /* Meta under a row: 12px, ink-faint, like every other time-and-place line. */
 }
 
 /* ---- History (the version graph) --------------------------------------- */
@@ -645,44 +539,20 @@
 /* Flat, in-place field — no bordered box (borders live on the card/panel, never on
    the field itself). The adjacent "Lock draft" button and the placeholder make it
    read as an input; the focus-visible ring marks it while editing. */
+/* Type, flatness, placeholder ink and focus from `.ed-input` (editor.css). */
 .ed-versions-lock-input {
   flex: 1;
-  min-inline-size: 0;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   background: transparent;
-  border: none;
   padding-block: var(--w-space-1);
   padding-inline: 0;
-}
-.ed-versions-lock-input::placeholder {
-  color: var(--w-ink-faint);
 }
 .ed-versions-lock-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
+/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
 .ed-versions-lock-btn {
   flex: none;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-accent-nile);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-.ed-versions-lock-btn:hover {
-  border-color: var(--w-line-strong);
-  background-color: var(--w-surface-page);
-}
-.ed-versions-lock-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 .ed-versions-list {
@@ -708,10 +578,6 @@
   gap: var(--w-space-1);
   max-inline-size: 100%;
   margin-block-end: var(--w-space-1);
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   text-align: start;
   background: transparent;
   border: none;
@@ -739,14 +605,13 @@
   white-space: nowrap;
 }
 /* In-place rename — flat, no bordered box. It appears already focused (the row
-   captures focus on edit), so the focus-visible ring is the editing affordance. */
+   captures focus on edit), so the focus-visible ring is the editing affordance. It
+   takes the ROLE of the name it replaces (`.w-row-title`), never the field's, so
+   nothing moves under the writer's eye when the field opens. */
 .ed-versions-name-input {
   inline-size: 100%;
   margin-block-end: var(--w-space-1);
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
+  font-family: inherit;
   background: transparent;
   border: none;
   padding: 0;
@@ -755,38 +620,12 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-
-.ed-versions-when {
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-}
-.ed-versions-meta {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
-}
+/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
 .ed-versions-restore {
   margin-block-start: var(--w-space-2);
-  font: inherit;
-  font-size: var(--w-text-meta);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  cursor: pointer;
-  color: var(--w-ink-primary);
-}
-.ed-versions-restore:hover {
-  border-color: var(--w-line-strong);
-}
-.ed-versions-restore:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-versions-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 .ed-versions-compare {
@@ -798,34 +637,23 @@
 .ed-versions-compare-copy,
 .ed-versions-compare-picked {
   margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
 .ed-versions-compare-picked {
   display: grid;
   gap: var(--w-space-1);
 }
-.ed-versions-compare-btn,
+/* Shape, size, hover, disabled and focus from `.ed-control` (see editor.css). */
+.ed-versions-compare-btn {
+  justify-self: start;
+}
 .ed-versions-compare-choice {
   justify-self: start;
-  font: inherit;
-  font-size: var(--w-text-meta);
-}
-.ed-versions-compare-btn {
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-1) var(--w-space-2);
-  color: var(--w-ink-primary);
-  background: transparent;
-  cursor: pointer;
-}
-.ed-versions-compare-btn:disabled { color: var(--w-ink-faint); cursor: default; }
-.ed-versions-compare-choice {
+  font-family: inherit;
+  /* A label around a checkbox, not a control — it keeps its own type. */
   display: inline-flex;
   align-items: center;
   gap: var(--w-space-1);
   margin-block-end: var(--w-space-2);
-  color: var(--w-ink-secondary);
 }
 
 /* ---- Cuts tab ---------------------------------------------------------- */
@@ -842,19 +670,12 @@
 /* Flat, in-place search — no bordered box (mirrors .ed-versions-lock-input). The
    placeholder and the type=search clear affordance read it as an input; the
    focus-visible ring marks it while typing. */
+/* Type, flatness, placeholder ink and focus from `.ed-input` (editor.css). */
 .ed-cuts-search {
   inline-size: 100%;
-  min-inline-size: 0;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   background: transparent;
-  border: none;
   padding-block: var(--w-space-1);
   padding-inline: 0;
-}
-.ed-cuts-search::placeholder {
-  color: var(--w-ink-faint);
 }
 .ed-cuts-search:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -879,55 +700,32 @@
 }
 .ed-cuts-title {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
+/* The removed writing itself — the writer's own words, so the writer's own setting
+   (14px, reading ink), exactly like a take's preview. It was 13px ink-secondary, which
+   made one sentence look like two kinds of thing in two panels. */
 .ed-cuts-preview {
   margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
-.ed-cuts-when {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-}
+/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
 .ed-cuts-restore {
   align-self: flex-start;
   margin-block-start: var(--w-space-1);
-  font: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  cursor: pointer;
-}
-.ed-cuts-restore:hover {
-  border-color: var(--w-line-strong);
-}
-.ed-cuts-restore:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-cuts-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 /* Held Beats are factual Section properties: flat ordered records, with duration kept
    visually distinct from free-direction intention text. */
 .ed-held > summary { cursor: pointer; }
+/* A note is the studio's words ABOUT the writer's, so it takes the note role: 12px,
+   ink-faint (see the panel type scale in editor.css). An ERROR keeps the reading ink,
+   because it has to be read. */
 .ed-held-note,
 .ed-held-error {
   margin: var(--w-space-2) 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
-.ed-held-error { color: var(--w-ink-primary); }
 .ed-held-list {
   list-style: none;
   margin: 0;
@@ -942,26 +740,13 @@
 .ed-held-fact {
   display: grid;
   gap: var(--w-space-1);
-  font-size: var(--w-text-body-sm);
 }
 .ed-held-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--w-space-1);
 }
-.ed-held-actions button,
-.ed-held-add {
-  font: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-1) var(--w-space-2);
-  cursor: pointer;
-}
-.ed-held-actions button:disabled,
-.ed-held-add:disabled { color: var(--w-ink-faint); cursor: default; }
+/* Shape, size, hover, disabled and focus from `.ed-control` (see editor.css). */
 .ed-held-form {
   display: grid;
   gap: var(--w-space-2);
@@ -970,23 +755,17 @@
 .ed-held-field {
   display: grid;
   gap: var(--w-space-1);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
+/* Type and flatness from `.ed-input` (editor.css); these two carried no size at all,
+   so Tailwind's `font: inherit` preflight left them at the page's 16px. */
 .ed-held-field input,
 .ed-held-field textarea {
   inline-size: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  color: var(--w-ink-primary);
   background: transparent;
-  border: none;
   padding: var(--w-space-2);
 }
 .ed-held-field input:focus-visible,
-.ed-held-field textarea:focus-visible,
-.ed-held-actions button:focus-visible,
-.ed-held-add:focus-visible {
+.ed-held-field textarea:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
@@ -1001,6 +780,8 @@
   border-block-start: 1px solid var(--w-line-hairline);
 }
 
+/* Type and flatness from `.ed-input` (editor.css). The one line under it is a
+   divider the composer owns, which is why the border survives the flat rule. */
 .ed-comment textarea,
 .ed-comment-compose textarea {
   min-block-size: 4rem;
@@ -1009,21 +790,12 @@
   border: 0;
   border-block-end: 1px solid var(--w-line-hairline);
   background: transparent;
-  color: var(--w-ink-primary);
-  font: inherit;
 }
 
 .ed-comment textarea:focus-visible,
-.ed-comment-compose textarea:focus-visible,
-.ed-comment-actions button:focus-visible {
+.ed-comment-compose textarea:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
-}
-
-.ed-comment-status,
-.ed-comment-quote {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
 }
 
 .ed-comment-actions {

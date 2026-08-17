@@ -24,34 +24,26 @@
 .pb-head__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .pb-head__meta {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 .pb-head__blurb,
 .pb-head__note {
   margin: var(--w-space-3) 0 0;
   max-inline-size: 46rem;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 
 .pb-list,
 .pb-run {
   max-inline-size: var(--w-max-content);
 }
+/* The two parts of this page — the same level as a field group in Packaging or a part
+   of the handoff page, so the same heading (`.w-view-title`). They were a step smaller
+   than the rows they head. */
 .pb-list__title,
 .pb-run__title {
   margin: 0 0 var(--w-space-3);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 
 .pb-folder {
@@ -59,14 +51,9 @@
 }
 .pb-folder__name {
   margin: 0;
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .pb-folder__label {
   margin: 0 0 var(--w-space-2);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 
 .pb-items {
@@ -82,9 +69,9 @@
   gap: var(--w-space-3);
   align-items: start;
   padding: var(--w-space-2) var(--w-space-3);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-raised);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
 }
 .pb-item__check {
   margin-block-start: 0.2rem;
@@ -95,25 +82,16 @@
 }
 .pb-item__label {
   display: block;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   cursor: pointer;
 }
 .pb-item__tag {
   margin-inline-start: var(--w-space-2);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 .pb-item__note {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 .pb-item__files {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
   overflow-wrap: anywhere;
 }
 .pb-item__check:disabled + .pb-item__body .pb-item__label {
@@ -124,48 +102,27 @@
 .pb-never {
   margin: 0;
   padding-inline-start: var(--w-space-5);
-  font-size: var(--w-text-meta);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 
 .pb-run {
   margin-block-start: var(--w-space-6);
   padding-block-start: var(--w-space-5);
-  border-block-start: 1px solid var(--w-line-quiet);
+  border-block-start: 1px solid var(--w-line-hairline);
 }
 .pb-run__facts {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   overflow-wrap: anywhere;
 }
 .pb-run__note {
   margin: var(--w-space-2) 0 var(--w-space-4);
-  font-size: var(--w-text-meta);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-faint);
 }
-.pb-run__go {
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  padding: var(--w-space-2) var(--w-space-4);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-raised);
-  color: var(--w-ink-primary);
-  cursor: pointer;
-}
-.pb-run__go:hover:enabled {
-  background-color: var(--w-surface-sunken);
-}
-.pb-run__go:focus-visible {
-  outline: 2px solid var(--w-focus);
-  outline-offset: 2px;
-}
-.pb-run__go:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
+/* Shape, size, hover, disabled and focus from `.ed-control --accent` (editor.css):
+   making the archive is the one thing this page is for, which is exactly what the
+   accent variant means everywhere else in the studio. */
+/* Scoped so it out-ranks `.ed-control`'s own padding: this sheet is not guaranteed to
+   load after editor.css, and the page's one action earns the extra width. */
+.pb-run .pb-run__go {
+  padding-inline: var(--w-space-4);
 }
 
 .pb-outcome {
@@ -173,8 +130,6 @@
 }
 .pb-outcome__line {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 .pb-outcome__line--refused {
   color: var(--w-ink-secondary);
@@ -182,8 +137,5 @@
 .pb-outcome__paths {
   margin: var(--w-space-2) 0 0;
   padding-inline-start: var(--w-space-5);
-  font-size: var(--w-text-meta);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
   overflow-wrap: anywhere;
 }

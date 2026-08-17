@@ -21,7 +21,15 @@ describe('SearchResults direction isolation', () => {
       />,
     )
 
-    expect(markup).toContain('<bdi class="isolate-auto search-result__section">مقدمة 2026</bdi>')
+    // Assert on the class that carries the MEANING (bidi isolation), not the whole
+    // attribute — a role class (`w-stamp`, `w-stamp--accent`) joining this element for
+    // typography reasons is not this test's concern and should not break it.
+    const container = document.createElement('div')
+    container.innerHTML = markup
+    const section = container.querySelector('.search-result__section')
+    expect(section?.tagName).toBe('BDI')
+    expect(section?.classList.contains('isolate-auto')).toBe(true)
+    expect(section?.textContent).toBe('مقدمة 2026')
     expect(markup).toContain('⁧إِنْسَان ۲٠۲٦⁩')
   })
 })

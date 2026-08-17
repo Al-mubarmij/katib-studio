@@ -111,14 +111,14 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
-        <span className="ed-findings-count">
+        <span className="w-meta ed-findings-count">
           {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
               : `${total} to look at`}
         </span>
-        <button type="button" className="ed-findings-run" onClick={onRun}>
+        <button type="button" className="ed-control ed-control--accent ed-findings-run" onClick={onRun}>
           {findings === null ? 'Run' : 'Run again'}
         </button>
       </div>
@@ -127,32 +127,32 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
         <div className="ed-findings-filters" role="group" aria-label="Filter findings">
           <button
             type="button"
-            className={cn('ed-findings-chip', active === 'all' && 'is-active')}
+            className={cn('ed-chip', 'ed-findings-chip', active === 'all' && 'is-active')}
             aria-pressed={active === 'all'}
             onClick={() => setFilter('all')}
           >
             All
-            <span className="ed-findings-chip-count">{total}</span>
+            <span className="w-meta ed-findings-chip-count">{total}</span>
           </button>
           {kinds.map((kind) => (
             <button
               key={kind}
               type="button"
-              className={cn('ed-findings-chip', active === kind && 'is-active')}
+              className={cn('ed-chip', 'ed-findings-chip', active === kind && 'is-active')}
               aria-pressed={active === kind}
               onClick={() => setFilter(kind)}
             >
               {categoryLabel(kind)}
-              <span className="ed-findings-chip-count">{counts.get(kind)}</span>
+              <span className="w-meta ed-findings-chip-count">{counts.get(kind)}</span>
             </button>
           ))}
         </div>
       )}
 
       {findings === null && shownCount === 0 ? (
-        <p className="ed-findings-empty">Run the writing checks to see what to look at.</p>
+        <p className="w-empty ed-findings-empty">Run the writing checks to see what to look at.</p>
       ) : shownCount === 0 ? (
-        <p className="ed-findings-empty">Nothing flagged. Clean pass.</p>
+        <p className="w-empty ed-findings-empty">Nothing flagged. Clean pass.</p>
       ) : (
         <ul className="ed-findings-list">
           {/* The writer's own open promises come first: they are the only rows here
@@ -160,10 +160,10 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           {shownComments.map((comment) => (
             <li key={`comment-${comment.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpComment?.(comment)}>
-                <span className="ed-findings-kind">Comments</span>
-                <Bidi className="ed-findings-msg">{comment.body}</Bidi>
-                <Bidi className="ed-findings-snippet">“{comment.anchor.quote}”</Bidi>
-                <span className="ed-findings-where">{comment.anchor.state === 'attached' ? 'Open comment' : 'Detached comment'}</span>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">Comments</span>
+                <Bidi className="w-value ed-findings-msg">{comment.body}</Bidi>
+                <Bidi className="w-meta ed-findings-snippet">“{comment.anchor.quote}”</Bidi>
+                <span className="w-meta ed-findings-where">{comment.anchor.state === 'attached' ? 'Open comment' : 'Detached comment'}</span>
               </button>
             </li>
           ))}
@@ -175,10 +175,10 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             return (
               <li key={`source-link-${link.id}`}>
                 <button type="button" className="ed-findings-row" onClick={() => onJumpSourceLink?.(link)}>
-                  <span className="ed-findings-kind">Source links</span>
-                  <Bidi className="ed-findings-msg">{detached} endpoint detached</Bidi>
-                  <Bidi className="ed-findings-snippet">“{link.material.quote}” ↔ “{link.manuscript.quote}”</Bidi>
-                  <span className="ed-findings-where">Link recorded; source not checked</span>
+                  <span className="w-stamp w-stamp--accent ed-findings-kind">Source links</span>
+                  <Bidi className="w-value ed-findings-msg">{detached} endpoint detached</Bidi>
+                  <Bidi className="w-meta ed-findings-snippet">“{link.material.quote}” ↔ “{link.manuscript.quote}”</Bidi>
+                  <span className="w-meta ed-findings-where">Link recorded; source not checked</span>
                 </button>
               </li>
             )
@@ -190,14 +190,14 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 className="ed-findings-row"
                 onClick={() => onJump(promise.sectionId)}
               >
-                <span className="ed-findings-kind">Promises</span>
-                <Bidi className="ed-findings-msg">
+                <span className="w-stamp w-stamp--accent ed-findings-kind">Promises</span>
+                <Bidi className="w-value ed-findings-msg">
                   Open promise — nothing is marked as its payoff yet.
                 </Bidi>
-                <Bidi className="ed-findings-snippet">
+                <Bidi className="w-meta ed-findings-snippet">
                   {promise.text ? `“${promise.text}”` : ''}
                 </Bidi>
-                <Bidi className="ed-findings-where">
+                <Bidi className="w-meta ed-findings-where">
                   {promise.sectionTitle || 'Untitled section'}
                 </Bidi>
               </button>
@@ -210,14 +210,14 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 className="ed-findings-row"
                 onClick={() => onJump(f.sectionId)}
               >
-                <span className="ed-findings-kind">{CHECK_LABELS[f.check]}</span>
-                <Bidi className="ed-findings-msg">{f.message}</Bidi>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">{CHECK_LABELS[f.check]}</span>
+                <Bidi className="w-value ed-findings-msg">{f.message}</Bidi>
                 {f.snippet ? (
-                  <Bidi className="ed-findings-snippet">“{f.snippet}”</Bidi>
+                  <Bidi className="w-meta ed-findings-snippet">“{f.snippet}”</Bidi>
                 ) : (
-                  <span className="ed-findings-snippet" />
+                  <span className="w-meta ed-findings-snippet" />
                 )}
-                <Bidi className="ed-findings-where">
+                <Bidi className="w-meta ed-findings-where">
                   {f.sectionTitle || 'Untitled section'}
                 </Bidi>
               </button>

@@ -67,7 +67,7 @@ interface ProseCanvasProps {
   /** Start a quote card over the selection (ADR 0025). */
   onAddQuoteCard?: () => void
   /** The pack's own words for those two, so no label is invented in the canvas. */
-  screenNoteLabels?: { lowerThird: string; quoteCard: string }
+  screenNoteLabels?: { onScreenText: string; quoteCard: string }
   /**
    * True while a project view fills the middle and the manuscript is hidden.
    *

@@ -80,7 +80,7 @@ export function CharacterCount({ count, id, threshold = 0.75 }: CharacterCountPr
         You can enter up to {count.max.toLocaleString('en-US')} characters.
       </span>
       <span
-        className={quiet ? 'pk-count is-quiet' : count.over ? 'pk-count is-over' : 'pk-count'}
+        className={quiet ? 'w-meta pk-count is-quiet' : count.over ? 'w-meta pk-count is-over' : 'w-meta pk-count'}
         aria-hidden="true"
       >
         {quiet ? '' : message}

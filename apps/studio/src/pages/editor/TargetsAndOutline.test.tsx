@@ -233,7 +233,14 @@ describe('a section’s role, and the sponsor read (ADR 0026)', () => {
     act(() => studio().editSection(section.id, { title: 'Three Mile Island' }))
     selectSection(section.id)
     chooseRole('sponsor')
-    expect(outlineRow('Three Mile Island').querySelector('.pt-note')?.textContent).toBe('Sponsor read')
+    const note = outlineRow('Three Mile Island').querySelector('.pt-note')
+    expect(note?.textContent).toBe('Sponsor read')
+    // The qualifier carries the studio's "fact about a row" role (`w-meta`) — this is
+    // the exact row shape Finding 1 (2026-08-16 walkthrough) starved to 0px: a role
+    // note plus this section's own title. Pinning the role class here is what would
+    // catch a future component change that drops it and silently falls back to
+    // whatever ink/size the row inherits.
+    expect(note?.classList.contains('w-meta')).toBe(true)
     // A section still called "Hook" says "Hook" once, not twice.
     expect(outlineRow('Hook').querySelector('.pt-note')).toBeNull()
   })

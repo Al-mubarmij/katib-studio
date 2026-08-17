@@ -93,6 +93,7 @@ import {
   removePassageLinksForSection,
   removeMaterialPassageLink as removeMaterialPassageLinkPure,
   renameProject as renameProjectPure,
+  withProjectNamed,
   reopenPromise as reopenPromisePure,
   reopenRangeComment as reopenRangeCommentPure,
   resolveRangeComment as resolveRangeCommentPure,
@@ -541,6 +542,18 @@ export interface StudioValue {
   saving: boolean
   save: () => Promise<void>
   lastSavedAt: string | null
+  /**
+   * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a duplicate
+   * or a crash backup, all of which also move `lastSavedAt`. The editor watches it to
+   * ask an unnamed project for its name at the moment Word, Pages and TextEdit ask.
+   */
+  savedTick: number
+  /**
+   * The writer answered the name question: with these words, or by keeping the ones
+   * they were shown. ONE write either way — a rename and a "they have answered" flag
+   * written separately would race and the last one would win.
+   */
+  nameProject: (id: string, title: string) => Promise<void>
 
   // Version history (a snapshot recorded on each explicit save)
   /** Restorable snapshots for a document, newest first. */
@@ -717,6 +730,7 @@ export function StudioProvider({
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
+  const [savedTick, setSavedTick] = useState(0)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
@@ -1630,6 +1644,30 @@ export function StudioProvider({
       try {
         // Renaming the DEFAULT project is what first puts a record for it in the store.
         // Until then it costs no storage at all.
+        await projectsRepo.save(next)
+        await refreshProjects()
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be renamed.'))
+      }
+    },
+    [projectsRepo, refreshProjects],
+  )
+
+  /**
+   * The writer answered the name question (2026-08-17). Keeping the offered name is as
+   * much an answer as typing a new one, so both land here and both settle it: the
+   * rename stamps the answer itself (`renameProject`), and an unchanged name stamps it
+   * alone. ONE read and ONE write, because two writes from one keystroke race each
+   * other and the loser's field is silently lost.
+   */
+  const nameProjectAction = useCallback(
+    async (id: string, title: string) => {
+      const existing = projectsRef.current.find((p) => p.id === id)
+      if (!existing) return
+      const renamed = renameProjectPure(existing, title, nowIso())
+      const next = renamed === existing ? withProjectNamed(existing) : renamed
+      if (next === existing) return
+      try {
         await projectsRepo.save(next)
         await refreshProjects()
       } catch {
@@ -2720,6 +2758,7 @@ export function StudioProvider({
         currentVersionIdRef.current = version.id
       }
       setLastSavedAt(stamped.updatedAt)
+      setSavedTick((n) => n + 1)
       // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
       // Keep those newer edits instead of clobbering them with the snapshot, and leave
       // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
@@ -3022,6 +3061,7 @@ export function StudioProvider({
       openProject,
       activeProject,
       renameProject: renameProjectAction,
+      nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
       moveDocumentToProject,
       justCreatedProjectId,
@@ -3080,6 +3120,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      savedTick,
       versions,
       restoreVersion,
       lockDraft,
@@ -3133,6 +3174,7 @@ export function StudioProvider({
       openProject,
       activeProject,
       renameProjectAction,
+      nameProjectAction,
       deleteProjectAction,
       moveDocumentToProject,
       justCreatedProjectId,
@@ -3190,6 +3232,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      savedTick,
       versions,
       restoreVersion,
       lockDraft,

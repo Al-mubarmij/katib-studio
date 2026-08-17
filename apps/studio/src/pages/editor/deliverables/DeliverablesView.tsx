@@ -67,7 +67,7 @@ export interface DeliverablesViewProps {
 /** A download button that names the file it will produce. */
 function DownloadButton({ file, label }: { file: () => ExportedFile; label: string }) {
   return (
-    <button type="button" className="dl-btn" onClick={() => downloadFile(file())}>
+    <button type="button" className="ed-control dl-btn" onClick={() => downloadFile(file())}>
       {label}
     </button>
   )
@@ -76,11 +76,11 @@ function DownloadButton({ file, label }: { file: () => ExportedFile; label: stri
 function Head({ title, blurb, doc }: { title: string; blurb: string; doc: StudioDocument }) {
   return (
     <header className="dl-head">
-      <h2 className="dl-head__title">{title}</h2>
-      <p className="dl-head__meta">
+      <h2 className="w-page-title dl-head__title">{title}</h2>
+      <p className="w-meta dl-head__meta">
         For <Bidi>{doc.title || 'Untitled'}</Bidi>
       </p>
-      <p className="dl-head__blurb">{blurb}</p>
+      <p className="w-note dl-head__blurb">{blurb}</p>
     </header>
   )
 }
@@ -123,8 +123,8 @@ function Overview({ document: doc, profile, onOpen }: DeliverablesViewProps) {
         {profile.nodes.map((node) => (
           <li key={node.id}>
             <button type="button" className="dl-overview__row" onClick={() => onOpen(node.id)}>
-              <span className="dl-overview__label">{node.label}</span>
-              <span className="dl-overview__blurb">{node.blurb}</span>
+              <span className="w-subject dl-overview__label">{node.label}</span>
+              <span className="w-note dl-overview__blurb">{node.blurb}</span>
             </button>
           </li>
         ))}
@@ -147,13 +147,13 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
   return (
     <div className="dl-view">
       <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="dl-note">{profile.shotListNote}</p>
+      <p className="w-note dl-note">{profile.shotListNote}</p>
 
       <div className="dl-actions">
         <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels)} />
         <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
       </div>
-      <p className="dl-note">
+      <p className="w-note dl-note">
         The CSV is UTF-8 with every field quoted, so a comma or an Arabic line opens
         correctly in a spreadsheet. A cell that starts with <code>=</code>, <code>+</code>,{' '}
         <code>-</code> or <code>@</code> is written with a leading tab, because a
@@ -161,25 +161,25 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
       </p>
 
       {rows.length === 0 ? (
-        <p className="dl-empty">Your script has no sections yet, so there are no rows to fill in.</p>
+        <p className="w-empty dl-empty">Your script has no sections yet, so there are no rows to fill in.</p>
       ) : (
         <div className="dl-table-scroll">
           <table className="dl-table">
             <thead>
               <tr>
-                <th scope="col" className="dl-table__num">{columns.ordinal}</th>
-                <th scope="col">{columns.section}</th>
-                <th scope="col">{columns.visual}</th>
-                <th scope="col">{columns.footageType}</th>
-                <th scope="col">{columns.source}</th>
-                <th scope="col">{columns.notes}</th>
+                <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
+                <th scope="col" className="w-label">{columns.section}</th>
+                <th scope="col" className="w-label">{columns.visual}</th>
+                <th scope="col" className="w-label">{columns.footageType}</th>
+                <th scope="col" className="w-label">{columns.source}</th>
+                <th scope="col" className="w-label">{columns.notes}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.sectionId}>
-                  <td className="dl-table__num">{row.ordinal}</td>
-                  <th scope="row" className="dl-table__section">
+                  <td className="w-meta dl-table__num">{row.ordinal}</td>
+                  <th scope="row" className="w-value dl-table__section">
                     {/* The section name is a LOCATOR, exactly as it is in the tree: it
                         jumps to the writing and pulses it, rather than opening a copy. */}
                     <button
@@ -192,7 +192,7 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
                   </th>
                   <td>
                     <input
-                      className="dl-input"
+                      className="ed-input ed-input--well dl-input"
                       dir="auto"
                       value={row.row.visual}
                       aria-label={`${columns.visual} for ${row.sectionTitle}`}
@@ -225,7 +225,7 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
                   </td>
                   <td>
                     <input
-                      className="dl-input"
+                      className="ed-input ed-input--well dl-input"
                       dir="auto"
                       value={row.row.source}
                       aria-label={`${columns.source} for ${row.sectionTitle}`}
@@ -239,7 +239,7 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
                   </td>
                   <td>
                     <input
-                      className="dl-input"
+                      className="ed-input ed-input--well dl-input"
                       dir="auto"
                       value={row.row.notes}
                       aria-label={`${columns.notes} for ${row.sectionTitle}`}
@@ -257,7 +257,7 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
           </table>
         </div>
       )}
-      <p className="dl-note">
+      <p className="w-note dl-note">
         “{columns.footageType}”, not “shot type”: in a shot list “shot type” means the
         camera angle, and this column says where the picture comes from.
       </p>
@@ -287,20 +287,20 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
       <header className="dl-head">
         {/* The header IS the honesty. Whoever opens this must read "Untimed draft"
             before they read a single caption line (ADR 0004). */}
-        <h2 className="dl-head__title">
-          {node.label} <span className="dl-head__stamp">Untimed draft</span>
+        <h2 className="w-page-title dl-head__title">
+          {node.label} <span className="w-stamp dl-head__stamp">Untimed draft</span>
         </h2>
-        <p className="dl-head__meta">
+        <p className="w-meta dl-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi> · {cues.length}{' '}
           {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
           {longestCaptionLine(cues)} characters
         </p>
-        <p className="dl-head__blurb">{node.blurb}</p>
+        <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
-      <p className="dl-warn">{norms.untimedNote}</p>
-      <p className="dl-note">{norms.handoffNote}</p>
-      <p className="dl-note">{norms.automationCaution}</p>
+      <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
+      <p className="w-note dl-note">{norms.handoffNote}</p>
+      <p className="w-note dl-note">{norms.automationCaution}</p>
 
       <div className="dl-actions">
         <DownloadButton label="Download the untimed draft" file={() => captionsText(doc, labels)} />
@@ -308,30 +308,30 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
 
       <dl className="dl-facts">
         <div>
-          <dt>Characters a line</dt>
-          <dd>
-            {norms.charactersPerLine.value} <span className="dl-facts__src">{norms.charactersPerLine.source}</span>
+          <dt className="w-label">Characters a line</dt>
+          <dd className="w-value">
+            {norms.charactersPerLine.value} <span className="w-note dl-facts__src">{norms.charactersPerLine.source}</span>
           </dd>
         </div>
         <div>
-          <dt>Lines a caption</dt>
-          <dd>
-            {norms.linesPerCaption.value} <span className="dl-facts__src">{norms.linesPerCaption.source}</span>
+          <dt className="w-label">Lines a caption</dt>
+          <dd className="w-value">
+            {norms.linesPerCaption.value} <span className="w-note dl-facts__src">{norms.linesPerCaption.source}</span>
           </dd>
         </div>
         <div>
-          <dt>Reading speed</dt>
-          <dd>
+          <dt className="w-label">Reading speed</dt>
+          <dd className="w-value">
             {norms.charactersPerSecond.value} characters a second ·{' '}
             {norms.wordsPerMinute.low}–{norms.wordsPerMinute.high} words a minute{' '}
-            <span className="dl-facts__src">{norms.charactersPerSecond.source}</span>
+            <span className="w-note dl-facts__src">{norms.charactersPerSecond.source}</span>
           </dd>
         </div>
         <div>
-          <dt>Speaking clock</dt>
-          <dd>
+          <dt className="w-label">Speaking clock</dt>
+          <dd className="w-value">
             {speaking}{' '}
-            <span className="dl-facts__src">
+            <span className="w-note dl-facts__src">
               Counted from your words, not from recorded audio — which is exactly why
               there are no timecodes here.
             </span>
@@ -340,15 +340,15 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
       </dl>
 
       {cues.length === 0 ? (
-        <p className="dl-empty">There is no prose in the script yet, so there is nothing to caption.</p>
+        <p className="w-empty dl-empty">There is no prose in the script yet, so there is nothing to caption.</p>
       ) : (
         <ol className="dl-cues">
           {cues.map((cue) => (
             <li className="dl-cue" key={cue.index}>
-              <span className="dl-cue__num">{cue.index}</span>
+              <span className="w-meta dl-cue__num">{cue.index}</span>
               {/* Each LINE resolves its own direction: WebVTT does the same, and it is
                   what stops an Arabic caption dragging a Latin line around with it. */}
-              <p className="dl-cue__lines">
+              <p className="w-prose dl-cue__lines">
                 {cue.lines.map((line, index) => (
                   <span className="dl-cue__line" key={index}>
                     {line}
@@ -370,7 +370,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
   return (
     <div className="dl-view">
       <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="dl-note">
+      <p className="w-note dl-note">
         A respelling is for whoever reads the script aloud; the IPA is the exact form for
         anyone who reads it. Both are yours to write — nothing here guesses a
         pronunciation from spelling.
@@ -379,7 +379,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
       <div className="dl-actions">
         <button
           type="button"
-          className="dl-btn"
+          className="ed-control dl-btn"
           onClick={() => onEdit((current) => addPronunciationTerm(current, crypto.randomUUID()))}
         >
           Add a term
@@ -388,13 +388,13 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
       </div>
 
       {terms.length === 0 ? (
-        <p className="dl-empty">No terms yet. Add the names this script would be read wrong without.</p>
+        <p className="w-empty dl-empty">No terms yet. Add the names this script would be read wrong without.</p>
       ) : (
         <ul className="dl-terms">
           {terms.map((term) => (
             <li className="dl-term" key={term.id}>
               <input
-                className="dl-input"
+                className="ed-input ed-input--well dl-input"
                 dir="auto"
                 value={term.term}
                 placeholder="Term"
@@ -407,7 +407,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
                 }
               />
               <input
-                className="dl-input"
+                className="ed-input ed-input--well dl-input"
                 dir="auto"
                 value={term.respelling}
                 placeholder="Say it like"
@@ -420,7 +420,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
                 }
               />
               <input
-                className="dl-input"
+                className="ed-input ed-input--well dl-input"
                 dir="auto"
                 value={term.ipa ?? ''}
                 placeholder="IPA (optional)"
@@ -434,7 +434,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
               />
               <button
                 type="button"
-                className="dl-btn dl-btn--quiet"
+                className="ed-control dl-btn dl-btn--quiet"
                 aria-label={`Remove ${term.term || 'this term'}`}
                 onClick={() => onEdit((current) => removePronunciationTerm(current, term.id))}
               >
@@ -455,7 +455,7 @@ function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: 
   return (
     <div className="dl-view">
       <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="dl-note">
+      <p className="w-note dl-note">
         These are the sections you marked in the script. Nothing here picks a moment for
         you — mark one in the manuscript and it appears in this list.
       </p>
@@ -465,25 +465,25 @@ function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: 
       </div>
 
       {rows.length === 0 ? (
-        <p className="dl-empty">
+        <p className="w-empty dl-empty">
           Nothing marked yet. Mark a section for a Short in the manuscript and it will show here.
         </p>
       ) : (
         <ul className="dl-shorts">
           {rows.map((row) => (
             <li className="dl-short" key={row.sectionId}>
-              <h3 className="dl-short__title">
+              <h3 className="w-subject dl-short__title">
                 <button type="button" className="dl-locator" onClick={() => onLocateSection(row.sectionId)}>
                   <Bidi>{row.sectionTitle}</Bidi>
                 </button>
               </h3>
-              <p className="dl-short__text" dir="auto">
+              <p className="w-prose dl-short__text" dir="auto">
                 {row.text || 'Nothing written in this section yet.'}
               </p>
               <label className="dl-labelled">
-                <span>Hook</span>
+                <span className="w-label">Hook</span>
                 <input
-                  className="dl-input"
+                  className="ed-input ed-input--well dl-input"
                   dir="auto"
                   value={row.plan.hook}
                   onChange={(event) =>
@@ -495,9 +495,9 @@ function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: 
                 />
               </label>
               <label className="dl-labelled">
-                <span>Caption</span>
+                <span className="w-label">Caption</span>
                 <input
-                  className="dl-input"
+                  className="ed-input ed-input--well dl-input"
                   dir="auto"
                   value={row.plan.caption}
                   onChange={(event) =>

@@ -66,7 +66,7 @@ function ThumbnailFrame({
           <Bidi>{thumbnailText}</Bidi>
         </p>
       ) : (
-        <p className="pk-thumb__empty">No thumbnail text yet</p>
+        <p className="w-empty pk-thumb__empty">No thumbnail text yet</p>
       )}
       {/* The duration badge sits exactly where the destination puts it, because the
           most common thing it does is cover the end of the thumbnail's own words. */}
@@ -87,11 +87,11 @@ function ChromePlaceholders() {
 
 function TitleSlot({ title, emptyTitleHint }: { title: string; emptyTitleHint: string }) {
   return title ? (
-    <p className="pk-frame__title">
+    <p className="w-row-title pk-frame__title">
       <Bidi>{title}</Bidi>
     </p>
   ) : (
-    <p className="pk-frame__title is-empty">{emptyTitleHint}</p>
+    <p className="w-row-title pk-frame__title is-empty">{emptyTitleHint}</p>
   )
 }
 
@@ -145,11 +145,11 @@ export function PackagingPreview({
         <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
         <ChromePlaceholders />
         {snippet ? (
-          <p className="pk-frame__snippet">
+          <p className="w-meta pk-frame__snippet">
             <Bidi>{snippet}</Bidi>
           </p>
         ) : (
-          <p className="pk-frame__snippet is-empty">No description yet</p>
+          <p className="w-meta pk-frame__snippet is-empty">No description yet</p>
         )}
       </div>
     </div>

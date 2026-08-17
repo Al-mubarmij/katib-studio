@@ -2,7 +2,7 @@ import { projectIdOf, type DocumentSummary, type Project } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { relativeTime, statusLabel } from './library-format'
 import { MoveToMenu } from './MoveToMenu'
-import { useInlineRename } from './useInlineRename'
+import { useInlineRename } from '@/shared/useInlineRename'
 
 interface DocumentCardProps {
   doc: DocumentSummary
@@ -45,7 +45,7 @@ export function DocumentCard({
         {rename.isEditing ? (
           <input
             ref={rename.inputRef}
-            className="doc-title-input"
+            className="w-subject doc-title-input"
             dir="auto"
             value={rename.draft}
             onChange={(event) => rename.setDraft(event.target.value)}
@@ -60,17 +60,17 @@ export function DocumentCard({
             onClick={() => onOpen(doc.id)}
             onDoubleClick={rename.start}
           >
-            <Bidi className="doc-title">{doc.title}</Bidi>
+            <Bidi className="w-subject doc-title">{doc.title}</Bidi>
           </button>
         )}
 
         <button
           type="button"
-          className="doc-meta-btn"
+          className="w-meta doc-meta-btn"
           onClick={() => onOpen(doc.id)}
           aria-label={`Open ${doc.title}`}
         >
-          <span className="tag">{formatLabel}</span>
+          <span className="w-stamp w-stamp--accent tag">{formatLabel}</span>
           <span className="doc-status">{statusLabel(doc.status)}</span>
           <span className="sep" aria-hidden="true">
             ·

@@ -122,7 +122,7 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
 
   return (
     <li className="ed-versions-item" style={style}>
-      <label className="ed-versions-compare-choice">
+      <label className="w-label ed-versions-compare-choice">
         <input
           type="checkbox"
           checked={comparisonIndex !== -1}
@@ -135,7 +135,7 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
         (editing ? (
           <input
             ref={inputRef}
-            className="ed-versions-name-input"
+            className="w-row-title ed-versions-name-input"
             value={draft}
             aria-label="Version name"
             dir="auto"
@@ -146,7 +146,7 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
         ) : (
           <button
             type="button"
-            className="ed-versions-name"
+            className="w-row-title ed-versions-name"
             title="Rename this milestone"
             onClick={startEdit}
           >
@@ -156,9 +156,9 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
             </span>
           </button>
         ))}
-      <div className="ed-versions-when">{new Date(v.createdAt).toLocaleString()}</div>
-      <div className="ed-versions-meta">{v.wordCount.toLocaleString()} words</div>
-      <button type="button" className="ed-versions-restore" onClick={() => onRestore(v.id)}>
+      <div className="w-value ed-versions-when">{new Date(v.createdAt).toLocaleString()}</div>
+      <div className="w-meta ed-versions-meta">{v.wordCount.toLocaleString()} words</div>
+      <button type="button" className="ed-control ed-versions-restore" onClick={() => onRestore(v.id)}>
         Restore this version
       </button>
     </li>
@@ -182,7 +182,7 @@ function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
   return (
     <div className="ed-versions-lockbar">
       <input
-        className="ed-versions-lock-input"
+        className="ed-input ed-versions-lock-input"
         value={name}
         aria-label="Name this draft"
         placeholder="Name this draft"
@@ -190,7 +190,7 @@ function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
         onChange={(e) => setName(e.target.value)}
         onKeyDown={onKeyDown}
       />
-      <button type="button" className="ed-versions-lock-btn" onClick={lock}>
+      <button type="button" className="ed-control ed-control--accent ed-versions-lock-btn" onClick={lock}>
         Lock draft
       </button>
     </div>
@@ -222,17 +222,17 @@ export function VersionsTab({
     <div className="ed-versions">
       <LockDraftBar onLock={onLock} />
       <div className="ed-versions-compare" aria-label="Compare saved versions">
-        <p className="ed-versions-compare-copy">Choose two saved versions to compare exact text.</p>
-        <div className="ed-versions-compare-picked">
+        <p className="w-meta ed-versions-compare-copy">Choose two saved versions to compare exact text.</p>
+        <div className="w-value ed-versions-compare-picked">
           <span>{selectedVersions[0] ? `A: ${selectedVersions[0].label}` : 'A: not chosen'}</span>
           <span>{selectedVersions[1] ? `B: ${selectedVersions[1].label}` : 'B: not chosen'}</span>
         </div>
-        <button type="button" className="ed-versions-compare-btn" disabled={!compareReady} onClick={onCompare}>
+        <button type="button" className="ed-control ed-versions-compare-btn" disabled={!compareReady} onClick={onCompare}>
           Compare A and B
         </button>
       </div>
       {rows.length === 0 ? (
-        <p className="ed-versions-empty">
+        <p className="w-empty ed-versions-empty">
           No saved versions yet. Each time you save, a version is kept here — or lock a
           named draft above.
         </p>

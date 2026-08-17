@@ -327,6 +327,17 @@ export function footageTypeLabel(profile: DeliverablesProfile, id: string): stri
   return profile.footageTypes.find((option) => option.id === id)?.label ?? id
 }
 
+/**
+ * One child node's spec, by id — so a surface that SENDS the writer to a deliverable can
+ * name itself after the node it opens rather than keeping its own copy of the word.
+ */
+export function deliverableNodeFor(
+  profile: DeliverablesProfile,
+  id: string,
+): DeliverableNodeSpec | undefined {
+  return profile.nodes.find((node) => node.id === id)
+}
+
 /** The spec for one kind of screen note. */
 export function screenNoteSpecFor(
   profile: DeliverablesProfile,

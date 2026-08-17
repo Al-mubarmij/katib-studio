@@ -39,11 +39,11 @@ export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewPr
   return (
     <div className="br-view">
       <header className="br-head">
-        <h2 className="br-head__title">{profile.label}</h2>
-        <p className="br-head__meta">
+        <h2 className="w-page-title br-head__title">{profile.label}</h2>
+        <p className="w-meta br-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi>
         </p>
-        <p className="br-head__blurb">{profile.blurb}</p>
+        <p className="w-note br-head__blurb">{profile.blurb}</p>
       </header>
 
       <div className="br-fields">
@@ -53,10 +53,10 @@ export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewPr
           const pins = profile.promiseFieldId === field.id
           return (
             <section className="br-field" key={field.id} aria-labelledby={`${id}-label`}>
-              <h3 className="br-field__title" id={`${id}-label`}>
+              <h3 className="w-view-title br-field__title" id={`${id}-label`}>
                 <label htmlFor={id}>{field.label}</label>
               </h3>
-              <p className="br-field__help" id={`${id}-help`}>
+              <p className="w-note br-field__help" id={`${id}-help`}>
                 {field.help}
                 {/* Said here, where the writer is typing it, rather than left for them
                     to discover: this is the line that pins above the manuscript. */}
@@ -65,7 +65,7 @@ export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewPr
               {field.shape === 'line' ? (
                 <input
                   id={id}
-                  className="br-input"
+                  className="ed-input ed-input--well br-input"
                   type="text"
                   dir="auto"
                   value={value}
@@ -81,7 +81,7 @@ export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewPr
               ) : (
                 <textarea
                   id={id}
-                  className="br-textarea"
+                  className="ed-input ed-input--well br-textarea"
                   dir="auto"
                   rows={3}
                   value={value}

@@ -162,10 +162,10 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
 
   return (
     <section className="ed-insp-card" aria-label="Threads">
-      <h3 className="ed-insp-card-title">Threads</h3>
+      <h3 className="w-card-title ed-insp-card-title">Threads</h3>
       <div className="ed-threads">
         {threads.map((thread) => (
-          <span key={thread} className="ed-thread">
+          <span key={thread} className="ed-chip ed-thread">
             <span className="ed-thread-label" dir="auto">
               {thread}
             </span>
@@ -183,7 +183,7 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
           <span className="ed-thread-add">
             <input
               ref={addRef}
-              className="ed-thread-input"
+              className="ed-chip ed-thread-input"
               list={listId}
               value={draft}
               dir="auto"
@@ -202,7 +202,7 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
         ) : (
           <button
             type="button"
-            className="ed-thread-plus"
+            className="ed-chip ed-chip--ghost ed-thread-plus"
             aria-label={`Add a thread to ${label}`}
             onClick={() => setAdding(true)}
           >
@@ -267,11 +267,12 @@ function CommentCard({
       data-comment-id={comment.id}
       aria-label={`${comment.state} ${accessibleSubject}`}
     >
-      <div className="ed-comment-status">
+      <div className="w-meta ed-comment-status">
         {comment.state === 'open' ? 'Open' : 'Resolved'} · {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
       </div>
-      <Bidi className="ed-comment-quote">“{comment.anchor.quote}”</Bidi>
+      <Bidi className="w-prose ed-comment-quote">“{comment.anchor.quote}”</Bidi>
       <textarea
+        className="ed-input"
         dir="auto"
         aria-label={`Edit ${accessibleSubject}`}
         value={editBody}
@@ -332,18 +333,18 @@ export function CommentsGroup({
   }
   return (
     <section ref={groupRef} className="ed-insp-card" aria-label="Comments">
-      <h3 ref={headingRef} tabIndex={-1} className="ed-insp-card-title">Comments</h3>
+      <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Comments</h3>
       {selection && selection.sectionId === section?.id && (
         <form className="ed-comment-compose" onSubmit={commit}>
-          <Bidi className="ed-comment-quote">“{selection.quote}”</Bidi>
-          <textarea autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Bidi className="w-prose ed-comment-quote">“{selection.quote}”</Bidi>
+          <textarea className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
             <button type="button" onClick={() => onSelectionChange(null)}>Cancel</button>
           </div>
         </form>
       )}
-      {comments.length === 0 && !selection ? <p className="ed-insp-empty">No comments in this Section.</p> : null}
+      {comments.length === 0 && !selection ? <p className="w-empty ed-insp-empty">No comments in this Section.</p> : null}
       <div className="ed-comments-list">
         {comments.map((comment: RangeComment, index) => (
           <CommentCard key={comment.id} comment={comment} index={index} onRemove={() => removeAt(comment, index)} />
@@ -384,8 +385,8 @@ export function SourcesGroup({
   if (!section) return null
   return (
     <section ref={groupRef} className="ed-insp-card" aria-label="Sources">
-      <h3 ref={headingRef} tabIndex={-1} className="ed-insp-card-title">Sources</h3>
-      {links.length === 0 ? <p className="ed-insp-empty">No source passages in this Section.</p> : null}
+      <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Sources</h3>
+      {links.length === 0 ? <p className="w-empty ed-insp-empty">No source passages in this Section.</p> : null}
       {links.map((link, index) => {
         const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
         const materialLabel = material?.title.trim() || 'Untitled material'
@@ -393,8 +394,8 @@ export function SourcesGroup({
         return (
           <article key={link.id} className="ed-comment" data-passage-link-id={link.id}>
             <p>{material?.title.trim() || 'Untitled material'} · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}</p>
-            <Bidi className="ed-comment-quote">Source: “{link.material.quote}”</Bidi>
-            <Bidi className="ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
+            <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
+            <Bidi className="w-prose ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
             <div className="ed-comment-actions">
               <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
               <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
@@ -479,15 +480,15 @@ function TakesGroup({ section }: { section: Section | null }) {
 
   return (
     <section className="ed-insp-card" aria-label="Takes">
-      <h3 className="ed-insp-card-title">Takes</h3>
+      <h3 className="w-card-title ed-insp-card-title">Takes</h3>
 
       {section ? (
         <>
           {alternates.length > 0 && (
             <ul className="ed-takes-list">
               <li className="ed-takes-item is-live">
-                <span className="ed-takes-live-tag">In the section now</span>
-                <span className="ed-takes-preview" dir="auto">
+                <span className="w-meta ed-takes-live-tag">In the section now</span>
+                <span className="w-prose ed-takes-preview" dir="auto">
                   {liveLabel || 'Empty'}
                 </span>
               </li>
@@ -500,14 +501,14 @@ function TakesGroup({ section }: { section: Section | null }) {
                     aria-label={`Use this take: ${take.preview}`}
                     onClick={() => chooseTake(section.id, take.id)}
                   >
-                    <span className="ed-takes-preview" dir="auto">
+                    <span className="w-prose ed-takes-preview" dir="auto">
                       {take.preview || '—'}
                     </span>
-                    <span className="ed-takes-when">{relativeTime(take.createdAt)}</span>
+                    <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
                   </button>
                   <button
                     type="button"
-                    className="ed-takes-drop"
+                    className="ed-link ed-takes-drop"
                     aria-label={`Remove take: ${take.preview}`}
                     onClick={() => removeTake(take.id)}
                   >
@@ -520,7 +521,7 @@ function TakesGroup({ section }: { section: Section | null }) {
 
           <button
             type="button"
-            className="ed-takes-add"
+            className="ed-control ed-takes-add"
             disabled={section.body.trim().length === 0}
             onClick={() => addTake(section.id)}
           >
@@ -529,16 +530,16 @@ function TakesGroup({ section }: { section: Section | null }) {
 
           {removed.length > 0 && (
             <>
-              <p className="ed-takes-sub">Removed</p>
+              <p className="w-sub ed-takes-sub">Removed</p>
               <ul className="ed-takes-list">
                 {removed.map((take) => (
                   <li key={take.id} className="ed-takes-item">
-                    <span className="ed-takes-preview is-muted" dir="auto">
+                    <span className="w-prose ed-takes-preview is-muted" dir="auto">
                       {take.preview || '—'}
                     </span>
                     <button
                       type="button"
-                      className="ed-takes-drop"
+                      className="ed-link ed-takes-drop"
                       aria-label={`Put back take: ${take.preview}`}
                       onClick={() => restoreTake(take.id)}
                     >
@@ -551,13 +552,13 @@ function TakesGroup({ section }: { section: Section | null }) {
           )}
         </>
       ) : (
-        <p className="ed-insp-empty">No section selected.</p>
+        <p className="w-empty ed-insp-empty">No section selected.</p>
       )}
 
       {orphaned.length > 0 && (
         <div className="ed-takes-adrift">
-          <p className="ed-takes-sub">Lost their place</p>
-          <p className="ed-takes-note">
+          <p className="w-sub ed-takes-sub">Lost their place</p>
+          <p className="w-note ed-takes-note">
             The section these belonged to is gone. Their text is kept here — select a
             section to put one back into the page.
           </p>
@@ -592,12 +593,12 @@ function LostTakeRow({
 }) {
   return (
     <li className="ed-takes-item">
-      <span className="ed-takes-preview" dir="auto">
+      <span className="w-prose ed-takes-preview" dir="auto">
         {take.preview || '—'}
       </span>
       <button
         type="button"
-        className="ed-takes-drop"
+        className="ed-link ed-takes-drop"
         disabled={sectionId === null}
         aria-label={`Use this take in the selected section: ${take.preview}`}
         onClick={() => sectionId && onUse(sectionId, take.id)}
@@ -606,7 +607,7 @@ function LostTakeRow({
       </button>
       <button
         type="button"
-        className="ed-takes-drop"
+        className="ed-link ed-takes-drop"
         aria-label={`Remove take: ${take.preview}`}
         onClick={() => onRemove(take.id)}
       >
@@ -631,12 +632,12 @@ function ReelRow({ section }: { section: Section }) {
   const name = section.title.trim() || 'this section'
   return (
     <div className="ed-insp-row">
-      <span className="ed-insp-key">Reel</span>
-      <span className="ed-insp-val ed-reel-val">
-        <span className="ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
+      <span className="w-label ed-insp-key">Reel</span>
+      <span className="w-value ed-insp-val ed-reel-val">
+        <span className="w-value ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
         <button
           type="button"
-          className="ed-reel-toggle"
+          className="ed-control ed-reel-toggle"
           aria-pressed={marked}
           aria-label={marked ? `Remove the reel mark from ${name}` : `Mark ${name} for reel`}
           onClick={() => toggleReel(section.id)}
@@ -680,20 +681,20 @@ function PromisesGroup({ section }: { section: Section | null }) {
 
   return (
     <section className="ed-insp-card" aria-label="Promises">
-      <h3 className="ed-insp-card-title">Promises</h3>
+      <h3 className="w-card-title ed-insp-card-title">Promises</h3>
 
       {section ? (
         <>
           <button
             type="button"
-            className="ed-promise-add"
+            className="ed-control ed-control--accent ed-promise-add"
             aria-label={`Mark ${selectedName} as a setup`}
             onClick={() => markPromiseSetup(section.id)}
           >
             Mark as setup
           </button>
           {here.length > 0 && (
-            <p className="ed-promise-note">
+            <p className="w-note ed-promise-note">
               {here.length === 1
                 ? 'This section is marked as a setup.'
                 : `This section is marked as ${here.length} setups.`}
@@ -701,25 +702,25 @@ function PromisesGroup({ section }: { section: Section | null }) {
           )}
         </>
       ) : (
-        <p className="ed-insp-empty">No section selected.</p>
+        <p className="w-empty ed-insp-empty">No section selected.</p>
       )}
 
       {open.length > 0 && (
         <>
-          <p className="ed-promise-sub">Open</p>
+          <p className="w-sub ed-promise-sub">Open</p>
           <ul className="ed-promise-list">
             {open.map((promise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="ed-promise-text" dir="auto">
+                <span className="w-prose ed-promise-text" dir="auto">
                   {promise.setupText || 'Untitled setup'}
                 </span>
-                <span className="ed-promise-where">
+                <span className="w-meta ed-promise-where">
                   Set up in {sectionName(activeDocument, promise.setupSectionId)}
                 </span>
                 <span className="ed-promise-actions">
                   <button
                     type="button"
-                    className="ed-promise-btn"
+                    className="ed-link ed-promise-btn"
                     disabled={section === null}
                     aria-label={`Mark ${selectedName || 'the selected section'} as the payoff for: ${promise.setupText}`}
                     onClick={() => section && markPromisePayoff(promise.id, section.id)}
@@ -728,7 +729,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
                   </button>
                   <button
                     type="button"
-                    className="ed-promise-btn"
+                    className="ed-link ed-promise-btn"
                     aria-label={`Remove the promise: ${promise.setupText}`}
                     onClick={() => removePromise(promise.id)}
                   >
@@ -743,20 +744,20 @@ function PromisesGroup({ section }: { section: Section | null }) {
 
       {paid.length > 0 && (
         <>
-          <p className="ed-promise-sub">Paid off</p>
+          <p className="w-sub ed-promise-sub">Paid off</p>
           <ul className="ed-promise-list">
             {paid.map((promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="ed-promise-text is-muted" dir="auto">
+                <span className="w-prose ed-promise-text is-muted" dir="auto">
                   {promise.setupText || 'Untitled setup'}
                 </span>
-                <span className="ed-promise-where">
+                <span className="w-meta ed-promise-where">
                   Paid off in {sectionName(activeDocument, promise.payoffSectionId)}
                 </span>
                 <span className="ed-promise-actions">
                   <button
                     type="button"
-                    className="ed-promise-btn"
+                    className="ed-link ed-promise-btn"
                     aria-label={`Reopen the promise: ${promise.setupText}`}
                     onClick={() => reopenPromise(promise.id)}
                   >
@@ -770,7 +771,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
       )}
 
       {open.length === 0 && paid.length === 0 && section !== null && (
-        <p className="ed-promise-note">
+        <p className="w-note ed-promise-note">
           Nothing marked yet. Mark a section as a setup, then mark the section that pays
           it off.
         </p>
@@ -808,8 +809,9 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
       }
     }}>
       <label className="ed-held-field">
-        <span>Duration in seconds</span>
+        <span className="w-label">Duration in seconds</span>
         <input
+          className="ed-input"
           ref={durationRef}
           type="number"
           min="0.01"
@@ -823,15 +825,16 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
         />
       </label>
       <label className="ed-held-field">
-        <span>Playable intention (optional)</span>
+        <span className="w-label">Playable intention (optional)</span>
         <textarea
+          className="ed-input"
           dir="auto"
           rows={2}
           value={intention}
           onChange={(event) => setIntention(event.target.value)}
         />
       </label>
-      {!valid ? <p id={durationErrorId} className="ed-held-error" role="alert">Enter a duration greater than zero.</p> : null}
+      {!valid ? <p id={durationErrorId} className="w-note w-note--loud ed-held-error" role="alert">Enter a duration greater than zero.</p> : null}
       <div className="ed-held-actions">
         <button type="submit" disabled={!valid}>{initial ? 'Save changes' : 'Add Held Beat'}</button>
         <button type="button" onClick={onCancel}>Cancel</button>
@@ -913,12 +916,12 @@ export function HeldBeatsGroup({
 
   return (
     <details className="ed-insp-card ed-held" open={expanded || composerOpen} onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="ed-insp-card-title">Held beats</summary>
+      <summary className="w-card-title ed-insp-card-title">Held beats</summary>
       {section ? (
         <>
-          <p className="ed-held-note">Measured silence associated with this Section. It does not claim an inline position.</p>
+          <p className="w-note ed-held-note">Measured silence associated with this Section. It does not claim an inline position.</p>
           {issues.length > 0 ? (
-            <p className="ed-held-error" role="alert">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p>
+            <p className="w-note w-note--loud ed-held-error" role="alert">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p>
           ) : null}
           {beats.length > 0 ? (
             <ol className="ed-held-list">
@@ -935,7 +938,7 @@ export function HeldBeatsGroup({
                     />
                   ) : (
                     <>
-                      <div className="ed-held-fact">
+                      <div className="w-value ed-held-fact">
                         <span dir="ltr">{formatHeldSeconds(beat.durationSeconds)}</span>
                         {beat.intention ? <Bidi>{beat.intention}</Bidi> : <span>No intention entered.</span>}
                       </div>
@@ -982,7 +985,7 @@ export function HeldBeatsGroup({
                 </li>
               ))}
             </ol>
-          ) : <p className="ed-insp-empty">No Held Beats in this Section.</p>}
+          ) : <p className="w-empty ed-insp-empty">No Held Beats in this Section.</p>}
           {composerOpen ? (
             <HeldBeatForm
               onSubmit={(durationSeconds, intention) => {
@@ -995,13 +998,13 @@ export function HeldBeatsGroup({
             <button
               ref={addRef}
               type="button"
-              className="ed-held-add"
+              className="ed-control ed-held-add"
               disabled={issues.length > 0}
               onClick={onRequestAddHeldBeat}
             >Add Held Beat</button>
           )}
         </>
-      ) : <p className="ed-insp-empty">Select a Section to add a Held Beat.</p>}
+      ) : <p className="w-empty ed-insp-empty">Select a Section to add a Held Beat.</p>}
     </details>
   )
 }
@@ -1017,10 +1020,10 @@ function TwoClocksRow() {
   return (
     <>
       <div className="ed-insp-row">
-        <span className="ed-insp-key">Time</span>
-        <span className="ed-insp-val">{formatTwoClocks(twoClocks)}</span>
+        <span className="w-label ed-insp-key">Time</span>
+        <span className="w-value ed-insp-val">{formatTwoClocks(twoClocks)}</span>
       </div>
-      <p className="ed-insp-note">{twoClocksMethod(twoClocks)}</p>
+      <p className="w-note ed-insp-note">{twoClocksMethod(twoClocks)}</p>
     </>
   )
 }
@@ -1047,12 +1050,12 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
   const id = `ed-insp-role-${section.id}`
   return (
     <div className="ed-insp-row">
-      <label className="ed-insp-key" htmlFor={id}>
+      <label className="w-label ed-insp-key" htmlFor={id}>
         Role
       </label>
       <select
         id={id}
-        className="ed-insp-select"
+        className="w-value ed-insp-select"
         value={section.role ?? NO_ROLE}
         onChange={(event) =>
           setSectionRole(section.id, event.target.value === NO_ROLE ? null : event.target.value)
@@ -1095,13 +1098,13 @@ function TargetGroup() {
   return (
     <>
       <div className="ed-insp-row">
-        <label className="ed-insp-key" htmlFor="ed-insp-target-minutes">
+        <label className="w-label ed-insp-key" htmlFor="ed-insp-target-minutes">
           Target
         </label>
-        <span className="ed-insp-val ed-insp-target">
+        <span className="w-value ed-insp-val ed-insp-target">
           <input
             id="ed-insp-target-minutes"
-            className="ed-insp-number"
+            className="w-value ed-insp-number"
             type="number"
             min={1}
             max={MAX_TARGET_MINUTES}
@@ -1118,19 +1121,19 @@ function TargetGroup() {
               )
             }}
           />
-          <span className="ed-insp-unit">minutes</span>
+          <span className="w-meta ed-insp-unit">minutes</span>
         </span>
       </div>
       {readout ? (
         <>
           <div className="ed-insp-row">
-            <label className="ed-insp-key" htmlFor="ed-insp-target-wpm">
+            <label className="w-label ed-insp-key" htmlFor="ed-insp-target-wpm">
               Pace
             </label>
-            <span className="ed-insp-val ed-insp-target">
+            <span className="w-value ed-insp-val ed-insp-target">
               <input
                 id="ed-insp-target-wpm"
-                className="ed-insp-number"
+                className="w-value ed-insp-number"
                 type="number"
                 min={MIN_TARGET_WPM}
                 max={MAX_TARGET_WPM}
@@ -1146,12 +1149,12 @@ function TargetGroup() {
                   )
                 }}
               />
-              <span className="ed-insp-unit">words a minute</span>
+              <span className="w-meta ed-insp-unit">words a minute</span>
             </span>
           </div>
           <div className="ed-insp-row">
-            <span className="ed-insp-key">Words</span>
-            <span className="ed-insp-val">
+            <span className="w-label ed-insp-key">Words</span>
+            <span className="w-value ed-insp-val">
               {readout.words.toLocaleString('en-US')} of{' '}
               {readout.budgetWords.toLocaleString('en-US')}
               {readout.over
@@ -1160,13 +1163,13 @@ function TargetGroup() {
             </span>
           </div>
           <div className="ed-insp-row">
-            <span className="ed-insp-key">Plays</span>
-            <span className="ed-insp-val">≈ {formatMinutes(readout.playsMinutes)}</span>
+            <span className="w-label ed-insp-key">Plays</span>
+            <span className="w-value ed-insp-val">≈ {formatMinutes(readout.playsMinutes)}</span>
           </div>
-          <p className="ed-insp-note">{targetMethod(readout)}</p>
+          <p className="w-note ed-insp-note">{targetMethod(readout)}</p>
         </>
       ) : (
-        <p className="ed-insp-note">
+        <p className="w-note ed-insp-note">
           No target set. Enter the runtime you are aiming at and this says how many words
           that is — a guide, never a limit.
         </p>
@@ -1185,8 +1188,8 @@ function ImportFactRow() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ed-insp-row">
-      <span className="ed-insp-key">{label}</span>
-      <span className="ed-insp-val">{children}</span>
+      <span className="w-label ed-insp-key">{label}</span>
+      <span className="w-value ed-insp-val">{children}</span>
     </div>
   )
 }
@@ -1214,10 +1217,10 @@ export function InspectorTab({
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
-        <h3 className="ed-insp-card-title">Section</h3>
+        <h3 className="w-card-title ed-insp-card-title">Section</h3>
         {section ? (
           <>
-            <div className="ed-insp-section-name">
+            <div className="w-subject ed-insp-section-name">
               <Bidi>{section.title || 'Untitled section'}</Bidi>
             </div>
             <SectionRoleRow section={section} format={format} />
@@ -1226,7 +1229,7 @@ export function InspectorTab({
             <ReelRow section={section} />
           </>
         ) : (
-          <p className="ed-insp-empty">No section selected. Scroll to or click a section.</p>
+          <p className="w-empty ed-insp-empty">No section selected. Scroll to or click a section.</p>
         )}
       </section>
 
@@ -1249,10 +1252,10 @@ export function InspectorTab({
       />
 
       <section className="ed-insp-card" aria-label="Document">
-        <h3 className="ed-insp-card-title">Document</h3>
+        <h3 className="w-card-title ed-insp-card-title">Document</h3>
         <Row label="Format">{format?.label ?? 'Document'}</Row>
         <div className="ed-insp-row">
-          <span className="ed-insp-key">Status</span>
+          <span className="w-label ed-insp-key">Status</span>
           <div className="ed-status" role="radiogroup" aria-label="Status">
             {statuses.map((s) => (
               <button

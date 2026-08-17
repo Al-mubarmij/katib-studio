@@ -9,11 +9,15 @@ import {
   groupDocumentsByProject,
   isDefaultProject,
   projectIdOf,
+  projectIsNamed,
+  projectTypeIdOf,
   reconcileProjectDocumentOrder,
   removeDocumentFromProject,
   renameProject,
   reorderProjectDocuments,
   withDefaultProject,
+  withProjectNamed,
+  withProjectType,
   type Project,
 } from './project'
 
@@ -250,6 +254,42 @@ describe('renameProject', () => {
   it('returns the SAME reference (no-op) for an unchanged or blank title', () => {
     expect(renameProject(p, 'Series', NOW)).toBe(p)
     expect(renameProject(p, '   ', NOW)).toBe(p)
+  })
+
+  it('records that the writer has named it, so the first save stops asking', () => {
+    expect(projectIsNamed(p)).toBe(false)
+    expect(projectIsNamed(renameProject(p, 'The Column', NOW))).toBe(true)
+  })
+})
+
+describe('has the writer named it (the first-save prompt)', () => {
+  const p = createProject({ id: 'lv', now: NOW, title: 'Long video' })
+
+  it('reads a project written before this existed as not yet named', () => {
+    expect(projectIsNamed(p)).toBe(false)
+    expect(projectIsNamed({ metadata: undefined })).toBe(false)
+    // Anything other than the literal true is "not yet", never a throw.
+    expect(projectIsNamed({ metadata: { nameChosen: 'yes' } })).toBe(false)
+  })
+
+  it('records the answer, keeping the name the writer decided to keep', () => {
+    const named = withProjectNamed(p)
+    expect(projectIsNamed(named)).toBe(true)
+    expect(named.title).toBe('Long video')
+  })
+
+  it('does NOT stamp updatedAt — answering a question is not writing', () => {
+    expect(withProjectNamed(p).updatedAt).toBe(NOW)
+  })
+
+  it('returns the SAME reference (no-op) once it is recorded', () => {
+    const named = withProjectNamed(p)
+    expect(withProjectNamed(named)).toBe(named)
+  })
+
+  it('leaves the project type alone', () => {
+    const typed = withProjectType(p, 'project.long-video')
+    expect(projectTypeIdOf(withProjectNamed(typed))).toBe('project.long-video')
   })
 })
 

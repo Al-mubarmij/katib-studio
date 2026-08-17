@@ -15,6 +15,8 @@ export default {
   plugins: [
     './tools/stylelint/no-raw-color-literal.mjs',
     './tools/stylelint/no-border-on-fields.mjs',
+    './tools/stylelint/no-control-font-size.mjs',
+    './tools/stylelint/panel-type-role.mjs',
   ],
   rules: {
     // R-D6 — no raw hex/rgb()/hsl() color literals; colors come from --w-* tokens.
@@ -22,6 +24,18 @@ export default {
 
     // R-D4 — no visible border on input/textarea/select-shaped selectors.
     'katib/no-border-on-fields': true,
+
+    // One control, one size: a panel button takes its type and box from
+    // `.ed-control`, never its own. Added 2026-08-17, after the Inspector was found
+    // carrying five button sizes in three shapes — and one pair with no styling at
+    // all. See the plugin's own header for what it deliberately leaves alone.
+    'katib/no-control-font-size': true,
+
+    // One role, one setting: a panel's note / empty state / field label / sub-heading
+    // takes the size and ink the type scale gives it (the scale is at the top of
+    // pages/editor/editor.css). Added 2026-08-17, after one kind of sentence was found
+    // set three different ways across three cards.
+    'katib/panel-type-role': true,
 
     // TODO(studio): ban raw px length literals (spacing must come from --w-space-*
     // tokens) once the known pre-existing 2px legacy value (see base.css

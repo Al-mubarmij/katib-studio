@@ -24,10 +24,9 @@
 }
 
 /* ---- top-level menu buttons -------------------------------------------- */
+/* Type from `.ed-menuitem` / `.ed-menuitem--top` (editor.css) — the bar, its drops and
+   its flyouts are one row, set once. */
 .ed-menu-top {
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-secondary);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--w-radius-control);
@@ -68,10 +67,7 @@
   align-items: center;
   gap: var(--w-space-2);
   inline-size: 100%;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
   text-align: start;
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding-block: var(--w-space-2);
@@ -86,10 +82,6 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
   background-color: var(--w-surface-sunken);
-}
-.ed-menu-item:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
 }
 .ed-menu-item.is-open {
   background-color: var(--w-surface-sunken);
@@ -119,14 +111,11 @@
   flex: none;
   margin-inline-start: var(--w-space-6);
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   text-align: end;
   white-space: nowrap;
 }
 /* A greyed row greys as ONE thing — the shortcut must not stay darker than its label. */
 .ed-menu-item:disabled .ed-menu-shortcut {
-  color: var(--w-ink-faint);
   opacity: 0.7;
 }
 

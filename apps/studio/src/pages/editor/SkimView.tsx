@@ -91,20 +91,20 @@ export function SkimView({ sections, format, onPick }: SkimViewProps) {
               {section.role ? (
                 <span className="ed-section-marker">{roleLabel(section.role, format)}</span>
               ) : null}
-              <span className="ed-skim-title" dir="auto">
+              <span className="w-view-title ed-skim-title" dir="auto">
                 {label}
               </span>
             </span>
-            <span className="ed-skim-sub">
+            <span className="w-sub ed-skim-sub">
               {words > 0 ? (
-                <span className="ed-skim-line" dir="auto">
+                <span className="w-prose ed-skim-line" dir="auto">
                   {line}
                 </span>
               ) : (
-                <span className="ed-skim-empty">empty</span>
+                <span className="w-empty ed-skim-empty">empty</span>
               )}
               {words > 0 ? (
-                <span className="ed-skim-count">
+                <span className="w-meta ed-skim-count">
                   {words} {words === 1 ? 'word' : 'words'}
                 </span>
               ) : null}

@@ -12,7 +12,7 @@ export function TrashCard({ doc, onRestore, onErase }: TrashCardProps) {
   return (
     <li className="doc-row">
       <div className="doc-main">
-        <Bidi className="doc-title">{doc.title}</Bidi>
+        <Bidi className="w-subject doc-title">{doc.title}</Bidi>
         <span className="doc-status">In Trash</span>
       </div>
       <div className="doc-actions">

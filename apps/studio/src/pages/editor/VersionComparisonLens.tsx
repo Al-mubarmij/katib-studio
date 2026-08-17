@@ -59,7 +59,7 @@ export function VersionComparisonLens({ before, after, onReturn }: VersionCompar
         {versionFact(after, 'B')}
       </div>
       {comparison.kind === 'unsafe' ? (
-        <p className="ed-version-compare-unsafe">{comparison.reason}</p>
+        <p className="w-note ed-version-compare-unsafe">{comparison.reason}</p>
       ) : (
         <div className="ed-version-compare-results">
           {comparison.addedSections.map((section) => <WholeSection key={`added-${section.id}`} section={section} kind="addition" />)}
@@ -71,7 +71,7 @@ export function VersionComparisonLens({ before, after, onReturn }: VersionCompar
               {section.body && <><h3>Body</h3><DiffText difference={section.body} /></>}
             </article>
           ))}
-          {comparison.addedSections.length === 0 && comparison.removedSections.length === 0 && comparison.changedSections.length === 0 && <p className="ed-version-compare-empty">No section or text additions and deletions.</p>}
+          {comparison.addedSections.length === 0 && comparison.removedSections.length === 0 && comparison.changedSections.length === 0 && <p className="w-empty ed-version-compare-empty">No section or text additions and deletions.</p>}
         </div>
       )}
     </section>

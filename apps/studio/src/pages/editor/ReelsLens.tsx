@@ -61,7 +61,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
 
   return (
     <div className="ed-reels">
-      <div className="ed-reels-head">
+      <div className="w-meta ed-reels-head">
         <span>
           {clips.length} marked {clips.length === 1 ? 'moment' : 'moments'}
         </span>
@@ -78,12 +78,12 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
               {section.role ? (
                 <span className="ed-section-marker">{roleLabel(section.role, activeFormat)}</span>
               ) : null}
-              <h2 className="ed-reels-title" dir="auto">
+              <h2 className="w-view-title ed-reels-title" dir="auto">
                 {label}
               </h2>
               <button
                 type="button"
-                className="ed-reels-open"
+                className="ed-control ed-reels-open"
                 aria-label={`Open ${label} in the page`}
                 onClick={() => onPick(section.id)}
               >

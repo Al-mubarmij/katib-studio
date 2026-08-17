@@ -222,11 +222,11 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
         />
         <div id="cmdk-listbox" className="cmdk-list" role="listbox" aria-label="Commands">
           {rows.length === 0 ? (
-            <div className="cmdk-empty">No matching commands</div>
+            <div className="w-empty cmdk-empty">No matching commands</div>
           ) : (
             groups.map((group) => (
               <div key={group.path} className="cmdk-group">
-                <div className="cmdk-group-label">{group.path}</div>
+                <div className="w-card-title cmdk-group-label">{group.path}</div>
                 {group.rows.map((row) => {
                   const isActive = activeRow?.command.id === row.command.id
                   return (
@@ -242,9 +242,9 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
                       onMouseEnter={() => setHighlighted(rows.indexOf(row))}
                       onClick={() => runRow(row)}
                     >
-                      <span className="cmdk-row-label">{row.label}</span>
+                      <span className="w-value cmdk-row-label">{row.label}</span>
                       {row.command.shortcut ? (
-                        <span className="cmdk-row-shortcut">
+                        <span className="w-meta cmdk-row-shortcut">
                           {formatShortcut(row.command.shortcut)}
                         </span>
                       ) : null}

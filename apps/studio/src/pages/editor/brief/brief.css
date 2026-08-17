@@ -27,21 +27,15 @@
 .br-head__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .br-head__meta {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
+/* The studio saying what this page is for — the same voice, and therefore the same
+   setting, as the help line under every field below it. */
 .br-head__blurb {
   margin: var(--w-space-3) 0 0;
   max-inline-size: 46rem;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 
 .br-fields {
@@ -59,38 +53,15 @@
 .br-field__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* The trade's own word for this field, and what it is not. Quiet, and always visible —
    never a tooltip only. */
 .br-field__help {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 
-.br-input,
-.br-textarea {
-  inline-size: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-  border: none;
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-2) var(--w-space-3);
-}
+/* Type, flatness, placeholder and focus from `.ed-input --well` (editor.css). */
 .br-textarea {
   min-block-size: 4.5rem;
   resize: vertical;
-}
-.br-input:focus-visible,
-.br-textarea:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }

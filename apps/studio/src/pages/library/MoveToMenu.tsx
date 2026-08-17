@@ -54,7 +54,7 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
       <button
         ref={buttonRef}
         type="button"
-        className="doc-move__btn"
+        className="icon-btn doc-move__btn"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Move ${docTitle} to another project`}
@@ -75,7 +75,7 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
                 <button
                   type="button"
                   role="menuitem"
-                  className="doc-move__item"
+                  className="ed-menuitem doc-move__item"
                   disabled={isCurrent}
                   onClick={() => {
                     setOpen(false)

@@ -77,27 +77,27 @@ export function HandoffView(props: HandoffViewProps) {
   return (
     <div className="dl-view dl-handoff">
       <header className="dl-head">
-        <h2 className="dl-head__title">
-          {node.label} <span className="dl-head__stamp">Read only</span>
+        <h2 className="w-page-title dl-head__title">
+          {node.label} <span className="w-stamp dl-head__stamp">Read only</span>
         </h2>
-        <p className="dl-head__meta">
+        <p className="w-meta dl-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi>
         </p>
-        <p className="dl-head__blurb">{node.blurb}</p>
+        <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
-      <p className="dl-note">
+      <p className="w-note dl-note">
         Nothing on this page can be edited. It shows the script and what has been written
         beside it; change any of it in its own view or in the manuscript.
       </p>
 
       <section className="dl-handoff__part">
-        <h3 className="dl-handoff__title">The script, with what goes over it</h3>
+        <h3 className="w-view-title dl-handoff__title">The script, with what goes over it</h3>
         {rows.length === 0 ? (
-          <p className="dl-empty">The script has no sections yet.</p>
+          <p className="w-empty dl-empty">The script has no sections yet.</p>
         ) : (
           rows.map(({ section, shot, lowerThirds, quoteCards }) => (
             <article className="dl-handoff__section" key={section.id}>
-              <h4 className="dl-handoff__section-title" dir="auto">
+              <h4 className="w-row-title dl-handoff__section-title" dir="auto">
                 {section.title || 'Untitled section'}
               </h4>
               {section.body.trim() ? (
@@ -105,11 +105,11 @@ export function HandoffView(props: HandoffViewProps) {
                   {section.body}
                 </p>
               ) : (
-                <p className="dl-empty">Nothing written in this section yet.</p>
+                <p className="w-empty dl-empty">Nothing written in this section yet.</p>
               )}
 
               {shot && (shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes) && (
-                <dl className="dl-handoff__meta">
+                <dl className="w-meta dl-handoff__meta">
                   {shot.row.visual && (
                     <div>
                       <dt>{profile.shotColumns.visual}</dt>
@@ -141,7 +141,7 @@ export function HandoffView(props: HandoffViewProps) {
                   That is how a super is written in a script, and it is what an editor
                   reading this page already recognises. */}
               {lowerThirds.map((note) => (
-                <p className="dl-handoff__cue" key={note.id} dir="auto">
+                <p className="w-meta dl-handoff__cue" key={note.id} dir="auto">
                   {lowerThirdCue}: “{note.primary}
                   {note.secondary ? ` — ${note.secondary}` : ''}”
                 </p>
@@ -149,7 +149,7 @@ export function HandoffView(props: HandoffViewProps) {
               {quoteCards.map((note) => {
                 const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
                 return (
-                  <p className="dl-handoff__cue" key={note.id} dir="auto">
+                  <p className="w-meta dl-handoff__cue" key={note.id} dir="auto">
                     {quoteCue}: “{note.anchor.quote}”
                     {note.primary.trim() ? ` — ${note.primary.trim()}` : ''}
                     {source.text ? ` (${source.text})` : ''}
@@ -163,8 +163,8 @@ export function HandoffView(props: HandoffViewProps) {
 
       {terms.length > 0 && (
         <section className="dl-handoff__part">
-          <h3 className="dl-handoff__title">How to say it</h3>
-          <ul className="dl-handoff__list">
+          <h3 className="w-view-title dl-handoff__title">How to say it</h3>
+          <ul className="w-value dl-handoff__list">
             {terms.map((term) => (
               <li key={term.id} dir="auto">
                 <strong>{term.term}</strong> — {term.respelling}
@@ -177,8 +177,8 @@ export function HandoffView(props: HandoffViewProps) {
 
       {shorts.length > 0 && (
         <section className="dl-handoff__part">
-          <h3 className="dl-handoff__title">Shorts to cut</h3>
-          <ul className="dl-handoff__list">
+          <h3 className="w-view-title dl-handoff__title">Shorts to cut</h3>
+          <ul className="w-value dl-handoff__list">
             {shorts.map((short) => (
               <li key={short.sectionId} dir="auto">
                 <strong>{short.sectionTitle}</strong>
@@ -191,18 +191,18 @@ export function HandoffView(props: HandoffViewProps) {
       )}
 
       <section className="dl-handoff__part">
-        <h3 className="dl-handoff__title">
-          Captions <span className="dl-head__stamp">Untimed draft</span>
+        <h3 className="w-view-title dl-handoff__title">
+          Captions <span className="w-stamp dl-head__stamp">Untimed draft</span>
         </h3>
-        <p className="dl-warn">{norms.untimedNote}</p>
+        <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
         {cues.length === 0 ? (
-          <p className="dl-empty">There is no prose to caption yet.</p>
+          <p className="w-empty dl-empty">There is no prose to caption yet.</p>
         ) : (
           <ol className="dl-cues">
             {cues.map((cue) => (
               <li className="dl-cue" key={cue.index}>
-                <span className="dl-cue__num">{cue.index}</span>
-                <p className="dl-cue__lines">
+                <span className="w-meta dl-cue__num">{cue.index}</span>
+                <p className="w-prose dl-cue__lines">
                   {cue.lines.map((line, index) => (
                     <span className="dl-cue__line" key={index}>
                       {line}

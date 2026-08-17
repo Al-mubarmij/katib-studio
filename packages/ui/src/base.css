@@ -8,6 +8,10 @@
 /* Self-hosted literary serif (Newsreader) for the reading/display face. */
 @import './fonts-serif.css';
 
+/* The TYPE ROLES — one class per kind of text, so a size and an ink are chosen once
+   for the whole studio rather than per component. See the file's own header. */
+@import './type.css';
+
 /*
  * Studio accent — shifted to the finished-feel mockup's warm terracotta (owner
  * decision, 2026-08-12), to sit with the literary-serif reading face. This is an

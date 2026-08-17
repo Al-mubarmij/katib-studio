@@ -181,17 +181,17 @@ export function PublishView(props: PublishViewProps) {
   return (
     <div className="pb-view">
       <header className="pb-head">
-        <h2 className="pb-head__title">Hand off</h2>
-        <p className="pb-head__meta">
+        <h2 className="w-page-title pb-head__title">Hand off</h2>
+        <p className="w-meta pb-head__meta">
           <Bidi>{projectTitle}</Bidi> — from the document <Bidi>{doc.title || 'Untitled'}</Bidi>
         </p>
-        <p className="pb-head__blurb">
+        <p className="w-note pb-head__blurb">
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
           else. Nothing is uploaded anywhere. A copy you can open again in the studio is a
           different thing — that is File ▸ Save a Project Copy.
         </p>
         {props.dirty ? (
-          <p className="pb-head__note">
+          <p className="w-note pb-head__note">
             This document has edits you have not saved. The folder is made from what is on
             screen now, so those edits are in it.
           </p>
@@ -199,7 +199,7 @@ export function PublishView(props: PublishViewProps) {
       </header>
 
       <section className="pb-list" aria-labelledby="pb-list-title">
-        <h3 className="pb-list__title" id="pb-list-title">
+        <h3 className="w-view-title pb-list__title" id="pb-list-title">
           What goes in
         </h3>
         {recipe.folders.map((folder) => {
@@ -207,10 +207,10 @@ export function PublishView(props: PublishViewProps) {
           if (items.length === 0) return null
           return (
             <div className="pb-folder" key={folder.name}>
-              <h4 className="pb-folder__name">
+              <h4 className="w-row-title pb-folder__name">
                 <code>{folder.name}/</code>
               </h4>
-              <p className="pb-folder__label">{folder.label}</p>
+              <p className="w-note pb-folder__label">{folder.label}</p>
               <ul className="pb-items">
                 {items.map((item) => {
                   const available = availability.get(item.id) === true
@@ -227,16 +227,16 @@ export function PublishView(props: PublishViewProps) {
                         onChange={() => toggle(item.id)}
                       />
                       <div className="pb-item__body">
-                        <label className="pb-item__label" htmlFor={id}>
+                        <label className="w-value pb-item__label" htmlFor={id}>
                           {item.label}
                           {item.nature === 'internal' ? (
-                            <span className="pb-item__tag">yours — off unless you say so</span>
+                            <span className="w-meta pb-item__tag">yours — off unless you say so</span>
                           ) : null}
                         </label>
-                        <p className="pb-item__note" id={`${id}-note`}>
+                        <p className="w-note pb-item__note" id={`${id}-note`}>
                           {available ? item.note : 'Nothing in this yet.'}
                         </p>
-                        <p className="pb-item__files">
+                        <p className="w-meta pb-item__files">
                           {item.files.map((file) => file.filename).join(' · ')}
                         </p>
                       </div>
@@ -249,8 +249,8 @@ export function PublishView(props: PublishViewProps) {
         })}
 
         <div className="pb-folder pb-folder--never">
-          <h4 className="pb-folder__name">Never in the folder</h4>
-          <ul className="pb-never">
+          <h4 className="w-row-title pb-folder__name">Never in the folder</h4>
+          <ul className="w-note pb-never">
             {recipe.neverIncluded.map((entry) => (
               <li key={entry.label}>
                 <strong>{entry.label}</strong> — {entry.reason}
@@ -261,22 +261,22 @@ export function PublishView(props: PublishViewProps) {
       </section>
 
       <section className="pb-run" aria-labelledby="pb-run-title">
-        <h3 className="pb-run__title" id="pb-run-title">
+        <h3 className="w-view-title pb-run__title" id="pb-run-title">
           Make the folder
         </h3>
-        <p className="pb-run__facts">
+        <p className="w-value pb-run__facts">
           {chosen.length} {chosen.length === 1 ? 'item' : 'items'} · about{' '}
           {humanSize(estimatedBytes)} · <code>{rootFolder}/</code> inside{' '}
           <Bidi>{archiveName}</Bidi>
         </p>
-        <p className="pb-run__note">
+        <p className="w-note pb-run__note">
           The names inside the folder are plain ASCII so every unzipping tool agrees about
           them. Your own words — Arabic included — are in the files and in the name of the
           zip itself.
         </p>
         <button
           type="button"
-          className="pb-run__go"
+          className="ed-control ed-control--accent pb-run__go"
           disabled={chosen.length === 0 || outcome.kind === 'working'}
           onClick={() => {
             void run()
@@ -288,10 +288,10 @@ export function PublishView(props: PublishViewProps) {
         <div className="pb-outcome" role="status" aria-live="polite">
           {outcome.kind === 'done' ? (
             <>
-              <p className="pb-outcome__line">
+              <p className="w-value pb-outcome__line">
                 Saved <Bidi>{outcome.filename}</Bidi> — {outcome.paths.length} files.
               </p>
-              <ul className="pb-outcome__paths">
+              <ul className="w-meta pb-outcome__paths">
                 {outcome.paths.map((path) => (
                   <li key={path}>
                     <code>{path}</code>
@@ -302,10 +302,10 @@ export function PublishView(props: PublishViewProps) {
           ) : null}
           {outcome.kind === 'refused' ? (
             <>
-              <p className="pb-outcome__line pb-outcome__line--refused">
+              <p className="w-value pb-outcome__line pb-outcome__line--refused">
                 Nothing was written. The folder is made in one piece or not at all:
               </p>
-              <ul className="pb-outcome__paths">
+              <ul className="w-meta pb-outcome__paths">
                 {outcome.reasons.map((reason) => (
                   <li key={reason}>{reason}</li>
                 ))}

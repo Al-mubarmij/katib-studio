@@ -18,20 +18,15 @@
 .library__kicker {
   margin: 0 0 var(--w-space-2);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--w-accent-nile);
 }
 
+/* The Library is a page like Packaging or the Brief is a page, so its name is set like
+   theirs (`.w-page-title`). It was the one heading in the studio a step above every
+   other "you are here", which made the first screen a writer sees read as a different
+   product from the one behind it. */
 .library__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-weight: var(--w-weight-medium);
-  font-size: var(--w-text-page);
-  line-height: var(--w-leading-page);
-  color: var(--w-ink-primary);
 }
 
 .library__section {
@@ -47,17 +42,10 @@
 
 .library__section-label {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 
 .library__section-count {
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* ---- Search: "have I written this before?" across the whole library ----
@@ -88,14 +76,12 @@
   color: var(--w-ink-faint);
 }
 
+/* Type, flatness, placeholder ink and focus ring from `.ed-input` (editor.css) — the
+   well around it is `.library-search`. */
 .library-search__input {
   flex: 1;
-  min-inline-size: 0;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   background: transparent;
-  border: none;
   padding-block: var(--w-space-3);
   padding-inline: 0;
 }
@@ -110,10 +96,6 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
   border-radius: var(--w-radius-control);
-}
-
-.library-search__input::placeholder {
-  color: var(--w-ink-faint);
 }
 
 /* Suppress the browser's built-in search "✕" — we render our own clear button. */
@@ -154,12 +136,12 @@
   border-radius: var(--w-radius-card);
 }
 .library-import__head { display: flex; justify-content: space-between; gap: var(--w-space-4); }
-.library-import__head p { margin: var(--w-space-1) 0 0; color: var(--w-ink-faint); font-size: var(--w-text-body-sm); }
+.library-import__head p { margin: var(--w-space-1) 0 0; }
 .library-import__close, .library-import__run { align-self: start; }
 .library-import__choices { display: flex; flex-wrap: wrap; align-items: end; gap: var(--w-space-3); margin-block-start: var(--w-space-4); }
-.library-import__choices label { display: flex; flex-direction: column; gap: var(--w-space-1); font-size: var(--w-text-caption); color: var(--w-ink-faint); }
+.library-import__choices label { display: flex; flex-direction: column; gap: var(--w-space-1); }
 .library-import__results { margin-block-start: var(--w-space-4); }
-.library-import__results p { margin: 0; font-weight: var(--w-weight-semibold); }
+.library-import__results p { margin: 0; }
 .library-import__results ul { margin: var(--w-space-2) 0 0; padding-inline-start: var(--w-space-4); }
 
 /* ---- Search results ---- */
@@ -184,7 +166,7 @@
   border-radius: var(--w-radius-card);
   background-color: var(--w-surface-card);
   text-align: start;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 
@@ -203,33 +185,21 @@
   align-items: baseline;
   gap: var(--w-space-2);
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
 }
 
 /* Which project a hit lives in — a quiet trailing note, shown only once the writer
    has more than one project. Search itself stays global across all of them. */
 .search-result__project {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-regular);
-  color: var(--w-ink-faint);
 }
 
 .search-result__section {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--w-accent-nile);
 }
 
+/* The writer's own sentence, so the writer's own setting. */
 .search-result__snippet {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
 
 /* ---- Documents toolbar: familiar project-browser sort + format filter ----
@@ -253,11 +223,6 @@
 
 .library-toolbar__label {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 
 .library-sort__select {
@@ -288,17 +253,11 @@
   gap: var(--w-space-2);
 }
 
+/* Type, shape, pressed state and focus from `.ed-chip --outline` (editor.css). The
+   format filter is the same object as the Findings filter and the preview picker, and
+   is now drawn the same — including keeping its label's weight when it is chosen. */
 .library-filter__chip {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  line-height: 1;
-  color: var(--w-ink-secondary);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-full);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
   transition:
     border-color var(--w-motion-overlay) var(--w-motion-easing),
     background-color var(--w-motion-overlay) var(--w-motion-easing);
@@ -306,19 +265,6 @@
 
 .library-filter__chip:hover {
   border-color: var(--w-line-strong);
-  color: var(--w-ink-primary);
-}
-
-.library-filter__chip.is-active {
-  color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
-  border-color: var(--w-accent-nile);
-  font-weight: var(--w-weight-medium);
-}
-
-.library-filter__chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- New: every format is an equal, first-class starting point (ADR 0007) ---- */
@@ -340,7 +286,7 @@
   background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
   text-align: start;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
   transition:
     border-color var(--w-motion-overlay) var(--w-motion-easing),
@@ -370,15 +316,10 @@
 
 .new-tile__label {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
 }
 
 .new-tile__caption {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* ---- Documents ---- */
@@ -421,6 +362,9 @@
   gap: var(--w-space-1);
 }
 
+/* No `color: inherit` here: both of these carry a role class now, and `inherit` beat
+   it (same specificity, later sheet), so the meta row read in the reading ink at the
+   meta SIZE — one row set two different ways at once. */
 .doc-title-btn,
 .doc-meta-btn {
   display: block;
@@ -430,8 +374,7 @@
   padding: 0;
   margin: 0;
   text-align: start;
-  color: inherit;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 
@@ -439,9 +382,6 @@
   display: block;
   max-inline-size: 100%;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -454,14 +394,14 @@
 /* Inline rename — flat, in-place, matching the manuscript fields (no bordered box).
    The row tints while editing (.doc-row--editing) and the input opens already
    focused, so the row highlight + the focus-visible ring are the editing cues. */
+/* A rename field takes the ROLE of the heading it stands in for, not the field type —
+   nothing may move under the writer's eye when the field opens. All it strips is the
+   box. */
 .doc-title-input {
   display: block;
   inline-size: 100%;
   max-inline-size: 32rem;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding: 0;
@@ -473,17 +413,12 @@
   align-items: center;
   gap: var(--w-space-2);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 
+/* The format, stamped on the row (`.w-stamp--accent`); the tint is the plate it sits
+   on, not the thing that says what it means. */
 .tag {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
   padding: var(--w-space-1) var(--w-space-2);
   border-radius: var(--w-radius-full);
@@ -513,12 +448,17 @@
   opacity: 1;
 }
 
+/* The row-action family — quiet, revealed on hover, icon or word. It states its own
+   size once, here: Tailwind's preflight gives a form control `font: inherit`, so a
+   button that never sets one renders its LABEL at the page's 16px, which is what
+   "Open", "Save a copy", "Restore" and "Erase permanently" were doing. */
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: var(--w-control-height-sm);
   block-size: var(--w-control-height-sm);
+  font-size: var(--w-text-meta);
   border: 1px solid transparent;
   border-radius: var(--w-radius-control);
   background: none;
@@ -566,26 +506,19 @@
 .project-name {
   margin: 0;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-body);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 
 /* The count is plain words ("3 documents"), never a pill or a number-in-a-circle. */
 .project-count {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
-/* Flat in-place rename, matching .doc-title-input exactly — one rename pattern. */
+/* Flat in-place rename, matching .doc-title-input exactly — one rename pattern, and
+   the heading's own role rather than the field's. */
 .project-name-input {
   inline-size: 100%;
   max-inline-size: 24rem;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-body);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding: 0;
@@ -631,26 +564,20 @@
   padding: var(--w-space-4);
   border: 1px dashed var(--w-line-hairline);
   border-radius: var(--w-radius-card);
-  color: var(--w-ink-faint);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
   text-align: center;
 }
 
 /* The + that pairs with File ▸ New project. Sits in the Documents section head,
    and like every other piece of project chrome it appears only once grouping does. */
+/* Type and underline from `.ed-link` (editor.css) — the studio's one inline word that
+   does something. */
 .library-newproject {
   margin-inline-start: auto;
-  padding: 0;
-  border: none;
-  background: none;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-  cursor: pointer;
 }
 
-.library-newproject:hover {
+.library-newproject:hover:not(:disabled) {
   color: var(--w-accent-nile);
 }
 
@@ -660,29 +587,19 @@
   position: relative;
 }
 
+/* One of the row's actions, so it IS `.icon-btn` — it only stops being square. It was
+   the same button at a different size beside the ones next to it. */
 .doc-move__btn {
-  display: inline-flex;
-  align-items: center;
+  inline-size: auto;
   gap: var(--w-space-1);
-  block-size: var(--w-control-height-sm);
   padding-inline: var(--w-space-2);
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  background: none;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.doc-move__btn:hover {
-  background-color: var(--w-surface-sunken);
-  color: var(--w-ink-primary);
-}
-
+/* The glyph reads at the button's own size; it was the studio's one relative size, and
+   0.85em of 13px is 11.05px, which is not a step on any ladder. */
 .doc-move__caret {
-  font-size: 0.85em;
   line-height: 1;
 }
 
@@ -703,6 +620,8 @@
   box-shadow: var(--w-shadow-overlay);
 }
 
+/* Type and disabled ink from `.ed-menuitem` (editor.css): this is a menu, so it reads
+   like the File menu rather than a size of its own. */
 .doc-move__item {
   display: block;
   inline-size: 100%;
@@ -712,19 +631,11 @@
   background: none;
   text-align: start;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
   cursor: pointer;
 }
 
 .doc-move__item:hover:not(:disabled) {
   background-color: var(--w-surface-sunken);
-}
-
-/* The project it is already on: still listed (so the set reads whole), not choosable. */
-.doc-move__item:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
 }
 
 /* ---- Empty / loading states ---- */
@@ -735,7 +646,6 @@
   padding: var(--w-space-8);
   border: 1px dashed var(--w-line-hairline);
   border-radius: var(--w-radius-card);
-  color: var(--w-ink-faint);
   font-family: var(--w-font-ui);
   text-align: center;
 }
@@ -766,6 +676,9 @@
   font-family: var(--w-font-ui);
   font-size: var(--w-text-meta);
 }
+/* The toast keeps its own size on purpose: it is the studio speaking OVER the page in
+   its own voice, the same as the editor's, and it is dark-on-light where every role
+   here is light-on-dark. */
 
 /* Something went wrong: the message stays until it is dismissed, and a quiet ring in
    the block colour marks it apart (mirrors the editor's .ed-toast.is-error). A ring,
@@ -780,7 +693,7 @@
   border: none;
   background: none;
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   font-weight: var(--w-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -799,7 +712,7 @@
   block-size: var(--w-space-5);
   margin-inline-start: calc(-1 * var(--w-space-2));
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   line-height: 1;
   color: inherit;
   opacity: 0.7;

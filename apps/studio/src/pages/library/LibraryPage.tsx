@@ -218,8 +218,8 @@ export function LibraryPage() {
   return (
     <main className="library">
       <header className="library__header">
-        <p className="library__kicker">Katib Studio</p>
-        <h1 className="library__title">Your documents</h1>
+        <p className="w-stamp w-stamp--accent library__kicker">Katib Studio</p>
+        <h1 className="w-page-title library__title">Your documents</h1>
       </header>
 
       <div className="library-search" role="search">
@@ -239,7 +239,7 @@ export function LibraryPage() {
         <input
           id="library-search-input"
           type="search"
-          className="library-search__input"
+          className="ed-input library-search__input"
           aria-label="Search all your writing"
           placeholder="Search all your writing…"
           dir="auto"
@@ -279,7 +279,7 @@ export function LibraryPage() {
       {isSearchActive ? (
         <section className="library__section">
           <div className="library__section-head">
-            <span className="library__section-label">Search results</span>
+            <span className="w-card-title library__section-label">Search results</span>
           </div>
           <SearchResults
             query={trimmedQuery}
@@ -293,7 +293,7 @@ export function LibraryPage() {
         <>
           <section className="library__section">
             <div className="library__section-head">
-              <span className="library__section-label">New</span>
+              <span className="w-card-title library__section-label">New</span>
             </div>
             <div className="new-grid">
               {formats.map((format) => (
@@ -315,8 +315,8 @@ export function LibraryPage() {
                       <path d="M12 5v14M5 12h14" />
                     </svg>
                   </span>
-                  <span className="new-tile__label">{format.label}</span>
-                  <span className="new-tile__caption">{newTileCaption(format)}</span>
+                  <span className="w-subject new-tile__label">{format.label}</span>
+                  <span className="w-note new-tile__caption">{newTileCaption(format)}</span>
                 </button>
               ))}
             </div>
@@ -324,9 +324,9 @@ export function LibraryPage() {
 
           <section className="library__section">
             <div className="library__section-head">
-              <span className="library__section-label">Documents</span>
+              <span className="w-card-title library__section-label">Documents</span>
               {!loadingLibrary && visibleDocuments.length > 0 && (
-                <span className="library__section-count">{visibleDocuments.length}</span>
+                <span className="w-meta library__section-count">{visibleDocuments.length}</span>
               )}
               {/* The + affordance the brief pairs with File ▸ New project — and, like
                   every other piece of project chrome, only once grouping is showing.
@@ -335,7 +335,7 @@ export function LibraryPage() {
               {grouped && (
                 <button
                   type="button"
-                  className="library-newproject"
+                  className="ed-link library-newproject"
                   onClick={() => void createProject()}
                 >
                   <span aria-hidden="true">+</span> New project
@@ -346,7 +346,7 @@ export function LibraryPage() {
             {!loadingLibrary && activeDocuments.length > 0 && (
               <div className="library-toolbar">
                 <div className="library-sort">
-                  <label htmlFor="library-sort-select" className="library-toolbar__label">
+                  <label htmlFor="library-sort-select" className="w-card-title library-toolbar__label">
                     Sort
                   </label>
                   <select
@@ -369,7 +369,7 @@ export function LibraryPage() {
                   <button
                     type="button"
                     className={cn(
-                      'library-filter__chip',
+                      'ed-chip', 'ed-chip--outline', 'library-filter__chip',
                       view.formatId === ALL_FORMATS && 'is-active',
                     )}
                     aria-pressed={view.formatId === ALL_FORMATS}
@@ -382,7 +382,7 @@ export function LibraryPage() {
                       key={format.id}
                       type="button"
                       className={cn(
-                        'library-filter__chip',
+                        'ed-chip', 'ed-chip--outline', 'library-filter__chip',
                         view.formatId === format.id && 'is-active',
                       )}
                       aria-pressed={view.formatId === format.id}
@@ -398,7 +398,7 @@ export function LibraryPage() {
             {loadingLibrary ? (
               <p className="library-status">Loading your documents…</p>
             ) : activeDocuments.length === 0 && !grouped ? (
-              <p className="library-empty">No documents yet — start one above.</p>
+              <p className="w-empty library-empty">No documents yet — start one above.</p>
             ) : grouped ? (
               /* Grouped: a plain header row per project, then that project's documents.
                  An empty project still shows — it is a place to move things to, and the
@@ -417,7 +417,7 @@ export function LibraryPage() {
                     onExport={() => void exportProject(group.project.id)}
                   />
                   {group.documents.length === 0 ? (
-                    <p className="project-empty">
+                    <p className="w-empty project-empty">
                       {group.held === 0 ? 'Nothing in here yet.' : 'Nothing matches this filter.'}
                     </p>
                   ) : (
@@ -426,7 +426,7 @@ export function LibraryPage() {
                 </section>
               ))
             ) : visibleDocuments.length === 0 ? (
-              <p className="library-empty">No documents match this filter.</p>
+              <p className="w-empty library-empty">No documents match this filter.</p>
             ) : (
               <ul className="doc-list">{visibleDocuments.map(renderRow)}</ul>
             )}
@@ -434,8 +434,8 @@ export function LibraryPage() {
           {trashedDocuments.length > 0 && (
             <section className="library__section" aria-labelledby="trash-heading">
               <div className="library__section-head">
-                <span id="trash-heading" className="library__section-label">Trash</span>
-                <span className="library__section-count">{trashedDocuments.length}</span>
+                <span id="trash-heading" className="w-card-title library__section-label">Trash</span>
+                <span className="w-meta library__section-count">{trashedDocuments.length}</span>
               </div>
               <ul className="doc-list">
                 {trashedDocuments.map((document) => (

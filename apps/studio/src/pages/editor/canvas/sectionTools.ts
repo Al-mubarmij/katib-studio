@@ -10,7 +10,8 @@
  * Backspace at the wrong moment.
  *
  * It uses the established section-tool classes (`ed-section-tools`, `ed-takes-chip`,
- * `ed-reel-chip`) so the controls retain their look, hover reveal and keyboard reach.
+ * `ed-reel-chip`) so the controls retain their hover reveal and keyboard reach; the
+ * marks themselves are drawn by the shared chip (`ed-chip`, editor.css).
  */
 
 /** What the row needs to know about one section. All of it comes from the provider. */
@@ -96,7 +97,7 @@ export function buildSectionTools(
 
   if (info.reel) {
     const chip = toolButton(
-      'ed-reel-chip',
+      'ed-chip ed-chip--outline ed-chip--mark ed-reel-chip',
       `${info.label} is marked for reel — show it in the Inspector`,
       () => handlers.onPick(id),
     )
@@ -107,7 +108,7 @@ export function buildSectionTools(
   if (info.sources.length > 0) {
     const count = info.sources.length
     const chip = toolButton(
-      'ed-source-chip',
+      'ed-chip ed-chip--outline ed-chip--mark ed-source-chip',
       `${info.label} is linked to ${count} ${count === 1 ? 'source' : 'sources'}: ${info.sources.join(', ')}`,
       () => handlers.onPick(id),
     )
@@ -117,7 +118,7 @@ export function buildSectionTools(
 
   if (info.takes > 0) {
     const chip = toolButton(
-      'ed-takes-chip',
+      'ed-chip ed-chip--outline ed-chip--mark ed-takes-chip',
       `${info.takes} takes in ${info.label} — show them in the Inspector`,
       () => handlers.onPick(id),
     )

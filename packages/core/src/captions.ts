@@ -44,6 +44,7 @@
  * it is the same one the packaging counters make: count what a reader sees.
  */
 import { type StudioDocument } from './document'
+import { splitSentences } from './sentences'
 import { countGraphemes } from './textRange'
 
 /** The limits a caption line is split to. Passed in, so core never imports a pack. */
@@ -67,28 +68,13 @@ export interface CaptionCue {
 /** Punctuation the BBC names as an ideal place to break a line inside a sentence. */
 const BREAK_PUNCTUATION = /[,;:،؛—–]/
 
-/**
- * Split prose into sentences. A hard line break the writer typed is also a boundary —
- * they put it there, and a caption draft should not run their two lines together.
- *
- * Trailing punctuation stays with the sentence it ends, which is what makes each cue
- * read as a complete thought rather than orphaning a full stop onto the next one.
+/*
+ * One caption per sentence starts with splitting into sentences, and that now lives in
+ * `sentences.ts` — this file's version was the only correct one of the three the studio
+ * had grown, so it became the shared one rather than being copied a fourth time. The
+ * rule it kept ("break only on terminator + whitespace", which is what protects
+ * "youtube.com/watch") is unchanged and is documented there.
  */
-export function splitSentences(text: string): string[] {
-  const sentences: string[] = []
-  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
-    // Break only where sentence-ending punctuation is FOLLOWED BY WHITESPACE, which is
-    // what keeps "3.5 seconds" and "youtube.com/watch" in one piece. A run like "?!"
-    // or "..." stays together because the split happens after the last of them. The
-    // Arabic question mark (U+061F ؟) and full stop (U+06D4 ۔) are in the set because
-    // Arabic prose using them would otherwise run into one unbroken caption.
-    for (const part of line.split(/(?<=[.!?…؟۔])\s+/)) {
-      const sentence = part.trim()
-      if (sentence) sentences.push(sentence)
-    }
-  }
-  return sentences
-}
 
 /** The words of a piece of text, with runs of whitespace collapsed. */
 function words(text: string): string[] {

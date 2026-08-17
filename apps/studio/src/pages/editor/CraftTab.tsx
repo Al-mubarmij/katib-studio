@@ -110,7 +110,7 @@ function whenSaved(iso: string): string {
 function CraftCardBox({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="ed-insp-card" aria-label={title}>
-      <h3 className="ed-insp-card-title">{title}</h3>
+      <h3 className="w-card-title ed-insp-card-title">{title}</h3>
       {children}
     </section>
   )
@@ -128,7 +128,7 @@ function CraftCardBox({ title, children }: { title: string; children: ReactNode 
 function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
   return (
     <>
-      <p className="ed-craft-lede">
+      <p className="w-note ed-craft-lede">
         A template is something to lay over what you have written. Pick one when you want
         it; nothing here changes a word of your page.
       </p>
@@ -136,14 +136,14 @@ function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
         {CRAFT_TEMPLATES.map((t) => (
           <li key={t.id}>
             <button type="button" className="ed-craft-pick" onClick={() => onOpen(t.id)}>
-              <span className="ed-craft-pick-name">{t.name}</span>
-              <span className="ed-craft-pick-summary">{t.summary}</span>
-              <span className="ed-craft-pick-credit">{t.attribution}</span>
+              <span className="w-row-title ed-craft-pick-name">{t.name}</span>
+              <span className="w-note ed-craft-pick-summary">{t.summary}</span>
+              <span className="w-meta ed-craft-pick-credit">{t.attribution}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="ed-craft-note">More methods join this list as they are built.</p>
+      <p className="w-note ed-craft-note">More methods join this list as they are built.</p>
     </>
   )
 }
@@ -181,7 +181,7 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
       </div>
 
       {view.totalWords === 0 ? (
-        <p className="ed-insp-empty">
+        <p className="w-empty ed-insp-empty">
           Nothing written yet. The ruler measures words, so it has nothing to measure.
         </p>
       ) : (
@@ -211,13 +211,13 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
 
           <ul className="ed-craft-rows">
             <li className="ed-craft-row">
-              <span className="ed-craft-row-key">Act 1</span>
-              <span className="ed-craft-row-val">starts the piece</span>
+              <span className="w-label ed-craft-row-key">Act 1</span>
+              <span className="w-value ed-craft-row-val">starts the piece</span>
             </li>
             {view.markers.map((m) => (
               <li key={m.label} className="ed-craft-row">
-                <span className="ed-craft-row-key">{m.label}</span>
-                <span className="ed-craft-row-val">
+                <span className="w-label ed-craft-row-key">{m.label}</span>
+                <span className="w-value ed-craft-row-val">
                   {m.sectionId ? (
                     <>
                       at {m.at}% — inside <Bidi>{titleOf(m.sectionId)}</Bidi>
@@ -229,7 +229,7 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
               </li>
             ))}
           </ul>
-          <p className="ed-craft-note">
+          <p className="w-note ed-craft-note">
             {view.totalWords.toLocaleString('en-US')} words measured. The ruler is a way of
             looking — it never moves anything.
           </p>
@@ -252,11 +252,11 @@ function BeatSheetView() {
 
   return (
     <>
-      <p className="ed-craft-lede">
+      <p className="w-note ed-craft-lede">
         Fifteen beats at the places they usually fall. Tick what you have — nothing is
         checked for you, and nothing here says your piece is wrong.
       </p>
-      <p className="ed-craft-count">
+      <p className="w-meta ed-craft-count">
         {done} of {BEAT_SHEET.length} ticked
       </p>
       <ul className="ed-craft-beats">
@@ -272,11 +272,11 @@ function BeatSheetView() {
                   onChange={() => toggleBeat(beat.id)}
                 />
                 <span className="ed-craft-beat-body">
-                  <span className="ed-craft-beat-name">
+                  <span className="w-value ed-craft-beat-name">
                     {beat.name}
-                    <span className="ed-craft-beat-at">{positionLabel(beat.at, beat.to)}</span>
+                    <span className="w-meta ed-craft-beat-at">{positionLabel(beat.at, beat.to)}</span>
                   </span>
-                  <span className="ed-craft-beat-note">{beat.note}</span>
+                  <span className="w-note ed-craft-beat-note">{beat.note}</span>
                 </span>
               </label>
             </li>
@@ -299,18 +299,18 @@ function SceneCardView({ section }: { section: Section | null }) {
 
   return (
     <>
-      <p className="ed-craft-lede">
+      <p className="w-note ed-craft-lede">
         Two questions for the section you are in. Optional, and only ever your own words.
       </p>
       {section ? (
         <>
-          <div className="ed-craft-section-name">
+          <div className="w-row-title ed-craft-section-name">
             <Bidi>{section.title.trim() || 'Untitled section'}</Bidi>
           </div>
           <label className="ed-craft-field">
-            <span className="ed-craft-field-label">Who wants what</span>
+            <span className="w-label ed-craft-field-label">Who wants what</span>
             <textarea
-              className="ed-craft-input"
+              className="ed-input ed-craft-input"
               rows={2}
               dir="auto"
               value={sceneCard(section).intention}
@@ -319,9 +319,9 @@ function SceneCardView({ section }: { section: Section | null }) {
             />
           </label>
           <label className="ed-craft-field">
-            <span className="ed-craft-field-label">What blocks it</span>
+            <span className="w-label ed-craft-field-label">What blocks it</span>
             <textarea
-              className="ed-craft-input"
+              className="ed-input ed-craft-input"
               rows={2}
               dir="auto"
               value={sceneCard(section).obstacle}
@@ -331,10 +331,10 @@ function SceneCardView({ section }: { section: Section | null }) {
           </label>
         </>
       ) : (
-        <p className="ed-insp-empty">No section selected. Click a section to fill in its card.</p>
+        <p className="w-empty ed-insp-empty">No section selected. Click a section to fill in its card.</p>
       )}
       {total > 0 && (
-        <p className="ed-craft-note">
+        <p className="w-note ed-craft-note">
           {withCards} of {total} sections have a card.
         </p>
       )}
@@ -361,12 +361,12 @@ function MethodPanel({
 
   return (
     <>
-      <button type="button" className="ed-craft-back" onClick={() => onOpen(null)}>
+      <button type="button" className="ed-link ed-craft-back" onClick={() => onOpen(null)}>
         ‹ All methods
       </button>
-      <h4 className="ed-craft-title">{spec.name}</h4>
+      <h4 className="w-view-title ed-craft-title">{spec.name}</h4>
       {/* The credit lives HERE — a caption under a plain name, never in the name. */}
-      <p className="ed-craft-credit">{spec.attribution}</p>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
       {template === 'act-ruler' && <ActRulerView acts={acts} onActs={onActs} />}
       {template === 'beat-sheet' && <BeatSheetView />}
       {template === 'scene-card' && <SceneCardView section={section} />}
@@ -400,12 +400,12 @@ function IdeatePanel({ section }: { section: Section | null }) {
   return (
     <>
       <CraftCardBox title="Draw a prompt">
-        <p className="ed-craft-prompt" dir="auto">
+        <p className="w-value ed-craft-prompt" dir="auto">
           {prompt.text}
         </p>
         <button
           type="button"
-          className="ed-craft-btn"
+          className="ed-control ed-craft-btn"
           onClick={() => setPromptSeed((s) => s + 1)}
         >
           Draw another
@@ -414,24 +414,24 @@ function IdeatePanel({ section }: { section: Section | null }) {
 
       <CraftCardBox title="A lens over your words">
         {words ? (
-          <blockquote className="ed-craft-quote" dir="auto">
+          <blockquote className="w-prose ed-craft-quote" dir="auto">
             <Bidi>{takePreview(words)}</Bidi>
           </blockquote>
         ) : (
-          <p className="ed-insp-empty">
+          <p className="w-empty ed-insp-empty">
             Select a line in your page (or click into a section), then take a lens.
           </p>
         )}
         <ul className="ed-craft-lenses">
           {lenses.map((lens) => (
-            <li key={lens.id} className="ed-craft-lens">
+            <li key={lens.id} className="w-value ed-craft-lens">
               {lens.text}
             </li>
           ))}
         </ul>
         <button
           type="button"
-          className="ed-craft-btn"
+          className="ed-control ed-craft-btn"
           // Keep the writer's selection alive: taking focus away from the page would
           // drop it, so the button never takes focus in the first place (the way a
           // formatting toolbar behaves).
@@ -447,19 +447,19 @@ function IdeatePanel({ section }: { section: Section | null }) {
 
       <CraftCardBox title="Two cards together">
         <p className="ed-craft-combo">
-          <span className="ed-craft-combo-word">{combo.tone}</span>
-          <span className="ed-craft-combo-plus" aria-hidden="true">
+          <span className="w-subject ed-craft-combo-word">{combo.tone}</span>
+          <span className="w-meta ed-craft-combo-plus" aria-hidden="true">
             ×
           </span>
-          <span className="ed-craft-combo-word">{combo.form}</span>
+          <span className="w-subject ed-craft-combo-word">{combo.form}</span>
         </p>
-        <p className="ed-craft-note">Write one paragraph that is both.</p>
-        <button type="button" className="ed-craft-btn" onClick={() => setComboSeed((s) => s + 1)}>
+        <p className="w-note ed-craft-note">Write one paragraph that is both.</p>
+        <button type="button" className="ed-control ed-craft-btn" onClick={() => setComboSeed((s) => s + 1)}>
           Shuffle
         </button>
       </CraftCardBox>
 
-      <p className="ed-craft-note">
+      <p className="w-note ed-craft-note">
         These are prompts, not judgments. Nothing here reads your writing, scores it, or
         changes it.
       </p>
@@ -491,7 +491,7 @@ function MemoryPanel({ section }: { section: Section | null }) {
     <>
       <button
         type="button"
-        className="ed-craft-btn ed-craft-btn--wide"
+        className="ed-control ed-craft-btn ed-craft-btn--wide"
         // Same trick as the lens button: never steal the selection we are about to save.
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => saveLine(selectedText(), section?.id ?? null)}
@@ -501,22 +501,22 @@ function MemoryPanel({ section }: { section: Section | null }) {
 
       {surfaced && (
         <CraftCardBox title="From something you wrote before">
-          <blockquote className="ed-craft-quote" dir="auto">
+          <blockquote className="w-prose ed-craft-quote" dir="auto">
             <Bidi>{surfaced.text}</Bidi>
           </blockquote>
-          <p className="ed-craft-from">
+          <p className="w-meta ed-craft-from">
             <Bidi>{surfaced.docTitle || 'Untitled'}</Bidi>
             {surfaced.sectionTitle ? ` · ${surfaced.sectionTitle}` : ''}
           </p>
-          <button type="button" className="ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
+          <button type="button" className="ed-control ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
             Show another
           </button>
         </CraftCardBox>
       )}
 
-      <p className="ed-craft-sub">Saved lines</p>
+      <p className="w-sub ed-craft-sub">Saved lines</p>
       {savedLines.length === 0 ? (
-        <p className="ed-insp-empty">
+        <p className="w-empty ed-insp-empty">
           Nothing saved yet. Select a line you like and save it — it will come back to you
           while you are writing something else.
         </p>
@@ -524,16 +524,16 @@ function MemoryPanel({ section }: { section: Section | null }) {
         <ul className="ed-craft-lines">
           {savedLines.map((line) => (
             <li key={line.id} className="ed-craft-line">
-              <span className="ed-craft-line-text" dir="auto">
+              <span className="w-prose ed-craft-line-text" dir="auto">
                 <Bidi>{takePreview(line.text)}</Bidi>
               </span>
-              <span className="ed-craft-line-from">
+              <span className="w-meta ed-craft-line-from">
                 <Bidi>{line.docTitle || 'Untitled'}</Bidi>
                 {` · ${whenSaved(line.savedAt)}`}
               </span>
               <button
                 type="button"
-                className="ed-craft-forget"
+                className="ed-link ed-craft-forget"
                 aria-label={`Forget this line: ${takePreview(line.text)}`}
                 onClick={() => forgetSavedLine(line.id)}
               >

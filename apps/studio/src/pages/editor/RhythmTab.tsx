@@ -71,7 +71,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
   if (!hasAnySentences) {
     return (
       <div className="ed-rhythm is-empty">
-        <p className="ed-rhythm-empty">Write a few sentences to see the rhythm strip.</p>
+        <p className="w-empty ed-rhythm-empty">Write a few sentences to see the rhythm strip.</p>
       </div>
     )
   }
@@ -84,7 +84,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
         return (
           <section key={s.id} className="ed-rhythm-section" aria-label={`Rhythm — ${title}`}>
             {count === 0 ? (
-              <p className="ed-rhythm-note">No sentences yet.</p>
+              <p className="w-note ed-rhythm-note">No sentences yet.</p>
             ) : (
               <div
                 className="ed-rhythm-strip"
@@ -104,11 +104,11 @@ export function RhythmTab({ sections }: RhythmTabProps) {
                 ))}
               </div>
             )}
-            <h3 className="ed-rhythm-title">
+            <h3 className="w-row-title ed-rhythm-title">
               <Bidi>{title}</Bidi>
             </h3>
             {count > 0 && (
-              <p className="ed-rhythm-stats">
+              <p className="w-meta ed-rhythm-stats">
                 {plural(count, 'sentence')} · avg {average} · {shortest}–{longest} words
               </p>
             )}

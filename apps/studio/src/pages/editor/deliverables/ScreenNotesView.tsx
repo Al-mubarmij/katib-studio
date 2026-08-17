@@ -70,16 +70,16 @@ export function ScreenNotesView({
   return (
     <div className="dl-view">
       <header className="dl-head">
-        <h2 className="dl-head__title">{node.label}</h2>
-        <p className="dl-head__meta">
+        <h2 className="w-page-title dl-head__title">{node.label}</h2>
+        <p className="w-meta dl-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi> · {notes.length}{' '}
           {notes.length === 1 ? 'entry' : 'entries'}
         </p>
-        <p className="dl-head__blurb">{node.blurb}</p>
+        <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
-      {spec && <p className="dl-note">{spec.note}</p>}
-      <p className="dl-note">
+      {spec && <p className="w-note dl-note">{spec.note}</p>}
+      <p className="w-note dl-note">
         To add one, select the line it belongs to in the script and choose{' '}
         <strong>{node.label}</strong> from the button over your selection, or from the
         Edit menu.
@@ -88,7 +88,7 @@ export function ScreenNotesView({
       <div className="dl-actions">
         <button
           type="button"
-          className="dl-btn"
+          className="ed-control dl-btn"
           onClick={() =>
             downloadFile(
               kind === 'quote-card' ? quoteCardsText(doc, labels) : onScreenTextCsv(doc, labels),
@@ -100,20 +100,20 @@ export function ScreenNotesView({
       </div>
 
       {spec?.lineCharacters && (
-        <p className="dl-note">
+        <p className="w-note dl-note">
           About {spec.lineCharacters.low}–{spec.lineCharacters.high} characters fit on a
           line. {spec.lineCharacters.source}
         </p>
       )}
       {spec?.screenSeconds && (
-        <p className="dl-note">
+        <p className="w-note dl-note">
           Usually on screen {spec.screenSeconds.low}–{spec.screenSeconds.high} seconds.{' '}
           {spec.screenSeconds.source}
         </p>
       )}
 
       {notes.length === 0 ? (
-        <p className="dl-empty">
+        <p className="w-empty dl-empty">
           Nothing here yet. Select the words in the script this should go with, then add it.
         </p>
       ) : (
@@ -121,7 +121,7 @@ export function ScreenNotesView({
           {notes.map((note) => (
             <li className="dl-note-card" key={note.id}>
               <div className="dl-note-card__fields">
-                <p className="dl-quote">
+                <p className="w-prose dl-quote">
                   <button
                     type="button"
                     className="dl-locator"
@@ -131,25 +131,25 @@ export function ScreenNotesView({
                   </button>
                 </p>
                 {note.anchor.state !== 'attached' && (
-                  <p className="dl-warn dl-warn--inline">
+                  <p className="w-note w-note--loud dl-warn dl-warn--inline">
                     These words are no longer in the script. The quote above is what it said
                     when you marked it — check it before this is used.
                   </p>
                 )}
 
                 <label className="dl-labelled">
-                  <span>{primaryLabel}</span>
+                  <span className="w-label">{primaryLabel}</span>
                   <input
-                    className="dl-input"
+                    className="ed-input ed-input--well dl-input"
                     dir="auto"
                     value={note.primary}
                     onChange={(event) => onEditScreenNote(note.id, 'primary', event.target.value)}
                   />
                 </label>
                 <label className="dl-labelled">
-                  <span>{secondaryLabel}</span>
+                  <span className="w-label">{secondaryLabel}</span>
                   <input
-                    className="dl-input"
+                    className="ed-input ed-input--well dl-input"
                     dir="auto"
                     value={note.secondary}
                     placeholder={
@@ -168,7 +168,7 @@ export function ScreenNotesView({
                 <div className="dl-actions">
                   <button
                     type="button"
-                    className="dl-btn dl-btn--quiet"
+                    className="ed-control dl-btn dl-btn--quiet"
                     onClick={() => onRemoveScreenNote(note.id)}
                   >
                     Remove
@@ -202,7 +202,7 @@ function SourceOrigin({
   const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
   if (source.origin === 'linked') {
     return (
-      <p className="dl-note">
+      <p className="w-note dl-note">
         Leave this blank to use the source the script already records for these words:{' '}
         <Bidi>{source.text}</Bidi>. That is what you recorded about where the passage came
         from — it is not a check that anything is true.
@@ -211,7 +211,7 @@ function SourceOrigin({
   }
   if (source.origin === 'none') {
     return (
-      <p className="dl-note">
+      <p className="w-note dl-note">
         The script records no source for these words. Link the passage to a material, or
         write the source here.
       </p>
@@ -230,15 +230,15 @@ function LowerThirdFrame({ note }: { note: ScreenNote }) {
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
         <div className="dl-frame__lower">
-          <span className="dl-frame__line1" dir="auto">
+          <span className="w-row-title dl-frame__line1" dir="auto">
             {note.primary || 'Name'}
           </span>
-          <span className="dl-frame__line2" dir="auto">
+          <span className="w-meta dl-frame__line2" dir="auto">
             {note.secondary || 'Role'}
           </span>
         </div>
       </div>
-      <figcaption className="dl-frame__caption">
+      <figcaption className="w-note dl-frame__caption">
         A drawing of where the words sit — not the graphic, and never a file. Two lines:
         the name, then the role. The separator on screen is the line break.
       </figcaption>
@@ -261,22 +261,22 @@ function QuoteCardFrame({
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
         <div className="dl-frame__card">
-          <span className="dl-frame__quote" dir="auto">
+          <span className="w-prose dl-frame__quote" dir="auto">
             “{note.anchor.quote}”
           </span>
           {note.primary.trim() && (
-            <span className="dl-frame__speaker" dir="auto">
+            <span className="w-row-title dl-frame__speaker" dir="auto">
               {note.primary.trim()}
             </span>
           )}
           {source.text && (
-            <span className="dl-frame__source" dir="auto">
+            <span className="w-meta dl-frame__source" dir="auto">
               {source.text}
             </span>
           )}
         </div>
       </div>
-      <figcaption className="dl-frame__caption">
+      <figcaption className="w-note dl-frame__caption">
         A drawing of the words on a card — not the card, and never a file. In a newsroom
         this is a “fullscreen”.
       </figcaption>

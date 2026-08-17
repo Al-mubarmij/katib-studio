@@ -134,7 +134,7 @@ export function NavigatorDock({
   return (
     <aside className="ed-dock ed-dock--left" aria-label="Navigator">
       <header className="ed-dock-head">
-        <span className="ed-dock-title">Navigator</span>
+        <span className="w-card-title ed-dock-title">Navigator</span>
         <button
           type="button"
           className="ed-dock-collapse"
@@ -162,7 +162,7 @@ export function NavigatorDock({
 
       {panel && (
         <section className="ed-nav-panel" aria-label={PANEL_LABELS[panel]}>
-          <h3 className="ed-nav-panel-title">{PANEL_LABELS[panel]}</h3>
+          <h3 className="w-card-title ed-nav-panel-title">{PANEL_LABELS[panel]}</h3>
           <div className="ed-nav-panel-body">
             {panel === 'materials' && (
               /* Materials reuses the tree's own jump (`onNavigate`) — a linked section

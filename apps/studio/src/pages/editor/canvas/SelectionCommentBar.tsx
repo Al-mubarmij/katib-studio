@@ -56,8 +56,12 @@ interface SelectionCommentBarProps {
   onAddOnScreenText?: () => void
   /** Start a quote card — the same path as Edit ▸ Add quote card. */
   onAddQuoteCard?: () => void
-  /** Writer-facing labels, from the deliverables pack, so no wording is invented here. */
-  screenNoteLabels?: { lowerThird: string; quoteCard: string }
+  /**
+   * Writer-facing labels, from the deliverables pack, so no wording is invented here.
+   * They name the ACTION, which is the name the Edit menu, the tree row and the view
+   * this bar opens all use — see the note beside their source in `EditorPage`.
+   */
+  screenNoteLabels?: { onScreenText: string; quoteCard: string }
 }
 
 function CommentIcon() {
@@ -154,7 +158,7 @@ export function SelectionCommentBar({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onAddOnScreenText}
         >
-          {screenNoteLabels?.lowerThird ?? 'On-screen text'}
+          {screenNoteLabels?.onScreenText ?? 'On-screen text'}
         </button>
       )}
       {onAddQuoteCard && (

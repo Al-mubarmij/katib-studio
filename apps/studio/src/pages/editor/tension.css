@@ -41,11 +41,6 @@
 }
 .ed-timeline-lane-title {
   margin: 0;
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 .ed-timeline-track {
   display: flex;
@@ -92,16 +87,12 @@ button.ed-timeline-card:focus-visible {
 }
 .ed-timeline-card-title {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
 }
 .ed-timeline-card-line,
 .ed-timeline-card-empty,
 .ed-timeline-card-meta,
 .ed-timeline-empty {
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-timeline-card-meta {
   display: flex;
@@ -118,8 +109,6 @@ button.ed-timeline-card:focus-visible {
 }
 .ed-timeline-held-duration {
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
 }
 .ed-timeline-lane--curves .ed-tension {
   padding-block-start: 0;
@@ -138,8 +127,6 @@ button.ed-timeline-card:focus-visible {
 .ed-tension-method,
 .ed-tension-empty {
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-tension-row {
   display: flex;
@@ -178,8 +165,6 @@ button.ed-timeline-card:focus-visible {
   opacity: 0.5;
 }
 .ed-tension-value {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }
 .ed-tension-title {
@@ -189,7 +174,4 @@ button.ed-timeline-card:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }

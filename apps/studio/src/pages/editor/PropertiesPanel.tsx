@@ -120,7 +120,7 @@ export function PropertiesPanel({
   return (
     <aside className="ed-dock ed-dock--right" aria-label="Properties">
       <header className="ed-dock-head">
-        <span className="ed-dock-title">Properties</span>
+        <span className="w-card-title ed-dock-title">Properties</span>
         <button
           type="button"
           className="ed-dock-collapse"

@@ -31,14 +31,9 @@
 .pk-head__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .pk-head__meta {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
 
 .pk-columns {
@@ -75,45 +70,23 @@
 .pk-field__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* "Who writes it, what shape it is" — the plain sentence under every field name. */
 .pk-field__meta {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
 }
 /* Quieter still: where a number came from, and what it is not. */
 .pk-field__note {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-faint);
 }
 .pk-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 /* ---- flat fields --------------------------------------------------------- */
+/* Type, flatness, the tinted well, the placeholder ink and the focus ring all come
+   from `.ed-input --well` (editor.css). What is left here is how tall each one is. */
 
-.pk-input,
-.pk-textarea {
-  inline-size: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-  border: none;
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-2) var(--w-space-3);
-}
 .pk-textarea {
   min-block-size: 5rem;
   resize: vertical;
@@ -121,18 +94,11 @@
 .pk-textarea--tall {
   min-block-size: 12rem;
 }
-.pk-input:focus-visible,
-.pk-textarea:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 
 /* ---- the count ----------------------------------------------------------- */
 
 .pk-count {
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   min-block-size: var(--w-text-caption);
 }
 /* Silent while there is room. The element stays in the flow so nothing jumps when
@@ -180,8 +146,6 @@
   align-items: center;
   gap: var(--w-space-1);
   min-block-size: var(--w-control-height-sm);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
   cursor: pointer;
 }
 .pk-option__primary-label {
@@ -196,6 +160,8 @@
 }
 
 /* ---- buttons ------------------------------------------------------------- */
+/* Shape, size, hover, disabled and focus from `.ed-control` (editor.css) — an append
+   button here is the same act as an Add in a panel, so it is the same button. */
 
 .pk-actions {
   display: flex;
@@ -204,23 +170,7 @@
 }
 .pk-btn {
   align-self: flex-start;
-  font: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding: var(--w-space-1) var(--w-space-3);
   min-block-size: var(--w-control-height-sm);
-  cursor: pointer;
-}
-.pk-btn:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.pk-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the description fold ------------------------------------------------ */
@@ -236,14 +186,9 @@
 }
 .pk-fold__label {
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .pk-fold__text {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   /* A description is many lines and they are not all in one language: an Arabic
@@ -261,13 +206,8 @@
   display: inline-block;
   margin-inline: var(--w-space-1);
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .pk-fold__rest {
-  color: var(--w-ink-faint);
-}
-.pk-fold__empty {
   color: var(--w-ink-faint);
 }
 
@@ -291,8 +231,6 @@
 .pk-chapter__length {
   flex: none;
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }
 .pk-chapter__stamp {
@@ -319,9 +257,6 @@
   display: flex;
   align-items: baseline;
   gap: var(--w-space-2);
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-secondary);
 }
 /* The WORD is the state. The colour only agrees with it. */
 .pk-finding__mark {
@@ -357,37 +292,15 @@
 .pk-preview__blurb,
 .pk-preview__note {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-faint);
 }
 
+/* The surface picker: the shared chip, outlined because the preview card it sits on
+   is already a tinted panel. Which one is current comes from `.ed-chip` too, so
+   picking a surface no longer re-weights its label and shifts the row. */
 .pk-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: var(--w-space-1);
-}
-.pk-tab {
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-full);
-  padding: var(--w-space-1) var(--w-space-3);
-  min-block-size: var(--w-chip-height);
-  cursor: pointer;
-}
-.pk-tab.is-current {
-  color: var(--w-ink-primary);
-  border-color: var(--w-line-control);
-  background-color: var(--w-surface-sunken);
-  font-weight: var(--w-weight-semibold);
-}
-.pk-tab:focus-visible,
-.pk-chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the mock frames ----------------------------------------------------- */
@@ -419,10 +332,6 @@
    The ellipsis IS the feedback; nothing here predicts truncation with a number. */
 .pk-frame__title {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -431,9 +340,6 @@
 }
 .pk-frame__snippet {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -495,8 +401,6 @@
 .pk-thumb__empty {
   position: relative;
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 /* Exactly where the destination puts it, because covering the end of the thumbnail's
    own words is the most common thing it does. */
@@ -538,8 +442,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--w-space-1);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .pk-flipper__label {
   margin-inline-end: var(--w-space-1);
@@ -547,24 +449,9 @@
 .pk-flipper__note {
   inline-size: 100%;
 }
+/* A numbered chip, so it is square rather than word-shaped; everything else — type,
+   current state, disabled, focus — is `.ed-chip`. */
 .pk-chip {
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-full);
-  min-inline-size: var(--w-space-6);
-  min-block-size: var(--w-space-6);
-  cursor: pointer;
-}
-.pk-chip.is-current {
-  color: var(--w-ink-primary);
-  border-color: var(--w-line-control);
-  background-color: var(--w-surface-sunken);
-  font-weight: var(--w-weight-semibold);
-}
-.pk-chip:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
+  justify-content: center;
+  min-inline-size: var(--w-chip-height);
 }

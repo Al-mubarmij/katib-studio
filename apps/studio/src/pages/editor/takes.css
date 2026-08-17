@@ -12,29 +12,10 @@
 /* Sits inside .ed-section-tools, so it inherits that row's hover/focus reveal and
    never adds anything permanent to the canvas. Sized to match .ed-section-tool's
    height so the row stays one clean strip. */
+/* Everything about it — type, box, hover, focus — is `.ed-chip --outline --mark`
+   (editor.css). It was fifteen declarations repeated verbatim in three sheets. */
 .ed-takes-chip {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  block-size: var(--w-space-6);
-  padding-inline: var(--w-space-2);
-  font: inherit;
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-medium);
-  white-space: nowrap;
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
-.ed-takes-chip:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-takes-chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the Inspector group ------------------------------------------------ */
@@ -60,8 +41,6 @@
 /* The version that is in the section right now — named, not coloured. */
 .ed-takes-live-tag {
   flex: none;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* The whole row is the "use this take" target: one obvious click, no ceremony. */
@@ -72,7 +51,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--w-space-2);
-  font: inherit;
+  font-family: inherit;
   text-align: start;
   color: inherit;
   background: transparent;
@@ -97,84 +76,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-takes-preview.is-muted {
   color: var(--w-ink-faint);
 }
 .ed-takes-when {
   flex: none;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
-/* The quiet secondary actions on a row (Remove / Put back / Use here). */
+/* The quiet secondary actions on a row (Remove / Put back / Use here) — the shared
+   inline text action, `.ed-link` (see editor.css). */
 .ed-takes-drop {
   flex: none;
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-1);
-  cursor: pointer;
-}
-.ed-takes-drop:hover:not(:disabled) {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-takes-drop:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.ed-takes-drop:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
-/* The one action a section with a single version shows. */
-.ed-takes-add {
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-.ed-takes-add:hover:not(:disabled) {
-  background-color: var(--w-surface-sunken);
-}
-.ed-takes-add:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.ed-takes-add:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
+/* The one action a section with a single version shows. Shape, size, hover, disabled
+   and focus from `.ed-control` (see editor.css). */
 
 /* Sub-headings inside the group (Removed / Lost their place). */
+/* A sub-heading INSIDE a card. Sentence case on purpose: only a card's own title is
+   uppercase, so that style means exactly one thing in the panel (the type scale, in
+   editor.css). All three of these read identically to a card title until 2026-08-17. */
 .ed-takes-sub {
   margin: 0;
   margin-block-start: var(--w-space-3);
   margin-block-end: var(--w-space-1);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 .ed-takes-note {
   margin: 0;
   margin-block-end: var(--w-space-2);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-takes-adrift {
   margin-block-start: var(--w-space-2);

@@ -173,7 +173,7 @@ export function ManuscriptMasthead({
                     type="button"
                     role="menuitemradio"
                     aria-checked={solo === null}
-                    className="ed-lanes-item"
+                    className="ed-menuitem ed-lanes-item"
                     onClick={() => {
                       onSoloChange(null)
                       setLanesOpen(false)
@@ -190,7 +190,7 @@ export function ManuscriptMasthead({
                       type="button"
                       role="menuitemradio"
                       aria-checked={solo === thread}
-                      className="ed-lanes-item"
+                      className="ed-menuitem ed-lanes-item"
                       onClick={() => {
                         onSoloChange(thread)
                         setLanesOpen(false)

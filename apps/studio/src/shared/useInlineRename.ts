@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 /**
- * The library's ONE inline-rename behaviour, shared by the document row and the
- * project group header — so a writer renames both the same way, and there is one
- * place to fix if that way ever changes.
+ * The studio's ONE inline-rename behaviour, shared by the library's document row and
+ * project header and by the editor's project bar — so a writer renames everything the
+ * same way, and there is one place to fix if that way ever changes. (It lived under
+ * `pages/library/` until the project bar needed it; a page may not import from another
+ * page, so it moved here rather than being copied.)
  *
  * The behaviour, unchanged from the document row it was lifted out of (ADR 0003:
  * non-modal, direct manipulation — no dialog, no separate edit screen):

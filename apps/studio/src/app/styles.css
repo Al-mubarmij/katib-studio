@@ -16,6 +16,27 @@ body {
 }
 
 /*
+ * The browser's `bold` is 700; the heaviest weight this studio owns is 600
+ * (`--w-weight-semibold`), which is what every heading and card title is set in. Left
+ * alone, an emphasised word inside a note came out heavier than the page title above
+ * it — three of them do, on the handoff and on-screen-text pages. The canvas has no
+ * marks at all, so this touches only the studio's own chrome.
+ */
+strong,
+b {
+  font-weight: var(--w-weight-semibold);
+}
+
+/*
+ * A filename or a literal typed in a sentence. It was falling to whatever mono the
+ * operating system happens to have, next to a status bar and a menu that both ship the
+ * studio's own — one deliverables rule had already patched its own corner of this.
+ */
+code {
+  font-family: var(--w-font-mono);
+}
+
+/*
  * The app shell: one fixed-height column — the menu bar on top (always there, on both
  * screens), the current screen filling the rest. The screen scrolls inside the shell,
  * so the menu bar never scrolls away.
@@ -72,13 +93,15 @@ body {
 
 .cmdk-input {
   flex: none;
-  font: inherit;
   font-family: var(--w-font-ui);
   font-size: var(--w-text-body);
   color: var(--w-ink-primary);
   background: transparent;
   /* Flat field — no border on the input (house rule). The hairline below it is a
-     section divider between the search box and the list, not a control outline. */
+     section divider between the search box and the list, not a control outline.
+     This one field keeps its own 16px rather than the studio's field size: a
+     command palette's box is the thing you look at first, which is the shape
+     VS Code's Quick Open and Raycast both use. */
   border: none;
   border-block-end: 1px solid var(--w-line-hairline);
   padding-block: var(--w-space-4);
@@ -100,8 +123,6 @@ body {
 .cmdk-empty {
   padding-block: var(--w-space-6);
   padding-inline: var(--w-space-4);
-  color: var(--w-ink-faint);
-  font-size: var(--w-text-body-sm);
   text-align: center;
 }
 
@@ -109,15 +130,11 @@ body {
   margin-block-start: var(--w-space-2);
 }
 
+/* The palette's groups are titled like a card's are (`.w-card-title`). */
 .cmdk-group-label {
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-4);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 
 .cmdk-row {
@@ -135,8 +152,6 @@ body {
 .cmdk-row-label {
   flex: 1;
   min-inline-size: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -146,7 +161,5 @@ body {
   flex: none;
   margin-inline-start: var(--w-space-4);
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }

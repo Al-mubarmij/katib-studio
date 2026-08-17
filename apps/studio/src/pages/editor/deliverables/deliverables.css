@@ -36,55 +36,39 @@
   align-items: baseline;
   gap: var(--w-space-2);
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
-/* The honest stamp beside a title — "Untimed draft", "Read only". A word, not a hue. */
+/* The honest stamp beside a title — "Untimed draft", "Read only". A word, not a hue.
+   Its words come from `.w-stamp`; what is left here is the plate it sits on, which is
+   what keeps it legible beside a heading three times its size. */
 .dl-head__stamp {
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   padding: 0.15em 0.5em;
-  border-radius: var(--w-radius-sm);
+  border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
-  color: var(--w-ink-secondary);
 }
 .dl-head__meta {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
 }
+/* The studio saying what this deliverable is — the same voice as every note under it,
+   and now the same setting. */
 .dl-head__blurb {
   margin: var(--w-space-2) 0 0;
-  max-inline-size: var(--w-max-measure, 60ch);
-  font-size: var(--w-text-body);
-  color: var(--w-ink-secondary);
+  max-inline-size: 60ch; /* a readable measure; there is no --w-* token for one */
 }
 
 .dl-note {
   margin: 0 0 var(--w-space-4);
-  max-inline-size: var(--w-max-measure, 60ch);
-  font-size: var(--w-text-meta);
-  line-height: 1.55;
-  color: var(--w-ink-faint);
-}
-.dl-note code {
-  font-family: var(--w-font-mono, monospace);
+  max-inline-size: 60ch; /* a readable measure; there is no --w-* token for one */
 }
 
-/* A statement the reader must not miss. It is a sentence first; the tint only agrees. */
+/* A statement the reader must not miss, so it is a note in the READING ink
+   (`.w-note--loud`); the rule and the tint beside it only agree with the sentence. */
 .dl-warn {
   margin: 0 0 var(--w-space-4);
-  max-inline-size: var(--w-max-measure, 60ch);
+  max-inline-size: 60ch; /* a readable measure; there is no --w-* token for one */
   padding: var(--w-space-3) var(--w-space-4);
   border-inline-start: 3px solid var(--w-ink-secondary);
   background-color: var(--w-surface-sunken);
-  font-size: var(--w-text-meta);
-  line-height: 1.55;
-  color: var(--w-ink-primary);
 }
 .dl-warn--inline {
   margin-block: var(--w-space-2);
@@ -92,9 +76,7 @@
 
 .dl-empty {
   margin: 0 0 var(--w-space-4);
-  font-size: var(--w-text-meta);
   font-style: italic;
-  color: var(--w-ink-faint);
 }
 
 /* ---- actions --------------------------------------------------------------- */
@@ -105,32 +87,18 @@
   gap: var(--w-space-2);
   margin-block-end: var(--w-space-3);
 }
-.dl-btn {
-  font: inherit;
-  font-size: var(--w-text-meta);
-  padding: var(--w-space-2) var(--w-space-3);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-raised);
-  color: var(--w-ink-primary);
-  cursor: pointer;
-}
-.dl-btn:hover {
-  background-color: var(--w-surface-sunken);
-}
-.dl-btn:focus-visible {
-  outline: 2px solid var(--w-focus);
-  outline-offset: 2px;
-}
-.dl-btn--quiet {
+/* Shape, size, hover, disabled and focus from `.ed-control` (editor.css) — an export
+   button here is the same act as an Add in a panel, so it is the same button. The
+   quiet variant doubles its class on purpose: it has to out-rank `.ed-control`, and
+   this sheet is not guaranteed to load after editor.css. */
+.dl-btn.dl-btn--quiet {
   border-color: transparent;
-  background-color: transparent;
   color: var(--w-ink-faint);
 }
 
 /* A section name that jumps to the writing and pulses it — the tree's locator, inline. */
 .dl-locator {
-  font: inherit;
+  font-family: inherit;
   padding: 0;
   border: 0;
   background: none;
@@ -142,36 +110,23 @@
   cursor: pointer;
 }
 .dl-locator:focus-visible {
-  outline: 2px solid var(--w-focus);
+  outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
 
 /* ---- fields ---------------------------------------------------------------- */
 
-.dl-input {
-  inline-size: 100%;
-  min-inline-size: 0;
-  font: inherit;
-  font-size: var(--w-text-body);
-  padding: var(--w-space-2);
-  border: 0;
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-sunken);
-  color: var(--w-ink-primary);
-}
-.dl-input:focus-visible {
-  outline: 2px solid var(--w-focus);
-  outline-offset: -1px;
-}
+/* Type, flatness, the tinted well, the placeholder ink and the focus ring come from
+   `.ed-input --well` (editor.css). This field was the studio's only 16px one. */
 .dl-select {
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-meta);
   inline-size: 100%;
   min-inline-size: 0;
   padding: var(--w-space-2);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-raised);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
 }
 
@@ -181,11 +136,6 @@
   gap: var(--w-space-1);
   min-inline-size: 0;
 }
-.dl-labelled > span {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
-}
-
 /* ---- the overview ---------------------------------------------------------- */
 
 .dl-overview {
@@ -203,29 +153,21 @@
   flex-direction: column;
   gap: var(--w-space-1);
   text-align: start;
-  font: inherit;
+  font-family: inherit;
   padding: var(--w-space-3) var(--w-space-4);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-md);
-  background-color: var(--w-surface-raised);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
   cursor: pointer;
 }
 .dl-overview__row:hover {
   background-color: var(--w-surface-sunken);
 }
 .dl-overview__row:focus-visible {
-  outline: 2px solid var(--w-focus);
+  outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.dl-overview__label {
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
-}
-.dl-overview__blurb {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
-}
+/* The row's SUBJECT and the studio's line about it — `.w-subject` and `.w-note`. */
 
 /* ---- the shot list table ---------------------------------------------------- */
 
@@ -243,50 +185,40 @@
 }
 .dl-table th,
 .dl-table td {
-  border-block-end: 1px solid var(--w-line-quiet);
+  border-block-end: 1px solid var(--w-line-hairline);
   padding: var(--w-space-2);
   text-align: start;
   vertical-align: top;
-  font-size: var(--w-text-meta);
 }
+/* A column head is a LABEL for the column, so it reads quieter than the rows under it
+   — Final Cut's browser list and Premiere's project panel both set their headers below
+   their content, which is what lets the eye run a column. */
 .dl-table thead th {
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-secondary);
   white-space: nowrap;
 }
 .dl-table__num {
   inline-size: 2.5rem;
-  color: var(--w-ink-faint);
   font-variant-numeric: tabular-nums;
 }
 .dl-table__section {
   inline-size: 10rem;
-  font-weight: var(--w-weight-regular);
 }
 
 /* ---- the facts list (caption norms) ----------------------------------------- */
 
 .dl-facts {
   margin: 0 0 var(--w-space-5);
-  max-inline-size: var(--w-max-measure, 60ch);
+  max-inline-size: 60ch; /* a readable measure; there is no --w-* token for one */
   display: flex;
   flex-direction: column;
   gap: var(--w-space-3);
 }
-.dl-facts dt {
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-secondary);
-}
 .dl-facts dd {
   margin: var(--w-space-1) 0 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
 }
 .dl-facts__src {
   display: block;
   margin-block-start: var(--w-space-1);
-  color: var(--w-ink-faint);
 }
 
 /* ---- captions --------------------------------------------------------------- */
@@ -304,24 +236,22 @@
   display: flex;
   gap: var(--w-space-3);
   padding: var(--w-space-2) var(--w-space-3);
-  border-radius: var(--w-radius-sm);
+  border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
   min-inline-size: 0;
 }
 .dl-cue__num {
   flex: 0 0 2rem;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
   font-variant-numeric: tabular-nums;
 }
+/* A caption line is the writer's own sentence, so it takes the writer's setting; the
+   mono face is here because a caption is counted in characters. */
 .dl-cue__lines {
   margin: 0;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
   font-family: var(--w-font-mono, monospace);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
 }
 /* Each caption LINE resolves its own base direction, which is what WebVTT itself
    specifies — and it is the same fix the packaging description fold needed, where one
@@ -370,20 +300,15 @@
   flex-direction: column;
   gap: var(--w-space-2);
   padding: var(--w-space-4);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-md);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
   min-inline-size: 0;
 }
 .dl-short__title {
   margin: 0;
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .dl-short__text {
   margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -405,8 +330,8 @@
   gap: var(--w-space-5);
   align-items: start;
   padding: var(--w-space-4);
-  border: 1px solid var(--w-line-quiet);
-  border-radius: var(--w-radius-md);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
 }
 /* One column as soon as two would squeeze the fields. The frame follows in DOM order,
    so the visual order and the focus order stay the same. */
@@ -421,11 +346,10 @@
   gap: var(--w-space-3);
   min-inline-size: 0;
 }
+/* The writer's own sentence, held inside chrome — `.w-prose`, in the reading face. */
 .dl-quote {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body);
-  color: var(--w-ink-primary);
   overflow-wrap: anywhere;
 }
 
@@ -441,9 +365,9 @@
 .dl-frame__stage {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: var(--w-radius-sm);
+  border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
-  border: 1px dashed var(--w-line-quiet);
+  border: 1px dashed var(--w-line-hairline);
   overflow: hidden;
   display: flex;
   padding: var(--w-space-3);
@@ -455,19 +379,14 @@
   gap: 0.1em;
   max-inline-size: 70%;
   padding: var(--w-space-2);
-  border-radius: var(--w-radius-sm);
-  background-color: var(--w-surface-raised);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
 }
 .dl-frame__line1 {
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 .dl-frame__line2 {
-  font-size: var(--w-text-caption, 0.75rem);
-  color: var(--w-ink-secondary);
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
@@ -481,28 +400,18 @@
 }
 .dl-frame__quote {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body);
-  color: var(--w-ink-primary);
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 .dl-frame__speaker {
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-secondary);
   unicode-bidi: plaintext;
 }
 .dl-frame__source {
-  font-size: var(--w-text-caption, 0.75rem);
-  color: var(--w-ink-faint);
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 .dl-frame__caption {
   margin-block-start: var(--w-space-2);
-  font-size: var(--w-text-caption, 0.75rem);
-  line-height: 1.5;
-  color: var(--w-ink-faint);
 }
 
 /* ---- the handoff page --------------------------------------------------------- */
@@ -518,21 +427,15 @@
   align-items: baseline;
   gap: var(--w-space-2);
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .dl-handoff__section {
   margin-block-end: var(--w-space-5);
   padding-block-end: var(--w-space-4);
-  border-block-end: 1px solid var(--w-line-quiet);
+  border-block-end: 1px solid var(--w-line-hairline);
   min-inline-size: 0;
 }
 .dl-handoff__section-title {
   margin: 0 0 var(--w-space-2);
-  font-size: var(--w-text-body);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   unicode-bidi: plaintext;
 }
 .dl-handoff__body {
@@ -551,16 +454,8 @@
   flex-direction: column;
   gap: var(--w-space-1);
 }
-.dl-handoff__meta dt {
-  font-size: var(--w-text-caption, 0.75rem);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--w-ink-faint);
-}
 .dl-handoff__meta dd {
   margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
@@ -568,8 +463,6 @@
 .dl-handoff__cue {
   margin: 0 0 var(--w-space-1);
   font-family: var(--w-font-mono, monospace);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
@@ -579,8 +472,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
 .dl-handoff__list li {
   overflow-wrap: anywhere;

@@ -1,7 +1,7 @@
 import { type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { projectCountLabel } from './projectsView'
-import { useInlineRename } from './useInlineRename'
+import { useInlineRename } from '@/shared/useInlineRename'
 
 interface ProjectHeaderProps {
   project: Project
@@ -60,7 +60,7 @@ export function ProjectHeader({
       {rename.isEditing ? (
         <input
           ref={rename.inputRef}
-          className="project-name-input"
+          className="w-subject project-name-input"
           dir="auto"
           value={rename.draft}
           onChange={(event) => rename.setDraft(event.target.value)}
@@ -69,12 +69,12 @@ export function ProjectHeader({
           aria-label="Project name"
         />
       ) : (
-        <h3 className="project-name" onDoubleClick={rename.start}>
+        <h3 className="w-subject project-name" onDoubleClick={rename.start}>
           <Bidi>{project.title}</Bidi>
         </h3>
       )}
 
-      <span className="project-count">{projectCountLabel(count, total)}</span>
+      <span className="w-meta project-count">{projectCountLabel(count, total)}</span>
 
       <div className="project-actions">
         <button

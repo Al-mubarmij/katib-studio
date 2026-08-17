@@ -168,12 +168,12 @@ function MaterialCard({
     <li className="ed-material">
       <div className="ed-material-head">
         <div className="ed-field ed-field--title">
-          <label className="ed-field-label" htmlFor={titleId}>
+          <label className="w-card-title ed-field-label" htmlFor={titleId}>
             Title
           </label>
           <input
             id={titleId}
-            className="ed-material-title"
+            className="w-row-title ed-material-title"
             value={material.title}
             dir="auto"
             placeholder="e.g. a report or interview"
@@ -190,12 +190,12 @@ function MaterialCard({
         </button>
       </div>
       <div className="ed-field">
-        <label className="ed-field-label" htmlFor={sourceId}>
+        <label className="w-card-title ed-field-label" htmlFor={sourceId}>
           Source
         </label>
         <input
           id={sourceId}
-          className="ed-material-source"
+          className="w-meta ed-material-source"
           value={material.source}
           dir="auto"
           placeholder="Link or citation"
@@ -203,13 +203,13 @@ function MaterialCard({
         />
       </div>
       <div className="ed-field">
-        <label className="ed-field-label" htmlFor={bodyId}>
+        <label className="w-card-title ed-field-label" htmlFor={bodyId}>
           Notes
         </label>
         <textarea
           ref={bodyRef}
           id={bodyId}
-          className="ed-material-body"
+          className="w-prose ed-material-body"
           value={material.body}
           dir="auto"
           rows={1}
@@ -228,12 +228,12 @@ function MaterialCard({
           QUOTATION — copied word for word — and the same rule holds here: it is not
           tidied. Recording what was said is not checking whether it is true. */}
       <div className="ed-field">
-        <label className="ed-field-label" htmlFor={quotationId}>
+        <label className="w-card-title ed-field-label" htmlFor={quotationId}>
           Direct quotation
         </label>
         <textarea
           id={quotationId}
-          className="ed-material-body"
+          className="w-prose ed-material-body"
           value={material.quotation ?? ''}
           dir="auto"
           rows={1}
@@ -246,12 +246,12 @@ function MaterialCard({
           text on purpose: a licence identifier would imply the studio checks it, and
           nothing here permits or refuses anything. */}
       <div className="ed-field">
-        <label className="ed-field-label" htmlFor={rightsId}>
+        <label className="w-card-title ed-field-label" htmlFor={rightsId}>
           Rights
         </label>
         <input
           id={rightsId}
-          className="ed-material-source"
+          className="w-meta ed-material-source"
           value={material.rights ?? ''}
           dir="auto"
           placeholder="Licence, permission, embargo — in your words"
@@ -308,12 +308,12 @@ function MaterialCard({
           never from a box the writer ticks, and it is presence, never a verdict: a
           source nobody has used yet is not waste (ADR 0004). The passage links above
           count too, which is why this mark can say "Used" with no chips beneath it. */}
-      <p className="ed-material-usage">{used ? 'Used' : 'Unused'}</p>
+      <p className="w-stamp ed-material-usage">{used ? 'Used' : 'Unused'}</p>
       {linked.length === 0 ? (
-        <p className="ed-material-links is-bare">Not linked to a section yet</p>
+        <p className="w-meta ed-material-links is-bare">Not linked to a section yet</p>
       ) : (
-        <p className="ed-material-links">
-          <span className="ed-material-links-key">Linked to:</span>
+        <p className="w-meta ed-material-links">
+          <span className="w-label ed-material-links-key">Linked to:</span>
           {linked.map((link) => (
             <span key={link.linkId} className="ed-material-link">
               <button
@@ -421,7 +421,7 @@ export function MaterialsTab({
           and it is stated rather than scored. */}
       {materials.length > 0 && (
         <div className="ed-materials-usage">
-          <p className="ed-materials-usage-count">
+          <p className="w-value ed-materials-usage-count">
             {materials.length} {materials.length === 1 ? 'source' : 'sources'} · {usage.used} used ·{' '}
             {usage.unused} unused
           </p>
@@ -439,7 +439,7 @@ export function MaterialsTab({
               </button>
             ))}
           </div>
-          <p className="ed-materials-usage-note">
+          <p className="w-note ed-materials-usage-note">
             Used means linked to a section in this script, by a section link or an exact
             passage link. Unused is not a fault — research that changed your mind still
             did its work.
@@ -447,11 +447,11 @@ export function MaterialsTab({
         </div>
       )}
       {materials.length === 0 ? (
-        <p className="ed-materials-empty">
+        <p className="w-empty ed-materials-empty">
           No materials yet. Keep research, sources, and quotes here, alongside this draft.
         </p>
       ) : shown.length === 0 ? (
-        <p className="ed-materials-empty">
+        <p className="w-empty ed-materials-empty">
           {filter === 'used' ? 'No sources are used yet.' : 'Every source is used.'}
         </p>
       ) : (
@@ -479,7 +479,7 @@ export function MaterialsTab({
           ))}
         </ul>
       )}
-      <button ref={addButtonRef} type="button" className="ed-materials-add" onClick={onAdd}>
+      <button ref={addButtonRef} type="button" className="ed-control ed-control--accent ed-materials-add" onClick={onAdd}>
         Add material
       </button>
     </div>

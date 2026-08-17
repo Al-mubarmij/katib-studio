@@ -309,6 +309,53 @@ describe('Held Beats Inspector focus and accessible actions', () => {
   })
 })
 
+describe('the Inspector’s markup carries the type system’s role classes (2026-08-17)', () => {
+  it('marks Comments’ card title, empty state and quoted prose with their role class', async () => {
+    const { studio, host } = mountComments()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+
+    expect(
+      host.querySelector('[aria-label="Comments"] .ed-insp-card-title')?.classList.contains('w-card-title'),
+    ).toBe(true)
+    expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
+
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().editSection(sectionId, { body: 'alpha beta gamma' })
+      studio().addRangeComment(sectionId, 0, 5, 'a note')
+    })
+    expect(host.querySelector('.ed-comment-quote')?.classList.contains('w-prose')).toBe(true)
+  })
+
+  it('marks Sources’ card title and empty state with their role class', async () => {
+    const { studio, host } = mountSources()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+
+    expect(
+      host.querySelector('[aria-label="Sources"] .ed-insp-card-title')?.classList.contains('w-card-title'),
+    ).toBe(true)
+    expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
+  })
+
+  it('marks Held Beats’ note, empty state and loud error with their role classes', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+
+    expect(host.querySelector('.ed-held-note')?.classList.contains('w-note')).toBe(true)
+    expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
+
+    act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())
+    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    act(() => setInputValue(duration, '0'))
+    const error = host.querySelector<HTMLElement>('.ed-held-error[role="alert"]')!
+    // The invalid-duration message must be READ, not merely noticed (`.w-note--loud`
+    // on top of the base `.w-note` role) — never a colour that carries the meaning on
+    // its own (ADR 0004).
+    expect(error.classList.contains('w-note')).toBe(true)
+    expect(error.classList.contains('w-note--loud')).toBe(true)
+  })
+})
+
 describe('the selected section’s Threads card', () => {
   it('adds from the keyboard, removes by chip, and cancels with Escape', () => {
     const changed = vi.fn<(sectionId: string, threads: string[]) => void>()

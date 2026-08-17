@@ -1,4 +1,4 @@
-import { countWords, type Section } from '@katib/core'
+import { countWords, splitSentences, type Section } from '@katib/core'
 
 /**
  * Sentence-rhythm analysis — the pure data behind the Rhythm strip (roadmap Phase 2
@@ -31,18 +31,13 @@ export interface SectionRhythm {
   rhythm: RhythmStats
 }
 
-/**
- * Split a passage into sentences on end punctuation — the Latin `.`, `!`, `?` and the
- * Arabic question mark `؟`. Deliberately simple and robust: runs of terminators (`?!`,
- * `...`) collapse to one break, surrounding whitespace is trimmed, and empty pieces are
- * dropped. A trailing fragment with no terminator still counts as a sentence.
+/*
+ * The sentence split is core's shared one (`sentences.ts`). It used to be a private copy
+ * here that broke on every `.`, which meant a section mentioning a website was reported
+ * as having one more sentence than it has, with an invented short one among them
+ * (walkthrough, 2026-08-16). A strip whose whole purpose is to show the writer their
+ * real rhythm cannot be counting sentences the writer did not write (ADR 0004).
  */
-function splitSentences(text: string): string[] {
-  return text
-    .split(/[.!?؟]+/)
-    .map((piece) => piece.trim())
-    .filter((piece) => piece.length > 0)
-}
 
 /** Round to one decimal place — keeps the average a clean, plain number. */
 function round1(n: number): number {

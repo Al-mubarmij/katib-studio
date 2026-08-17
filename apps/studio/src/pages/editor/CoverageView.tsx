@@ -56,17 +56,17 @@ export function CoverageView({ onPick }: CoverageViewProps) {
 
   return (
     <div className="ed-cov">
-      <div className="ed-cov-head">
+      <div className="w-meta ed-cov-head">
         <span>
           {coverage.linked} of {coverage.sections.length}{' '}
           {coverage.sections.length === 1 ? 'section' : 'sections'} linked to a source
         </span>
       </div>
-      <p className="ed-cov-caption">
+      <p className="w-meta ed-cov-caption">
         Which parts rest on a source, and which don’t — presence, not a verdict.
       </p>
       {noMaterials && (
-        <p className="ed-cov-caption">
+        <p className="w-meta ed-cov-caption">
           No sources yet. Keep research in Materials, then paste from one — the link
           makes itself.
         </p>
@@ -94,16 +94,16 @@ export function CoverageView({ onPick }: CoverageViewProps) {
           >
             <span className="ed-cov-head-line">
               {showRole ? <span className="ed-section-marker">{role}</span> : null}
-              <span className="ed-cov-title" dir="auto">
+              <span className="w-view-title ed-cov-title" dir="auto">
                 {label}
               </span>
             </span>
             {entry.linked ? (
-              <span className="ed-cov-sources" dir="auto">
+              <span className="w-meta ed-cov-sources" dir="auto">
                 {sources.join(' · ')}
               </span>
             ) : (
-              <span className="ed-cov-sources is-bare">No source linked</span>
+              <span className="w-meta ed-cov-sources is-bare">No source linked</span>
             )}
           </button>
         )

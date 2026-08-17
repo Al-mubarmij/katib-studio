@@ -50,9 +50,9 @@ export function ProjectNodeView({ view }: ProjectNodeViewProps) {
   return (
     <div className="ed-node-view">
       <div className="ed-node-view__card">
-        <h2 className="ed-node-view__title">{content.title}</h2>
-        <p className="ed-node-view__blurb">{content.blurb}</p>
-        <p className="ed-node-view__note">{content.note}</p>
+        <h2 className="w-page-title ed-node-view__title">{content.title}</h2>
+        <p className="w-note ed-node-view__blurb">{content.blurb}</p>
+        <p className="w-note ed-node-view__note">{content.note}</p>
       </div>
     </div>
   )

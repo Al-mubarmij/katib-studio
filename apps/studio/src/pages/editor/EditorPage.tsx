@@ -28,6 +28,7 @@ import {
   type ScreenNoteKind,
   packagingOf,
   projectIdOf,
+  projectIsNamed,
   projectTypeIdOf,
   replaceAll,
   runChecks,
@@ -40,6 +41,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import {
+  deliverableNodeFor,
   deliverablesProfileFor,
   screenNoteSpecFor,
   formatFor,
@@ -363,6 +365,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     activeDocument,
     activeFormat,
     activeProject,
+    savedTick,
+    nameProject,
     documents,
     openDocument,
     closeDocument,
@@ -427,6 +431,37 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     }
     return labels
   }, [activeFormat])
+  /**
+   * THE FIRST-SAVE NAME (2026-08-17). A typed project is named after its type until
+   * the writer says otherwise, which is how a Library fills up with four projects all
+   * called "Long video" and only a timestamp between them (walkthrough, 2026-08-16).
+   *
+   * So the studio asks at the first explicit save — Word's moment, and the only one
+   * this studio has (see `ProjectBar` for why creation is the wrong moment here). It
+   * asks while BOTH are true: the writer has not answered before, and the project is
+   * still called exactly what its type called it. A project the writer named "Rome's
+   * roads" before this existed is therefore never asked, and neither is one whose
+   * answer was to keep the name.
+   */
+  const projectNeedsName =
+    activeProject != null &&
+    !projectIsNamed(activeProject) &&
+    activeProject.title === activeProjectType.label
+  const [askForProjectName, setAskForProjectName] = useState(false)
+  const lastAskedTick = useRef(0)
+  useEffect(() => {
+    if (savedTick === 0 || savedTick === lastAskedTick.current) return
+    lastAskedTick.current = savedTick
+    if (projectNeedsName) setAskForProjectName(true)
+  }, [savedTick, projectNeedsName])
+  const chooseProjectName = useCallback(
+    (title: string) => {
+      setAskForProjectName(false)
+      if (activeProject) void nameProject(activeProject.id, title)
+    },
+    [activeProject, nameProject],
+  )
+
   // What the edit needs from this kind of production, as DATA declared by the project
   // type (ADR 0025). Null for a type that declares no deliverables, which is also why
   // such a project's Deliverables node has nothing under it.
@@ -436,11 +471,24 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   )
   // The two selection-bar labels come from the pack, never from the component, so the
   // bar says the same words the deliverable's own node does.
+  //
+  // On-screen text takes the NODE's label, not the kind's. The pack declares two kinds
+  // of screen note ("Lower third", "Quote card") under one umbrella node, and the kind
+  // label is the right word in the places that name the kind — the Editor-handoff page's
+  // script cue, the deliverable's own help text. It is the wrong word for the ACTION:
+  // the Edit menu, the tree row and the view this button lands in all call the feature
+  // "On-screen text", so the bar reading "Lower third" left one command spelled two ways
+  // depending on which door the writer used (walkthrough, 2026-08-16). Naming the button
+  // after the node it opens is what keeps the two from drifting apart again.
   const screenNoteLabels = useMemo(
     () =>
       deliverablesProfile
         ? {
-            lowerThird: screenNoteSpecFor(deliverablesProfile, 'lower-third')?.label ?? 'On-screen text',
+            onScreenText:
+              deliverableNodeFor(deliverablesProfile, 'deliverable.on-screen-text')?.label ??
+              'On-screen text',
+            // The quote card's kind and its umbrella are the same words, so this one can
+            // read the kind and still agree with the menu row and the tree.
             quoteCard: screenNoteSpecFor(deliverablesProfile, 'quote-card')?.label ?? 'Quote card',
           }
         : undefined,
@@ -1535,6 +1583,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         onBackToLibrary={closeDocument}
+        askForName={askForProjectName}
+        onNameChosen={chooseProjectName}
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
         // line. Both are read live, so rewriting either updates the strip — which is
         // the point of pinning it while you draft.

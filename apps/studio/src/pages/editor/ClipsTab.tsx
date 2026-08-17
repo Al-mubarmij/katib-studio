@@ -56,7 +56,7 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
 
   if (clips.length === 0) {
     return (
-      <p className="ed-clips-empty">
+      <p className="w-empty ed-clips-empty">
         Nothing marked for reels yet — mark a moment from the Inspector.
       </p>
     )
@@ -64,7 +64,7 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
 
   return (
     <div className="ed-clips">
-      <p className="ed-clips-count">
+      <p className="w-meta ed-clips-count">
         {clips.length} marked {clips.length === 1 ? 'moment' : 'moments'}
       </p>
       <ul className="ed-clips-list">
@@ -76,17 +76,17 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
               aria-label={`Open ${clip.title}`}
               onClick={() => onNavigate(clip.id)}
             >
-              <span className="ed-clips-title" dir="auto">
+              <span className="w-row-title ed-clips-title" dir="auto">
                 {clip.title}
               </span>
               {clip.words > 0 ? (
-                <span className="ed-clips-line" dir="auto">
+                <span className="w-meta ed-clips-line" dir="auto">
                   {clip.line}
                 </span>
               ) : (
-                <span className="ed-clips-line is-empty">empty</span>
+                <span className="w-meta ed-clips-line is-empty">empty</span>
               )}
-              <span className="ed-clips-words">
+              <span className="w-meta ed-clips-words">
                 {clip.words} {clip.words === 1 ? 'word' : 'words'}
               </span>
             </button>

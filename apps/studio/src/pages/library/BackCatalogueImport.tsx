@@ -32,7 +32,7 @@ export function BackCatalogueImport({ projects, formats, onImport, onClose }: Ba
     <section className="library-import" aria-label="Import older writing">
       <div className="library-import__head">
         <div>
-          <span className="library__section-label">Import older writing</span>
+          <span className="w-card-title library__section-label">Import older writing</span>
           <p>Choose the project and format once. Imported work is marked as having no known source trail.</p>
         </div>
         <button type="button" className="library-import__close" onClick={onClose}>Close</button>

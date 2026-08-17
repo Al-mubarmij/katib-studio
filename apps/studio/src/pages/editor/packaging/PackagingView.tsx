@@ -164,8 +164,8 @@ export function PackagingView({
   return (
     <div className="pk-view">
       <header className="pk-head">
-        <h2 className="pk-head__title">Packaging</h2>
-        <p className="pk-head__meta">
+        <h2 className="w-page-title pk-head__title">Packaging</h2>
+        <p className="w-meta pk-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi> · published to {profile.label}
         </p>
       </header>
@@ -184,15 +184,15 @@ export function PackagingView({
 
           {/* ---- description ------------------------------------------------ */}
           <section className="pk-field" aria-labelledby="pk-description-label">
-            <h3 className="pk-field__title" id="pk-description-label">
+            <h3 className="w-view-title pk-field__title" id="pk-description-label">
               Description
             </h3>
-            <p className="pk-field__meta">
+            <p className="w-meta pk-field__meta">
               You write it. One block of plain text — it is not formatted, so nothing
               you type is styled. {profile.description.limitSource}
             </p>
             <textarea
-              className="pk-textarea pk-textarea--tall"
+              className="ed-input ed-input--well pk-textarea pk-textarea--tall"
               dir="auto"
               value={packaging.description}
               aria-labelledby="pk-description-label"
@@ -206,7 +206,7 @@ export function PackagingView({
             />
             <CharacterCount count={descriptionCount} id="pk-description-count" />
             {descriptionCount.bytes !== descriptionCount.used && (
-              <p className="pk-field__note">
+              <p className="w-note pk-field__note">
                 {descriptionCount.used.toLocaleString('en-US')} characters,{' '}
                 {descriptionCount.bytes.toLocaleString('en-US')} bytes. YouTube states this
                 limit as characters in its help pages and as bytes in its API; Arabic and
@@ -217,7 +217,7 @@ export function PackagingView({
             <div className="pk-actions">
               <button
                 type="button"
-                className="pk-btn"
+                className="ed-control pk-btn"
                 disabled={chapters.length === 0}
                 onClick={() =>
                   onEdit((current) =>
@@ -233,7 +233,7 @@ export function PackagingView({
               </button>
               <button
                 type="button"
-                className="pk-btn"
+                className="ed-control pk-btn"
                 disabled={sources === ''}
                 onClick={() =>
                   onEdit((current) =>
@@ -249,7 +249,7 @@ export function PackagingView({
               </button>
               <button
                 type="button"
-                className="pk-btn"
+                className="ed-control pk-btn"
                 onClick={() =>
                   onEdit((current) =>
                     setPackagingText(
@@ -263,14 +263,14 @@ export function PackagingView({
                 Add a sponsorship line
               </button>
             </div>
-            <p className="pk-field__note">
+            <p className="w-note pk-field__note">
               Each button appends text you can then edit. {profile.disclosureNote}
             </p>
             {/* The other half of the same fact (ADR 0026): whether the SCRIPT marks a
                 sponsor read. A plain statement, never a warning and never a gate — the
                 studio says what is and is not in the script and leaves the judgement,
                 and the disclosure itself, to the writer. */}
-            <p className="pk-field__note">
+            <p className="w-note pk-field__note">
               {sponsorSections.length > 0
                 ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${sponsorSections
                     .map((section) => section.title || 'Untitled section')
@@ -282,19 +282,19 @@ export function PackagingView({
                 "Show more" is in normal ink and the rest is faint, so the writer reads
                 their own opening exactly as far as it goes. */}
             <div className="pk-fold">
-              <p className="pk-fold__label">
+              <p className="w-label pk-fold__label">
                 Before “Show more” — an estimate, not a limit. {profile.description.estimateSource}
               </p>
               {/* No isolate around the halves: the block resolves each LINE's own
                   direction (see `.pk-fold__text`), which is what keeps an Arabic
                   opening RTL above LTR `00:00 Hook` chapter lines. */}
-              <p className="pk-fold__text">
+              <p className="w-prose pk-fold__text">
                 {packaging.description ? (
                   <>
                     {packaging.description.slice(0, foldIndex)}
                     {foldIndex < packaging.description.length && (
                       <>
-                        <span className="pk-fold__marker">… Show more</span>
+                        <span className="w-meta pk-fold__marker">… Show more</span>
                         <span className="pk-fold__rest">
                           {packaging.description.slice(foldIndex)}
                         </span>
@@ -302,7 +302,7 @@ export function PackagingView({
                     )}
                   </>
                 ) : (
-                  <span className="pk-fold__empty">Nothing written yet.</span>
+                  <span className="w-empty pk-fold__empty">Nothing written yet.</span>
                 )}
               </p>
             </div>
@@ -310,31 +310,31 @@ export function PackagingView({
 
           {/* ---- chapters ---------------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-chapters-label">
-            <h3 className="pk-field__title" id="pk-chapters-label">
+            <h3 className="w-view-title pk-field__title" id="pk-chapters-label">
               Chapters
             </h3>
-            <p className="pk-field__meta">
+            <p className="w-meta pk-field__meta">
               Derived from your script: one chapter per section, timed by the speaking
               clock. You can rename any of them; the order and the boundaries follow the
               script. {profile.chapters.limitSource}
             </p>
-            <p className="pk-field__note">
+            <p className="w-note pk-field__note">
               The times are counted from your words at {speakingWpm} words a minute, plus
               any held silence you entered — not from recorded audio. Until there is a
               recording, treat the ORDER as real and the times as an estimate.
             </p>
 
             {chapters.length === 0 ? (
-              <p className="pk-empty">
+              <p className="w-empty pk-empty">
                 Your script has no sections yet, so there are no chapters to derive.
               </p>
             ) : (
               <ol className="pk-chapters">
                 {chapters.map((chapter) => (
                   <li className="pk-chapter" key={chapter.sectionId}>
-                    <span className="pk-chapter__stamp">{chapter.stamp}</span>
+                    <span className="w-meta pk-chapter__stamp">{chapter.stamp}</span>
                     <input
-                      className="pk-input pk-chapter__label"
+                      className="ed-input ed-input--well pk-input pk-chapter__label"
                       dir="auto"
                       value={chapter.label}
                       aria-label={`Chapter at ${chapter.stamp}`}
@@ -346,7 +346,7 @@ export function PackagingView({
                         )
                       }
                     />
-                    <span className="pk-chapter__length">{chapter.durationSeconds}s</span>
+                    <span className="w-meta pk-chapter__length">{chapter.durationSeconds}s</span>
                   </li>
                 ))}
               </ol>
@@ -355,7 +355,7 @@ export function PackagingView({
             <ul className="pk-findings">
               {findings.map((finding) => (
                 <li
-                  className={finding.met ? 'pk-finding is-met' : 'pk-finding'}
+                  className={finding.met ? 'w-note pk-finding is-met' : 'w-note pk-finding'}
                   key={finding.id}
                 >
                   {/* The word, not the colour, carries the state (WCAG 1.4.1). */}
@@ -368,14 +368,14 @@ export function PackagingView({
 
           {/* ---- tags -------------------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-tags-label">
-            <h3 className="pk-field__title" id="pk-tags-label">
+            <h3 className="w-view-title pk-field__title" id="pk-tags-label">
               Tags
             </h3>
-            <p className="pk-field__meta">
+            <p className="w-meta pk-field__meta">
               You write them, separated by commas. {profile.tags.limitSource}
             </p>
             <textarea
-              className="pk-textarea"
+              className="ed-input ed-input--well pk-textarea"
               dir="auto"
               value={packaging.tags}
               aria-labelledby="pk-tags-label"
@@ -388,19 +388,19 @@ export function PackagingView({
               }
             />
             <CharacterCount count={tagsCount} id="pk-tags-count" />
-            <p className="pk-field__note">{profile.tagsNote}</p>
+            <p className="w-note pk-field__note">{profile.tagsNote}</p>
           </section>
 
           {/* ---- pinned comment ---------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-pinned-label">
-            <h3 className="pk-field__title" id="pk-pinned-label">
+            <h3 className="w-view-title pk-field__title" id="pk-pinned-label">
               Pinned comment
             </h3>
-            <p className="pk-field__meta">
+            <p className="w-meta pk-field__meta">
               You write it, and post it yourself after publishing. Plain text.
             </p>
             <textarea
-              className="pk-textarea"
+              className="ed-input ed-input--well pk-textarea"
               dir="auto"
               value={packaging.pinnedComment}
               aria-labelledby="pk-pinned-label"
@@ -413,16 +413,16 @@ export function PackagingView({
             />
             {/* No counter here on purpose: YouTube publishes no comment length limit,
                 and counting against a number nobody can cite would be inventing one. */}
-            <p className="pk-field__note">{profile.pinnedCommentNote}</p>
+            <p className="w-note pk-field__note">{profile.pinnedCommentNote}</p>
           </section>
         </div>
 
         {/* ---- the preview ---------------------------------------------------- */}
         <aside className="pk-preview" aria-labelledby="pk-preview-label">
-          <h3 className="pk-field__title" id="pk-preview-label">
+          <h3 className="w-view-title pk-field__title" id="pk-preview-label">
             Preview
           </h3>
-          <p className="pk-preview__disclaimer">
+          <p className="w-note pk-preview__disclaimer">
             A drawing, not the real thing. Real {profile.label} surfaces change with the
             screen, the account and whatever is being tested that week. Nothing here
             becomes a file.
@@ -434,7 +434,11 @@ export function PackagingView({
                 key={option.id}
                 type="button"
                 role="tab"
-                className={option.id === surface?.id ? 'pk-tab is-current' : 'pk-tab'}
+                className={
+                  option.id === surface?.id
+                    ? 'ed-chip ed-chip--outline pk-tab is-current'
+                    : 'ed-chip ed-chip--outline pk-tab'
+                }
                 aria-selected={option.id === surface?.id}
                 onClick={() => setSurfaceId(option.id)}
               >
@@ -442,7 +446,7 @@ export function PackagingView({
               </button>
             ))}
           </div>
-          {surface && <p className="pk-preview__blurb">{surface.blurb}</p>}
+          {surface && <p className="w-note pk-preview__blurb">{surface.blurb}</p>}
 
           {surface && (
             <PackagingPreview
@@ -455,7 +459,7 @@ export function PackagingView({
             />
           )}
 
-          <p className="pk-preview__note">
+          <p className="w-note pk-preview__note">
             The grey bars stand in for the channel name and the view count, which the
             studio does not have. The badge over the image is your speaking clock.
           </p>
@@ -524,11 +528,11 @@ function OptionsField({
 
   return (
     <section className="pk-field" aria-labelledby={`pk-${config.kind}-label`}>
-      <h3 className="pk-field__title" id={`pk-${config.kind}-label`}>
+      <h3 className="w-view-title pk-field__title" id={`pk-${config.kind}-label`}>
         {config.title}
       </h3>
-      <p className="pk-field__meta">{config.meta}</p>
-      <p className="pk-field__note">
+      <p className="w-meta pk-field__meta">{config.meta}</p>
+      <p className="w-note pk-field__note">
         {isTitle
           ? `Around ${profile.title.visibleEstimate ?? 0} characters usually show before a title is cut off. ${profile.title.estimateSource ?? ''}`
           : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the usual advice. ${profile.thumbnailTextWords.source}`}
@@ -541,7 +545,7 @@ function OptionsField({
           const countId = `pk-${config.kind}-count-${option.id}`
           return (
             <li className="pk-option" key={option.id}>
-              <label className="pk-option__primary">
+              <label className="w-label pk-option__primary">
                 <input
                   type="radio"
                   name={groupName}
@@ -558,7 +562,7 @@ function OptionsField({
               </label>
               <div className="pk-option__field">
                 <input
-                  className="pk-input"
+                  className="ed-input ed-input--well pk-input"
                   dir="auto"
                   value={option.text}
                   aria-label={`${config.title} ${index + 1}`}
@@ -579,7 +583,7 @@ function OptionsField({
                 {count ? (
                   <CharacterCount count={count} id={countId} />
                 ) : (
-                  <span className="pk-count is-quiet">
+                  <span className="w-meta pk-count is-quiet">
                     {words === 0 ? '' : `${words} ${words === 1 ? 'word' : 'words'}`}
                   </span>
                 )}
@@ -591,12 +595,12 @@ function OptionsField({
 
       <button
         type="button"
-        className="pk-btn"
+        className="ed-control pk-btn"
         onClick={() => onEdit((current) => addPackagingOption(current, config.kind))}
       >
         {config.addLabel}
       </button>
-      <p className="pk-field__note">
+      <p className="w-note pk-field__note">
         Nothing here is deleted. Add as many as you like; the one marked “Chosen” is what
         the promise strip and the preview show.
       </p>
@@ -620,13 +624,17 @@ function OptionFlipper({
 }) {
   const showing = options.find((option) => option.id === currentId)
   return (
-    <div className="pk-flipper">
+    <div className="w-note pk-flipper">
       <span className="pk-flipper__label">{label}</span>
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
-          className={option.id === currentId ? 'pk-chip is-current' : 'pk-chip'}
+          className={
+              option.id === currentId
+                ? 'ed-chip ed-chip--outline pk-chip is-current'
+                : 'ed-chip ed-chip--outline pk-chip'
+            }
           aria-pressed={option.id === currentId}
           disabled={option.disabled}
           onClick={() => onPick(option.id)}
@@ -635,7 +643,7 @@ function OptionFlipper({
         </button>
       ))}
       {currentId !== null && currentId !== primaryId && showing && (
-        <span className="pk-flipper__note">
+        <span className="w-note pk-flipper__note">
           Showing {showing.label} — your chosen one is unchanged.
         </span>
       )}

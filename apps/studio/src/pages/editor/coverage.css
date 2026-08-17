@@ -14,29 +14,9 @@
 /* ---- the manuscript mark ------------------------------------------------ */
 /* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
    nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
+/* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the marks beside it. */
 .ed-source-chip {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  block-size: var(--w-space-6);
-  padding-inline: var(--w-space-2);
-  font: inherit;
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-medium);
-  white-space: nowrap;
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
-.ed-source-chip:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-source-chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- used and unused research ------------------------------------------- */
@@ -53,23 +33,16 @@
 }
 .ed-materials-usage-count {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-secondary);
 }
 .ed-materials-usage-note {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-faint);
 }
 /* The per-card mark — the other half of the pair (Final Cut ships the filter AND the
    line on the row). A word, never a dot or a hue. */
+/* "USED" / "UNUSED" — a kind stamped on the card (`.w-stamp`), which is what Final
+   Cut's row mark is. Never a dot and never a hue (ADR 0004). */
 .ed-material-usage {
   margin: var(--w-space-2) 0 0;
-  font-size: var(--w-text-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--w-ink-faint);
 }
 
 /* ---- "Linked to:" on a material card ------------------------------------ */
@@ -80,11 +53,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--w-space-1);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-}
-.ed-material-links-key {
-  color: var(--w-ink-faint);
 }
 .ed-material-links.is-bare {
   font-style: italic;
@@ -98,7 +66,7 @@
   border-radius: var(--w-radius-control);
 }
 .ed-material-link-open {
-  font: inherit;
+  font-family: inherit;
   color: var(--w-ink-secondary);
   background: transparent;
   border: none;
@@ -113,7 +81,7 @@
   color: var(--w-ink-primary);
 }
 .ed-material-link-remove {
-  font: inherit;
+  font-family: inherit;
   line-height: 1;
   color: var(--w-ink-faint);
   background: transparent;
@@ -146,16 +114,12 @@
   gap: var(--w-space-3);
   padding-block-end: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 /* The sentence that keeps the lens honest. It stays on screen — it is not a tooltip,
    because what this view is NOT (a score) has to be as visible as what it is. */
 .ed-cov-caption {
   margin: 0;
   padding-block-start: var(--w-space-3);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-cov-row {
   display: flex;
@@ -194,20 +158,12 @@
 }
 .ed-cov-title {
   font-family: var(--w-font-display);
-  font-size: var(--w-text-subtitle);
-  line-height: var(--w-leading-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* A section that rests on nothing goes quiet — the whole row recedes to the faint ink
    an empty state uses. No red, no badge, no dot: nothing here is a failure. */
 .ed-cov-row.is-bare .ed-cov-title {
   font-weight: var(--w-weight-regular);
   color: var(--w-ink-faint);
-}
-.ed-cov-sources {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
 .ed-cov-sources.is-bare {
   font-style: italic;

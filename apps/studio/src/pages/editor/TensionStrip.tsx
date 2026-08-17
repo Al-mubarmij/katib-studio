@@ -48,8 +48,8 @@ export function TensionStrip() {
   if (!strip || strip.openingWords === 0 || strip.sections.length === 0) {
     return (
       <div className="ed-tension is-empty">
-        <p className="ed-tension-caption">{caption}</p>
-        <p className="ed-tension-empty">
+        <p className="w-note ed-tension-caption">{caption}</p>
+        <p className="w-empty ed-tension-empty">
           Write a little of the opening to compare the rest of the piece with it.
         </p>
       </div>
@@ -58,7 +58,7 @@ export function TensionStrip() {
 
   return (
     <div className="ed-tension">
-      <p className="ed-tension-caption">{caption}</p>
+      <p className="w-note ed-tension-caption">{caption}</p>
       <div className="ed-tension-row">
         {strip.sections.map((entry) => {
           const title = entry.title.trim() || 'Untitled section'
@@ -72,17 +72,17 @@ export function TensionStrip() {
               <span className="ed-tension-track" aria-hidden="true">
                 <span className="ed-tension-block" style={{ blockSize: blockHeight(entry.score) }} />
               </span>
-              <span className="ed-tension-value">
+              <span className="w-meta ed-tension-value">
                 {value}%{entry.isOpening ? ' · the opening' : ''}
               </span>
-              <h4 className="ed-tension-title">
+              <h4 className="w-row-title ed-tension-title">
                 <Bidi>{title}</Bidi>
               </h4>
             </section>
           )
         })}
       </div>
-      <p className="ed-tension-method">
+      <p className="w-note ed-tension-method">
         Counted as shared wording between each part&rsquo;s first {strip.windowWords} words and
         the opening&rsquo;s (the title plus the first section). It measures words, not quality.
       </p>

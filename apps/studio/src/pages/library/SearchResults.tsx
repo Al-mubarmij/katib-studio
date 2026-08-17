@@ -35,7 +35,7 @@ export function SearchResults({
 
   if (hits.length === 0) {
     return (
-      <p className="library-empty">
+      <p className="w-empty library-empty">
         No matches for <Bidi>{query}</Bidi>
       </p>
     )
@@ -46,16 +46,16 @@ export function SearchResults({
       {hits.map((hit, index) => (
         <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="search-result">
           <button type="button" className="search-result__btn" onClick={() => onOpen(hit.docId)}>
-            <span className="search-result__doc">
+            <span className="w-subject search-result__doc">
               <Bidi>{hit.docTitle}</Bidi>
               {projectNameOf?.(hit.docId) && (
-                <span className="search-result__project">
+                <span className="w-meta search-result__project">
                   <Bidi>{projectNameOf(hit.docId)}</Bidi>
                 </span>
               )}
             </span>
-            <Bidi className="search-result__section">{hit.sectionTitle}</Bidi>
-            <span className="search-result__snippet">
+            <Bidi className="w-stamp w-stamp--accent search-result__section">{hit.sectionTitle}</Bidi>
+            <span className="w-prose search-result__snippet">
               <Bidi>{hit.snippet}</Bidi>
             </span>
           </button>

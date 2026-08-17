@@ -241,6 +241,28 @@ describe('toAutocue', () => {
     expect(toAutocue(doc)).toBe('[Beat]\nFirst thought.\nSecond thought?\nThird.\n')
   })
 
+  it('keeps a domain, a decimal and an abbreviation on the line they belong to', () => {
+    // The presenter reads this file out loud on the day. The old private splitter broke
+    // on every full stop, so a sponsor read reached them as "…free at curiomaps." /
+    // "com/roads, link in the description." (walkthrough, 2026-08-16).
+    const doc = makeDoc({
+      sections: [
+        {
+          id: 's1',
+          title: 'Sponsor read',
+          body:
+            'The first month is free at curiomaps.com/roads, link in the description. ' +
+            'It shaved 3.5 hours off the route.',
+        },
+      ],
+    })
+    expect(toAutocue(doc)).toBe(
+      '[Sponsor read]\n' +
+        'The first month is free at curiomaps.com/roads, link in the description.\n' +
+        'It shaved 3.5 hours off the route.\n',
+    )
+  })
+
   it('uses the section role as the cue header when there is no title', () => {
     const doc = makeDoc({
       sections: [{ id: 's1', role: 'cold-open', title: '', body: 'Go.' }],

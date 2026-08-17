@@ -53,50 +53,23 @@
 /* ---- shared small type -------------------------------------------------- */
 .ed-craft-lede {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-secondary);
 }
 .ed-craft-note {
   margin: 0;
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-faint);
 }
+/* A sub-heading inside the card — sentence case (the panel type scale, editor.css). */
 .ed-craft-sub {
   margin: 0;
   margin-block-start: var(--w-space-2);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 .ed-craft-count {
   margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
 }
 
 /* The one button shape the drawer uses (mirrors .ed-takes-add). */
+/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
 .ed-craft-btn {
   align-self: flex-start;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-.ed-craft-btn:hover {
-  background-color: var(--w-surface-sunken);
-}
-.ed-craft-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-craft-btn--wide {
   align-self: stretch;
@@ -118,7 +91,7 @@
   flex-direction: column;
   gap: var(--w-space-0-5);
   text-align: start;
-  font: inherit;
+  font-family: inherit;
   color: inherit;
   background-color: var(--w-surface-page);
   border: 1px solid var(--w-line-hairline);
@@ -134,46 +107,14 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.ed-craft-pick-name {
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
-}
-.ed-craft-pick-summary {
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-secondary);
-}
-/* The credit — always a caption UNDER a plain name, never part of the name (ADR 0004). */
-.ed-craft-pick-credit,
-.ed-craft-credit {
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-faint);
-}
+/* The method's name in the picker — `.w-row-title`, like any other row's. */
 
+/* The way back out of a method: the studio's one inline text action, `.ed-link`. */
 .ed-craft-back {
   align-self: flex-start;
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.ed-craft-back:hover {
-  color: var(--w-ink-primary);
-}
-.ed-craft-back:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-craft-title {
   margin: 0;
-  font-size: var(--w-text-subtitle);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 .ed-craft-credit {
   margin: 0;
@@ -189,10 +130,12 @@
   border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
 }
+/* A segmented control, like the Inspector's Status: its own divided shape, the
+   panel's shared control size. */
 .ed-craft-seg-btn {
   flex: 1;
-  font: inherit;
-  font-size: var(--w-text-caption);
+  font-family: inherit;
+  font-size: var(--w-text-meta);
   color: var(--w-ink-secondary);
   background: transparent;
   border: none;
@@ -255,14 +198,10 @@
 .ed-craft-row-key {
   flex: none;
   inline-size: 5ch;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-craft-row-val {
   flex: 1;
   min-inline-size: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 
 /* ---- Method: the beat sheet --------------------------------------------- */
@@ -303,75 +242,41 @@
   display: flex;
   align-items: baseline;
   gap: var(--w-space-2);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-craft-beat-at {
   flex: none;
   margin-inline-start: auto;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
-}
-.ed-craft-beat-note {
-  font-size: var(--w-text-caption);
-  line-height: var(--w-leading-caption);
-  color: var(--w-ink-secondary);
 }
 
 /* ---- Method: the scene card --------------------------------------------- */
-.ed-craft-section-name {
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
-}
 .ed-craft-field {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-0-5);
 }
-.ed-craft-field-label {
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-}
-/* Flat field — the boundary lives on the card, never around the caret (R-D4). */
+/* Flat field — the boundary lives on the card, never around the caret (R-D4). Type,
+   placeholder ink and focus come from `.ed-input` (editor.css); the fill is the card's
+   own page surface rather than the sunken well a standalone field gets. */
 .ed-craft-input {
   inline-size: 100%;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
   background-color: var(--w-surface-page);
-  border: none;
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);
   resize: vertical;
-}
-.ed-craft-input::placeholder {
-  color: var(--w-ink-faint);
-}
-.ed-craft-input:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- Ideate ------------------------------------------------------------- */
 .ed-craft-prompt {
   margin: 0;
   margin-block-end: var(--w-space-2);
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-craft-quote {
   margin: 0;
   margin-block-end: var(--w-space-2);
   padding-inline-start: var(--w-space-3);
   border-inline-start: 2px solid var(--w-line-strong);
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-craft-lenses {
   list-style: none;
@@ -382,11 +287,6 @@
   flex-direction: column;
   gap: var(--w-space-1);
 }
-.ed-craft-lens {
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-secondary);
-}
 .ed-craft-combo {
   margin: 0;
   margin-block-end: var(--w-space-1);
@@ -395,21 +295,12 @@
   gap: var(--w-space-2);
   flex-wrap: wrap;
 }
-.ed-craft-combo-word {
-  font-size: var(--w-text-subtitle);
-  color: var(--w-ink-primary);
-}
-.ed-craft-combo-plus {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
-}
+/* The two words the card is ABOUT (`.w-subject`), and the plus between them. */
 
 /* ---- Memory ------------------------------------------------------------- */
 .ed-craft-from {
   margin: 0;
   margin-block-end: var(--w-space-2);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-craft-lines {
   list-style: none;
@@ -432,34 +323,13 @@
 .ed-craft-line-text {
   grid-column: 1;
   min-inline-size: 0;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
 }
 .ed-craft-line-from {
   grid-column: 1;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
+/* "Forget" is a word inside a row that does something — `.ed-link` (editor.css). */
 .ed-craft-forget {
   grid-column: 2;
   grid-row: 1;
   flex: none;
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: none;
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-1);
-  cursor: pointer;
-}
-.ed-craft-forget:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-craft-forget:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }

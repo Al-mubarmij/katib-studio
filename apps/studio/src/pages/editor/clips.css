@@ -20,55 +20,18 @@
   justify-content: space-between;
   gap: var(--w-space-2);
 }
-.ed-reel-state {
-  color: var(--w-ink-primary);
-}
+/* Shape, size, hover and focus from `.ed-control` (see editor.css) — this button's
+   measurements are the ones the shared control was drawn from. */
 .ed-reel-toggle {
   flex: none;
-  font: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  cursor: pointer;
-}
-.ed-reel-toggle:hover {
-  border-color: var(--w-line-strong);
-}
-.ed-reel-toggle:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the manuscript mark ------------------------------------------------ */
 /* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
    nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
+/* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the mark beside it. */
 .ed-reel-chip {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  block-size: var(--w-space-6);
-  padding-inline: var(--w-space-2);
-  font: inherit;
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-medium);
-  white-space: nowrap;
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
-.ed-reel-chip:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-reel-chip:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the Clips tab (Navigator) ------------------------------------------ */
@@ -81,8 +44,6 @@
 }
 .ed-clips-count {
   margin: 0;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-clips-list {
   list-style: none;
@@ -119,16 +80,11 @@
 }
 .ed-clips-title {
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ed-clips-line {
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -139,13 +95,9 @@
 }
 .ed-clips-words {
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-clips-empty {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 
 /* ---- the Reels lens ----------------------------------------------------- */
@@ -164,8 +116,6 @@
   gap: var(--w-space-3);
   padding-block-end: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 .ed-reels-readout {
   font-family: var(--w-font-mono);
@@ -187,25 +137,14 @@
 .ed-reels-title {
   margin: 0;
   font-family: var(--w-font-display);
-  font-size: var(--w-text-subtitle);
-  line-height: var(--w-leading-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* The jump back into the page — quiet until the clip is hovered or focused, so the
    read stays a read. */
+/* Shape and size from `.ed-control` (editor.css); what is its own is that it is not
+   there until the clip is hovered or focused, so the read stays a read. */
 .ed-reels-open {
   flex: none;
   margin-inline-start: auto;
-  font: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  cursor: pointer;
   opacity: 0;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }

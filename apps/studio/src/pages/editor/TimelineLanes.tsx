@@ -54,9 +54,9 @@ function SectionCard({ id, title, body, meta, onJump }: SectionCardProps) {
   const line = openingLine(body)
   return (
     <button type="button" className="ed-timeline-card" aria-label={`Open ${title}`} onClick={() => onJump(id)}>
-      <Bidi className="ed-timeline-card-title">{title}</Bidi>
-      {line ? <Bidi className="ed-timeline-card-line">{line}</Bidi> : <span className="ed-timeline-card-empty">Nothing written yet.</span>}
-      {meta ? <span className="ed-timeline-card-meta">{meta}</span> : null}
+      <Bidi className="w-row-title ed-timeline-card-title">{title}</Bidi>
+      {line ? <Bidi className="w-prose ed-timeline-card-line">{line}</Bidi> : <span className="w-empty ed-timeline-card-empty">Nothing written yet.</span>}
+      {meta ? <span className="w-meta ed-timeline-card-meta">{meta}</span> : null}
     </button>
   )
 }
@@ -64,7 +64,7 @@ function SectionCard({ id, title, body, meta, onJump }: SectionCardProps) {
 function Lane({ lane, children }: { lane: TimelineLane; children: ReactNode }) {
   return (
     <section className={`ed-timeline-lane ed-timeline-lane--${lane}`} data-timeline-lane={lane}>
-      <h3 className="ed-timeline-lane-title">{LANE_LABELS[lane]}</h3>
+      <h3 className="w-card-title ed-timeline-lane-title">{LANE_LABELS[lane]}</h3>
       {children}
     </section>
   )
@@ -93,7 +93,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
           return (
             <Lane key={lane} lane={lane}>
               {document.sections.length === 0 ? (
-                <p className="ed-timeline-empty">No sections yet.</p>
+                <p className="w-empty ed-timeline-empty">No sections yet.</p>
               ) : (
                 <div className="ed-timeline-track">
                   {document.sections.map((section) => (
@@ -110,7 +110,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
           return (
             <Lane key={lane} lane={lane}>
               {tagged.length === 0 ? (
-                <p className="ed-timeline-empty">No thread tags yet.</p>
+                <p className="w-empty ed-timeline-empty">No thread tags yet.</p>
               ) : (
                 <div className="ed-timeline-track">
                   {tagged.map((section) => (
@@ -138,7 +138,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
           return (
             <Lane key={lane} lane={lane}>
               {promises.length === 0 ? (
-                <p className="ed-timeline-empty">No promises marked yet.</p>
+                <p className="w-empty ed-timeline-empty">No promises marked yet.</p>
               ) : (
                 <div className="ed-timeline-track">
                   {promises.map((promise) => {
@@ -148,8 +148,8 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                       return (
                         <Fragment key={promise.id}>
                           <div className="ed-timeline-card is-unavailable">
-                            <span className="ed-timeline-card-title">The setup section is gone.</span>
-                            <Bidi className="ed-timeline-card-line">{promise.setupText}</Bidi>
+                            <span className="w-row-title ed-timeline-card-title">The setup section is gone.</span>
+                            <Bidi className="w-prose ed-timeline-card-line">{promise.setupText}</Bidi>
                           </div>
                           {payoff ? (
                             <SectionCard
@@ -205,7 +205,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
           return (
             <Lane key={lane} lane={lane}>
               {entries.length === 0 ? (
-                <p className="ed-timeline-empty">No Held Beats added yet.</p>
+                <p className="w-empty ed-timeline-empty">No Held Beats added yet.</p>
               ) : (
                 <div className="ed-timeline-track">
                   {entries.map(({ section, beat }) => (
@@ -217,11 +217,11 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                       aria-label={`Open ${sectionTitle(section.title)} — Held Beat ${formatHeldSeconds(beat.durationSeconds)}`}
                       onClick={() => onJump(section.id)}
                     >
-                      <Bidi className="ed-timeline-card-title">{sectionTitle(section.title)}</Bidi>
-                      <span className="ed-timeline-held-duration" dir="ltr">
+                      <Bidi className="w-row-title ed-timeline-card-title">{sectionTitle(section.title)}</Bidi>
+                      <span className="w-meta ed-timeline-held-duration" dir="ltr">
                         Held in this Section · {formatHeldSeconds(beat.durationSeconds)}
                       </span>
-                      {beat.intention ? <Bidi className="ed-timeline-card-line">{beat.intention}</Bidi> : null}
+                      {beat.intention ? <Bidi className="w-prose ed-timeline-card-line">{beat.intention}</Bidi> : null}
                     </button>
                   ))}
                 </div>
@@ -234,7 +234,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
         return (
           <Lane key={lane} lane={lane}>
             {reels.length === 0 ? (
-              <p className="ed-timeline-empty">No moments marked for reels yet.</p>
+              <p className="w-empty ed-timeline-empty">No moments marked for reels yet.</p>
             ) : (
               <div className="ed-timeline-track">
                 {reels.map((section) => (

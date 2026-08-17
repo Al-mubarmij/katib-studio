@@ -7,10 +7,28 @@
  * seam (`FR-U216`) is ever decided.
  */
 
-/* ---- the tree ---------------------------------------------------------- */
+/* ---- the tree ----------------------------------------------------------
+ * The tree and the panel below it (Materials · Cuts) SHARE one flex column, and the
+ * share is PROPORTIONAL: each sizes from its own content (`flex-basis: auto`) and each
+ * gives up space in proportion to that content when the dock is too short for both.
+ * That is the VS Code sidebar's own behaviour — opening a view takes room from its
+ * siblings, it never empties one of them.
+ *
+ * It used to read `flex: 1`, which is `flex-basis: 0`: that looks like "take whatever
+ * is left" but means "start from nothing", and with the panel sized from its content
+ * there was never anything left. One ordinary Materials record grew the panel past the
+ * dock's height and the tree measured 0px — the writer's only way to navigate the
+ * project, gone, with no visible way back (walkthrough, 2026-08-16).
+ *
+ * The floor below is the other half of the fix: at that point the tree stops yielding
+ * and the overflow lands in the panel's own `.ed-nav-panel-body`, which has scrolled
+ * itself all along. Both containers stay reachable at every height.
+ */
 .ed-nav-tree {
-  flex: 1;
-  min-block-size: 0;
+  flex: 1 1 auto;
+  /* About three rows. It only binds in a very short dock (the stacked layout under
+     48rem), and even there the panel keeps its title and its scrolling body. */
+  min-block-size: 6rem;
   overflow: auto;
 }
 
@@ -19,6 +37,9 @@
 }
 
 .pt-row {
+  /* The containing block for the hover-revealed reorder pair below, which is out of
+     flow so it cannot claim width from the row's label while it is invisible. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--w-space-1);
@@ -87,24 +108,32 @@
   transform: rotate(90deg);
 }
 
+/* The row's PRIMARY fact — the writer's own title. It truncates rather than wrapping,
+   but it is the last thing in the row allowed to give up space (see `.pt-note`). */
 .pt-label {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* A plain qualifier and a plain count — facts, never verdicts (ADR 0004). */
+/* A plain qualifier and a plain count — facts, never verdicts (ADR 0004).
+ *
+ * A qualifier is secondary to the fact it qualifies, so it also yields first. `flex:
+ * none` made it the opposite: the note held its full width while the title shrank, and
+ * a Section row carrying a role note could render its title at 0px (walkthrough,
+ * 2026-08-16). Shrinking is shared in proportion to shrink-factor × content width, so
+ * the large factor spends the note's width before it touches the label's, and the note
+ * truncates on its own ellipsis instead of pushing the title out of the row. */
 .pt-note {
-  flex: none;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-faint);
+  flex: 0 100 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pt-count {
   flex: none;
   margin-inline-start: auto;
-  font-size: var(--w-text-meta);
   font-variant-numeric: tabular-nums;
-  color: var(--w-ink-faint);
 }
 
 /* Drag-reorder, carried over from the binder: the dragged row fades, and a hairline
@@ -120,18 +149,36 @@
 }
 
 /* Drag is mouse-only, so a reorderable row carries a keyboard pair too (WCAG 2.1.1).
-   Quiet until the row is hovered or holds focus, like every other row action here. */
+   Quiet until the row is hovered or holds focus, like every other row action here.
+
+   OUT OF FLOW, and that is the point: opacity hides a box, it does not stop it sizing,
+   so in flow this pair reserved its full width on every row for the ~99% of the time it
+   is invisible — width the row's own title then could not have. Overlaying it on hover
+   is the usual shape for a revealed row action (VS Code's explorer does exactly this),
+   and unlike `display: none` it leaves the buttons in the DOM and focusable, which is
+   what keeps the keyboard reorder pair reachable at all (WCAG 2.1.1). */
 .pt-move {
-  flex: none;
+  position: absolute;
+  inset-inline-end: var(--w-space-2);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   gap: var(--w-space-1);
-  margin-inline-start: var(--w-space-1);
+  padding-inline: var(--w-space-1);
+  border-radius: var(--w-radius-control);
+  /* It sits over the end of the row while it shows, so it carries the row's own
+     hovered background rather than letting the note or count read through it. */
+  background-color: var(--w-surface-sunken);
   opacity: 0;
+  /* Invisible means unclickable: without this the hidden pair would still take the
+     clicks meant for the row underneath it. */
+  pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 .pt-row:hover .pt-move,
 .pt-row:focus-within .pt-move {
   opacity: 1;
+  pointer-events: auto;
 }
 .pt-move-btn {
   display: inline-flex;
@@ -163,9 +210,12 @@
   outline-offset: 1px;
 }
 
-/* ---- the panel under the tree (Materials · Cuts) ------------------------ */
+/* ---- the panel under the tree (Materials · Cuts) ------------------------
+ * `flex-grow: 0`, so spare height goes to the tree rather than to whitespace under a
+ * short Materials list; `flex-shrink: 1` from a content basis, so a long one gives
+ * height back proportionally instead of taking the tree's (see `.ed-nav-tree`). */
 .ed-nav-panel {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-block-size: 0;
   display: flex;
   flex-direction: column;
@@ -177,11 +227,6 @@
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 .ed-nav-panel-body {
   flex: 1;

@@ -296,11 +296,58 @@ export function reconcileProjectDocumentOrder<T extends { id: string; projectId?
  * Rename a project. Returns the SAME reference (no-op) when the trimmed title is
  * unchanged or empty — a project always keeps a name, so a blank rename is refused
  * rather than storing an untitled row.
+ *
+ * A rename is also the writer NAMING the project, so it stamps that fact (see
+ * `PROJECT_NAMED_KEY` below): a project named on purpose is never asked again.
  */
 export function renameProject(project: Project, title: string, now: string): Project {
   const next = title.trim()
   if (!next || next === project.title) return project
-  return { ...project, title: next, updatedAt: now }
+  return {
+    ...project,
+    title: next,
+    updatedAt: now,
+    metadata: { ...project.metadata, [PROJECT_NAMED_KEY]: true },
+  }
+}
+
+/* ---- has the writer named it? (the first-save prompt) -----------------------
+ *
+ * A typed project is named after its TYPE until the writer says otherwise, which is
+ * how four unrelated videos end up all called "Long video" with only a timestamp
+ * between them (walkthrough, 2026-08-16). The studio therefore asks for a name at the
+ * first explicit save — the moment Word, Pages and TextEdit ask, and the only moment
+ * this studio has, since a project here is not a file that has to exist on disk before
+ * you can type into it (which is why Scrivener, Premiere and Resolve ask up front).
+ *
+ * The fact lives in the forward-compat `metadata` bag, exactly like the project TYPE
+ * above and for the same reason: a project written before this existed simply has no
+ * key, and is never rewritten to gain one.
+ */
+
+/** The `metadata` key recording that the writer has named this project. Never renamed. */
+export const PROJECT_NAMED_KEY = 'nameChosen'
+
+/**
+ * True once the writer has named this project themselves — by renaming it, or by
+ * accepting the name they were asked for. Anything other than the literal `true`
+ * reads as "not yet": an unreadable bag must never make a project unopenable.
+ */
+export function projectIsNamed(project: { metadata?: Record<string, unknown> }): boolean {
+  return project.metadata?.[PROJECT_NAMED_KEY] === true
+}
+
+/**
+ * Record that the writer has named this project — including when they looked at the
+ * suggested name and kept it, which is a decision and must not be asked again.
+ *
+ * Returns the SAME reference (no-op) when it is already recorded, so a caller can skip
+ * the write. Deliberately does NOT stamp `updatedAt`: answering the question is not an
+ * edit to the work, the same posture `withProjectType` takes.
+ */
+export function withProjectNamed(project: Project): Project {
+  if (projectIsNamed(project)) return project
+  return { ...project, metadata: { ...project.metadata, [PROJECT_NAMED_KEY]: true } }
 }
 
 /**

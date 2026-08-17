@@ -1,0 +1,187 @@
+/*
+ * @katib/ui — THE TYPE ROLES.
+ *
+ * One class per kind of text, defined once, used everywhere. This is the layer the
+ * studio was missing: the vendored Warraq tokens give the FACES and a named size
+ * ladder (caption 12 · meta 13 · body-sm 14 · body 16 · subtitle 18 · title 22 …),
+ * and `base.css` adds the reading and display serifs — but nothing ever said WHICH
+ * step each kind of text takes. So every surface, built in its own phase, chose for
+ * itself, and by 2026-08-17 one kind of sentence existed at three sizes in three inks
+ * across three cards, while a sub-heading inside a card was set identically to the
+ * card's own title. The owner's own commissioned audit had already named the cause in
+ * general terms: the token discipline was "habit, not law".
+ *
+ * This file is the law. A component says WHAT a piece of text is by putting a role
+ * class on it, and keeps its own class for WHERE it sits (margins, flex, truncation).
+ * Changing how every note in the studio reads is then one edit here, not fifty.
+ *
+ * THE TWO RULES BEHIND THE TABLE, so a new surface settles itself:
+ *   · the WRITER's own words are body-sm in the reading ink;
+ *   · the STUDIO's words about them are caption in the faint ink.
+ *
+ * Roles that share a setting today are still separate roles (a note explains, a meta
+ * states a fact about a row) — they are named apart so one can change without the
+ * other, which is the whole point of naming them at all.
+ *
+ * Every role states its WEIGHT, including the ones that only ever want the plain one.
+ * A role that leaves weight unsaid inherits whatever is above it, and two ancestors
+ * do that without meaning to: a `<th>` is bold by the browser's own stylesheet, and
+ * the project tree bolds the row you are currently in — so the shot list's column
+ * heads came out at the browser's 700, which is not a weight this studio owns, and a
+ * tree row's quiet qualifier came out semibold beside its title. A role has to settle
+ * its own setting or it is not a role.
+ *
+ * Faces are deliberately NOT set here: chrome inherits `--w-font-ui` from the app
+ * shell, and the reading and display serifs belong to the canvas, which owns its own
+ * typography. A role class says size, weight, ink and case — never which typeface.
+ */
+
+/* ---- headings ------------------------------------------------------------ */
+
+/* The name of the PAGE you are on — the Library, and each project view that fills the
+   middle (Brief, Packaging, one deliverable, Hand off). It is the only heading in the
+   studio that names the whole thing on screen, so there is exactly one of it per page
+   and exactly one size for it. The project views each carry three real levels — the
+   page, a titled part of it, a row inside that — and this is the top one; `.w-view-title`
+   below is the second. */
+.w-page-title {
+  font-size: var(--w-text-title);
+  line-height: var(--w-leading-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* A CARD's own title ("SECTION", "HELD BEATS", "MATERIALS"). The only uppercase
+   style in the studio's chrome, so uppercase means exactly one thing. */
+.w-card-title {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w-ink-faint);
+}
+
+/* A sub-heading INSIDE a card ("Open", "Removed", "Lost their place"). Sentence
+   case on purpose — see `.w-card-title`. */
+.w-sub {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-faint);
+}
+
+/* The title of one ROW in a list — a material, a cut, a version, a section. */
+.w-row-title {
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* The heading of a whole VIEW that fills a pane (Coverage, Reels, Skim, a craft
+   method) — and, inside a page that carries `.w-page-title`, the heading of one titled
+   PART of it ("Title", "Description", "Chapters"). One level down from the page's own
+   name, one level up from a row's. */
+.w-view-title {
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* What a card is ABOUT — the section the Inspector is inspecting, the document a
+   library row stands for, the deliverable an overview row opens. It is not
+   `.w-row-title`, which labels one line among many in a list; the subject is the one
+   thing every other word in the card refers back to. It is not `.w-view-title` either,
+   because it belongs to a card rather than to a pane. It shares a setting with that
+   role today and is named apart so the card can change without the pane. */
+.w-subject {
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+
+/* ---- facts --------------------------------------------------------------- */
+
+/* The LABEL half of a labelled fact ("Words", "Runtime", "Format"). */
+.w-label {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}
+
+/* The VALUE half ("15", "≈ 0 min", "Video script"). */
+.w-value {
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-primary);
+}
+
+/* The writer's OWN WORDS quoted inside chrome — a take's preview, a cut's text, a
+   comment's quote. Same setting as a value, named apart because it is the writer's
+   sentence rather than the studio's number, and one may move without the other. */
+.w-prose {
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-primary);
+}
+
+/* A fact ABOUT a row rather than in it: when it happened, where it points, how many
+   words it holds. */
+.w-meta {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}
+
+/* ---- the studio talking -------------------------------------------------- */
+
+/* A note, a help line, a caution — the studio explaining itself. */
+.w-note {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}
+
+/* The same note when it has to be READ rather than noticed: an error, a refusal.
+   The reading ink, never a colour that carries the meaning on its own (ADR 0004). */
+.w-note--loud {
+  color: var(--w-ink-primary);
+}
+
+/* The KIND of a thing, stamped on it in small capitals — a finding's kind, a
+   document's format, the section a search hit came from, whether a source was used,
+   "UNTIMED DRAFT". It reads at a glance and is never the only thing saying so
+   (ADR 0004), which is why it takes the ink the studio speaks in rather than the
+   faint one. It is not `.w-card-title`: that names a card and is spaced wider to say
+   so; a stamp is a word put ON something the writer already has. */
+.w-stamp {
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+
+/* The same stamp when it names the thing the surface exists to find — the kind column
+   in Findings, a format on a library row, the section a search hit matched. */
+.w-stamp--accent {
+  color: var(--w-accent-nile);
+}
+
+/* "Nothing in here yet." It stands where the content would be, so it takes the
+   content's size in the quiet ink — not the note's size. */
+.w-empty {
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}

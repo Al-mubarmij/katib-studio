@@ -102,7 +102,20 @@ async function makeTheFolder(): Promise<void> {
   })
   // The packet engine awaits a real SHA-256 per artifact, which resolves on the task
   // queue rather than the microtask queue — so this waits on timers, not on `then`.
-  for (let i = 0; i < 20; i += 1) {
+  //
+  // It waits for the OUTCOME rather than for a fixed number of ticks. A fixed 20 ticks
+  // was enough on an idle machine and not always enough with the rest of the suite
+  // running beside it, which made these three tests fail perhaps one run in four
+  // (found 2026-08-17). The cap is a backstop so a genuine hang still fails the test
+  // rather than hanging the suite.
+  const before = saved.length
+  for (let i = 0; i < 200 && saved.length === before; i += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+  }
+  // Two more once the bytes are out, so the outcome the view then renders has settled.
+  for (let i = 0; i < 2; i += 1) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })

@@ -20,6 +20,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { splitSentences } from './sentences'
 import { type Format } from './types'
 
 /**
@@ -120,23 +121,26 @@ export function toAutocue(doc: StudioDocument): string {
 
 function autocueSectionBlock(doc: StudioDocument, section: Section): string | null {
   const header = section.title.trim() || section.role?.trim() || ''
-  const lines = [...splitSentences(section.body), ...sectionHeldBeatCues(doc, section)]
+  const lines = [...autocueLines(section.body), ...sectionHeldBeatCues(doc, section)]
   if (!header && lines.length === 0) return null
   return (header ? [`[${header}]`, ...lines] : lines).join('\n')
 }
 
 /**
- * Split prose into one-thought-per-line sentences. Internal whitespace/newlines
- * are collapsed to single spaces first, then the text is cut after each run of
- * sentence-ending punctuation (`.`/`!`/`?`, keeping the punctuation on the line).
- * No lookbehind is used, so it runs on every target the studio builds for.
+ * One thought per line. Internal whitespace and newlines are collapsed to single
+ * spaces FIRST — on a teleprompter the line is the unit of reading, so a break the
+ * writer happened to type inside a sentence must not become a second cue line — and
+ * then the shared splitter cuts it into sentences.
+ *
+ * That splitter used to be a private copy here, and a naive one: it broke on every
+ * `.` regardless of what followed, so a sponsor read mentioning `curiomaps.com/roads`
+ * reached the presenter as two lines with the domain torn in half (walkthrough,
+ * 2026-08-16). This is the highest-stakes text the studio writes — somebody reads it
+ * out loud on camera — so it uses the one implementation, in `sentences.ts`.
  */
-function splitSentences(text: string): string[] {
+function autocueLines(text: string): string[] {
   const collapsed = text.replace(/\s+/g, ' ').trim()
-  if (!collapsed) return []
-  const parts = collapsed.match(/[^.!?]+(?:[.!?]+|$)/g)
-  if (!parts) return [collapsed]
-  return parts.map((s) => s.trim()).filter((s) => s.length > 0)
+  return collapsed ? splitSentences(collapsed) : []
 }
 
 /* ---- Email HTML (export.email-html) -------------------------------------- */

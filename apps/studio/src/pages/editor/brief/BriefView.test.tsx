@@ -128,12 +128,20 @@ describe('the Brief node (ADR 0026)', () => {
     await openBrief()
     expect(q('.br-head__title').textContent).toBe('Brief')
     expect(q('.br-head__meta').textContent).toContain('Script')
+    // The page's own name takes the ONE page-title role (type.css: "exactly one size
+    // for it"); the strapline underneath is a fact ABOUT the page, not the page's name.
+    expect(q('.br-head__title').classList.contains('w-page-title')).toBe(true)
+    expect(q('.br-head__meta').classList.contains('w-meta')).toBe(true)
   })
 
   it('shows exactly the fields the PACK declares, in the pack’s order', async () => {
     await openBrief()
-    const labels = all<HTMLElement>('.br-field__title').map((el) => el.textContent?.trim())
+    const titles = all<HTMLElement>('.br-field__title')
+    const labels = titles.map((el) => el.textContent?.trim())
     expect(labels).toEqual(LONG_VIDEO_BRIEF_PROFILE.fields.map((field) => field.label))
+    // Each field's own title is one level down from the page's name (`.w-view-title`),
+    // never the page-title role itself — there is exactly one of those per page.
+    expect(titles.every((el) => el.classList.contains('w-view-title'))).toBe(true)
   })
 
   it('names the trade’s own word for a field rather than inventing one', async () => {

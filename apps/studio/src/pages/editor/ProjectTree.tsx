@@ -362,8 +362,8 @@ export function ProjectTree({
             </span>
 
             {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
-            {row.note && <span className="pt-note">{row.note}</span>}
-            {row.count !== undefined && <span className="pt-count">{row.count}</span>}
+            {row.note && <span className="w-meta pt-note">{row.note}</span>}
+            {row.count !== undefined && <span className="w-meta pt-count">{row.count}</span>}
 
             {/* Drag is mouse-only, so a reorderable row also carries a quiet
                 keyboard-operable Move-up / Move-down pair (WCAG 2.1.1) — the same pair

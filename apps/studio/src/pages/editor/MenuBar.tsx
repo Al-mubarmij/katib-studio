@@ -293,7 +293,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
         role={checkable ? 'menuitemcheckbox' : 'menuitem'}
         aria-checked={checkable ? item.checked : undefined}
         aria-keyshortcuts={item.shortcut}
-        className="ed-menu-item"
+        className="ed-menuitem ed-menu-item"
         tabIndex={-1}
         disabled={item.disabled}
         ref={(el) => {
@@ -314,7 +314,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
         {/* The accelerator column. Rows without a shortcut simply leave it empty —
             the label takes the space, so nothing shifts. */}
         {item.shortcut ? (
-          <span className="ed-menu-shortcut" aria-hidden="true">
+          <span className="w-meta ed-menu-shortcut" aria-hidden="true">
             {item.shortcut}
           </span>
         ) : null}
@@ -338,7 +338,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
           role="menuitem"
           aria-haspopup="menu"
           aria-expanded={isOpen}
-          className={cn('ed-menu-item', 'has-sub', isOpen && 'is-open')}
+          className={cn('ed-menuitem', 'ed-menu-item', 'has-sub', isOpen && 'is-open')}
           tabIndex={-1}
           disabled={item.disabled}
           ref={(el) => {
@@ -389,7 +389,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
               role="menuitem"
               aria-haspopup="menu"
               aria-expanded={isOpen}
-              className={cn('ed-menu-top', isOpen && 'is-open')}
+              className={cn('ed-menuitem', 'ed-menuitem--top', 'ed-menu-top', isOpen && 'is-open')}
               tabIndex={menu.id === tabStop ? 0 : -1}
               ref={(el) => {
                 topRefs.current.set(menu.id, el)

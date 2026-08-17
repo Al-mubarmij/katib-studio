@@ -36,10 +36,36 @@ describe('analyzeRhythm', () => {
   })
 
   it('treats empty or whitespace-only text as no sentences', () => {
-    for (const text of ['', '   ', '\n\n', '...']) {
+    for (const text of ['', '   ', '\n\n']) {
       const r = analyzeRhythm(text)
       expect(r).toEqual({ sentences: [], count: 0, average: 0, shortest: 0, longest: 0 })
     }
+  })
+
+  it('counts a section that is only punctuation as the one thing it is', () => {
+    // The old private splitter discarded terminators, so a body of "..." came out as
+    // nothing at all. The shared splitter keeps punctuation with the piece it ends, so
+    // this now reads as one sentence — which is what is on the page.
+    expect(analyzeRhythm('...').count).toBe(1)
+  })
+
+  it('counts a sentence with a website in it once, not twice (walkthrough, 2026-08-16)', () => {
+    // The reported case: a real sponsor read of three sentences was reported as four,
+    // with an invented ~5-word one among them — the strip's whole job is to show the
+    // writer their real rhythm, so a phantom sentence is the instrument lying (ADR 0004).
+    const sponsorRead =
+      'This video is brought to you by CurioMaps. It has the full route of the Via Appia. ' +
+      'The first month is free at curiomaps.com/roads, link in the description.'
+    const r = analyzeRhythm(sponsorRead)
+    expect(r.count).toBe(3)
+    expect(r.sentences).toEqual([8, 9, 11])
+    expect(r.shortest).toBe(8)
+  })
+
+  it('does not split a decimal figure into two sentences', () => {
+    const r = analyzeRhythm('The road ran 3.5 metres deep.')
+    expect(r.count).toBe(1)
+    expect(r.sentences).toEqual([6])
   })
 })
 

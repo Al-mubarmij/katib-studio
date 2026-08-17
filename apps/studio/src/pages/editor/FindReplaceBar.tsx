@@ -142,7 +142,7 @@ export function FindReplaceBar({
             <input
               ref={inputRef}
               type="text"
-              className="ed-find-input"
+              className="ed-input ed-find-input"
               aria-label="Find in document"
               placeholder="Find in document"
               dir="auto"
@@ -152,7 +152,7 @@ export function FindReplaceBar({
             />
             {/* Count + match-case toggle sit INSIDE the field's trailing edge (the
                 VS Code find-widget shape), not as outlined chips floating outside. */}
-            <span className="ed-find-count" aria-live="polite">
+            <span className="w-meta ed-find-count" aria-live="polite">
               {readout}
             </span>
             <button
@@ -204,7 +204,7 @@ export function FindReplaceBar({
             <div className="ed-find-field">
               <input
                 type="text"
-                className="ed-find-input"
+                className="ed-input ed-find-input"
                 aria-label="Replace with"
                 placeholder="Replace with"
                 dir="auto"

@@ -85,7 +85,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
     <div className="ed-cuts">
       {hasAnyCuts && (
         <input
-          className="ed-cuts-search"
+          className="ed-input ed-cuts-search"
           type="search"
           value={query}
           aria-label="Search cuts"
@@ -96,30 +96,30 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
       )}
 
       {!hasAnyCuts ? (
-        <p className="ed-cuts-empty">
+        <p className="w-empty ed-cuts-empty">
           No cuts yet. Removed sections are kept here so nothing is lost.
         </p>
       ) : (
         <>
           {cuts.length > 0 &&
             (filtered.length === 0 ? (
-              <p className="ed-cuts-empty">No cuts match your search.</p>
+              <p className="w-empty ed-cuts-empty">No cuts match your search.</p>
             ) : (
               <ul className="ed-cuts-list">
                 {filtered.map((cut) => (
                   <li key={cut.id} className="ed-cuts-item">
-                    <div className="ed-cuts-title" dir="auto">
+                    <div className="w-row-title ed-cuts-title" dir="auto">
                       {cut.title.trim() || 'Untitled section'}
                     </div>
                     {cut.preview && (
-                      <p className="ed-cuts-preview" dir="auto">
+                      <p className="w-prose ed-cuts-preview" dir="auto">
                         {cut.preview}
                       </p>
                     )}
-                    <div className="ed-cuts-when">Cut {relativeTime(cut.cutAt)}</div>
+                    <div className="w-meta ed-cuts-when">Cut {relativeTime(cut.cutAt)}</div>
                     <button
                       type="button"
-                      className="ed-cuts-restore"
+                      className="ed-control ed-cuts-restore"
                       onClick={() => onRestore(cut.id)}
                     >
                       Restore
@@ -131,22 +131,22 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
 
           {cutTakes.length > 0 && (
             <div>
-              <h3 className="ed-takes-sub">Removed takes</h3>
+              <h3 className="w-sub ed-takes-sub">Removed takes</h3>
               <ul className="ed-cuts-list">
                 {filteredTakes.map((take) => {
                   const when = relativeTime(take.createdAt)
                   const whereFrom = takeSectionLabel(take, takes, sections)
                   return (
                     <li key={take.id} className="ed-cuts-item">
-                      <p className="ed-cuts-preview" dir="auto">
+                      <p className="w-prose ed-cuts-preview" dir="auto">
                         {take.preview || '—'}
                       </p>
-                      <div className="ed-cuts-when">
+                      <div className="w-meta ed-cuts-when">
                         {when ? `${whereFrom} · Cut ${when}` : whereFrom}
                       </div>
                       <button
                         type="button"
-                        className="ed-cuts-restore"
+                        className="ed-control ed-cuts-restore"
                         aria-label={`Put back take: ${take.preview}`}
                         onClick={() => restoreTake(take.id)}
                       >

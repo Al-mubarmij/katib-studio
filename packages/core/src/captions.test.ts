@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captionTranscript, derivedCaptions, longestCaptionLine, splitSentences } from './captions'
+import { captionTranscript, derivedCaptions, longestCaptionLine } from './captions'
 import { type StudioDocument } from './document'
 
 const NOW = '2026-08-16T00:00:00.000Z'
@@ -20,38 +20,9 @@ function doc(body: string, more: { id: string; body: string }[] = []): StudioDoc
   }
 }
 
-describe('sentences', () => {
-  it('splits on sentence-ending punctuation followed by a space', () => {
-    expect(splitSentences('One thing. Then another! And a third?')).toEqual([
-      'One thing.',
-      'Then another!',
-      'And a third?',
-    ])
-  })
-
-  it('does not split a decimal number or a domain', () => {
-    expect(splitSentences('It ran 3.5 seconds. See youtube.com/watch now.')).toEqual([
-      'It ran 3.5 seconds.',
-      'See youtube.com/watch now.',
-    ])
-  })
-
-  it('keeps a run of punctuation with the sentence it ends', () => {
-    expect(splitSentences('Really?! Yes.')).toEqual(['Really?!', 'Yes.'])
-  })
-
-  it('treats a line the writer broke as a boundary of its own', () => {
-    expect(splitSentences('First line\nSecond line')).toEqual(['First line', 'Second line'])
-  })
-
-  it('splits Arabic prose on the Arabic question mark and full stop', () => {
-    expect(splitSentences('ماذا حدث؟ لا أحد يعرف۔ ثم انفجر.')).toEqual([
-      'ماذا حدث؟',
-      'لا أحد يعرف۔',
-      'ثم انفجر.',
-    ])
-  })
-})
+// The sentence split itself moved to `sentences.ts` when the teleprompter and the
+// Rhythm strip stopped keeping their own copies of it; its tests moved with it, to
+// `sentences.test.ts`. What stays here is the caption chunker built on top of it.
 
 describe('the untimed caption draft', () => {
   it('keeps a short sentence on ONE line — Netflix breaks only past the limit', () => {

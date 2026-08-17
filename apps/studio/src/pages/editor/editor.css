@@ -34,7 +34,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--w-space-1);
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-secondary);
   background: transparent;
@@ -70,6 +70,27 @@
   font-size: var(--w-text-subtitle);
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-secondary);
+  cursor: text;
+}
+/* The same name, being typed. Flat — the caret is the signal, not a box (the house
+   field rule) — and the same metrics as the static name, so nothing shifts when the
+   field opens under the writer's eye. */
+.ed-project-name-input {
+  flex: none;
+  inline-size: 22rem;
+  max-inline-size: 100%;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: none;
+  border-block-end: 1px solid var(--w-line-hairline);
+  padding: 0;
+}
+.ed-project-name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }
 
 /* The project's TYPE, as a quiet factual qualifier beside its name — plain text, not
@@ -185,7 +206,7 @@
   flex: 1;
 }
 .ed-banner-btn {
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-on-accent);
@@ -384,23 +405,14 @@
   gap: var(--w-space-3);
   text-align: center;
 }
+/* It is a project view like Packaging or the Brief, so it is titled like one. */
 .ed-node-view__title {
   margin: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
-.ed-node-view__blurb {
-  margin: 0;
-  font-size: var(--w-text-body);
-  line-height: var(--w-leading-body);
-  color: var(--w-ink-secondary);
-}
+.ed-node-view__blurb,
 .ed-node-view__note {
   margin: 0;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-faint);
 }
 .ed-dock--right {
   grid-area: props;
@@ -424,19 +436,19 @@
 .ed-version-compare-header { border-block-end: 1px solid var(--w-line-hairline); padding-block-end: var(--w-space-4); }
 .ed-version-compare-kicker,
 .ed-version-compare-change { margin: 0; font-size: var(--w-text-meta); color: var(--w-ink-secondary); }
-.ed-version-compare-header h2 { margin: var(--w-space-1) 0 0; font: inherit; font-size: var(--w-text-subtitle); }
-.ed-version-compare-return { font: inherit; font-size: var(--w-text-body-sm); border: 1px solid var(--w-line-control); border-radius: var(--w-radius-control); background: transparent; padding: var(--w-space-1) var(--w-space-2); cursor: pointer; }
+.ed-version-compare-header h2 { margin: var(--w-space-1) 0 0; font-family: inherit; font-size: var(--w-text-subtitle); }
+.ed-version-compare-return { font-family: inherit; font-size: var(--w-text-body-sm); border: 1px solid var(--w-line-control); border-radius: var(--w-radius-control); background: transparent; padding: var(--w-space-1) var(--w-space-2); cursor: pointer; }
 .ed-version-compare-facts { justify-content: flex-start; padding-block: var(--w-space-4); }
 .ed-version-compare-fact { display: grid; gap: var(--w-space-1); font-size: var(--w-text-body-sm); }
 .ed-version-compare-fact time { color: var(--w-ink-secondary); font-size: var(--w-text-meta); }
 .ed-version-compare-results { display: grid; gap: var(--w-space-4); }
 .ed-version-compare-section { border-block-start: 1px solid var(--w-line-hairline); padding-block-start: var(--w-space-3); }
-.ed-version-compare-section h3 { margin: var(--w-space-2) 0 0; font: inherit; font-size: var(--w-text-body-sm); font-weight: var(--w-weight-semibold); }
-.ed-version-compare-text { margin: var(--w-space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-family: var(--w-font-reading); }
+.ed-version-compare-section h3 { margin: var(--w-space-2) 0 0; font-family: inherit; font-size: var(--w-text-body-sm); font-weight: var(--w-weight-semibold); }
+.ed-version-compare-text { margin: var(--w-space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--w-font-reading); }
 .ed-version-compare-addition { background: color-mix(in srgb, var(--w-accent-nile) 16%, transparent); }
 .ed-version-compare-deletion { text-decoration: line-through; background: var(--w-surface-sunken); }
 .ed-version-compare-unsafe,
-.ed-version-compare-empty { margin: var(--w-space-4) 0 0; color: var(--w-ink-secondary); }
+.ed-version-compare-empty { margin: var(--w-space-4) 0 0; }
 
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
 .ed-dock {
@@ -468,11 +480,6 @@
 .ed-dock-title {
   flex: 1;
   min-inline-size: 0;
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--w-ink-faint);
 }
 .ed-dock-collapse {
   flex: none;
@@ -814,36 +821,19 @@ body.ed-resizing-rows {
   gap: var(--w-space-2);
   max-inline-size: 360px;
 }
+/* Type, flatness, placeholder ink and focus from `.ed-input` above. */
 .ed-find-input {
   flex: 1;
-  min-inline-size: 0;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   background: transparent;
-  border: none;
   padding-block: var(--w-space-2);
   padding-inline: 0;
 }
 .ed-find-input:focus {
   outline: none;
 }
-/* Now that the box is gone, the input carries its own keyboard focus ring. It is
-   CHROME, so it keeps the ring — only the canvas fields go ringless (see the
-   de-chrome block above). */
-.ed-find-input:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-.ed-find-input::placeholder {
-  color: var(--w-ink-faint);
-}
 .ed-find-count {
   flex: none;
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }
 .ed-find-controls {
@@ -860,7 +850,7 @@ body.ed-resizing-rows {
   inline-size: var(--w-space-7);
   block-size: var(--w-space-7);
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-secondary);
   background: transparent;
@@ -892,7 +882,7 @@ body.ed-resizing-rows {
 }
 .ed-find-text-btn {
   flex: none;
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-secondary);
   background: transparent;
@@ -1000,7 +990,7 @@ body.ed-resizing-rows {
   margin-block-start: var(--w-space-4);
   padding-block: var(--w-space-3);
   padding-inline: var(--w-space-3);
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-secondary);
@@ -1054,6 +1044,266 @@ body.ed-resizing-rows {
   block-size: 1px;
   background-color: var(--w-accent-nile);
 }
+/* ---- type -------------------------------------------------------------
+ * The type roles live in `@katib/ui`'s `type.css` — one class per kind of text
+ * (w-card-title · w-sub · w-row-title · w-view-title · w-label · w-value · w-prose ·
+ * w-meta · w-note · w-empty), defined once for the whole studio. A component says
+ * WHAT its text is by carrying the role class, and keeps its own class for WHERE it
+ * sits. Nothing in this sheet may set its own size or ink for a text role; two
+ * stylelint rules enforce that, and they also ban the `font` shorthand, which quietly
+ * resets a role's size while looking like it only sets the typeface.
+ *
+ * What this sheet still owns are the two INTERACTIVE shapes below, because a control
+ * is a box as well as a piece of text.
+ */
+
+/* ---- one control -------------------------------------------------------
+ * THE button a panel card acts through — "Mark for reel", "Add take", "Add
+ * material", "Add comment", "Restore", "Run". One shape, one size, in one place.
+ *
+ * It exists because they were seven near-identical rules in five stylesheets, each
+ * written in its own phase and each picking its own size from the scale: 12px, 13px
+ * and 14px controls sat in one panel, in three different shapes, and the comment
+ * composer's own buttons had never been styled at all — so Tailwind's preflight
+ * stripped the browser's button chrome and left them at the page's 16px with no
+ * padding or border (found by the owner, 2026-08-17). Nothing could have caught that,
+ * because there was nothing to be consistent WITH.
+ *
+ * The measurements are the Inspector's Section card, which was the one card with a
+ * complete and coherent set: card title 12px uppercase · key 12px · value 14px ·
+ * CONTROL 13px · note 12px. `katib/no-control-font-size` (stylelint) now keeps a new
+ * control from inventing its own.
+ *
+ * Chips are deliberately NOT this: a thread tag, a findings filter and a lens toggle
+ * are a separate, internally consistent family (12px, pill, `--w-chip-height`), which
+ * is how every design system treats a chip. So are icon-only buttons.
+ */
+.ed-control,
+/* Two action ROWS whose every child is one of these controls. They take it by
+   position rather than by class because their buttons are written in several places
+   (a comment's Resolve/Reopen/Remove, a passage link's jumps, a Held Beat's
+   Earlier/Later), and a class per button is one more thing to forget. */
+.ed-comment-actions button,
+.ed-held-actions button {
+  font-family: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+}
+/* The accent variant is the card's OWN action ("Add material", "Mark as setup",
+   "Lock draft", "Run") — the one thing that card is for, as against a control that
+   only changes a value. Same shape and size; the accent is the only difference. */
+.ed-control--accent {
+  color: var(--w-accent-nile);
+  font-weight: var(--w-weight-medium);
+}
+.ed-control:hover:not(:disabled),
+.ed-comment-actions button:hover:not(:disabled),
+.ed-held-actions button:hover:not(:disabled) {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-sunken);
+}
+.ed-control:disabled,
+.ed-comment-actions button:disabled,
+.ed-held-actions button:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-control:focus-visible,
+.ed-comment-actions button:focus-visible,
+.ed-held-actions button:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- one inline text action --------------------------------------------
+ * The other kind of button a card holds: a word inside a row rather than a control
+ * beside it ("Remove", "Payoff here"). It is underlined, because a plain coloured word
+ * that does something has to say so — and it is deliberately NOT the pill, so a row's
+ * own actions never compete with the card's.
+ *
+ * One rule for the same reason as `.ed-control`: these were two — 12px ink-faint in
+ * Takes, 12px ink-secondary in Promises — for the identical job.
+ */
+.ed-link {
+  font-family: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ed-link:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+}
+.ed-link:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+  text-decoration: none;
+}
+.ed-link:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- one chip -----------------------------------------------------------
+ * The third shape, and a deliberately separate one: a control DOES something once, a
+ * chip STANDS FOR something you can see — a thread on a section, a filter in Findings,
+ * a format in the Library, the preview surface being drawn, the marks the manuscript's
+ * hover tools carry.
+ *
+ * There were eight of them across six sheets. They agreed on 12px and on almost
+ * nothing else: three repeated the same fifteen declarations verbatim, the resting
+ * fill was drawn three ways, and two of them made the label SEMIBOLD once it was the
+ * current one. That last is the one that mattered — a bolder label is a wider label,
+ * so choosing a filter nudged every chip after it along the row. Gmail's search chips
+ * and Chrome DevTools' filter pills both mark the pressed one by FILLING it and leave
+ * the label exactly where it stood.
+ */
+.ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-chip-height);
+  padding-block: 2px;
+  padding-inline: var(--w-space-2);
+  font-family: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+  background-color: var(--w-surface-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-full);
+}
+button.ed-chip,
+label.ed-chip {
+  cursor: pointer;
+}
+button.ed-chip:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+}
+.ed-chip:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-chip:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* Drawn as an edge instead of a fill, for a chip that sits on a card or a page whose
+   own surface is already tinted — a second fill there reads as a second panel. */
+.ed-chip--outline {
+  background-color: transparent;
+  border-color: var(--w-line-hairline);
+}
+button.ed-chip--outline:hover:not(:disabled) {
+  background-color: var(--w-surface-sunken);
+}
+/* The chip that lands on the PAPER: the per-section marks in the manuscript's hover
+   tools. It takes the tool row's own square corner and its 24px height, because it
+   stands in a line with `.ed-section-tool` and a taller pill would break that line. */
+.ed-chip--mark {
+  min-block-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  border-radius: var(--w-radius-control);
+}
+/* An invitation rather than a state — "+ thread". Dashed, so it reads as a place a
+   chip could go rather than one that is already there. */
+.ed-chip--ghost {
+  color: var(--w-ink-faint);
+  background-color: transparent;
+  border-style: dashed;
+  border-color: var(--w-line-strong);
+}
+.ed-chip--ghost:hover {
+  color: var(--w-accent-nile);
+  border-color: var(--w-accent-nile);
+}
+/* Pressed: the studio's existing pressed idiom, already used by the Skim toggle and
+   the find bar's match-case button. Fill, edge and ink — never a heavier label. Both
+   state class names are listed because the surfaces that own them predate this rule
+   and renaming a state class would move nothing but risk. */
+.ed-chip.is-active,
+.ed-chip.is-current,
+.ed-chip[aria-pressed='true'] {
+  color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+  border-color: var(--w-accent-nile);
+}
+
+/* ---- one text field -----------------------------------------------------
+ * Every place the writer types outside the manuscript: a packaging field, a brief
+ * field, a search box, an in-place rename, a material's notes. One size and one ink,
+ * so a sentence typed into the studio reads the same wherever it was typed — they had
+ * spread to 14px, 16px and unset across nine sheets, and an unset one inherited the
+ * page's 16px, which is how the comment composer ended up bigger than the panel it
+ * sits in.
+ *
+ * FLAT is the house rule (R-D4) and it is VS Code's input widget too: the field is a
+ * well with no resting edge at all, and the only outline it ever draws is the focus
+ * ring. So this rule sets the type and the flatness; the two fills below are the
+ * only variation, and they are about WHERE the field sits, not what it is.
+ */
+.ed-input {
+  min-inline-size: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  border: none;
+}
+.ed-input::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+/* A field that stands on its own on a page, with nothing but the page behind it: the
+   tinted well is what says "type here" once the border is gone. A field inside a card
+   or a row keeps the bare form — the card is already the box. */
+.ed-input--well {
+  inline-size: 100%;
+  background-color: var(--w-surface-sunken);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+}
+
+/* ---- one menu row -------------------------------------------------------
+ * The menu bar, its drop-downs, its flyouts, the lens picker and the Library's
+ * "Move to ▸" list are all the same row and had three sizes between them. Word,
+ * Google Docs, VS Code and Final Cut all drive a menu bar and every menu it opens
+ * from one metric: a submenu that reads smaller than the menu that opened it looks
+ * like a different application leaking through.
+ *
+ * Type and state only — each menu keeps its own padding and its own placement.
+ */
+.ed-menuitem {
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.ed-menuitem:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+/* The menu bar's own names are quiet until you are on them — they label the bar, they
+   are not the choices. */
+.ed-menuitem--top {
+  color: var(--w-ink-secondary);
+}
+
 /* ---- threads (selected-section lane tags) ------------------------------ */
 /* The familiar label/tag row (Notion / Linear), inside the Inspector card: this
    section's lanes as small, flat, removable chips + a quiet "+ thread" affordance.
@@ -1066,19 +1316,7 @@ body.ed-resizing-rows {
   gap: var(--w-space-2);
   margin-block-end: var(--w-space-3);
 }
-.ed-thread {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  min-block-size: var(--w-chip-height);
-  padding-block: 2px;
-  padding-inline: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background-color: var(--w-surface-sunken);
-  border-radius: var(--w-radius-full);
-}
+/* Shape, size and ink from `.ed-chip` above; a thread tag adds nothing of its own. */
 .ed-thread-label {
   min-inline-size: 0;
 }
@@ -1090,7 +1328,7 @@ body.ed-resizing-rows {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   font-size: var(--w-text-body-sm);
   line-height: 1;
   color: var(--w-ink-faint);
@@ -1113,17 +1351,12 @@ body.ed-resizing-rows {
   display: inline-flex;
   align-items: center;
 }
+/* A chip you type into: `.ed-chip` draws it, so the half-written thread already looks
+   like the tag it is about to become; the caret is the only thing marking it as a
+   field, which is the flat-field rule doing exactly what it is for. */
 .ed-thread-input {
-  min-block-size: var(--w-chip-height);
   inline-size: 12ch;
-  padding-block: 2px;
-  padding-inline: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
   color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-  border: none;
-  border-radius: var(--w-radius-full);
 }
 .ed-thread-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -1132,31 +1365,11 @@ body.ed-resizing-rows {
 .ed-thread-input::placeholder {
   color: var(--w-ink-faint);
 }
-/* "+ thread" — the existing quiet chip affordance, now always visible in Properties. */
+/* "+ thread" — the ghost chip, always visible in Properties. */
 .ed-thread-plus {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--w-chip-height);
-  padding-block: 2px;
-  padding-inline: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px dashed var(--w-line-strong);
-  border-radius: var(--w-radius-full);
-  cursor: pointer;
   transition:
     color var(--w-motion-overlay) var(--w-motion-easing),
     border-color var(--w-motion-overlay) var(--w-motion-easing);
-}
-.ed-thread-plus:hover {
-  color: var(--w-accent-nile);
-  border-color: var(--w-accent-nile);
-}
-.ed-thread-plus:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- remove-section undo toast (mirrors the library's pattern) --------- */
@@ -1197,7 +1410,7 @@ body.ed-resizing-rows {
   border: none;
   background: none;
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   font-weight: var(--w-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1219,7 +1432,7 @@ body.ed-resizing-rows {
   block-size: var(--w-space-5);
   margin-inline-start: calc(-1 * var(--w-space-2));
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   line-height: 1;
   color: inherit;
   opacity: 0.7;
@@ -1379,15 +1592,13 @@ body.ed-resizing-rows {
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
 }
+/* Type and disabled ink from `.ed-menuitem` — this menu reads like every other. */
 .ed-lanes-item {
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
   inline-size: 100%;
-  font: inherit;
-  font-size: var(--w-text-body-sm);
   text-align: start;
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding-block: var(--w-space-2);
@@ -1465,10 +1676,6 @@ body.ed-resizing-rows {
 }
 .ed-skim-title {
   font-family: var(--w-font-display);
-  font-size: var(--w-text-subtitle);
-  line-height: var(--w-leading-title);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
 }
 /* The opening line + word-count sit on one quiet sub-row. */
 .ed-skim-sub {
@@ -1476,6 +1683,8 @@ body.ed-resizing-rows {
   align-items: baseline;
   gap: var(--w-space-3);
 }
+/* The opening line is the WRITER's sentence, so it takes the writer's setting and the
+   reading face — it was a step quieter than the same sentence in a take's preview. */
 .ed-skim-line {
   flex: 1;
   min-inline-size: 0;
@@ -1483,22 +1692,16 @@ body.ed-resizing-rows {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-secondary);
 }
 .ed-skim-empty {
   flex: 1;
   min-inline-size: 0;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body-sm);
   font-style: italic;
-  color: var(--w-ink-faint);
 }
 .ed-skim-count {
   flex: none;
   font-family: var(--w-font-mono);
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
   white-space: nowrap;
 }
 /* Empty piece: nothing to skim. Calm, matches the manuscript's own empty state. */
