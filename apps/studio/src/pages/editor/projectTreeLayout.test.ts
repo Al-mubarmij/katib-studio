@@ -40,35 +40,69 @@ function flexParts(selector: string): { grow: string; shrink: string; basis: str
   return { grow, shrink, basis }
 }
 
-describe('the Navigator column: tree + Materials/Cuts panel (Finding 3)', () => {
-  it('sizes the tree from its own content, so the panel cannot take the whole column', () => {
+describe('the Navigator column: the stacked sections (Finding 3, and N2)', () => {
+  it('sizes the tree from its own content, so a panel cannot take the whole column', () => {
     // `flex: 1` — the old value — is `flex-basis: 0`: the tree started from nothing and
     // received only what the content-sized panel left over, which was nothing.
-    const tree = flexParts('.ed-nav-tree')
+    const tree = flexParts('.ed-nav-section--tree')
     expect(tree.basis).toBe('auto')
     expect(tree.grow).toBe('1')
     expect(tree.shrink).toBe('1')
   })
 
   it('gives the tree a real minimum height, so it can never reach 0px', () => {
-    const minimum = declarationsFor('.ed-nav-tree')['min-block-size']
+    const minimum = declarationsFor('.ed-nav-section--tree')['min-block-size']
     expect(minimum).toBeDefined()
     expect(minimum).not.toBe('0')
     // In rem, so the floor tracks the row height rather than a device pixel.
     expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
   })
 
-  it('lets the panel shrink, and leaves spare height to the tree', () => {
-    const panel = flexParts('.ed-nav-panel')
+  it('lets a panel section shrink, and leaves spare height to the tree', () => {
+    const panel = flexParts('.ed-nav-section--panel')
     expect(panel.grow).toBe('0')
     expect(panel.shrink).toBe('1')
     expect(panel.basis).toBe('auto')
   })
 
-  it('keeps the panel’s own body scrolling, which is what absorbs the overflow', () => {
-    const body = declarationsFor('.ed-nav-panel-body')
+  it('floors an open panel too, so a squeezed section still shows something', () => {
+    // Three open sections left the third with its header and 12px of body — expanded,
+    // and showing nothing (fresh browser, 2026-08-17). It stops yielding here and the
+    // stack scrolls instead.
+    const minimum = declarationsFor('.ed-nav-section--panel')['min-block-size']
+    expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
+    // …and a folded one gives that floor straight back, or three collapsed headers
+    // would reserve the height of three open sections.
+    expect(declarationsFor('.ed-nav-section--collapsed')['min-block-size']).toBe('0')
+  })
+
+  it('keeps every section’s own body scrolling, which is what absorbs the overflow', () => {
+    const body = declarationsFor('.ed-nav-section__body')
     expect(body.overflow).toBe('auto')
     expect(body['min-block-size']).toBe('0')
+  })
+
+  it('scrolls the whole stack once the floors outgrow the dock', () => {
+    // Three open sections at the 700px stacked height cannot all fit. The column
+    // scrolls; it never clips one of them away (the walkthrough's 700px residual).
+    const stack = declarationsFor('.ed-nav-sections')
+    expect(stack['overflow-y']).toBe('auto')
+    expect(stack['min-block-size']).toBe('0')
+  })
+
+  it('keeps a section’s header at full height however short the dock gets', () => {
+    // The header carries the name, the chevron and the ×. If it could shrink, the way
+    // OUT of a squeezed section would be the first thing to disappear.
+    expect(declarationsFor('.ed-nav-section__head').flex).toBe('none')
+  })
+
+  it('takes a collapsed section out of the competition for height', () => {
+    const collapsed = declarationsFor('.ed-nav-section--collapsed')
+    expect(collapsed.flex).toBe('none')
+    expect(collapsed['min-block-size']).toBe('0')
+    // `[hidden]` must beat the body's own `display`, or a collapsed section stays on
+    // screen (the same trap `.ed-centre[hidden]` was written for).
+    expect(declarationsFor('.ed-nav-section__body[hidden]').display).toBe('none')
   })
 })
 

@@ -291,34 +291,61 @@ export function LibraryPage() {
         </section>
       ) : (
         <>
+          {/* THE FRONT DOOR (N2). The three format tiles used to be the whole of it, and
+              the most prominent thing on the studio's home screen made the least
+              intentional result: a document with no project of its own, landing in the
+              default "Writing" project a writer never chose (QA 19). Nothing about that
+              model is wrong — an unfiled document has always resolved to a real project,
+              which is why there is no such thing as writing "outside" one (GAP 23) — so
+              this changes PRESENTATION and nothing else. Making a project is the primary
+              action; starting one document on its own is still one click, on a quieter
+              row that says where it goes. Both buttons call exactly what they called
+              before. */}
           <section className="library__section">
             <div className="library__section-head">
               <span className="w-card-title library__section-label">New</span>
             </div>
-            <div className="new-grid">
-              {formats.map((format) => (
-                <button
-                  key={format.id}
-                  type="button"
-                  className="new-tile"
-                  onClick={() => void createDocument(format.id)}
-                >
-                  <span className="new-tile__icon" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    >
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+            <div className="new-start">
+              <button type="button" className="new-start__primary" onClick={() => void createProject()}>
+                <span className="new-start__icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+                <span className="new-start__text">
+                  <span className="w-subject new-start__label">New project</span>
+                  <span className="w-note new-start__caption">
+                    A workspace for one job — its writing, its research, and what goes out with it.
                   </span>
-                  <span className="w-subject new-tile__label">{format.label}</span>
-                  <span className="w-note new-tile__caption">{newTileCaption(format)}</span>
-                </button>
-              ))}
+                </span>
+              </button>
+
+              <div className="new-quick" role="group" aria-labelledby="library-quick-label">
+                <p className="w-note new-quick__lead" id="library-quick-label">
+                  Or start one document on its own. It is kept in “Writing”.
+                </p>
+                <div className="new-quick__row">
+                  {formats.map((format) => (
+                    <button
+                      key={format.id}
+                      type="button"
+                      className="new-quick__tile"
+                      onClick={() => void createDocument(format.id)}
+                    >
+                      <span aria-hidden="true">+</span>
+                      <span className="w-value new-quick__label">{format.label}</span>
+                      <span className="w-note new-quick__caption">{newTileCaption(format)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 

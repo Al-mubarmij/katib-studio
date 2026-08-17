@@ -61,7 +61,9 @@ import {
   documentBranchIds,
   DOCUMENTS_ID,
   ROOT_ID,
+  NAVIGATOR_PANELS,
   type NavigatorPanelId,
+  type NavigatorSectionId,
   type ProjectViewId,
   type TreeRow,
 } from './projectTreeModel'
@@ -179,11 +181,13 @@ export interface LayoutState {
   rightWidth: number
   shelfHeight: number
   /**
-   * Which list fills the Navigator's panel under the project tree, or null for the
-   * tree alone (ADR 0023). It replaced `navigatorTab`; a layout saved by an older
-   * build is read forward rather than discarded — see `parseSavedLayout`.
+   * Which of the Navigator's auxiliary sections are OPEN under the project tree, and
+   * which sections (the tree included) are folded to their header (ADR 0023 addendum).
+   * These replaced `navigatorPanel`, which itself replaced `navigatorTab`; a layout
+   * saved by either older build is read forward — see `parseSavedLayout`.
    */
-  navigatorPanel: NavigatorPanelId | null
+  navigatorPanels: readonly NavigatorPanelId[]
+  navigatorCollapsed: readonly NavigatorSectionId[]
   propertiesTab: PropertiesTab
   shelfTab: ShelfTab
   /** How wide the writing runs (N1). A layout saved before this reads as Standard. */
@@ -193,6 +197,17 @@ export interface LayoutState {
 /** Is this a panel this dock actually has? Guards what comes back out of a saved layout. */
 export function isNavigatorPanel(value: unknown): value is NavigatorPanelId {
   return value === 'materials' || value === 'cuts'
+}
+
+/** The tree is a section too — it collapses, it just cannot be closed. */
+export function isNavigatorSection(value: unknown): value is NavigatorSectionId {
+  return value === 'tree' || isNavigatorPanel(value)
+}
+
+/** Keep the declared dock order and drop anything unknown, duplicated, or misspelled. */
+function readNavigatorPanels(value: unknown): readonly NavigatorPanelId[] {
+  if (!Array.isArray(value)) return []
+  return NAVIGATOR_PANELS.filter((panel) => value.includes(panel))
 }
 
 /** A pending manuscript end is usable only while its exact owner and words still exist. */
@@ -240,15 +255,24 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
     leftWidth: clamp(parsed.leftWidth, LEFT_MIN, LEFT_MAX),
     rightWidth: clamp(parsed.rightWidth, RIGHT_MIN, RIGHT_MAX),
     shelfHeight: readNum(parsed.shelfHeight, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
-    // The Navigator's four tabs became one tree plus two panels (ADR 0023). A layout
-    // saved by an older build still names a tab, so it is READ FORWARD: the two tabs
-    // that kept a panel select it, and the two the tree absorbed (Sections, Clips)
-    // simply open with the tree alone. Nothing is thrown away and nothing is guessed.
-    navigatorPanel: isNavigatorPanel(parsed.navigatorPanel)
-      ? parsed.navigatorPanel
-      : isNavigatorPanel(parsed.navigatorTab)
-        ? parsed.navigatorTab
-        : null,
+    // The Navigator's four tabs became one tree plus one panel slot (ADR 0023), and
+    // that slot became a STACK of sections (its addendum). A layout saved by either
+    // older build is READ FORWARD through the same ladder: the newest field wins; a
+    // single `navigatorPanel` becomes a stack of one; a `navigatorTab` naming one of
+    // the two lists that kept a panel selects it, and the two the tree absorbed
+    // (Sections, Clips) open with the tree alone. Nothing is thrown away or guessed.
+    navigatorPanels: Array.isArray(parsed.navigatorPanels)
+      ? readNavigatorPanels(parsed.navigatorPanels)
+      : isNavigatorPanel(parsed.navigatorPanel)
+        ? [parsed.navigatorPanel]
+        : isNavigatorPanel(parsed.navigatorTab)
+          ? [parsed.navigatorTab]
+          : [],
+    // Absent in every older layout, which is exactly right: nothing was collapsed
+    // before there was anything to collapse.
+    navigatorCollapsed: Array.isArray(parsed.navigatorCollapsed)
+      ? parsed.navigatorCollapsed.filter(isNavigatorSection)
+      : [],
     propertiesTab: isPropertiesTab(parsed.propertiesTab) ? parsed.propertiesTab : 'inspector',
     shelfTab: isShelfTab(parsed.shelfTab) ? parsed.shelfTab : 'findings',
     editorWidth: isEditorWidth(parsed.editorWidth) ? parsed.editorWidth : 'standard',
@@ -651,9 +675,45 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const [showNavigator, setShowNavigator] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
   const [showShelf, setShowShelf] = useState(false)
-  // The Navigator is one project tree plus, when a node asks for it, one list panel
-  // beneath it (ADR 0023). Null means the tree has the dock to itself.
-  const [navigatorPanel, setNavigatorPanel] = useState<NavigatorPanelId | null>(null)
+  // The Navigator is one project tree plus, when a node asks for them, the auxiliary
+  // sections stacked under it (ADR 0023 and its N2 addendum). Two separate facts, on
+  // purpose: which sections are OPEN in the dock at all, and which are folded to their
+  // header. An empty list means the tree has the dock to itself, which is where a
+  // writer starts.
+  const [navigatorPanels, setNavigatorPanels] = useState<readonly NavigatorPanelId[]>([])
+  const [navigatorCollapsed, setNavigatorCollapsed] = useState<ReadonlySet<NavigatorSectionId>>(
+    () => new Set(),
+  )
+
+  /**
+   * Open a list in the dock. Idempotent, and it UNFOLDS a section the writer had
+   * collapsed — asking for Materials from the tree must always end with Materials in
+   * front of you, never with a header that quietly already existed.
+   */
+  const openNavigatorPanel = useCallback((panel: NavigatorPanelId) => {
+    setShowNavigator(true)
+    setNavigatorPanels((current) => (current.includes(panel) ? current : [...current, panel]))
+    setNavigatorCollapsed((current) => {
+      if (!current.has(panel)) return current
+      const next = new Set(current)
+      next.delete(panel)
+      return next
+    })
+  }, [])
+
+  /** The × — the section leaves the dock. Its tree row is how it comes back. */
+  const closeNavigatorPanel = useCallback((panel: NavigatorPanelId) => {
+    setNavigatorPanels((current) => current.filter((open) => open !== panel))
+  }, [])
+
+  /** The chevron — fold to the header, or unfold, without leaving the dock. */
+  const toggleNavigatorSection = useCallback((section: NavigatorSectionId) => {
+    setNavigatorCollapsed((current) => {
+      const next = new Set(current)
+      if (!next.delete(section)) next.add(section)
+      return next
+    })
+  }, [])
   const [propertiesTab, setPropertiesTab] = useState<PropertiesTab>('inspector')
   const [heldBeatComposerOpen, setHeldBeatComposerOpen] = useState(false)
   const [shelfTab, setShelfTab] = useState<ShelfTab>('findings')
@@ -803,7 +863,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       leftWidth,
       rightWidth,
       shelfHeight,
-      navigatorPanel,
+      navigatorPanels,
+      navigatorCollapsed: [...navigatorCollapsed],
       propertiesTab,
       shelfTab,
       editorWidth,
@@ -816,7 +877,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     leftWidth,
     rightWidth,
     shelfHeight,
-    navigatorPanel,
+    navigatorPanels,
+    navigatorCollapsed,
     propertiesTab,
     shelfTab,
     editorWidth,
@@ -831,7 +893,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setLeftWidth(layout.leftWidth)
     setRightWidth(layout.rightWidth)
     setShelfHeight(layout.shelfHeight)
-    setNavigatorPanel(layout.navigatorPanel)
+    setNavigatorPanels(layout.navigatorPanels)
+    setNavigatorCollapsed(new Set(layout.navigatorCollapsed))
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
     setEditorWidth(layout.editorWidth)
@@ -1195,7 +1258,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           setActiveDeliverableId(action.deliverable)
           break
         case 'open-panel':
-          setNavigatorPanel(action.panel)
+          openNavigatorPanel(action.panel)
           break
         case 'reveal':
           // Versions already have a home — Properties ▸ History (ADR 0013). The tree
@@ -1239,6 +1302,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       activeDocId,
       activeDocument,
       openDocument,
+      openNavigatorPanel,
       locateSection,
       scrollToSection,
       pulseSection,
@@ -1527,9 +1591,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) return
     setPassageTarget(selection)
-    setShowNavigator(true)
-    setNavigatorPanel('materials')
-  }, [])
+    openNavigatorPanel('materials')
+  }, [openNavigatorPanel])
 
   useEffect(() => {
     setHeldBeatComposerOpen(false)
@@ -1822,7 +1885,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             onToggleNode={toggleNode}
             onActivateNode={activateTreeRow}
             onReorderNode={reorderSections}
-            panel={navigatorPanel}
+            panels={navigatorPanels}
+            collapsedSections={navigatorCollapsed}
+            onToggleSection={toggleNavigatorSection}
+            onClosePanel={closeNavigatorPanel}
             sections={activeDocument.sections}
             onNavigate={scrollToSection}
             materials={activeDocument.materials ?? []}
@@ -1989,8 +2055,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             }}
             onJumpSourcePassage={(link) => {
               transitionReadLens('manuscript')
-              setShowNavigator(true)
-              setNavigatorPanel('materials')
+              openNavigatorPanel('materials')
               setSourceJumpLinkId(link.id)
             }}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
@@ -2046,8 +2111,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
                 requestAnimationFrame(() => rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end))
               } else if (link.material.state === 'attached') {
                 transitionReadLens('manuscript')
-                setShowNavigator(true)
-                setNavigatorPanel('materials')
+                openNavigatorPanel('materials')
                 setSourceJumpLinkId(link.id)
               } else {
                 transitionReadLens('manuscript')

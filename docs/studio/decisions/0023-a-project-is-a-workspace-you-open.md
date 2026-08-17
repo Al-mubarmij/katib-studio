@@ -104,3 +104,51 @@ Checked rather than assumed: one flash passes WCAG 2.3.1 outright; it is never `
 - **Retired files:** `app/RoomBar.tsx`, `app/RoomScaffold.tsx`, `app/RoomShell.tsx`, `app/rooms.ts`, `app/rooms.css`, and their tests; `pages/editor/EditorToolbar.tsx`. `app/PromiseStrip.tsx` moved to `pages/editor/` (the layering rule: a page may not import from `app`) and its CSS was rehoused in `editor.css`. The `.app-shell__view > .ed-root` height contract is restored, so the editor is the shell's direct child again and the chain is one hop.
 - **New files:** `pages/editor/projectTreeModel.ts` (the pure row builder), `ProjectTree.tsx`, `ProjectBar.tsx`, `ProjectNodeView.tsx`, `projectTree.css`; `packages/packs/src/projectTypes.ts`; `projectTypeIdOf`/`withProjectType` in `packages/core/src/project.ts`.
 - **Deferred, logged, not built:** auto-promoting a short-candidate into a Short document; the contents of the Brief, Packaging and Deliverables views; the idea inbox; `File ▸ Publish`.
+
+---
+
+## Addendum — the left dock is a stack of sections (N2, 2026-08-17)
+
+**Status:** Accepted (2026-08-17). It **revises the wording of §4 of this record deliberately**, and supersedes nothing else in it. The tree is still the Navigator's primary navigation; the four tabs stay retired; every container, budget and click behaviour above is untouched.
+
+**Basis:** [`reference/menus-terminology-research-2026-08-17.md`](../reference/menus-terminology-research-2026-08-17.md) Task 6 (VS Code's Views, Ulysses' Library, Premiere's stacked-versus-tabbed docks, Scrivener's Collections, Final Cut's sidebar panes), [`reference/interaction-qa-2026-08-17.md`](../reference/interaction-qa-2026-08-17.md) findings 2, 3 and 19, [`reference/register-gap-analysis-2026-08-17.md`](../reference/register-gap-analysis-2026-08-17.md) items 2b and 23 and §4, and the walkthrough residual in [`reference/long-video-walkthrough-2026-08-16.md`](../reference/long-video-walkthrough-2026-08-16.md) Finding 3. Semantics: the [WAI-ARIA APG Accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/), the sibling of the Tree View pattern §5 already follows.
+
+### What was wrong with the shipped shape
+
+§4 above says the dock is "the VS Code sidebar shape (a tree plus a view beneath it)" at "zero tabs", and `NavigatorDock.tsx` carried the same sentence in its own header. Both halves of the citation were half right. **VS Code's sidebar is not a tree plus one view slot**: the Explorer is a view *container* holding several stacked Views, each with its own header, its own disclosure chevron and its own independent state. What shipped was one `NavigatorPanelId | null` — a single either/or slot — with no header controls at all.
+
+Two consequences, both confirmed against the running build before any design was done:
+
+1. **A panel could not be closed.** Nothing in the dock set that state back to `null`; the only path was restoring a saved layout that happened to have been saved with it empty. Once a writer looked at Materials even once, it was glued under the tree for the session, eating the height the tree needed (QA 2).
+2. **Only one of the two could show.** Clicking Cuts replaced Materials, though the two are not alternatives to each other or to the tree.
+
+This was a **gap, not a reversal**: the two shapes §4 weighed were "four exclusive tabs" and "one tree plus one panel"; a tree plus N independently collapsible sections was never on the table.
+
+### The decision
+
+**1. The dock is a stack of sections: the tree, then Materials, then Cuts.** Any number open at once, each collapsible on its own. The tree stays first, stays open by default, and stays the primary navigation.
+
+**2. Tabs are refused here, on the rule that decides between the two families.** Tab-switching (Scrivener's Collections, Final Cut's three sidebar panes, Premiere's "tabbed" docks) is for sections that are **substitutes** — alternate views of the same thing, or domains you work in one at a time. Stacked sections (VS Code's Explorer, Ulysses' Library, Premiere's "stacked" docks) are for **complements**. Katib's are complements: a writer wants the tree open, to see where they are, *while* Materials is open, to link a source — which §4's own consequence note ("a drag-FROM list… this is also what makes drag-to-link possible later") already implied. **This does not resurrect the four tabs**, and the dock is still at zero of ADR 0013's budget of four: a tab is a way of showing one thing INSTEAD of another, and there is no such control here.
+
+**3. Two controls, because they are two different acts.** The **chevron** folds a section to its header; it stays in the dock, one click from returning. The **×** takes the section out of the dock; the tree row that opened it opens it again. The old panel had neither. **The tree has a chevron and no ×** — folding navigation away is a choice a writer makes and can see; losing it is not.
+
+**4. Opening from the tree always ends with the section in front of you.** A tree row that names a list opens it, and *unfolds* it if the writer had collapsed it. Clicking the row again is not a toggle: an ADR 0023 primary row goes somewhere, and "somewhere" that sometimes means "away" is a different promise. Closing is now always possible in place, which is what the row never needed to carry.
+
+**5. WAI-ARIA Accordion semantics.** Each header is a real `button` inside a heading element, carrying `aria-expanded` and `aria-controls`; the body is a `region` labelled by that button, and a collapsed body is `hidden`, so it leaves the tab order and the screen reader's view rather than merely being unstyled. Headers sit in the tab order in visual order, and the × follows its own header.
+
+**6. The sections share the column, with floors.** Each sizes from its own content and yields in proportion (the fix already made for Finding 3), and **each keeps a floor**: about three rows for the tree, and header-plus-two-rows for an open panel. A section's header never shrinks, so the way out of a squeezed section is the last thing on screen, not the first to go. When the floors together outgrow the dock, **the stack scrolls** rather than clipping a section away. Found in a fresh browser while building this: without the panel floor, a third open section rendered as its header plus twelve pixels of body — expanded, and showing nothing.
+
+**7. The 700px stacked layout is settled by the same structure.** The walkthrough left this residual explicitly for the owner: at that width the dock had a fixed 12rem row to divide between the tree and whichever panel was open — cramped by arithmetic, whatever it held. The row is now `auto` with the dock floored at **20rem** (the tree's floor plus one open section's, with room over for both to breathe) and capped at **50vh**, because the manuscript is the reason the page exists; past the cap the stack scrolls itself. Navigation is never lost at any height.
+
+**8. A saved layout is read forward, one more rung.** The stored shape is now `navigatorPanels` (which sections are open) plus `navigatorCollapsed` (which are folded, the tree included). The ladder is `navigatorPanels` → `navigatorPanel` → `navigatorTab`: a layout saved by the ADR 0023 build restores its one panel as a stack of one, and a pre-0023 layout still resolves its tab exactly as §4 promised. Nothing is discarded and nothing is guessed. The dock renders its sections in one **declared order** whatever order they were opened in, so the stack is a place rather than a pile.
+
+**9. The Library's front door leads with the project.** The home screen's most prominent offer was three format tiles, so a first-time writer following the biggest thing on the page got the least intentional result available: one document filed into the default "Writing" project they never chose (QA 19). **New project** is now the primary action and the format tiles are a quieter secondary row that says, in words, where a single document goes. **This is presentation only.** Both buttons call exactly what they called before; the default-project model is correct and untouched — an unfiled document has always resolved to a real project, which is why there is no such thing as writing "outside" one (GAP 23), and ADR 0007's "every format is an equal starting point" still holds, since no format was demoted below another.
+
+This **narrowly revises the zero-state wording** in §1 ("with one project it still shows no project chrome"). A *New project* button is an action, not grouping chrome: `File ▸ New project` is already offered unconditionally, including from the Library at zero state. What that rule exists to protect — that a project must never become a setup gate before a writer can type — is kept exactly: starting one document is still one click, and it still files itself. The contextual `+ New project` in the Documents heading is kept as it was, still appearing only once grouping does.
+
+### Not included
+
+- **No reordering or hiding of sections**, and no per-view "reset locations". VS Code has both; there are three sections here, and neither has been asked for.
+- **No new tree rows, and no change to what any section contains.** Materials and Cuts open the same panels, unchanged.
+- **No persisted expansion state for the tree's own nodes** — still session state, still deliberately not persisted (this record's standing boundary).
+- **No mirrored disclosure chevron.** A collapsed section's chevron points along the reading direction and rotates down when open, exactly as the tree's row twisty does. Both would need mirroring together if the bilingual-chrome seam (`FR-U216`) is ever decided; neither is mirrored today, and the chrome is LTR.

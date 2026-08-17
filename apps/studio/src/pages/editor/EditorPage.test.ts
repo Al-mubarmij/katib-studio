@@ -27,7 +27,8 @@ describe('saved workspace compatibility', () => {
       leftWidth: 250,
       rightWidth: 340,
       shelfHeight: 220,
-      navigatorPanel: 'materials',
+      navigatorPanels: ['materials'],
+      navigatorCollapsed: [],
       propertiesTab: 'history',
       shelfTab: 'rhythm',
       // A layout saved before View ▸ Editor width existed simply has no width in it, so
@@ -69,25 +70,49 @@ describe('pending passage target validity', () => {
   })
 })
 
-describe('the Navigator tabs read forward into the tree (ADR 0023)', () => {
+describe('the Navigator tabs read forward into the stack (ADR 0023 and its addendum)', () => {
   const base = { showProperties: true, leftWidth: 250, rightWidth: 340 }
 
-  it('keeps the two tabs that kept a panel', () => {
-    expect(parseSavedLayout({ ...base, navigatorTab: 'materials' })?.navigatorPanel).toBe('materials')
-    expect(parseSavedLayout({ ...base, navigatorTab: 'cuts' })?.navigatorPanel).toBe('cuts')
+  it('keeps the two tabs that kept a panel, now as a stack of one', () => {
+    expect(parseSavedLayout({ ...base, navigatorTab: 'materials' })?.navigatorPanels).toEqual(['materials'])
+    expect(parseSavedLayout({ ...base, navigatorTab: 'cuts' })?.navigatorPanels).toEqual(['cuts'])
   })
 
   it('opens with the tree alone for the two the tree absorbed', () => {
     // Sections became the tree's own outline rows and Clips became "Shorts to cut",
     // so neither has a panel to restore — and neither is an error.
-    expect(parseSavedLayout({ ...base, navigatorTab: 'sections' })?.navigatorPanel).toBeNull()
-    expect(parseSavedLayout({ ...base, navigatorTab: 'clips' })?.navigatorPanel).toBeNull()
+    expect(parseSavedLayout({ ...base, navigatorTab: 'sections' })?.navigatorPanels).toEqual([])
+    expect(parseSavedLayout({ ...base, navigatorTab: 'clips' })?.navigatorPanels).toEqual([])
   })
 
-  it('prefers a layout saved by this build, and ignores a junk value', () => {
+  it('reads a single-panel layout forward, newest field first', () => {
+    // The ladder is navigatorPanels → navigatorPanel → navigatorTab, so a build that
+    // saved either older shape opens showing what the writer left showing.
     expect(
-      parseSavedLayout({ ...base, navigatorPanel: 'cuts', navigatorTab: 'materials' })?.navigatorPanel,
-    ).toBe('cuts')
-    expect(parseSavedLayout({ ...base, navigatorPanel: 'nonsense' })?.navigatorPanel).toBeNull()
+      parseSavedLayout({ ...base, navigatorPanel: 'cuts', navigatorTab: 'materials' })?.navigatorPanels,
+    ).toEqual(['cuts'])
+    expect(
+      parseSavedLayout({ ...base, navigatorPanels: ['cuts'], navigatorPanel: 'materials' })?.navigatorPanels,
+    ).toEqual(['cuts'])
+    expect(parseSavedLayout({ ...base, navigatorPanel: 'nonsense' })?.navigatorPanels).toEqual([])
+  })
+
+  it('restores several open sections, in the dock\'s own order', () => {
+    // Saved in the other order on purpose: the dock reads the same however the writer
+    // opened them, which is what makes the stack a place rather than a pile.
+    expect(
+      parseSavedLayout({ ...base, navigatorPanels: ['cuts', 'materials'] })?.navigatorPanels,
+    ).toEqual(['materials', 'cuts'])
+    expect(
+      parseSavedLayout({ ...base, navigatorPanels: ['materials', 'nonsense', 'materials'] })?.navigatorPanels,
+    ).toEqual(['materials'])
+  })
+
+  it('restores which sections were folded, and refuses a section it does not have', () => {
+    expect(
+      parseSavedLayout({ ...base, navigatorCollapsed: ['tree', 'cuts', 'shelf'] })?.navigatorCollapsed,
+    ).toEqual(['tree', 'cuts'])
+    // Nothing collapsed is the honest reading of a layout saved before it existed.
+    expect(parseSavedLayout(base)?.navigatorCollapsed).toEqual([])
   })
 })

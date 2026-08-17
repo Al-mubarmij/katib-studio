@@ -58,8 +58,23 @@ export type TreeAction =
  */
 export type ProjectViewId = 'brief' | 'packaging' | 'deliverables' | 'publish'
 
-/** The two lists that keep a rich Navigator panel of their own. */
+/** The two lists that keep a rich Navigator section of their own. */
 export type NavigatorPanelId = 'materials' | 'cuts'
+
+/**
+ * The dock's own display order for those sections (ADR 0023 addendum, N2). They stack
+ * under the tree in THIS order however the writer opened them, the way VS Code's views
+ * keep their place in the Explorer rather than piling up in click order.
+ */
+export const NAVIGATOR_PANELS: readonly NavigatorPanelId[] = ['materials', 'cuts']
+
+/**
+ * Every collapsible section of the Navigator: the project tree, plus the panels. The
+ * tree is in this union because it collapses like the others — it is simply the one
+ * that cannot be CLOSED, since navigation is not something a writer should be able to
+ * lose from inside the dock.
+ */
+export type NavigatorSectionId = 'tree' | NavigatorPanelId
 
 export interface TreeRow {
   /** Stable within one tree — also the row's React key and its `aria-activedescendant`. */

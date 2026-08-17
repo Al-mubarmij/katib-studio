@@ -45,6 +45,21 @@
       ],
       "port": 5176,
       "autoPort": false
+    },
+    {
+      "name": "studio-n2",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "exec",
+        "vite",
+        "--port",
+        "5177",
+        "--strictPort"
+      ],
+      "port": 5177,
+      "autoPort": false
     }
   ]
 }

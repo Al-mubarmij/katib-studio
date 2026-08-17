@@ -267,58 +267,117 @@
   border-color: var(--w-line-strong);
 }
 
-/* ---- New: every format is an equal, first-class starting point (ADR 0007) ---- */
+/* ---- New: one prominent way in, and one quiet one (N2) ------------------
+ * Every format is still an equal, first-class starting point (ADR 0007) — the three
+ * tiles are all still here, all still one click. What changed is WEIGHT: making a
+ * project reads as the front door, and starting a single document reads as the smaller
+ * thing it is. One primary action over a row of secondary ones is the ordinary shape of
+ * a start screen; nothing here decides anything the writer cannot undo by going the
+ * other way. */
 
-.new-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+.new-start {
+  display: flex;
+  flex-direction: column;
   gap: var(--w-space-4);
 }
 
-.new-tile {
+/* The one filled control on the page — the studio's own accent, not a tile among
+   tiles. */
+.new-start__primary {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--w-space-2);
+  align-items: center;
+  gap: var(--w-space-3);
   padding: var(--w-space-4);
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-accent-nile);
   border-radius: var(--w-radius-card);
-  background-color: var(--w-surface-card);
+  background-color: var(--w-accent-nile-tint);
   color: var(--w-ink-primary);
   text-align: start;
   font-family: inherit;
   cursor: pointer;
   transition:
-    border-color var(--w-motion-overlay) var(--w-motion-easing),
     background-color var(--w-motion-overlay) var(--w-motion-easing),
     transform var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.new-tile:hover {
-  border-color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
+.new-start__primary:hover {
+  background-color: color-mix(in srgb, var(--w-accent-nile) 18%, transparent);
 }
 
-.new-tile:active {
+.new-start__primary:active {
   transform: translateY(1px);
 }
 
-.new-tile__icon {
+.new-start__icon {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: var(--w-chip-height);
   block-size: var(--w-chip-height);
   border-radius: var(--w-radius-full);
-  background-color: var(--w-accent-nile-tint);
+  background-color: var(--w-surface-card);
   color: var(--w-accent-nile);
 }
 
-.new-tile__label {
+.new-start__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+
+.new-start__label {
   font-family: var(--w-font-reading);
 }
 
-.new-tile__caption {
+.new-start__caption {
+  font-family: var(--w-font-ui);
+}
+
+/* The secondary row: quieter, flat, and it says where the document goes. */
+.new-quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+
+.new-quick__lead {
+  margin: 0;
+  font-family: var(--w-font-ui);
+}
+
+.new-quick__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+.new-quick__tile {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-secondary);
+  text-align: start;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.new-quick__tile:hover {
+  border-color: var(--w-line-strong);
+}
+
+.new-quick__label {
+  font-family: var(--w-font-reading);
+}
+
+.new-quick__caption {
   font-family: var(--w-font-ui);
 }
 
@@ -734,7 +793,8 @@
 
 /* ---- Focus-visible: keyboard-usable everywhere (no mouse-only affordances) ---- */
 
-.new-tile:focus-visible,
+.new-start__primary:focus-visible,
+.new-quick__tile:focus-visible,
 .doc-title-btn:focus-visible,
 .doc-meta-btn:focus-visible,
 .icon-btn:focus-visible,

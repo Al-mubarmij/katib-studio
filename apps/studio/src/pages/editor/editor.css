@@ -283,7 +283,7 @@
   .ed-body.no-properties,
   .ed-body.no-navigator.no-properties {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 12rem minmax(28rem, auto) 12rem auto;
+    grid-template-rows: auto minmax(28rem, auto) 12rem auto;
     grid-template-areas:
       'nav nav'
       'stage stage'
@@ -301,7 +301,7 @@
       'shelf shelf';
   }
   .ed-body.no-properties {
-    grid-template-rows: 12rem minmax(28rem, auto) auto;
+    grid-template-rows: auto minmax(28rem, auto) auto;
     grid-template-areas:
       'nav nav'
       'stage stage'
@@ -331,7 +331,7 @@
   .ed-body.no-navigator,
   .ed-body.no-properties {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 12rem minmax(28rem, auto) 12rem auto;
+    grid-template-rows: auto minmax(28rem, auto) 12rem auto;
     grid-template-areas:
       'nav'
       'stage'
@@ -346,7 +346,7 @@
       'shelf';
   }
   .ed-body.no-properties {
-    grid-template-rows: 12rem minmax(28rem, auto) auto;
+    grid-template-rows: auto minmax(28rem, auto) auto;
     grid-template-areas:
       'nav'
       'stage'
@@ -465,6 +465,31 @@
 }
 .ed-dock--right {
   border-inline-start: 1px solid var(--w-line-hairline);
+}
+
+/* The Navigator's 700px SPACE BUDGET (the walkthrough's residual, left for the owner on
+ * 2026-08-16 and settled by N2). The stacked layout used to give the dock a hard 12rem
+ * row for the tree AND whichever panel was open — cramped by arithmetic, whatever the
+ * sections actually held.
+ *
+ * The budget is now stated in terms of what the dock HOLDS: 20rem is the tree's floor
+ * plus one open section's floor with room over for both to breathe, so opening Materials
+ * at 700px no longer squeezes the tree the moment it appears. It is bounded at half the
+ * viewport, because the manuscript is the reason the page exists, and past that the
+ * section stack scrolls itself. Each section still shares the height proportionally,
+ * with its own floor and its own scrolling body, exactly as at desktop width.
+ *
+ * The row is `auto` rather than a fixed `12rem` so this floor is what decides, and the
+ * dock is not stretched by an empty grid track when the writer has closed everything.
+ *
+ * It sits HERE, after the dock frame, rather than in the media query above with the rest
+ * of the responsive rules: `.ed-dock`'s own `min-block-size: 0` is written below that
+ * query at the same specificity, so a floor declared up there is silently overridden. */
+@media (max-width: 48rem) {
+  .ed-dock--left {
+    min-block-size: 20rem;
+    max-block-size: 50vh;
+  }
 }
 /* the conventional panel title bar — panel name + a collapse control */
 .ed-dock-head {
