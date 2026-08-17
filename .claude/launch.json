@@ -4,22 +4,46 @@
     {
       "name": "api",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["api/run.sh"],
+      "runtimeArgs": [
+        "api/run.sh"
+      ],
       "port": 8787,
       "autoPort": false
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173,
       "autoPort": false
     },
     {
       "name": "studio",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@katib/studio", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "dev"
+      ],
       "port": 5175,
+      "autoPort": false
+    },
+    {
+      "name": "studio-verify",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "exec",
+        "vite",
+        "--port",
+        "5176",
+        "--strictPort"
+      ],
+      "port": 5176,
       "autoPort": false
     }
   ]
