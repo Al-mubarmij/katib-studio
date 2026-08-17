@@ -140,8 +140,9 @@
    * material.
    *
    * The answer comes straight from this product's own endorsed feel target,
-   * `reference/final-feel-mockup.html`, which never uses a shadow inside the window at
-   * all. Its bars are subtle vertical gradients — the title bar is
+   * `reference/final-feel-mockup.html`, which never puts a shadow on a persistent panel
+   * or bar inside its window — only its floating pieces, the clip card and the takes
+   * badge, carry one. Its bars are subtle vertical gradients — the title bar is
    * `linear-gradient(--surface, --paper)` and the toolbar the same idea inverted — over
    * a hairline. That gentle falloff is the classic toolbar treatment, and its whole job
    * is to say "lit from above, and made of something".

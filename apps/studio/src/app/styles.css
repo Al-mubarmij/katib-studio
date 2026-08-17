@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Scrollbars are the one thing that genuinely crosses every screen, so they are
+   declared once here rather than repeated in each scoped stylesheet. */
+@import './scrollbars.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

@@ -4,7 +4,7 @@
 - **Date:** 2026-08-17
 - **Phase:** N5 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N5, decisions **D2** and **D4**)
 - **Builds on:** ADR 0003 (non-modal, one continuous page), ADR 0004 (honest labelled values, never a verdict), ADR 0013 (**the containers and their budgets — menus ≤6, status bar ≤6 slots, shelf ≤2 tabs**), ADR 0017 (Held Beats as declared silence), ADR 0024 (**the mock-frame drawing law, whose deferred list this revisits**), ADR 0030 (Shorts speak one language)
-- **Supersedes:** nothing. It **revises two written rules deliberately**, both quoted below so each is a decision and not a drift: the status bar's in-code "No buttons" comment, and ADR 0024's deferral of a Home preview surface and neighbour tiles. No data model, no persistence, no undo route and no container changes.
+- **Supersedes:** nothing. It **revises three written rules deliberately**, each named below so it is a decision and not a drift: the status bar's in-code "No buttons" comment, ADR 0024's deferral of a Home preview surface and neighbour tiles, and design audit §B's never-touch list (honoured for elevation, revised for material). No data model, no persistence, no undo route and no container changes.
 
 The proposal said this phase needed no ADR. It gained one because three of its six pieces turned out to change a written rule rather than merely execute one, and this project's discipline is that a rule is revised in the open or not at all.
 
@@ -18,15 +18,17 @@ The probe (`reference/ui-depth-and-context-menu-probe-2026-08-16.md`) and the de
 
 The studio was not sloppy. It was flat.
 
-### The recipe, and the one place it was not followed literally
+### The recipe, and the three places it was not followed literally
 
-§B's six steps ship as written: a new `--w-surface-ground` under `.ed-root`, the docks moved to `--w-surface-card`, a two-layer `--w-shadow-panel`, an 8px inset so the ground shows *through* the gap, a 1px top light edge on dock headers only, and sunken cards with their borders dropped.
+§B's six steps ship substantially as written: a new `--w-surface-ground` under `.ed-root`, the docks moved to `--w-surface-card`, a two-layer `--w-shadow-panel`, an 8px inset so the ground shows *through* the gap, a 1px top light edge on dock headers only, and sunken cards with their borders dropped.
 
-§B also fixed a hard never-touch list — the canvas, the project bar and the menu bar — and named the failure it was written to prevent: an earlier attempt "implemented depth WRONG and looked terrible" by spraying one shadow value on everything.
+There are **three deliberate departures**, each recorded in its own section below: the bar material, against the never-touch list (§1); the shadow values, tuned as §B itself instructed (§1); and Findings rows, which §B step 6 names among the cards to sink and which are deliberately left flat (Consequences).
+
+§B also fixed a hard never-touch list — the canvas, the project bar and the menu bar — written against an earlier attempt that "implemented depth WRONG and looked terrible". §B does not say which of its five "what must NOT happen" rules that attempt broke; spraying one shadow value on everything is the second of the five, and naming it as the cause is this ADR's inference, not the audit's finding.
 
 **That list is honoured for elevation and revised for material, at the owner's direction, and the distinction is the whole of the decision.** Built literally, the result read as fake, and the reason was measurable: the menu bar, the project bar, the canvas *and* the status bar were all one flat `--w-surface-card`, so they fused into a single pale field and the ground survived only as thin strips in the dock gutters. Shadows with almost no visible ground to fall on read as painted on.
 
-The fix is not a shadow on the bars — that is precisely the sprayed-depth mistake. It is the treatment this product's own endorsed feel target already uses. `reference/final-feel-mockup.html` never casts a shadow *inside* its window at all: its title bar is `linear-gradient(--surface, --paper)`, its toolbar the same idea, each over a hairline. That gentle vertical falloff is the classic toolbar material, and its whole job is to say "lit from above, and made of something". The mockup's step is #FCF8F0 → #F7F1E6, ~2.5 points; card → page here is ~3.3, the same order — so `--w-surface-bar` is a translation of the endorsed mockup into the Warraq tokens, not an invention.
+The fix is not a shadow on the bars — that is precisely the sprayed-depth mistake. It is the treatment this product's own endorsed feel target already uses. `reference/final-feel-mockup.html` never casts a shadow on a persistent PANEL or BAR inside its window — its floating pieces, the clip card and the takes badge, do carry one: its title bar is `linear-gradient(--surface, --paper)` and its toolbar the same idea inverted, each over a hairline. That gentle vertical falloff is the classic toolbar material, and its whole job is to say "lit from above, and made of something". Measured consistently in CIE L*, the mockup's step (#FCF8F0 → #F7F1E6) is ~2.4 points and card → page here is ~2.8 — the same order (the audit's own §A table states the latter as 3.3, which is HSL; the two scales must not be mixed) — so `--w-surface-bar` is a translation of the endorsed mockup into the Warraq tokens, not an invention.
 
 So the studio now has **three levels, and each is internally identical**:
 
@@ -60,7 +62,7 @@ Four surfaces get a menu — a manuscript selection, a section row in the tree, 
 
 > A context menu is never the ONLY route to a command.
 
-That is the comment-discoverability failure (NOW, 2026-08-15) restated. Every row in `app/contextMenus.ts` is a command **id** resolved out of the one registry at render time — the file cannot express a row that is not already a command — and `contextMenus.test.ts` asserts for every id that it resolves *and* that its `menu` is non-empty, which is what puts it in the menu bar and (the palette lists exactly those) in the palette. A context-menu-only command fails the build.
+That is the comment-discoverability failure (NOW, 2026-08-15) restated. Every row in `app/contextMenus.ts` is a command **id** resolved out of the one registry at render time, and an id with no command is silently dropped rather than drawn — so nothing enforces the rule at the type level. What enforces it is the test: `contextMenus.test.ts` asserts for every id that it resolves *and* that its `menu` is non-empty, which is what puts it in the menu bar and (the palette lists exactly those) in the palette. A context-menu-only command fails the build.
 
 Two implementation findings worth keeping, because both were invisible until a real browser was driven:
 
@@ -79,9 +81,9 @@ The comment in `EditorPage.tsx` read:
 
 It was doing two jobs. **The half about Save stands, unchanged:** saving is an explicit act with a menu row and ⌘S, and it is not getting a button here. The half that banned buttons outright was never written in any ADR, and it cost something measurable — interaction QA finding 14: Findings has no menu item, no shortcut and no button of its own, so a whole class of writing checks is reachable only by knowing that "Shelf", a word that appears nowhere in the feature's own name, is the container and that Findings is a tab inside it. Design audit §C found the matching gap for the Shelf: collapse it and the app looks exactly as if it never existed.
 
-A status-bar panel toggle is the convention that answers both — VS Code keeps one permanently, Word's status bar carries its own view controls.
+A status-bar panel toggle is the convention that answers both — VS Code keeps a permanent panel-toggle icon in its status bar at all times, which is the comparator design audit §C actually cites.
 
-**ADR 0013 caps this bar at six slots**, and it holds five (format · save-state · clocks · length · target, the last two conditional). Two more rows would break the budget, so they are **one slot**: a single trailing cluster of panel toggles, which is also how VS Code groups its own — one idea ("what is open"), read as one thing, counted as one. Six stands.
+**ADR 0013 caps this bar at six slots**, and it holds five (format · save-state · clocks · length · target — save-state and target are the conditional ones). Two more rows would break the budget, so they are **one slot**: a single trailing cluster of panel toggles, which is also how VS Code groups its own — one idea ("what is open"), read as one thing, counted as one. Six stands.
 
 The Findings toggle raises the shelf on Findings and does **not** run the checks: running is its own act with its own Run button, and `View ▸ Review writing` is the row that does both. A reveal affordance that also started work would be doing something its label did not say.
 
@@ -102,7 +104,7 @@ Per the menu audit (`reference/menus-terminology-research-2026-08-17.md` Task 1)
 **Ids do not move with rows.** `edit.addSection` lives on Insert and `tools.review` on View, both keeping their ids — the same label-only discipline ADR 0023 used for the Video script Format and ADR 0030 for "Short".
 
 **Three of Task 1's recommendations are deliberately not taken**, each because it is a different kind of decision than this phase's brief:
-- nesting Version history / Compare / Lock draft under a submenu — a navigation question about whether that second entrance to the History tab should exist at all;
+- nesting Version history and Compare under a submenu — a navigation question about whether that second entrance to the History tab should exist at all;
 - relabelling `edit.linkSourcePassage` to "Link exact passage…" — a terminology change, the research's own Task 2;
 - removing `edit.saveLine` — a product call about a shipped feature's reachability.
 
@@ -112,13 +114,15 @@ One is taken **against** the skeleton: Add and Remove section sit together in In
 
 ## 5. The shelf: two lanes off, one on, and every card as wide as it is long
 
-Pack data (`packages/packs/src/formats.ts`), per design audit §C (cited there as DA-C).
+Pack data (`packages/packs/src/formats.ts`), per design audit §C (labelled DA-C in the phase proposal, not in the audit itself).
 
 **Dropped, because each was a third rendering of data with two homes already:** `sections` duplicated the Navigator tree *and* the Skim lens (its card even derived the same opening line); `reels` duplicated the Shorts lens *and* the Inspector's own mark.
 
 **Added:** `takes`. The mirror-image case, and interaction QA finding 12's one true gap — every other per-section instrument had a document-wide view and takes had none, being Inspector-only, one section at a time. It reads the same store the Inspector does, counts **kept** takes only (a cut take is still restorable but is not an alternate in play), and lists only the sections that have any.
 
-Threads, promises and held beats stay: the Inspector shows only the *current* section's, so these lanes are the only way to see them across the script. Curves stays as the one genuinely positional strip. Six lanes to five, none a duplicate. **The sentence Rhythm strip is untouched and still the first row of the tab.** ADR 0013's two-tab budget is not at risk — this is what a tab *holds*.
+Threads, promises and held beats stay: the Inspector shows only the *current* section's, so these lanes are the only way to see them across the script. Curves stays as the one genuinely positional strip.
+
+Applied to **all three first-party Formats**, not just the video one: Video script six lanes to five, Short four to three, Newsletter four to three (a newsletter is not cut into Shorts, so `reels` was declaring a mark its writer never makes). None of the remaining lanes is a duplicate. **The sentence Rhythm strip is untouched and still the first row of the tab.** ADR 0013's two-tab budget is not at risk — this is what a tab *holds*.
 
 **Card width is now duration.** Every card was a fixed 13rem, so a forty-second section and a four-second one drew identically. Held Beats already sized by duration and was the one lane that behaved; `--lane-width` is that precedent generalised — one property, one ramp, one clamp. Nothing new is computed or stored: the seconds come from the speaking clock the status bar already shows, at the Format's own tempo, so a card's width and the document's runtime cannot disagree. It is a **proportion, not a measurement**, clamped at both ends; the honest figure stays the labelled clock (ADR 0004).
 
@@ -134,7 +138,30 @@ ADR 0024's Not-included section listed **"fake neighbour tiles"** and **"a Home 
 
 It answers the one question the other four surfaces cannot: a title that reads well alone reads differently in a grid, competing for the same glance. The writer's tile sits **second of three** for that reason — a tile at the start of a grid is read in isolation, which is the reading the other four already give.
 
-The surface is pack data (`packagingProfiles.ts`), so this is a record change, not a component one. ADR 0024's other exclusions — thumbnail images, A/B testing, safe-area guides, hashtags, playlists, publishing — are **untouched and still refused**.
+The surface is declared in pack data (`packagingProfiles.ts`); the frame itself is one new branch and one new tile component in `PackagingPreview.tsx`, built on the same shared `TitleSlot` and `ThumbnailFrame` pieces as the other four. ADR 0024's other exclusions — thumbnail images, A/B testing, safe-area guides, hashtags, playlists, publishing, project-level packaging, and **anything that would score, rank, generate or judge the writer's lines** — are **untouched and still refused**.
+
+---
+
+## 7. Scrollbars are quiet at rest and appear on approach
+
+Design audit §D concluded that native scrollbars everywhere is correct and that "a custom-styled scrollbar on every pane is itself a common 'trying too hard' tell". That conclusion is **narrowed, not overturned**, and the distinction is the justification.
+
+§D sits inside a slop/consistency sweep, beside radius counts and focus-ring uniformity. It was arguing against **decoration** — coloured, rounded, branded thumbs — and that argument is accepted in full: nothing here adds a colour that is not `--w-line-strong`, a radius, or a brand. What §D did not examine is **visibility and occupied width**, because it only inspected styling, and it implicitly assumed the discreet macOS overlay scroller. Measured on the running studio, this runtime draws the legacy classic one: **four opaque 15px tracks at once on the default screen and six in Deliverables**, each also taking 15px out of its pane's content width. That is a different defect from decoration, and the fix is subtractive where §D was warning against something additive.
+
+`scrollbar-width: thin` plus `scrollbar-color: transparent transparent`, resolving to `--w-line-strong` on `:hover`, on `:has(:focus-visible)`, and on a JS-set `.is-scrolling`, with a `--w-motion-overlay` transition that `prefers-reduced-motion` already zeroes.
+
+Four decisions inside that, each with a reason:
+
+- **Standard properties only, no `::-webkit-scrollbar` anywhere.** Per css-scrollbars-1, setting `scrollbar-width` or `scrollbar-color` means the UA "must ignore any alternative non-standard means" — the two cannot be combined. The standard side wins because **`scrollbar-color` transitions and `::-webkit-scrollbar-thumb`'s `background-color` does not** (verified live: the standard property interpolated to a real mid-colour; the pseudo-element snapped and created no transition). A fade is worth more than a rounded thumb. It also dissolves the logical-properties tension rather than arguing with it — `::-webkit-scrollbar` is inherently physical, and none is used.
+- **`transparent`, not `scrollbar-width: none`.** `none` collapses the gutter, so revealing the bar reflows the content and a mouse-only user loses the drag target permanently. `transparent` keeps both in layout and only stops painting. MDN, the spec and W3C APA all warn against `none` by name.
+- **JS for the scroll trigger, and only that.** The spec explicitly declines to define "any animation thereof, such as fading or sliding in/out of view"; the `::scrollbar` pseudo-element that would have allowed it was proposed and rejected (csswg-drafts#4547), and the shipped `scroll-state()` query latches on a direction with no idle reset. So one delegated capture listener sets a class and removes it 700ms later. Hover and focus reveal are pure CSS.
+- **`:has(:focus-visible)`, not `:focus-within`.** `:focus-within` is sticky: a pane merely clicked once would hold its scrollbar open indefinitely, re-creating the complaint for whichever pane was touched last.
+
+The **manuscript is included**, against the researched recommendation to exclude it as "paper is never chromed". The depth doctrine's never-touch rule is about *elevation* — shadow, radius, border — and quieting a scrollbar adds none of those; it removes chrome from the writing surface rather than adding it, which is the same direction the doctrine points. It was also the single most prominent of the four permanent tracks, on the surface the writer looks at all day.
+
+**§D's own cited exception is retired as dead code.** `properties.css` set `scrollbar-width: thin` **and** a `::-webkit-scrollbar` block asking for a 4px track — and Chrome has ignored the latter since v121, for the normative reason above. Measured before removal: the strip rendered a plain 12px native scrollbar, not the 4px its comment described. The shared rule gives it, for the first time, the near-invisible-at-rest behaviour that comment always intended.
+
+**Accessibility, honestly.** The one arguable criterion is WCAG 1.4.11: styling a scrollbar forfeits the "appearance determined by the user agent" exception, and the question is unsettled upstream (w3c/wcag#4413). Mitigations: the gutter and drag target never leave the layout, keyboard scrolling is untouched, and the reveal fires on `:has(:focus-visible)` so a keyboard user keeps the thumb visible. **Not done:** auto-hide while the pointer rests over a pane (hover deliberately holds it), reclaiming the gutter entirely, and reading the OS "always show scrollbars" preference — all named rather than silently skipped.
 
 ---
 
@@ -151,4 +178,4 @@ The surface is pack data (`packagingProfiles.ts`), so this is a record change, n
 
 - 710 core tests and 706 Studio tests, all workspace typechecks, Studio ESLint and Stylelint, the production build, the Feature Register guard, and `git diff --check`.
 - New guards: `contextMenus.test.ts` (five, including the parity rule and D2's exact five-command order), the Takes-lane and duration-width groups in `TimelineLanes.test.tsx`, and the empty-neighbour guard in `PackagingView.test.tsx`.
-- A fresh-browser walkthrough in English and Arabic at 1440px and at narrow width — see the phase record in `NOW.md` for what was read and measured.
+- A fresh-browser walkthrough in English and Arabic at **1280px, 700px and 420px**, with zero horizontal overflow measured at each (`documentElement.scrollWidth === innerWidth`) and every panel seam confirmed at 8px. Recorded in `reference/studio-chrome-walkthrough-2026-08-17.md`.

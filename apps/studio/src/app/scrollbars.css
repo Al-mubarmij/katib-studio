@@ -1,0 +1,149 @@
+/*
+ * SCROLLBARS — quiet at rest, present on approach.
+ *
+ * ── THE DEFECT, MEASURED ─────────────────────────────────────────────────────
+ *
+ * The platform default here is NOT the discreet macOS overlay scroller. On a Mac in
+ * legacy mode (a mouse attached, or "Show scroll bars: Always") and on every Windows
+ * build, Chrome paints an opaque ~15px track — and takes that 15px out of the pane's
+ * content width. Measured on the running studio: FOUR of them drawn at once on the
+ * default Script screen, and SIX in Deliverables, one of them horizontal.
+ *
+ * That is the problem. It is not that scrollbars look wrong; it is that there are six
+ * of them permanently on screen, each occupying space, in an app whose whole chrome
+ * pass was about making the studio read as software rather than as a web page.
+ *
+ * ── WHY THIS DOES NOT CONTRADICT THE DESIGN AUDIT ────────────────────────────
+ *
+ * `reference/design-audit-56watt-2026-08-17.md` §D concluded that native scrollbars
+ * everywhere is right, and that "a custom-styled scrollbar on every pane is itself a
+ * common 'trying too hard' tell". That conclusion is NARROWED here, not overturned,
+ * and the distinction is the whole justification:
+ *
+ *  · §D sits inside a slop/consistency sweep, beside radius counts and focus-ring
+ *    uniformity. It was arguing against DECORATION — coloured, rounded, branded
+ *    thumbs. That argument is accepted in full: nothing below adds a colour that is
+ *    not `--w-line-strong`, a radius, or a brand.
+ *  · What §D did not examine is VISIBILITY and OCCUPIED WIDTH, because it only
+ *    inspected styling. It implicitly assumed the discreet overlay scroller, which is
+ *    not what this runtime draws.
+ *
+ * So the fix is SUBTRACTIVE — take the permanent track away — where §D was warning
+ * against something additive.
+ *
+ * ── WHY STANDARD PROPERTIES ONLY, AND NO `::-webkit-scrollbar` ANYWHERE ───────
+ *
+ * Per css-scrollbars-1, setting `scrollbar-width` or `scrollbar-color` to anything but
+ * `auto` means the UA "must ignore any alternative non-standard means" — the
+ * `::-webkit-scrollbar` family is disabled outright. The two cannot be mixed, so it is
+ * a choice, and the standard side wins for one decisive reason: **`scrollbar-color`
+ * transitions and `::-webkit-scrollbar-thumb { background-color }` does not.** Verified
+ * in this runtime: the standard property interpolates (red→blue read as a real
+ * mid-colour at t=1000ms); the pseudo-element snapped straight to its end value and
+ * created no transition at all.
+ *
+ * A fade is worth more here than a rounded thumb, so the rounded thumb is forfeited.
+ *
+ * It also dissolves a law tension rather than arguing with it: `::-webkit-scrollbar` is
+ * inherently physical, and this codebase is logical-properties-only. Using none of
+ * them means there is nothing to justify.
+ *
+ * ── WHY `transparent`, NOT `scrollbar-width: none` ───────────────────────────
+ *
+ * `none` removes the scrollbar entirely: the gutter collapses, so content REFLOWS the
+ * moment anything reveals it, and a mouse-only user loses the drag target for good.
+ * `transparent transparent` keeps the gutter and the drag target in layout and only
+ * stops painting them. MDN, the spec and the W3C accessibility group all warn against
+ * `none` by name.
+ *
+ * The gutter narrows from ~15px to ~11px (`thin`) rather than to zero. That is
+ * deliberate: nothing shifts when the thumb appears.
+ *
+ * ── ACCESSIBILITY ────────────────────────────────────────────────────────────
+ *
+ * The one arguable criterion is WCAG 1.4.11 (styling a scrollbar forfeits the
+ * "appearance determined by the user agent" exception). It is genuinely unsettled
+ * upstream. What is done about it here: the drag target never leaves the layout;
+ * keyboard scrolling is untouched; and the reveal fires on `:has(:focus-visible)`, so a
+ * keyboard user — the one who most needs the cue — keeps the thumb visible.
+ *
+ * `:has(:focus-visible)` rather than `:focus-within`, deliberately: `:focus-within` is
+ * sticky, so a pane merely CLICKED once would hold its scrollbar open indefinitely and
+ * re-create the always-visible complaint for whichever pane was touched last.
+ *
+ * Reduced motion needs no rule of its own — `--w-motion-overlay` is already zeroed
+ * under `prefers-reduced-motion` in the token file, so the fade becomes an instant
+ * swap. (A colour-only fade is outside SC 2.3.3 in any case.)
+ */
+
+/*
+ * Every scroller in the studio EXCEPT `.app-shell__view`, the shell viewport, which is
+ * the window's own scroller and stays the browser's.
+ *
+ * The list is explicit rather than a wildcard because `scrollbar-color` INHERITS while
+ * `scrollbar-width` does not: a blanket rule on an ancestor would make a scroller that
+ * is not in the reveal list below permanently invisible, which is strictly worse than
+ * the defect being fixed. Anything added here must be added to the reveal rule too.
+ */
+:is(
+    .ed-ms-scroll,
+    .ed-nav-sections,
+    .ed-nav-section__body,
+    .ed-binder-list,
+    .ed-node-view,
+    .ed-tabs,
+    .ed-tabpanel,
+    .ed-material-body,
+    .ed-rhythm,
+    .ed-timeline-track,
+    .ed-tension-row,
+    .ed-lanes-menu,
+    .mr-view,
+    .mr-text,
+    .mr-pane,
+    .br-view,
+    .pk-view,
+    .pb-view,
+    .dl-view,
+    .dl-table-scroll,
+    .cmdk-list,
+    .doc-move__menu
+  ) {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+/*
+ * Revealed on approach, on visible keyboard focus, and while actually scrolling.
+ * `.is-scrolling` is set by one delegated listener (`shared/scrollActivity.ts`) and
+ * removed a beat after scrolling stops — the spec explicitly declines to define any
+ * fade or auto-hide behaviour, so scroll-triggered reveal cannot be done in CSS.
+ */
+:is(
+    .ed-ms-scroll,
+    .ed-nav-sections,
+    .ed-nav-section__body,
+    .ed-binder-list,
+    .ed-node-view,
+    .ed-tabs,
+    .ed-tabpanel,
+    .ed-material-body,
+    .ed-rhythm,
+    .ed-timeline-track,
+    .ed-tension-row,
+    .ed-lanes-menu,
+    .mr-view,
+    .mr-text,
+    .mr-pane,
+    .br-view,
+    .pk-view,
+    .pb-view,
+    .dl-view,
+    .dl-table-scroll,
+    .cmdk-list,
+    .doc-move__menu
+  ):is(:hover, :has(:focus-visible), .is-scrolling) {
+  /* The one colour, and it already carries its own dark-theme value. */
+  scrollbar-color: var(--w-line-strong) transparent;
+}

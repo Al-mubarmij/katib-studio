@@ -3,6 +3,7 @@ import { exportDocument, exportMenuEntries, openPromises, projectIdOf, projectTy
 import { formatsAtDocumentLimit, listFormats, listProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { downloadFile } from '@/shared/download'
+import { watchScrollActivity } from '@/shared/scrollActivity'
 import { selectedText, watchSelection } from '@/shared/selection'
 import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
@@ -104,6 +105,12 @@ export function AppShell() {
   // works the same whether it is run from the keyboard (selection still live) or from
   // a menu or the palette (which have taken focus by the time the command runs).
   useEffect(() => watchSelection(), [])
+
+  // Show a pane's scrollbar while it is being scrolled, and take it away again a beat
+  // later — the one part of `app/scrollbars.css` that CSS cannot express, since the
+  // spec declines to define any fade or auto-hide behaviour. One listener for the whole
+  // app; see the module for why it is not React state.
+  useEffect(() => watchScrollActivity(), [])
 
   // The command palette (⌘K) — the same floating surface everywhere, opened the same
   // way whether the library or the editor is showing. It reads `ctx` (below) itself;

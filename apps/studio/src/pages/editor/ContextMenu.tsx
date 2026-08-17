@@ -137,15 +137,45 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
    * does — a menu you can open but not drive would fail the accessibility bar the menu
    * bar already meets. Once per opening: re-focusing on every render would drag the
    * caret back here while the writer was arrowing down the list.
+   *
+   * GATED ON `placed`, and that gate is the whole point. On the first commit the root
+   * renders `visibility: hidden` (see the style below) so it is never seen at the wrong
+   * point for a frame. `focus()` is a NO-OP on a `visibility: hidden` subtree in every
+   * major browser — so focusing here on the first pass silently did nothing while still
+   * latching the "done" flag, and because every row is `tabIndex={-1}` and the
+   * container takes no tab stop, the menu could be opened and then not driven at all:
+   * Arrow, Home, End and Enter were dead, and only the window-level Escape worked.
+   * Waiting for `placed` means the element is visible by the time focus is asked for.
    */
   const focusedOnce = useRef(false)
   useLayoutEffect(() => {
-    if (focusedOnce.current) return
+    if (focusedOnce.current || placed === null) return
     const first = keys[0]
     if (!first) return
     itemRefs.current.get(first)?.focus()
-    focusedOnce.current = true
-  }, [keys])
+    // Latch only if focus actually moved — never claim success on a no-op.
+    if (document.activeElement === itemRefs.current.get(first)) focusedOnce.current = true
+  }, [keys, placed])
+
+  /**
+   * Give the keyboard back where it came from. Closing a menu must not strand focus on
+   * `<body>`, which is where it would land otherwise — the writer's next keystroke
+   * would go nowhere and they would have to click back into the page. Commands that
+   * move focus on purpose (Add comment opens the composer and takes the caret) are
+   * unaffected: `activate()` closes BEFORE it runs, so the restore happens first and
+   * the command's own focus lands after it.
+   */
+  const returnFocusTo = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    returnFocusTo.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => {
+      const back = returnFocusTo.current
+      // Only if it is still in the document — a row the menu just deleted is not
+      // somewhere to put the caret.
+      if (back && back.isConnected) back.focus()
+    }
+  }, [])
 
   /**
    * Click-outside and Escape close — the familiar dismissal. `mousedown` rather than

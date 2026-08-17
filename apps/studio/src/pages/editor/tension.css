@@ -79,10 +79,16 @@ button.ed-timeline-card {
   cursor: pointer;
 }
 /* A recessed card cannot use the studio's sunken hover — it is already sunken. It
-   lifts one step toward the panel surface instead, which is the same "one thing
-   changes, and it changes toward you" reading the sunken hover gives a flat row. */
+   lifts to the PANEL surface instead, which is the same "one thing changes, and it
+   changes toward you" reading the sunken hover gives a flat row.
+
+   It lifts all the way to `--w-surface-card`, not one step to `--w-surface-page`, and
+   the difference is the whole point: sunken→page is a 1.08:1 change, which is not a
+   hover state, it is a rounding error. The old hover also moved the border colour, and
+   the border went away when the card was sunk — so removing it quietly took the
+   affordance with it. sunken→card is ~7 points of lightness and reads at a glance. */
 button.ed-timeline-card:hover {
-  background: var(--w-surface-page);
+  background: var(--w-surface-card);
 }
 button.ed-timeline-card:focus-visible {
   outline: 2px solid var(--w-focus-ring);

@@ -1790,6 +1790,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
   }, [activeDocument, passageTarget])
 
+  /**
+   * Is the shelf ACTUALLY on screen? Not the same question as `showShelf`, and the
+   * difference was a bug: the shelf renders on `showShelf && projectView === null`,
+   * because with a project view in the middle there is no manuscript for it to run
+   * along. So "raised, but standing down behind Packaging" is a real state, and three
+   * things downstream have to agree about it — the `.no-shelf` layout class (or the
+   * Properties dock keeps a gap for a shelf that is not there and touches the status
+   * bar), and both status-bar toggles (or a screen reader is told "Shelf, pressed"
+   * with no shelf rendered). One value, so they cannot drift apart again.
+   */
+  const shelfOnScreen = showShelf && projectView === null
+
   // ---- right-click (N5, option C) -----------------------------------------
   /**
    * ONE delegated handler for the whole editor, rather than an `onContextMenu` threaded
@@ -1832,6 +1844,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         event.preventDefault()
         setContextMenuAt({ kind, x: event.clientX, y: event.clientY, forSectionId })
       }
+
+      /**
+       * FIELDS FIRST — and this order is a fix, not a preference.
+       *
+       * It used to test `.ed-manuscript` first, and the find bar lives INSIDE
+       * `.ed-manuscript` (ProseCanvas renders it as the first child). So: select a
+       * phrase, press ⌘F, right-click the Find field to paste a search term — and
+       * because `canAddComment` is still true (focusing the input does not change
+       * ProseMirror's selection), the studio's Selection menu opened over a text field
+       * with no Paste and no spellcheck in it. The same applied to the selection
+       * comment bar and the masthead's lens chips, which are also inside the
+       * manuscript. A field always keeps the browser's menu.
+       */
+      if (target.closest('input, textarea, [contenteditable="true"]:not(.pc-editor)')) return
 
       if (target.closest('.ed-manuscript')) {
         /**
@@ -1894,6 +1920,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ? contextMenu.build(contextMenuAt.kind)
         : null
       : null
+
+  /**
+   * The gate above is allowed to be unresolved for exactly ONE commit, while the shell
+   * catches up with the section this click just picked. If it is still unresolved a
+   * beat later the target is gone — a section undone with ⌘Z while its menu was open,
+   * say — and `contextMenuAt` would otherwise sit there with no menu rendered and so no
+   * click-outside or Escape listener to clear it, ready to re-open at stale
+   * coordinates the moment the gate happened to resolve again.
+   */
+  useEffect(() => {
+    if (!contextMenuAt || builtContextMenu) return
+    const timer = window.setTimeout(() => setContextMenuAt(null), 120)
+    return () => window.clearTimeout(timer)
+  }, [contextMenuAt, builtContextMenu])
 
   // ---- what this screen contributes to the command registry ---------------
   // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
@@ -2164,7 +2204,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           'ed-body',
           !showNavigator && 'no-navigator',
           !showProperties && 'no-properties',
-          !showShelf && 'no-shelf',
+          !shelfOnScreen && 'no-shelf',
         )}
         style={bodyStyle}
       >
@@ -2399,7 +2439,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             rhythm strip). With a project view in the middle there is no manuscript
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
-        {showShelf && projectView === null && (
+        {shelfOnScreen && (
           <Shelf
             activeTab={shelfTab}
             onTabChange={setShelfTab}
@@ -2534,8 +2574,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           a permanent panel toggle in its status bar at all times, and Word's status bar
           carries its own view controls. So the two toggles land, and only those two.
 
-          ADR 0013 caps this bar at SIX SLOTS. It holds five today (format · save-state
-          · clocks · length · target, the last two conditional), so two more rows would
+          ADR 0013 caps this bar at SIX SLOTS. It holds five today — format ·
+          save-state · clocks · length · target, of which SAVE-STATE and TARGET are the
+          conditional ones (not the last two) — so two more rows would
           break the budget. They are therefore ONE slot: a single trailing cluster of
           panel toggles, which is also how VS Code groups its own — they are one idea
           ("what is open"), read as one thing, and counted as one. Six stands.
@@ -2569,7 +2610,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <button
             type="button"
             className="ed-statusbar-toggle"
-            aria-pressed={showShelf}
+            aria-pressed={shelfOnScreen}
             title="Show or hide the shelf (⌘J)"
             onClick={() => setShowShelf((open) => !open)}
           >
@@ -2580,14 +2621,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             className="ed-statusbar-toggle"
             // Pressed only when Findings is the tab actually on screen — with the shelf
             // down, or up on Rhythm, this is not what you are looking at.
-            aria-pressed={showShelf && shelfTab === 'findings'}
+            aria-pressed={shelfOnScreen && shelfTab === 'findings'}
             title="Show the writing checks"
             onClick={() => {
               // Raises the shelf on Findings. It does NOT run the checks: running them
               // is its own act, with its own Run button inside the panel, and
               // View ▸ Review writing is the row that does both. A reveal affordance
               // that also started work would be doing something the label did not say.
-              if (showShelf && shelfTab === 'findings') {
+              if (shelfOnScreen && shelfTab === 'findings') {
                 setShowShelf(false)
                 return
               }

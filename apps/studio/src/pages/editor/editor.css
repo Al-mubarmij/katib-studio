@@ -1614,6 +1614,13 @@ button.ed-chip--outline:hover:not(:disabled) {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--w-radius-control);
+  /* WCAG 2.2 SC 2.5.8 wants a 24×24 target, and these sat at ~18px: 13px of text with
+     no block padding at all. The status bar's own 4px padding does not extend a
+     child's hit area, so the height is claimed here. It costs the bar nothing — the
+     readouts beside it are taller than their text too. */
+  min-block-size: 24px;
+  display: inline-flex;
+  align-items: center;
   padding-block: 0;
   padding-inline: var(--w-space-2);
   cursor: pointer;

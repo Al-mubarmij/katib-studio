@@ -23,17 +23,20 @@
   border-block-end: 1px solid var(--w-line-hairline);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-}
-.ed-tabs::-webkit-scrollbar {
-  block-size: 4px;
-}
-.ed-tabs::-webkit-scrollbar-thumb {
-  background-color: var(--w-line-strong);
-  border-radius: var(--w-radius-full);
-}
-.ed-tabs::-webkit-scrollbar-track {
-  background: transparent;
+  /* Thickness and colour now come from the app-wide rule in `app/scrollbars.css`,
+     which this strip joins rather than duplicating.
+
+     WHAT WAS HERE WAS DEAD CODE. Three `::-webkit-scrollbar` rules asked for a 4px
+     track with a rounded `--w-line-strong` thumb — and Chrome has ignored all three
+     since v121, because css-scrollbars-1 says that setting `scrollbar-width` (the line
+     above, which predates them) means the UA "must ignore any alternative non-standard
+     means", the `::-webkit-scrollbar` family included. Measured before removal: the
+     strip rendered a plain 12px native thin scrollbar, not the 4px the code described.
+     The comment that used to sit here explained a chrome-versus-page distinction the
+     browser was never honouring.
+
+     The shared rule gives it, for the first time, the near-invisible-at-rest behaviour
+     this exception always intended. */
 }
 .ed-tab {
   flex: none;

@@ -117,7 +117,11 @@ export const NEWSLETTER_FORMAT: Format = {
     { role: 'section', label: 'Section' },
     { role: 'ps', label: 'P.S.', max: 1 },
   ],
-  timelineLanes: ['sections', 'threads', 'promises', 'reels'],
+  // The same de-duplication as the two video Formats (DA-C): the tree and the Skim lens
+  // already carry `sections`. `reels` goes too — a newsletter is not cut into Shorts,
+  // so the lane was declaring a mark this Format's writer never makes. `takes` joins
+  // for the same reason it joins the others: alternates had no document-wide view.
+  timelineLanes: ['threads', 'promises', 'takes'],
   previewLenses: ['preview.paginated', 'preview.skim'],
   shipPresets: ['export.email-html', 'export.plaintext'],
   repurposeTargets: [],
