@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  escapeHtml,
   exportDocument,
   exportMenuEntries,
   toAutocue,
@@ -453,5 +454,19 @@ describe('exportMenuEntries (format-aware Export menu)', () => {
       'export.markdown',
       'export.script-sources',
     ])
+  })
+})
+
+describe('escapeHtml', () => {
+  it('escapes the five characters OWASP names for HTML element content', () => {
+    expect(escapeHtml(`& < > " '`)).toBe('&amp; &lt; &gt; &quot; &#x27;')
+  })
+
+  it('leaves Arabic, emoji and ordinary punctuation alone', () => {
+    expect(escapeHtml('لماذا انفجرت — 1) نعم 🎬')).toBe('لماذا انفجرت — 1) نعم 🎬')
+  })
+
+  it('escapes the ampersand first, so an escape is never double-escaped', () => {
+    expect(escapeHtml('<b>&amp;</b>')).toBe('&lt;b&gt;&amp;amp;&lt;/b&gt;')
   })
 })

@@ -14,9 +14,9 @@
  * and which publish recipe it will use. It is read at create time and at render time;
  * it never rewrites anything already on disk.
  *
- * The seeded ids referenced here (`deliverableSetIds`, `publishRecipeId`) point at
- * registries that later phases fill (ADR 0021). A dangling id stays inert, exactly as
- * the Format pack's leaf ids do — it is never rendered as a promise that is kept.
+ * `publishRecipeId` names a real registry (ADR 0027); `deliverableSetIds` is still
+ * empty on purpose, and the field says why. A dangling id stays inert, exactly as the
+ * Format pack's leaf ids do — it is never rendered as a promise that is kept.
  */
 
 /**
@@ -55,7 +55,13 @@ export interface ProjectType {
   documents: readonly ProjectTypeDocumentSeed[]
   /** The tree's root nodes for this type, in display order. */
   rootNodes: readonly ProjectRootNodeId[]
-  /** Deliverable sets this type declares (ADR 0021). Empty until a real recipe exists. */
+  /**
+   * Deliverable sets this type declares (ADR 0021). Deliberately still EMPTY, even
+   * though a real set now exists: the engine checks the set against the FORMAT's own
+   * `deliverableSetIds`, and the recipe a project publishes with is named once, by
+   * `publishRecipeId` below. Declaring the same id in three places would be three
+   * places to keep in step (ADR 0013 — one fact, one home).
+   */
   deliverableSetIds: readonly string[]
   /**
    * What the edit needs from this kind of production, by deliverables-profile id
@@ -85,7 +91,16 @@ export interface ProjectType {
    * an undeclared destination shows no Packaging node.
    */
   briefProfileId?: string
-  /** The File ▸ Publish recipe (ledger §1.7). Undefined until that phase builds one. */
+  /**
+   * What a handoff folder for this production kind holds, by publish-recipe id (ADR
+   * 0027) — which files, in which folders, and which of them are the writer's own
+   * material that stays behind. Undefined means this type has nothing to publish, so
+   * File ▸ Publish is greyed rather than opening onto an empty folder.
+   *
+   * The same id is the deliverable SET the document's Format declares, because a
+   * publish recipe is exactly ADR 0021's set: a named list of artifacts a Format
+   * vouches for.
+   */
   publishRecipeId?: string
 }
 
@@ -114,7 +129,8 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   blurb: 'A video script, its packaging, and what the edit needs.',
   documents: [{ title: 'Script', formatId: 'format.long-video', landing: true }],
   rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables'],
-  // Filled when one real recipient and one Format choose the first recipe (ADR 0021).
+  // Stays empty on purpose — see the field's own note. The set is declared by the
+  // Video script Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],
   // A long video is published to YouTube, so its Packaging node reads YouTube's own
   // limits and rules from that profile rather than from anything hardcoded (ADR 0024).
@@ -126,6 +142,11 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // node offers, the footage vocabulary its shot list uses, and the published caption
   // and on-screen-text norms it states (ADR 0025).
   deliverablesProfileId: 'deliverables.long-video',
+  // What a handoff folder for this kind of production holds, and what stays behind
+  // (ADR 0027). The same id is what the Video script Format declares as its
+  // deliverable SET, because a publish recipe is exactly ADR 0021's set: a named
+  // list of artifacts a Format vouches for.
+  publishRecipeId: 'publish.long-video',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

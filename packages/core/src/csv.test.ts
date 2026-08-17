@@ -29,6 +29,13 @@ describe('CSV fields are safe against formula injection (OWASP)', () => {
     expect(isFormulaLike('a normal note')).toBe(false)
   })
 
+  it('names the full-width operators too (OWASP, January 2026)', () => {
+    for (const leader of ['＝', '＋', '－', '＠']) {
+      expect(isFormulaLike(`${leader}SUM(A1:A9)`)).toBe(true)
+      expect(csvField(`${leader}SUM(A1:A9)`)).toBe(`"\t${leader}SUM(A1:A9)"`)
+    }
+  })
+
   it('a hyphen INSIDE a sentence is just a hyphen — only the first character decides', () => {
     expect(isFormulaLike('re-record this line')).toBe(false)
     expect(csvField('re-record this line')).toBe('"re-record this line"')

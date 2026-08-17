@@ -198,13 +198,23 @@ function toParagraphs(body: string): string[] {
     .filter((p) => p.length > 0)
 }
 
-/** Exported so the deliverable HTML view escapes exactly as the email export does. */
+/**
+ * Exported so every page the studio writes escapes exactly as the email export does.
+ *
+ * These five characters are OWASP's Rule #1 set for HTML element content, and they
+ * are also sufficient for an attribute value on ONE condition the cheat sheet is
+ * explicit about: the attribute must always be quoted. Every attribute written by
+ * this codebase is. (The cheat sheet's aggressive `&#xHH;` encoding of everything
+ * non-alphanumeric exists for UNQUOTED attributes, where a space or a backtick ends
+ * the value; that is not a shape produced here.)
+ */
 export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
 }
 
 /* ---- Script + sources (export.script-sources) ---------------------------- */

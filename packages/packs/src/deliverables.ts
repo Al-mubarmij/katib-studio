@@ -1,10 +1,17 @@
 /**
  * Data-only Deliverable Set registry seam (ADR 0021).
  *
- * There are intentionally no first-party set definitions yet. A real recipient
- * and one real Format must choose the first recipe before this registry is filled.
+ * It shipped empty on purpose: a real recipient and one real Format had to choose the
+ * first recipe before anything could be registered here. That recipient arrived with
+ * File ▸ Publish (ADR 0027) — the person the writer hands the work to — so the registry
+ * now holds exactly one set: the long-video publish recipe.
+ *
+ * The definition is DERIVED from the recipe rather than written out again, so the list
+ * of artifacts a Format vouches for cannot drift away from the list the recipe
+ * actually declares.
  */
-import type { DeliverableSetDefinition, Format } from '@katib/core'
+import { publishSetDefinition, type DeliverableSetDefinition, type Format } from '@katib/core'
+import { LONG_VIDEO_PUBLISH_RECIPE } from './publishRecipes'
 
 export interface DeliverableSetRegistryIssue {
   id: string
@@ -91,7 +98,9 @@ export function createDeliverableSetRegistry(
   }
 }
 
-const FIRST_PARTY_DELIVERABLE_SETS: readonly DeliverableSetDefinition[] = []
+const FIRST_PARTY_DELIVERABLE_SETS: readonly DeliverableSetDefinition[] = [
+  publishSetDefinition(LONG_VIDEO_PUBLISH_RECIPE),
+]
 const firstPartyResult = createDeliverableSetRegistry(FIRST_PARTY_DELIVERABLE_SETS)
 if (!firstPartyResult.ok) throw new Error('Invalid first-party Deliverable Set registry')
 

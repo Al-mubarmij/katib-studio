@@ -13,10 +13,15 @@
  *  2. **Formula injection.** A spreadsheet reads a cell that STARTS with `=`, `+`,
  *     `-`, `@`, a tab or a carriage return as a formula, not as text. A writer's note
  *     that begins "-- check this" is then executed rather than read. OWASP's
- *     CSV-Injection page names exactly those characters, and says the technique that
+ *     CSV-Injection page names exactly those characters — and, since January 2026,
+ *     their full-width forms `＝ ＋ － ＠` too — and says the technique that
  *     survives Excel saving and re-opening the file is to prefix such a cell with a
  *     TAB character inside the quoted field. That is what this does. It is a real
- *     trade-off and it is stated in the writer-facing text: the tab stays in the data.
+ *     trade-off and OWASP states it plainly: "The tab character remains part of the
+ *     underlying data and may affect downstream processing if the CSV is later
+ *     imported programmatically." The quoting-and-apostrophe alternative is the one
+ *     that does NOT survive an Excel round-trip, and USENIX WOOT 2025's survey found
+ *     the apostrophe mangled differently by each of eight spreadsheet applications.
  *  3. **A UTF-8 byte-order mark.** Excel has no way to know a CSV is UTF-8, and on
  *     Windows it falls back to the system code page — which turns every Arabic
  *     character into symbols. Leading the file with U+FEFF is the documented fix, and
@@ -40,8 +45,16 @@ const CRLF = '\r\n'
  * The leading characters a spreadsheet treats as the start of a formula (OWASP,
  * "CSV Injection"). Tab and the two line-break characters are in the list because a
  * cell that begins with one of them is trimmed by the spreadsheet before it decides.
+ *
+ * The four FULL-WIDTH forms are the same four operators as they are typed on a CJK
+ * keyboard, and OWASP added them to the list in January 2026 — a spreadsheet folds
+ * them to their ASCII twin, so a cell beginning `＝` is a formula exactly as a cell
+ * beginning `=` is. They cost one line here and they close a real hole.
  */
-const FORMULA_LEADERS = new Set(['=', '+', '-', '@', '\t', '\r', '\n'])
+const FORMULA_LEADERS = new Set([
+  '=', '+', '-', '@', '\t', '\r', '\n',
+  '＝', '＋', '－', '＠',
+])
 
 /**
  * Does this field need the injection guard? Only its FIRST character decides — a

@@ -34,6 +34,10 @@ The later owner-accepted sequence is different and is the build sequence: the in
 - **`FR-U011` Quick Capture into a Project inbox** — still `candidate` and still explicitly DEFERRED, as ADR 0023 deferred it. The Brief is a card of four fields, not an inbox; nothing here captures a stray idea.
 - **`FR-U142` Title-promise versus script-delivery check** — still `candidate` and still refused, for the reason ADR 0024 gave. The Brief now holds the one idea the video promises, and nothing anywhere reads it back against the script to say whether the script keeps it.
 
+**Recorded 2026-08-16 (ADR 0027, Phase 5 — File ▸ Hand off, the ledger's "Publish").** It is new work from the build-plan ledger, not a recovery, so **no row moved into `shipped`**. One row is decided by it and is named here so it cannot drift into being assumed done:
+
+- **`FR-U059` Export preflight report** — still `sequenced`, and its phase note now changes meaning. ADR 0021's own sequence said "prove one real recipient / one Format" — that proof has now arrived: File ▸ Hand off is the first real recipient, the Video script Format declares the first real Deliverable Set, and the packs' set registry holds exactly one entry, derived from the publish recipe. What did **not** arrive is the row itself. `FR-U059` is a REPORT the writer reads *before* exporting — a list of what would go wrong, so they can fix it first. What shipped is the engine's **refusal**: when a packet cannot be assembled, Hand off writes nothing and states the reason. A refusal after the fact is not a report before it, and Hand off deliberately does not grow one. The row therefore stays `sequenced`, with its evidence updated to say the recipient exists and the report still does not.
+
 Required bounds for that sequence:
 
 - Comments are open/resolved, durable through lifecycle, current-comment facts live in Inspector, and open comments are reachable from Findings.
@@ -50,7 +54,7 @@ Required bounds for that sequence:
 | FR-U015 | B | Project/session word and runtime targets | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. BOUNDED: a DOCUMENT's runtime goal and its derived word budget, counted at the Format's speaking clock or the writer's own pace. Session targets, deadlines, per-day figures and project-scope targets are NOT included |
 | FR-U011 | B | Quick Capture into a Project inbox | candidate | Future — unsequenced | reconciliation |
 | FR-U008 | B | Split editor / side-by-side view | candidate | Future — unsequenced | reconciliation |
-| FR-U059 | B | Export preflight report | sequenced | Next — prove one real recipient / one Format | reconciliation; accepted sequence; ADR 0018; ADR 0021 foundation only |
+| FR-U059 | B | Export preflight report | sequenced | Next — the report itself; its recipient now exists | reconciliation; accepted sequence; ADR 0018; ADR 0021 foundation only. ADR 0027 supplied the missing recipient (File ▸ Hand off, the ledger's "Publish") and the first real Deliverable Set, and shipped the engine's fail-closed REFUSAL with its reasons — NOT the writer-facing preflight report this row names, which is read before exporting and is still unbuilt |
 | FR-U010 | B | Rough-draft stamp and export warning | candidate | Future — unsequenced | reconciliation |
 | FR-U055 | B | Story Bible entity pages and mention index | candidate | Future — unsequenced | reconciliation |
 | FR-U061 | B | Private writing journal | candidate | Future — unsequenced | reconciliation |

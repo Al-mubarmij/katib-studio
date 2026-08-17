@@ -3,10 +3,12 @@ import {
   assembleProductionPacket,
   canonicalProductionJson,
   createDocument,
+  PUBLISH_SERIALIZERS,
   type ProductionArtifactDefinition,
   type Sha256Digest,
 } from '@katib/core'
 import {
+  LONG_VIDEO_PUBLISH_RECIPE,
   createDeliverableSetRegistry,
   deliverableSetsForFormat,
   findDeliverableSet,
@@ -30,12 +32,32 @@ describe('recipient-neutral pack seams', () => {
     expect(formatFor('format.unknown')).toBe(long)
   })
 
-  it('ships no first-party Deliverable Set or Format declaration before recipient proof', () => {
-    expect(listDeliverableSets()).toEqual([])
+  it('registers exactly one first-party Deliverable Set — the recipient that arrived', () => {
+    // This assertion used to read "ships no first-party set before recipient proof".
+    // The proof arrived with File ▸ Publish (ADR 0027): the recipient is the person the
+    // writer hands the work to. So the assertion is not relaxed, it is MOVED — from
+    // "there is none" to "there is exactly one, and it is that one".
+    expect(listDeliverableSets().map((set) => set.id)).toEqual(['publish.long-video'])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
+    expect(findDeliverableSet('publish.long-video')?.artifactIds.length).toBeGreaterThan(0)
     for (const format of listFormats()) {
-      expect(format.deliverableSetIds ?? []).toEqual([])
-      expect(deliverableSetsForFormat(format)).toEqual({ definitions: [], unknownIds: [] })
+      const declared = format.deliverableSetIds ?? []
+      // Only the Video script Format vouches for it; nothing else grew a set by accident.
+      expect(declared).toEqual(format.id === 'format.long-video' ? ['publish.long-video'] : [])
+      // And every id a Format declares resolves — no Format promises a set nobody registers.
+      expect(deliverableSetsForFormat(format).unknownIds).toEqual([])
+    }
+  })
+
+  it('derives the registered set from the recipe, so the two cannot drift apart', () => {
+    const recipeArtifacts = LONG_VIDEO_PUBLISH_RECIPE.items.flatMap((item) =>
+      item.files.map((file) => file.artifactId),
+    )
+    expect(findDeliverableSet('publish.long-video')?.artifactIds).toEqual(recipeArtifacts)
+    // Every artifact the recipe names has a serializer behind it. A recipe promising a
+    // file nobody writes is refused by the engine, but it should never get that far.
+    for (const id of recipeArtifacts) {
+      expect(Object.keys(PUBLISH_SERIALIZERS)).toContain(id)
     }
   })
 

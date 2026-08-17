@@ -17,6 +17,8 @@ import {
   briefField,
   briefOf,
   materialUsageForDocument,
+  clockTempos,
+  validHeldBeats,
   runtimeTargetOf,
   targetMethod,
   targetReadout,
@@ -43,6 +45,7 @@ import {
   formatFor,
   briefProfileFor,
   packagingProfileFor,
+  findPublishRecipe,
   projectTypeFor,
 } from '@katib/packs'
 import { cn } from '@katib/ui'
@@ -61,6 +64,7 @@ import {
   type TreeRow,
 } from './projectTreeModel'
 import { ProjectNodeView } from './ProjectNodeView'
+import { PublishView } from './publish/PublishView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
 import { BriefView } from './brief/BriefView'
 import { PackagingView } from './packaging/PackagingView'
@@ -69,6 +73,7 @@ import './projectTree.css'
 import './brief/brief.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
+import './publish/publish.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
@@ -326,6 +331,10 @@ export interface EditorCommandBridge {
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
+  /** True when this project's TYPE declares a publish recipe (ADR 0027). */
+  canPublish?: boolean
+  /** Open the Publish view — File ▸ Publish. */
+  publish?: () => void
 }
 
 interface EditorPageProps {
@@ -450,6 +459,26 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     () => briefProfileFor(activeProjectType.briefProfileId),
     [activeProjectType],
   )
+  // What a handoff folder for this production kind holds, as DATA declared by the
+  // project type (ADR 0027). Undefined for a type that declares no recipe — and then
+  // File ▸ Publish is greyed rather than opening onto an empty folder.
+  const publishRecipe = useMemo(
+    () => findPublishRecipe(activeProjectType.publishRecipeId),
+    [activeProjectType],
+  )
+  // How a section's spoken length is measured, for the chapter list a packet carries.
+  // The SAME clock Packaging derives its chapters from, so the two can never disagree.
+  const chapterClock = useMemo(() => {
+    const declaresBeats = activeFormat?.timelineLanes.includes('held-beats') === true
+    const beats = declaresBeats && activeDocument ? validHeldBeats(activeDocument) : []
+    return {
+      speakingWpm: clockTempos(activeFormat).speakingWpm,
+      heldSecondsForSection: (sectionId: string) =>
+        beats
+          .filter((beat) => beat.sectionId === sectionId)
+          .reduce((total, beat) => total + beat.durationSeconds, 0),
+    }
+  }, [activeDocument, activeFormat])
   // Which research has made it into the writing and which has not — the other half of
   // Coverage, read from the SAME links from the other end (ADR 0008: a complementary
   // pair ships together). Derived, never ticked.
@@ -1359,6 +1388,14 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       // deliverables at all — a project with none must not grow a menu row that leads
       // to a view it does not have.
       canAddScreenNote: canAddComment && deliverablesProfile !== null,
+      // File ▸ Publish opens the Publish view. It is an ACTION on the project, so it
+      // lives in the File menu and has no tree row — but what it opens is an ordinary
+      // project view, so the manuscript is hidden rather than unmounted (ADR 0027).
+      canPublish: publishRecipe !== undefined,
+      publish: () => {
+        setProjectView('publish')
+        setActiveDeliverableId(null)
+      },
     }),
     [
       selectedId,
@@ -1395,6 +1432,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openOnScreenText,
       openQuoteCard,
       deliverablesProfile,
+      publishRecipe,
     ],
   )
   useEffect(() => {
@@ -1670,6 +1708,17 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
               // the two never disagree about where you are.
               setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
             }}
+          />
+        ) : projectView === 'publish' && publishRecipe && deliverablesProfile && activeFormat ? (
+          <PublishView
+            document={activeDocument}
+            format={activeFormat}
+            project={activeProject ? { id: activeProject.id, title: activeProject.title } : null}
+            recipe={publishRecipe}
+            deliverablesProfile={deliverablesProfile}
+            briefProfile={briefProfile}
+            chapterClock={chapterClock}
+            dirty={dirty}
           />
         ) : (
           projectView !== null && <ProjectNodeView view={projectView} />

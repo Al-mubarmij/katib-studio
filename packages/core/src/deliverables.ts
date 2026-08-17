@@ -18,7 +18,14 @@ import {
 } from './document'
 import type { Format } from './types'
 
-export const PRODUCTION_INPUT_IDS = ['manuscript', 'structure', 'reels', 'sources', 'runtime'] as const
+export const PRODUCTION_INPUT_IDS = [
+  'manuscript',
+  'structure',
+  'reels',
+  'sources',
+  'runtime',
+  'document',
+] as const
 export type ProductionInputId = (typeof PRODUCTION_INPUT_IDS)[number]
 
 export type ProductionInputProjection =
@@ -27,6 +34,7 @@ export type ProductionInputProjection =
   | { id: 'reels'; value: unknown }
   | { id: 'sources'; value: unknown }
   | { id: 'runtime'; value: unknown }
+  | { id: 'document'; value: unknown }
 
 export interface DeliverableSetDefinition {
   id: string
@@ -248,6 +256,31 @@ function runtimeProjection(document: StudioDocument, format: Format): unknown {
   }
 }
 
+/**
+ * The whole document, detached — the WIDEST declaration a builder can make, and a
+ * deliberate one (ADR 0027).
+ *
+ * The five families above are narrow projections built for artifacts that read one
+ * aspect of a document. Publish's artifacts are the document's OWN serializers
+ * (`export.ts`, `deliverableExports.ts`, `packaging.ts`), which were written long
+ * before this engine and take a `StudioDocument`. There were two ways to run them
+ * here, and only one of them is honest:
+ *
+ *  · declare a narrow family and let the builder close over the live document —
+ *    the source stamp would then record digests of things the builder does not read
+ *    and miss the packaging, deliverables and brief records that it does, so
+ *    `productionFreshness` would say a packet is current when it is not;
+ *  · declare that the artifact reads the whole document, and stamp the whole
+ *    document. That is this family.
+ *
+ * It is wide on purpose and it is not the default: an artifact that needs only the
+ * manuscript still declares `manuscript` and still cannot see the writer's research.
+ * What this buys is that the stamp says exactly what was read.
+ */
+function documentProjection(document: StudioDocument): unknown {
+  return clone(document)
+}
+
 /** Build detached, deterministic projections for exactly the declared families. */
 export function projectProductionInputs(
   document: StudioDocument,
@@ -261,6 +294,7 @@ export function projectProductionInputs(
       case 'reels': return { id, value: reelsProjection(document) }
       case 'sources': return { id, value: sourcesProjection(document) }
       case 'runtime': return { id, value: runtimeProjection(document, format) }
+      case 'document': return { id, value: documentProjection(document) }
     }
   })
 }
@@ -433,7 +467,13 @@ export function preflightProductionInputs(
   format: Format,
   declaredInputs: readonly ProductionInputId[],
 ): ProductionPreflightIssue[] {
-  const declared = new Set(declaredInputs)
+  const declared = new Set<ProductionInputId>(declaredInputs)
+  // Declaring the whole document declares every aspect of it, so it must face every
+  // check the narrow families face. Reading more than `manuscript` and being preflighted
+  // for less than `manuscript` is exactly the hole a wide declaration could open.
+  if (declared.has('document')) {
+    for (const id of PRODUCTION_INPUT_IDS) declared.add(id)
+  }
   const issues: ProductionPreflightIssue[] = []
   if (declared.size > 0) {
     const seenSectionIds = new Set<string>()

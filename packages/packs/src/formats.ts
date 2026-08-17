@@ -49,6 +49,11 @@ export const LONG_VIDEO_FORMAT: Format = {
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
   repurposeTargets: ['format.short-video', 'format.newsletter'],
+  // The FIRST real deliverable set (ADR 0021 shipped the engine with none). It names
+  // the long-video publish recipe, which is what File ▸ Publish assembles — the
+  // engine refuses to assemble a set the Format has not declared, so this line is
+  // what makes the recipe legitimate rather than merely present (ADR 0027).
+  deliverableSetIds: ['publish.long-video'],
   methodTags: ['long-video'],
 }
 

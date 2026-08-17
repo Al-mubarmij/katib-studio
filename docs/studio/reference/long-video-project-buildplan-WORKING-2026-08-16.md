@@ -175,7 +175,7 @@ EXISTS = shipped, re-presented.
 | Fill the EXISTING PromiseStrip with the primary title/hook | Script | BUILD (Phase 2) |
 | Shot list · On-screen text · Quote cards · Captions · Pronunciation · Shorts export · Editor handoff view | Deliverables | **DONE** (Phase 3, ADR 0025) |
 | Brief · Targets · Outline=sections · Sponsor type · Used/unused research · Retained source copy+rights | Brief/Script/Materials | BUILD (Phase 4) |
-| Publish = ZIP of OUT nodes (+ existing exports, CSV) | File ▸ Publish | BUILD (Phase 5) |
+| Publish = ZIP of OUT nodes (+ existing exports, CSV) | File ▸ Publish | **DONE** (Phase 5, ADR 0027) |
 | Idea inbox+swipe file · read-aloud+delivery marks · formatting marks · reader-state · fake tiles/Home/safe-area · music cues · asset checklist · auto-promote/repurpose · translate/dub · DOCX/PDF · full archive | (their nodes, later) | DEFER |
 | Deadline mode (FR-U262) · settings (FR-U066) · as-recorded (FR-U267) | (future) | DEFER |
 | Collaboration / rights / multi-user / heavy packet ceremony | — | CUT |
@@ -268,8 +268,12 @@ EXISTS = shipped, re-presented.
 confirm branch/HEAD **and note the uncommitted rooms files** in the tree; research familiar patterns with subagents
 before designing UI; **reuse existing machinery, do not rebuild**; obey §0 laws (no AI/no judgment, honest labels,
 data-driven, non-modal, EN+AR, nothing lost, File-menu actions + autosave, no mode-tabs); verify in a fresh browser
-(EN and AR) and keep `@katib/studio` + `@katib/core` checks green; update the owning roadmap/NOW/ADR/register rows
-**in the same commit** and run `pnpm run studio:feature-register`. Build only the stated scope; log deferred items.
+(EN and AR) and keep `@katib/studio` + `@katib/core` checks green — **worth considering, not required:** the
+check-suite run is deterministic and needs no interaction judgment, so it's a candidate to hand to a cheaper
+subagent model that reports pass/fail + failures only; keep the live EN/AR walkthrough itself in the main session,
+since interaction findings don't survive delegation (`ui-audit-prompt-v2.md`) — this is a cost/latency trade-off
+for the session to weigh, not a rule; update the owning roadmap/NOW/ADR/register rows **in the same commit** and
+run `pnpm run studio:feature-register`. Build only the stated scope; log deferred items.
 
 ### Phase 0 — Writing-surface blockers  ✅ DONE (verify-only)
 ```
@@ -432,7 +436,7 @@ verified EN and AR; checks green; FR-U011 stays DEFERRED while FR-U015/143/166/2
 guard run.
 ```
 
-### Phase 5 — Publish (File ▸ Publish → a clean ZIP)
+### Phase 5 — Publish (File ▸ Publish → a clean ZIP)  ✅ DONE (2026-08-16; ADR 0027)
 ```
 /goal Phase 5 — Publish the project (a clean, named ZIP of the OUT nodes)
 

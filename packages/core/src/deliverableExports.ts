@@ -104,6 +104,79 @@ export function shotListCsv(
   }
 }
 
+/* ---- the readable page every list also ships as ----------------------------
+ * Each list deliverable goes out twice: as a CSV a spreadsheet opens, and as a page
+ * anybody can double-click. The page shell below is written once and shared, so the
+ * four list pages cannot drift apart — and so the bidi rules live in ONE place.
+ */
+
+/** The shared page CSS. Inline, because these files travel on their own. */
+const PAGE_STYLE = [
+  'body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#1a1a1a;background:#fff}',
+  'h1{font-size:1.5rem;margin:0 0 .25rem}',
+  'p.note{color:#555;margin:0 0 1.25rem}',
+  'table{border-collapse:collapse;width:100%}',
+  'th,td{border:1px solid #d0d0d0;padding:.5rem .6rem;text-align:start;vertical-align:top}',
+  'th{background:#f4f4f4}',
+  'td.num{text-align:start;white-space:nowrap;color:#555}',
+  // The same reason as `pre.script` in the handoff page: a cell holding a long run with
+  // no break opportunity in it must wrap rather than push the table off the page.
+  'td{overflow-wrap:break-word}',
+].join('')
+
+export interface TablePageOptions {
+  documentTitle: string
+  /** What this page is, in the recipient's language. Shown under the heading. */
+  pageTitle: string
+  note: string
+  header: readonly string[]
+  rows: readonly (readonly string[])[]
+  /**
+   * Columns that hold a number, an ordinal or a timecode. `dir="auto"` decides a
+   * cell's direction from its FIRST strong character, so a cell starting with a digit
+   * in an otherwise Arabic table is typed LTR anyway — saying so explicitly is what
+   * W3C recommends over leaving a known-direction value to the heuristic.
+   */
+  ltrColumns?: readonly number[]
+}
+
+/** A self-contained HTML page holding one table. Pure — no styling decisions leak out. */
+export function tablePage(options: TablePageOptions): string {
+  const ltr = new Set(options.ltrColumns ?? [])
+  const head = options.header.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join('')
+  const body = options.rows
+    .map(
+      (row) =>
+        `<tr>${row
+          .map((cell, index) =>
+            ltr.has(index)
+              ? `<td class="num" dir="ltr">${escapeHtml(cell)}</td>`
+              : `<td dir="auto">${escapeHtml(cell)}</td>`,
+          )
+          .join('')}</tr>`,
+    )
+    .join('\n')
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    `<title>${escapeHtml(options.documentTitle)} — ${escapeHtml(options.pageTitle)}</title>`,
+    `<style>${PAGE_STYLE}</style>`,
+    '</head>',
+    '<body>',
+    `<h1 dir="auto">${escapeHtml(options.documentTitle)}</h1>`,
+    `<p class="note">${escapeHtml(options.note)}</p>`,
+    `<table><thead><tr>${head}</tr></thead><tbody>`,
+    body,
+    '</tbody></table>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n')
+}
+
 /**
  * The same table as a page somebody can just open and read. It is a self-contained
  * HTML file with `dir="auto"` on every cell, so an Arabic row reads right-to-left in
@@ -113,43 +186,27 @@ export function shotListHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
 ): ExportedFile {
-  const [header = [], ...body] = shotTable(doc, deliverablesOf(doc), labels)
-  const head = header.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join('')
-  const rows = body
-    .map((row) => `<tr>${row.map((cell) => `<td dir="auto">${escapeHtml(cell)}</td>`).join('')}</tr>`)
-    .join('\n')
-  const content = [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    `<title>${escapeHtml(doc.title)} — shot list</title>`,
-    '<style>',
-    'body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#1a1a1a}',
-    'table{border-collapse:collapse;width:100%}',
-    'th,td{border:1px solid #d0d0d0;padding:.5rem .6rem;text-align:start;vertical-align:top}',
-    'th{background:#f4f4f4}',
-    '</style>',
-    '</head>',
-    '<body>',
-    `<h1 dir="auto">${escapeHtml(doc.title)}</h1>`,
-    '<p>Shot list — one row per section.</p>',
-    `<table><thead><tr>${head}</tr></thead><tbody>`,
-    rows,
-    '</tbody></table>',
-    '</body>',
-    '</html>',
-    '',
-  ].join('\n')
-  return { filename: `${slugify(doc.title)}-shot-list.html`, mime: 'text/html', content }
+  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels)
+  return {
+    filename: `${slugify(doc.title)}-shot-list.html`,
+    mime: 'text/html',
+    content: tablePage({
+      documentTitle: doc.title,
+      pageTitle: 'shot list',
+      note: 'Shot list — one row per section.',
+      header,
+      rows,
+      ltrColumns: [0],
+    }),
+  }
 }
 
 /* ---- on-screen text -------------------------------------------------------- */
 
-export function onScreenTextCsv(
+function onScreenTextTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
-): ExportedFile {
+): string[][] {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('lower-third')
   const rows: string[][] = [['#', 'Script line', words.primaryLabel, words.secondaryLabel, 'Anchor']]
@@ -164,10 +221,36 @@ export function onScreenTextCsv(
       note.anchor.state === 'attached' ? 'attached' : 'detached',
     ])
   })
+  return rows
+}
+
+export function onScreenTextCsv(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-on-screen-text.csv`,
     mime: CSV_MIME,
-    content: toCsv(rows),
+    content: toCsv(onScreenTextTable(doc, labels)),
+  }
+}
+
+export function onScreenTextHtml(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+): ExportedFile {
+  const [header = [], ...rows] = onScreenTextTable(doc, labels)
+  return {
+    filename: `${slugify(doc.title)}-on-screen-text.html`,
+    mime: 'text/html',
+    content: tablePage({
+      documentTitle: doc.title,
+      pageTitle: 'on-screen text',
+      note: 'The exact words that go on screen, and the script line each one sits under.',
+      header,
+      rows,
+      ltrColumns: [0],
+    }),
   }
 }
 
@@ -200,6 +283,42 @@ export function quoteCardsText(
   })
   const content = blocks.length > 0 ? `${doc.title}\n\n${blocks.join('\n\n')}\n` : ''
   return { filename: `${slugify(doc.title)}-quote-cards.txt`, mime: 'text/plain', content }
+}
+
+/**
+ * The quote cards as a page — the same four facts as the text list, laid out as a
+ * table so a card can be read across rather than down.
+ *
+ * The quote keeps its own direction (`dir="auto"`) independently of the speaker and
+ * the source beside it, which is the whole reason an Arabic quote in an English
+ * table does not drag the row around with it.
+ */
+export function quoteCardsHtml(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+): ExportedFile {
+  const deliverables = deliverablesOf(doc)
+  const words = labels.screenNoteLabels('quote-card')
+  const lookup = sourceLookup(doc.materials ?? [])
+  const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => [
+    String(index + 1),
+    note.anchor.quote,
+    note.primary,
+    screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
+    note.anchor.state === 'attached' ? 'attached' : 'detached',
+  ])
+  return {
+    filename: `${slugify(doc.title)}-quote-cards.html`,
+    mime: 'text/html',
+    content: tablePage({
+      documentTitle: doc.title,
+      pageTitle: 'quote cards',
+      note: 'The quoted words, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
+      header: ['#', 'Quote', words.primaryLabel, words.secondaryLabel, 'Anchor'],
+      rows,
+      ltrColumns: [0],
+    }),
+  }
 }
 
 /* ---- captions --------------------------------------------------------------- */
@@ -236,22 +355,41 @@ export function captionsText(
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-export function pronunciationCsv(doc: StudioDocument): ExportedFile {
+function pronunciationTable(doc: StudioDocument): string[][] {
   const deliverables = deliverablesOf(doc)
   const rows: string[][] = [['Term', 'Say it like', 'IPA']]
   for (const term of deliverables.terms ?? []) {
     rows.push([term.term, term.respelling, term.ipa ?? ''])
   }
+  return rows
+}
+
+export function pronunciationCsv(doc: StudioDocument): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-pronunciation.csv`,
     mime: CSV_MIME,
-    content: toCsv(rows),
+    content: toCsv(pronunciationTable(doc)),
+  }
+}
+
+export function pronunciationHtml(doc: StudioDocument): ExportedFile {
+  const [header = [], ...rows] = pronunciationTable(doc)
+  return {
+    filename: `${slugify(doc.title)}-pronunciation.html`,
+    mime: 'text/html',
+    content: tablePage({
+      documentTitle: doc.title,
+      pageTitle: 'pronunciation',
+      note: 'How the writer wants each name said. The respelling is for the read; the IPA is for reference.',
+      header,
+      rows,
+    }),
   }
 }
 
 /* ---- shorts ------------------------------------------------------------------ */
 
-export function shortsCsv(doc: StudioDocument): ExportedFile {
+function shortsTable(doc: StudioDocument): string[][] {
   const deliverables = deliverablesOf(doc)
   const rows: string[][] = [['#', 'Section', 'Hook', 'Caption', 'Script']]
   for (const short of shortRows(doc, deliverables)) {
@@ -263,5 +401,183 @@ export function shortsCsv(doc: StudioDocument): ExportedFile {
       short.text,
     ])
   }
-  return { filename: `${slugify(doc.title)}-shorts.csv`, mime: CSV_MIME, content: toCsv(rows) }
+  return rows
+}
+
+export function shortsCsv(doc: StudioDocument): ExportedFile {
+  return {
+    filename: `${slugify(doc.title)}-shorts.csv`,
+    mime: CSV_MIME,
+    content: toCsv(shortsTable(doc)),
+  }
+}
+
+/* ---- the editor handoff, as a page --------------------------------------------
+ *
+ * The Deliverables node already SHOWS this (ADR 0025's read-only handoff view), and
+ * an editor cannot open a view. This is the same page as a file: the script and
+ * everything hanging off each section, in script order, on one page that opens with
+ * a double click and needs nothing installed.
+ *
+ * It invents nothing the view does not already show, and it stays read-only in the
+ * strongest possible sense — a static file has no controls to leave out.
+ */
+
+function handoffSectionHtml(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+  index: number,
+): string {
+  const section = doc.sections[index]
+  if (!section) return ''
+  const deliverables = deliverablesOf(doc)
+  const shot = shotListRows(doc, deliverables).find((row) => row.sectionId === section.id)
+  const lowerThirds = screenNotesOfKind(deliverables, 'lower-third').filter(
+    (note) => note.anchor.sectionId === section.id,
+  )
+  const lowerWords = labels.screenNoteLabels('lower-third')
+  const lookup = sourceLookup(doc.materials ?? [])
+  const quoteCards = screenNotesOfKind(deliverables, 'quote-card').filter(
+    (note) => note.anchor.sectionId === section.id,
+  )
+
+  const parts: string[] = [
+    `<section class="beat">`,
+    `<h2 dir="auto"><span class="num" dir="ltr">${index + 1}.</span> ${escapeHtml(section.title || 'Untitled section')}</h2>`,
+  ]
+  if (section.body.trim()) {
+    parts.push(`<pre class="script" dir="auto">${escapeHtml(section.body)}</pre>`)
+  }
+  if (shot && (shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim())) {
+    const rows: string[] = []
+    const add = (name: string, value: string): void => {
+      if (value.trim()) rows.push(`<tr><th scope="row">${escapeHtml(name)}</th><td dir="auto">${escapeHtml(value)}</td></tr>`)
+    }
+    add(labels.shotColumns.visual, shot.row.visual)
+    add(labels.shotColumns.footageType, shot.row.footageType ? labels.footageTypeLabel(shot.row.footageType) : '')
+    add(labels.shotColumns.source, shot.row.source)
+    add(labels.shotColumns.notes, shot.row.notes)
+    if (rows.length > 0) parts.push(`<table class="facts">${rows.join('')}</table>`)
+  }
+  for (const note of lowerThirds) {
+    parts.push(
+      `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi>${escapeHtml(note.primary)}</bdi> — <bdi>${escapeHtml(note.secondary)}</bdi>${
+        note.anchor.state === 'attached' ? '' : ' <em>(detached — check the line)</em>'
+      }</p>`,
+    )
+  }
+  for (const note of quoteCards) {
+    const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
+    parts.push(
+      `<blockquote dir="auto">${escapeHtml(note.anchor.quote)}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
+        source.text ? ` — <bdi>${escapeHtml(source.text)}</bdi>` : ''
+      }</footer></blockquote>`,
+    )
+  }
+  parts.push('</section>')
+  return parts.join('\n')
+}
+
+/** The whole handoff page: the script, section by section, with what hangs off each. */
+export function editorHandoffHtml(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+): ExportedFile {
+  const deliverables = deliverablesOf(doc)
+  const beats = doc.sections.map((_, index) => handoffSectionHtml(doc, labels, index)).join('\n')
+  const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
+  const shorts = shortRows(doc, deliverables)
+  const captions = captionTranscript(derivedCaptions(doc, labels.captions))
+
+  const extras: string[] = []
+  if (terms.length > 0) {
+    extras.push(
+      '<h2>Pronunciation</h2>',
+      `<table class="facts">${terms
+        .map(
+          (term) =>
+            `<tr><th scope="row" dir="auto">${escapeHtml(term.term)}</th><td dir="auto">${escapeHtml(
+              [term.respelling, term.ipa ?? ''].filter((part) => part.trim()).join('  ·  '),
+            )}</td></tr>`,
+        )
+        .join('')}</table>`,
+    )
+  }
+  if (shorts.length > 0) {
+    extras.push(
+      '<h2>Shorts to cut</h2>',
+      `<table class="facts">${shorts
+        .map(
+          (short) =>
+            `<tr><th scope="row" dir="auto">${escapeHtml(short.sectionTitle)}</th><td dir="auto">${escapeHtml(
+              [short.plan.hook, short.plan.caption].filter((part) => part.trim()).join('  ·  '),
+            )}</td></tr>`,
+        )
+        .join('')}</table>`,
+    )
+  }
+  if (captions) {
+    extras.push(
+      '<h2>Captions</h2>',
+      `<p class="note">${escapeHtml(labels.captions.untimedNote)}</p>`,
+      `<pre class="script" dir="auto">${escapeHtml(captions)}</pre>`,
+    )
+  }
+
+  const content = [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    `<title>${escapeHtml(doc.title)} — editor handoff</title>`,
+    `<style>${PAGE_STYLE}`,
+    'section.beat{border-top:1px solid #e2e2e2;padding-top:1rem;margin-top:1.5rem}',
+    'h2{font-size:1.15rem;margin:0 0 .5rem}',
+    'span.num{color:#888;margin-inline-end:.35rem}',
+    // Each line of a script decides its own direction, so an Arabic line inside an
+    // English script does not drag the block around with it.
+    //
+    // `overflow-wrap:break-word` is load-bearing, not decoration. Real writing arrives
+    // carrying NO-BREAK SPACES (U+00A0) — a pasted script can be almost entirely
+    // no-break spaces — and a browser will not break a line at one. Without this, such
+    // a paragraph is one unbreakable run hundreds of characters long, it overflows the
+    // block, and the editor reading this page simply LOSES the text off the edge.
+    // Breaking mid-word is ugly; losing the words is worse, and ordinary text with
+    // ordinary spaces never reaches this rule at all. (Found in a walkthrough: 8 of 9
+    // blocks were clipped.)
+    'pre.script{white-space:pre-wrap;font:inherit;margin:0 0 1rem;unicode-bidi:plaintext;overflow-wrap:break-word}',
+    'table.facts{width:auto;margin:0 0 1rem}',
+    'table.facts th{width:12rem;text-align:start}',
+    'p.cue{margin:0 0 .5rem}',
+    'blockquote{margin:0 0 1rem;padding-inline-start:1rem;border-inline-start:3px solid #d0d0d0}',
+    'blockquote footer{color:#555;font-size:.9rem;margin-top:.25rem}',
+    '</style>',
+    '</head>',
+    '<body>',
+    `<h1 dir="auto">${escapeHtml(doc.title)}</h1>`,
+    '<p class="note">The script and everything derived from it. Read-only — nothing here can be edited, and nothing here has been fact checked.</p>',
+    beats,
+    ...extras,
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n')
+  return { filename: `${slugify(doc.title)}-editor-handoff.html`, mime: 'text/html', content }
+}
+
+export function shortsHtml(doc: StudioDocument): ExportedFile {
+  const [header = [], ...rows] = shortsTable(doc)
+  return {
+    filename: `${slugify(doc.title)}-shorts.html`,
+    mime: 'text/html',
+    content: tablePage({
+      documentTitle: doc.title,
+      pageTitle: 'shorts to cut',
+      note: 'The sections marked to become a short, with the hook and caption written for each.',
+      header,
+      rows,
+      ltrColumns: [0],
+    }),
+  }
 }

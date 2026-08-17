@@ -230,6 +230,32 @@ const REGISTRY: CommandEntry[] = [
       },
     })),
   {
+    // A folder to hand to somebody else. It sits between Export (one document, one
+    // file) and Save a Project Copy (everything, so the studio can read it back).
+    //
+    // The ledger called this "Publish" and the owner renamed it (2026-08-16), for two
+    // reasons that between them ruled out every borrowed word:
+    //
+    //  · "Publish" is wrong because in Obsidian, Notion, Google Docs and Ulysses it
+    //    means PUT IT ON THE WEB, and this puts nothing anywhere;
+    //  · "Package" — InDesign's word, and the right one in general — is wrong HERE,
+    //    because this studio already has a **Packaging** node meaning the title,
+    //    description and tags (ADR 0024). One word, two meanings, one File menu.
+    //    Scrivener's "Compile" was also refused: it promises one merged file, and this
+    //    makes a folder of many.
+    //
+    // "Hand off" is this product's OWN word for this act, already in use on the
+    // Deliverables node's "Hand to my editor" and its editor-handoff page. It is plain,
+    // it collides with nothing, and it says who the folder is for. Only the LABEL
+    // changed — the command id, the recipe ids and every module name still say
+    // `publish`, the same label-only rename ADR 0023 made for the Video script Format.
+    id: 'file.publish',
+    label: 'Hand off…',
+    menu: ['File'],
+    enabled: (c) => c.editor?.canPublish === true,
+    run: (c) => c.editor?.publish?.(),
+  },
+  {
     id: 'file.exportProject',
     label: 'Save a Project Copy (.ktb)…',
     menu: ['File'],

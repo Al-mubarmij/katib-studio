@@ -1,0 +1,532 @@
+import { describe, expect, it } from 'vitest'
+import {
+  assembleProductionPacket,
+  type ProductionPacket,
+  type Sha256Digest,
+} from './deliverables'
+import {
+  PUBLISH_SERIALIZERS,
+  buildPublishRegistry,
+  publishArchive,
+  publishArchiveFilename,
+  publishFolderName,
+  publishIndexHtml,
+  publishItemHasContent,
+  publishMimeFor,
+  selectedPublishItems,
+  type PublishContext,
+  type PublishItem,
+  type PublishRecipe,
+} from './publish'
+import { type StudioDocument } from './document'
+import { type Format } from './types'
+import { type DeliverableExportLabels } from './deliverableExports'
+
+const NOW = '2026-08-16T09:30:00.000Z'
+
+const FORMAT: Format = {
+  id: 'format.long-video',
+  family: 'long-video',
+  label: 'Video script',
+  lengthUnit: 'run-min',
+  tempoWpm: 150,
+  editorSurface: 'teleprompter',
+  structureTemplate: [{ role: 'hook', label: 'Hook' }],
+  timelineLanes: ['sections', 'held-beats'],
+  previewLenses: [],
+  shipPresets: [],
+  deliverableSetIds: ['publish.long-video'],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+const LABELS: DeliverableExportLabels = {
+  shotColumns: {
+    ordinal: '#',
+    section: 'Section',
+    visual: 'On screen',
+    footageType: 'Footage type',
+    source: 'Source',
+    notes: 'Notes',
+  },
+  footageTypeLabel: (id) => id,
+  screenNoteLabels: (kind) =>
+    kind === 'lower-third'
+      ? { label: 'Lower third', primaryLabel: 'Name', secondaryLabel: 'Role', scriptCue: 'LOWER THIRD:' }
+      : { label: 'Quote card', primaryLabel: 'Speaker', secondaryLabel: 'Source', scriptCue: 'QUOTE CARD:' },
+  captions: {
+    charactersPerLine: 42,
+    linesPerCaption: 2,
+    untimedNote: 'This draft has no timecodes.',
+    handoffNote: 'Time it against the cut.',
+  },
+}
+
+function makeDocument(overrides: Partial<StudioDocument> = {}): StudioDocument {
+  return {
+    id: 'doc-1',
+    title: 'Why Chernobyl Exploded',
+    formatId: FORMAT.id,
+    status: 'draft',
+    sections: [
+      { id: 's1', role: 'hook', title: 'Hook', body: 'It was not the reactor that failed first.' },
+      { id: 's2', title: 'Context', body: 'The test began at midnight.' },
+    ],
+    materials: [
+      {
+        id: 'm1',
+        title: 'INSAG-7',
+        source: 'IAEA',
+        body: 'Working notes about the report.',
+        quotation: 'The operators were not told.',
+        rights: 'Public domain — asked and cleared.',
+      },
+    ],
+    brief: { fields: { 'idea.one': 'A safety test destroyed the reactor.' } },
+    comments: [
+      {
+        id: 'c1',
+        anchor: {
+          id: 'a1',
+          sectionId: 's1',
+          start: 0,
+          end: 6,
+          quote: 'It was',
+          prefix: '',
+          suffix: ' not',
+          state: 'attached',
+        },
+        body: 'Check this against the transcript.',
+        state: 'open',
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ],
+    packaging: {
+      titles: [
+        { id: 'title-1', text: 'Why Chernobyl Exploded' },
+        { id: 'title-2', text: 'The Test That Killed a City' },
+      ],
+      primaryTitleId: 'title-1',
+      thumbnailTexts: [{ id: 'thumb-1', text: 'THE TEST' }],
+      primaryThumbnailTextId: 'thumb-1',
+      description: 'What actually happened on 26 April 1986.',
+      tags: 'chernobyl, nuclear',
+      pinnedComment: 'Sources in the description.',
+    },
+    deliverables: {
+      shots: { s1: { visual: 'Archive of the control room', footageType: 'archive', source: 'IAEA', notes: '' } },
+      terms: [{ id: 't1', term: 'Chernobyl', respelling: 'chur-NOH-bil' }],
+    },
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
+const CONTEXT = (document: StudioDocument = makeDocument()): PublishContext => ({
+  document,
+  labels: LABELS,
+  chapterClock: { speakingWpm: 150 },
+  briefFields: [{ id: 'idea.one', label: 'The one idea' }],
+})
+
+/** A recipe shaped exactly like the pack's, kept local so the test owns its fixture. */
+const RECIPE: PublishRecipe = {
+  id: 'publish.long-video',
+  label: 'Long video handoff',
+  blurb: 'Everything needed to record, edit and publish this video.',
+  folders: [
+    { name: '01-script', label: 'The script' },
+    { name: '02-packaging', label: 'The words the video is met by' },
+    { name: '03-deliverables', label: 'What the edit needs' },
+    { name: '04-working-notes', label: 'The writer’s own material' },
+  ],
+  items: [
+    {
+      id: 'script',
+      label: 'Script',
+      note: 'The script.',
+      folder: '01-script',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt' },
+        { artifactId: 'publish.script.master', filename: 'master.md' },
+      ],
+    },
+    {
+      id: 'packaging',
+      label: 'Packaging text',
+      note: 'The words the video is met by.',
+      folder: '02-packaging',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.packaging.titles', filename: 'title-options.txt' },
+        { artifactId: 'publish.packaging.description', filename: 'description.txt' },
+      ],
+    },
+    {
+      id: 'shot-list',
+      label: 'Shot list',
+      note: 'One row per section.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.deliverables.shot-list-csv', filename: 'shot-list.csv' },
+        { artifactId: 'publish.deliverables.shot-list-html', filename: 'shot-list.html' },
+      ],
+    },
+    {
+      id: 'quote-cards',
+      label: 'Quote cards',
+      note: 'The quoted words.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.quote-cards-txt', filename: 'quote-cards.txt' }],
+    },
+    {
+      id: 'brief',
+      label: 'Brief',
+      note: 'Yours.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
+    },
+    {
+      id: 'research',
+      label: 'Research',
+      note: 'Your sources.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
+    },
+    {
+      id: 'comments',
+      label: 'Comments',
+      note: 'Your margin notes.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
+    },
+  ],
+  neverIncluded: [{ label: 'Cuts', reason: 'Working history.' }],
+}
+
+const sha256: Sha256Digest = async (value) => {
+  const bytes = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+const OUT_IDS = new Set(RECIPE.items.filter((item) => item.nature === 'out').map((item) => item.id))
+
+async function publish(
+  selection: ReadonlySet<string> = OUT_IDS,
+  document: StudioDocument = makeDocument(),
+  projectTitle = 'Why Chernobyl Exploded',
+): Promise<{
+  packet: ProductionPacket
+  items: PublishItem[]
+  paths: readonly string[]
+  bytes: Uint8Array
+  filename: string
+  /** The whole archive as text — the index page is in there and is what is asserted. */
+  index: string
+}> {
+  const context = CONTEXT(document)
+  const options = { recipe: RECIPE, context, selection }
+  const items = selectedPublishItems(options)
+  const assembly = await assembleProductionPacket({
+    document,
+    format: FORMAT,
+    definitionId: RECIPE.id,
+    registry: buildPublishRegistry(options),
+    generatedAt: NOW,
+    sha256,
+  })
+  expect(assembly.issues.filter((issue) => issue.severity === 'error')).toEqual([])
+  expect(assembly.packet).not.toBeNull()
+  const packet = assembly.packet as ProductionPacket
+  const archive = await publishArchive({
+    packet,
+    recipe: RECIPE,
+    items,
+    projectTitle,
+    documentTitle: document.title,
+    generatedAt: NOW,
+    sha256,
+  })
+  const index = new TextDecoder().decode(archive.bytes)
+  return { packet, items, paths: archive.paths, bytes: archive.bytes, filename: archive.filename, index }
+}
+
+/* ---- what goes in, and what never does -------------------------------------- */
+
+describe('a published packet holds the OUT nodes and nothing else', () => {
+  it('lays the out files out in the recipe’s folders under the project name', async () => {
+    const { paths } = await publish()
+    expect([...paths].sort()).toEqual([
+      'why-chernobyl-exploded/00-START-HERE.html',
+      'why-chernobyl-exploded/01-script/master.md',
+      'why-chernobyl-exploded/01-script/teleprompter.txt',
+      'why-chernobyl-exploded/02-packaging/description.txt',
+      'why-chernobyl-exploded/02-packaging/title-options.txt',
+      'why-chernobyl-exploded/03-deliverables/shot-list.csv',
+      'why-chernobyl-exploded/03-deliverables/shot-list.html',
+    ])
+  })
+
+  it('leaves the brief, the research and the comments out by DEFAULT', async () => {
+    const { paths, bytes } = await publish()
+    expect(paths.some((path) => path.includes('04-working-notes'))).toBe(false)
+    // Not merely absent from the file list — absent from the BYTES. This is the
+    // promise the whole feature rests on, so it is checked at the level a recipient
+    // could check it at.
+    const text = new TextDecoder().decode(bytes)
+    expect(text).not.toContain('A safety test destroyed the reactor.')
+    expect(text).not.toContain('Check this against the transcript.')
+    expect(text).not.toContain('Working notes about the report.')
+    expect(text).not.toContain('The operators were not told.')
+  })
+
+  it('includes an internal item only when the writer ticks it, and says where it went', async () => {
+    const { paths, bytes } = await publish(new Set([...OUT_IDS, 'brief', 'comments']))
+    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/brief.txt')
+    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/comments.csv')
+    const text = new TextDecoder().decode(bytes)
+    expect(text).toContain('A safety test destroyed the reactor.')
+    expect(text).toContain('Check this against the transcript.')
+    // Research was NOT ticked, so it is still absent.
+    expect(text).not.toContain('The operators were not told.')
+  })
+
+  it('drops an out item the writer unticks', async () => {
+    const { paths } = await publish(new Set(['script']))
+    expect(paths.some((path) => path.includes('02-packaging'))).toBe(false)
+    expect(paths).toContain('why-chernobyl-exploded/01-script/teleprompter.txt')
+  })
+
+  it('never offers an item with nothing in it', () => {
+    const context = CONTEXT(makeDocument({ deliverables: {} }))
+    const quoteCards = RECIPE.items.find((item) => item.id === 'quote-cards')
+    const script = RECIPE.items.find((item) => item.id === 'script')
+    expect(quoteCards && publishItemHasContent(quoteCards, context)).toBe(false)
+    expect(script && publishItemHasContent(script, context)).toBe(true)
+  })
+
+  it('ticking an empty item still cannot put an empty file in the folder', async () => {
+    const { paths } = await publish(new Set([...OUT_IDS, 'quote-cards']))
+    expect(paths.some((path) => path.endsWith('quote-cards.txt'))).toBe(false)
+  })
+
+  it('a half-empty item costs the writer only its empty half', async () => {
+    // The engine fails a whole packet on one empty artifact, so an item whose second
+    // file has nothing in it must not take the first file down with it.
+    const halfEmpty: PublishRecipe = {
+      ...RECIPE,
+      items: [
+        {
+          id: 'mixed',
+          label: 'Mixed',
+          note: 'One full file and one empty one.',
+          folder: '01-script',
+          nature: 'out',
+          files: [
+            { artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt' },
+            { artifactId: 'publish.deliverables.quote-cards-txt', filename: 'quote-cards.txt' },
+          ],
+        },
+      ],
+    }
+    const document = makeDocument()
+    const options = { recipe: halfEmpty, context: CONTEXT(document), selection: new Set(['mixed']) }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: halfEmpty.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    expect(assembly.packet?.artifacts.map((artifact) => artifact.filename)).toEqual([
+      'teleprompter.txt',
+    ])
+  })
+})
+
+/* ---- the index page ---------------------------------------------------------- */
+
+describe('00-START-HERE.html', () => {
+  it('prints the digest of each file’s OWN bytes, the one `shasum` returns', async () => {
+    const { packet, index } = await publish()
+    for (const artifact of packet.artifacts) {
+      expect(index).toContain(artifact.filename)
+      // The engine's manifest digest is of the artifact RECORD, not the bytes. The
+      // page must NOT show that one — a checksum a recipient cannot reproduce with
+      // `shasum -a 256` is decoration. (Found by running shasum against a real packet.)
+      const recordDigest = packet.output.artifacts.find((entry) => entry.id === artifact.id)?.digest
+      const contentDigest = typeof artifact.content === 'string' ? await sha256(artifact.content) : ''
+      expect(index).toContain(contentDigest)
+      expect(recordDigest).not.toBe(contentDigest)
+      expect(index).not.toContain(recordDigest ?? 'x')
+    }
+  })
+
+  it('says what was held back rather than leaving a recipient to wonder', async () => {
+    const { index: html } = await publish()
+    expect(html).toContain('Not in this folder')
+    expect(html).toContain('Brief')
+    expect(html).toContain('Cuts')
+    // Saying a brief was held back must not mean printing the brief.
+    expect(html).not.toContain('A safety test destroyed the reactor.')
+  })
+
+  it('escapes a title that contains markup', async () => {
+    const { items } = await publish()
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: '<script>alert(1)</script>',
+      documentTitle: 'x',
+      generatedAt: NOW,
+      items,
+      manifest: [],
+    })
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
+  })
+})
+
+/* ---- names ------------------------------------------------------------------- */
+
+describe('naming the archive', () => {
+  it('slugs the folder inside the archive to ASCII', () => {
+    expect(publishFolderName('Why Chernobyl Exploded')).toBe('why-chernobyl-exploded')
+    expect(publishFolderName('  Multiple   spaces  ')).toBe('multiple-spaces')
+  })
+
+  it('falls back to a true word rather than "untitled" when nothing ASCII survives', () => {
+    expect(publishFolderName('لماذا انفجرت تشيرنوبل')).toBe('project')
+    expect(publishFolderName('')).toBe('project')
+  })
+
+  it('keeps the writer’s own words — Arabic included — in the ZIP’s own filename', () => {
+    expect(publishArchiveFilename('لماذا انفجرت تشيرنوبل')).toBe('لماذا انفجرت تشيرنوبل.zip')
+    expect(publishArchiveFilename('Why Chernobyl Exploded')).toBe('Why Chernobyl Exploded.zip')
+  })
+
+  it('removes only the characters a filesystem actually refuses', () => {
+    expect(publishArchiveFilename('a/b:c?d*e')).toBe('a b c d e.zip')
+    expect(publishArchiveFilename('...')).toBe('project.zip')
+  })
+
+  it('publishes an Arabic project into a valid archive whose files are still ASCII', async () => {
+    const arabic = makeDocument({
+      title: 'لماذا انفجرت تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'الخطاف', body: 'لم يكن المفاعل هو أول ما فشل.' }],
+    })
+    const { paths, filename, bytes } = await publish(new Set(['script']), arabic, 'لماذا انفجرت تشيرنوبل')
+    expect(filename).toBe('لماذا انفجرت تشيرنوبل.zip')
+    expect(paths).toEqual([
+      'project/01-script/teleprompter.txt',
+      'project/01-script/master.md',
+      'project/00-START-HERE.html',
+    ])
+    for (const path of paths) expect(path).toMatch(/^[\x20-\x7e]+$/u)
+    // The writer's Arabic is in the FILES, which is the whole point of the trade.
+    expect(new TextDecoder().decode(bytes)).toContain('لم يكن المفاعل هو أول ما فشل.')
+  })
+})
+
+/* ---- the engine still owns assembly ------------------------------------------ */
+
+describe('publish builds on the packet engine rather than beside it', () => {
+  it('refuses to assemble when the Format does not declare the set', async () => {
+    const document = makeDocument()
+    const assembly = await assembleProductionPacket({
+      document,
+      format: { ...FORMAT, deliverableSetIds: [] },
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry({ recipe: RECIPE, context: CONTEXT(document), selection: OUT_IDS }),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(false)
+    expect(assembly.issues.map((issue) => issue.code)).toContain('registry.definition-not-declared')
+  })
+
+  it('refuses to assemble a packet from a manuscript with nothing written in it', async () => {
+    const document = makeDocument({ sections: [{ id: 's1', title: 'Hook', body: '' }] })
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry({ recipe: RECIPE, context: CONTEXT(document), selection: OUT_IDS }),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(false)
+    expect(assembly.issues.map((issue) => issue.code)).toContain('input.empty-manuscript')
+  })
+
+  it('every publish artifact declares that it reads the whole document', () => {
+    const registry = buildPublishRegistry({
+      recipe: RECIPE,
+      context: CONTEXT(),
+      selection: OUT_IDS,
+    })
+    for (const artifact of registry.artifacts) {
+      expect(artifact.inputs).toEqual(['document'])
+    }
+  })
+
+  it('a different selection is a different set digest, so freshness stays honest', async () => {
+    const one = await publish(new Set(['script']))
+    const two = await publish(new Set(['script', 'packaging']))
+    expect(one.packet.source.definitionDigest).not.toBe(two.packet.source.definitionDigest)
+  })
+})
+
+/* ---- the files themselves ----------------------------------------------------- */
+
+describe('the files a packet contains', () => {
+  it('marks the chosen title and keeps the others as considered', () => {
+    const text = PUBLISH_SERIALIZERS['publish.packaging.titles']?.(CONTEXT()) ?? ''
+    expect(text).toContain('CHOSEN: Why Chernobyl Exploded')
+    expect(text).toContain('also considered: The Test That Killed a City')
+  })
+
+  it('says in the chapters file that the times are a proxy', () => {
+    const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
+    expect(text).toContain('00:00')
+    expect(text).toContain('proxy for a recording that does not exist yet')
+  })
+
+  it('writes the comments file as a guarded CSV', () => {
+    const text = PUBLISH_SERIALIZERS['publish.internal.comments']?.(CONTEXT()) ?? ''
+    expect(text.startsWith('﻿')).toBe(true)
+    expect(text).toContain('"Check this against the transcript."')
+  })
+
+  it('says plainly that a rights note permits nothing', () => {
+    const text = PUBLISH_SERIALIZERS['publish.internal.research']?.(CONTEXT()) ?? ''
+    expect(text).toContain('Public domain — asked and cleared.')
+    expect(text).toContain('permit nothing on their own')
+  })
+
+  it('credits the sources in the script file WITHOUT the writer’s notes on them', () => {
+    const text = PUBLISH_SERIALIZERS['publish.script.sources']?.(CONTEXT()) ?? ''
+    expect(text).toContain('It was not the reactor that failed first.')
+    expect(text).toContain('INSAG-7 — IAEA')
+    // The material's body is the writer's own working notes. It belongs to the
+    // Research item, which is internal — so it must not ride out inside the script.
+    expect(text).not.toContain('Working notes about the report.')
+    expect(text).not.toContain('The operators were not told.')
+  })
+
+  it('gives every filename the media type its shape implies', () => {
+    expect(publishMimeFor('shot-list.csv')).toContain('text/csv')
+    expect(publishMimeFor('shot-list.html')).toBe('text/html')
+    expect(publishMimeFor('master.md')).toBe('text/markdown')
+    expect(publishMimeFor('teleprompter.txt')).toBe('text/plain')
+  })
+})

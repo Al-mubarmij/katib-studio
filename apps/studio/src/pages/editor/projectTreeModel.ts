@@ -46,8 +46,17 @@ export type TreeAction =
   /** Restore a cut section, in place, from its row. */
   | { kind: 'restore-cut'; cutId: string }
 
-/** The middle-pane views the tree can swap to. Their contents arrive in Phases 2–4. */
-export type ProjectViewId = 'brief' | 'packaging' | 'deliverables'
+/**
+ * The middle-pane views that can fill the centre.
+ *
+ * `publish` is in this union and has NO tree row on purpose (ADR 0027, ledger §1.7):
+ * publishing is an ACTION on the project, reached from the File menu, not a place in
+ * the project that holds something. It is here because "what is showing in the middle"
+ * is one piece of state and must stay one piece of state — the manuscript is hidden
+ * for the Publish view exactly as it is for Packaging, and no row can claim currency
+ * for a node that does not exist.
+ */
+export type ProjectViewId = 'brief' | 'packaging' | 'deliverables' | 'publish'
 
 /** The two lists that keep a rich Navigator panel of their own. */
 export type NavigatorPanelId = 'materials' | 'cuts'

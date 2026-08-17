@@ -1,14 +1,18 @@
 import { type ProjectViewId } from './projectTreeModel'
 
 /**
- * The middle pane for a project node whose view a LATER phase builds — Brief,
- * Packaging, Deliverables (ADR 0023).
+ * The middle pane for a project view whose DATA this project does not have.
  *
- * These are real, reachable destinations now, and they are honestly empty: each one
- * names what it is for and says plainly that it is not built yet. No invented fields,
- * no dead controls, no placeholder data that could be mistaken for the writer's own
- * (ADR 0004). The alternative — hiding the nodes until their phase lands — would make
- * the project tree lie about the shape of the project.
+ * Every one of these views is built. What each of them needs is a pack record declared
+ * by the project's TYPE — a destination for Packaging (ADR 0024), a set of outputs for
+ * Deliverables (ADR 0025), a set of fields for the Brief (ADR 0026), a recipe for
+ * Publish (ADR 0027) — and a type that declares none has nothing behind that view.
+ *
+ * So this says exactly that, rather than the older "not built yet", which was true
+ * when the nodes were placeholders and became a lie the moment their phases shipped.
+ * It is honestly empty: it names what the view is for and says plainly why this
+ * project has nothing in it. No invented fields, no dead controls, no placeholder data
+ * that could be mistaken for the writer's own (ADR 0004).
  */
 interface ProjectNodeViewProps {
   view: ProjectViewId
@@ -18,20 +22,26 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
   brief: {
     title: 'Brief',
     blurb:
-      'The short shared orientation for this project — who it is for, what it should leave them with, and the decisions the whole project has to keep.',
-    note: 'Not built yet. It arrives with the Brief, targets and outline work.',
+      'The few plain lines this piece is decided by — the one idea, who it is for, what they should do, and the angle.',
+    note: 'This kind of project declares no brief fields, so there is nothing to fill in here.',
   },
   packaging: {
     title: 'Packaging',
     blurb:
-      'The video’s first impression: title options, thumbnail text, the description and its fold, chapters, tags, and the pinned comment. What you set here pins to the promise strip while you write.',
-    note: 'Not built yet. It arrives with the Packaging work.',
+      'The words a piece is met by before anyone reads or watches it: title options, thumbnail text, the description and its fold, chapters, tags, and the pinned comment.',
+    note: 'This kind of project declares no destination, so none of those limits or rules exist for it.',
   },
   deliverables: {
     title: 'Deliverables',
     blurb:
       'What the edit needs, derived from the script you already wrote: shot list, on-screen text, quote cards, untimed captions, pronunciation, and the shorts to cut.',
-    note: 'Not built yet. It arrives with the Deliverables work.',
+    note: 'This kind of project declares no outputs, so there is nothing to derive.',
+  },
+  publish: {
+    title: 'Hand off',
+    blurb:
+      'The project’s finished material as one folder to hand to somebody else — the script, the packaging text and what the edit needs, with your own working notes held back.',
+    note: 'This kind of project declares no handoff recipe, so there is no folder to make.',
   },
 }
 

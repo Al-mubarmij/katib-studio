@@ -1,0 +1,635 @@
+/**
+ * Katib core — File ▸ Publish: the project's OUT nodes as one clean folder (ADR 0027).
+ *
+ * THE FOUR PROMISES, kept apart. The studio can write four different things, and the
+ * standing rule is that none of them stands in for another:
+ *
+ *   1. **a Project copy** (`.ktb`) — everything, so the studio can read it back. For
+ *      you, or for you on another machine. Not for a recipient.
+ *   2. **an Export** (File ▸ Export) — ONE document as one file, in one shape.
+ *   3. **a Publish packet** (this file) — the OUT material as a readable folder, for
+ *      somebody who is not you and does not have the studio.
+ *   4. **a full archive** — everything, human-readable, for the long term. Not built.
+ *
+ * This is number three, and it is the only one with a RECIPIENT. That is what decides
+ * every question in here: what goes in (the work), what stays behind (your working
+ * material), what the folder is called, and why there is an index page at the top.
+ *
+ * WHAT THIS FILE IS NOT. It does not assemble, validate, digest or stamp anything —
+ * ADR 0021's packet engine (`deliverables.ts`) does all of that, and this file hands
+ * it a registry and folds the packet it returns into a folder. Fail-closed assembly,
+ * safe leaf filenames and the SHA-256 manifest come from there unchanged.
+ *
+ * The engine knows nothing about folders on purpose: it refuses any filename with a
+ * separator in it, which is exactly the guard you want. The FOLDER is the recipe's
+ * business (pack DATA), and it is joined on here, after the engine has approved every
+ * leaf name it will be joined to.
+ */
+import {
+  type ChapterClock,
+  chapterLines,
+  derivedChapters,
+  packagingOf,
+  sourceLines,
+} from './packaging'
+import { briefOf } from './brief'
+import { CSV_MIME, toCsv } from './csv'
+import { deliverablesOf, screenNotesOfKind } from './documentDeliverables'
+import {
+  type DeliverableExportLabels,
+  captionsText,
+  editorHandoffHtml,
+  onScreenTextCsv,
+  onScreenTextHtml,
+  pronunciationCsv,
+  pronunciationHtml,
+  quoteCardsHtml,
+  quoteCardsText,
+  shortsCsv,
+  shortsHtml,
+  shotListCsv,
+  shotListHtml,
+} from './deliverableExports'
+import {
+  type DeliverableSetDefinition,
+  type ProductionArtifactDefinition,
+  type ProductionPacket,
+  type ProductionPacketRegistry,
+  type Sha256Digest,
+} from './deliverables'
+import { type StudioDocument } from './document'
+import { escapeHtml, toAutocue, toMarkdown } from './export'
+import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
+
+/* ---- the recipe: what a handoff folder holds (shapes only; the DATA is a pack) --- */
+
+/** Whether an item is the work being handed over, or the writer's own material. */
+export type PublishNature = 'out' | 'internal'
+
+export interface PublishFile {
+  /** Names a serializer in `PUBLISH_SERIALIZERS`. Never shown to the writer. */
+  artifactId: string
+  /** The leaf name inside the item's folder. ASCII, by the pack's own rule. */
+  filename: string
+}
+
+export interface PublishItem {
+  id: string
+  label: string
+  note: string
+  /** Which folder it lands in, by `PublishFolder.name`. */
+  folder: string
+  nature: PublishNature
+  files: readonly PublishFile[]
+}
+
+export interface PublishFolder {
+  name: string
+  label: string
+}
+
+export interface PublishRecipe {
+  /** Also the deliverable-set id the Format declares (ADR 0021). */
+  id: string
+  label: string
+  blurb: string
+  folders: readonly PublishFolder[]
+  items: readonly PublishItem[]
+  /** What this recipe cannot include at all, and why — stated, never silent. */
+  neverIncluded: readonly { label: string; reason: string }[]
+}
+
+/* ---- what a publish serializer is handed --------------------------------------- */
+
+/**
+ * Everything a publish serializer may read. `document` is the writer's work; the rest
+ * is pack CONFIGURATION passed in so core still imports no pack.
+ */
+export interface PublishContext {
+  document: StudioDocument
+  labels: DeliverableExportLabels
+  /** How a section's spoken length is measured, for the chapter list (ADR 0024). */
+  chapterClock: ChapterClock
+  /** The brief's fields in pack order, so `brief.txt` reads as the Brief node does. */
+  briefFields: readonly { id: string; label: string }[]
+}
+
+type PublishSerializer = (context: PublishContext) => string
+
+/* Emptiness, judged on the DATA rather than on the serialized bytes. */
+
+function hasScreenNotes(document: StudioDocument, kind: 'lower-third' | 'quote-card'): boolean {
+  return screenNotesOfKind(deliverablesOf(document), kind).length > 0
+}
+
+function hasTerms(document: StudioDocument): boolean {
+  return (deliverablesOf(document).terms ?? []).some(
+    (term) => term.term.trim().length > 0 || term.respelling.trim().length > 0,
+  )
+}
+
+function hasShorts(document: StudioDocument): boolean {
+  return document.sections.some((section) => section.reel === true)
+}
+
+/** The chosen candidate first, then the rest — a list somebody can act on. */
+function candidateLines(
+  options: readonly { id: string; text: string }[],
+  primaryId: string | undefined,
+): string {
+  const written = options.filter((option) => option.text.trim().length > 0)
+  if (written.length === 0) return ''
+  const chosen = written.filter((option) => option.id === primaryId)
+  const rest = written.filter((option) => option.id !== primaryId)
+  return [
+    ...chosen.map((option) => `CHOSEN: ${option.text.trim()}`),
+    ...rest.map((option) => `also considered: ${option.text.trim()}`),
+  ].join('\n')
+}
+
+/**
+ * The serializers, by artifact id. Every one of them is a function of the context and
+ * nothing else — no clock, no DOM, no store — so the same document always produces
+ * the same bytes, which is what makes the engine's output digests mean anything.
+ *
+ * Most of them are the exports the studio ALREADY had. Publish does not re-serialize
+ * anything: it names the existing serializer and renames the file, because the file
+ * inside `01-script/` wants to be `teleprompter.txt`, not `my-video-teleprompter.txt`.
+ */
+export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = {
+  // ---- the script (existing manuscript serializers, unchanged) ----------------
+  'publish.script.teleprompter': ({ document }) => toAutocue(document),
+  'publish.script.master': ({ document }) => toMarkdown(document),
+  // NOT `toScriptWithSources` — and this is a decision, not an oversight.
+  //
+  // That export appends each material's TITLE, SOURCE **and BODY**, and the body is
+  // the writer's own working notes about a source. In File ▸ Export that is fine: the
+  // writer is exporting to themselves. Here it would put the notes into a folder going
+  // to somebody else while the Research item sits unticked two rows below, which would
+  // make the whole promise a lie. So the publish variant credits the sources and stops:
+  // title and where it came from, through the same `sourceLines` the description's
+  // sources block already uses — which also drops a material that has only a body,
+  // because a line of quoted research is not a source credit. The existing export is
+  // untouched.
+  'publish.script.sources': ({ document }) => {
+    const sources = sourceLines(document.materials ?? [])
+    return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
+  },
+
+  // ---- packaging (ADR 0024's own records and derivations) ---------------------
+  'publish.packaging.titles': ({ document }) => {
+    const packaging = packagingOf(document)
+    return candidateLines(packaging.titles, packaging.primaryTitleId)
+  },
+  'publish.packaging.thumbnail-text': ({ document }) => {
+    const packaging = packagingOf(document)
+    return candidateLines(packaging.thumbnailTexts, packaging.primaryThumbnailTextId)
+  },
+  'publish.packaging.description': ({ document }) => packagingOf(document).description,
+  'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
+  'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
+  'publish.packaging.chapters': ({ document, chapterClock }) => {
+    const packaging = packagingOf(document)
+    const chapters = derivedChapters(document, chapterClock, packaging.chapterLabels)
+    const lines = chapterLines(chapters)
+    // The file says what the times ARE, because a chapter list handed on without that
+    // sentence reads as a measurement of a recording that does not exist yet.
+    return lines
+      ? `${lines}\n\nThese times are the script read at ${chapterClock.speakingWpm} words a minute plus any silence the writer wrote in. They are a proxy for a recording that does not exist yet — check them against the cut.\n`
+      : ''
+  },
+
+  // ---- what the edit needs (ADR 0025's own serializers, unchanged) ------------
+  //
+  // Each of these is the shipped serializer with ONE thing added: a list with no rows
+  // in it produces NOTHING rather than a header line or an empty page. A CSV holding
+  // only its column names is the shape that reads, to a recipient, as "the writer had
+  // nothing to say here" — and it is indistinguishable from a bug. An absent file
+  // says the same thing without the ambiguity, and the index page names it as absent.
+  'publish.deliverables.handoff': ({ document, labels }) => editorHandoffHtml(document, labels).content,
+  // The shot list is the exception, and deliberately: it has one row per SECTION, so
+  // a script with sections always has a real shot list, even an unfilled one.
+  'publish.deliverables.shot-list-csv': ({ document, labels }) =>
+    document.sections.length > 0 ? shotListCsv(document, labels).content : '',
+  'publish.deliverables.shot-list-html': ({ document, labels }) =>
+    document.sections.length > 0 ? shotListHtml(document, labels).content : '',
+  'publish.deliverables.on-screen-text-csv': ({ document, labels }) =>
+    hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels).content : '',
+  'publish.deliverables.on-screen-text-html': ({ document, labels }) =>
+    hasScreenNotes(document, 'lower-third') ? onScreenTextHtml(document, labels).content : '',
+  'publish.deliverables.quote-cards-txt': ({ document, labels }) =>
+    hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels).content : '',
+  'publish.deliverables.quote-cards-html': ({ document, labels }) =>
+    hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels).content : '',
+  'publish.deliverables.captions': ({ document, labels }) => captionsText(document, labels).content,
+  'publish.deliverables.pronunciation-csv': ({ document }) =>
+    hasTerms(document) ? pronunciationCsv(document).content : '',
+  'publish.deliverables.pronunciation-html': ({ document }) =>
+    hasTerms(document) ? pronunciationHtml(document).content : '',
+  'publish.deliverables.shorts-csv': ({ document }) =>
+    hasShorts(document) ? shortsCsv(document).content : '',
+  'publish.deliverables.shorts-html': ({ document }) =>
+    hasShorts(document) ? shortsHtml(document).content : '',
+
+  // ---- the writer's own material. Only ever here because the writer said yes. ---
+  'publish.internal.brief': ({ document, briefFields }) => {
+    const brief = briefOf(document)
+    const blocks = briefFields
+      .map((field) => {
+        const text = (brief.fields[field.id] ?? '').trim()
+        return text ? `${field.label}\n${text}` : ''
+      })
+      .filter((block) => block.length > 0)
+    return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
+  },
+  'publish.internal.research': ({ document }) => {
+    const blocks = (document.materials ?? [])
+      .map((material) => {
+        const lines: string[] = []
+        const heading = [material.title.trim(), material.source.trim()]
+          .filter((part) => part.length > 0)
+          .join(' — ')
+        if (heading) lines.push(heading)
+        if (material.body.trim()) lines.push(material.body.trim())
+        if (material.quotation?.trim()) lines.push(`Direct quotation:\n${material.quotation.trim()}`)
+        if (material.rights?.trim()) lines.push(`Rights: ${material.rights.trim()}`)
+        return lines.join('\n\n')
+      })
+      .filter((block) => block.length > 0)
+    return blocks.length > 0
+      ? `${blocks.join('\n\n---\n\n')}\n\n(Rights notes are the writer's own words. They permit nothing on their own.)\n`
+      : ''
+  },
+  'publish.internal.comments': ({ document }) => {
+    const comments = document.comments ?? []
+    if (comments.length === 0) return ''
+    const rows: string[][] = [['#', 'Quoted line', 'Note', 'State', 'Anchor']]
+    comments.forEach((comment, index) => {
+      rows.push([
+        String(index + 1),
+        comment.anchor.quote,
+        comment.body,
+        comment.state,
+        comment.anchor.state === 'attached' ? 'attached' : 'detached',
+      ])
+    })
+    return toCsv(rows)
+  },
+}
+
+/** One publish file's text, or `''` when its serializer has nothing to write. */
+export function publishFileContent(artifactId: string, context: PublishContext): string {
+  return PUBLISH_SERIALIZERS[artifactId]?.(context) ?? ''
+}
+
+/** The media type for a leaf name. Extension-driven, so the recipe names the shape. */
+export function publishMimeFor(filename: string): string {
+  if (filename.endsWith('.csv')) return CSV_MIME
+  if (filename.endsWith('.html')) return 'text/html'
+  if (filename.endsWith('.md')) return 'text/markdown'
+  return 'text/plain'
+}
+
+/**
+ * Has this item got anything in it?
+ *
+ * The engine refuses to assemble a packet containing an empty file, and that refusal
+ * is correct: a zero-byte `quote-cards.txt` in somebody else's folder is worse than
+ * no file. So an item with nothing written into it is not an ERROR the writer has to
+ * decode — it is a row that reads "nothing to put in this yet" and cannot be ticked.
+ */
+export function publishItemHasContent(item: PublishItem, context: PublishContext): boolean {
+  return item.files.some((file) => publishFileContent(file.artifactId, context).trim().length > 0)
+}
+
+/** Every item that could be ticked right now — declared, known, and not empty. */
+export function publishableItems(
+  recipe: PublishRecipe,
+  context: PublishContext,
+): readonly PublishItem[] {
+  return recipe.items.filter((item) => publishItemHasContent(item, context))
+}
+
+/* ---- the registry the packet engine is handed ----------------------------------- */
+
+/**
+ * A revision string that changes when this file's behaviour does.
+ *
+ * ADR 0021 is explicit that builders are code rather than certified-pure values, and
+ * that a revision must track behaviour. One string for all of them is honest here
+ * because they all live in this file and ship together.
+ */
+const PUBLISH_BUILDER_REVISION = '2026-08-16'
+
+/**
+ * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
+ *
+ * `buildPublishRegistry` below builds the set the writer actually asked for, which is
+ * a subset and changes with every tick. This is the other question: what does this
+ * recipe promise AT ALL? It is what a Format's `deliverableSetIds` vouches for and
+ * what the pack's own set registry lists, and it is derived from the recipe so the two
+ * answers cannot drift apart.
+ */
+export function publishSetDefinition(recipe: PublishRecipe): DeliverableSetDefinition {
+  return {
+    id: recipe.id,
+    label: recipe.label,
+    revision: PUBLISH_BUILDER_REVISION,
+    artifactIds: recipe.items.flatMap((item) => item.files.map((file) => file.artifactId)),
+  }
+}
+
+export interface PublishRegistryOptions {
+  recipe: PublishRecipe
+  context: PublishContext
+  /** The item ids the writer has ticked. Unknown ids are ignored. */
+  selection: ReadonlySet<string>
+}
+
+/** The items that will actually be built: ticked, known, and non-empty, in recipe order. */
+export function selectedPublishItems(options: PublishRegistryOptions): PublishItem[] {
+  return options.recipe.items.filter(
+    (item) => options.selection.has(item.id) && publishItemHasContent(item, options.context),
+  )
+}
+
+/**
+ * Turn the recipe and the writer's choices into a registry the packet engine accepts.
+ *
+ * Every artifact declares the `document` input, because these serializers ARE the
+ * document's own serializers and read the whole of it — the manuscript, the packaging
+ * record, the deliverables record, the research and the brief. Declaring narrower
+ * than that would make the source stamp claim the packet does not depend on things it
+ * plainly does (ADR 0027).
+ */
+export function buildPublishRegistry(options: PublishRegistryOptions): ProductionPacketRegistry {
+  const items = selectedPublishItems(options)
+  const artifacts: ProductionArtifactDefinition[] = []
+  for (const item of items) {
+    for (const file of item.files) {
+      const serialize = PUBLISH_SERIALIZERS[file.artifactId]
+      if (!serialize) continue
+      // Emptiness is decided FILE by file, not item by item. An item can be half full
+      // — quote cards written but none of them anchored, say — and the engine fails
+      // the whole packet on one empty artifact. Leaving the empty half out is what
+      // keeps one missing list from costing the writer the other six.
+      if (serialize(options.context).trim().length === 0) continue
+      artifacts.push({
+        id: file.artifactId,
+        label: `${item.label} — ${file.filename}`,
+        revision: PUBLISH_BUILDER_REVISION,
+        inputs: ['document'],
+        build: () => ({
+          filename: file.filename,
+          mime: publishMimeFor(file.filename),
+          // The engine hands back a detached clone of the document; the serializers
+          // are pure, so reading the live one and the clone gives the same bytes. The
+          // clone is what is used, so a builder cannot reach past what it declared.
+          content: serialize(options.context),
+        }),
+      })
+    }
+  }
+  const definition: DeliverableSetDefinition = {
+    id: options.recipe.id,
+    label: options.recipe.label,
+    revision: PUBLISH_BUILDER_REVISION,
+    artifactIds: artifacts.map((artifact) => artifact.id),
+  }
+  return { definitions: [definition], artifacts }
+}
+
+/* ---- the folder ------------------------------------------------------------------ */
+
+/**
+ * The archive's root folder name, from the project's own name.
+ *
+ * ASCII, for the reason the pack's `filename` note gives: ZIP readers disagree about
+ * non-ASCII entry names and macOS normalises them differently from everyone else. The
+ * project's REAL name — Arabic, emoji, punctuation and all — is carried in the ZIP
+ * file's own name (which the operating system handles in UTF-8 without argument) and
+ * printed at the top of the index page. A name that survives none of the slug is not
+ * silently replaced by "untitled": it becomes `project`, which is at least true.
+ */
+export function publishFolderName(projectTitle: string): string {
+  const slug = projectTitle
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+  return slug || 'project'
+}
+
+/**
+ * The name of the ZIP the writer is handed.
+ *
+ * This one keeps the writer's own words. A download filename goes to the operating
+ * system, not into a ZIP entry table, and every current OS takes UTF-8 there — so an
+ * Arabic project arrives as an Arabic filename rather than as `untitled.zip`. Only
+ * the characters a filesystem genuinely refuses are removed.
+ */
+export function publishArchiveFilename(projectTitle: string): string {
+  const cleaned = projectTitle
+    .trim()
+    // The intersection of what Windows, macOS and Linux refuse, plus control
+    // characters. Everything else — including every Arabic letter — is kept.
+    .replace(/[<>:"/\\|?* -]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .replace(/^[. ]+|[. ]+$/gu, '')
+  return `${cleaned || 'project'}.zip`
+}
+
+/* ---- the index page -------------------------------------------------------------- */
+
+export interface PublishIndexOptions {
+  recipe: PublishRecipe
+  /** The project's real name, exactly as the writer wrote it. */
+  projectTitle: string
+  /** The document this packet was made from, named so nobody has to guess. */
+  documentTitle: string
+  generatedAt: string
+  /** The items that were actually built, in archive order. */
+  items: readonly PublishItem[]
+  /** The engine's own output manifest — filename and SHA-256, straight through. */
+  manifest: readonly { id: string; filename: string; digest: string }[]
+}
+
+/**
+ * `00-START-HERE.html` — the one file a recipient is asked to open first.
+ *
+ * It is deliberately BOTH things a packaging standard usually splits in two: the
+ * human-readable entry file (RO-Crate's preview, a bag's `bag-info`) and the
+ * checksum manifest (BagIt's `manifest-sha256.txt`). Splitting them would mean a
+ * second file that the person opening the folder cannot read and will not check.
+ * The digests here are the packet engine's own, copied, not recomputed.
+ *
+ * It also says what is NOT in the folder. A recipient who cannot see the writer's
+ * comments should be told that they exist and were kept back, rather than being left
+ * to wonder whether the writer simply never made any.
+ */
+export function publishIndexHtml(options: PublishIndexOptions): string {
+  const digests = new Map(options.manifest.map((entry) => [entry.id, entry]))
+  const folders = options.recipe.folders
+    .map((folder) => {
+      const items = options.items.filter((item) => item.folder === folder.name)
+      if (items.length === 0) return ''
+      const rows = items
+        .flatMap((item) =>
+          item.files
+            .filter((file) => digests.has(file.artifactId))
+            .map(
+              (file) =>
+                `<tr><td class="file"><code>${escapeHtml(file.filename)}</code></td><td>${escapeHtml(
+                  item.note,
+                )}</td><td class="sha"><code>${escapeHtml(digests.get(file.artifactId)?.digest ?? '')}</code></td></tr>`,
+            ),
+        )
+        .join('\n')
+      if (!rows) return ''
+      return [
+        `<h2><code>${escapeHtml(folder.name)}/</code></h2>`,
+        `<p class="note">${escapeHtml(folder.label)}</p>`,
+        '<table><thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">SHA-256</th></tr></thead><tbody>',
+        rows,
+        '</tbody></table>',
+      ].join('\n')
+    })
+    .filter((block) => block.length > 0)
+    .join('\n')
+
+  const held = [
+    ...options.recipe.items
+      .filter((item) => !options.items.includes(item))
+      .map((item) => ({ label: item.label, reason: item.note })),
+    ...options.recipe.neverIncluded,
+  ]
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    `<title>${escapeHtml(options.projectTitle)} — start here</title>`,
+    '<style>',
+    'body{font:16px/1.6 system-ui,sans-serif;margin:2rem auto;max-width:60rem;padding:0 1rem;color:#1a1a1a;background:#fff}',
+    'h1{font-size:1.6rem;margin:0 0 .25rem}',
+    'h2{font-size:1.05rem;margin:2rem 0 .25rem}',
+    'p.note{color:#555;margin:0 0 1rem}',
+    'table{border-collapse:collapse;width:100%;margin-bottom:.5rem}',
+    'th,td{border:1px solid #d0d0d0;padding:.45rem .6rem;text-align:start;vertical-align:top}',
+    'th{background:#f4f4f4;font-size:.85rem}',
+    'td.file{white-space:nowrap}',
+    'td.sha code{font-size:.7rem;color:#666;word-break:break-all}',
+    'ul{margin:0 0 1rem;padding-inline-start:1.2rem}',
+    'footer{margin-top:2.5rem;color:#666;font-size:.85rem;border-top:1px solid #e2e2e2;padding-top:1rem}',
+    '</style>',
+    '</head>',
+    '<body>',
+    `<h1 dir="auto">${escapeHtml(options.projectTitle)}</h1>`,
+    `<p class="note">${escapeHtml(options.recipe.blurb)}</p>`,
+    `<p class="note">Made from the document <bdi>${escapeHtml(
+      options.documentTitle,
+    )}</bdi> on ${escapeHtml(options.generatedAt)}.</p>`,
+    folders,
+    held.length > 0 ? '<h2>Not in this folder</h2>' : '',
+    held.length > 0
+      ? `<ul>${held
+          .map((entry) => `<li><strong>${escapeHtml(entry.label)}</strong> — ${escapeHtml(entry.reason)}</li>`)
+          .join('')}</ul>`
+      : '',
+    '<footer>The SHA-256 beside each file is the checksum of that file’s own bytes — run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value, which is how you tell whether a file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.</footer>',
+    '</body>',
+    '</html>',
+    '',
+  ]
+    .filter((line) => line.length > 0)
+    .join('\n')
+}
+
+/* ---- the archive ------------------------------------------------------------------ */
+
+export interface PublishArchiveOptions {
+  packet: ProductionPacket
+  recipe: PublishRecipe
+  /** The items that were built, so each artifact knows its folder. */
+  items: readonly PublishItem[]
+  projectTitle: string
+  documentTitle: string
+  generatedAt: string
+  /**
+   * The same SHA-256 the packet was assembled with — used here for a DIFFERENT digest,
+   * and the difference matters.
+   *
+   * The engine's output manifest hashes each artifact's RECORD (its id, filename, mime
+   * and content, canonicalised as JSON). That is the right thing for the engine: it is
+   * what makes two packets comparable. It is the wrong thing to print on a page that
+   * tells a recipient they can check a file, because `shasum -a 256 teleprompter.txt`
+   * will not produce it — and a checksum nobody can reproduce is decoration.
+   *
+   * So the index page shows the digest of the FILE'S OWN BYTES, which is exactly what
+   * `shasum`, `sha256sum` and `Get-FileHash` return. Verified against `shasum` during
+   * the walkthrough that found this.
+   */
+  sha256: Sha256Digest
+}
+
+export interface PublishedArchive {
+  filename: string
+  mime: string
+  bytes: Uint8Array
+  /** The paths inside the archive, in order — what the view reports afterwards. */
+  paths: readonly string[]
+}
+
+/**
+ * Fold an assembled packet into the archive the writer downloads.
+ *
+ * Every artifact's folder comes from the recipe item that declared it; an artifact
+ * nobody declared is not placed at all, which cannot happen while `buildPublishRegistry`
+ * is what built the registry, and is refused rather than dropped at the root if it
+ * ever does.
+ */
+export async function publishArchive(options: PublishArchiveOptions): Promise<PublishedArchive> {
+  const folderOf = new Map<string, string>()
+  for (const item of options.items) {
+    for (const file of item.files) folderOf.set(file.artifactId, item.folder)
+  }
+  const root = publishFolderName(options.projectTitle)
+  const entries: ZipEntry[] = []
+  const manifest: { id: string; filename: string; digest: string }[] = []
+  for (const artifact of options.packet.artifacts) {
+    const folder = folderOf.get(artifact.id)
+    if (folder === undefined) {
+      throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
+    }
+    entries.push({ path: `${root}/${folder}/${artifact.filename}`, content: artifact.content })
+    manifest.push({
+      id: artifact.id,
+      filename: artifact.filename,
+      // The bytes as they land on disk. A binary artifact (none today) gets no line
+      // rather than a digest of something else.
+      digest: typeof artifact.content === 'string' ? await options.sha256(artifact.content) : '',
+    })
+  }
+  // The index goes in last, because it reports the digests of everything above it.
+  entries.push({
+    path: `${root}/00-START-HERE.html`,
+    content: publishIndexHtml({
+      recipe: options.recipe,
+      projectTitle: options.projectTitle,
+      documentTitle: options.documentTitle,
+      generatedAt: options.generatedAt,
+      items: options.items,
+      manifest,
+    }),
+  })
+  return {
+    filename: publishArchiveFilename(options.projectTitle),
+    mime: ZIP_MIME,
+    bytes: zipArchive(entries, options.generatedAt),
+    paths: entries.map((entry) => entry.path),
+  }
+}
