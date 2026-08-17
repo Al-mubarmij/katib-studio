@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type Format, type MaterialPassageLink, type RangeComment, type Section, type StudioDocument } from '@katib/core'
+import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
@@ -63,6 +63,12 @@ interface ShelfProps {
   format: Format | null
   /** The live document supplies all Timeline lane data; there is no second state model. */
   document: StudioDocument
+  /**
+   * The alternates, for the Takes lane (N5). They are stored beside the document rather
+   * than on it, so they arrive as their own prop — the one lane whose data the document
+   * does not carry.
+   */
+  takes: DocTakes
 }
 
 function CollapseDownIcon() {
@@ -89,6 +95,7 @@ export function Shelf({
   sections,
   format,
   document,
+  takes,
 }: ShelfProps) {
   return (
     <section className="ed-shelf" aria-label="Shelf">
@@ -135,6 +142,13 @@ export function Shelf({
               lanes={format?.timelineLanes ?? []}
               onJump={onJump}
               renderCurve={() => <TensionStrip />}
+              takes={takes}
+              // A card's width is its duration, so the lanes need the Format's own
+              // spoken tempo — the same number the status bar's speaking clock uses.
+              // A document with no Format falls back to the studio default rather than
+              // drawing every card the same, which would silently say "these are all
+              // the same length".
+              tempoWpm={format?.tempoWpm ?? DEFAULT_WPM}
             />
           </div>
         )}

@@ -85,6 +85,29 @@ function ChromePlaceholders() {
   )
 }
 
+/**
+ * A NEIGHBOUR in the home feed: another video, drawn as nothing at all (N5).
+ *
+ * This is the piece ADR 0024 deferred, and the reason it deferred it is the reason
+ * these tiles are empty. A home feed is mostly other people's videos, and the honest
+ * way to draw one is to draw the SHAPE and refuse the content: an empty 16:9 plate and
+ * two grey bars where a title and a channel would be. No invented titles, no invented
+ * channels, no invented view counts — rule 2 of this file, applied to the one surface
+ * where breaking it would have been easiest and most tempting.
+ *
+ * They are `aria-hidden` because they say nothing: to a screen reader a placeholder
+ * tile is noise, and the frame's own caption already explains what they stand for.
+ */
+function NeighbourTile() {
+  return (
+    <div className="pk-neighbour" aria-hidden="true">
+      <div className="pk-neighbour__plate" />
+      <span className="pk-chrome__bar pk-neighbour__bar--title" />
+      <span className="pk-chrome__bar pk-neighbour__bar--meta" />
+    </div>
+  )
+}
+
 function TitleSlot({ title, emptyTitleHint }: { title: string; emptyTitleHint: string }) {
   return title ? (
     <p className="w-row-title pk-frame__title">
@@ -121,6 +144,29 @@ export function PackagingPreview({
           <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
           <ChromePlaceholders />
         </div>
+      </div>
+    )
+  }
+
+  if (surface.id === 'home') {
+    /**
+     * The writer's video sits SECOND in a row of three — not first. A tile at the start
+     * of a grid is read in isolation, which is the reading every other surface here
+     * already gives; the whole point of this frame is the one that has a neighbour on
+     * each side competing for the same glance. Three across is the narrowest grid a
+     * desktop home feed uses, and it is what fits the preview column beside the fields.
+     */
+    return (
+      <div className="pk-frame pk-frame--home">
+        <NeighbourTile />
+        <div className="pk-home__mine">
+          <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" />
+          <div className="pk-frame__body">
+            <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
+            <ChromePlaceholders />
+          </div>
+        </div>
+        <NeighbourTile />
       </div>
     )
   }

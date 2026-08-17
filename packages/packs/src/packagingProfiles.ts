@@ -160,6 +160,26 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
       label: 'Thumbnail only',
       blurb: 'The image on its own, with your thumbnail text and the duration badge that sits over its corner.',
     },
+    /**
+     * HOME — added N5, and it is a DELIBERATE revisit of a deferral, not an oversight
+     * being tidied up. ADR 0024 listed "fake neighbour tiles" and "a Home preview
+     * surface" in its Not-included section, and the reason was sound: a home feed is
+     * mostly OTHER people's videos, and drawing invented titles and view counts around
+     * the writer's own would be exactly the fabrication ADR 0004 forbids.
+     *
+     * What changed is the drawing, not the rule. The neighbours are drawn as plainly
+     * empty grey tiles — no titles, no channels, no counts, nothing invented — and the
+     * frame says in words that they stand for other videos the studio knows nothing
+     * about. That keeps every one of ADR 0024's own four rules, and it answers the one
+     * question the other four surfaces cannot: a title that reads well alone reads
+     * differently in a grid, where it is competing for the same glance.
+     */
+    {
+      id: 'home',
+      label: 'Home feed',
+      blurb:
+        'A grid of videos, with yours among them. The grey tiles stand for other people’s videos — the studio has no idea what they are.',
+    },
   ],
   tagsNote:
     'YouTube says tags “play a minimal role in your video’s discovery”, and that the title, thumbnail and description matter more.',

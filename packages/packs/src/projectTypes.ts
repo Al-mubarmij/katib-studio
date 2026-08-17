@@ -53,6 +53,20 @@ export interface ProjectType {
   blurb: string
   /** What a new project of this type starts with, in order. May be empty. */
   documents: readonly ProjectTypeDocumentSeed[]
+  /**
+   * The Formats a project of this type may hold **at most one** of (ADR 0029 — D1).
+   *
+   * A project is one video's JOB: the script, plus what is cut from it. The script
+   * itself is one, so the Long-video type names its Script Format here and `File ▸ Add
+   * document ▸ Video script` greys itself once that Script exists. Every OTHER Format
+   * stays offered, which is the point — a short, a newsletter version and a draft all
+   * belong in the same project.
+   *
+   * It is a limit on what is OFFERED, never a rule applied to what is already on disk:
+   * a project made before this existed and holding two Scripts keeps both and keeps
+   * working (ADR 0023's lossless-migration rule). Absent or empty means no limit.
+   */
+  singleDocumentFormatIds?: readonly string[]
   /** The tree's root nodes for this type, in display order. */
   rootNodes: readonly ProjectRootNodeId[]
   /**
@@ -128,6 +142,10 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   label: 'Long video',
   blurb: 'A video script, its packaging, and what the edit needs.',
   documents: [{ title: 'Script', formatId: 'format.long-video', landing: true }],
+  // One video's job holds exactly ONE script (ADR 0029). It already seeded one; this is
+  // what makes that intent enforceable rather than accidental. A follow-up video is a
+  // new project, and everything cut FROM this script is still welcome here.
+  singleDocumentFormatIds: ['format.long-video'],
   rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.
@@ -152,6 +170,23 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
 /** The document a new project of this type opens on — its landing seed, or the first. */
 export function landingSeed(type: ProjectType): ProjectTypeDocumentSeed | undefined {
   return type.documents.find((seed) => seed.landing) ?? type.documents[0]
+}
+
+/**
+ * Which Formats this project may not take another document of, given what it already
+ * holds (ADR 0029). Pure: it is handed the Formats already in the project and returns
+ * the subset that has reached its declared limit of one.
+ *
+ * The caller greys those rows rather than hiding them — a command that does not apply
+ * is GREYED, never hidden (ADR 0013).
+ */
+export function formatsAtDocumentLimit(
+  type: ProjectType,
+  formatIdsInProject: readonly string[],
+): string[] {
+  const capped = type.singleDocumentFormatIds ?? []
+  if (capped.length === 0) return []
+  return capped.filter((formatId) => formatIdsInProject.includes(formatId))
 }
 
 /** Does this type's tree show that root node? Pure lookup over the declared list. */

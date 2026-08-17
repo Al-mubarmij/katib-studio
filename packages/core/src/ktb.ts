@@ -285,8 +285,13 @@ function parseDeliverables(
   }))
   if (shots) next.shots = shots
 
+  // `title` and `coverLine` arrived with ADR 0030. `text` reads an ABSENT field as '',
+  // so an archive written by an older build still validates and reads back with those
+  // two simply unset — which is what they mean.
   const shorts = parseKeyed(value.shorts, `${path}.shorts`, (item, itemPath) => ({
+    title: text(item.title, `${itemPath}.title`),
     hook: text(item.hook, `${itemPath}.hook`),
+    coverLine: text(item.coverLine, `${itemPath}.coverLine`),
     caption: text(item.caption, `${itemPath}.caption`),
   }))
   if (shorts) next.shorts = shorts

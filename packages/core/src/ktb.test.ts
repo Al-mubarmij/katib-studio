@@ -507,6 +507,8 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     value = setShotRowField(value, 'section', 'visual', 'Archive, control room')
     value = setShotRowField(value, 'section', 'footageType', 'footage.archival')
     value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
+    value = setShortPlanField(value, 'section', 'title', 'The 2 a.m. test')
+    value = setShortPlanField(value, 'section', 'coverLine', 'The clock on the wall.')
     value = addPronunciationTerm(value, 'term')
     value = setPronunciationField(value, 'term', 'term', 'Pripyat')
     value = setPronunciationField(value, 'term', 'ipa', 'ˈprɪpjətʲ')
@@ -531,7 +533,13 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
       source: '',
       notes: '',
     })
-    expect(record.shorts?.section?.hook).toBe('It was already too late.')
+    // All four of a short's words survive the file, including the two ADR 0030 added.
+    expect(record.shorts?.section).toEqual({
+      title: 'The 2 a.m. test',
+      hook: 'It was already too late.',
+      coverLine: 'The clock on the wall.',
+      caption: '',
+    })
     expect(record.terms).toEqual([{ id: 'term', term: 'Pripyat', respelling: '', ipa: 'ˈprɪpjətʲ' }])
     const note = record.screenNotes?.[0]
     expect(note?.kind).toBe('lower-third')

@@ -29,5 +29,6 @@ export function exportLabelsFor(profile: DeliverablesProfile): DeliverableExport
       untimedNote: profile.captions.untimedNote,
       handoffNote: profile.captions.handoffNote,
     },
+    shortColumns: profile.shortColumns,
   }
 }

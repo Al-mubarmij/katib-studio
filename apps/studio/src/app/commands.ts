@@ -62,6 +62,12 @@ export interface CommandContext {
    * row per production kind with no code change when another is added (ADR 0023).
    */
   projectTypes: readonly { id: string; label: string }[]
+  /**
+   * The Formats the open project may not take ANOTHER document of, because its type
+   * declares a limit of one and it already has one (ADR 0029 — one project is one
+   * video's job). Empty in the library and for a type with no limit.
+   */
+  formatsAtLimit: readonly string[]
   /** The open project's name, for the rows that say which project they act on. */
   projectTitle: string | null
   /** The active format's export rows — DATA, so File ▸ Export follows the format. */
@@ -152,8 +158,43 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
 
 /**
  * THE REGISTRY. Order here is the order on screen: within a menu, rows appear in this
- * order, and a top-level menu appears when its first command does (File · Edit · View ·
- * Tools). Labels are plain user language, not internal feature names.
+ * order, and a top-level menu appears when its first command does. Labels are plain
+ * user language, not internal feature names.
+ *
+ * THE SIX MENUS (N5): **File · Edit · Insert · Markers · View · Help.**
+ *
+ * It was File · Edit · View · Tools, and the menu audit
+ * (`reference/menus-terminology-research-2026-08-17.md` Task 1) measured three faults
+ * against the eight apps it compared — macOS HIG, Word, Google Docs, Scrivener, Final
+ * Draft, Ulysses, Premiere and Final Cut:
+ *
+ *  · **Edit was the junk drawer.** Six section-scoped "mark this as X" rows sat flat
+ *    beside Undo/Redo/Find. None of the eight put that many there; Final Draft and
+ *    Premiere both give the shape its own menu (Production, Markers). The rows split
+ *    into an **Insert** menu (things that put something into the piece) and a
+ *    **Markers** menu (things that mark something already in it) — which fills the
+ *    genuinely-missing Insert menu and decongests Edit with the same move, rather than
+ *    adding an empty box.
+ *  · **File interleaved four different promises** — save it here, get ONE file out,
+ *    get a FOLDER out for somebody else, archive the WHOLE project in or out — as five
+ *    nearly-adjacent rows distinguished only by their labels. The wording was fought
+ *    over and settled (see `file.publish` below); the STRUCTURE never followed. Each
+ *    promise is now its own separator group, so the menu draws the distinction the
+ *    labels were carrying alone.
+ *  · **Tools held exactly one row.** None of the eight ships a one-row menu. It folds
+ *    into View, where `view.toggleShelf` already does the same job (raise the shelf) —
+ *    and folding it is what leaves room for **Help**, since ADR 0013 caps the bar at
+ *    six menus and a Help menu is one of the six the HIG says every app should carry.
+ *
+ * **No Window menu.** Not an oversight: there is no multi-window or multi-tab state to
+ * manage, and a menu with nothing behind it would break this file's own disabled-never-
+ * hidden law. It arrives with the state, or not at all.
+ *
+ * **IDS DO NOT MOVE WITH ROWS.** `edit.addSection` now lives on Insert and
+ * `tools.review` on View, and both keep their ids — the same label-only discipline
+ * ADR 0023 used for the Video script Format and ADR 0030 for "Short". An id is a stable
+ * handle (saved layouts, the palette, tests); a menu is a place. Renaming ids to chase
+ * a menu move would be churn with a migration attached.
  */
 const REGISTRY: CommandEntry[] = [
   // ---- File --------------------------------------------------------------
@@ -164,6 +205,7 @@ const REGISTRY: CommandEntry[] = [
       id: `file.new.${format.id}`,
       label: format.label,
       menu: ['File', 'New'],
+      group: 'new',
       run: (c: CommandContext) => c.newDocument(format.id),
     })),
   // A project is a WORKSPACE YOU OPEN AND WORK INSIDE (ADR 0023, superseding the
@@ -178,22 +220,32 @@ const REGISTRY: CommandEntry[] = [
       id: `file.newProject.${type.id}`,
       label: type.label,
       menu: ['File', 'New project'],
+      group: 'new',
       run: (c: CommandContext) => c.newProjectOfType(type.id),
     })),
   // Add a blank document to the project you are already inside — the "+ by Documents"
   // action, as a menu row (ledger §1.6). One row per format, again from the DATA.
+  //
+  // A Format the project's TYPE caps at one, and already has, is GREYED rather than
+  // hidden (ADR 0029; ADR 0013's own rule): a Long-video project is one video's job and
+  // holds one Script, and a row that vanished would leave the writer wondering where it
+  // went instead of telling them the limit exists. Every other Format stays offered.
   (ctx) =>
     ctx.formats.map((format) => ({
       id: `file.addDocument.${format.id}`,
       label: format.label,
       menu: ['File', 'Add document'],
-      enabled: (c: CommandContext) => c.view === 'editor',
+      group: 'new',
+      enabled: (c: CommandContext) =>
+        c.view === 'editor' && !c.formatsAtLimit.includes(format.id),
       run: (c: CommandContext) => c.addDocument(format.id),
     })),
+  // PROMISE 1 — "keep it here, in the studio."
   {
     id: 'file.save',
     label: 'Save',
     menu: ['File'],
+    group: 'save',
     shortcut: 'Mod+S',
     // The key and the menu tell the same story: nothing to save, nothing happens
     // (and never a second save on top of one still in flight).
@@ -204,6 +256,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'file.rename',
     label: 'Rename…',
     menu: ['File'],
+    group: 'save',
     enabled: inEditor,
     run: (c) => c.editor?.rename(),
   },
@@ -211,10 +264,12 @@ const REGISTRY: CommandEntry[] = [
     id: 'file.duplicate',
     label: 'Duplicate',
     menu: ['File'],
+    group: 'save',
     shortcut: 'Mod+D',
     enabled: (c) => c.hasDocument,
     run: (c) => c.duplicate(),
   },
+  // PROMISE 2 — "one document, one file, for another program to read."
   // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved
   // to serializers, plus the universals every document can produce. A non-runnable
   // preset renders disabled, never faked.
@@ -224,6 +279,7 @@ const REGISTRY: CommandEntry[] = [
       id: `file.${entry.id}`,
       label: entry.label,
       menu: ['File', 'Export'],
+      group: 'export',
       enabled: (c: CommandContext) => c.hasDocument && !entry.disabled && entry.preset !== undefined,
       run: (c: CommandContext) => {
         if (entry.preset) c.exportFile(entry.preset)
@@ -251,33 +307,51 @@ const REGISTRY: CommandEntry[] = [
     // `publish`, the same label-only rename ADR 0023 made for the Video script Format.
     id: 'file.publish',
     label: 'Hand off…',
+    // PROMISE 3, and its own group. Export above makes ONE file for another program;
+    // this makes a FOLDER for another person. The two read alike in a flat list — that
+    // is precisely the confusion the naming fight below was about — so the separator
+    // now carries the distinction the two labels were carrying by themselves.
     menu: ['File'],
+    group: 'handoff',
     enabled: (c) => c.editor?.canPublish === true,
     run: (c) => c.editor?.publish?.(),
   },
+  // PROMISE 4 — "the WHOLE project, out and back in." Neither of these is a document
+  // and neither is for somebody else's program: they are the archive pair, and they
+  // are the only two rows here that act on the project rather than on the writing.
   {
     id: 'file.exportProject',
     label: 'Save a Project Copy (.ktb)…',
     menu: ['File'],
+    group: 'project-copy',
     run: (c) => c.exportProject(),
   },
   {
     id: 'file.importProject',
     label: 'Add a Project Copy (.ktb)…',
     menu: ['File'],
+    group: 'project-copy',
     run: (c) => c.importProject(),
   },
   {
     id: 'file.importWriting',
     label: 'Import older writing (.txt, .md)…',
     menu: ['File'],
+    group: 'import',
     enabled: (c) => c.view === 'library',
     run: (c) => c.openBackCatalogueImport(),
   },
+  // The occasional actions on THIS document's history. Task 1 also recommended nesting
+  // these under a submenu, because each is a second, thinner entrance to the Properties
+  // dock's own History tab. Not taken here: nesting them is a navigation decision about
+  // whether that second entrance should exist at all, and this phase's brief is the
+  // grouping. They keep their own separator run, which is what stops them reading as
+  // peers of Save and Export.
   {
     id: 'file.versionHistory',
     label: 'Version history',
     menu: ['File'],
+    group: 'history',
     enabled: inEditor,
     run: (c) => c.editor?.versionHistory(),
   },
@@ -285,6 +359,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'file.compareVersions',
     label: 'Compare selected versions',
     menu: ['File'],
+    group: 'history',
     enabled: (c) => c.editor?.canCompareVersions === true,
     run: (c) => c.editor?.compareVersions?.(),
   },
@@ -294,6 +369,7 @@ const REGISTRY: CommandEntry[] = [
     // spot, it opens the History tab with the cursor in the name field (non-modal).
     label: 'Lock draft…',
     menu: ['File'],
+    group: 'history',
     enabled: inEditor,
     run: (c) => c.editor?.lockDraft(),
   },
@@ -318,10 +394,16 @@ const REGISTRY: CommandEntry[] = [
   },
 
   // ---- Edit --------------------------------------------------------------
+  // What is left in Edit after N5 is what Edit means everywhere else: the history of
+  // your typing, finding text, and the two link actions that operate on a text
+  // SELECTION. The nine section-scoped rows that used to sit here moved to Insert and
+  // Markers below — Edit was the largest menu in the app and none of the eight
+  // compared tools puts that many "mark this as X" rows flat in it.
   {
     id: 'edit.undo',
     label: 'Undo',
     menu: ['Edit'],
+    group: 'undo',
     shortcut: 'Mod+Z',
     enabled: (c) => c.canUndo,
     run: (c) => c.undo(),
@@ -330,10 +412,103 @@ const REGISTRY: CommandEntry[] = [
     id: 'edit.redo',
     label: 'Redo',
     menu: ['Edit'],
+    group: 'undo',
     shortcut: 'Mod+Shift+Z',
     enabled: (c) => c.canRedo,
     run: (c) => c.redo(),
   },
+  {
+    id: 'edit.findReplace',
+    label: 'Find and replace',
+    menu: ['Edit'],
+    group: 'find',
+    shortcut: 'Mod+F',
+    enabled: inEditor,
+    run: (c) => c.editor?.findReplace(),
+  },
+  {
+    id: 'edit.linkSourcePassage',
+    // The EXACT-pointer link (ADR 0020), as distinct from the coarse
+    // Material↔Section link in the submenu below it (ADR 0008). Task 1 flagged that
+    // the two labels read as one verb — "Link source passage" and, a row later,
+    // "Link to source ▸" — and proposed relabelling both. Deliberately NOT done here:
+    // that is a terminology change (the research's own Task 2), and this phase's brief
+    // is the menu's STRUCTURE. Grouping them together is the structural half of the
+    // answer, and it is the half that says they are two ways of doing one kind of
+    // thing rather than two unrelated rows that happen to rhyme.
+    label: 'Link source passage',
+    menu: ['Edit'],
+    group: 'links',
+    enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
+    run: (c) => c.editor?.linkSourcePassage?.(),
+  },
+  // Link the section you are working in to one of your own sources. Rows come from the
+  // DATA (this document's materials), the way File ▸ New comes from the formats — add a
+  // material and it appears here, with no code change. Most links never come through
+  // this menu at all: pasting from a material links itself (see `capturePaste`). This is
+  // the way in for words you typed, or pasted from somewhere the studio can't recognise.
+  (ctx) => {
+    const rows: Command[] = ctx.materials.map((material) => ({
+      id: `edit.link.${material.id}`,
+      label: material.title.trim() || 'Untitled material',
+      menu: ['Edit', 'Link to source'],
+      group: 'links',
+      enabled: (c: CommandContext) => c.editor?.selectedSection != null,
+      run: (c: CommandContext) => {
+        const sectionId = c.editor?.selectedSection?.id
+        if (sectionId) c.linkMaterial(material.id, sectionId)
+      },
+    }))
+    if (rows.length > 0) return rows
+    // No materials yet: the submenu still exists, greyed, saying why — a row that
+    // vanishes teaches the writer nothing (the law: disabled, never hidden).
+    return [
+      {
+        id: 'edit.link.none',
+        label: 'No materials yet',
+        menu: ['Edit', 'Link to source'],
+        group: 'links',
+        enabled: () => false,
+        run: () => {},
+      },
+    ]
+  },
+  {
+    id: 'edit.saveLine',
+    // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
+    // of the words you highlighted, and they come back to you later while you are
+    // writing something else. Available whenever a document is open — with nothing
+    // selected it says so, rather than guessing which line was meant.
+    //
+    // Task 1 argues this row contradicts Craft's own "optional, pull-only, post-hoc"
+    // posture by sitting in an always-visible menu, and would remove it. That is a
+    // product call about a shipped feature's reachability, not a grouping one, so it
+    // is left standing and left in Edit — it acts on the selection, which is what Edit
+    // now means here. It takes its own separator run rather than joining the links.
+    label: 'Save this line',
+    menu: ['Edit'],
+    group: 'memory',
+    enabled: inEditor,
+    run: (c) => c.saveLine(),
+  },
+
+  // ---- Insert ------------------------------------------------------------
+  /**
+   * INSERT — the rows that put something INTO the piece (N5).
+   *
+   * Word, Google Docs and Scrivener all carry one; the studio had none, and Task 1's
+   * finding is that its candidate content was already written and already in the wrong
+   * place. The studio's document schema is plain prose (no images, no tables, no
+   * footnotes), so an Insert menu here inserts what this product actually has:
+   * structure (a section, a take, a held beat) and anchored notes (a comment, on-screen
+   * text, a quote card). That makes this both the missing menu and the fix for Edit's
+   * overcrowding, in one move rather than two.
+   *
+   * Add and Remove section sit together, against Task 1's skeleton, which put Remove
+   * under Markers as "the delete-what-you-marked counterpart". Removing a section is
+   * not a marking action and nothing else in Markers is about sections; a menu row's
+   * nearest neighbour should be its own opposite. Markers keeps the marking verbs only.
+   */
   {
     id: 'edit.addSection',
     // Both section commands act on the section you are working IN, so both say which
@@ -344,7 +519,7 @@ const REGISTRY: CommandEntry[] = [
       const shown = name ? shortenForLabel(name) : null
       return shown ? `Add section after "${shown}"` : 'Add section at end'
     },
-    menu: ['Edit'],
+    menu: ['Insert'],
     group: 'sections',
     enabled: inEditor,
     run: (c) => c.addSection(c.editor?.selectedSection?.id),
@@ -356,7 +531,7 @@ const REGISTRY: CommandEntry[] = [
       const shown = name ? shortenForLabel(name) : null
       return shown ? `Remove "${shown}"` : 'Remove section'
     },
-    menu: ['Edit'],
+    menu: ['Insert'],
     group: 'sections',
     enabled: (c) => c.editor?.selectedSection != null,
     run: (c) => {
@@ -374,8 +549,8 @@ const REGISTRY: CommandEntry[] = [
       const shown = name ? shortenForLabel(name) : null
       return shown ? `Add take to "${shown}"` : 'Add take'
     },
-    menu: ['Edit'],
-    group: 'sections',
+    menu: ['Insert'],
+    group: 'alternates',
     enabled: (c) => (c.editor?.selectedSection?.body ?? '').trim().length > 0,
     run: (c) => {
       const id = c.editor?.selectedSection?.id
@@ -389,8 +564,8 @@ const REGISTRY: CommandEntry[] = [
       const shown = name ? shortenForLabel(name) : null
       return shown ? `Add Held Beat to "${shown}"` : 'Add Held Beat'
     },
-    menu: ['Edit'],
-    group: 'sections',
+    menu: ['Insert'],
+    group: 'alternates',
     enabled: (c) =>
       c.editor?.selectedSection != null && c.editor.heldBeatsDeclared,
     run: (c) => c.editor?.addHeldBeat(),
@@ -398,91 +573,71 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.addComment',
     label: 'Add comment',
-    menu: ['Edit'],
-    group: 'comments',
+    menu: ['Insert'],
+    group: 'notes',
     shortcut: 'Mod+Alt+M',
     enabled: (c) => inEditor(c) && c.editor?.canAddComment === true,
     run: (c) => c.editor?.addComment?.(),
   },
   {
     // On-screen text and quote cards start from the same gesture a comment does — a
-    // selected line — so they sit beside it in Edit, share its enabled state, and run
-    // the same route the selection bar's own buttons do (ADR 0025).
+    // selected line — so they sit beside it, share its enabled state, and run the same
+    // route the selection bar's own buttons do (ADR 0025).
     id: 'edit.addOnScreenText',
     label: 'Add on-screen text',
-    menu: ['Edit'],
-    group: 'comments',
+    menu: ['Insert'],
+    group: 'notes',
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
     run: (c) => c.editor?.addOnScreenText?.(),
   },
   {
     id: 'edit.addQuoteCard',
     label: 'Add quote card',
-    menu: ['Edit'],
-    group: 'comments',
+    menu: ['Insert'],
+    group: 'notes',
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
     run: (c) => c.editor?.addQuoteCard?.(),
   },
-  {
-    id: 'edit.linkSourcePassage',
-    label: 'Link source passage',
-    menu: ['Edit'],
-    group: 'sources',
-    enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
-    run: (c) => c.editor?.linkSourcePassage?.(),
-  },
+
+  // ---- Markers -----------------------------------------------------------
+  /**
+   * MARKERS — the rows that mark something already written (N5).
+   *
+   * The name is borrowed, not invented: Premiere's Markers menu and Final Draft's
+   * Production menu are the two places this exact shape of command already lives in
+   * the tools this studio is measured against. Three verbs, and every one of them
+   * flips a mark on the section the writer is in, changing not one word of the prose.
+   *
+   * It is a small menu on purpose. A marking verb has a home that is obviously not
+   * Edit and obviously not Insert, and three rows in the right place beat nine rows in
+   * the wrong one.
+   */
   {
     id: 'edit.toggleReel',
-    // "Mark this moment for a reel" (surface brief 002). Same "acts on the section you
+    // "Mark this moment as a Short" (surface brief 002). Same "acts on the section you
     // are in" story as the rows above, and the label says which WAY it will flip — a
     // menu row should never leave you guessing whether it marks or un-marks.
+    //
+    // The WORD is "Short" and the ID stays `edit.toggleReel`, which is the label-only
+    // rule D5 confirmed and ADR 0030 wrote down: every document on disk carries
+    // `section.reel`, and a writer who marks a moment here has to find it again under
+    // "Shorts to cut" in the tree. A guard test fails if "Reel" comes back.
     label: (c) => {
       const selected = c.editor?.selectedSection
-      if (!selected) return 'Mark for reel'
+      if (!selected) return 'Mark as a Short'
       const name = selected.title ? shortenForLabel(selected.title) : null
       if (selected.reel) {
-        return name ? `Remove reel mark from "${name}"` : 'Remove reel mark'
+        return name ? `Remove Short mark from "${name}"` : 'Remove Short mark'
       }
-      return name ? `Mark "${name}" for reel` : 'Mark for reel'
+      return name ? `Mark "${name}" as a Short` : 'Mark as a Short'
     },
-    menu: ['Edit'],
-    group: 'sections',
+    menu: ['Markers'],
+    group: 'shorts',
     enabled: (c) => c.editor?.selectedSection != null,
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.toggleReel(id)
     },
-  },
-  // Link the section you are working in to one of your own sources. Rows come from the
-  // DATA (this document's materials), the way File ▸ New comes from the formats — add a
-  // material and it appears here, with no code change. Most links never come through
-  // this menu at all: pasting from a material links itself (see `capturePaste`). This is
-  // the way in for words you typed, or pasted from somewhere the studio can't recognise.
-  (ctx) => {
-    const rows: Command[] = ctx.materials.map((material) => ({
-      id: `edit.link.${material.id}`,
-      label: material.title.trim() || 'Untitled material',
-      menu: ['Edit', 'Link to source'],
-      group: 'sections',
-      enabled: (c: CommandContext) => c.editor?.selectedSection != null,
-      run: (c: CommandContext) => {
-        const sectionId = c.editor?.selectedSection?.id
-        if (sectionId) c.linkMaterial(material.id, sectionId)
-      },
-    }))
-    if (rows.length > 0) return rows
-    // No materials yet: the submenu still exists, greyed, saying why — a row that
-    // vanishes teaches the writer nothing (the law: disabled, never hidden).
-    return [
-      {
-        id: 'edit.link.none',
-        label: 'No materials yet',
-        menu: ['Edit', 'Link to source'],
-        group: 'sections',
-        enabled: () => false,
-        run: () => {},
-      },
-    ]
   },
   {
     id: 'edit.markPromiseSetup',
@@ -494,7 +649,7 @@ const REGISTRY: CommandEntry[] = [
       const shown = name ? shortenForLabel(name) : null
       return shown ? `Mark "${shown}" as a setup` : 'Mark as setup'
     },
-    menu: ['Edit'],
+    menu: ['Markers'],
     group: 'promises',
     enabled: (c) => c.editor?.selectedSection != null,
     run: (c) => {
@@ -514,7 +669,7 @@ const REGISTRY: CommandEntry[] = [
       const setup = promise.text ? shortenForLabel(promise.text) : null
       return setup ? `Mark as the payoff for "${setup}"` : 'Mark as the payoff'
     },
-    menu: ['Edit'],
+    menu: ['Markers'],
     group: 'promises',
     enabled: (c) => c.editor?.selectedSection != null && c.openPromises.length > 0,
     run: (c) => {
@@ -523,28 +678,6 @@ const REGISTRY: CommandEntry[] = [
       if (sectionId && promise) c.markPromisePayoff(promise.id, sectionId)
     },
   },
-  {
-    id: 'edit.saveLine',
-    // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
-    // of the words you highlighted, and they come back to you later while you are
-    // writing something else. Available whenever a document is open — with nothing
-    // selected it says so, rather than guessing which line was meant.
-    label: 'Save this line',
-    menu: ['Edit'],
-    group: 'sections',
-    enabled: inEditor,
-    run: (c) => c.saveLine(),
-  },
-  {
-    id: 'edit.findReplace',
-    label: 'Find and replace',
-    menu: ['Edit'],
-    group: 'find',
-    shortcut: 'Mod+F',
-    enabled: inEditor,
-    run: (c) => c.editor?.findReplace(),
-  },
-
   // ---- View --------------------------------------------------------------
   // The three container toggles. Each row is named for the panel it shows, so the menu
   // and the panel's own title bar always say the same word (ADR 0013's containers:
@@ -579,6 +712,26 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.toggleShelf(),
   },
   {
+    id: 'tools.review',
+    // Raises the shelf on Findings and runs the checks — the row starts the thing it
+    // names, rather than just revealing a panel with a Run button in it.
+    //
+    // It was the ONLY row in a top-level Tools menu, and none of the eight tools Task 1
+    // compared ships a one-row menu. It folds in here because that is what it actually
+    // does: raise the shelf, exactly as `view.toggleShelf` above it does — it just
+    // raises it on a particular tab and starts the checks. The id stays `tools.review`
+    // (see the registry header: ids do not move with rows). Folding it is also what
+    // frees the sixth menu slot for Help, since ADR 0013 caps the bar at six.
+    //
+    // Its own separator run: the three rows above are toggles that show a container,
+    // and this one runs something.
+    label: 'Review writing',
+    menu: ['View'],
+    group: 'review',
+    enabled: inEditor,
+    run: (c) => c.editor?.review(),
+  },
+  {
     id: 'view.lens.focus',
     // The reading/writing LENSES — the same state the manuscript header's chips drive,
     // so menu, key and chip are three handles on one switch.
@@ -602,11 +755,12 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'view.lens.reels',
-    // Reels reads ONLY the sections marked for a reel, in order — the playback half of
-    // the reel marker (ADR 0008). No shortcut: it is a lens you reach for now and then,
-    // not one you flip mid-sentence. Turning it on turns Skim off (they both replace
-    // the page) — that rule lives with the lens state, not here.
-    label: 'Reels',
+    // Shorts reads ONLY the marked sections, in order — the playback half of the mark
+    // (ADR 0008). No shortcut: it is a lens you reach for now and then, not one you
+    // flip mid-sentence. Turning it on turns Skim off (they both replace the page) —
+    // that rule lives with the lens state, not here. The id stays `reels` and the word
+    // is "Shorts" (ADR 0030, label-only).
+    label: 'Shorts',
     menu: ['View'],
     group: 'lenses',
     enabled: inEditor,
@@ -721,6 +875,40 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.setEditorWidth('full'),
   },
 
+  /**
+   * VIEW ▸ READ BESIDE — the Centre's one companion pane (ADR 0031, N4).
+   *
+   * Scrivener's `View ▸ Editor Layout ▸ Split`, Ulysses' Split View / Second Editor and
+   * Word's `View ▸ View Side by Side` are the same command in three tools, and the
+   * wording here is the plainest of the three. Rows come from the DATA — this
+   * document's materials — exactly as `Edit ▸ Link to source` does, so adding a source
+   * adds a row with no code change.
+   *
+   * `checked` rather than a separate close row: the pane holds ONE material, so asking
+   * for the one already there is what closes it, and a tick is how a menu says which.
+   */
+  (ctx) => {
+    const rows: Command[] = ctx.materials.map((material) => ({
+      id: `view.readBeside.${material.id}`,
+      label: material.title.trim() || 'Untitled material',
+      menu: ['View', 'Read beside'],
+      enabled: inEditor,
+      checked: (c: CommandContext) => c.editor?.besideMaterialId === material.id,
+      run: (c: CommandContext) => c.editor?.readBeside?.(material.id),
+    }))
+    if (rows.length > 0) return rows
+    // Disabled, never hidden: a submenu that vanishes teaches the writer nothing.
+    return [
+      {
+        id: 'view.readBeside.none',
+        label: 'No materials yet',
+        menu: ['View', 'Read beside'],
+        enabled: () => false,
+        run: () => {},
+      },
+    ]
+  },
+
   {
     id: 'view.defaultLayout',
     label: 'Default layout',
@@ -755,30 +943,50 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.editor !== null && c.editor.hasSavedLayout,
     run: (c) => c.editor?.restoreLayout(),
   },
+
+  // ---- Help --------------------------------------------------------------
+  /**
+   * HELP — the sixth menu, and the one Apple's HIG names as one of the six every Mac
+   * app should carry. All eight tools Task 1 compared have one; the studio had none.
+   *
+   * It is deliberately thin, because the studio genuinely has almost nothing to put in
+   * it yet. The real Help home — searchable in-app pages, and Scrivener's proven
+   * tutorial-project pattern — is N6, the phase after this one, and it is the phase
+   * that also removes the 60+ hardcoded instruction labels this product currently
+   * teaches itself through. Shipping the menu now is what makes the ⌘K row conventional
+   * and gives N6 somewhere to land.
+   */
   {
     id: 'view.commandPalette',
-    // The mouse/menu way into ⌘K — not just a keyboard shortcut. Sits in its own
-    // group at the end of View, on its own because it isn't a screen toggle or a
-    // layout row like everything above it. Available everywhere (library or editor),
-    // same as the palette itself. The row exists for discoverability and for a click
-    // to open it; ⌘K itself is still handled directly in AppShell (see its comment)
-    // so the palette keeps opening even while a menu is open.
+    // The mouse/menu way into ⌘K — not just a keyboard shortcut. It sat at the end of
+    // View, and Task 1's point is that a palette is not a View concern at all: it is a
+    // power-user accelerator OVER the menus, which is why VS Code, Figma, Notion and
+    // Linear either put it under Help ("Show All Commands") or leave it out of the bar
+    // entirely. Now that Help exists, this is its home. The id keeps its `view.` prefix
+    // for the same reason `tools.review` keeps its `tools.` one.
+    //
+    // Available everywhere (library or editor), same as the palette itself. The row
+    // exists for discoverability and for a click to open it; ⌘K itself is still handled
+    // directly in AppShell (see its comment) so the palette keeps opening even while a
+    // menu is open.
     label: 'Command palette',
-    menu: ['View'],
+    menu: ['Help'],
     group: 'palette',
     shortcut: 'Mod+K',
     run: (c) => c.openPalette(),
   },
-
-  // ---- Tools -------------------------------------------------------------
   {
-    id: 'tools.review',
-    // Raises the shelf on Findings and runs the checks — the row starts the thing it
-    // names, rather than just revealing a panel with a Run button in it.
-    label: 'Review writing',
-    menu: ['Tools'],
-    enabled: inEditor,
-    run: (c) => c.editor?.review(),
+    id: 'help.home',
+    // A LABELLED PLACEHOLDER, not an empty promise. The studio's law is disabled and
+    // never hidden, and ADR 0004's rule is that a status is a plainly labelled value —
+    // so the row that does not work yet says so, in the same words the roadmap uses,
+    // rather than being absent (a writer learns nothing from a menu that is missing
+    // what every other app has) or present-and-silently-dead. It becomes real in N6.
+    label: 'Studio help — coming in a later phase',
+    menu: ['Help'],
+    group: 'help',
+    enabled: () => false,
+    run: () => {},
   },
 ]
 

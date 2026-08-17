@@ -56,6 +56,11 @@ interface MaterialsTabProps {
   onRepinMaterialPassage?: (linkId: string, materialId: string, start: number, end: number) => void
   sourceJumpLinkId?: string | null
   onSourceJumpHandled?: () => void
+  /** Open this source's own reading surface in the middle (ADR 0031). */
+  onOpenMaterial?: (materialId: string) => void
+  /** Put it in the Centre's companion pane beside the script, or take it out. */
+  onReadBeside?: (materialId: string) => void
+  besideMaterialId?: string | null
 }
 
 function RemoveIcon() {
@@ -88,6 +93,9 @@ interface MaterialCardProps {
   onRepinMaterialPassage?: (linkId: string, materialId: string, start: number, end: number) => void
   sourceJumpLinkId?: string | null
   onSourceJumpHandled?: () => void
+  onOpenMaterial?: (materialId: string) => void
+  onReadBeside?: (materialId: string) => void
+  besideOpen: boolean
 }
 
 function MaterialCard({
@@ -107,6 +115,9 @@ function MaterialCard({
   onRepinMaterialPassage,
   sourceJumpLinkId,
   onSourceJumpHandled,
+  onOpenMaterial,
+  onReadBeside,
+  besideOpen,
 }: MaterialCardProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [sourceSelection, setSourceSelection] = useState<{ start: number; end: number } | null>(null)
@@ -202,6 +213,30 @@ function MaterialCard({
           onChange={(e) => onEdit(material.id, { source: e.target.value })}
         />
       </div>
+      {/* The two VISIBLE ways to this source's real reading surface (ADR 0031). The
+          dock is a LIST and its Notes field stays bounded (ADR 0028's cap on QA 16's
+          3,024px card); the length lives on the surfaces these two open. Visible rather
+          than menu-only, per the recorded comment-discoverability lesson. */}
+      {(onOpenMaterial || onReadBeside) && (
+        <p className="ed-material-open">
+          {onOpenMaterial && (
+            <button type="button" className="ed-link" onClick={() => onOpenMaterial(material.id)}>
+              Open
+            </button>
+          )}
+          {onReadBeside && (
+            <button
+              type="button"
+              className="ed-link"
+              aria-pressed={besideOpen}
+              onClick={() => onReadBeside(material.id)}
+            >
+              {besideOpen ? 'Stop reading beside' : 'Read beside the script'}
+            </button>
+          )}
+        </p>
+      )}
+
       <div className="ed-field">
         <label className="w-card-title ed-field-label" htmlFor={bodyId}>
           Notes
@@ -376,6 +411,9 @@ export function MaterialsTab({
   onRepinMaterialPassage,
   sourceJumpLinkId = null,
   onSourceJumpHandled,
+  onOpenMaterial,
+  onReadBeside,
+  besideMaterialId = null,
 }: MaterialsTabProps) {
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusAfterCancelRef = useRef(false)
@@ -405,10 +443,18 @@ export function MaterialsTab({
 
   return (
     <div className="ed-materials">
+      {/* ONE VOICE for one state: the reading surfaces beside the script show the same
+          pending target in the same words (ADR 0031). Only the instruction differs, and
+          only because the act does — from here the writer must first choose WHICH
+          source, which a pane holding exactly one does not ask. */}
       {passageTarget ? (
         <div className="ed-material-passage-target">
-          <p dir="auto">Manuscript: “{passageTarget.quote}”</p>
-          <p>Select words in one Material’s Notes, then use that Material’s link action.</p>
+          <p className="w-label">Linking from the script</p>
+          <p dir="auto">“{passageTarget.quote}”</p>
+          <p className="w-note">
+            Select the words in one source’s Notes below that those words rest on, then
+            use that source’s link action.
+          </p>
           <button type="button" onClick={() => {
             returnFocusAfterCancelRef.current = true
             onCancelPassageTarget?.()
@@ -475,6 +521,9 @@ export function MaterialsTab({
               onRepinMaterialPassage={onRepinMaterialPassage}
               sourceJumpLinkId={sourceJumpLinkId}
               onSourceJumpHandled={onSourceJumpHandled}
+              onOpenMaterial={onOpenMaterial}
+              onReadBeside={onReadBeside}
+              besideOpen={besideMaterialId === m.id}
             />
           ))}
         </ul>

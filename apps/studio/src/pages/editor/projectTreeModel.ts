@@ -37,6 +37,12 @@ export type TreeAction =
   | { kind: 'open-deliverable'; deliverable: string }
   /** Show a list in the Navigator's own panel (Materials · Cuts keep their rich UI). */
   | { kind: 'open-panel'; panel: NavigatorPanelId }
+  /**
+   * Swap the middle to one Material's own reading surface (ADR 0031). Separate from
+   * `open-view` for the same reason `open-deliverable` is: the subject is a RECORD the
+   * writer made, so its id can never be a closed union.
+   */
+  | { kind: 'open-material'; materialId: string }
   /** Reveal a list in the container that already owns it (Versions → Properties ▸ History). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
@@ -56,7 +62,7 @@ export type TreeAction =
  * for the Publish view exactly as it is for Packaging, and no row can claim currency
  * for a node that does not exist.
  */
-export type ProjectViewId = 'brief' | 'packaging' | 'deliverables' | 'publish'
+export type ProjectViewId = 'brief' | 'packaging' | 'deliverables' | 'publish' | 'material'
 
 /** The two lists that keep a rich Navigator section of their own. */
 export type NavigatorPanelId = 'materials' | 'cuts'
@@ -107,6 +113,12 @@ export interface TreeRow {
   reorder?: { group: string; id: string }
 }
 
+/** A material as the tree needs to see it — its identity and the name it shows under. */
+export interface TreeMaterial {
+  id: string
+  title: string
+}
+
 /** A document as the tree needs to see it — the summary fields, not the whole record. */
 export interface TreeDocument {
   id: string
@@ -139,8 +151,14 @@ export interface ProjectTreeInput {
   cuts: readonly Cut[]
   /** How many saved versions the open document has. */
   versionCount: number
-  /** How many shared/owned materials the open document has. */
-  materialCount: number
+  /**
+   * The open document's materials, in their own order. The tree lists them because a
+   * Material is now a place you can GO (ADR 0031) — its reading surface — rather than
+   * only a count on a row that opens a panel.
+   */
+  materials: readonly TreeMaterial[]
+  /** Which Material's reading view is showing, when `activeView` is `material`. */
+  activeMaterialId: string | null
   /** Which node ids are expanded. A node not listed is collapsed. */
   expanded: ReadonlySet<string>
   /** The middle view showing now, so the matching row can read as current. */
@@ -224,13 +242,7 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
       continue
     }
     if (node === 'materials') {
-      push({
-        id: rootNodeId('materials'),
-        label: ROOT_LABELS.materials,
-        depth: 1,
-        action: { kind: 'open-panel', panel: 'materials' },
-        count: countOf(input.materialCount),
-      })
+      pushMaterials(input, push, isOpen)
       continue
     }
     if (node === 'deliverables') {
@@ -285,6 +297,42 @@ function pushDeliverables(
       depth: 2,
       action: { kind: 'open-deliverable', deliverable: node.id },
       current: input.activeView === 'deliverables' && input.activeDeliverableId === node.id,
+    })
+  }
+}
+
+/**
+ * Materials, and one row per source (ADR 0031).
+ *
+ * The parent row is unchanged: it still OPENS THE DOCK SECTION, which is where the list,
+ * the usage marks and the link machinery live (ADR 0023 — a primary row goes somewhere,
+ * and this one still goes there). What is new is that it now expands, and each child is
+ * a primary row onto that Material's own reading surface — the full view sized for a
+ * 10,000-word document rather than a card field in a 232px column.
+ */
+function pushMaterials(
+  input: ProjectTreeInput,
+  push: (row: TreeRow) => void,
+  isOpen: (id: string) => boolean,
+): void {
+  const id = rootNodeId('materials')
+  const materials = input.materials
+  push({
+    id,
+    label: ROOT_LABELS.materials,
+    depth: 1,
+    action: { kind: 'open-panel', panel: 'materials' },
+    expandable: materials.length > 0,
+    count: countOf(materials.length),
+  })
+  if (materials.length === 0 || !isOpen(id)) return
+  for (const material of materials) {
+    push({
+      id: `${id}/${material.id}`,
+      label: material.title.trim() || 'Untitled material',
+      depth: 2,
+      action: { kind: 'open-material', materialId: material.id },
+      current: input.activeView === 'material' && input.activeMaterialId === material.id,
     })
   }
 }

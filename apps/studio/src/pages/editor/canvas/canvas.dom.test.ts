@@ -141,11 +141,12 @@ describe('the page the writer sees', () => {
     expect(editor.dom.querySelector('[data-section-id="a"]')).not.toBeNull()
   })
 
-  it('shows the reel mark and the takes count only where they are true', () => {
+  it('shows the Short mark and the takes count only where they are true', () => {
     const { view: editor } = mount(chromeWith())
     const first = editor.dom.querySelector('[data-section-id="a"]')
     const second = editor.dom.querySelector('[data-section-id="b"]')
-    expect(first?.querySelector('.ed-reel-chip')?.textContent).toBe('Reel')
+    // The chip's CLASS keeps the `reel` id; its WORD is "Short" (ADR 0030).
+    expect(first?.querySelector('.ed-reel-chip')?.textContent).toBe('Short')
     expect(first?.querySelector('.ed-takes-chip')?.textContent).toBe('3 takes')
     expect(second?.querySelector('.ed-reel-chip')).toBeNull()
     expect(second?.querySelector('.ed-takes-chip')).toBeNull()

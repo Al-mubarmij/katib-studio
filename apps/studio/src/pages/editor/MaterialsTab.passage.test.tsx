@@ -44,7 +44,12 @@ describe('Material passage selection', () => {
         onLinkPassage={link}
       />,
     ))
-    expect([...host.querySelectorAll('p')].filter((item) => item.textContent?.includes('Manuscript: “manuscript”'))).toHaveLength(1)
+    // The banner names the pending manuscript words. Its wording is now the one the
+    // read-beside pane uses too, so a writer who started the link in one surface and
+    // finishes it in the other is never told two different things (ADR 0031).
+    const banner = [...host.querySelectorAll('.ed-material-passage-target p')].map((p) => p.textContent)
+    expect(banner).toContain('Linking from the script')
+    expect(banner).toContain('“manuscript”')
     expect([...host.querySelectorAll('button')].filter((item) => item.textContent === 'Cancel')).toHaveLength(1)
     const completionActions = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Link selected source passage"]')]
     expect(completionActions).toHaveLength(4)

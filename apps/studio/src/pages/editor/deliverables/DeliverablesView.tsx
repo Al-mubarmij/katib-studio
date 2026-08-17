@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   addPronunciationTerm,
   captionsText,
@@ -11,6 +11,7 @@ import {
   setPronunciationField,
   setShortPlanField,
   setShotRowField,
+  shortDuration,
   shortRows,
   shortsCsv,
   shotListCsv,
@@ -20,6 +21,8 @@ import {
   type Deliverables,
   type ExportedFile,
   type Format,
+  type ScreenNote,
+  type ScreenNoteQuoteState,
   type StudioDocument,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
@@ -27,6 +30,7 @@ import { Bidi } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
+import { ShortFrame } from './ShortFrame'
 import { exportLabelsFor } from './exportLabels'
 
 /**
@@ -56,10 +60,27 @@ export interface DeliverablesViewProps {
   /** Which child node is showing; null for the overview. */
   activeId: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
-  onEditScreenNote: (id: string, field: 'primary' | 'secondary', value: string) => void
+  onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
+  /** Choose which of a quote card's three texts it shows (ADR 0032). */
+  onSetScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
   onRemoveScreenNote: (id: string) => void
   /** Jump to a section in the manuscript and pulse it — the tree's own locator route. */
   onLocateSection: (sectionId: string) => void
+  /**
+   * Start `Link source passage` over this card's own words (ADR 0020, unchanged) — the
+   * way out of the "not linked to a source yet" reason the D6 chooser gives.
+   */
+  onLinkSourcePassage: (note: ScreenNote) => void
+  /** Open a Material's reading view (ADR 0031) — the way to a missing Direct quotation. */
+  onOpenMaterial: (materialId: string) => void
+  /**
+   * The screen note created a moment ago, so the view can reveal it and put the caret
+   * in its chooser. A card IS its own composer here — the note is made from the
+   * selection and this view opens on it — so the reveal is what makes the D6 control
+   * findable at the moment it matters (the recorded comment-discoverability lesson).
+   */
+  newScreenNoteId?: string | null
+  onNewScreenNoteRevealed?: () => void
   /** Open a child node by id, from the overview's own list. */
   onOpen: (id: string) => void
 }
@@ -450,8 +471,43 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
 
 /* ---- shorts ------------------------------------------------------------------ */
 
-function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: NodeProps) {
+/** The four plain fields a marked short carries, in the order the export lists them. */
+const SHORT_FIELDS: readonly { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }[] = [
+  {
+    field: 'title',
+    label: 'Title',
+    help: 'This short’s own title — not the video’s, and not the caption.',
+  },
+  { field: 'hook', label: 'Hook', help: 'How it opens — its first seconds.' },
+  {
+    field: 'coverLine',
+    label: 'Cover line',
+    help: 'Which moment is the cover, in words. The studio holds the decision, never the picture.',
+  },
+  {
+    field: 'caption',
+    label: 'Caption',
+    help: 'The line it is posted with. Hashtags go in here, as they do on every platform.',
+  },
+]
+
+function Shorts({
+  document: doc,
+  format,
+  profile,
+  deliverables,
+  node,
+  onEdit,
+  onLocateSection,
+}: NodeProps) {
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
+  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  // Which short the frame is drawing. The row the writer last touched, falling back to
+  // the first — the same "one selected thing, previewed beside its fields" shape
+  // Packaging uses, rather than a frame per row shouting at once.
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const current = rows.find((row) => row.sectionId === previewId) ?? rows[0]
+
   return (
     <div className="dl-view">
       <Head title={node.label} blurb={node.blurb} doc={doc} />
@@ -461,56 +517,95 @@ function Shorts({ document: doc, deliverables, node, onEdit, onLocateSection }: 
       </p>
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shortsCsv(doc)} />
+        <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format)} />
       </div>
 
       {rows.length === 0 ? (
         <p className="w-empty dl-empty">
-          Nothing marked yet. Mark a section for a Short in the manuscript and it will show here.
+          Nothing marked yet. Mark a section as a Short in the manuscript and it will show here.
         </p>
       ) : (
-        <ul className="dl-shorts">
-          {rows.map((row) => (
-            <li className="dl-short" key={row.sectionId}>
-              <h3 className="w-subject dl-short__title">
-                <button type="button" className="dl-locator" onClick={() => onLocateSection(row.sectionId)}>
-                  <Bidi>{row.sectionTitle}</Bidi>
-                </button>
+        <div className="dl-shorts-layout">
+          <ul className="dl-shorts">
+            {rows.map((row) => (
+              <li
+                className="dl-short"
+                key={row.sectionId}
+                aria-current={row.sectionId === current?.sectionId ? 'true' : undefined}
+                onFocusCapture={() => setPreviewId(row.sectionId)}
+                onClick={() => setPreviewId(row.sectionId)}
+              >
+                <div className="dl-short__head">
+                  <h3 className="w-subject dl-short__title">
+                    <button
+                      type="button"
+                      className="dl-locator"
+                      onClick={() => onLocateSection(row.sectionId)}
+                    >
+                      <Bidi>{row.sectionTitle}</Bidi>
+                    </button>
+                  </h3>
+                  {/* The script read at this format's speaking pace, for THIS section
+                      alone — the same clock the status bar and the chapters read, never
+                      a measurement of a recording that does not exist (ADR 0030). */}
+                  <span className="w-stamp dl-short__clock">
+                    {shortDuration(doc, row.sectionId, format)}
+                  </span>
+                </div>
+                <p className="w-prose dl-short__text" dir="auto">
+                  {row.text || 'Nothing written in this section yet.'}
+                </p>
+                {SHORT_FIELDS.map((entry) => (
+                  <label className="dl-labelled" key={entry.field}>
+                    <span className="w-label">{entry.label}</span>
+                    <input
+                      className="ed-input ed-input--well dl-input"
+                      dir="auto"
+                      value={row.plan[entry.field]}
+                      title={entry.help}
+                      onChange={(event) =>
+                        onEdit(
+                          (current) =>
+                            setShortPlanField(current, row.sectionId, entry.field, event.target.value),
+                          `deliverables:short:${row.sectionId}:${entry.field}`,
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+              </li>
+            ))}
+          </ul>
+
+          {current && (
+            <aside className="dl-preview" aria-labelledby="dl-sframe-label">
+              <h3 className="w-view-title dl-preview__title" id="dl-sframe-label">
+                Preview
               </h3>
-              <p className="w-prose dl-short__text" dir="auto">
-                {row.text || 'Nothing written in this section yet.'}
+              <p className="w-note dl-preview__note">
+                A drawing, not the real thing. Real {profile.shortFrame.label} surfaces
+                change with the screen, the account and whatever is being tested that
+                week. Nothing here becomes a file.
               </p>
-              <label className="dl-labelled">
-                <span className="w-label">Hook</span>
-                <input
-                  className="ed-input ed-input--well dl-input"
-                  dir="auto"
-                  value={row.plan.hook}
-                  onChange={(event) =>
-                    onEdit(
-                      (current) => setShortPlanField(current, row.sectionId, 'hook', event.target.value),
-                      `deliverables:short:${row.sectionId}:hook`,
-                    )
-                  }
-                />
-              </label>
-              <label className="dl-labelled">
-                <span className="w-label">Caption</span>
-                <input
-                  className="ed-input ed-input--well dl-input"
-                  dir="auto"
-                  value={row.plan.caption}
-                  onChange={(event) =>
-                    onEdit(
-                      (current) => setShortPlanField(current, row.sectionId, 'caption', event.target.value),
-                      `deliverables:short:${row.sectionId}:caption`,
-                    )
-                  }
-                />
-              </label>
-            </li>
-          ))}
-        </ul>
+              <p className="w-note dl-preview__note">{profile.shortFrame.blurb}</p>
+              <p className="w-meta dl-preview__for">
+                <Bidi>{current.sectionTitle}</Bidi>
+              </p>
+              <ShortFrame
+                frame={profile.shortFrame}
+                title={current.plan.title}
+                coverLine={current.plan.coverLine}
+                caption={current.plan.caption}
+                duration={shortDuration(doc, current.sectionId, format)}
+              />
+              <p className="w-note dl-preview__note">
+                The grey bars stand in for the channel name and the counts, which the
+                studio does not have. The clock over the plate is your speaking pace, not
+                a recording.
+              </p>
+            </aside>
+          )}
+        </div>
       )}
     </div>
   )

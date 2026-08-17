@@ -9,6 +9,7 @@ import {
   buildPublishRegistry,
   publishArchive,
   publishArchiveFilename,
+  publishEntryFilename,
   publishFolderName,
   publishIndexHtml,
   publishItemHasContent,
@@ -59,6 +60,16 @@ const LABELS: DeliverableExportLabels = {
     linesPerCaption: 2,
     untimedNote: 'This draft has no timecodes.',
     handoffNote: 'Time it against the cut.',
+  },
+  shortColumns: {
+    ordinal: '#',
+    section: 'Section',
+    title: 'Title',
+    hook: 'Hook',
+    coverLine: 'Cover line',
+    caption: 'Caption',
+    duration: 'Estimated duration',
+    script: 'Script',
   },
 }
 
@@ -129,6 +140,7 @@ const CONTEXT = (document: StudioDocument = makeDocument()): PublishContext => (
   labels: LABELS,
   chapterClock: { speakingWpm: 150 },
   briefFields: [{ id: 'idea.one', label: 'The one idea' }],
+  format: FORMAT,
 })
 
 /** A recipe shaped exactly like the pack's, kept local so the test owns its fixture. */
@@ -262,16 +274,19 @@ async function publish(
 /* ---- what goes in, and what never does -------------------------------------- */
 
 describe('a published packet holds the OUT nodes and nothing else', () => {
-  it('lays the out files out in the recipe’s folders under the project name', async () => {
+  // Every name inside carries the project's slug, so a file forwarded on its own still
+  // says where it came from (ADR 0030 / R8). `00-START-HERE.html` deliberately does
+  // not: it is the one file meant to be found by its own name.
+  it('lays the out files out in the recipe’s folders, each named for the project', async () => {
     const { paths } = await publish()
     expect([...paths].sort()).toEqual([
       'why-chernobyl-exploded/00-START-HERE.html',
-      'why-chernobyl-exploded/01-script/master.md',
-      'why-chernobyl-exploded/01-script/teleprompter.txt',
-      'why-chernobyl-exploded/02-packaging/description.txt',
-      'why-chernobyl-exploded/02-packaging/title-options.txt',
-      'why-chernobyl-exploded/03-deliverables/shot-list.csv',
-      'why-chernobyl-exploded/03-deliverables/shot-list.html',
+      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-master.md',
+      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt',
+      'why-chernobyl-exploded/02-packaging/why-chernobyl-exploded-description.txt',
+      'why-chernobyl-exploded/02-packaging/why-chernobyl-exploded-title-options.txt',
+      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.csv',
+      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.html',
     ])
   })
 
@@ -290,8 +305,8 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
 
   it('includes an internal item only when the writer ticks it, and says where it went', async () => {
     const { paths, bytes } = await publish(new Set([...OUT_IDS, 'brief', 'comments']))
-    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/brief.txt')
-    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/comments.csv')
+    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-brief.txt')
+    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-comments.csv')
     const text = new TextDecoder().decode(bytes)
     expect(text).toContain('A safety test destroyed the reactor.')
     expect(text).toContain('Check this against the transcript.')
@@ -302,7 +317,7 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
   it('drops an out item the writer unticks', async () => {
     const { paths } = await publish(new Set(['script']))
     expect(paths.some((path) => path.includes('02-packaging'))).toBe(false)
-    expect(paths).toContain('why-chernobyl-exploded/01-script/teleprompter.txt')
+    expect(paths).toContain('why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt')
   })
 
   it('never offers an item with nothing in it', () => {
@@ -399,6 +414,26 @@ describe('00-START-HERE.html', () => {
 /* ---- names ------------------------------------------------------------------- */
 
 describe('naming the archive', () => {
+  // ADR 0030 / R8: folders get discarded and files get forwarded on their own, so the
+  // project's name is the first token of every filename inside. `00-START-HERE.html`
+  // is the one exception — it is the file meant to be found by its own name.
+  it('puts the project\u2019s slug in front of every file inside', () => {
+    expect(publishEntryFilename('why-chernobyl-exploded', 'shot-list.csv')).toBe(
+      'why-chernobyl-exploded-shot-list.csv',
+    )
+    expect(publishEntryFilename('project', 'teleprompter.txt')).toBe('project-teleprompter.txt')
+  })
+
+  it('prints the prefixed name beside the digest on the index page', async () => {
+    const { index, paths } = await publish(new Set(['script']))
+    // The name the recipient reads on the page is the name they can run shasum on.
+    expect(index).toContain('why-chernobyl-exploded-teleprompter.txt')
+    expect(index).not.toContain('<code>teleprompter.txt</code>')
+    expect(paths).toContain('why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt')
+    // And the index itself is still plainly `00-START-HERE.html`.
+    expect(paths).toContain('why-chernobyl-exploded/00-START-HERE.html')
+  })
+
   it('slugs the folder inside the archive to ASCII', () => {
     expect(publishFolderName('Why Chernobyl Exploded')).toBe('why-chernobyl-exploded')
     expect(publishFolderName('  Multiple   spaces  ')).toBe('multiple-spaces')
@@ -426,9 +461,11 @@ describe('naming the archive', () => {
     })
     const { paths, filename, bytes } = await publish(new Set(['script']), arabic, 'لماذا انفجرت تشيرنوبل')
     expect(filename).toBe('لماذا انفجرت تشيرنوبل.zip')
+    // The Arabic title slugs away to nothing, so the folder — and therefore the prefix
+    // — is the honest fallback `project`, never "untitled".
     expect(paths).toEqual([
-      'project/01-script/teleprompter.txt',
-      'project/01-script/master.md',
+      'project/01-script/project-teleprompter.txt',
+      'project/01-script/project-master.md',
       'project/00-START-HERE.html',
     ])
     for (const path of paths) expect(path).toMatch(/^[\x20-\x7e]+$/u)

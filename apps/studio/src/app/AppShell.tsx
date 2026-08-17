@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { exportDocument, exportMenuEntries, openPromises } from '@katib/core'
-import { listFormats, listProjectTypes } from '@katib/packs'
+import { exportDocument, exportMenuEntries, openPromises, projectIdOf, projectTypeIdOf } from '@katib/core'
+import { formatsAtDocumentLimit, listFormats, listProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { downloadFile } from '@/shared/download'
 import { selectedText, watchSelection } from '@/shared/selection'
 import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { CommandPalette } from './CommandPalette'
 import { buildMenus, commandEnabled, commandForEvent, type CommandContext } from './commands'
+import { buildContextMenu } from './contextMenus'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -68,6 +70,19 @@ export function AppShell() {
   )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
 
+  // Which Formats the open project may not take another document of, because its TYPE
+  // caps them at one and it already has one (ADR 0029 — one project is one video's job).
+  // Read from the summaries, so it costs no document load; the type is pack DATA, so a
+  // type with no cap contributes nothing and a plain project is unaffected.
+  const formatsAtLimit = useMemo(() => {
+    const project = studio.activeProject
+    if (!project) return []
+    const formatIds = studio.documents
+      .filter((summary) => projectIdOf(summary) === project.id)
+      .map((summary) => summary.formatId)
+    return formatsAtDocumentLimit(projectTypeFor(projectTypeIdOf(project)), formatIds)
+  }, [studio.activeProject, studio.documents])
+
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
   // so its payoff row can NAME the promise it will close (ADR 0015).
   const promiseRows = useMemo(
@@ -114,6 +129,7 @@ export function AppShell() {
       canRedo: studio.canRedo,
       formats,
       projectTypes,
+      formatsAtLimit,
       projectTitle: studio.activeProject?.title ?? null,
       exportEntries,
       editor: editorBridge,
@@ -160,12 +176,37 @@ export function AppShell() {
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
     }),
-    [studio, formats, projectTypes, exportEntries, editorBridge, promiseRows, materialRows],
+    [
+      studio,
+      formats,
+      projectTypes,
+      formatsAtLimit,
+      exportEntries,
+      editorBridge,
+      promiseRows,
+      materialRows,
+    ],
   )
 
   // The menu model, rebuilt from the registry on every render so a row can never show
   // stale text or a stale greyed-out state.
   const menus = useMemo(() => buildMenus(ctx), [ctx])
+
+  // The same registry, for the right-click menus (N5). The editor page reports WHERE
+  // the pointer was and what kind of thing was under it; turning that into rows happens
+  // here, because `ctx` is the shell's. That is what makes a context-menu row and its
+  // menu-bar row the same row rather than two that have to be kept in step by hand.
+  //
+  // `selectedSectionId` rides along so the page can hold a tree-row menu back for the
+  // one commit it takes this context to catch up with a section the click just picked —
+  // see the seam's own comment.
+  const contextMenuSeam = useMemo<ContextMenuSeam>(
+    () => ({
+      build: (kind) => buildContextMenu(kind, ctx),
+      selectedSectionId: ctx.editor?.selectedSection?.id ?? null,
+    }),
+    [ctx],
+  )
 
   // The keyboard listener reads the context through a ref, so it is attached ONCE for
   // the life of the app instead of being torn down and rebuilt on every keystroke.
@@ -223,7 +264,7 @@ export function AppShell() {
           // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
           // project workspace, navigated by its left project tree. It is the shell's
           // direct child, so the height contract in styles.css stays one hop.
-          <EditorPage onCommandBridge={setEditorBridge} />
+          <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
         ) : (
           <LibraryPage />
         )}

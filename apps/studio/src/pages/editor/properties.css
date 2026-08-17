@@ -102,12 +102,23 @@
   flex-direction: column;
   gap: var(--w-space-4);
 }
+/* DEPTH STEP 6 — a SUNKEN card, not an outlined one (N5, §B).
+   This card carried `--w-surface-page`: the identical RGB value as the dock it sits
+   inside, so the only thing separating it from the bare panel behind it was a
+   12%-opacity hairline. Nothing lifted it, and nothing recessed it either — it was
+   measurably the flattest thing in the studio (§A measured the two as the same value
+   side by side).
+   Inverting is the right direction rather than raising: the dock is already the raised
+   object, and stacking a second raised thing inside it would flatten the hierarchy
+   again (§B rule 2 — exactly one thing rises off exactly one other thing). So the card
+   becomes a recessed WELL: the sunken token, and no border at all. That is not a new
+   idiom — it is the "flat field, no resting edge" rule the studio already applies to
+   every text input (`.ed-input`, editor.css), applied to a second family. */
 .ed-insp-card {
-  border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
   padding-block: var(--w-space-3);
   padding-inline: var(--w-space-4);
-  background-color: var(--w-surface-page);
+  background-color: var(--w-surface-sunken);
 }
 .ed-insp-card-title {
   margin: 0;
@@ -182,6 +193,14 @@
 .ed-status-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+/* A segment that does not apply is GREYED, never hidden (ADR 0013's own rule), and the
+   surface using it states the reason in words beside the control. First needed by the
+   quote card's three-state chooser, where "the source's exact words" is only offered
+   once a linked source records some (ADR 0032). */
+.ed-status-btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* The two small value controls on an Inspector row: the section's ROLE (one of the
@@ -491,8 +510,11 @@
   padding-inline: var(--w-space-1);
   cursor: pointer;
 }
+/* The studio's ONE hover idiom (sunken for rows, accent-tint for current). It read
+   `--w-surface-page` here, which was the shelf's own background before N5 — so this
+   hover was tinting a surface with its own colour and showing nothing at all. */
 .ed-findings-row:hover {
-  background-color: var(--w-surface-page);
+  background-color: var(--w-surface-sunken);
 }
 .ed-findings-row:focus-visible {
   outline: 2px solid var(--w-focus-ring);

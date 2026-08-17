@@ -54,6 +54,105 @@
    * tight spots (tab-strip gaps, label-over-field stacks) sit between 0 and 4px.
    */
   --w-space-0-5: 2px;
+
+  /*
+   * THE DEPTH TOKENS (N5; recipe in reference/design-audit-56watt-2026-08-17.md §B).
+   *
+   * The studio measured FLAT, not sloppy: the three persistent docks carried the
+   * page token — the identical RGB value as the page behind them — separated only by
+   * a 12%-opacity hairline, and their cards carried it too, so a card had zero
+   * lightness lift from its own dock (§A). Eleven shadow declarations existed and
+   * every one was on an overlay; not one made a PERSISTENT panel read as an object.
+   *
+   * Three new tokens rather than reuse, because no existing token is tuned for this
+   * job — reaching for `--w-shadow-popover` (sized for a small menu) on a 320px dock
+   * is exactly the "one shadow value sprayed on everything" mistake §B names as the
+   * way the first attempt at depth went wrong. Same precedent as `--w-line-control`
+   * above: an addition here, never an edit of the generated token file.
+   *
+   * WHERE THESE MAY BE USED IS PART OF THE RECIPE. The three docks and the cards
+   * nested in them, and nothing else. The manuscript, the project bar and the menu
+   * bar never take them: they are not the thing being raised, they are the reference
+   * plane the docks rise above — a desk is flat while the folders on it have edges.
+   * Depth is a hierarchy, so exactly one thing rises off exactly one other thing.
+   */
+
+  /*
+   * GROUND — what the docks rise ABOVE, one step BELOW the sunken token. Only
+   * `.ed-root`'s own background moves here; the manuscript and the header bars keep
+   * page/card unchanged. Without this step there is nothing to be raised over:
+   * `--w-surface-page` sits 3.8 pts above sunken and a naive "just add a shadow"
+   * pass over it reads muddy rather than lifted.
+   */
+  --w-surface-ground: #e7e1d5;
+
+  /*
+   * SHADOW TINT — a shadow on this paper is WARM, not grey.
+   *
+   * The existing `--w-shadow-overlay` / `--w-shadow-popover` are cast in
+   * `rgb(28 27 26)`, the ink colour: 4% saturation, effectively neutral. That is fine
+   * on the small floating menus they were written for and wrong for a large panel,
+   * because a neutral-grey shadow over a warm cream ground reads as dirt on the paper
+   * rather than as an absence of light. Measured: ours 4% saturation, the endorsed
+   * mockup's shadow (`reference/final-feel-mockup.html`, `rgba(53,38,20,…)`) 45% — and
+   * the mockup is the agreed feel target. This is that brown, named once.
+   *
+   * §B gave starting numbers for the panel shadow below and said in the same breath
+   * that they were "a starting point… not a pixel-perfect spec; tune against the ground
+   * color chosen in step 1, not in isolation." This is that tuning, and the colour was
+   * the part that most needed it.
+   */
+  --w-shadow-tint: 53 38 20;
+
+  /*
+   * PANEL — a contact shadow AND an ambient one. One layer alone reads as a sticker;
+   * two read as an object with height (the probe's finding, restated by §B). Tight
+   * and low-blur says "this touches the surface below at this edge"; wide and soft
+   * says "this generally sits above its surroundings". One `box-shadow` value cannot
+   * say both, so it is a comma-separated pair.
+   *
+   * The NEGATIVE SPREAD on both layers is the mockup's own technique (`-18px` and
+   * `-10px` on its window shadow): it pulls the shadow back in so a large blur stays
+   * soft without spilling a wide grey halo across the ground. Without it, a 24px blur
+   * on a 700px-tall dock washes the gap between panels instead of grounding them.
+   */
+  --w-shadow-panel:
+    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.22),
+    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.3);
+
+  /*
+   * TOP LIGHT EDGE — the single strongest "this is material" cue, and the thing the
+   * studio had no version of at all: nothing implied a light source, so nothing had
+   * a top edge. Stated ONCE per panel, on the dock header only. Repeating it on
+   * every card inside would be the sprayed-effect mistake again: one light source.
+   */
+  --w-edge-top-light: rgb(255 255 255 / 0.5);
+
+  /*
+   * THE BAR SURFACE — how a menu bar, a project bar and a status bar are made to read
+   * as the window's FRAME rather than as more canvas.
+   *
+   * This is the piece the first pass at N5 left out, and leaving it out is what made
+   * the depth look painted on: the menu bar, the project bar, the canvas and the status
+   * bar were all one flat `--w-surface-card`, so they fused into a single pale field
+   * and the docks looked like stickers pasted onto it. The fix is not to give the bars
+   * a shadow (that is the sprayed-depth mistake) — it is to give them their own
+   * material.
+   *
+   * The answer comes straight from this product's own endorsed feel target,
+   * `reference/final-feel-mockup.html`, which never uses a shadow inside the window at
+   * all. Its bars are subtle vertical gradients — the title bar is
+   * `linear-gradient(--surface, --paper)` and the toolbar the same idea inverted — over
+   * a hairline. That gentle falloff is the classic toolbar treatment, and its whole job
+   * is to say "lit from above, and made of something".
+   *
+   * The mockup's step is #FCF8F0 → #F7F1E6, about 2.5 points of lightness. Card → page
+   * here is ~3.3, the same order, so this is a translation of the mockup into the
+   * Warraq tokens rather than a new invention. One direction only — light at the top,
+   * settling darker — because the studio gets ONE light source and every surface has
+   * to agree about where it is.
+   */
+  --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
 }
 
 /*
@@ -63,6 +162,30 @@
  */
 :root[data-theme='ink'] {
   --w-line-control: rgb(255 255 255 / 0.44);
+
+  /*
+   * The depth family is ink-on-paper too, and every part of it inverts. Ground has to
+   * go DARKER than the ink sunken token (#121317) to stay the thing panels rise above;
+   * an ink-theme shadow needs real black at a much higher opacity to read at all
+   * against dark surfaces (the same reason the generated file re-tunes
+   * `--w-shadow-overlay`/`--w-shadow-popover` per theme rather than sharing one
+   * value); and the top light edge drops to a whisper, because a half-white line that
+   * reads as "lit from above" on paper reads as a drawn stroke on ink.
+   */
+  --w-surface-ground: #0d0e11;
+  /* On ink there is no warm paper for a shadow to sit on, so the tint goes to true
+     black and the opacities climb — the same re-tune the generated token file already
+     makes for `--w-shadow-overlay` / `--w-shadow-popover` per theme. */
+  --w-shadow-tint: 0 0 0;
+  --w-shadow-panel:
+    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.5),
+    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.55);
+  --w-edge-top-light: rgb(255 255 255 / 0.08);
+  /* The bar gradient re-resolves from the ink theme's own card/page tokens, so it
+     needs no separate ink value — but it is restated here for the same reason the
+     mockup carries a dark block of its own: the direction of the light must not flip
+     when the palette does. */
+  --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
 }
 
 :root,

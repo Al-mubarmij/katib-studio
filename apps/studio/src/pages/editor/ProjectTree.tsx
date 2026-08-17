@@ -314,6 +314,14 @@ export function ProjectTree({
             // The name lives on the inner span: some screen readers do not take a
             // treeitem's name from its inner text alone.
             aria-labelledby={labelId}
+            // Which SECTION this row is, when it is one — the handle the editor page's
+            // one delegated right-click handler reads (N5). A data attribute rather
+            // than a callback threaded down through here: the tree stays a tree and
+            // learns nothing about menus, and the same attribute serves any later
+            // surface that needs to know what a row stands for.
+            data-tree-section-id={
+              row.action.kind === 'locate-section' ? row.action.sectionId : undefined
+            }
             tabIndex={row.id === tabStopId ? 0 : -1}
             className={cn(
               'pt-row',

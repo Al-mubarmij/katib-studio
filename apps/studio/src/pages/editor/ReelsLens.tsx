@@ -1,18 +1,21 @@
 import {
-  DEFAULT_WPM,
+  formatSeconds,
   formatTickerReadout,
   reelRuntimeMinutes,
   reelSections,
   reelWordCount,
+  sectionPlayableRuntimeMinutes,
+  spokenWpm,
 } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLabel } from './InspectorTab'
 import './clips.css'
 
 /**
- * The Reels lens (surface brief 002) — the other half of a reel mark. A marker you
+ * The Shorts lens (surface brief 002) — the other half of a Short mark. A marker you
  * cannot play back is half a feature (ADR 0008), so marking a moment and READING the
- * marked material end to end ship together.
+ * marked material end to end ship together. The module and its symbols keep the `reel`
+ * id; every word a writer reads here says "Short" (ADR 0030, label-only).
  *
  * It is the Skim lens's sibling: a derived read view over the one continuous page
  * (ADR 0003), never a mode that gates editing. Where Skim collapses every section to
@@ -23,7 +26,10 @@ import './clips.css'
  * The header carries the same two facts the status bar carries, measured over the
  * marked material only: how many words, and how long it runs at the format's own
  * tempo. Both come from the core's length engine — the same proxy, never a score
- * (ADR 0004).
+ * (ADR 0004). Each clip then carries its OWN estimated duration beside its heading,
+ * because a writer comparing four marked shorts cannot do it from one total (QA 17);
+ * the per-clip figures are the same function the header's total reduces over, so the
+ * parts always add up to the whole (ADR 0030).
  *
  * Each clip's heading has a quiet "Open" that leaves the lens and drops the writer into
  * that section in the editable page, so a read-through can turn straight back into work.
@@ -45,25 +51,32 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   if (clips.length === 0) {
     return (
       <p className="ed-reels-none">
-        Nothing marked for reels yet. Mark a moment from the Inspector, and it will read
+        Nothing marked as a Short yet. Mark a moment from the Inspector, and it will read
         through here.
       </p>
     )
   }
 
-  const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
-  const unit = activeFormat?.lengthUnit ?? 'read-min'
+  // The pace the whole document is spoken at: the writer's own where they set one, and
+  // otherwise the Format's labelled speaking clock. The header's total and each clip's
+  // own figure below are counted at the SAME pace, so they cannot disagree (ADR 0030).
+  const tempo = spokenWpm(activeDocument, activeFormat)
+  // The header is measured in the SHORTS' own unit — mm:ss — not the document's. The
+  // document's Format says "run-min", which rounded a real 24 seconds of marked
+  // material to "0 min run" while the clips beneath it read 0:21 and 0:03. A total
+  // that disagrees with its own parts is the same defect QA 17 reported one level up,
+  // and mm:ss is the unit the packs already give a short (`format.short-video`).
   const readout = formatTickerReadout(
     reelWordCount(activeDocument),
     reelRuntimeMinutes(activeDocument, tempo, activeFormat),
-    unit,
+    'sec',
   )
 
   return (
     <div className="ed-reels">
       <div className="w-meta ed-reels-head">
         <span>
-          {clips.length} marked {clips.length === 1 ? 'moment' : 'moments'}
+          {clips.length} {clips.length === 1 ? 'Short' : 'Shorts'} marked
         </span>
         <span className="ed-reels-readout">{readout}</span>
       </div>
@@ -81,6 +94,13 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
               <h2 className="w-view-title ed-reels-title" dir="auto">
                 {label}
               </h2>
+              {/* THIS clip's estimated length, so four marked moments can be compared
+                  side by side instead of one at a time from the Inspector (QA 17). */}
+              <span className="w-stamp ed-reels-clock">
+                {formatSeconds(
+                  sectionPlayableRuntimeMinutes(activeDocument, section, tempo, activeFormat) * 60,
+                )}
+              </span>
               <button
                 type="button"
                 className="ed-control ed-reels-open"

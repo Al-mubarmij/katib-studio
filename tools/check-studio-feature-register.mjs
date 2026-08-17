@@ -15,9 +15,14 @@ const current = {
   // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
   // capabilities it built are recovered ones in their own words. Each row's evidence
   // states its bound, so a bounded "shipped" cannot be read wider than what was built.
+  // N4 (ADR 0031) adds FR-U008, bounded to the ONE read-only companion pane actually
+  // built. FR-U166 stays shipped and its row's evidence widens (ADR 0032 wires the
+  // recorded Direct quotation to a quote card's text) — a bound changing is a row's
+  // evidence changing, not a disposition changing, so this set does not move for it.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179', 'FR-U166', 'FR-U250',
+    'FR-U008',
   ]),
   next: new Set(),
   sequenced: new Set(['FR-U059', 'FR-U184', 'FR-U185']),

@@ -25,8 +25,10 @@ import {
   restoreDeliverablesForSection,
   sliceDeliverablesForSection,
   setScreenNoteField,
+  setScreenNoteQuoteFrom,
   type Deliverables,
   type ScreenNoteKind,
+  type ScreenNoteQuoteState,
   type ScreenNoteStamp,
 } from './documentDeliverables'
 import { remapLineage, type Lineage } from './lineage'
@@ -1038,15 +1040,31 @@ export function createScreenNote(
   return withDeliverables(doc, next)
 }
 
-/** Change one screen note's own two fields. */
+/**
+ * Change one screen note's own text fields.
+ *
+ * `quoteText` is the writer's own words for a quote card (ADR 0032) and carries the
+ * "typing is the third state" rule with it — writing into a card showing the script's
+ * or the source's words moves it to "your own words" in the same undoable step.
+ */
 export function editScreenNote(
   doc: StudioDocument,
   id: string,
-  field: 'primary' | 'secondary',
+  field: 'primary' | 'secondary' | 'quoteText',
   value: string,
 ): StudioDocument {
   const current = deliverablesOf(doc)
   return withDeliverables(doc, setScreenNoteField(current, id, field, value))
+}
+
+/** Choose which of the three texts a quote card shows (ADR 0032). */
+export function setScreenNoteQuoteState(
+  doc: StudioDocument,
+  id: string,
+  from: ScreenNoteQuoteState,
+): StudioDocument {
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, setScreenNoteQuoteFrom(current, id, from))
 }
 
 /** Remove one screen note. */
@@ -1666,6 +1684,29 @@ export function reelWordCount(doc: StudioDocument): number {
 }
 
 /**
+ * How long ONE section plays: its own words at a pace, plus its own exact held silence
+ * (ADR 0017). The same honest proxy the whole document is measured with, scoped to one
+ * section — never a different formula (ADR 0004).
+ *
+ * It exists because a marked Short is one section and a writer comparing four of them
+ * needs each one's length, not the total (ADR 0030). `reelRuntimeMinutes` below reduces
+ * over it rather than repeating the arithmetic, so the parts always add up to the whole.
+ */
+export function sectionPlayableRuntimeMinutes(
+  doc: StudioDocument,
+  section: Section,
+  wpm: number,
+  format?: Format | null,
+): number {
+  const heldSeconds = declaresHeldBeats(format)
+    ? validHeldBeats(doc)
+        .filter((beat) => beat.sectionId === section.id)
+        .reduce((total, beat) => total + beat.durationSeconds, 0)
+    : 0
+  return runtimeMinutesForText(section.body, wpm) + heldSeconds / 60
+}
+
+/**
  * Total runtime minutes across the MARKED sections only, at a given tempo — the same
  * honest proxy the status bar uses, measured over just the marked material (ADR 0004).
  */
@@ -1674,12 +1715,8 @@ export function reelRuntimeMinutes(
   wpm: number,
   format?: Format | null,
 ): number {
-  const reels = reelSections(doc)
-  const reelIds = new Set(reels.map((section) => section.id))
-  const heldSeconds = declaresHeldBeats(format)
-    ? validHeldBeats(doc)
-        .filter((beat) => reelIds.has(beat.sectionId))
-        .reduce((total, beat) => total + beat.durationSeconds, 0)
-    : 0
-  return reels.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0) + heldSeconds / 60
+  return reelSections(doc).reduce(
+    (sum, section) => sum + sectionPlayableRuntimeMinutes(doc, section, wpm, format),
+    0,
+  )
 }

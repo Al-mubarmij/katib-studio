@@ -108,6 +108,12 @@ interface NavigatorDockProps {
   onRepinMaterialPassage?: (linkId: string, materialId: string, start: number, end: number) => void
   sourceJumpLinkId?: string | null
   onSourceJumpHandled?: () => void
+  /** Open a Material's own reading surface in the middle (ADR 0031). */
+  onOpenMaterial?: (materialId: string) => void
+  /** Put a Material in the Centre's companion pane, or take it out (ADR 0031). */
+  onReadBeside?: (materialId: string) => void
+  /** Which Material is in that pane now, so its row can show a pressed state. */
+  besideMaterialId?: string | null
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -254,6 +260,9 @@ export function NavigatorDock({
   onCancelPassageTarget,
   onLinkPassage,
   onJumpPassage,
+  onOpenMaterial,
+  onReadBeside,
+  besideMaterialId = null,
   onUnlinkPassage,
   onRepinMaterialPassage,
   sourceJumpLinkId,
@@ -328,6 +337,9 @@ export function NavigatorDock({
                 onRepinMaterialPassage={onRepinMaterialPassage}
                 sourceJumpLinkId={sourceJumpLinkId}
                 onSourceJumpHandled={onSourceJumpHandled}
+                onOpenMaterial={onOpenMaterial}
+                onReadBeside={onReadBeside}
+                besideMaterialId={besideMaterialId}
               />
             ) : (
               <CutsTab cuts={cuts} onRestore={onRestoreCut} />

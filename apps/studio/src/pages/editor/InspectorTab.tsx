@@ -618,13 +618,17 @@ function LostTakeRow({
 }
 
 /**
- * The REEL row (surface brief 002) — "this moment could stand on its own". One plain
+ * The SHORT row (surface brief 002) — "this moment could stand on its own". One plain
  * labelled value and one button, the way a marker panel works in Premiere: the row says
  * whether this section is marked, and the button does the one thing there is to do.
  *
  * It reads `toggleReel` straight off `useStudio()` (the same shortcut the Takes group
  * takes), so nothing new has to be threaded down through the Properties dock. The mark
  * is a labelled value, never a coloured dot (ADR 0004), and flipping it is one ⌘Z step.
+ *
+ * The word is "Short" and the symbols stay `reel` — this row was one of the four entry
+ * points QA 13 found still saying the old word while the tree, the deliverable and the
+ * export all said the new one (D5; ADR 0030, label-only).
  */
 function ReelRow({ section }: { section: Section }) {
   const { toggleReel } = useStudio()
@@ -632,17 +636,17 @@ function ReelRow({ section }: { section: Section }) {
   const name = section.title.trim() || 'this section'
   return (
     <div className="ed-insp-row">
-      <span className="w-label ed-insp-key">Reel</span>
+      <span className="w-label ed-insp-key">Short</span>
       <span className="w-value ed-insp-val ed-reel-val">
         <span className="w-value ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
         <button
           type="button"
           className="ed-control ed-reel-toggle"
           aria-pressed={marked}
-          aria-label={marked ? `Remove the reel mark from ${name}` : `Mark ${name} for reel`}
+          aria-label={marked ? `Remove the Short mark from ${name}` : `Mark ${name} as a Short`}
           onClick={() => toggleReel(section.id)}
         >
-          {marked ? 'Remove mark' : 'Mark for reel'}
+          {marked ? 'Remove mark' : 'Mark as a Short'}
         </button>
       </span>
     </div>

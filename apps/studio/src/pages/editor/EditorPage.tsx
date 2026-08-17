@@ -5,8 +5,14 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import {
+  ContextMenu,
+  type ContextMenuKind,
+  type ContextMenuSeam,
+} from './ContextMenu'
 import {
   DEFAULT_PROJECT_TITLE,
   DEFAULT_WPM,
@@ -25,6 +31,7 @@ import {
   formatTwoClocks,
   openPromises,
   deliverablesOf,
+  type ScreenNote,
   type ScreenNoteKind,
   packagingOf,
   projectIdOf,
@@ -68,6 +75,7 @@ import {
   type TreeRow,
 } from './projectTreeModel'
 import { ProjectNodeView } from './ProjectNodeView'
+import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { PublishView } from './publish/PublishView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
 import { BriefView } from './brief/BriefView'
@@ -419,6 +427,10 @@ export interface EditorCommandBridge {
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
+  /** Put one Material in the Centre's companion pane, or take it out (ADR 0031). */
+  readBeside?: (materialId: string) => void
+  /** Which Material is in that pane now, so the menu can tick its row. */
+  besideMaterialId?: string | null
   /** True when this project's TYPE declares a publish recipe (ADR 0027). */
   canPublish?: boolean
   /** Open the Publish view — File ▸ Publish. */
@@ -431,6 +443,13 @@ interface EditorPageProps {
    * the editor still stands on its own in a test.
    */
   onCommandBridge?: (bridge: EditorCommandBridge | null) => void
+  /**
+   * How a right-click becomes a menu (N5). The page knows WHERE the pointer is; only
+   * the shell can turn that into rows, because only the shell holds the command
+   * context. Optional for the same reason as the bridge — without it the studio simply
+   * shows the browser's own menu everywhere, which is what it did before N5.
+   */
+  contextMenu?: ContextMenuSeam
 }
 
 /**
@@ -446,7 +465,7 @@ interface EditorPageProps {
  * Every container collapses and resizes, and the arrangement can be saved (View ▸ Save
  * current layout). The writing never moves out of reach.
  */
-export function EditorPage({ onCommandBridge }: EditorPageProps) {
+export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const {
     activeDocument,
     activeFormat,
@@ -490,7 +509,12 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     editBrief,
     addScreenNote,
     editScreenNote,
+    setScreenNoteQuoteState,
     removeScreenNote,
+    // The alternates, for the Shelf's new Takes lane (N5). They live in their own
+    // store rather than on the document, which is exactly why they had no
+    // document-wide view before now.
+    takes,
   } = useStudio()
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
@@ -733,6 +757,65 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
+  /**
+   * The research dock's two pieces of state (ADR 0031).
+   *
+   * `activeMaterialId` — whose reading surface fills the middle, when `projectView` is
+   * `'material'`. `besideMaterialId` — who is in the Centre's ONE companion pane, the
+   * budget being exactly one.
+   *
+   * Both are SESSION state and neither is persisted or carried in a saved layout: a
+   * Material's id belongs to a document, and a studio-wide layout naming one would
+   * restore a pointer into a document it may not be opened beside. The same posture
+   * ADR 0028 took for View ▸ Marks, stated with its reason.
+   */
+  const [activeMaterialId, setActiveMaterialId] = useState<string | null>(null)
+  const [besideMaterialId, setBesideMaterialId] = useState<string | null>(null)
+  /**
+   * Bumped when `Link source passage` starts while a reading surface is showing, so the
+   * surface takes the caret and the writer's next act is selecting the words. A counter
+   * rather than a boolean, because starting a second link on the same surface must
+   * focus it again — the deterministic focus order the Inspector already practices.
+   */
+  const [readerFocusToken, setReaderFocusToken] = useState(0)
+  /** The screen note just created, so its view can reveal it and focus its chooser. */
+  const [newScreenNoteId, setNewScreenNoteId] = useState<string | null>(null)
+
+  /**
+   * The two research surfaces share one set of link callbacks with the dock's own
+   * Materials section, because there is one linking act (ADR 0020) and only the surface
+   * it is performed on differs. Defined once here rather than three times inline.
+   */
+  const materialPassageLinks = useCallback(
+    (materialId: string) =>
+      (activeDocument?.passageLinks ?? []).filter((link) => link.material.materialId === materialId),
+    [activeDocument],
+  )
+
+  // Resolved from the LIVE record every render, never held as a copy: removing a source
+  // while its surface is showing must empty that surface, not leave a ghost of it.
+  const materialById = (id: string | null) =>
+    id === null ? null : ((activeDocument?.materials ?? []).find((m) => m.id === id) ?? null)
+  const activeMaterial = materialById(activeMaterialId)
+  const besideMaterial = materialById(besideMaterialId)
+
+  /** One Material's reading surface fills the middle — an ordinary project view. */
+  const openMaterial = useCallback((materialId: string) => {
+    setActiveMaterialId(materialId)
+    setProjectView('material')
+    setActiveDeliverableId(null)
+  }, [])
+
+  /**
+   * Put one Material in the Centre's companion slot, or take it out again (ADR 0031).
+   *
+   * Asking for the one already there closes the pane — the pressed-state toggle its
+   * button and its View-menu row both show. Asking for a different one swaps it, because
+   * the budget is ONE pane and a second would need its own ADR.
+   */
+  const toggleReadBeside = useCallback((materialId: string) => {
+    setBesideMaterialId((current) => (current === materialId ? null : materialId))
+  }, [])
 
   // Opening a different document re-opens ITS branch, so the tree always shows where
   // you now are without collapsing anything the writer opened themselves. It never
@@ -1206,7 +1289,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             comments: activeDocument.comments ?? [],
             cuts: documentCuts,
             versionCount: historyVersions.length,
-            materialCount: (activeDocument.materials ?? []).length,
+            materials: activeDocument.materials ?? [],
+            activeMaterialId,
             expanded: expandedNodes,
             activeView: projectView,
             deliverableNodes: deliverablesProfile?.nodes ?? [],
@@ -1225,6 +1309,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       projectView,
       deliverablesProfile,
       activeDeliverableId,
+      activeMaterialId,
     ],
   )
 
@@ -1259,6 +1344,12 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           break
         case 'open-panel':
           openNavigatorPanel(action.panel)
+          break
+        case 'open-material':
+          // A Material's own reading surface, sized for the document it holds (ADR
+          // 0031). It fills the middle like any other project view — the manuscript is
+          // hidden, never unmounted.
+          openMaterial(action.materialId)
           break
         case 'reveal':
           // Versions already have a home — Properties ▸ History (ADR 0013). The tree
@@ -1303,6 +1394,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       activeDocument,
       openDocument,
       openNavigatorPanel,
+      openMaterial,
       locateSection,
       scrollToSection,
       pulseSection,
@@ -1575,7 +1667,10 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         addScreenNote('', 0, 0, kind)
         return
       }
-      addScreenNote(selection.sectionId, selection.start, selection.end, kind)
+      // The new card reveals itself and takes the caret in its first control, the way a
+      // new section does (ADR 0028). It matters most for a quote card, whose D6 chooser
+      // is a choice the writer has never been shown before (ADR 0032).
+      setNewScreenNoteId(addScreenNote(selection.sectionId, selection.start, selection.end, kind))
       setProjectView('deliverables')
       setActiveDeliverableId(
         kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text',
@@ -1587,12 +1682,92 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
 
+  /**
+   * Start `Link source passage` (ADR 0020, unchanged) and aim the writer at wherever
+   * they are reading.
+   *
+   * When the companion pane is open, the research is BESIDE them and the target belongs
+   * there — the pane takes the banner and the caret, so the next act is selecting the
+   * words. When it is not, the shipped behaviour is untouched: the Materials section
+   * opens in the dock and takes the banner exactly as before. Either way this is one
+   * command with one target; the surfaces differ, the act does not.
+   */
   const openPassageTarget = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) return
     setPassageTarget(selection)
-    openNavigatorPanel('materials')
-  }, [openNavigatorPanel])
+    if (besideMaterialId) setReaderFocusToken((token) => token + 1)
+    else openNavigatorPanel('materials')
+  }, [besideMaterialId, openNavigatorPanel])
+
+  /**
+   * Finish the link from a selection in a Material — ADR 0020's completion step,
+   * unchanged, now callable from any of the three surfaces that can hold a selection.
+   *
+   * The stale-target guard is the shipped one: if the manuscript words moved under the
+   * pending target, the target is dropped rather than pinned to the wrong range.
+   */
+  const completePassageLink = useCallback(
+    (materialId: string, start: number, end: number): string | null => {
+      if (!isCurrentPassageTarget(activeDocument, passageTarget)) {
+        setPassageTarget(null)
+        return null
+      }
+      const linkId = linkMaterialPassage(
+        materialId, start, end,
+        passageTarget.sectionId, passageTarget.start, passageTarget.end,
+      )
+      if (linkId) setPassageTarget(null)
+      return linkId
+    },
+    [activeDocument, passageTarget, linkMaterialPassage],
+  )
+
+  /**
+   * The way out of the D6 chooser's "not linked to a source yet" reason (ADR 0032): arm
+   * `Link source passage` over the card's OWN words and open the dock's Materials
+   * section, so the writer keeps looking at the card while they choose the source.
+   *
+   * It arms the shipped command with the card's anchor rather than inventing a second
+   * linking route — the card's anchor IS a valid manuscript body range, which is what
+   * makes it a card at all. A DETACHED anchor has no range left to link, so the button
+   * takes the writer to the section to fix the line instead, which is the only act that
+   * can help.
+   */
+  const linkFromQuoteCard = useCallback(
+    (note: ScreenNote) => {
+      if (note.anchor.state !== 'attached') {
+        locateSection(note.anchor.sectionId)
+        return
+      }
+      setPassageTarget({
+        sectionId: note.anchor.sectionId,
+        start: note.anchor.start,
+        end: note.anchor.end,
+        quote: note.anchor.quote,
+      })
+      if (besideMaterialId) setReaderFocusToken((token) => token + 1)
+      else openNavigatorPanel('materials')
+    },
+    [besideMaterialId, locateSection, openNavigatorPanel],
+  )
+
+  /** Go to the manuscript end of a link — or to its section when that end detached. */
+  const jumpToLinkedPassage = useCallback(
+    (link: MaterialPassageLink) => {
+      transitionReadLens('manuscript')
+      setProjectView(null)
+      setPickedSectionId(link.manuscript.sectionId)
+      requestAnimationFrame(() => {
+        if (link.manuscript.state === 'attached') {
+          rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
+        } else {
+          rangeActions.current?.focusSection(link.manuscript.sectionId)
+        }
+      })
+    },
+    [transitionReadLens],
+  )
 
   useEffect(() => {
     setHeldBeatComposerOpen(false)
@@ -1603,12 +1778,122 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
     setLiveBodySelection(null)
     setSourceJumpLinkId(null)
     setCanAddComment(false)
+    // A Material belongs to a DOCUMENT, so both research surfaces close with it rather
+    // than pointing at a record the new document does not have (ADR 0031).
+    setActiveMaterialId(null)
+    setBesideMaterialId(null)
+    setNewScreenNoteId(null)
   }, [activeDocId])
   useEffect(() => {
     if (passageTarget && !isCurrentPassageTarget(activeDocument, passageTarget)) {
       setPassageTarget(null)
     }
   }, [activeDocument, passageTarget])
+
+  // ---- right-click (N5, option C) -----------------------------------------
+  /**
+   * ONE delegated handler for the whole editor, rather than an `onContextMenu` threaded
+   * into the tree, three panel headers, the deliverables list and the canvas. That is
+   * how a desktop app dispatches a context menu — the shell asks "what is under the
+   * pointer?" — and it means not one of those components had to learn about menus.
+   *
+   * THE ORDER OF THE CHECKS IS THE DESIGN.
+   *
+   * 1. **The manuscript, and only on a real selection.** This is the probe's option C
+   *    and the whole reason the studio does not override right-click everywhere: a
+   *    caret sitting in a misspelled word falls through to the browser, so the
+   *    spellcheck suggestions, "Add to dictionary" and "Look up" all survive. A page
+   *    cannot re-create those, and for a studio whose main surface is prose in two
+   *    languages losing them would be a real cost, not a theoretical one. Words the
+   *    writer has actually chosen are the case where the studio has the better menu.
+   * 2. **Any other field stays native**, for the same reason one step down: an input in
+   *    a panel wants Paste and its own spelling suggestions.
+   * 3. Then the chrome: a section row, a panel header, a deliverable row. Chrome has no
+   *    native menu worth keeping — right-clicking a tree row in a browser offers Back
+   *    and View Source, which is exactly the "this is a web page" answer the probe
+   *    identified.
+   * 4. Anything else falls through untouched. There is no catch-all menu.
+   */
+  const [contextMenuAt, setContextMenuAt] = useState<{
+    kind: ContextMenuKind
+    x: number
+    y: number
+    /** Set for a tree row: hold the menu until the registry sees this section. */
+    forSectionId?: string
+  } | null>(null)
+  const closeContextMenu = useCallback(() => setContextMenuAt(null), [])
+
+  const onEditorContextMenu = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!contextMenu) return
+      const target = event.target as HTMLElement | null
+      if (!target?.closest) return
+      const open = (kind: ContextMenuKind, forSectionId?: string) => {
+        event.preventDefault()
+        setContextMenuAt({ kind, x: event.clientX, y: event.clientY, forSectionId })
+      }
+
+      if (target.closest('.ed-manuscript')) {
+        /**
+         * THE OPTION-C TEST, and it reads the EDITOR's selection rather than the DOM's.
+         *
+         * `window.getSelection()` is the obvious check and it is the wrong one, proved
+         * in the browser: right-clicking words that are visibly selected reports
+         * `isCollapsed: true`. Two reasons, both real — the right mousedown collapses
+         * the DOM selection before `contextmenu` fires, and ProseMirror draws some
+         * selections (a heading taken whole) from its OWN state without a DOM range at
+         * all. Gating on the DOM would mean the studio menu never appeared for the
+         * exact gesture it exists for.
+         *
+         * `canAddComment` is ProseMirror's own answer to "are there words in hand", fed
+         * by the canvas's `onBodySelectionChange`, and it survives the right-click. It
+         * also makes the rule honest in the other direction: the menu appears exactly
+         * when its rows are live. On a caret — or on a heading, where all the studio
+         * could offer is greyed — nothing is prevented and the browser's own menu
+         * appears, so the spellcheck suggestions, "Add to dictionary" and "Look up"
+         * survive on the surface where they matter most.
+         */
+        if (canAddComment) open('manuscript')
+        return
+      }
+
+      if (target.closest('input, textarea, [contenteditable="true"]')) return
+
+      const sectionRow = target.closest('[data-tree-section-id]')
+      if (sectionRow) {
+        const id = sectionRow.getAttribute('data-tree-section-id')
+        if (id) {
+          // Act on what was right-clicked, never on a stale earlier selection — the
+          // universal behaviour (Finder, VS Code). Picking it also leaves the tree and
+          // the Inspector agreeing with the menu about which section is in hand.
+          setPickedSectionId(id)
+          open('tree-section', id)
+        }
+        return
+      }
+
+      if (target.closest('.ed-dock-head, .ed-shelf-head')) {
+        open('panel')
+        return
+      }
+
+      if (target.closest('.dl-overview__row')) open('deliverable')
+    },
+    [contextMenu, canAddComment],
+  )
+
+  /**
+   * Hold a tree-row menu back for the one commit it takes the shell to see the section
+   * this click just picked. Without this every label would read the PREVIOUS section's
+   * name for a frame — in a menu whose entire job is naming what you clicked.
+   */
+  const builtContextMenu =
+    contextMenu && contextMenuAt
+      ? contextMenuAt.forSectionId === undefined ||
+        contextMenuAt.forSectionId === contextMenu.selectedSectionId
+        ? contextMenu.build(contextMenuAt.kind)
+        : null
+      : null
 
   // ---- what this screen contributes to the command registry ---------------
   // The keyboard lives in ONE place now: the shell dispatches every shortcut from the
@@ -1665,6 +1950,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       canAddComment,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
+      readBeside: toggleReadBeside,
+      besideMaterialId,
       addOnScreenText: openOnScreenText,
       addQuoteCard: openQuoteCard,
       // The two deliverable notes are only offered when this project type declares
@@ -1717,6 +2004,8 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       openPassageTarget,
+      toggleReadBeside,
+      besideMaterialId,
       openOnScreenText,
       openQuoteCard,
       deliverablesProfile,
@@ -1824,7 +2113,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
   ) : null
 
   return (
-    <div className="ed-root">
+    <div className="ed-root" onContextMenu={onEditorContextMenu}>
       <ProjectBar
         projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
@@ -1863,13 +2152,19 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         </div>
       )}
 
-      {/* The shelf needs no class of its own: its grid row is `auto`, so when the
-          shelf is down the row simply has nothing in it and takes no height. */}
+      {/* The shelf's own ROW needs no class: it is `auto`, so with the shelf down it
+          simply has nothing in it and takes no height. `.no-shelf` says something
+          different, and only the depth work needs it (N5): the right dock leaves its
+          block-end gap to the shelf below, so when there is no shelf the dock has to
+          take that edge back or it touches the window frame. Inferring that from the
+          DOM would hide the dependency; the class states it, the way `.no-navigator`
+          and `.no-properties` already do. */}
       <div
         className={cn(
           'ed-body',
           !showNavigator && 'no-navigator',
           !showProperties && 'no-properties',
+          !showShelf && 'no-shelf',
         )}
         style={bodyStyle}
       >
@@ -1901,23 +2196,11 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             passageLinks={activeDocument.passageLinks ?? []}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
-            onLinkPassage={(materialId, start, end) => {
-              if (!isCurrentPassageTarget(activeDocument, passageTarget)) {
-                setPassageTarget(null)
-                return null
-              }
-              const linkId = linkMaterialPassage(materialId, start, end, passageTarget.sectionId, passageTarget.start, passageTarget.end)
-              if (linkId) setPassageTarget(null)
-              return linkId
-            }}
-            onJumpPassage={(link: MaterialPassageLink) => {
-              transitionReadLens('manuscript')
-              setPickedSectionId(link.manuscript.sectionId)
-              requestAnimationFrame(() => {
-                if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
-                else rangeActions.current?.focusSection(link.manuscript.sectionId)
-              })
-            }}
+            onLinkPassage={completePassageLink}
+            onJumpPassage={jumpToLinkedPassage}
+            onOpenMaterial={openMaterial}
+            onReadBeside={toggleReadBeside}
+            besideMaterialId={besideMaterialId}
             onUnlinkPassage={unlinkMaterialPassage}
             onRepinMaterialPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
             sourceJumpLinkId={sourceJumpLinkId}
@@ -1972,6 +2255,27 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
           )}
           findBar={findBar}
         />
+        {/* THE CENTRE'S ONE COMPANION PANE (ADR 0031) — a flex sibling of the
+            manuscript inside the same stage slot, so the two panes divide the middle
+            and nothing else in the grid moves. It is READ-ONLY: the manuscript stays
+            the only editable canvas, which is what keeps ADR 0003 intact. It never
+            shows while a project view is up, because there is no manuscript beside it
+            to be beside — the same reason the Shelf stands down. */}
+        {besideMaterial && (
+          <ReadBesidePane
+            material={besideMaterial}
+            onEdit={editMaterial}
+            passageLinks={materialPassageLinks(besideMaterial.id)}
+            passageTarget={passageTarget}
+            onCancelPassageTarget={() => setPassageTarget(null)}
+            onLinkPassage={completePassageLink}
+            onJumpPassage={jumpToLinkedPassage}
+            onUnlinkPassage={unlinkMaterialPassage}
+            onClose={() => setBesideMaterialId(null)}
+            onOpenFull={openMaterial}
+            focusToken={readerFocusToken}
+          />
+        )}
         </div>
 
         {/* A project node's own view, mounted on demand. Each one shows only when the
@@ -2002,14 +2306,33 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             activeId={activeDeliverableId}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
+            onSetScreenNoteQuoteState={setScreenNoteQuoteState}
             onRemoveScreenNote={removeScreenNote}
             onLocateSection={locateSection}
+            onLinkSourcePassage={linkFromQuoteCard}
+            onOpenMaterial={openMaterial}
+            newScreenNoteId={newScreenNoteId}
+            onNewScreenNoteRevealed={() => setNewScreenNoteId(null)}
             onOpen={(id) => {
               setActiveDeliverableId(id)
               // Opening a child from the overview reveals its row in the tree too, so
               // the two never disagree about where you are.
               setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
             }}
+          />
+        ) : projectView === 'material' && activeMaterial ? (
+          <MaterialView
+            material={activeMaterial}
+            onEdit={editMaterial}
+            passageLinks={materialPassageLinks(activeMaterial.id)}
+            passageTarget={passageTarget}
+            onCancelPassageTarget={() => setPassageTarget(null)}
+            onLinkPassage={completePassageLink}
+            onJumpPassage={jumpToLinkedPassage}
+            onUnlinkPassage={unlinkMaterialPassage}
+            onReadBeside={toggleReadBeside}
+            besideOpen={besideMaterialId === activeMaterial.id}
+            focusToken={readerFocusToken}
           />
         ) : projectView === 'publish' && publishRecipe && deliverablesProfile && activeFormat ? (
           <PublishView
@@ -2121,6 +2444,7 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             sections={activeDocument.sections}
             format={activeFormat}
             document={activeDocument}
+            takes={takes}
           />
         )}
       </div>
@@ -2171,9 +2495,50 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
         </div>
       )}
 
-      {/* The bottom status bar — passive readouts only (the mockup's `.statusbar`):
-          format · save-state · both clocks · length. No buttons; the Save action stays
-          in the toolbar (explicit-save model, ADR 0011).
+      {/* The right-click menu (N5). It is `position: fixed` and anchored to the
+          pointer, so it renders here — last, once — rather than inside whichever
+          surface was clicked; a menu owned by a scrolling panel would travel with it.
+          Which rows it holds is decided by the shell's command registry, never here. */}
+      {builtContextMenu && contextMenuAt ? (
+        <ContextMenu
+          // A fresh opening is a fresh menu: the key makes React mount a new one rather
+          // than re-use the last, so placement and first-row focus both run again
+          // instead of being skipped as "already done".
+          key={`${contextMenuAt.kind}-${contextMenuAt.x}-${contextMenuAt.y}`}
+          label={builtContextMenu.label}
+          items={builtContextMenu.items}
+          x={contextMenuAt.x}
+          y={contextMenuAt.y}
+          onClose={closeContextMenu}
+        />
+      ) : null}
+
+      {/* The bottom status bar (the mockup's `.statusbar`): format · save-state · both
+          clocks · length, and — since N5 — two quiet panel toggles at the trailing end.
+
+          THE "NO BUTTONS" RULE, REVISED DELIBERATELY. This comment used to read "No
+          buttons; the Save action stays in the toolbar (explicit-save model, ADR
+          0011)", and it was doing two jobs at once. The half about SAVE still stands
+          and is unchanged: saving is an explicit act with a menu row and ⌘S, and it is
+          not getting a button here. The half that banned buttons outright was never a
+          rule anybody wrote down — no ADR says a status bar is read-only — and it cost
+          the studio something real. The interaction QA (finding 14) measured it:
+          Findings has no menu item, no shortcut and no button of its own, so a whole
+          class of writing checks is reachable only by knowing that "Shelf" — a word
+          that appears nowhere in the feature's own name — is the container, and that
+          Findings is a tab inside it. The design audit (§C) found the matching gap for
+          the Shelf itself: collapse it and the app looks exactly as if it never
+          existed, with nothing hinting it can come back short of the View menu.
+
+          A status-bar panel toggle is the convention that answers both — VS Code keeps
+          a permanent panel toggle in its status bar at all times, and Word's status bar
+          carries its own view controls. So the two toggles land, and only those two.
+
+          ADR 0013 caps this bar at SIX SLOTS. It holds five today (format · save-state
+          · clocks · length · target, the last two conditional), so two more rows would
+          break the budget. They are therefore ONE slot: a single trailing cluster of
+          panel toggles, which is also how VS Code groups its own — they are one idea
+          ("what is open"), read as one thing, and counted as one. Six stands.
 
           TWO CLOCKS (ADR 0015): the reading time and the speaking time sit side by
           side, because apart they can't be compared and "reads short, plays long" is
@@ -2197,6 +2562,42 @@ export function EditorPage({ onCommandBridge }: EditorPageProps) {
             {targetLine}
           </span>
         ) : null}
+        {/* ONE slot, two toggles — see the footer's comment for the budget arithmetic.
+            `aria-pressed` rather than a checkbox: these are toggle buttons for a thing
+            that is showing or not, which is what a screen reader should hear. */}
+        <span className="ed-statusbar-toggles">
+          <button
+            type="button"
+            className="ed-statusbar-toggle"
+            aria-pressed={showShelf}
+            title="Show or hide the shelf (⌘J)"
+            onClick={() => setShowShelf((open) => !open)}
+          >
+            Shelf
+          </button>
+          <button
+            type="button"
+            className="ed-statusbar-toggle"
+            // Pressed only when Findings is the tab actually on screen — with the shelf
+            // down, or up on Rhythm, this is not what you are looking at.
+            aria-pressed={showShelf && shelfTab === 'findings'}
+            title="Show the writing checks"
+            onClick={() => {
+              // Raises the shelf on Findings. It does NOT run the checks: running them
+              // is its own act, with its own Run button inside the panel, and
+              // View ▸ Review writing is the row that does both. A reveal affordance
+              // that also started work would be doing something the label did not say.
+              if (showShelf && shelfTab === 'findings') {
+                setShowShelf(false)
+                return
+              }
+              setShowShelf(true)
+              setShelfTab('findings')
+            }}
+          >
+            Findings
+          </button>
+        </span>
       </footer>
     </div>
   )

@@ -226,8 +226,9 @@ export function ManuscriptMasthead({
             <EyeIcon />
             <span>Skim</span>
           </button>
-          {/* Reels: read only what is marked for a reel, in order (surface brief 002).
-              Same chip, same mirror-of-a-switch job as Focus and Skim. */}
+          {/* Shorts: read only what is marked, in order (surface brief 002). Same
+              chip, same mirror-of-a-switch job as Focus and Skim. The word is "Shorts"
+              and the prop stays `reels` (ADR 0030, label-only). */}
           <button
             type="button"
             className="ed-skim-toggle"
@@ -235,7 +236,7 @@ export function ManuscriptMasthead({
             onClick={() => onReelsChange(!reels)}
           >
             <ClipIcon />
-            <span>Reels</span>
+            <span>Shorts</span>
           </button>
           {/* Coverage: which parts rest on a source, and which don't. Same chip, same
               mirror-of-a-switch job as the three before it. */}

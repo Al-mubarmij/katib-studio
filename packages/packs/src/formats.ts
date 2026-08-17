@@ -45,7 +45,31 @@ export const LONG_VIDEO_FORMAT: Format = {
     },
     { role: 'cta', label: 'CTA', max: 1 },
   ],
-  timelineLanes: ['sections', 'threads', 'promises', 'held-beats', 'curves', 'reels'],
+  /**
+   * THE SHELF'S LANES — what the bottom dock shows that nothing else does (revised N5,
+   * design audit §C, cited there as DA-C).
+   *
+   * Two lanes came off, both because they were a THIRD rendering of data that already
+   * had two homes:
+   *  · `sections` duplicated the Navigator tree (every section, in order) AND the Skim
+   *    lens (title + opening line + count for every section). Its card even derived the
+   *    same opening line Skim does.
+   *  · `reels` duplicated the Shorts lens — a whole centre-pane view of exactly this —
+   *    and the Inspector's own "Mark as a Short" control. Three places for one mark.
+   *
+   * One lane went on: `takes`. It is the mirror-image case, and the reason the audit
+   * asked for it — every other per-section instrument (threads, promises, held beats,
+   * the Short mark) already had a document-wide view, and takes had none at all. The
+   * shelf's job is precisely the readings that exist nowhere else.
+   *
+   * Threads, promises and held beats stay for the same reason: the Inspector only ever
+   * shows the CURRENT section's, so these lanes are the only way to see them across the
+   * whole script. Curves stays as the one genuinely positional strip.
+   *
+   * Net: six lanes to five, none of them a duplicate. ADR 0013's two-tab budget for the
+   * shelf is untouched — this is what a tab HOLDS, not a new tab.
+   */
+  timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
   repurposeTargets: ['format.short-video', 'format.newsletter'],
@@ -70,7 +94,10 @@ export const SHORT_VIDEO_FORMAT: Format = {
     { role: 'turn', label: 'Turn' },
     { role: 'cta', label: 'CTA', max: 1 },
   ],
-  timelineLanes: ['sections', 'promises', 'held-beats', 'reels'],
+  // Same de-duplication as the Video script above (DA-C): the tree and the Shorts lens
+  // already carry `sections` and `reels`. A Short is one cut, so its whole shelf is the
+  // two readings that have no other home.
+  timelineLanes: ['promises', 'held-beats', 'takes'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
   repurposeTargets: [],

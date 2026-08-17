@@ -129,6 +129,19 @@ export function targetWpm(
 }
 
 /**
+ * The pace this DOCUMENT is spoken at: the writer's own override where they set one,
+ * and otherwise the Format's labelled speaking clock (ADR 0015).
+ *
+ * One home for a rule that was previously only readable through a target: a marked
+ * Short's estimated duration is counted at the same pace as the target readout, so the
+ * two can never disagree about how fast this writer speaks (ADR 0030). It invents no
+ * number — both halves are figures that already exist and are already labelled.
+ */
+export function spokenWpm(doc: StudioDocument, format: Format | null | undefined): number {
+  return targetWpm(runtimeTargetOf(doc), format)
+}
+
+/**
  * How many words a spoken runtime holds, at a pace: `minutes × wpm × 0.85`, rounded to
  * a whole word. Exported on its own because it is the one piece of arithmetic the
  * writer is being shown, and it should be testable without a document.

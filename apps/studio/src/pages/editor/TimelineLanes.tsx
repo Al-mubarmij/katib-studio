@@ -1,8 +1,12 @@
 import { Fragment, type CSSProperties, type ReactNode, useMemo } from 'react'
 import {
+  anchorForSection,
   formatHeldSeconds,
   heldBeatsForSection,
+  keptTakesFor,
   reelSections,
+  runtimeMinutesForText,
+  type DocTakes,
   type StudioDocument,
   type TimelineLane,
 } from '@katib/core'
@@ -14,8 +18,46 @@ const LANE_LABELS: Record<TimelineLane, string> = {
   threads: 'Threads',
   promises: 'Promises',
   curves: 'Curves',
-  reels: 'Reels',
+  // The lane id stays `reels`; the writer's word is "Shorts" (ADR 0030).
+  reels: 'Shorts',
   'held-beats': 'Held beats',
+  takes: 'Takes',
+}
+
+/**
+ * A CARD'S WIDTH IS ITS DURATION (N5, design audit §C).
+ *
+ * The audit's "underpowered" finding: every lane was a carousel of fixed 13rem cards,
+ * so a forty-second section and a four-second one drew identically and the shelf read
+ * as six stacked lists rather than as one instrument. A real timeline encodes the clock
+ * in horizontal size — that is the single thing that makes it a timeline.
+ *
+ * Held Beats already did this (`--held-width`, the one lane that behaved), so this is
+ * that precedent generalised rather than a new idea: ONE `--lane-width` property, one
+ * ramp, one clamp in CSS. Nothing new is computed and nothing new is stored — the
+ * seconds come from the speaking clock the studio already shows in the status bar and
+ * the Inspector (`runtimeMinutesForText` at the Format's own tempo), so a card's width
+ * and the document's runtime can never disagree.
+ *
+ * It is a PROPORTION, not a measurement: the ramp is clamped at both ends so a
+ * one-word section is still readable and a very long one cannot run off the shelf. A
+ * width is a reading aid here, never a number the writer is asked to trust — the honest
+ * figure stays the labelled clock (ADR 0004).
+ */
+const LANE_WIDTH_MIN_REM = 9
+const LANE_WIDTH_MAX_REM = 14
+/** Seconds beyond which a card stops growing — past this, cards would only shrink text. */
+const LANE_WIDTH_CAP_SECONDS = 120
+
+function laneWidth(seconds: number): string {
+  const span = LANE_WIDTH_MAX_REM - LANE_WIDTH_MIN_REM
+  const share = Math.min(Math.max(seconds, 0), LANE_WIDTH_CAP_SECONDS) / LANE_WIDTH_CAP_SECONDS
+  return `${(LANE_WIDTH_MIN_REM + span * share).toFixed(2)}rem`
+}
+
+/** The speaking clock for one section's words, in seconds, at the Format's tempo. */
+function spokenSeconds(body: string, tempoWpm: number): number {
+  return runtimeMinutesForText(body, tempoWpm) * 60
 }
 
 interface TimelineLanesProps {
@@ -27,6 +69,13 @@ interface TimelineLanesProps {
   onJump: (sectionId: string) => void
   /** Curves already have a shipping derivation; the foundation only gives it a configured home. */
   renderCurve: () => ReactNode
+  /**
+   * The alternates, for the Takes lane. They live in their own store rather than on the
+   * document, which is why this is a second prop and not another read off `document`.
+   */
+  takes: DocTakes
+  /** The Format's spoken tempo — what turns a section's words into a card width. */
+  tempoWpm: number
 }
 
 /** A short, neutral preview: enough to recognise a place without creating a second editor. */
@@ -48,12 +97,23 @@ interface SectionCardProps {
   body: string
   meta?: ReactNode
   onJump: (id: string) => void
+  /** Seconds this card stands for. Omitted where a card is not a stretch of time. */
+  seconds?: number
 }
 
-function SectionCard({ id, title, body, meta, onJump }: SectionCardProps) {
+function SectionCard({ id, title, body, meta, onJump, seconds }: SectionCardProps) {
   const line = openingLine(body)
   return (
-    <button type="button" className="ed-timeline-card" aria-label={`Open ${title}`} onClick={() => onJump(id)}>
+    <button
+      type="button"
+      className="ed-timeline-card"
+      aria-label={`Open ${title}`}
+      // A card with no duration keeps the CSS default width — the property is simply
+      // absent rather than set to a fallback, so the stylesheet stays the one place the
+      // default lives.
+      style={seconds === undefined ? undefined : ({ '--lane-width': laneWidth(seconds) } as CSSProperties)}
+      onClick={() => onJump(id)}
+    >
       <Bidi className="w-row-title ed-timeline-card-title">{title}</Bidi>
       {line ? <Bidi className="w-prose ed-timeline-card-line">{line}</Bidi> : <span className="w-empty ed-timeline-card-empty">Nothing written yet.</span>}
       {meta ? <span className="w-meta ed-timeline-card-meta">{meta}</span> : null}
@@ -75,7 +135,14 @@ function Lane({ lane, children }: { lane: TimelineLane; children: ReactNode }) {
  * filters, or ordering: every lane is a compact, jumpable reading of existing document
  * data, and a format can expose only the lanes it explicitly declares.
  */
-export function TimelineLanes({ document, lanes, onJump, renderCurve }: TimelineLanesProps) {
+export function TimelineLanes({
+  document,
+  lanes,
+  onJump,
+  renderCurve,
+  takes,
+  tempoWpm,
+}: TimelineLanesProps) {
   // A malformed third-party pack should not duplicate a lane, but its declaration order
   // otherwise remains authoritative.
   const declared = useMemo(
@@ -97,7 +164,14 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
               ) : (
                 <div className="ed-timeline-track">
                   {document.sections.map((section) => (
-                    <SectionCard key={section.id} id={section.id} title={sectionTitle(section.title)} body={section.body} onJump={onJump} />
+                    <SectionCard
+                      key={section.id}
+                      id={section.id}
+                      title={sectionTitle(section.title)}
+                      body={section.body}
+                      onJump={onJump}
+                      seconds={spokenSeconds(section.body, tempoWpm)}
+                    />
                   ))}
                 </div>
               )}
@@ -120,6 +194,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                       title={sectionTitle(section.title)}
                       body={section.body}
                       onJump={onJump}
+                      seconds={spokenSeconds(section.body, tempoWpm)}
                       meta={(section.threads ?? []).map((thread) => <Bidi key={thread}>{thread}</Bidi>)}
                     />
                   ))}
@@ -157,6 +232,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                               title={`Payoff — ${sectionTitle(payoff.title)}`}
                               body={payoff.body}
                               onJump={onJump}
+                              seconds={spokenSeconds(payoff.body, tempoWpm)}
                               meta="Payoff"
                             />
                           ) : null}
@@ -170,6 +246,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                           title={`Setup — ${sectionTitle(setup.title)}`}
                           body={promise.setupText}
                           onJump={onJump}
+                          seconds={spokenSeconds(setup.body, tempoWpm)}
                           meta={
                             payoff
                               ? 'Setup'
@@ -184,6 +261,7 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                             title={`Payoff — ${sectionTitle(payoff.title)}`}
                             body={payoff.body}
                             onJump={onJump}
+                            seconds={spokenSeconds(payoff.body, tempoWpm)}
                             meta="Payoff"
                           />
                         ) : null}
@@ -213,7 +291,11 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
                       key={beat.id}
                       type="button"
                       className="ed-timeline-card ed-timeline-held"
-                      style={{ '--held-width': `${9 + Math.min(30, beat.durationSeconds) * 0.15}rem` } as CSSProperties}
+                      // The lane that already worked this way, now on the shared
+                      // property so every lane's width means the same thing. A held
+                      // beat is EXACT declared silence rather than a spoken estimate,
+                      // so it feeds its real seconds straight in (ADR 0017).
+                      style={{ '--lane-width': laneWidth(beat.durationSeconds) } as CSSProperties}
                       aria-label={`Open ${sectionTitle(section.title)} — Held Beat ${formatHeldSeconds(beat.durationSeconds)}`}
                       onClick={() => onJump(section.id)}
                     >
@@ -230,15 +312,69 @@ export function TimelineLanes({ document, lanes, onJump, renderCurve }: Timeline
           )
         }
 
+        /**
+         * TAKES — the alternates kept for each section, across the whole document (N5).
+         *
+         * The gap interaction QA finding 12 named exactly: threads, promises, held
+         * beats and the Short mark all had a document-wide reading somewhere, and takes
+         * had none — they were Inspector-only, one section at a time, so a writer could
+         * not see where in the script they had been trying things out.
+         *
+         * It reads the same store the Inspector's own Takes group does, so there is no
+         * second model of what a take is. Only KEPT takes are counted: a cut take is
+         * still on disk and still restorable from the Inspector, but it is not an
+         * alternate the writer is currently weighing, and a count that included them
+         * would overstate what is in play. Sections with none are left out — this is a
+         * lane about where the alternates ARE.
+         */
+        if (lane === 'takes') {
+          const withTakes = document.sections
+            .map((section) => {
+              const anchor = anchorForSection(takes, section.id)
+              return { section, kept: anchor ? keptTakesFor(takes, anchor.id) : [] }
+            })
+            .filter((row) => row.kept.length > 0)
+          return (
+            <Lane key={lane} lane={lane}>
+              {withTakes.length === 0 ? (
+                <p className="w-empty ed-timeline-empty">
+                  No takes yet. File a take on a section to keep a version of it.
+                </p>
+              ) : (
+                <div className="ed-timeline-track">
+                  {withTakes.map(({ section, kept }) => (
+                    <SectionCard
+                      key={section.id}
+                      id={section.id}
+                      title={sectionTitle(section.title)}
+                      body={section.body}
+                      onJump={onJump}
+                      seconds={spokenSeconds(section.body, tempoWpm)}
+                      meta={`${kept.length} ${kept.length === 1 ? 'take' : 'takes'}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </Lane>
+          )
+        }
+
         const reels = reelSections(document)
         return (
           <Lane key={lane} lane={lane}>
             {reels.length === 0 ? (
-              <p className="w-empty ed-timeline-empty">No moments marked for reels yet.</p>
+              <p className="w-empty ed-timeline-empty">Nothing marked as a Short yet.</p>
             ) : (
               <div className="ed-timeline-track">
                 {reels.map((section) => (
-                  <SectionCard key={section.id} id={section.id} title={sectionTitle(section.title)} body={section.body} onJump={onJump} />
+                  <SectionCard
+                    key={section.id}
+                    id={section.id}
+                    title={sectionTitle(section.title)}
+                    body={section.body}
+                    onJump={onJump}
+                    seconds={spokenSeconds(section.body, tempoWpm)}
+                  />
                 ))}
               </div>
             )}

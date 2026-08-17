@@ -286,6 +286,22 @@
 
 /* ---- shorts ----------------------------------------------------------------- */
 
+/* The list beside the frame — Packaging's "fields on one side, the drawing on the
+   other" shape. A CONTAINER query, not a viewport one: this pane is narrowed by the
+   two side docks, so a viewport query would keep two columns inside a middle that no
+   longer has room for them (the defect the packaging walkthrough found). */
+.dl-shorts-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: var(--w-space-6);
+  align-items: start;
+}
+@container (max-width: 56rem) {
+  .dl-shorts-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .dl-shorts {
   list-style: none;
   margin: 0;
@@ -304,8 +320,27 @@
   border-radius: var(--w-radius-card);
   min-inline-size: 0;
 }
+/* The one the frame is drawing. A quiet edge, not a highlight: it says which row the
+   drawing belongs to, and nothing about whether the row is good. */
+.dl-short[aria-current='true'] {
+  border-color: var(--w-line-strong);
+}
+.dl-short__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
 .dl-short__title {
   margin: 0;
+  min-inline-size: 0;
+}
+/* The clock is a number and reads left-to-right even in an Arabic list. */
+.dl-short__clock {
+  flex: none;
+  direction: ltr;
+  font-family: var(--w-font-mono);
 }
 .dl-short__text {
   margin: 0;
@@ -313,7 +348,157 @@
   overflow-wrap: anywhere;
 }
 
+/* ---- the short's mock frame (ADR 0030; ADR 0024's drawing law) -------------- */
+
+.dl-preview {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+  padding: var(--w-space-4);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+}
+@container (max-width: 56rem) {
+  .dl-preview {
+    position: static;
+  }
+}
+.dl-preview__title,
+.dl-preview__note,
+.dl-preview__for {
+  margin: 0;
+}
+
+.dl-sframe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+/* 9:16 comes from the pack — the shape belongs to the place a short is watched, not to
+   this studio. The fallback is the same number, so a profile that forgets it still
+   draws a short rather than a square. */
+.dl-sframe__plate {
+  position: relative;
+  aspect-ratio: var(--dl-sframe-aspect, 9 / 16);
+  inline-size: 100%;
+  max-inline-size: 11rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-space-3);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+}
+/* There is no video. The plate is plainly a plate. */
+.dl-sframe__ground {
+  position: absolute;
+  inset: 0;
+  background-color: var(--w-surface-sunken);
+}
+.dl-sframe__cover {
+  position: relative;
+  margin: 0;
+  text-align: center;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  line-height: var(--w-leading-body);
+  color: var(--w-ink-primary);
+  overflow-wrap: anywhere;
+}
+.dl-sframe__cover.is-empty {
+  font-weight: var(--w-weight-regular);
+}
+.dl-sframe__badge {
+  position: absolute;
+  inset-block-end: var(--w-space-1);
+  inset-inline-end: var(--w-space-1);
+  padding: 0 var(--w-space-1);
+  border-radius: var(--w-radius-control);
+  direction: ltr;
+  font-family: var(--w-font-mono);
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-on-status);
+  background-color: var(--w-ink-primary);
+}
+.dl-sframe__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+  max-inline-size: 11rem;
+}
+/* Clipped at the real width, so the ellipsis IS the feedback — nothing here predicts
+   truncation with a character count. */
+.dl-sframe__title {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dl-sframe__caption {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dl-sframe__title.is-empty,
+.dl-sframe__caption.is-empty {
+  color: var(--w-ink-faint);
+  font-weight: var(--w-weight-regular);
+}
+/* Grey bars where the channel name and the counts would be. */
+.dl-sframe__chrome {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.dl-sframe__bar {
+  block-size: 0.5rem;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+.dl-sframe__bar--name {
+  inline-size: 5rem;
+}
+.dl-sframe__bar--meta {
+  inline-size: 3rem;
+}
+
 /* ---- on-screen text and quote cards ----------------------------------------- */
+
+/* THE LIST, AND ONE PREVIEW BESIDE IT — the same two areas `.dl-shorts-layout` already
+   is (ADR 0030), which is itself Packaging's shape (ADR 0024). Every tool that really
+   does this has two areas, not a preview per row: Subtitle Edit ships twelve layouts for
+   arranging the cue list against the preview, and Sublarr, Smartcat, the browser
+   SRT/VTT editors and Premiere's Browse/Properties split are all the same. This view was
+   the one place drawing a frame per row, which left a small frame floating at the top of
+   every tall form with dead space under it. */
+.dl-notes-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: var(--w-space-6);
+  align-items: start;
+}
+/* One column only once two would squeeze the entry's own fields. The threshold is set
+   from what the two areas actually need — about 32rem of field column beside the 20rem
+   preview and the gap — rather than copied from the shorts list, whose rows are one
+   line each and can give up more. A preview that stacks under a long list has stopped
+   being a preview, so it stays beside for as long as it honestly fits. */
+@container (max-width: 48rem) {
+  .dl-notes-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 .dl-notes {
   list-style: none;
@@ -322,23 +507,22 @@
   max-inline-size: var(--w-max-content);
   display: flex;
   flex-direction: column;
-  gap: var(--w-space-5);
+  gap: var(--w-space-4);
 }
 .dl-note-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
-  gap: var(--w-space-5);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
   padding: var(--w-space-4);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
 }
-/* One column as soon as two would squeeze the fields. The frame follows in DOM order,
-   so the visual order and the focus order stay the same. */
-@container (max-width: 48rem) {
-  .dl-note-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* The entry the preview is showing. A quiet inline-start rule, not a fill: it says
+   which row the frame belongs to without turning the row into a selected object
+   (nothing here is selected in the ADR 0016 sense — it is just where you are). */
+.dl-note-card.is-shown {
+  border-inline-start: 3px solid var(--w-line-strong, var(--w-ink-faint));
 }
 .dl-note-card__fields {
   display: flex;
@@ -351,6 +535,100 @@
   margin: 0;
   font-family: var(--w-font-reading);
   overflow-wrap: anywhere;
+}
+
+/* ---- D6: which of three texts a quote card shows (ADR 0032) --------------------
+ * The chooser is VISIBLE and both candidate texts are on screen ABOVE it, because the
+ * choice is made by reading them. It is a block, not a row of controls tucked beside a
+ * field: the two texts are the substance and the radios are the small part.
+ * Tokens only — `--w-space-5/7/9/10` do not exist (NOW's recorded open finding).
+ */
+
+/* THE SHAPE IS THE STUDIO'S OWN CANDIDATE LIST — Packaging's `.pk-options` (ADR 0024),
+ * where several candidate texts are shown at once and exactly one is marked Chosen. It
+ * is a `<ul role="radiogroup">` of rows, each row a native radio plus that option's own
+ * text. Two earlier attempts here were improvisations and both were wrong: a filled
+ * sunken slab (a second grey panel beside the frame's grey stage — the identical-surface
+ * mistake the design audit measured, DA-A), then a horizontal segmented control (three
+ * long labels, each owning a paragraph, crammed onto one line).
+ *
+ * The published guidance says the same thing as the in-repo precedent. Radio groups go
+ * VERTICAL, one choice per line, because vertical lists are easier to read than
+ * horizontal ones (NN/g; Carbon). An option that needs explaining carries its own
+ * description or preview beside it, so the reader understands each choice before
+ * picking. A long label wraps BENEATH the control, top-aligned rather than vertically
+ * centred (Carbon) — which is why the row is `align-items: flex-start`. And the group is
+ * presented visibly as a group, separated from what is around it (NN/g) — here by a
+ * hairline rule rather than a fill, so the preview frame stays the only filled thing in
+ * the card.
+ */
+
+.dl-shows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-3);
+  border-block: 1px solid var(--w-line-hairline);
+  min-inline-size: 0;
+}
+.dl-shows__legend {
+  margin: 0;
+}
+.dl-shows__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.dl-shows__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+  min-inline-size: 0;
+}
+.dl-shows__radio {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-control-height-sm);
+  cursor: pointer;
+}
+.dl-shows__radio-label {
+  white-space: nowrap;
+}
+.dl-shows__value {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  align-items: flex-start;
+  /* Research arrives carrying no-break spaces, and a long unbroken run would otherwise
+     push the card off its own edge — the defect Hand off's pages were already fixed for. */
+  overflow-wrap: break-word;
+}
+/* A row whose choice is not available greys its radio and its label together, and its
+   value slot carries the reason plus the way to fix it (ADR 0013: disabled with a
+   reason, never hidden). */
+.dl-shows__radio:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.dl-shows__field {
+  inline-size: 100%;
+  font-family: var(--w-font-reading);
+}
+
+/* Below the width where the card is one column, the radio and its value stack, which
+   keeps the value readable rather than squeezing it into a sliver. */
+@container (max-width: 32rem) {
+  .dl-shows__option {
+    flex-direction: column;
+    gap: var(--w-space-1);
+  }
 }
 
 /* ---- the preview frames ------------------------------------------------------

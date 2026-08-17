@@ -207,7 +207,8 @@ describe('the Hand off view', () => {
     await makeTheFolder()
     const outcome = host?.querySelector('.pb-outcome')?.textContent ?? ''
     expect(outcome).toContain('00-START-HERE.html')
-    expect(outcome).toContain('01-script/teleprompter.txt')
+    // Every inner name carries the project's slug (ADR 0030 / R8).
+    expect(outcome).toContain('01-script/why-chernobyl-exploded-teleprompter.txt')
     expect(outcome).not.toContain('04-working-notes')
   })
 

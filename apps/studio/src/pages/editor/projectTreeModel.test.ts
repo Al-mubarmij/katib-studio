@@ -55,7 +55,8 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     comments: [],
     cuts: [],
     versionCount: 0,
-    materialCount: 0,
+    materials: [],
+    activeMaterialId: null,
     expanded: defaultExpanded(DOC_ID),
     activeView: null,
     deliverableNodes: [
@@ -286,5 +287,60 @@ describe('Deliverables and its children (ADR 0025)', () => {
 
   it('never carries a count — how many deliverables exist is a fact about the pack', () => {
     expect(find(buildProjectTree(input()), 'Deliverables')?.count).toBeUndefined()
+  })
+})
+
+/* ---- Materials, and one row per source (ADR 0031, N4) ------------------------ */
+
+describe('the Materials node lists the sources you can go and read', () => {
+  const SOURCES = [
+    { id: 'm1', title: 'INSAG-7 report' },
+    { id: 'm2', title: '   ' },
+  ]
+  const withSources = (over: Partial<Parameters<typeof buildProjectTree>[0]> = {}) =>
+    buildProjectTree(
+      input({
+        materials: SOURCES,
+        expanded: new Set([...defaultExpanded(DOC_ID), 'node:materials']),
+        ...over,
+      }),
+    )
+
+  it('counts its sources and expands only when it has some', () => {
+    expect(find(buildProjectTree(input()), 'Materials')?.expandable).toBeFalsy()
+    const node = find(withSources(), 'Materials')
+    expect(node?.expandable).toBe(true)
+    expect(node?.count).toBe(2)
+  })
+
+  it('keeps opening the dock panel itself — a primary row still goes where it went', () => {
+    expect(find(withSources(), 'Materials')?.action).toEqual({
+      kind: 'open-panel',
+      panel: 'materials',
+    })
+  })
+
+  it('gives each source a row that opens its own reading surface', () => {
+    const rows = withSources().filter((row) => row.action.kind === 'open-material')
+    expect(rows.map((row) => row.action)).toEqual([
+      { kind: 'open-material', materialId: 'm1' },
+      { kind: 'open-material', materialId: 'm2' },
+    ])
+    // Never an id, and never blank: an untitled source is named in the writer's words.
+    expect(rows.map((row) => row.label)).toEqual(['INSAG-7 report', 'Untitled material'])
+  })
+
+  it('marks exactly the source whose surface is showing, and only then', () => {
+    const none = withSources()
+    expect(none.filter((row) => row.current)).toHaveLength(1) // the open document
+
+    const showing = withSources({ activeView: 'material', activeMaterialId: 'm2' })
+    expect(showing.filter((row) => row.current)).toHaveLength(1)
+    expect(find(showing, 'Untitled material')?.current).toBe(true)
+  })
+
+  it('shows no source rows while it is collapsed', () => {
+    const collapsed = buildProjectTree(input({ materials: SOURCES }))
+    expect(collapsed.filter((row) => row.action.kind === 'open-material')).toHaveLength(0)
   })
 })

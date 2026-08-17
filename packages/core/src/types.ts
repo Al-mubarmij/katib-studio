@@ -36,6 +36,13 @@ export type TimelineLane =
   | 'curves'
   | 'reels'
   | 'held-beats'
+  // Takes — the alternates kept for a section. Added N5, because it was the ONE
+  // reading of the document with no cross-section view anywhere: threads, promises,
+  // held beats and Shorts all have a lane, but takes were Inspector-only, one section
+  // at a time (interaction QA finding 12). `sections` and `reels` stay in the union —
+  // a Format may still declare them, and a document on disk may — but no first-party
+  // Format asks for them any more; see `packages/packs/src/formats.ts`.
+  | 'takes'
 
 /** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
 export interface SectionSlot {

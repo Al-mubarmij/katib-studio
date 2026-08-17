@@ -49,9 +49,22 @@
   overflow-y: hidden;
   padding-block-end: var(--w-space-1);
 }
+/* DEPTH STEP 6, second family (N5, §B). Same bug and same fix as `.ed-insp-card`: this
+   card carried `--w-surface-page`, the identical value as the shelf behind it, so a
+   12%-opacity hairline was the only thing making it a card at all. It becomes a
+   recessed well inside the raised shelf — sunken, no border.
+
+   WIDTH IS NO LONGER FIXED. It was `min(13rem, 58vw)` for every card in every lane, so
+   a forty-second section and a four-second one drew identically and the shelf read as
+   stacked lists rather than as a timeline (design audit §C, "underpowered"). Each card
+   now sets `--lane-width` from its own duration — see `laneWidth()` in
+   TimelineLanes.tsx for the ramp and why it is a proportion, not a measurement. The
+   floor and ceiling are the guarantee that no card becomes unreadable or runs away;
+   the fallback is the old fixed width, for any card that is not a stretch of time. */
 .ed-timeline-card {
-  flex: 0 0 min(13rem, 58vw);
-  min-inline-size: 0;
+  flex: 0 0 var(--lane-width, min(13rem, 58vw));
+  min-inline-size: 9rem;
+  max-inline-size: 14rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -59,16 +72,17 @@
   padding: var(--w-space-2);
   color: var(--w-ink-primary);
   text-align: start;
-  background: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
+  background: var(--w-surface-sunken);
   border-radius: var(--w-radius-control);
 }
 button.ed-timeline-card {
   cursor: pointer;
 }
+/* A recessed card cannot use the studio's sunken hover — it is already sunken. It
+   lifts one step toward the panel surface instead, which is the same "one thing
+   changes, and it changes toward you" reading the sunken hover gives a flat row. */
 button.ed-timeline-card:hover {
-  background: var(--w-surface-sunken);
-  border-color: var(--w-line-strong);
+  background: var(--w-surface-page);
 }
 button.ed-timeline-card:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -102,11 +116,9 @@ button.ed-timeline-card:focus-visible {
   content: '·';
   margin-inline-end: var(--w-space-1);
 }
-.ed-timeline-held {
-  flex-basis: var(--held-width, 10rem);
-  min-inline-size: 9rem;
-  max-inline-size: 14rem;
-}
+/* Held Beats no longer needs a width rule of its own — it was the one lane that already
+   sized by duration, and `--lane-width` on `.ed-timeline-card` above is that idea made
+   general. Only its mono duration line is particular to it now. */
 .ed-timeline-held-duration {
   font-family: var(--w-font-mono);
 }

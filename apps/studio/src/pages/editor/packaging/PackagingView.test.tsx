@@ -345,11 +345,36 @@ describe('the preview', () => {
   it('draws one frame per surface, and switches between them', async () => {
     await openPackaging()
     const tabs = all<HTMLButtonElement>('.pk-tab').map((el) => el.textContent)
-    expect(tabs).toEqual(['Search', 'Suggested', 'Mobile', 'Thumbnail only'])
+    // Home feed joined the four in N5 — ADR 0024's deferral of it, revisited.
+    expect(tabs).toEqual(['Search', 'Suggested', 'Mobile', 'Thumbnail only', 'Home feed'])
     expect(q('.pk-frame').className).toContain('pk-frame--search')
 
     act(() => all<HTMLButtonElement>('.pk-tab')[3]!.click())
     expect(q('.pk-frame').className).toContain('pk-frame--thumbnail')
+
+    act(() => all<HTMLButtonElement>('.pk-tab')[4]!.click())
+    expect(q('.pk-frame').className).toContain('pk-frame--home')
+  })
+
+  /**
+   * The whole reason ADR 0024 deferred this surface: a home feed is mostly OTHER
+   * people's videos, and drawing invented ones would be the fabrication ADR 0004
+   * forbids. The tiles are shapes with nothing in them, and this is the guard.
+   */
+  it('draws neighbours as empty tiles — no invented title, channel or count', async () => {
+    await openPackaging()
+    act(() => all<HTMLButtonElement>('.pk-tab')[4]!.click())
+
+    const neighbours = all('.pk-neighbour')
+    expect(neighbours).toHaveLength(2)
+    for (const tile of neighbours) {
+      // A plate and two grey bars, and not one character of text.
+      expect(tile.textContent).toBe('')
+      expect(tile.querySelector('.pk-neighbour__plate')).not.toBeNull()
+      expect(tile.getAttribute('aria-hidden')).toBe('true')
+    }
+    // The writer's own tile still carries their own words, between the two.
+    expect(q('.pk-home__mine')).not.toBeNull()
   })
 
   it('shows the writer’s own words in the frame', async () => {

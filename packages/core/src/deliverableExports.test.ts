@@ -5,12 +5,20 @@ import {
   onScreenTextCsv,
   pronunciationCsv,
   quoteCardsText,
+  shortDuration,
   shortsCsv,
   shotListCsv,
   shotListHtml,
   type DeliverableExportLabels,
 } from './deliverableExports'
-import { createScreenNote, editScreenNote, withDeliverables, type StudioDocument } from './document'
+import {
+  createScreenNote,
+  editScreenNote,
+  reelRuntimeMinutes,
+  sectionPlayableRuntimeMinutes,
+  withDeliverables,
+  type StudioDocument,
+} from './document'
 import {
   addPronunciationTerm,
   deliverablesOf,
@@ -20,6 +28,7 @@ import {
   type Deliverables,
 } from './documentDeliverables'
 import { exportMenuEntries } from './export'
+import { type Format } from './types'
 
 const NOW = '2026-08-16T00:00:00.000Z'
 
@@ -43,6 +52,16 @@ const LABELS: DeliverableExportLabels = {
     linesPerCaption: 2,
     untimedNote: 'This is an untimed draft.',
     handoffNote: 'Hand this to a service that times a transcript.',
+  },
+  shortColumns: {
+    ordinal: '#',
+    section: 'Section',
+    title: 'Title',
+    hook: 'Hook',
+    coverLine: 'Cover line',
+    caption: 'Caption',
+    duration: 'Estimated duration',
+    script: 'Script',
   },
 }
 
@@ -174,7 +193,7 @@ describe('on-screen text and quote cards', () => {
     expect(content).toContain('Speaker: Dyatlov')
   })
 
-  it('the quote-card list warns when its quote no longer matches the script', () => {
+  it('the quote-card list warns when the line it came from is no longer in the script', () => {
     const document = withNotes()
     const record = deliverablesOf(document)
     const detached = {
@@ -184,7 +203,7 @@ describe('on-screen text and quote cards', () => {
       ),
     }
     const content = quoteCardsText(withDeliverables(document, detached), LABELS).content
-    expect(content).toContain('no longer matches the script')
+    expect(content).toContain('no longer in the script')
   })
 
   it('is empty when nothing has been marked', () => {
@@ -202,19 +221,75 @@ describe('pronunciation and shorts', () => {
     expect(content).toContain('"Pripyat","PRIP-yat",""')
   })
 
-  it('the shorts CSV serializes only the marked candidates, with their hook and caption', () => {
+  it('the shorts CSV serializes only the marked candidates, with all four of their words', () => {
     const marked = doc({
       sections: [
         { id: 's1', title: 'Hook', body: 'One.' },
         { id: 's2', title: 'The 2 a.m. test', body: 'Two.', reel: true },
       ],
     })
-    let document = edit(marked, (d) => setShortPlanField(d, 's2', 'hook', 'It was already too late.'))
+    let document = edit(marked, (d) => setShortPlanField(d, 's2', 'title', 'The 2 a.m. test'))
+    document = edit(document, (d) => setShortPlanField(d, 's2', 'hook', 'It was already too late.'))
+    document = edit(document, (d) => setShortPlanField(d, 's2', 'coverLine', 'The clock on the wall.'))
     document = edit(document, (d) => setShortPlanField(d, 's2', 'caption', 'The 30 seconds that mattered.'))
-    const lines = shortsCsv(document).content.split('\r\n')
-    expect(lines[0]).toBe(`${CSV_BOM}"#","Section","Hook","Caption","Script"`)
-    expect(lines[1]).toBe('"2","The 2 a.m. test","It was already too late.","The 30 seconds that mattered.","Two."')
+    const lines = shortsCsv(document, LABELS, null).content.split('\r\n')
+    expect(lines[0]).toBe(
+      `${CSV_BOM}"#","Section","Title","Hook","Cover line","Caption","Estimated duration","Script"`,
+    )
+    expect(lines[1]).toBe(
+      '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","Two."',
+    )
     expect(lines).toHaveLength(3) // header, one row, trailing terminator
+  })
+
+  // ADR 0030: the per-short figure is the SAME speaking clock the whole document uses,
+  // scoped to the one section. It invents nothing — 150 words at 150 wpm is one minute.
+  it('a short states its own estimated duration, and the marked total is the sum of them', () => {
+    const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ')
+    const marked = doc({
+      sections: [
+        { id: 's1', title: 'Hook', body: words(150), reel: true },
+        { id: 's2', title: 'Middle', body: words(300) },
+        { id: 's3', title: 'Payoff', body: words(75), reel: true },
+      ],
+    })
+    const format: Format = {
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface: 'prose',
+      structureTemplate: [],
+      timelineLanes: [],
+      previewLenses: [],
+      shipPresets: [],
+      repurposeTargets: [],
+      methodTags: [],
+    }
+    // Each marked short states ITS OWN length, and the longer one reads longer. The
+    // figures are `runtime.ts`'s honest proxy (words at a pace, with its per-kind
+    // factors), not raw words ÷ wpm — so the test asserts the CONTRACT rather than
+    // re-deriving the arithmetic it is checking.
+    const hook = shortDuration(marked, 's1', format)
+    const payoff = shortDuration(marked, 's3', format)
+    expect(hook).toMatch(/^\d+:\d{2}$/)
+    expect(payoff).toMatch(/^\d+:\d{2}$/)
+    expect(hook).not.toBe('0:00')
+    expect(hook > payoff).toBe(true)
+
+    // THE INVARIANT THAT MATTERS: the parts add up to the whole. The lens header's
+    // total is the sum of exactly these per-section figures, which is why
+    // `reelRuntimeMinutes` reduces over the same function instead of repeating it.
+    const parts =
+      sectionPlayableRuntimeMinutes(marked, marked.sections[0]!, 150, format) +
+      sectionPlayableRuntimeMinutes(marked, marked.sections[2]!, 150, format)
+    expect(reelRuntimeMinutes(marked, 150, format)).toBeCloseTo(parts, 10)
+    // The unmarked middle section is NOT in that total, even though it is measurable.
+    expect(sectionPlayableRuntimeMinutes(marked, marked.sections[1]!, 150, format)).toBeGreaterThan(0)
+
+    // A section that is not in the document produces 0:00 rather than throwing.
+    expect(shortDuration(marked, 'nope', format)).toBe('0:00')
   })
 })
 

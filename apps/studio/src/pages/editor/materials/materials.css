@@ -1,0 +1,251 @@
+/* THE RESEARCH READING SURFACE (ADR 0031).
+ *
+ * Two mounts, one look: the full view in the Centre, and the read-only pane beside the
+ * manuscript. The point of the whole file is MEASURE — a research document is read at a
+ * page's width, not at a dock column's, which is the defect QA 16 measured at 3,024px.
+ *
+ * Tokens only, and only ones that exist: `--w-space-5/7/9/10` are referenced by 18
+ * older rules and are NOT defined (NOW's recorded open finding). Nothing new here may
+ * join them.
+ */
+
+/* ---- the full view ----------------------------------------------------------- */
+
+.mr-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  overflow: auto;
+  padding: var(--w-space-8);
+  background-color: var(--w-surface-page);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+  container-type: inline-size;
+}
+/* One reading column, centred, at the manuscript's own studied measure — so research
+   and script are read at the same width rather than two arbitrary ones. */
+.mr-view > * {
+  inline-size: min(100%, 70ch);
+  margin-inline: auto;
+}
+
+.mr-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--w-space-3);
+  flex-wrap: wrap;
+}
+.mr-head__beside {
+  flex: none;
+}
+
+.mr-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+.mr-field--title {
+  flex: 1;
+  min-inline-size: 12rem;
+}
+.mr-field__label {
+  color: var(--w-ink-faint);
+}
+.mr-field__input,
+.mr-field__area {
+  inline-size: 100%;
+  border: 0;
+  border-block-end: 1px solid var(--w-line-hairline);
+  background: transparent;
+  color: inherit;
+  padding-block: var(--w-space-1);
+  /* Research arrives carrying no-break spaces (NOW, 2026-08-16): a long unbroken run
+     would otherwise push the column off its own edge, which is the defect the published
+     handoff pages were already fixed for. */
+  overflow-wrap: break-word;
+}
+.mr-field__area {
+  resize: vertical;
+  font-family: var(--w-font-reading);
+}
+.mr-field__note {
+  margin: 0;
+}
+
+/* ---- the body: the whole reason this surface exists --------------------------- */
+
+.mr-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+/* A PAGE, not a field. It fills the space it is given and scrolls INSIDE itself, so a
+   10,000-word document never moves anything around it — the exact opposite of the
+   auto-growing card that pushed the project tree thousands of pixels down. */
+.mr-text {
+  inline-size: 100%;
+  min-block-size: 24rem;
+  block-size: 60vh;
+  resize: vertical;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-page);
+  color: inherit;
+  padding: var(--w-space-4);
+  font-family: var(--w-font-reading);
+  overflow-wrap: break-word;
+  overflow-y: auto;
+}
+/* A read-only surface says so by being quieter, not by being greyed out — it is still
+   text you read and select, and greying it would read as broken. */
+.mr-text[readonly] {
+  background-color: var(--w-surface-sunken);
+  cursor: text;
+}
+
+/* ---- the pending link target, shown where the reading is ---------------------- */
+
+.mr-target {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+.mr-target__label,
+.mr-target__how {
+  margin: 0;
+}
+.mr-target__quote {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.mr-target__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+/* ---- the links this source already carries ----------------------------------- */
+
+.mr-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.mr-links__title {
+  margin: 0;
+}
+.mr-links__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.mr-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  padding: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  min-inline-size: 0;
+}
+.mr-link__quote {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0);
+  overflow-wrap: break-word;
+}
+.mr-link__state {
+  margin: 0;
+}
+.mr-link__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+/* ---- the pane beside the manuscript ------------------------------------------
+ * The Centre's ONE companion slot (ADR 0031). It is a flex sibling of the manuscript
+ * inside `.ed-centre`, so the stage divides and nothing else in the grid moves.
+ */
+
+.mr-pane {
+  flex: 0 0 40%;
+  min-inline-size: 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  padding: var(--w-space-4);
+  overflow-y: auto;
+  background-color: var(--w-surface-panel, var(--w-surface-page));
+  /* The divider between the two panes is a logical border, so it lands between them in
+     Arabic exactly as it does in English. */
+  border-inline-start: 1px solid var(--w-line-hairline);
+}
+.mr-pane__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2);
+}
+.mr-pane__title {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+.mr-pane__note,
+.mr-pane__source {
+  margin: 0;
+  flex-basis: 100%;
+  overflow-wrap: break-word;
+}
+.mr-pane__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin-inline-start: auto;
+}
+/* The reading box takes the height the pane has left over. `.mr-body` is the flex item
+   here — the textarea is one level inside it — so growth has to be declared on BOTH or
+   the box sits at its floor with empty pane beneath it (found in the walkthrough). */
+.mr-pane .mr-body {
+  flex: 1;
+  min-block-size: 0;
+}
+.mr-pane .mr-text {
+  block-size: auto;
+  flex: 1;
+  min-block-size: 12rem;
+}
+.mr-pane__quotation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.mr-pane__quotation-text {
+  overflow-wrap: break-word;
+}
+
+/* Below the width where two reading columns stop being two columns, the pane stacks
+   under the manuscript in DOM order — the same recomposition the docks already make,
+   and the reason there is never a horizontal scrollbar. */
+@media (max-width: 60rem) {
+  .ed-centre {
+    flex-wrap: wrap;
+  }
+  .mr-pane {
+    flex-basis: 100%;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--w-line-hairline);
+    max-block-size: 60vh;
+  }
+}

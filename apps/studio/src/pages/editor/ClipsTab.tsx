@@ -4,14 +4,19 @@ import './clips.css'
 
 /**
  * The Clips tab (surface brief 002) — the studio's MARKER PANEL: every moment marked
- * for a reel, listed in one place, one click from the page it lives on. Premiere's
+ * as a Short, listed in one place, one click from the page it lives on. Premiere's
  * markers panel and Final Cut's keyword browser are the same idea: you mark while you
  * work, and later you want the marks as a list.
  *
- * One row per marked section — its title, its opening line, and an honest word count —
- * in DOCUMENT order (custom ordering comes later, with lanes). The whole row is a
- * button, so it is keyboard-operable, and clicking it takes the same jump path the
- * binder rows take (`onNavigate` → the page's scroll-to-section).
+ * One row per marked section — its title, its opening line, an honest word count, and
+ * its own estimated duration — in DOCUMENT order (custom ordering comes later, with
+ * lanes). The whole row is a button, so it is keyboard-operable, and clicking it takes
+ * the same jump path the binder rows take (`onNavigate` → the page's scroll-to-section).
+ *
+ * The duration is the SAME speaking clock every other surface reads, scoped to the one
+ * section and shown as `m:ss` because a short is a sub-minute object (ADR 0030). It is
+ * handed in rather than computed here: this panel is given sections, and the pace is a
+ * fact about the document and its Format.
  *
  * It shows nothing but a plain sentence when nothing is marked: a marker panel with no
  * markers is not a problem to report, it is just a panel with nothing in it yet.
@@ -21,6 +26,11 @@ interface ClipsTabProps {
   sections: Section[]
   /** Reveal this section in the manuscript — the binder's own jump. */
   onNavigate: (id: string) => void
+  /**
+   * This section's estimated duration as `m:ss`. Absent when the caller has no clock,
+   * in which case the row simply does not claim one rather than showing a zero.
+   */
+  durationFor?: (sectionId: string) => string
 }
 
 /**
@@ -38,7 +48,7 @@ function openingLine(body: string): string {
   return sentence
 }
 
-export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
+export function ClipsTab({ sections, onNavigate, durationFor }: ClipsTabProps) {
   // Derived per render from the live sections, so marking or un-marking a section
   // updates this list at once — there is no second copy of the truth to keep in step.
   const clips = useMemo(
@@ -50,14 +60,15 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
           title: s.title.trim() || 'Untitled section',
           line: openingLine(s.body),
           words: countWords(s.body),
+          duration: durationFor?.(s.id) ?? '',
         })),
-    [sections],
+    [sections, durationFor],
   )
 
   if (clips.length === 0) {
     return (
       <p className="w-empty ed-clips-empty">
-        Nothing marked for reels yet — mark a moment from the Inspector.
+        Nothing marked as a Short yet — mark a moment from the Inspector.
       </p>
     )
   }
@@ -65,7 +76,7 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
   return (
     <div className="ed-clips">
       <p className="w-meta ed-clips-count">
-        {clips.length} marked {clips.length === 1 ? 'moment' : 'moments'}
+        {clips.length} {clips.length === 1 ? 'Short' : 'Shorts'} marked
       </p>
       <ul className="ed-clips-list">
         {clips.map((clip) => (
@@ -88,6 +99,7 @@ export function ClipsTab({ sections, onNavigate }: ClipsTabProps) {
               )}
               <span className="w-meta ed-clips-words">
                 {clip.words} {clip.words === 1 ? 'word' : 'words'}
+                {clip.duration ? <span className="ed-clips-clock">{clip.duration}</span> : null}
               </span>
             </button>
           </li>

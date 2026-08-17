@@ -62,6 +62,7 @@ import {
   removeDeliverablesForSection,
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
+  setScreenNoteQuoteState as setScreenNoteQuoteStatePure,
   isDefaultPackaging,
   briefOf,
   isBriefEmpty,
@@ -129,6 +130,7 @@ import {
   type Packaging,
   type RuntimeTarget,
   type ScreenNoteKind,
+  type ScreenNoteQuoteState,
   type Project,
   type RangeComment,
   type ProjectRepository,
@@ -479,8 +481,19 @@ export interface StudioValue {
    */
   editBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
-  addScreenNote: (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => void
-  editScreenNote: (id: string, field: 'primary' | 'secondary', value: string) => void
+  addScreenNote: (
+    sectionId: string,
+    start: number,
+    end: number,
+    kind: ScreenNoteKind,
+  ) => string | null
+  editScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
+  /**
+   * Choose which of the three texts a quote card shows (ADR 0032). Its own action
+   * rather than a `field`, because it is a choice among named states and not a string
+   * the writer types — and because it must be ONE undo step, not a coalesced run.
+   */
+  setScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
   removeScreenNote: (id: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
@@ -2367,27 +2380,40 @@ export function StudioProvider({
   const addScreenNote = useCallback(
     (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => {
       const cur = activeDocRef.current
-      if (!cur) return
+      if (!cur) return null
+      // The id is minted here, so the caller can reveal the card it just made and put
+      // the caret in it — a quote card IS its own composer (ADR 0032).
+      const noteId = crypto.randomUUID()
       const next = createScreenNotePure(cur, sectionId, start, end, kind, {
-        noteId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(),
+        noteId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
       if (next === cur) {
         setNotice(errorNotice('Select the manuscript words this should belong to, inside one Section.'))
-        return
+        return null
       }
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       setNotice(infoNotice(kind === 'quote-card' ? 'Quote card added.' : 'On-screen text added.'))
+      return noteId
     },
     [commitEdit],
   )
 
   const editScreenNote = useCallback(
-    (id: string, field: 'primary' | 'secondary', value: string) => {
+    (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => {
       // Typing into one field of one note coalesces into a single undo step, exactly as
       // a section title or a packaging field does.
       applyEdit((cur) => editScreenNotePure(cur, id, field, value), {
         coalesceKey: `deliverables:note:${id}:${field}`,
       })
+    },
+    [applyEdit],
+  )
+
+  const setScreenNoteQuoteState = useCallback(
+    (id: string, from: ScreenNoteQuoteState) => {
+      // Deliberately NOT coalesced: picking a state is one deliberate act, so ⌘Z undoes
+      // exactly that pick rather than folding it into whatever was typed beside it.
+      applyEdit((cur) => setScreenNoteQuoteStatePure(cur, id, from))
     },
     [applyEdit],
   )
@@ -3116,6 +3142,7 @@ export function StudioProvider({
       editBrief,
       addScreenNote,
       editScreenNote,
+      setScreenNoteQuoteState,
       removeScreenNote,
       addMaterial,
       editMaterial,
@@ -3229,6 +3256,7 @@ export function StudioProvider({
       editBrief,
       addScreenNote,
       editScreenNote,
+      setScreenNoteQuoteState,
       removeScreenNote,
       addMaterial,
       editMaterial,

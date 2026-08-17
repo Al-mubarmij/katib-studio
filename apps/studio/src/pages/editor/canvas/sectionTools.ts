@@ -2,7 +2,7 @@
  * The per-section hover tools for the document canvas (ADR 0014).
  *
  * On the old canvas each section was its own React component, so its little tool row —
- * add a section after this one, remove this one, the "Reel" mark, the "3 takes" count —
+ * add a section after this one, remove this one, the "Short" mark, the "3 takes" count —
  * could just be JSX inside it. The new canvas has no per-section components: the whole
  * page is ONE document drawn by the editor. So the row is built here, as plain DOM, and
  * handed to the editor as a WIDGET: something the editor draws in place but never treats
@@ -105,10 +105,10 @@ export function buildSectionTools(
   if (info.reel) {
     const chip = toolButton(
       'ed-chip ed-chip--outline ed-chip--mark ed-reel-chip',
-      `${info.label} is marked for reel — show it in the Inspector`,
+      `${info.label} is marked as a Short — show it in the Inspector`,
       () => handlers.onPick(id),
     )
-    chip.textContent = 'Reel'
+    chip.textContent = 'Short'
     row.append(chip)
   }
 

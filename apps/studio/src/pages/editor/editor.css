@@ -7,17 +7,32 @@
  */
 
 /* ---- shell ------------------------------------------------------------- */
+/* DEPTH STEP 1 — the GROUND (N5; recipe in
+   reference/design-audit-56watt-2026-08-17.md §B). The root drops one step BELOW the
+   sunken token, because a panel cannot be raised over nothing: page sits 3.8 pts above
+   sunken, so with the old value there was almost no lightness left for a dock to rise
+   through, and "just add a shadow" over it reads muddy rather than lifted. Only THIS
+   background moves — the manuscript and the header bars keep page/card untouched. */
 .ed-root {
   block-size: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--w-surface-page);
+  background-color: var(--w-surface-ground);
   color: var(--w-ink-primary);
   font-family: var(--w-font-ui);
 }
 
 /* ---- top bar ----------------------------------------------------------- */
+/* THE BAR IS THE WINDOW'S FRAME, not more canvas (N5, second pass).
+   It was a flat `--w-surface-card` slab — the identical tone as the manuscript below
+   it and the menu bar above it — so the three fused into one pale field, and the docks
+   floating on the ground read as stickers stuck to it rather than as panels on a desk.
+   The fix is the one this product's own endorsed mockup uses
+   (`reference/final-feel-mockup.html`): a bar is a subtle vertical gradient over a
+   hairline, never a shadow. It gains its own material, keeps its flat full-bleed shape,
+   and takes no elevation — so §B's rule that the bars are not things being RAISED still
+   holds. What changed is that they are no longer pretending to be the canvas. */
 .ed-topbar {
   flex: none;
   display: flex;
@@ -26,7 +41,7 @@
   block-size: var(--w-topbar-height);
   padding-inline: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
-  background-color: var(--w-surface-card);
+  background: var(--w-surface-bar);
 }
 
 .ed-back {
@@ -451,21 +466,56 @@
 .ed-version-compare-empty { margin: var(--w-space-4) 0 0; }
 
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
+/* DEPTH STEPS 2–4 (N5, §B). The dock was `--w-surface-page` — the IDENTICAL value as
+   the root behind it — divided from the page by a 1px hairline and nothing else, which
+   is why it read as a REGION of a web page rather than as a panel. Three changes, in
+   the order that makes them work:
+   · the surface moves to `--w-surface-card`, the same token the manuscript uses, so
+     the dock and the page it holds read as one material — and it now sits ~7 pts above
+     the new ground instead of 0 pts above the old page;
+   · a two-layer `--w-shadow-panel` (contact + ambient). One layer alone reads as a
+     sticker; two read as an object with height;
+   · the hairlines COME OFF. A hairline is the web convention; desktop tools separate
+     panels with a gap that shows the ground through it, and the inset below is that
+     gap. Keeping both would say the same thing twice, in two idioms. */
 .ed-dock {
   position: relative;
   min-block-size: 0;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--w-surface-page);
+  background-color: var(--w-surface-card);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-panel);
   overflow: hidden;
 }
+
+/* DEPTH STEP 4 — the 8px inset, per dock rather than as a grid `gap`, so the
+   MANUSCRIPT stays flush against its neighbours. That is deliberate and it is the
+   whole hierarchy: the canvas is the reference plane the docks rise above, not a
+   fourth raised panel, so it is inset by nothing and lifted by nothing (§B rule 1).
+   The edges are written one at a time because the grid puts a different neighbour on
+   each: whichever of the two panels meets at a seam owns the single 8px between them,
+   never both, or the gap doubles. */
 .ed-dock--left {
-  border-inline-end: 1px solid var(--w-line-hairline);
+  /* Spans both grid rows, so it owns all four of its own edges — including the seam
+     to the shelf, which is why the shelf claims no inline-start of its own. */
+  margin: var(--w-space-2);
 }
 .ed-dock--right {
-  border-inline-start: 1px solid var(--w-line-hairline);
+  /* Every edge except the one it shares with the shelf. The shelf's block-start runs
+     under the manuscript for most of its width, so the SHELF has to own that seam;
+     the dock adding a second 8px would double the gutter under the dock alone. */
+  margin: var(--w-space-2);
+  margin-block-end: 0;
 }
+/* With the shelf down there is nothing below to own that edge, so the dock takes it
+   back. `.no-shelf` is set by the same `cn()` that already writes `.no-navigator` and
+   `.no-properties`, rather than inferred, so the rule says what it depends on. */
+.ed-body.no-shelf > .ed-dock--right {
+  margin-block-end: var(--w-space-2);
+}
+
 
 /* The Navigator's 700px SPACE BUDGET (the walkthrough's residual, left for the owner on
  * 2026-08-16 and settled by N2). The stacked layout used to give the dock a hard 12rem
@@ -492,6 +542,11 @@
   }
 }
 /* the conventional panel title bar — panel name + a collapse control */
+/* DEPTH STEP 5 — the top light edge, the single strongest "this is material" cue and
+   the one the studio had no version of at all: nothing implied a light source, so
+   nothing had a top edge. It is stated ONCE per panel, on the header only. Repeating
+   it on every card inside would be the sprayed-effect mistake §B rule 2 names — one
+   light source, said once. */
 .ed-dock-head {
   flex: none;
   display: flex;
@@ -499,6 +554,7 @@
   gap: var(--w-space-2);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3) var(--w-space-2);
+  border-block-start: 1px solid var(--w-edge-top-light);
   border-block-end: 1px solid var(--w-line-hairline);
   background-color: var(--w-surface-card);
 }
@@ -598,6 +654,11 @@ body.ed-resizing-rows {
    with the collapse control at the trailing end, so nothing repeats the tab names.
    The frame borrows the docks' own surfaces and hairlines; only the orientation is
    new. */
+/* The shelf is the third persistent dock and takes the same depth recipe as the two
+   side docks: card surface, radius, the two-layer panel shadow, the 8px inset, and no
+   hairline (the gap is what separates it now). Its inline-start seam belongs to the
+   left dock, which spans both rows; its block-start seam is its own, because for most
+   of its width the thing above it is the flush manuscript. */
 .ed-shelf {
   position: relative;
   min-inline-size: 0;
@@ -605,8 +666,30 @@ body.ed-resizing-rows {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--w-surface-page);
-  border-block-start: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-card);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-panel);
+  margin-block: var(--w-space-2);
+  margin-inline: 0 var(--w-space-2);
+}
+/* No navigator beside it, so the shelf owns its inline-start edge too. */
+.ed-body.no-navigator > .ed-shelf {
+  margin-inline-start: var(--w-space-2);
+}
+/* Stacked at narrow width there is no left dock beside the shelf either, so it owns
+   that edge for the same reason — every panel is then inset 8px from both window
+   edges, and the body scrolls vertically only.
+
+   THIS RULE SITS HERE, after `.ed-shelf`, and not up in the `max-width: 48rem` query
+   with the rest of the responsive layout — the same trap the Navigator's own space
+   budget documents a few hundred lines above. `.ed-shelf`'s `margin-inline` shorthand
+   is declared BELOW that query at equal specificity, so a margin set up there is
+   silently overridden and the shelf touches the window frame. Caught by measuring the
+   gaps at 700px, not by reading the CSS. */
+@media (max-width: 48rem) {
+  .ed-shelf {
+    margin-inline-start: var(--w-space-2);
+  }
 }
 .ed-shelf-head {
   flex: none;
@@ -614,6 +697,7 @@ body.ed-resizing-rows {
   align-items: flex-end;
   gap: var(--w-space-2);
   padding-inline-end: var(--w-space-2);
+  border-block-start: 1px solid var(--w-edge-top-light);
   border-block-end: 1px solid var(--w-line-hairline);
 }
 /* The strip carries the head's hairline for it, so the active tab's -1px overlap
@@ -1485,9 +1569,11 @@ button.ed-chip--outline:hover:not(:disabled) {
 }
 
 /* ---- bottom status bar ------------------------------------------------- */
-/* The mockup's `.statusbar`: a calm footer of PASSIVE readouts — format ·
-   save-state · length. No buttons live here; the Save action stays in the
-   toolbar (explicit-save model, ADR 0011). Mono, muted, hairline top edge. */
+/* The mockup's `.statusbar`: a calm footer of readouts — format · save-state · both
+   clocks · length — with the two quiet panel toggles at its trailing end (N5; see the
+   footer's own comment in EditorPage.tsx for why those are here and Save is not).
+   Mono, muted, hairline top edge, and the same bar material as the two bars at the top
+   of the window so the frame reads as one thing all the way round. */
 .ed-statusbar {
   flex: none;
   display: flex;
@@ -1496,7 +1582,7 @@ button.ed-chip--outline:hover:not(:disabled) {
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-4);
   border-block-start: 1px solid var(--w-line-hairline);
-  background-color: var(--w-surface-card);
+  background: var(--w-surface-bar);
   font-family: var(--w-font-mono);
   font-size: var(--w-text-meta);
   color: var(--w-ink-faint);
@@ -1506,6 +1592,43 @@ button.ed-chip--outline:hover:not(:disabled) {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* The panel toggles — ONE slot at the trailing end (ADR 0013 caps this bar at six).
+   `margin-inline-start: auto` pushes the cluster to the far edge, which is where VS
+   Code keeps its own and where the eye stops looking for readouts. */
+.ed-statusbar-toggles {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin-inline-start: auto;
+}
+/* Quiet is the whole point: these are always on screen, so they must not compete with
+   the writing. No border and no fill at rest — the label alone — and the studio's one
+   hover idiom to say they are live. Pressed takes the accent tint, the same way every
+   other current/active state in the studio does. */
+.ed-statusbar-toggle {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  padding-block: 0;
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+}
+.ed-statusbar-toggle:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-statusbar-toggle[aria-pressed='true'] {
+  color: var(--w-ink-primary);
+  background-color: var(--w-accent-nile-tint);
+}
+.ed-statusbar-toggle:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }
 /* the save-state reads a touch stronger than the surrounding facts (neutral
    emphasis, not a status colour — ADR 0004) */

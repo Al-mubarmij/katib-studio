@@ -45,6 +45,17 @@
   margin: var(--w-space-2) 0 0;
 }
 
+/* The two ways from a list row to the real reading surface (ADR 0031). Laid out as a
+   row with a gap, because two bare text actions with no space between them read as one
+   run-on word ("OpenRead beside the script" — found in the walkthrough). */
+.ed-material-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-3);
+  margin: var(--w-space-2) 0 0;
+}
+
 /* ---- "Linked to:" on a material card ------------------------------------ */
 /* A plain sentence, then the sections as small chips: the section name jumps to it,
    the × takes the link off. Same chip grammar as the manuscript's threads. */

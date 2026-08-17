@@ -96,12 +96,13 @@ HANDOFF.md, NOW.md, FEATURE-REGISTER.md) and repeats the invariants so it stands
 
 ## N7 — The read and the record
 
-> Build **N7 — The read and the record** per the proposal §N7. This phase may be split N7a (items 1–2) / N7b (items 3–5) with the owner's consent if it proves too large for one arc. Required reading: `reference/video-script-workflow-research-2026-08-17.md` R3, R4, R5, R10; `reference/menus-terminology-research-2026-08-17.md` Task 3; the D3 revision in the proposal §2; `FEATURE-REGISTER.md` rows FR-U264, FR-U267, FR-U059. Scope:
+> Build **N7 — The read and the record** per the proposal §N7. This phase may be split N7a (items 1–2) / N7b (items 3–6) with the owner's consent if it proves too large for one arc. Required reading: `reference/video-script-workflow-research-2026-08-17.md` R3, R4, R5, R10; `reference/menus-terminology-research-2026-08-17.md` Task 3; the D3 revision in the proposal §2; `FEATURE-REGISTER.md` rows FR-U264, FR-U267, FR-U059. Scope:
 > 1. **Teleprompter lens** (R10): read-only lens beside Skim/Shorts over the live document — `toAutocue()`'s text, prompter type in the cited 48–72pt band, ~8–12 words per line as CSS measure only (never rewrapping stored text), plays at the labelled speaking clock; any words-visible/seconds-per-screen figure is computed live from the lens's own size and labelled an estimate; no mirror mode, no cue objects.
 > 2. **Delivery marks** (FR-U264, R3): a per-section delivery mark (e.g. "To camera 2"), stored beside — never inside — the prose; declared vocabulary is pack data; surfaces as a shot-list column and a quiet canvas margin marker on the N1 ladder; excluded from word counts, captions, autocue text, and the teleprompter read.
 > 3. **As-recorded transcript + translated transcript** (FR-U267, R5): document-owned text objects pasted manually, each clearly distinct from the script, exportable, never merged back; translation machinery stays out (the roadmap's translation lane is separate and later).
 > 4. **Formatting marks per D3 as revised**: bold · italic · underline · highlight · text color, stored as spans over the plain string (the comments/links substrate — never HTML in `Section.body`); minimal contextual bar (Bear/Ulysses pattern); renders in editor, teleprompter lens and handoff HTML; plain-text outputs drop it silently; underline visually distinct from comment/link marks; the Arabic-italic caveat stated in the ADR. Prove the full round-trip: Save/History/crash restore, Cuts, Duplicate/Trash/Move, `.ktb` remint/readback, Find/concordance and counts unaffected.
-> 5. **FR-U059 preflight report**: the writer-facing "what would go wrong" report read BEFORE Hand off, built on the packet engine's existing preflight; factual findings, never a score.
+> 5. **Shift+Enter soft line break** (owner-added): a hard-break inside a paragraph — the Word/Docs/Scrivener/Ulysses standard key — rendered as a tight newline with no paragraph gap. Enter's shipped behaviour (new paragraph; never a new section; title walks down into the body — the keymap's recorded refusals) does not change. Storage: a single `\n` inside the paragraph's plain-string body (a blank line still means paragraph); prove the full round-trip — save/History/crash restore, Cuts, Duplicate/Trash/Move, `.ktb` remint/readback, Find/concordance offsets, word counts, captions chunker, `toAutocue()` (a soft break must not fabricate a sentence boundary), the teleprompter lens, and both content exports — in EN and AR. If the plain-string round-trip cannot hold a lone `\n` losslessly, stop and surface it; do not normalise silently.
+> 6. **FR-U059 preflight report**: the writer-facing "what would go wrong" report read BEFORE Hand off, built on the packet engine's existing preflight; factual findings, never a score.
 > Write the ADRs (D3 marks ADR; the phase ADR covering lens/marks/transcripts/preflight). Register rows FR-U264, FR-U267, FR-U059 move with evidence. EN+AR acceptance including an Arabic prompter read and a formatted-text hand-off.
 
 ---
@@ -117,6 +118,18 @@ HANDOFF.md, NOW.md, FEATURE-REGISTER.md) and repeats the invariants so it stands
 
 ---
 
-## After N8 — the standing later bucket
+## N9 — One script, many outputs
+
+> Build **N9 — One script, many outputs** per the proposal §N9 (added at owner request 2026-08-17). Required reading: `reference/repurposing-research-2026-08-17.md` in full (targets, mechanism, precedents, the dead `Format.repurposeTargets` seam, the old app's Ship Sheet prior art), the D1 ADR (one project = one video's job), and the roadmap's original repurposing row (the stale-output guard is the named complement — ADR 0008 forbids shipping one half without the other). Scope:
+> 1. Formats as pack data: confirm **Newsletter**, add **Thread** (using the reserved `posts` length unit) and **Article/blog**, each with its structure template and length conventions per the research's citations. No hardcoded configuration.
+> 2. **"New from Script"**: from the Script (File menu + the project tree's context menu per N5), offer the Formats its pack declares via `Format.repurposeTargets` (reviving the dead field as the declaration seam). Creating one copies the Script's sections into the target Format's structure matched by role — a seeded start the writer then owns completely (duplicate-then-diverge; Scrivener/Ulysses/Descript precedent). No AI, no rewriting, no live transclusion.
+> 3. The **lineage stamp**: the derived document records its source document id and the source's version at copy time — a one-time fact, never a live link. Write the ADR for this first document-to-document lineage record (ADR 0020's cross-document links stay out of scope; the possible future link-based evolution is named in the ADR as not built).
+> 4. The **stale-output guard**, shipped WITH the mechanism (ADR 0008 — complements ship together): the derived document's view states the plain fact when the Script has a newer version than the stamp ("made from version X; the Script is now at version Y"), with a jump to the existing two-version comparison. Never automatic updating, never a score; the writer decides what, if anything, to carry over.
+> 5. Derived documents are ordinary documents: they ride Save/History/Cuts/Duplicate/Trash/`.ktb` unchanged, appear in the project tree with their own Packaging/Deliverables per N8's re-homing, and Hand off's scope chooser includes them.
+> Register: add a dated note for the roadmap's repurposing row moving into build; EN+AR acceptance including an Arabic script seeded into a newsletter and a thread, and a stale state appearing after the Script is edited and saved.
+
+---
+
+## After N9 — the standing later bucket
 
 Not sequenced; named so nothing is lost (evidence in the proposal §3 "Later"): repurposing long→newsletter with the stale-output guard · series/episode management · sponsor-version diffs · filming-day checklist · editor-zip delta · names/terms (FR-U184/185) · invisible-character inspector (FR-U272) · Arabic depth rows (FR-U192/U248/U271) · idea inbox (FR-U011) · other project types · the copywriting pack family and coherence graph.

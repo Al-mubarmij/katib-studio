@@ -152,7 +152,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'shorts',
       label: 'Shorts to cut',
-      note: 'The sections marked to become a short, with the hook and caption written for each.',
+      note: 'The sections marked to become a short, with the title, hook, cover line and caption written for each, and how long each is estimated to run.',
       folder: '03-deliverables',
       nature: 'out',
       files: [

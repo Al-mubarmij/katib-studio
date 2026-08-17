@@ -27,6 +27,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     canRedo: false,
     formats: [],
     projectTypes: [],
+    formatsAtLimit: [],
     projectTitle: null,
     exportEntries: [],
     editor: null,

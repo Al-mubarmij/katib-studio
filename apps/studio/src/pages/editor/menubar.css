@@ -1,8 +1,13 @@
 /*
- * The editor menu bar — the standard File / Edit / View / Tools bar, styled to
- * feel like the familiar document-editor menu (Docs / Word). Calm and plain by
- * intent; the visual-polish pass comes later. Logical properties + Warraq tokens
- * only, so EN + AR both flow, and no raw colour ever lands here.
+ * The editor menu bar — the standard File / Edit / Insert / Markers / View / Help bar,
+ * styled to feel like the familiar document-editor menu (Docs / Word). Calm and plain
+ * by intent. Logical properties + Warraq tokens only, so EN + AR both flow, and no raw
+ * colour ever lands here.
+ *
+ * The right-click menu (`ContextMenu.tsx`, N5) wears these same classes rather than
+ * bringing its own: it drops the same rows from the same registry, so it must not read
+ * as a second kind of menu. Only `.ed-context-menu` below differs, and only in how it
+ * is positioned.
  */
 
 .ed-menubar {
@@ -13,7 +18,9 @@
   padding-inline: var(--w-space-2);
   padding-block: var(--w-space-1);
   border-block-end: 1px solid var(--w-line-hairline);
-  background-color: var(--w-surface-card);
+  /* The window's frame, with its own material — see `.ed-topbar` in editor.css for why
+     a flat card-toned bar was what made the panels below look pasted on. */
+  background: var(--w-surface-bar);
   position: relative;
   z-index: var(--w-z-topbar);
 }
@@ -59,6 +66,18 @@
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
+}
+
+/* The right-click menu is the same drop, anchored to the pointer instead of to a
+   button. `fixed`, because the point is a VIEWPORT coordinate and the menu must not
+   travel with a scrolling panel. The two custom properties are set in JS
+   (`ContextMenu.tsx`) already measured from the correct edge for the document's
+   direction — which is why this rule can still be written logically. */
+.ed-context-menu {
+  position: fixed;
+  inset-block-start: var(--ctx-block-start, 0);
+  inset-inline-start: var(--ctx-inline-start, 0);
+  z-index: var(--w-z-popover);
 }
 
 /* ---- menu items -------------------------------------------------------- */

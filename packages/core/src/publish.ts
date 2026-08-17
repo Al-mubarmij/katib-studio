@@ -58,6 +58,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { type StudioDocument } from './document'
+import { type Format } from './types'
 import { escapeHtml, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 
@@ -112,6 +113,13 @@ export interface PublishContext {
   chapterClock: ChapterClock
   /** The brief's fields in pack order, so `brief.txt` reads as the Brief node does. */
   briefFields: readonly { id: string; label: string }[]
+  /**
+   * The document's Format, for the one thing a serializer cannot derive from the
+   * document alone: the pace a marked Short's estimated duration is counted at
+   * (ADR 0030). Null when the Format is unknown, which falls back to the labelled
+   * default rather than to a made-up number.
+   */
+  format: Format | null
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -226,10 +234,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasTerms(document) ? pronunciationCsv(document).content : '',
   'publish.deliverables.pronunciation-html': ({ document }) =>
     hasTerms(document) ? pronunciationHtml(document).content : '',
-  'publish.deliverables.shorts-csv': ({ document }) =>
-    hasShorts(document) ? shortsCsv(document).content : '',
-  'publish.deliverables.shorts-html': ({ document }) =>
-    hasShorts(document) ? shortsHtml(document).content : '',
+  'publish.deliverables.shorts-csv': ({ document, labels, format }) =>
+    hasShorts(document) ? shortsCsv(document, labels, format).content : '',
+  'publish.deliverables.shorts-html': ({ document, labels, format }) =>
+    hasShorts(document) ? shortsHtml(document, labels, format).content : '',
 
   // ---- the writer's own material. Only ever here because the writer said yes. ---
   'publish.internal.brief': ({ document, briefFields }) => {
@@ -319,7 +327,10 @@ export function publishableItems(
  * that a revision must track behaviour. One string for all of them is honest here
  * because they all live in this file and ship together.
  */
-const PUBLISH_BUILDER_REVISION = '2026-08-16'
+// 2026-08-17: the shorts files gained a title, a cover line and an estimated duration,
+// the handoff page names all four of a short's fields, and every entry inside the
+// archive is prefixed with the project slug (ADR 0030). All three change the bytes.
+const PUBLISH_BUILDER_REVISION = '2026-08-17'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -423,6 +434,29 @@ export function publishFolderName(projectTitle: string): string {
 }
 
 /**
+ * One file's name INSIDE the archive: the project's slug, then the recipe's own leaf
+ * name — `why-chernobyl-exploded-shot-list.csv` (ADR 0030).
+ *
+ * The reason is R8's, and it is about what happens after the folder is opened: folders
+ * get discarded and files get forwarded individually, and a bare `shot-list.csv` sitting
+ * in somebody's Downloads carries no identity at all. Netflix requires every asset
+ * filename to carry the title precisely because files are expected to travel apart from
+ * their folder; MASV and Frame.io give small crews the same rule with far less
+ * machinery — the project name is the first, load-bearing token.
+ *
+ * It is joined on HERE rather than in the pack, for the same reason the folder is: the
+ * recipe declares a leaf name, and the packet engine approves that leaf name before
+ * anything is joined to it (ADR 0021 refuses any filename holding a separator, and that
+ * guard is worth keeping). `publishRecipes.ts` is unchanged pack data.
+ *
+ * `00-START-HERE.html` deliberately does NOT go through this: it is the one file meant
+ * to be found by its own name, and it is already the index and the manifest.
+ */
+export function publishEntryFilename(projectSlug: string, filename: string): string {
+  return `${projectSlug}-${filename}`
+}
+
+/**
  * The name of the ZIP the writer is handed.
  *
  * This one keeps the writer's own words. A download filename goes to the operating
@@ -479,12 +513,16 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
         .flatMap((item) =>
           item.files
             .filter((file) => digests.has(file.artifactId))
-            .map(
-              (file) =>
-                `<tr><td class="file"><code>${escapeHtml(file.filename)}</code></td><td>${escapeHtml(
-                  item.note,
-                )}</td><td class="sha"><code>${escapeHtml(digests.get(file.artifactId)?.digest ?? '')}</code></td></tr>`,
-            ),
+            .map((file) => {
+              const entry = digests.get(file.artifactId)
+              // The MANIFEST's filename, not the recipe's: what the recipient is told to
+              // run `shasum` on has to be the name they can actually see (ADR 0030).
+              return `<tr><td class="file"><code>${escapeHtml(
+                entry?.filename ?? file.filename,
+              )}</code></td><td>${escapeHtml(item.note)}</td><td class="sha"><code>${escapeHtml(
+                entry?.digest ?? '',
+              )}</code></td></tr>`
+            }),
         )
         .join('\n')
       if (!rows) return ''
@@ -605,10 +643,15 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     if (folder === undefined) {
       throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
     }
-    entries.push({ path: `${root}/${folder}/${artifact.filename}`, content: artifact.content })
+    // The project's slug leads every name inside the archive, so a file forwarded on
+    // its own still says which project it belongs to (ADR 0030).
+    const entryName = publishEntryFilename(root, artifact.filename)
+    entries.push({ path: `${root}/${folder}/${entryName}`, content: artifact.content })
     manifest.push({
       id: artifact.id,
-      filename: artifact.filename,
+      // The name as it lands on disk, because this is what the recipient reads beside a
+      // digest they are being told to check with `shasum`.
+      filename: entryName,
       // The bytes as they land on disk. A binary artifact (none today) gets no line
       // rather than a digest of something else.
       digest: typeof artifact.content === 'string' ? await options.sha256(artifact.content) : '',

@@ -5,9 +5,11 @@ import {
   createScreenNote,
   deliverablesOf,
   editScreenNote,
+  setShortPlanField,
   setShotRowField,
   withDeliverables,
   type Deliverables,
+  type Format,
   type StudioDocument,
 } from '@katib/core'
 import { LONG_VIDEO_DELIVERABLES_PROFILE } from '@katib/packs'
@@ -46,8 +48,11 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
         activeId={activeId}
         onEdit={() => {}}
         onEditScreenNote={() => {}}
+        onSetScreenNoteQuoteState={() => {}}
         onRemoveScreenNote={() => {}}
         onLocateSection={() => {}}
+        onLinkSourcePassage={() => {}}
+        onOpenMaterial={() => {}}
         onOpen={() => {}}
         {...over}
       />,
@@ -171,13 +176,18 @@ describe('on-screen text and quote cards', () => {
   }
 
   it('labels the two slots with the pack’s words, per kind', () => {
+    // Scoped to the card's OWN two slots (direct children), because a quote card also
+    // carries D6's "The words on the card" field inside `.dl-shows` (ADR 0032), whose
+    // label is the studio's and not the pack's.
+    const slotLabels = () =>
+      [...host.querySelectorAll('.dl-note-card__fields > .dl-labelled > span')].map(
+        (el) => el.textContent,
+      )
     render(withNote('lower-third'), 'deliverable.on-screen-text')
-    const labels = [...host.querySelectorAll('.dl-labelled > span')].map((el) => el.textContent)
-    expect(labels).toEqual(['Name', 'Role'])
+    expect(slotLabels()).toEqual(['Name', 'Role'])
 
     render(withNote('quote-card'), 'deliverable.quote-cards')
-    const cardLabels = [...host.querySelectorAll('.dl-labelled > span')].map((el) => el.textContent)
-    expect(cardLabels).toEqual(['Speaker', 'Source'])
+    expect(slotLabels()).toEqual(['Speaker', 'Source'])
   })
 
   it('shows the exact quote from the script, and never as an editable field', () => {
@@ -254,5 +264,175 @@ describe('the handoff view', () => {
     const stamps = [...host.querySelectorAll('.dl-head__stamp')].map((el) => el.textContent)
     expect(stamps).toContain('Read only')
     expect(stamps).toContain('Untimed draft')
+  })
+})
+
+/* ---- shorts: four words, an honest clock, and a drawing (ADR 0030) ----------- */
+
+describe('the Shorts export view', () => {
+  const FORMAT: Format = {
+    id: 'format.long-video',
+    family: 'long-video',
+    label: 'Video script',
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    editorSurface: 'teleprompter',
+    structureTemplate: [],
+    timelineLanes: ['sections'],
+    previewLenses: [],
+    shipPresets: [],
+    repurposeTargets: [],
+    methodTags: [],
+  }
+
+  function marked(): StudioDocument {
+    const document = doc({
+      sections: [
+        { id: 's1', role: 'hook', title: 'Hook', body: 'The reactor was already unstable.', reel: true },
+        { id: 's2', title: 'Context', body: 'The test had been delayed. Nobody stopped it.' },
+      ],
+    })
+    let value = deliverablesOf(document)
+    value = setShortPlanField(value, 's1', 'title', 'The 2 a.m. test')
+    value = setShortPlanField(value, 's1', 'hook', 'It was already too late.')
+    value = setShortPlanField(value, 's1', 'coverLine', 'The clock on the wall.')
+    value = setShortPlanField(value, 's1', 'caption', 'The 30 seconds that mattered. #shorts')
+    return withDeliverables(document, value)
+  }
+
+  it('offers all four of a short’s words, and no hashtag field of its own', () => {
+    render(marked(), 'deliverable.shorts')
+    const labels = [...host.querySelectorAll('.dl-short .w-label')].map((el) => el.textContent)
+    expect(labels).toEqual(['Title', 'Hook', 'Cover line', 'Caption'])
+    // R9: the caption carries hashtags on every platform researched, so a second
+    // hashtag field would be a duplicate. Its absence is a decision.
+    expect(labels).not.toContain('Hashtags')
+  })
+
+  it('states each marked short’s OWN estimated duration as m:ss', () => {
+    render(marked(), 'deliverable.shorts', { format: FORMAT })
+    const clock = host.querySelector('.dl-short__clock')?.textContent ?? ''
+    expect(clock).toMatch(/^\d+:\d{2}$/)
+    expect(clock).not.toBe('0:00')
+  })
+
+  it('draws a 9:16 frame for the selected short, with its words in place', () => {
+    render(marked(), 'deliverable.shorts', { format: FORMAT })
+    const frame = host.querySelector('.dl-sframe')
+    expect(frame).not.toBeNull()
+    expect(host.querySelector('.dl-sframe__cover')?.textContent).toContain('The clock on the wall.')
+    expect(host.querySelector('.dl-sframe__title')?.textContent).toContain('The 2 a.m. test')
+    expect(host.querySelector('.dl-sframe__caption')?.textContent).toContain('#shorts')
+    // The aspect comes from the PACK, never from the component.
+    const plate = host.querySelector<HTMLElement>('.dl-sframe__plate')
+    expect(plate?.style.getPropertyValue('--dl-sframe-aspect')).toBe(
+      `${PROFILE.shortFrame.aspectWidth} / ${PROFILE.shortFrame.aspectHeight}`,
+    )
+  })
+
+  it('says it is a drawing, and draws nothing it does not have', () => {
+    render(marked(), 'deliverable.shorts', { format: FORMAT })
+    const text = host.textContent ?? ''
+    expect(text).toContain('A drawing, not the real thing.')
+    // No image anywhere — the plate and the two chrome bars are plainly placeholders,
+    // and they are hidden from the accessibility tree because they mean nothing.
+    expect(host.querySelectorAll('img')).toHaveLength(0)
+    expect(host.querySelector('.dl-sframe__ground')?.getAttribute('aria-hidden')).toBe('true')
+    expect(host.querySelector('.dl-sframe__chrome')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('names its empty slots honestly rather than drawing a blank frame', () => {
+    const bare = doc({
+      sections: [{ id: 's1', title: 'Hook', body: 'One.', reel: true }],
+    })
+    render(bare, 'deliverable.shorts', { format: FORMAT })
+    const text = host.textContent ?? ''
+    expect(text).toContain('No title yet')
+    expect(text).toContain('No cover line yet')
+    expect(text).toContain('No caption yet')
+  })
+
+  it('says in the writer’s own word what is missing when nothing is marked', () => {
+    render(doc(), 'deliverable.shorts')
+    expect(host.querySelector('.dl-empty')?.textContent).toContain('Mark a section as a Short')
+    expect(host.querySelector('.dl-sframe')).toBeNull()
+  })
+})
+
+/* ---- D6: a quote card's three labelled states (ADR 0032) --------------------- */
+
+describe('a quote card chooses which of three texts it shows', () => {
+  const SAID = 'Eight rods remained where fifteen were required.'
+
+  /** A card over "reactor" in s1, with a Material linked to those exact words. */
+  function linked(quotation = SAID): StudioDocument {
+    const base = doc({
+      materials: [
+        { id: 'm1', title: 'INSAG-7 report', source: 'IAEA, 1992', body: 'x', quotation },
+      ],
+      passageLinks: [
+        {
+          id: 'l1',
+          material: { id: 'ma', materialId: 'm1', start: 0, end: 1, quote: 'x', prefix: '', suffix: '', state: 'attached' },
+          manuscript: { id: 'mb', sectionId: 's1', start: 0, end: 20, quote: 'y', prefix: '', suffix: '', state: 'attached' },
+          createdAt: NOW,
+        },
+      ],
+    })
+    return createScreenNote(base, 's1', 4, 11, 'quote-card', {
+      noteId: 'n1', anchorId: 'a1', now: NOW,
+    })
+  }
+
+  const options = () => [...host.querySelectorAll<HTMLInputElement>('.dl-shows__option input')]
+  const rowText = (index: number) =>
+    [...host.querySelectorAll('.dl-shows__option')][index]?.textContent ?? ''
+
+  it('offers three rows, each carrying its own text, with the script’s chosen', () => {
+    render(linked(), 'deliverable.quote-cards')
+    const labels = [...host.querySelectorAll('.dl-shows__radio-label')].map((el) => el.textContent)
+    expect(labels).toEqual(['The script’s words', 'The source’s exact words', 'Your own words'])
+    // Both texts readable BEFORE the choice is made — the owner's condition.
+    expect(rowText(0)).toContain('reactor')
+    expect(rowText(1)).toContain(SAID)
+    expect(rowText(1)).toContain('INSAG-7 report')
+    expect(options().map((input) => input.checked)).toEqual([true, false, false])
+  })
+
+  it('greys the source row WITH ITS REASON when nothing is linked', () => {
+    render(
+      createScreenNote(doc(), 's1', 4, 11, 'quote-card', { noteId: 'n1', anchorId: 'a1', now: NOW }),
+      'deliverable.quote-cards',
+    )
+    expect(options()[1]?.disabled).toBe(true)
+    expect(rowText(1)).toContain('not linked to a source passage yet')
+    // …and the way out is offered rather than described.
+    expect(
+      [...host.querySelectorAll('.dl-shows__value button')].map((b) => b.textContent),
+    ).toContain('Link source passage')
+  })
+
+  it('gives a DIFFERENT reason, and a different way out, when the source records none', () => {
+    render(linked('   '), 'deliverable.quote-cards')
+    expect(options()[1]?.disabled).toBe(true)
+    expect(rowText(1)).toContain('records no direct quotation yet')
+    expect(
+      [...host.querySelectorAll('.dl-shows__value button')].map((b) => b.textContent),
+    ).toContain('Open the source')
+  })
+
+  it('draws ONE preview, for the entry being worked on, naming which one', () => {
+    render(linked(), 'deliverable.quote-cards')
+    expect(host.querySelectorAll('.dl-preview')).toHaveLength(1)
+    expect(host.querySelector('.dl-preview__for')?.textContent).toContain('reactor')
+    expect(host.querySelector('.dl-frame__quote')?.textContent).toContain('reactor')
+  })
+
+  it('the card’s text field is editable in every state', () => {
+    render(linked(), 'deliverable.quote-cards')
+    const field = host.querySelector<HTMLTextAreaElement>('.dl-shows__field')!
+    expect(field.readOnly).toBe(false)
+    expect(field.disabled).toBe(false)
+    expect(field.value).toBe('reactor')
   })
 })

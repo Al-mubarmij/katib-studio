@@ -150,6 +150,36 @@ export interface DeliverablesProfile {
   }
   /** Where the shot list's one-row-per-section shape comes from. */
   shotListNote: string
+  /**
+   * The shorts list's column headers, in order — data for the same reason
+   * `shotColumns` is: they are the destination's words, not the studio's, and a second
+   * destination is a second record rather than a second panel (ADR 0030).
+   */
+  shortColumns: {
+    ordinal: string
+    section: string
+    title: string
+    hook: string
+    coverLine: string
+    caption: string
+    duration: string
+    script: string
+  }
+  /**
+   * The one surface a marked short is met on, drawn as a labelled mock frame under
+   * ADR 0024's preview law: nothing false is drawn, it says it is a drawing, and it
+   * never becomes a file. The aspect is DATA because it belongs to the destination —
+   * 9:16 is the shape a short is watched in, not a fact about this studio.
+   */
+  shortFrame: {
+    /** The name creators already use for this place. */
+    label: string
+    /** The frame's aspect, as two numbers so the drawing can compute its own box. */
+    aspectWidth: number
+    aspectHeight: number
+    /** One plain sentence: what this frame shows, and which of its parts are real. */
+    blurb: string
+  }
 }
 
 /**
@@ -197,7 +227,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       // that cannot be navigated. This one is the list you hand over (ledger §1.2).
       label: 'Shorts export',
       blurb:
-        'The moments already marked in the script, with the hook and caption each one would be posted with.',
+        'The moments already marked in the script, with the title, hook, cover line and caption each one would be posted with, and how long each is estimated to run.',
     },
     {
       id: 'deliverable.handoff',
@@ -228,6 +258,26 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     footageType: 'Footage type',
     source: 'Source',
     notes: 'Notes',
+  },
+  // "Cover line" rather than "Thumbnail": YouTube's own Help calls the per-Short
+  // picture a COVER and documents a frame picker for it, and this studio holds the
+  // WORDS deciding which moment that is, never the picture (ADR 0025/0030).
+  shortColumns: {
+    ordinal: '#',
+    section: 'Section',
+    title: 'Title',
+    hook: 'Hook',
+    coverLine: 'Cover line',
+    caption: 'Caption',
+    duration: 'Estimated duration',
+    script: 'Script',
+  },
+  shortFrame: {
+    label: 'Short',
+    aspectWidth: 9,
+    aspectHeight: 16,
+    blurb:
+      'A drawing of one short, at the shape it is watched in. The words are yours; the grey plate is where the video would be, and the studio has no video. Nothing here becomes a file.',
   },
   shotListNote:
     'One row per section, because that is the shape of an AV script and a documentary paper edit — what they hear on one side, what they see on the other. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',

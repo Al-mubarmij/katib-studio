@@ -22,9 +22,19 @@
  */
 import { derivedCaptions, captionTranscript, type CaptionRules } from './captions'
 import { CSV_MIME, toCsv } from './csv'
-import { type MaterialItem, type StudioDocument } from './document'
+import {
+  sectionPlayableRuntimeMinutes,
+  type MaterialItem,
+  type StudioDocument,
+} from './document'
+import { formatSeconds } from './runtime'
+import { spokenWpm } from './targets'
+import { type Format } from './types'
 import {
   deliverablesOf,
+  quoteSourceLookup,
+  screenNoteQuote,
+  screenNoteQuoteStatement,
   screenNoteSource,
   screenNotesOfKind,
   shortRows,
@@ -53,6 +63,17 @@ export interface DeliverableExportLabels {
     scriptCue: string
   }
   captions: CaptionRules & { untimedNote: string; handoffNote: string }
+  /** The shorts list's column headers, in order (ADR 0030). */
+  shortColumns: {
+    ordinal: string
+    section: string
+    title: string
+    hook: string
+    coverLine: string
+    caption: string
+    duration: string
+    script: string
+  }
 }
 
 /** The materials lookup a quote card's derived source needs. */
@@ -271,13 +292,21 @@ export function quoteCardsText(
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
+  const quoted = quoteSourceLookup(doc.materials ?? [])
   const blocks = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
     const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
-    const lines = [`${index + 1}. “${note.anchor.quote}”`]
+    // WHICH words this card carries, printed with them (ADR 0032). A card may show the
+    // source's exact words while the script paraphrases, so the file has to say which
+    // it is — a recipient cannot ask.
+    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
+    const lines = [`${index + 1}. “${choice.text}”`, `   ${screenNoteQuoteStatement(choice)}`]
     if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${note.primary.trim()}`)
     if (source.text) lines.push(`   ${words.secondaryLabel}: ${source.text}`)
     if (note.anchor.state !== 'attached') {
-      lines.push('   (This quote no longer matches the script — check it before use.)')
+      // The DETACHMENT is a fact about the anchor, not about whichever of the three
+      // texts the card shows, so it is worded about the line rather than about "this
+      // quote" — a card showing the source's exact words has not stopped matching them.
+      lines.push('   (The line this came from is no longer in the script — check it before use.)')
     }
     return lines.join('\n')
   })
@@ -300,21 +329,26 @@ export function quoteCardsHtml(
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
-  const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => [
-    String(index + 1),
-    note.anchor.quote,
-    note.primary,
-    screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
-    note.anchor.state === 'attached' ? 'attached' : 'detached',
-  ])
+  const quoted = quoteSourceLookup(doc.materials ?? [])
+  const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
+    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
+    return [
+      String(index + 1),
+      choice.text,
+      screenNoteQuoteStatement(choice),
+      note.primary,
+      screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
+      note.anchor.state === 'attached' ? 'attached' : 'detached',
+    ]
+  })
   return {
     filename: `${slugify(doc.title)}-quote-cards.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'quote cards',
-      note: 'The quoted words, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
-      header: ['#', 'Quote', words.primaryLabel, words.secondaryLabel, 'Anchor'],
+      note: 'The words on each card, which text they are, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
+      header: ['#', 'Card text', 'Which words', words.primaryLabel, words.secondaryLabel, 'Anchor'],
       rows,
       ltrColumns: [0],
     }),
@@ -389,26 +423,68 @@ export function pronunciationHtml(doc: StudioDocument): ExportedFile {
 
 /* ---- shorts ------------------------------------------------------------------ */
 
-function shortsTable(doc: StudioDocument): string[][] {
+/**
+ * How long one marked short is estimated to run, as `m:ss`.
+ *
+ * The SAME speaking clock the whole script is measured with, scoped to the one section
+ * (ADR 0030), counted at the writer's own pace where they set one and otherwise at the
+ * Format's labelled pace (ADR 0015/0026). `m:ss` rather than minutes because a short is
+ * a sub-minute object and "0 min" says nothing about a 41-word hook.
+ */
+export function shortDuration(
+  doc: StudioDocument,
+  sectionId: string,
+  format: Format | null | undefined,
+): string {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  if (!section) return formatSeconds(0)
+  const minutes = sectionPlayableRuntimeMinutes(doc, section, spokenWpm(doc, format), format)
+  return formatSeconds(minutes * 60)
+}
+
+function shortsTable(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+  format: Format | null | undefined,
+): string[][] {
   const deliverables = deliverablesOf(doc)
-  const rows: string[][] = [['#', 'Section', 'Hook', 'Caption', 'Script']]
+  const columns = labels.shortColumns
+  const rows: string[][] = [
+    [
+      columns.ordinal,
+      columns.section,
+      columns.title,
+      columns.hook,
+      columns.coverLine,
+      columns.caption,
+      columns.duration,
+      columns.script,
+    ],
+  ]
   for (const short of shortRows(doc, deliverables)) {
     rows.push([
       String(short.ordinal),
       short.sectionTitle,
+      short.plan.title,
       short.plan.hook,
+      short.plan.coverLine,
       short.plan.caption,
+      shortDuration(doc, short.sectionId, format),
       short.text,
     ])
   }
   return rows
 }
 
-export function shortsCsv(doc: StudioDocument): ExportedFile {
+export function shortsCsv(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+  format: Format | null | undefined,
+): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shorts.csv`,
     mime: CSV_MIME,
-    content: toCsv(shortsTable(doc)),
+    content: toCsv(shortsTable(doc, labels, format)),
   }
 }
 
@@ -466,12 +542,17 @@ function handoffSectionHtml(
       }</p>`,
     )
   }
+  const quoted = quoteSourceLookup(doc.materials ?? [])
   for (const note of quoteCards) {
     const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
+    // The words the card carries, and one plain line saying which words they are — the
+    // editor reading this page is the one person who most needs to know whether a card
+    // quotes the script or the source (ADR 0032).
+    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
     parts.push(
-      `<blockquote dir="auto">${escapeHtml(note.anchor.quote)}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
+      `<blockquote dir="auto">${escapeHtml(choice.text)}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
         source.text ? ` — <bdi>${escapeHtml(source.text)}</bdi>` : ''
-      }</footer></blockquote>`,
+      }<br><small>${escapeHtml(screenNoteQuoteStatement(choice))}</small></footer></blockquote>`,
     )
   }
   parts.push('</section>')
@@ -506,11 +587,16 @@ export function editorHandoffHtml(
   if (shorts.length > 0) {
     extras.push(
       '<h2>Shorts to cut</h2>',
+      // All four of the writer's own fields, in the order the export lists them. No
+      // duration here on purpose: this page is handed the labels, never a Format, so it
+      // has no pace to count at and would have to invent one (ADR 0030).
       `<table class="facts">${shorts
         .map(
           (short) =>
             `<tr><th scope="row" dir="auto">${escapeHtml(short.sectionTitle)}</th><td dir="auto">${escapeHtml(
-              [short.plan.hook, short.plan.caption].filter((part) => part.trim()).join('  ·  '),
+              [short.plan.title, short.plan.hook, short.plan.coverLine, short.plan.caption]
+                .filter((part) => part.trim())
+                .join('  ·  '),
             )}</td></tr>`,
         )
         .join('')}</table>`,
@@ -566,18 +652,24 @@ export function editorHandoffHtml(
   return { filename: `${slugify(doc.title)}-editor-handoff.html`, mime: 'text/html', content }
 }
 
-export function shortsHtml(doc: StudioDocument): ExportedFile {
-  const [header = [], ...rows] = shortsTable(doc)
+export function shortsHtml(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+  format: Format | null | undefined,
+): ExportedFile {
+  const [header = [], ...rows] = shortsTable(doc, labels, format)
   return {
     filename: `${slugify(doc.title)}-shorts.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'shorts to cut',
-      note: 'The sections marked to become a short, with the hook and caption written for each.',
+      note: 'The sections marked to become a short, with the words written for each. The estimated duration is the script read at this format’s speaking pace — a proxy for a recording that does not exist yet.',
       header,
       rows,
-      ltrColumns: [0],
+      // The ordinal and the m:ss clock are both numbers and read left-to-right even in
+      // an Arabic table.
+      ltrColumns: [0, 6],
     }),
   }
 }

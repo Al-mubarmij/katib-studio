@@ -4,6 +4,7 @@ import {
   buildPublishRegistry,
   publishArchive,
   publishArchiveFilename,
+  publishEntryFilename,
   publishFolderName,
   publishFileContent,
   publishItemHasContent,
@@ -88,8 +89,9 @@ export function PublishView(props: PublishViewProps) {
       labels: exportLabelsFor(deliverablesProfile),
       chapterClock: props.chapterClock,
       briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
+      format,
     }),
-    [doc, deliverablesProfile, briefProfile, props.chapterClock],
+    [doc, deliverablesProfile, briefProfile, props.chapterClock, format],
   )
 
   // Which items are OFFERED — declared by the recipe and with something actually in
@@ -236,8 +238,13 @@ export function PublishView(props: PublishViewProps) {
                         <p className="w-note pb-item__note" id={`${id}-note`}>
                           {available ? item.note : 'Nothing in this yet.'}
                         </p>
+                        {/* The names as they will really be, project slug and all
+                            (ADR 0030) — a list that showed the recipe's bare leaf names
+                            would not match the archive the writer then opens. */}
                         <p className="w-meta pb-item__files">
-                          {item.files.map((file) => file.filename).join(' · ')}
+                          {item.files
+                            .map((file) => publishEntryFilename(rootFolder, file.filename))
+                            .join(' · ')}
                         </p>
                       </div>
                     </li>
@@ -270,9 +277,10 @@ export function PublishView(props: PublishViewProps) {
           <Bidi>{archiveName}</Bidi>
         </p>
         <p className="w-note pb-run__note">
-          The names inside the folder are plain ASCII so every unzipping tool agrees about
-          them. Your own words — Arabic included — are in the files and in the name of the
-          zip itself.
+          Every file inside starts with the project's name, so it still says where it came
+          from once somebody forwards it on its own. The names are plain ASCII so every
+          unzipping tool agrees about them; your own words — Arabic included — are in the
+          files and in the name of the zip itself.
         </p>
         <button
           type="button"

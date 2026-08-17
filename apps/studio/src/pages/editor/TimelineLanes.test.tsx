@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type StudioDocument, type TimelineLane } from '@katib/core'
+import { type DocTakes, type StudioDocument, type TimelineLane } from '@katib/core'
 import { TimelineLanes } from './TimelineLanes'
 
 declare global {
@@ -19,6 +19,12 @@ afterEach(() => {
   container = null
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
+
+/** No alternates filed — the state every lane except Takes is indifferent to. */
+const NO_TAKES: DocTakes = { anchors: [], takes: [] }
+
+/** The Video script tempo, so a card's width in a test means what it means in the app. */
+const TEMPO = 150
 
 function documentWith(overrides: Partial<StudioDocument> = {}): StudioDocument {
   return {
@@ -53,6 +59,8 @@ function render(document: StudioDocument, lanes: readonly TimelineLane[]) {
       lanes={lanes}
       onJump={() => undefined}
       renderCurve={() => <p data-testid="curve">Existing curve</p>}
+      takes={NO_TAKES}
+      tempoWpm={TEMPO}
     />,
   )
 }
@@ -102,7 +110,14 @@ describe('format-driven Timeline lanes', () => {
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <TimelineLanes document={source} lanes={['held-beats']} onJump={onJump} renderCurve={() => null} />,
+      <TimelineLanes
+        document={source}
+        lanes={['held-beats']}
+        onJump={onJump}
+        renderCurve={() => null}
+        takes={NO_TAKES}
+        tempoWpm={TEMPO}
+      />,
     ))
 
     const buttons = [...container.querySelectorAll<HTMLButtonElement>('[data-timeline-lane="held-beats"] button')]
@@ -152,6 +167,8 @@ describe('format-driven Timeline lanes', () => {
           lanes={['sections', 'threads', 'promises', 'reels']}
           onJump={onJump}
           renderCurve={() => null}
+          takes={NO_TAKES}
+          tempoWpm={TEMPO}
         />,
       )
     })
@@ -190,7 +207,7 @@ describe('format-driven Timeline lanes', () => {
     expect(host.textContent).toContain('No sections yet.')
     expect(host.textContent).toContain('No thread tags yet.')
     expect(host.textContent).toContain('The setup section is gone.')
-    expect(host.textContent).toContain('No moments marked for reels yet.')
+    expect(host.textContent).toContain('Nothing marked as a Short yet.')
     expect(host.querySelector('[data-timeline-lane="promises"] button')).toBeNull()
   })
 
@@ -266,5 +283,106 @@ describe('format-driven Timeline lanes', () => {
   it('gates the existing curve strip through the declared Curves lane', () => {
     expect(render(documentWith(), ['sections'])).not.toContain('data-testid="curve"')
     expect(render(documentWith(), ['curves'])).toContain('data-testid="curve"')
+  })
+
+  /**
+   * N5 — a card's WIDTH is its duration (design audit §C, "underpowered"). Before this,
+   * every card in every lane drew at the same fixed 13rem, so the shelf could not say
+   * anything about where the time in a script actually goes.
+   */
+  describe('a card is as wide as it is long', () => {
+    /** `--lane-width`, in rem, off a rendered card. */
+    const widths = (markup: string, lane: TimelineLane): number[] => {
+      const host = document.createElement('div')
+      host.innerHTML = markup
+      return [...host.querySelectorAll<HTMLElement>(`[data-timeline-lane="${lane}"] .ed-timeline-card`)].map(
+        (card) => Number.parseFloat(/--lane-width:\s*([\d.]+)rem/.exec(card.getAttribute('style') ?? '')?.[1] ?? 'NaN'),
+      )
+    }
+
+    it('draws a longer section wider than a shorter one', () => {
+      const source = documentWith({
+        sections: [
+          { id: 'short', title: 'Short', body: 'Two words.', threads: ['Plot'] },
+          { id: 'long', title: 'Long', body: `${'word '.repeat(300)}`, threads: ['Plot'] },
+        ],
+      })
+      const [shortCard, longCard] = widths(render(source, ['threads']), 'threads')
+      expect(shortCard).toBeDefined()
+      expect(longCard).toBeDefined()
+      expect(longCard!).toBeGreaterThan(shortCard!)
+    })
+
+    it('clamps at both ends, so no card is unreadable or runs away', () => {
+      const source = documentWith({
+        sections: [
+          { id: 'empty', title: 'Empty', body: '', threads: ['Plot'] },
+          { id: 'huge', title: 'Huge', body: `${'word '.repeat(5000)}`, threads: ['Plot'] },
+        ],
+      })
+      for (const width of widths(render(source, ['threads']), 'threads')) {
+        expect(width).toBeGreaterThanOrEqual(9)
+        expect(width).toBeLessThanOrEqual(14)
+      }
+    })
+
+    it('reads the FORMAT’s tempo, so width and the speaking clock cannot disagree', () => {
+      const source = documentWith({
+        sections: [{ id: 'one', title: 'One', body: `${'word '.repeat(60)}`, threads: ['Plot'] }],
+      })
+      const slow = renderToStaticMarkup(
+        <TimelineLanes document={source} lanes={['threads']} onJump={() => undefined} renderCurve={() => null} takes={NO_TAKES} tempoWpm={60} />,
+      )
+      const fast = renderToStaticMarkup(
+        <TimelineLanes document={source} lanes={['threads']} onJump={() => undefined} renderCurve={() => null} takes={NO_TAKES} tempoWpm={600} />,
+      )
+      // The same words take longer to say at 60wpm than at 600, so the card is wider.
+      expect(widths(slow, 'threads')[0]!).toBeGreaterThan(widths(fast, 'threads')[0]!)
+    })
+  })
+
+  /**
+   * N5 — the Takes lane. It exists because takes were the ONE per-section instrument
+   * with no document-wide view anywhere (interaction QA finding 12).
+   */
+  describe('Takes lane', () => {
+    const takesFor = (sectionId: string, count: number): DocTakes => ({
+      anchors: [{ id: 'anchor', sectionId, text: 'Second\n\nThe payoff arrives.' }],
+      takes: Array.from({ length: count }, (_, i) => ({
+        id: `take-${i}`,
+        anchorId: 'anchor',
+        text: `An alternate ${i}.`,
+        preview: `An alternate ${i}.`,
+        state: 'kept' as const,
+        createdAt: '2026-08-17T00:00:00.000Z',
+      })),
+    })
+
+    const renderTakes = (source: StudioDocument, takes: DocTakes) =>
+      renderToStaticMarkup(
+        <TimelineLanes document={source} lanes={['takes']} onJump={() => undefined} renderCurve={() => null} takes={takes} tempoWpm={TEMPO} />,
+      )
+
+    it('says so plainly when nothing has been filed', () => {
+      expect(renderTakes(documentWith(), NO_TAKES)).toContain('No takes yet.')
+    })
+
+    it('lists only the sections that actually have takes, and counts them', () => {
+      const markup = renderTakes(documentWith(), takesFor('second', 2))
+      const host = document.createElement('div')
+      host.innerHTML = markup
+      const cards = [...host.querySelectorAll('[data-timeline-lane="takes"] .ed-timeline-card')]
+      expect(cards).toHaveLength(1)
+      expect(cards[0]?.textContent).toContain('Second')
+      expect(cards[0]?.textContent).toContain('2 takes')
+    })
+
+    it('counts kept takes only — a cut take is not an alternate in play', () => {
+      const takes = takesFor('second', 2)
+      takes.takes[0]!.state = 'cut'
+      const host = document.createElement('div')
+      host.innerHTML = renderTakes(documentWith(), takes)
+      expect(host.querySelector('[data-timeline-lane="takes"] .ed-timeline-card')?.textContent).toContain('1 take')
+    })
   })
 })

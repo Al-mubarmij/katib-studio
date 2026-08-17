@@ -37,6 +37,15 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
       'What the edit needs, derived from the script you already wrote: shot list, on-screen text, quote cards, untimed captions, pronunciation, and the shorts to cut.',
     note: 'This kind of project declares no outputs, so there is nothing to derive.',
   },
+  // A Material's reading surface has no pack record behind it — it has a RECORD, and
+  // this is what the writer sees when that record has gone (removed while its view was
+  // open). It says so plainly rather than showing an empty page (ADR 0031).
+  material: {
+    title: 'Source',
+    blurb:
+      'One source at the size it really is — the document you pasted in, with what it said word for word, and what may be done with it.',
+    note: 'That source is no longer in this project. Open another from Materials in the tree.',
+  },
   publish: {
     title: 'Hand off',
     blurb:

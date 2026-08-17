@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest'
+import { CONTEXT_MENUS, buildContextMenu, contextMenuCommandIds } from './contextMenus'
+import { resolveCommands, type CommandContext } from './commands'
+import { type ContextMenuKind } from '@/pages/editor/ContextMenu'
+
+/**
+ * THE PARITY GUARD (N5).
+ *
+ * The rule the probe set down, and the one that has already been broken once in this
+ * product's history: **a context menu is never the ONLY route to a command.** The
+ * comment feature shipped reachable mainly by a gesture nobody performed, and the
+ * lesson recorded on 2026-08-15 was that an invisible affordance is not an affordance.
+ * A right-click menu is invisible until you right-click, so anything that lives only
+ * there is worse than not shipped — it looks done.
+ *
+ * Intent does not enforce that; this file does. Every id named in `contextMenus.ts`
+ * must resolve to a real registry command AND that command must carry a menu path,
+ * because a menu path is what puts a command in the menu bar and — since the palette
+ * lists exactly the commands that have one (`CommandPalette.tsx`) — in the palette too.
+ * Adding a context-menu row for something that is not already reachable two other ways
+ * fails the build.
+ */
+
+/** A context with an editor attached, so editor-only rows resolve rather than vanish. */
+function contextWithEditor(): CommandContext {
+  const noop = () => {}
+  return {
+    view: 'editor',
+    hasDocument: true,
+    documentTitle: 'Script',
+    dirty: false,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    formats: [{ id: 'format.long-video', label: 'Video script' }],
+    projectTypes: [{ id: 'type.long-video', label: 'Long video' }],
+    formatsAtLimit: [],
+    projectTitle: 'A project',
+    exportEntries: [],
+    editor: {
+      selectedSection: { id: 's1', title: 'Hook', body: 'Some words.', reel: false },
+      showSections: true,
+      showProperties: true,
+      showShelf: false,
+      hasSavedLayout: false,
+      focusLens: false,
+      skimLens: false,
+      reelsLens: false,
+      coverageLens: false,
+      marks: { comments: true, sourceLinks: true, screenNotes: true },
+      setAllMarks: noop,
+      toggleMark: noop,
+      editorWidth: 'standard',
+      setEditorWidth: noop,
+      addSection: noop,
+      toggleSections: noop,
+      toggleProperties: noop,
+      toggleShelf: noop,
+      toggleFocusLens: noop,
+      toggleSkimLens: noop,
+      toggleReelsLens: noop,
+      toggleCoverageLens: noop,
+      defaultLayout: noop,
+      hidePanels: noop,
+      saveLayout: noop,
+      restoreLayout: noop,
+      rename: noop,
+      review: noop,
+      versionHistory: noop,
+      canCompareVersions: false,
+      lockDraft: noop,
+      findReplace: noop,
+      heldBeatsDeclared: true,
+      addHeldBeat: noop,
+      canAddComment: true,
+      addComment: noop,
+      canLinkSourcePassage: true,
+      linkSourcePassage: noop,
+      readBeside: noop,
+      besideMaterialId: null,
+      addOnScreenText: noop,
+      addQuoteCard: noop,
+      canAddScreenNote: true,
+      canPublish: true,
+      publish: noop,
+    },
+    newDocument: noop,
+    newProjectOfType: noop,
+    addDocument: noop,
+    save: noop,
+    duplicate: noop,
+    deleteDocument: noop,
+    close: noop,
+    exportProject: noop,
+    importProject: noop,
+    openBackCatalogueImport: noop,
+    exportFile: noop,
+    addSection: noop,
+    removeSection: noop,
+    addTake: noop,
+    toggleReel: noop,
+    saveLine: noop,
+    openPromises: [{ id: 'p1', text: 'A promise' }],
+    markPromiseSetup: noop,
+    markPromisePayoff: noop,
+    materials: [],
+    linkMaterial: noop,
+    undo: noop,
+    redo: noop,
+    openPalette: noop,
+  }
+}
+
+const KINDS = Object.keys(CONTEXT_MENUS) as ContextMenuKind[]
+
+describe('context menus are accelerators, never the only route', () => {
+  it('names only commands that exist in the registry', () => {
+    const known = new Set(resolveCommands(contextWithEditor()).map((c) => c.id))
+    const unknown = contextMenuCommandIds().filter((id) => !known.has(id))
+    expect(unknown).toEqual([])
+  })
+
+  it('names only commands that also have a menu-bar home (and so a palette entry)', () => {
+    const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
+    const orphans = contextMenuCommandIds().filter((id) => {
+      const command = byId.get(id)
+      // No menu path means no menu-bar row, and the palette skips it too — which would
+      // make this context menu the only way to reach it.
+      return command === undefined || command.menu.length === 0
+    })
+    expect(orphans).toEqual([])
+  })
+
+  it('renders every kind with rows, and never a leading or doubled separator', () => {
+    const ctx = contextWithEditor()
+    for (const kind of KINDS) {
+      const built = buildContextMenu(kind, ctx)
+      expect(built.label, `${kind} names what it acts on`).toBeTruthy()
+      expect(built.items.length, `${kind} has rows`).toBeGreaterThan(0)
+      expect(built.items[0]?.kind, `${kind} does not open with a rule`).not.toBe('separator')
+      expect(built.items.at(-1)?.kind, `${kind} does not end with a rule`).not.toBe('separator')
+      built.items.forEach((item, i) => {
+        if (item.kind === 'separator') {
+          expect(built.items[i - 1]?.kind, `${kind} draws no doubled rule`).not.toBe('separator')
+        }
+      })
+    }
+  })
+
+  it('carries the SAME label and greyed-out state the menu bar would show', () => {
+    const ctx = contextWithEditor()
+    const byId = new Map(resolveCommands(ctx).map((c) => [c.id, c]))
+    for (const kind of KINDS) {
+      for (const item of buildContextMenu(kind, ctx).items) {
+        if (item.kind !== 'action') continue
+        const command = byId.get(item.id)!
+        const menuLabel =
+          typeof command.label === 'function' ? command.label(ctx) : command.label
+        expect(item.label).toBe(menuLabel)
+        expect(item.disabled).toBe(!(command.enabled?.(ctx) ?? true))
+      }
+    }
+  })
+
+  it('offers the five selection commands D2 names, in that order', () => {
+    const built = buildContextMenu('manuscript', contextWithEditor())
+    expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
+      'edit.addOnScreenText',
+      'edit.addQuoteCard',
+      'edit.toggleReel',
+      'edit.addComment',
+      'edit.linkSourcePassage',
+    ])
+  })
+})

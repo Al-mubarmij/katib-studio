@@ -1,0 +1,284 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import { type MenuBarAction, type MenuBarItem } from './MenuBar'
+import './menubar.css'
+
+/**
+ * The right-click menu — the SAME menu the bar drops, opened at the pointer.
+ *
+ * It renders `MenuBarItem`s and wears `.ed-menu-drop` / `.ed-menuitem` / `.ed-menu-sep`,
+ * the menu bar's own classes, on purpose: a context menu that looked like a second kind
+ * of menu would be a second thing to learn. What the writer sees on right-click is
+ * literally the rows they would find under Insert, Markers or View — same label, same
+ * accelerator column, same greyed-out state — because `buildContextMenu` builds them
+ * from the one command registry (`app/contextMenus.ts` says why that matters).
+ *
+ * Like `MenuBar`, this file RENDERS and decides nothing. It does not know what a
+ * command is; it is handed rows and a point.
+ *
+ * NO SUBMENUS. Deliberate: the menu bar has them because a menu bar has to hold
+ * everything, and a context menu should hold the few things that apply HERE. A flyout
+ * inside a menu that is itself a shortcut is a second level of aiming for no gain.
+ *
+ * WHY THE POSITION IS PHYSICAL, in a codebase whose law is logical properties only:
+ * this menu is anchored to a POINTER, and a pointer's position is physical — it does
+ * not mirror when the chrome does. The two custom properties below are therefore
+ * measured in JS from the correct edge for the document's direction (in RTL the menu
+ * opens leftward from the pointer, so its inline-start is measured from the right), and
+ * the stylesheet still only ever writes `inset-inline-start` / `inset-block-start`.
+ */
+
+/**
+ * Where the writer right-clicked. It lives HERE rather than beside the specs in
+ * `app/contextMenus.ts` because of the layering law (ADR 0002): the app layer may read
+ * the types of the screens below it, and nothing below may import from it. The editor
+ * page needs to NAME a kind when it reports a right-click, so the name has to be on
+ * this side of that line — exactly as `commands.ts` reaches down for `MenuBarMenu`.
+ */
+export type ContextMenuKind = 'manuscript' | 'tree-section' | 'panel' | 'deliverable'
+
+/** One resolved menu: what it acts on, and the registry rows that act on it. */
+export interface BuiltContextMenu {
+  label: string
+  items: MenuBarItem[]
+}
+
+/**
+ * What the shell hands the editor page so a right-click can become a menu. The page
+ * knows where the pointer is; only the shell can turn a kind into rows, because only
+ * the shell holds the command context.
+ */
+export interface ContextMenuSeam {
+  build: (kind: ContextMenuKind) => BuiltContextMenu
+  /**
+   * The section the COMMAND REGISTRY can currently see — not the one the page has
+   * selected. The two differ for exactly one commit: right-clicking a tree row picks
+   * that section, and the shell only learns about it after the page's bridge effect
+   * has run. A menu drawn in that window would name the previously-selected section in
+   * every one of its labels, which is precisely the thing a context menu must never do.
+   * The page holds the menu back until these agree.
+   */
+  selectedSectionId: string | null
+}
+
+export interface ContextMenuProps {
+  /** Names what the menu acts on, for screen readers: "Selection", "Section", … */
+  label: string
+  items: MenuBarItem[]
+  /** Viewport coordinates of the click — `clientX` / `clientY`, unmodified. */
+  x: number
+  y: number
+  onClose: () => void
+}
+
+/** Keep the whole menu on screen: flip back from an edge rather than hang off it. */
+const VIEWPORT_MARGIN = 8
+
+export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+
+  const keys = items
+    .filter((it): it is MenuBarAction => it.kind === 'action' && !it.disabled)
+    .map((it) => it.id)
+
+  /**
+   * Place AFTER mount, because placing correctly needs the RENDERED size: a menu opened
+   * near the bottom or the trailing edge has to come back inside the viewport, and no
+   * arithmetic on the click point alone can know how tall the rows came out.
+   *
+   * The dependency list is the POINT and nothing else, deliberately. `items` is rebuilt
+   * from the command registry on every render, so it is a new array identity every
+   * time; depending on it here meant this effect re-ran, called `setPlaced` with a
+   * fresh object, re-rendered, and ran again — "Maximum update depth exceeded", found
+   * in the browser the first time this menu was opened. A menu is anchored to where it
+   * was opened, so a new point (or a fresh mount — the caller keys it) is the only
+   * thing that can move it. `setPlaced` still compares before writing, so even an
+   * unexpected re-run cannot start the loop again.
+   */
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const { width, height } = el.getBoundingClientRect()
+    const maxBlock = window.innerHeight - height - VIEWPORT_MARGIN
+
+    // The pointer's distance from the INLINE-START edge, which is the right-hand edge
+    // when the document runs right-to-left.
+    const rawInline = rtl ? window.innerWidth - x : x
+    const maxInline = window.innerWidth - width - VIEWPORT_MARGIN
+    const inlineStart = `${Math.max(VIEWPORT_MARGIN, Math.min(rawInline, maxInline))}px`
+    const blockStart = `${Math.max(VIEWPORT_MARGIN, Math.min(y, maxBlock))}px`
+
+    setPlaced((previous) => {
+      const current = previous as Record<string, string> | null
+      if (
+        current?.['--ctx-inline-start'] === inlineStart &&
+        current['--ctx-block-start'] === blockStart
+      ) {
+        return previous
+      }
+      return {
+        '--ctx-inline-start': inlineStart,
+        '--ctx-block-start': blockStart,
+      } as CSSProperties
+    })
+  }, [x, y])
+
+  /**
+   * The keyboard lands on the first runnable row, the way opening a menu from the bar
+   * does — a menu you can open but not drive would fail the accessibility bar the menu
+   * bar already meets. Once per opening: re-focusing on every render would drag the
+   * caret back here while the writer was arrowing down the list.
+   */
+  const focusedOnce = useRef(false)
+  useLayoutEffect(() => {
+    if (focusedOnce.current) return
+    const first = keys[0]
+    if (!first) return
+    itemRefs.current.get(first)?.focus()
+    focusedOnce.current = true
+  }, [keys])
+
+  /**
+   * Click-outside and Escape close — the familiar dismissal. `mousedown` rather than
+   * `click`, so the menu is gone before whatever sits underneath reacts.
+   *
+   * There is deliberately NO `contextmenu` listener here, and that is a fix rather than
+   * an omission. Adding one closed the menu on the very event that had just opened it:
+   * React flushes this effect before the real browser event has finished bubbling to
+   * `document`, so the listener existed in time to hear its own opening right-click and
+   * shut the menu in the same gesture. It never appeared. (It was invisible in a
+   * synthetic `dispatchEvent` test, which completes propagation before effects run —
+   * only a real right-click showed it.)
+   *
+   * Nothing is lost by dropping it: a right-click somewhere else fires `mousedown`
+   * first, which closes this menu, and the `contextmenu` that follows opens the next
+   * one. One gesture, one menu, no race.
+   */
+  useEffect(() => {
+    const onDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) onClose()
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    // Scrolling or resizing under an open menu would leave it pointing at nothing.
+    document.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onClose)
+    window.addEventListener('scroll', onClose, true)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onClose)
+      window.removeEventListener('scroll', onClose, true)
+    }
+  }, [onClose])
+
+  const move = (currentId: string, dir: 1 | -1) => {
+    if (keys.length === 0) return
+    const i = keys.indexOf(currentId)
+    const n = i === -1 ? 0 : (i + dir + keys.length) % keys.length
+    const key = keys[n]
+    if (key) itemRefs.current.get(key)?.focus()
+  }
+
+  const activate = (item: MenuBarAction) => {
+    if (item.disabled) return
+    // Close FIRST: several of these commands move the focus on purpose (Add comment
+    // opens the composer and puts the caret in it), and a menu still on screen would
+    // take it straight back.
+    onClose()
+    item.run()
+  }
+
+  const onItemKeyDown = (item: MenuBarAction, e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault()
+        move(item.id, 1)
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        move(item.id, -1)
+        break
+      case 'Home':
+        e.preventDefault()
+        if (keys[0]) itemRefs.current.get(keys[0])?.focus()
+        break
+      case 'End':
+        e.preventDefault()
+        if (keys.at(-1)) itemRefs.current.get(keys.at(-1)!)?.focus()
+        break
+      case 'Enter':
+      case ' ':
+        e.preventDefault()
+        activate(item)
+        break
+      default:
+        break
+    }
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className="ed-menu-drop ed-context-menu"
+      role="menu"
+      aria-label={label}
+      // A right-click ON the menu is a mis-aim, not a request for the browser's menu
+      // about the menu. Swallow it and leave this one standing.
+      onContextMenu={(event) => event.preventDefault()}
+      // Hidden until placed, so it is never seen at the wrong point for one frame.
+      style={placed ?? { visibility: 'hidden' }}
+    >
+      {items.map((item) => {
+        if (item.kind === 'separator') {
+          return <div key={item.id} className="ed-menu-sep" role="separator" />
+        }
+        if (item.kind === 'submenu') return null
+        const checkable = item.checked !== undefined
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role={checkable ? 'menuitemcheckbox' : 'menuitem'}
+            aria-checked={checkable ? item.checked : undefined}
+            aria-keyshortcuts={item.shortcut}
+            className="ed-menuitem ed-menu-item"
+            tabIndex={-1}
+            disabled={item.disabled}
+            ref={(el) => {
+              itemRefs.current.set(item.id, el)
+            }}
+            onClick={() => activate(item)}
+            onKeyDown={(e) => onItemKeyDown(item, e)}
+          >
+            {checkable ? (
+              <span className="ed-menu-check" aria-hidden="true">
+                {item.checked ? '✓' : ''}
+              </span>
+            ) : null}
+            <span className="ed-menu-label">{item.label}</span>
+            {item.shortcut ? (
+              <span className="w-meta ed-menu-shortcut" aria-hidden="true">
+                {item.shortcut}
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
