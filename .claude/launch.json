@@ -135,6 +135,21 @@
       ],
       "port": 5183,
       "autoPort": false
+    },
+    {
+      "name": "studio-n9",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "exec",
+        "vite",
+        "--port",
+        "5184",
+        "--strictPort"
+      ],
+      "port": 5184,
+      "autoPort": false
     }
   ]
 }

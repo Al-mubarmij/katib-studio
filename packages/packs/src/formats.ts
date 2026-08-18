@@ -2,14 +2,18 @@
  * First-party Format records (DATA, ADR 0002). Ported from the `tableread`
  * prototype's cluster. Three peers to start (ADR 0007 — every format is a
  * first-class starting point, none is THE source you must go through):
- * Video script, Short, Newsletter.
+ * Video script, Short, Newsletter. N9 adds two more, both of them things a video
+ * script is repurposed INTO rather than started as: Thread and Article (ADR 0038).
+ * They are peers too — File ▸ New offers every Format, as it always has.
  *
  * A Format is a document's WRITING SURFACE. The production kind of a whole project
  * is a project type (`projectTypes.ts`) — "Long video" is one of those, and it
  * contains a Script document written in the "Video script" format (ADR 0023).
  *
- * Leaf-pack ids referenced here (previewLenses / shipPresets / repurposeTargets)
- * are seeded now and wired as those surfaces land; dangling ids stay inert.
+ * Leaf-pack ids referenced here (previewLenses / shipPresets) are seeded now and
+ * wired as those surfaces land; dangling ids stay inert. `repurposeTargets` is no
+ * longer one of those: N9 made it live, and it is now the declaration seam File ▸ New
+ * from Script reads (ADR 0038).
  */
 import { type Format } from '@katib/core'
 
@@ -72,7 +76,24 @@ export const LONG_VIDEO_FORMAT: Format = {
   timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
-  repurposeTargets: ['format.short-video', 'format.newsletter'],
+  /**
+   * WHAT THIS SCRIPT TURNS INTO (N9, ADR 0038). This field has been declared and read by
+   * NOTHING since ADR 0007; N9 revives it as the DECLARATION SEAM, so `File ▸ New from
+   * Script` is exactly this list and adding a target is adding an id here.
+   *
+   * The order is the ranking both of the studio's own research waves arrived at
+   * independently: newsletter, then thread, then article
+   * (`reference/repurposing-research-2026-08-17.md` §1).
+   *
+   * `format.short-video` CAME OFF, and that is a decision rather than an omission
+   * (ADR 0038). Once the field means "what New from Script offers", a Short does not
+   * belong in it: a Short is cut from ONE MARKED SECTION and already has its own better
+   * route (`edit.promoteShort`, ADR 0037 §4), which carries the mark, the hook, the title,
+   * the cover line and the caption. Seeding a whole 12-minute script into a Format capped
+   * at 45 seconds would be the studio doing something no writer asked for. Nothing is lost:
+   * Shorts still work, from the other direction.
+   */
+  repurposeTargets: ['format.newsletter', 'format.thread', 'format.article'],
   // The FIRST real deliverable set (ADR 0021 shipped the engine with none). It names
   // the long-video publish recipe, which is what File ▸ Publish assembles — the
   // engine refuses to assemble a set the Format has not declared, so this line is
@@ -119,10 +140,15 @@ export const NEWSLETTER_FORMAT: Format = {
   lengthUnit: 'read-min',
   tempoWpm: 240,
   editorSurface: 'prose',
+  // CONFIRMED rather than changed in N9 (ADR 0038): the roles, the unit and the reading
+  // pace were already right, and the only thing missing was the trade's own conventions
+  // beside them. Subject lines are quoted at 30–40 characters because that is what a
+  // phone shows; the dek is the preheader, which every email client treats as its own
+  // field beside the subject rather than as the body's first line.
   structureTemplate: [
-    { role: 'subject', label: 'Subject', max: 1 },
-    { role: 'dek', label: 'Dek', max: 1 },
-    { role: 'section', label: 'Section' },
+    { role: 'subject', label: 'Subject', max: 1, hint: 'A phone shows about 30–40 characters.' },
+    { role: 'dek', label: 'Dek', max: 1, hint: 'The preheader. It sits beside the subject, not inside the body.' },
+    { role: 'section', label: 'Section', hint: 'Short paragraphs read better here than dense blocks.' },
     { role: 'ps', label: 'P.S.', max: 1 },
   ],
   // The same de-duplication as the two video Formats (DA-C): the tree and the Skim lens
@@ -140,4 +166,116 @@ export const NEWSLETTER_FORMAT: Format = {
   // the writer the rest.
   deliverableSetIds: ['publish.long-video'],
   methodTags: ['newsletter'],
+}
+
+/**
+ * THREAD (N9, ADR 0038) — the second-most-named thing a long video is repurposed into,
+ * in both of this studio's own research waves (`reference/repurposing-research-2026-08-17.md`
+ * §1, §4). It is pack DATA like every other Format: adding it is adding this record.
+ *
+ * THE LENGTH UNIT IS THE POINT. `LengthUnit` has reserved `'posts'` since the type was
+ * written and NO Format has ever used it (`packages/core/src/types.ts`) — a breadcrumb
+ * left for exactly this Format. A thread's length is not words and not minutes: it is a
+ * count of posts, and one section here IS one post, which is why the count the ticker
+ * reads is the section count.
+ *
+ * THE STRUCTURE is the convention every cited guide describes: a hook post, then one
+ * clear point per post, then a closing post. It mirrors the Short Format's
+ * `cold-open / turn / cta` almost exactly — the same pattern in a different medium — and
+ * it deliberately shares the `hook` and `cta` ROLE IDS with the Video script, which is
+ * what lets "New from Script" put the script's hook in the thread's hook without any
+ * mapping table (ADR 0038).
+ *
+ * THE NUMBERS in the hints are the trade's, not this studio's: X's standard post limit is
+ * 280 characters, and the guides put the readable length at 5–10 posts, past which
+ * drop-off is significant. They are hints on a slot — the writer is never stopped, and no
+ * count here is a score (ADR 0004).
+ */
+export const THREAD_FORMAT: Format = {
+  id: 'format.thread',
+  family: 'social',
+  label: 'Thread',
+  lengthUnit: 'posts',
+  tempoWpm: 240, // read, not spoken — the same reading pace the Newsletter uses
+  editorSurface: 'post-composer',
+  structureTemplate: [
+    {
+      role: 'hook',
+      label: 'Hook',
+      max: 1,
+      hint: 'The first post. It is the whole thread’s advert. About 280 characters.',
+    },
+    {
+      role: 'point',
+      label: 'Point',
+      hint: 'One clear point per post. Threads read best at 5–10 posts.',
+    },
+    {
+      role: 'cta',
+      label: 'Closing post',
+      max: 1,
+      hint: 'What you want read, watched or subscribed to next.',
+    },
+  ],
+  // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are
+  // the ones with no other home: named lanes across the posts, and the alternates.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.plaintext'],
+  repurposeTargets: [],
+  // The same reason the Short and the Newsletter declare it (ADR 0037 §3): a thread cut
+  // from a video's script belongs to that video's job, and a job hands off under ONE
+  // recipe. The packet engine requires the document's Format to vouch for the set being
+  // assembled (ADR 0021), so a Format a Long-video job may hold has to declare that set.
+  deliverableSetIds: ['publish.long-video'],
+  methodTags: ['thread', 'social'],
+}
+
+/**
+ * ARTICLE (N9, ADR 0038) — the "pillar" derivative, Tier-A in both research waves
+ * (`reference/repurposing-research-2026-08-17.md` §1, §4).
+ *
+ * It is close to the Newsletter on purpose and is NOT a copy of it: the two open
+ * differently. A newsletter opens with a SUBJECT LINE, which is an email field with an
+ * email's constraints; an article opens with a HEADLINE and a DEK — the subhead that
+ * "expands on the main points the headline addresses" — which is the trade's own two-part
+ * opening for a piece of writing on a page.
+ *
+ * It ends with a `cta`, and that role id is shared with the Video script deliberately, so
+ * a script's closing ask lands in the article's closing ask when it is seeded (ADR 0038).
+ * The blog anatomy the guides describe names that closing ask as a part of the piece.
+ *
+ * `lengthUnit: 'words'` — the unit the whole trade quotes an article in, and the reason
+ * the current guidance ("usually between 1,500 and 2,500 words") is a hint here rather
+ * than a cap: this studio states conventions and never gates a keystroke (ADR 0026).
+ */
+export const ARTICLE_FORMAT: Format = {
+  id: 'format.article',
+  family: 'article',
+  label: 'Article',
+  lengthUnit: 'words',
+  tempoWpm: 240, // read, not spoken
+  editorSurface: 'prose',
+  structureTemplate: [
+    { role: 'headline', label: 'Headline', max: 1, hint: 'What the piece is, in one line.' },
+    {
+      role: 'dek',
+      label: 'Dek',
+      max: 1,
+      hint: 'The subhead under the headline. It expands on what the headline says.',
+    },
+    {
+      role: 'section',
+      label: 'Section',
+      hint: 'One idea under its own heading. Current guidance runs 1,500–2,500 words in all.',
+    },
+    { role: 'cta', label: 'Closing ask', max: 1, hint: 'What the reader should do next.' },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.paginated', 'preview.skim'],
+  shipPresets: ['export.plaintext', 'export.email-html'],
+  repurposeTargets: [],
+  // See THREAD_FORMAT above, and ADR 0037 §3.
+  deliverableSetIds: ['publish.long-video'],
+  methodTags: ['article'],
 }

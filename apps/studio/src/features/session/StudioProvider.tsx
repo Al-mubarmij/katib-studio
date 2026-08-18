@@ -60,6 +60,8 @@ import {
   deleteScreenNote as deleteScreenNotePure,
   deliverablesOf,
   promoteShortToDocument,
+  deriveDocumentFromSource,
+  repurposeTargetsFor,
   shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
@@ -158,6 +160,7 @@ import {
   deliverablesProfileFor,
   formatFor,
   landingSeed,
+  listFormats,
   projectTypeFor,
 } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
@@ -323,6 +326,17 @@ export async function persistBackCatalogueDocument(
   }
 }
 
+/**
+ * A request to show two of one document's saves side by side. Raised by a derived
+ * document's stale line (ADR 0038) and satisfied by the editor page, which owns the
+ * comparison lens. Read-only from end to end: nothing on this path writes.
+ */
+export interface PendingComparison {
+  documentId: string
+  beforeVersionId: string
+  afterVersionId: string
+}
+
 export interface StudioValue {
   // Library
   documents: DocumentSummary[]
@@ -335,6 +349,28 @@ export interface StudioValue {
    * (ADR 0037 §4). Nothing is removed from the script; the mark and its plan stay.
    */
   promoteShort: (sectionId: string) => Promise<void>
+  /**
+   * The Formats the OPEN document declares it turns into — its Format's own
+   * `repurposeTargets`, resolved against the registry (ADR 0038). Empty for a document
+   * whose Format declares none, which is what greys the whole `File ▸ New from Script`
+   * group rather than hiding it.
+   */
+  repurposeTargets: Format[]
+  /**
+   * Make a new document of `targetFormatId` seeded from the OPEN document's sections, in
+   * the same project, stamped with where it came from (ADR 0038). A copy made once: the
+   * source is not touched and the two never fall back into step.
+   */
+  newFromScript: (targetFormatId: string) => Promise<void>
+  /**
+   * Open the SOURCE of a derived document with the two versions its stale line names
+   * already chosen for comparison — the stale guard's "look at what changed" jump. It
+   * only ever READS: the comparison lens is read-only and this writes nothing anywhere.
+   */
+  compareDerivedSource: (documentId: string, beforeVersionId: string, afterVersionId: string) => Promise<void>
+  /** The comparison a jump has asked for, until the editor page has opened it. */
+  pendingComparison: PendingComparison | null
+  clearPendingComparison: () => void
   openDocument: (id: string) => Promise<void>
   /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
@@ -1422,6 +1458,104 @@ export function StudioProvider({
       await refreshProjects()
     },
     [repository, refreshLibrary, refreshProjects, projectOf],
+  )
+
+  /**
+   * NEW FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
+   *
+   * Copy the open document's own sections into a new document of a Format its Format
+   * declares it turns into, stamp where they came from, file it in the same project, and
+   * open it. Everything the writer then does to it is theirs; nothing here ever runs
+   * again on that document.
+   *
+   * THREE THINGS ARE DELIBERATE.
+   *
+   *  · **The target list is pack DATA, read from the SOURCE's Format**
+   *    (`repurposeTargets`). This function knows no Format id by name, so adding a target
+   *    is adding an id to a pack. A request for a Format the source does not declare is
+   *    refused here as well as greyed in the menu, because a command context can go stale
+   *    between the two.
+   *  · **The stamp names the source's newest SAVED version**, not its live state. The
+   *    words copied are the live ones — including anything typed since the last save — and
+   *    that is why the guard's sentence says the script has been SAVED since rather than
+   *    claiming the words differ. Over-reporting a save is honest; claiming a difference
+   *    the studio has not measured would not be.
+   *  · **It lands you in the new document**, unlike promoting a Short above. The two acts
+   *    have opposite shapes: a writer promotes three shorts in a row and wants to stay in
+   *    the script, and a writer who asks for the newsletter is going to go and write it.
+   */
+  const newFromScriptAction = useCallback(
+    async (targetFormatId: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const targets = repurposeTargetsFor(formatFor(doc.formatId), listFormats())
+      const target = targets.find((candidate) => candidate.id === targetFormatId)
+      if (!target) return
+      if (!protectVisibleWork('start the new document')) return
+      // Newest first, which is what `listVersions` promises. A script that has never been
+      // saved has none, and the stamp records the copy without inventing a version.
+      const newestVersion = listVersions(doc.id)[0]
+      let filed: StudioDocument
+      try {
+        const derived = deriveDocumentFromSource({
+          source: doc,
+          target,
+          ...(newestVersion
+            ? {
+                sourceVersion: {
+                  id: newestVersion.id,
+                  label: newestVersion.label,
+                  createdAt: newestVersion.createdAt,
+                },
+              }
+            : {}),
+          now: nowIso(),
+          mintId: () => crypto.randomUUID(),
+        })
+        filed = fileDocumentInProject(derived, projectIdOf(doc))
+        await repository.save(filed)
+      } catch {
+        setNotice(errorNotice(`Sorry, a ${target.label} could not be made from this document.`))
+        return
+      }
+      currentVersionIdRef.current = null // a fresh document: its first save is a root
+      resetHistory()
+      takesRef.current = emptyTakes()
+      setTakes(takesRef.current)
+      activeDocRef.current = filed
+      setActiveDocument(filed)
+      setLastSavedAt(filed.updatedAt)
+      setDirty(false)
+      setBackup(null)
+      setView('editor')
+      setNotice(
+        infoNotice(
+          `Started from “${doc.title}”. The words are copied — this document is yours now, and the script is untouched.`,
+        ),
+      )
+      await refreshLibrary()
+      await refreshProjects()
+    },
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
+  )
+
+  /**
+   * THE STALE GUARD'S ONE JUMP. It opens the source and asks the editor page to put the
+   * two named saves side by side in the comparison lens that already ships (`FR-U177`).
+   *
+   * A pending REQUEST rather than a direct call, because the lens lives inside the editor
+   * page's own state and the source may not even be the open document yet. The page picks
+   * it up once that document is really open and clears it; a request nobody could satisfy
+   * simply expires with the next one.
+   */
+  const [pendingComparison, setPendingComparison] = useState<PendingComparison | null>(null)
+  const clearPendingComparison = useCallback(() => setPendingComparison(null), [])
+  const compareDerivedSource = useCallback(
+    async (documentId: string, beforeVersionId: string, afterVersionId: string) => {
+      setPendingComparison({ documentId, beforeVersionId, afterVersionId })
+      if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
+    },
+    [],
   )
 
   const openDocument = useCallback(
@@ -3398,6 +3532,13 @@ export function StudioProvider({
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
   )
+  // What this document turns into — its own Format's declaration, resolved against the
+  // registry so a target id no Format answers to is dropped rather than offered
+  // (ADR 0038). A Format that declares none yields an empty list, and the menu greys.
+  const repurposeTargets = useMemo(
+    () => repurposeTargetsFor(activeFormat, listFormats()),
+    [activeFormat],
+  )
   // The project you are INSIDE (ADR 0023). `projectIdOf` is the one membership rule, so
   // an unfiled document resolves to the default project — there is always a real project
   // behind an open document, never a nameless "somewhere".
@@ -3446,6 +3587,11 @@ export function StudioProvider({
       refreshLibrary,
       createDocument: createDocumentAction,
       promoteShort: promoteShortAction,
+      repurposeTargets,
+      newFromScript: newFromScriptAction,
+      compareDerivedSource,
+      pendingComparison,
+      clearPendingComparison,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -3565,6 +3711,11 @@ export function StudioProvider({
       refreshLibrary,
       createDocumentAction,
       promoteShortAction,
+      repurposeTargets,
+      newFromScriptAction,
+      compareDerivedSource,
+      pendingComparison,
+      clearPendingComparison,
       openDocument,
       requestDeleteDocument,
       deleteDocument,

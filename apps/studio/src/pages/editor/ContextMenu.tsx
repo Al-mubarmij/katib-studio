@@ -41,7 +41,12 @@ import './menubar.css'
  * page needs to NAME a kind when it reports a right-click, so the name has to be on
  * this side of that line — exactly as `commands.ts` reaches down for `MenuBarMenu`.
  */
-export type ContextMenuKind = 'manuscript' | 'tree-section' | 'panel' | 'deliverable'
+export type ContextMenuKind =
+  | 'manuscript'
+  | 'tree-document'
+  | 'tree-section'
+  | 'panel'
+  | 'deliverable'
 
 /** One resolved menu: what it acts on, and the registry rows that act on it. */
 export interface BuiltContextMenu {

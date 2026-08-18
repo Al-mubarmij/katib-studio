@@ -257,6 +257,37 @@ export type DocumentAncestry =
       sourceSectionId: string
       promotedAt: string
     }
+  /**
+   * THE LINEAGE STAMP (ADR 0038) — the first document-to-document record that carries a
+   * point in the source's HISTORY, not only its identity.
+   *
+   * It is a ONE-TIME FACT and never a live link: nothing reads it to rewrite this
+   * document, and editing the source cannot change a character here. Its whole job is to
+   * let the derived document say two true sentences — where its first draft came from,
+   * and whether the source has been saved since. See `derivedDocument.ts`.
+   */
+  | {
+      kind: 'derived'
+      sourceDocumentId: string
+      sourceTitle: string
+      /**
+       * The source's saved version this was copied from, when the source had one. A
+       * source that had never been saved has no version to name, so this is absent and
+       * the stamp still records the moment (`derivedAt`) and the words it copied.
+       *
+       * The id is the durable identity; the two fields beside it are what a person
+       * reads, and they are stored rather than looked up because history is capped at
+       * 50 saves per document (`versionsStore.ts`) — the version this names can fall
+       * out of the store, and the sentence must stay true when it does.
+       */
+      sourceVersionId?: string
+      /** The version's own label at copy time — a milestone name, or its timestamp. */
+      sourceVersionLabel?: string
+      /** When that version was saved (ISO). The durable half of the comparison. */
+      sourceVersionSavedAt?: string
+      /** When the copy was made (ISO). */
+      derivedAt: string
+    }
 
 export interface StudioDocument {
   id: string

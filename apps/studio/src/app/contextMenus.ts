@@ -71,8 +71,18 @@ import {
  */
 const SEPARATOR = 'separator'
 
-/** A row: one registry command id, or `SEPARATOR`. */
-type SpecRow = string
+/**
+ * A row: one registry command id, `SEPARATOR`, or a whole MENU PATH.
+ *
+ * The path form exists for one honest reason: a menu group whose rows come from pack
+ * DATA cannot be listed here. `File ▸ New from Script` is one row per Format the open
+ * document declares it turns into (ADR 0038), which is known at render time and nowhere
+ * else. Naming the PATH keeps every rule this file is built on: the rows are still
+ * commands resolved out of the one registry, they still carry the same labels and greyed
+ * states as the menu bar, and they are by construction reachable from the menu bar,
+ * because the path IS their menu-bar home.
+ */
+type SpecRow = string | { readonly menuPath: readonly string[] }
 
 interface ContextMenuSpec {
   /** Names the menu for screen readers — what it acts on, not what it is called. */
@@ -100,6 +110,23 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       'edit.addComment',
       'edit.linkSourcePassage',
     ],
+  },
+
+  /**
+   * A DOCUMENT ROW IN THE TREE (N9, ADR 0038). The project tree is how a writer moves
+   * around a job, so it is where "and now the newsletter" is asked for — right on the
+   * Script it comes from, which is also the only place the act is unambiguous with two
+   * documents in the job.
+   *
+   * The rows are the File menu's own `New from Script` submenu, resolved live, so a Format
+   * that turns into nothing shows the same single greyed row here that it shows there.
+   * Duplicate joins it because it is the neighbouring act on the same object — the other
+   * way one document becomes two — and it makes the difference between the two visible in
+   * one place: a duplicate is the same Format, a derived document is another one.
+   */
+  'tree-document': {
+    label: 'Document',
+    rows: [{ menuPath: ['File', 'New from Script'] }, SEPARATOR, 'file.duplicate'],
   },
 
   /**
@@ -163,9 +190,35 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
 export function contextMenuCommandIds(): string[] {
   const ids = new Set<string>()
   for (const spec of Object.values(CONTEXT_MENUS)) {
-    for (const row of spec.rows) if (row !== SEPARATOR) ids.add(row)
+    for (const row of spec.rows) {
+      // A path row names no id: its rows are whatever the registry puts under that menu
+      // path at render time, and they carry that path by construction.
+      if (typeof row !== 'string' || row === SEPARATOR) continue
+      ids.add(row)
+    }
   }
   return [...ids]
+}
+
+/**
+ * One registry command as the row both surfaces render. Shared by the id form and the
+ * path form so a path row can never drift from a named one.
+ */
+function toAction(
+  command: ReturnType<typeof resolveCommands>[number],
+  ctx: CommandContext,
+): MenuBarAction {
+  return {
+    kind: 'action',
+    id: command.id,
+    label: commandLabel(command, ctx),
+    shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
+    disabled: !commandEnabled(command, ctx),
+    checked: command.checked ? command.checked(ctx) : undefined,
+    run: () => {
+      if (commandEnabled(command, ctx)) command.run(ctx)
+    },
+  }
 }
 
 /**
@@ -186,7 +239,20 @@ export function buildContextMenu(
   const byId = new Map(resolveCommands(ctx).map((command) => [command.id, command]))
   const items: MenuBarItem[] = []
 
+
+  const commands = resolveCommands(ctx)
   for (const row of spec.rows) {
+    if (typeof row !== 'string') {
+      // Every command whose menu path is exactly this one, in registry order — the same
+      // rows, in the same order, as the menu bar's own submenu.
+      for (const command of commands) {
+        const menu = command.menu ?? []
+        if (menu.length !== row.menuPath.length) continue
+        if (!menu.every((part, i) => part === row.menuPath[i])) continue
+        items.push(toAction(command, ctx))
+      }
+      continue
+    }
     if (row === SEPARATOR) {
       // Never open with a rule, and never draw two in a row — a group whose every row
       // was dropped must not leave its separator behind.
@@ -197,18 +263,7 @@ export function buildContextMenu(
     }
     const command = byId.get(row)
     if (!command) continue
-    const action: MenuBarAction = {
-      kind: 'action',
-      id: command.id,
-      label: commandLabel(command, ctx),
-      shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
-      disabled: !commandEnabled(command, ctx),
-      checked: command.checked ? command.checked(ctx) : undefined,
-      run: () => {
-        if (commandEnabled(command, ctx)) command.run(ctx)
-      },
-    }
-    items.push(action)
+    items.push(toAction(command, ctx))
   }
 
   // A trailing rule is the same defect as a leading one.

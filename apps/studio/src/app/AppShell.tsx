@@ -196,6 +196,7 @@ export function AppShell() {
       view: studio.view,
       hasDocument: studio.activeDocument !== null,
       documentTitle: studio.activeDocument?.title ?? null,
+      formatLabel: studio.activeFormat?.label ?? null,
       dirty: studio.dirty,
       saving: studio.saving,
       canUndo: studio.canUndo,
@@ -211,6 +212,11 @@ export function AppShell() {
       // "Add document" acts on the project you are inside, so it files the new document
       // under the open document's project rather than dropping it in the default one.
       addDocument: (formatId) => void studio.createDocument(formatId, studio.activeProject?.id),
+      // What this document turns into, and the act itself (ADR 0038). Both come straight
+      // from the provider: the list is the open Format's own pack declaration, and the
+      // action files the seeded copy in the same project and opens it.
+      repurposeTargets: studio.repurposeTargets,
+      newFromScript: (formatId) => void studio.newFromScript(formatId),
       save: () => void studio.save(),
       duplicate: () => {
         const id = studio.activeDocument?.id

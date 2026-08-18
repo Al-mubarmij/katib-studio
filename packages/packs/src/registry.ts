@@ -4,7 +4,13 @@
  * (salvage §5 — first-party packs are the correct end state for now).
  */
 import { type Format } from '@katib/core'
-import { LONG_VIDEO_FORMAT, NEWSLETTER_FORMAT, SHORT_VIDEO_FORMAT } from './formats'
+import {
+  ARTICLE_FORMAT,
+  LONG_VIDEO_FORMAT,
+  NEWSLETTER_FORMAT,
+  SHORT_VIDEO_FORMAT,
+  THREAD_FORMAT,
+} from './formats'
 import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE, type ProjectType } from './projectTypes'
 import { TUTORIAL_PROJECT_TYPE } from './tutorialProject'
 
@@ -12,6 +18,11 @@ const FORMATS: Record<string, Format> = {
   [LONG_VIDEO_FORMAT.id]: LONG_VIDEO_FORMAT,
   [SHORT_VIDEO_FORMAT.id]: SHORT_VIDEO_FORMAT,
   [NEWSLETTER_FORMAT.id]: NEWSLETTER_FORMAT,
+  // N9's two repurpose targets (ADR 0038). Registered like any other Format, so they are
+  // offered by File ▸ New, resolvable by `formatFor`, and reachable as a repurpose target
+  // only because the Video script's own `repurposeTargets` names them.
+  [THREAD_FORMAT.id]: THREAD_FORMAT,
+  [ARTICLE_FORMAT.id]: ARTICLE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

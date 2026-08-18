@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   withProjectBrief,
   promotedShortSectionIds,
+  derivedSourceState,
+  derivedStampOf,
   projectBriefOf,
   createDocument,
   createProject,
@@ -588,6 +590,144 @@ describe('a multi-document project through a Project Copy', () => {
     expect(
       [...promotedShortSectionIds(importedScript!.id, imported.filter((d) => d !== undefined))],
     ).toEqual([importedScript!.sections[0]!.id])
+  })
+})
+
+/* ---- a DERIVED document through `.ktb` (N9, ADR 0038) ----------------------- */
+
+describe('a derived document through a Project Copy', () => {
+  it('re-points its lineage stamp at the imported script AND the imported save', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const history: DocumentVersion[] = [
+      {
+        id: 'ver-old',
+        docId: script.id,
+        label: 'Locked draft',
+        createdAt: '2026-08-18T10:00:00.000Z',
+        wordCount: 3,
+        snapshot: script,
+      },
+    ]
+    const letter = {
+      ...makeDoc({
+        id: 'letter-doc',
+        title: 'رسالة',
+        sections: [{ id: 'n1', title: 'Section', body: 'لم يكن المفاعل هو السبب.' }],
+        materials: [],
+      }),
+      formatId: 'format.newsletter',
+      ancestry: {
+        kind: 'derived' as const,
+        sourceDocumentId: script.id,
+        sourceTitle: 'Script',
+        sourceVersionId: 'ver-old',
+        sourceVersionLabel: 'Locked draft',
+        sourceVersionSavedAt: '2026-08-18T10:00:00.000Z',
+        derivedAt: '2026-08-18T12:00:00.000Z',
+      },
+    }
+    const project = {
+      ...createProject({ id: 'project-1', now: '2026-08-18T00:00:00.000Z' }),
+      documentIds: [script.id, letter.id],
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [
+        { ...script, projectId: project.id },
+        { ...letter, projectId: project.id },
+      ],
+      materials: [],
+      versions: { [script.id]: history },
+    })
+    const repository = memoryRepo()
+    const saved: Project[] = []
+    await importKtbIntoLibrary(bundle, repository, {
+      newId: sequentialIds('fresh'),
+      projectRepository: {
+        list: () => Promise.resolve([...saved]),
+        save: (item) => {
+          saved.push(item)
+          return Promise.resolve()
+        },
+        delete: () => Promise.resolve(),
+      },
+    })
+
+    const summaries = await repository.list()
+    const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
+    const importedScript = imported.find((doc) => doc?.title === 'Script')!
+    const importedLetter = imported.find((doc) => doc?.ancestry?.kind === 'derived')!
+    const stamp = derivedStampOf(importedLetter)!
+
+    // The document end, re-pointed at the imported script rather than the file's old id.
+    expect(stamp.sourceDocumentId).toBe(importedScript.id)
+    expect(stamp.sourceDocumentId).not.toBe('script-doc')
+    // The VERSION end too — versions are reminted on import, so an un-remapped stamp
+    // would leave the stale guard's comparison pointing at a save nobody has.
+    const importedHistory = listVersions(importedScript.id)
+    expect(importedHistory).toHaveLength(1)
+    expect(stamp.sourceVersionId).toBe(importedHistory[0]!.id)
+    expect(stamp.sourceVersionId).not.toBe('ver-old')
+    // The readable half is untouched — it is what keeps the sentence true either way.
+    expect(stamp.sourceVersionSavedAt).toBe('2026-08-18T10:00:00.000Z')
+    expect(stamp.sourceVersionLabel).toBe('Locked draft')
+
+    // And the guard reads the imported pair exactly as it read the original.
+    expect(derivedSourceState(stamp, { found: true, versions: importedHistory }).status).toBe(
+      'unchanged',
+    )
+  })
+
+  it('keeps the stamp but drops the id when the file carried no history for the script', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const letter = {
+      ...makeDoc({
+        id: 'letter-doc',
+        title: 'Letter',
+        sections: [{ id: 'n1', title: 'Section', body: 'one two' }],
+        materials: [],
+      }),
+      formatId: 'format.newsletter',
+      ancestry: {
+        kind: 'derived' as const,
+        sourceDocumentId: script.id,
+        sourceTitle: 'Script',
+        sourceVersionId: 'ver-gone',
+        sourceVersionLabel: 'v2',
+        sourceVersionSavedAt: '2026-08-18T10:00:00.000Z',
+        derivedAt: '2026-08-18T12:00:00.000Z',
+      },
+    }
+    const project = {
+      ...createProject({ id: 'project-2', now: '2026-08-18T00:00:00.000Z' }),
+      documentIds: [script.id, letter.id],
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [
+        { ...script, projectId: project.id },
+        { ...letter, projectId: project.id },
+      ],
+      materials: [],
+      versions: {},
+    })
+    const repository = memoryRepo()
+    // A different prefix from the test above: the version store persists across the two,
+    // and the importer refuses a fresh id that collides with anything already stored.
+    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('again') })
+    const summaries = await repository.list()
+    const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
+    const stamp = derivedStampOf(imported.find((doc) => doc?.ancestry?.kind === 'derived')!)!
+    // A dangling id would be a pointer at a save nobody has; the date is what the writer
+    // reads, and it survives.
+    expect(stamp.sourceVersionId).toBeUndefined()
+    expect(stamp.sourceVersionSavedAt).toBe('2026-08-18T10:00:00.000Z')
   })
 })
 

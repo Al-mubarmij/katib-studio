@@ -33,10 +33,11 @@
  * sentences. A prose copy would drift the first time a pack changed, and drift is the
  * exact failure N3 had to write a compiler-backed test to stop.
  */
-import { findSearchSpans } from '@katib/core'
+import { findSearchSpans, repurposeTargetsFor } from '@katib/core'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
+  findFormat,
   listFormats,
 } from '@katib/packs'
 
@@ -817,6 +818,59 @@ function formatsPage(): HelpPage {
 }
 
 /**
+ * NEW FROM SCRIPT (N9, ADR 0038). Built from the packs, so the list of what a Script
+ * turns into is the same list the File menu offers and cannot fall behind it.
+ *
+ * It carries the two sentences a writer would otherwise have to discover: the copy is
+ * theirs the moment it exists, and the line at the top of it is about SAVES, not about
+ * whether the words differ.
+ */
+function repurposingPage(): HelpPage {
+  const script = findFormat('format.long-video')
+  const targets = repurposeTargetsFor(script, listFormats())
+  return {
+    id: 'new-from-script',
+    title: 'One script, many outputs',
+    summary: 'Start the newsletter, the thread or the article from the script you wrote.',
+    section: 'Keeping your work',
+    keywords: ['repurpose', 'newsletter', 'thread', 'article', 'derive', 'stale', 'reuse'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'File ▸ New from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
+      },
+      {
+        kind: 'facts',
+        // Read from the Script Format's own `repurposeTargets`, so this page and the menu
+        // are the same list. A pack that declares another target adds a row to both.
+        items: targets.map((target) => ({
+          term: target.label,
+          note: `Its own structure${
+            target.lengthUnit === 'posts'
+              ? ', measured in posts — one section is one post.'
+              : target.lengthUnit === 'words'
+                ? ', measured in words.'
+                : ', measured in reading minutes.'
+          }`,
+        })),
+      },
+      {
+        kind: 'para',
+        text: 'Sections land by ROLE where the two formats agree — a script’s hook becomes a thread’s hook, its CTA becomes the closing post — and everything else lands in the format’s own body slot, in the order you wrote it. Empty slots the script had nothing for stay empty, exactly as a blank document of that format would.',
+      },
+      {
+        kind: 'para',
+        text: 'A derived document says at the top where it came from, and whether that document has been saved since. It says SAVED, not "out of date", because saves are what the studio actually knows — it has not compared a word of the two, and it never will: you have been rewriting this one on purpose. Nothing is ever updated for you. “See what changed there” opens the script’s own two-version comparison so you can decide what, if anything, to carry over by hand.',
+      },
+      {
+        kind: 'para',
+        text: 'A Short is not on this list, and that is deliberate: a Short is cut from one marked section, so it has its own better route — mark the section, then “Make this a Short document”, which carries the mark, the hook, the title, the cover line and the caption with it.',
+      },
+    ],
+  }
+}
+
+/**
  * Every page, in the order the list shows them. Built rather than declared, because
  * seven of them read the packs — so a pack change moves the Help page with it.
  */
@@ -971,6 +1025,7 @@ export function buildHelpPages(): HelpPage[] {
     SAVING,
     MENUS_AND_KEYS,
     formatsPage(),
+    repurposingPage(),
   ]
 }
 

@@ -322,6 +322,12 @@ export function ProjectTree({
             data-tree-section-id={
               row.action.kind === 'locate-section' ? row.action.sectionId : undefined
             }
+            // The same handle for a DOCUMENT row (ADR 0038), so a right-click on the
+            // Script can offer what it turns into. Same posture as the line above: a data
+            // attribute, so the tree still knows nothing about menus.
+            data-tree-document-id={
+              row.action.kind === 'open-document' ? row.action.documentId : undefined
+            }
             tabIndex={row.id === tabStopId ? 0 : -1}
             className={cn(
               'pt-row',

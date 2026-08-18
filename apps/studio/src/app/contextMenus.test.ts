@@ -28,6 +28,7 @@ function contextWithEditor(): CommandContext {
     view: 'editor',
     hasDocument: true,
     documentTitle: 'Script',
+    formatLabel: null,
     dirty: false,
     saving: false,
     canUndo: false,
@@ -35,6 +36,8 @@ function contextWithEditor(): CommandContext {
     formats: [{ id: 'format.long-video', label: 'Video script' }],
     projectTypes: [{ id: 'type.long-video', label: 'Long video' }],
     formatsAtLimit: [],
+    repurposeTargets: [],
+    newFromScript: () => {},
     projectTitle: 'A project',
     exportEntries: [],
     editor: {

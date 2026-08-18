@@ -56,6 +56,11 @@ export interface CommandContext {
   hasDocument: boolean
   /** The open document's title, for labels that name what they act on. */
   documentTitle: string | null
+  /**
+   * The open document's Format label, for the rows that name what KIND of thing is open
+   * ("A Newsletter is not made into anything else"). Null in the library.
+   */
+  formatLabel: string | null
   dirty: boolean
   saving: boolean
   canUndo: boolean
@@ -89,6 +94,18 @@ export interface CommandContext {
   newProjectOfType: (typeId: string) => void
   /** Add a blank document to the project you are inside, in the chosen format. */
   addDocument: (formatId: string) => void
+  /**
+   * What the OPEN document turns into — its Format's own `repurposeTargets`, resolved
+   * (ADR 0038). DATA, exactly like `formats` above, so `File ▸ New from Script` is one
+   * row per declared target with no code change when a pack declares another. Empty in
+   * the library and for a Format that declares none.
+   */
+  repurposeTargets: readonly { id: string; label: string }[]
+  /**
+   * Start a new document of that Format, seeded from the open document's own words and
+   * stamped with where they came from (ADR 0038).
+   */
+  newFromScript: (formatId: string) => void
   save: () => void
   duplicate: () => void
   deleteDocument: () => void
@@ -319,6 +336,48 @@ const REGISTRY: CommandEntry[] = [
         c.view === 'editor' && !c.formatsAtLimit.includes(format.id),
       run: (c: CommandContext) => c.addDocument(format.id),
     })),
+  /**
+   * NEW FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
+   *
+   * One row per Format the OPEN document's Format declares it turns into. The list is
+   * pack DATA read through `repurposeTargets`, the field ADR 0007 declared and nothing
+   * ever read; adding a target is adding an id to a pack, exactly as File ▸ New and
+   * File ▸ Add document already work.
+   *
+   * It is NOT "Add document" with a copy step. Add document makes a BLANK document of any
+   * Format; this one copies the words, records where they came from, and is offered only
+   * where the pack says the two Formats are related. Keeping them apart is what lets the
+   * blank route stay blank.
+   *
+   * GREYED, NEVER HIDDEN, in both off states. A submenu whose rows all vanished is a
+   * submenu that vanished, so when a document turns into nothing the group still shows —
+   * with ONE disabled row saying so in the Format's own word. That is the registry's own
+   * rule for a command that does not apply (ADR 0013), and the same shape "Already a
+   * Short document" takes one row up.
+   */
+  (ctx) => {
+    if (ctx.repurposeTargets.length === 0) {
+      const from = ctx.formatLabel
+      return [
+        {
+          id: 'file.newFromScript.none',
+          label: from ? `A ${from} is not made into anything else` : 'Open a document first',
+          menu: ['File', 'New from Script'],
+          group: 'new',
+          enabled: () => false,
+          run: () => {},
+        },
+      ]
+    }
+    return ctx.repurposeTargets.map((target) => ({
+      id: `file.newFromScript.${target.id}`,
+      label: target.label,
+      menu: ['File', 'New from Script'],
+      group: 'new',
+      enabled: (c: CommandContext) => c.view === 'editor',
+      run: (c: CommandContext) => c.newFromScript(target.id),
+    }))
+  },
   // PROMISE 1 — "keep it here, in the studio."
   {
     id: 'file.save',

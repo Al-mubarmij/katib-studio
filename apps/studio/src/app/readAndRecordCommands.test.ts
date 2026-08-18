@@ -17,6 +17,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     view: 'library',
     hasDocument: false,
     documentTitle: null,
+    formatLabel: null,
     dirty: false,
     saving: false,
     canUndo: false,
@@ -24,6 +25,8 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: [],
     projectTypes: [],
     formatsAtLimit: [],
+    repurposeTargets: [],
+    newFromScript: () => {},
     projectTitle: null,
     exportEntries: [],
     editor: null,
@@ -110,6 +113,7 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
     view: 'editor',
     hasDocument: true,
     documentTitle: 'A script',
+    formatLabel: 'Video script',
     editor: editorBridge(bridge),
   })
 }

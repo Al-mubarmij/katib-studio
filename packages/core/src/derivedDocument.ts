@@ -1,0 +1,324 @@
+/**
+ * Katib core — ONE SCRIPT, MANY OUTPUTS (N9, ADR 0038).
+ *
+ * A writer finishes a video script and then writes the newsletter, the thread and the
+ * article that come out of it. Today the studio makes them start from a blank page and
+ * paste. This module is the smallest honest answer: **copy the script's own words into a
+ * new document of the target Format, stamp where they came from, and stop.**
+ *
+ * ── WHAT IT IS, AND WHAT IT IS NOT ───────────────────────────────────────────────
+ *
+ * It is a SEEDED START — Scrivener's and Ulysses' duplicate-then-diverge, and Descript's
+ * "several independent compositions from one source". The moment the derived document
+ * exists it is an ordinary document the writer owns completely: they rewrite it in the
+ * new medium's voice, and nothing here or anywhere else touches it again.
+ *
+ * It is NOT a live transclusion (DITA's `conref`, Notion's synced blocks). That was
+ * weighed and refused in `reference/repurposing-research-2026-08-17.md` §3: a transcluded
+ * newsletter is a VIEW, not a document the writer owns and rewrites, it fights the
+ * writer's own edits, and it would make the stale-output guard meaningless by
+ * construction — a live mirror is definitionally never behind.
+ *
+ * It is NOT AI. Not one word of new prose is written here. The seed carries the writer's
+ * own sentences verbatim — which is precisely the promise the AI repurposing tools cannot
+ * make — and the rewriting is the writer's job, by hand, as it would be if they pasted.
+ *
+ * ── HOW THE WORDS ARE PLACED ─────────────────────────────────────────────────────
+ *
+ * The new document starts as the target Format's OWN structure, exactly as a blank one
+ * would (`createDocument`'s rule, including `seed: false`). Then each of the source's
+ * sections is placed:
+ *
+ *  · **By ROLE, where the two Formats agree.** A Video script's `hook` lands in the
+ *    Thread Format's `hook`; its `cta` lands in the Thread's `cta`. This needs no mapping
+ *    table and invents no vocabulary: two Formats that use the same role id mean the same
+ *    beat, which is the whole reason `SectionSlot.role` is an id rather than a label.
+ *  · **Otherwise into the target's REPEATABLE slot** — the one the Format declares with
+ *    no `max`, which is what a Format means by "the body goes here" (Newsletter's
+ *    `section`, Thread's `point`). They arrive in the script's own order, keeping the
+ *    writer's own titles, and the empty placeholder the skeleton put there is consumed by
+ *    the first of them rather than left standing above them.
+ *
+ * A slot nothing matched keeps its empty placeholder, so a seeded newsletter still opens
+ * with the empty Subject and Dek a blank one would have. Nothing is dropped: a Format with
+ * no repeatable slot at all takes the remainder as plain roleless sections at the end.
+ *
+ * ── WHAT TRAVELS ────────────────────────────────────────────────────────────────
+ *
+ * The titles, the bodies **verbatim**, and the writer's own FORMATTING (ADR 0035's marks)
+ * — which is safe precisely because a mark is a span over the same plain string and the
+ * string is copied unchanged, so every offset still points at the character it pointed at.
+ *
+ * What does not travel, deliberately: the brief (it belongs to the JOB, and the derived
+ * document is in the same job — ADR 0037 §1), the comments, the research links, the held
+ * beats, the takes, the cuts, the versions and the Short marks. Every one of those is
+ * either the job's already or is a record about the VIDEO, and an anchored record copied
+ * onto words in another document would anchor at nothing.
+ *
+ * PURE: every id and timestamp is injected, so a test gets the same document twice.
+ */
+import { type Format, type SectionSlot } from './types'
+import { type Section, type StudioDocument } from './document'
+import { type DocumentVersion } from './version'
+import { marksOf } from './textMarks'
+
+/** The lineage stamp, as its own name — the `derived` arm of `DocumentAncestry`. */
+export type DerivedAncestry = Extract<
+  NonNullable<StudioDocument['ancestry']>,
+  { kind: 'derived' }
+>
+
+/**
+ * The source's saved version at copy time, as this module needs to see it. A source that
+ * has never been saved has none, and the stamp is honest about that rather than inventing
+ * one.
+ */
+export type SourceVersionStamp = Pick<DocumentVersion, 'id' | 'label' | 'createdAt'>
+
+export interface DeriveDocumentOptions {
+  /** The Script the words come from. Read only; never modified. */
+  source: StudioDocument
+  /** The Format the new document is written in — pack DATA the source's Format declared. */
+  target: Format
+  /**
+   * The source's newest saved version at the moment of the copy, when it has one. This is
+   * what makes the stamp a point in the source's history rather than only its name.
+   */
+  sourceVersion?: SourceVersionStamp
+  now: string
+  mintId: () => string
+}
+
+/** A Format's repeatable slot: the one with no `max`. That is what "the body" means here. */
+function bodySlotIndex(skeleton: readonly SectionSlot[]): number {
+  return skeleton.findIndex((slot) => slot.max === undefined)
+}
+
+/** Copy one section's words, verbatim, under a fresh identity. */
+function copySection(section: Section, role: string | undefined, mintId: () => string): Section {
+  const marks = marksOf(section)
+  return {
+    id: mintId(),
+    ...(role === undefined ? {} : { role }),
+    title: section.title,
+    body: section.body,
+    // Structurally cloned so the two documents can never share one array: editing the
+    // newsletter's bold must not reach into the script's.
+    ...(marks.length > 0 ? { marks: marks.map((mark) => ({ ...mark })) } : {}),
+  }
+}
+
+/**
+ * The new document's name. The source's own words plus the target Format's label, because
+ * two rows in one project tree that both read "Why Chernobyl exploded" would be a puzzle
+ * the writer has to solve — and because this is the name every tool gives a derivative
+ * ("… copy", "… (Newsletter)"). The writer renames it like any other document.
+ */
+function derivedTitle(source: StudioDocument, target: Format): string {
+  const base = source.title.trim()
+  return base ? `${base} — ${target.label}` : `Untitled ${target.label}`
+}
+
+/**
+ * Make the derived document. Returns the NEW document only — the source is untouched, and
+ * filing the result under the project is the caller's job (`document.projectId` still owns
+ * membership, ADR 0012/0016).
+ */
+export function deriveDocumentFromSource(options: DeriveDocumentOptions): StudioDocument {
+  const { source, target, sourceVersion, now, mintId } = options
+  const skeleton = target.structureTemplate.filter((slot) => slot.seed !== false)
+  const bodyIndex = bodySlotIndex(skeleton)
+
+  // One group per skeleton slot, each starting as that slot's empty placeholder. A group
+  // that takes words replaces its placeholder; a group nothing matched keeps it.
+  const groups: Section[][] = skeleton.map((slot) => [
+    { id: mintId(), role: slot.role, title: slot.label, body: '' },
+  ])
+  const used: number[] = skeleton.map(() => 0)
+  const tail: Section[] = []
+
+  for (const section of source.sections) {
+    let index = -1
+    if (section.role !== undefined) {
+      index = skeleton.findIndex(
+        (slot, i) =>
+          slot.role === section.role && i !== bodyIndex && used[i]! < (slot.max ?? Number.POSITIVE_INFINITY),
+      )
+    }
+    if (index === -1) index = bodyIndex
+    if (index === -1) {
+      // A Format with no repeatable slot at all. Nothing is dropped: the remainder
+      // arrives as plain sections after the structure, which is what a writer pasting
+      // into that Format would end up with anyway.
+      tail.push(copySection(section, undefined, mintId))
+      continue
+    }
+    const copied = copySection(section, skeleton[index]!.role, mintId)
+    if (used[index] === 0) groups[index] = [copied]
+    else groups[index]!.push(copied)
+    used[index]! += 1
+  }
+
+  const sections = [...groups.flat(), ...tail]
+
+  return {
+    id: mintId(),
+    title: derivedTitle(source, target),
+    formatId: target.id,
+    status: 'draft',
+    sections,
+    ancestry: {
+      kind: 'derived',
+      sourceDocumentId: source.id,
+      sourceTitle: source.title,
+      ...(sourceVersion === undefined
+        ? {}
+        : {
+            sourceVersionId: sourceVersion.id,
+            sourceVersionLabel: sourceVersion.label,
+            sourceVersionSavedAt: sourceVersion.createdAt,
+          }),
+      derivedAt: now,
+    },
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+/* ── THE STALE-OUTPUT GUARD ──────────────────────────────────────────────────────
+ *
+ * ADR 0008 is why this is in the same file and the same commit as the mechanism above:
+ * complementary capabilities ship as one unit, and a derived document that cannot say
+ * its source has moved on is the half that quietly misrepresents it — which is the
+ * roadmap's own wording for the row.
+ *
+ * The shape is Google Docs' linked-object pattern, and nothing more: the copy stays a
+ * copy, a plain visible line says the source has been saved since, and the writer decides
+ * what — if anything — to carry over. There is NEVER an automatic update, never a merge,
+ * never a percentage and never a verdict (ADR 0004). ADR 0020's own words for the same
+ * posture: repair visibility, not a quality verdict.
+ */
+
+/** What a derived document can truthfully say about the source it was cut from. */
+export type DerivedSourceStatus =
+  /** The source is no longer in the studio — deleted, or in another library. */
+  | 'source-missing'
+  /** The source has recorded no save at all since the copy was made. */
+  | 'unchanged'
+  /** The source has been saved since. A fact about saves, never about the words. */
+  | 'saved-since'
+
+export interface DerivedSourceState {
+  status: DerivedSourceStatus
+  /** The stamped save, as it reads to a person: its label, or null when none was stamped. */
+  fromLabel: string | null
+  /** When the stamped save was made (ISO), or null. */
+  fromSavedAt: string | null
+  /** The source's newest stored save, or null when it has none. */
+  latestLabel: string | null
+  latestSavedAt: string | null
+  latestVersionId: string | null
+  /**
+   * How many of the source's STORED saves are newer than the stamp. History is capped at
+   * 50 per document, so this counts what the studio still holds — which is why the
+   * sentence built from it talks about saves, not about how much changed.
+   */
+  savesSince: number
+  /**
+   * Both ends of the comparison are still in the store, so the existing two-version lens
+   * can really open. A stamp whose save has aged out of history says so instead of
+   * offering a button that would do nothing.
+   */
+  comparable: boolean
+  /** The stamped version's id, when it is still stored. */
+  fromVersionId: string | null
+}
+
+export interface DerivedSourceInput {
+  /** Is the source document still in the library? */
+  found: boolean
+  /** Its stored saves. Order does not matter; this sorts by `createdAt` itself. */
+  versions: readonly DocumentVersion[]
+}
+
+/**
+ * Compare the lineage stamp with the source's history. PURE: it reads two records and
+ * writes nothing — the guard can never change either document, which is the property that
+ * makes "never automatic updating" true by construction rather than by care.
+ */
+export function derivedSourceState(
+  stamp: DerivedAncestry,
+  source: DerivedSourceInput,
+): DerivedSourceState {
+  const sorted = [...source.versions].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const latest = sorted[sorted.length - 1]
+  const fromVersion = stamp.sourceVersionId
+    ? sorted.find((version) => version.id === stamp.sourceVersionId)
+    : undefined
+  // The DATE is the durable half of the stamp: the id can age out of a capped history, and
+  // when it does the comparison is still exactly right.
+  const fromSavedAt = stamp.sourceVersionSavedAt ?? null
+  const savesSince = sorted.filter((version) =>
+    fromSavedAt === null ? true : version.createdAt > fromSavedAt,
+  ).length
+
+  const status: DerivedSourceStatus = !source.found
+    ? 'source-missing'
+    : savesSince > 0
+      ? 'saved-since'
+      : 'unchanged'
+
+  return {
+    status,
+    fromLabel: stamp.sourceVersionLabel ?? null,
+    fromSavedAt,
+    latestLabel: latest?.label ?? null,
+    latestSavedAt: latest?.createdAt ?? null,
+    latestVersionId: latest?.id ?? null,
+    savesSince,
+    comparable:
+      source.found &&
+      savesSince > 0 &&
+      fromVersion !== undefined &&
+      latest !== undefined &&
+      latest.id !== fromVersion.id,
+    fromVersionId: fromVersion?.id ?? null,
+  }
+}
+
+/** The `derived` stamp on a document, or null when it has none. */
+export function derivedStampOf(doc: {
+  ancestry?: StudioDocument['ancestry']
+}): DerivedAncestry | null {
+  const ancestry = doc.ancestry
+  return ancestry?.kind === 'derived' ? ancestry : null
+}
+
+/**
+ * The Formats a document may be derived into — read from its OWN Format's declaration.
+ *
+ * `Format.repurposeTargets` has been declared, documented and READ BY NOTHING since ADR
+ * 0007 (`reference/repurposing-research-2026-08-17.md` §5 found every occurrence outside
+ * test fixtures dead). This is the seam that revives it: a Format says what it turns into,
+ * and the menu is that list. Adding a target is adding an id to pack data (ADR 0002).
+ *
+ * A target id no Format in the registry answers to is DROPPED rather than offered — a
+ * dangling leaf-pack id has always been inert here, and a menu row that could not create
+ * anything is worse than no row.
+ */
+export function repurposeTargetsFor(
+  format: Format | null | undefined,
+  formats: readonly Format[],
+): Format[] {
+  if (!format) return []
+  const byId = new Map(formats.map((candidate) => [candidate.id, candidate]))
+  const seen = new Set<string>()
+  const targets: Format[] = []
+  for (const id of format.repurposeTargets) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const found = byId.get(id)
+    if (found) targets.push(found)
+  }
+  return targets
+}

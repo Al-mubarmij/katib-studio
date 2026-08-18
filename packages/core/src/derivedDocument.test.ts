@@ -1,0 +1,485 @@
+import { describe, expect, it } from 'vitest'
+import {
+  deriveDocumentFromSource,
+  derivedSourceState,
+  derivedStampOf,
+  repurposeTargetsFor,
+  type DerivedAncestry,
+} from './derivedDocument'
+import { documentWordCount, type StudioDocument } from './document'
+import { type DocumentVersion } from './version'
+import { type Format } from './types'
+
+/**
+ * N9 — ONE SCRIPT, MANY OUTPUTS (ADR 0038).
+ *
+ * Two halves, tested as one because ADR 0008 says they ship as one: the seeded copy, and
+ * the guard that lets it say its source has moved on.
+ *
+ * The Formats here are LOCAL fixtures rather than the real pack, on purpose. Core sits
+ * below packs (ADR 0002) and must not import one, and it also means these tests state
+ * what the RULES are — role match, body slot, placeholders — instead of restating what
+ * one pack happens to declare today.
+ */
+
+const SCRIPT_FORMAT: Format = {
+  id: 'format.script',
+  family: 'video',
+  label: 'Video script',
+  lengthUnit: 'run-min',
+  editorSurface: 'teleprompter',
+  structureTemplate: [
+    { role: 'hook', label: 'Hook', max: 1 },
+    { role: 'context', label: 'Context' },
+    { role: 'cta', label: 'CTA', max: 1 },
+  ],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: ['format.letter', 'format.thread', 'format.nowhere'],
+  methodTags: [],
+}
+
+/** No role in common with the script: everything has to land in the body slot. */
+const LETTER_FORMAT: Format = {
+  id: 'format.letter',
+  family: 'letter',
+  label: 'Newsletter',
+  lengthUnit: 'read-min',
+  editorSurface: 'prose',
+  structureTemplate: [
+    { role: 'subject', label: 'Subject', max: 1 },
+    { role: 'section', label: 'Section' },
+    { role: 'ps', label: 'P.S.', max: 1 },
+  ],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+/** Shares `hook` and `cta` with the script, so both should match by role. */
+const THREAD_FORMAT: Format = {
+  id: 'format.thread',
+  family: 'social',
+  label: 'Thread',
+  lengthUnit: 'posts',
+  editorSurface: 'post-composer',
+  structureTemplate: [
+    { role: 'hook', label: 'Hook', max: 1 },
+    { role: 'point', label: 'Point' },
+    { role: 'cta', label: 'Closing post', max: 1 },
+  ],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: [],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+/** Every slot capped: there is no body slot for the remainder to land in. */
+const CAPPED_FORMAT: Format = {
+  ...LETTER_FORMAT,
+  id: 'format.capped',
+  label: 'Capped',
+  structureTemplate: [{ role: 'subject', label: 'Subject', max: 1 }],
+}
+
+/** A slot a new document does not start with (ADR 0026's `seed: false`). */
+const SEEDLESS_FORMAT: Format = {
+  ...LETTER_FORMAT,
+  id: 'format.seedless',
+  structureTemplate: [
+    { role: 'subject', label: 'Subject', max: 1 },
+    { role: 'section', label: 'Section' },
+    { role: 'sponsor', label: 'Sponsor read', max: 1, seed: false },
+  ],
+}
+
+function script(overrides: Partial<StudioDocument> = {}): StudioDocument {
+  return {
+    id: 'doc-script',
+    title: 'Why Chernobyl exploded',
+    formatId: SCRIPT_FORMAT.id,
+    status: 'draft',
+    sections: [
+      { id: 's1', role: 'hook', title: 'Hook', body: 'It was not the reactor.' },
+      { id: 's2', role: 'context', title: 'Context', body: 'A test, at night.' },
+      { id: 's3', role: 'context', title: 'The turn', body: 'Then the graphite tips.' },
+      { id: 's4', role: 'cta', title: 'CTA', body: 'Subscribe.' },
+    ],
+    createdAt: '2026-08-18T09:00:00.000Z',
+    updatedAt: '2026-08-18T09:00:00.000Z',
+    ...overrides,
+  }
+}
+
+/** Deterministic ids, so a test can name a section rather than hunt for it. */
+function counter(): () => string {
+  let n = 0
+  return () => `new-${++n}`
+}
+
+const NOW = '2026-08-18T12:00:00.000Z'
+
+function version(id: string, createdAt: string, label = createdAt): DocumentVersion {
+  return { id, docId: 'doc-script', label, createdAt, wordCount: 10, snapshot: script() }
+}
+
+/* ---- what a Format declares it turns into ------------------------------------ */
+
+describe('repurposeTargetsFor — the declaration seam', () => {
+  it('resolves the ids the Format declares, in the Format’s own order', () => {
+    const targets = repurposeTargetsFor(SCRIPT_FORMAT, [THREAD_FORMAT, LETTER_FORMAT])
+    expect(targets.map((f) => f.id)).toEqual(['format.letter', 'format.thread'])
+  })
+
+  it('drops a target id no registered Format answers to, rather than offering it', () => {
+    // `format.nowhere` is declared and unregistered — a dangling leaf-pack id, which this
+    // studio has always treated as inert. A menu row that could create nothing is worse
+    // than no row.
+    const targets = repurposeTargetsFor(SCRIPT_FORMAT, [LETTER_FORMAT])
+    expect(targets.map((f) => f.id)).toEqual(['format.letter'])
+  })
+
+  it('is empty for a Format that declares none, and for no Format at all', () => {
+    expect(repurposeTargetsFor(LETTER_FORMAT, [SCRIPT_FORMAT])).toEqual([])
+    expect(repurposeTargetsFor(null, [SCRIPT_FORMAT])).toEqual([])
+  })
+
+  it('never offers the same Format twice, however the pack lists it', () => {
+    const twice: Format = { ...SCRIPT_FORMAT, repurposeTargets: ['format.letter', 'format.letter'] }
+    expect(repurposeTargetsFor(twice, [LETTER_FORMAT])).toHaveLength(1)
+  })
+})
+
+/* ---- the seeded start --------------------------------------------------------- */
+
+describe('deriveDocumentFromSource — where the words land', () => {
+  it('puts every section in the target’s body slot when no roles correspond', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => s.title)).toEqual([
+      'Subject', // the empty placeholder, kept — a blank Newsletter has one too
+      'Hook',
+      'Context',
+      'The turn',
+      'CTA',
+      'P.S.', // and this one
+    ])
+    // The four that arrived took the body slot's role; the two placeholders kept theirs.
+    expect(made.sections.map((s) => s.role)).toEqual([
+      'subject',
+      'section',
+      'section',
+      'section',
+      'section',
+      'ps',
+    ])
+  })
+
+  it('matches by ROLE where the two Formats agree, and keeps the writer’s own titles', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => [s.role, s.title, s.body])).toEqual([
+      ['hook', 'Hook', 'It was not the reactor.'],
+      ['point', 'Context', 'A test, at night.'],
+      ['point', 'The turn', 'Then the graphite tips.'],
+      ['cta', 'CTA', 'Subscribe.'],
+    ])
+    // Nothing empty is left over: both capped slots were filled by a real section, so the
+    // thread opens on the script's hook rather than on a placeholder above it.
+    expect(made.sections.filter((s) => s.body === '')).toHaveLength(0)
+  })
+
+  it('respects a capped slot: a second section of that role goes to the body', () => {
+    const twoHooks = script({
+      sections: [
+        { id: 's1', role: 'hook', title: 'Hook', body: 'One.' },
+        { id: 's2', role: 'hook', title: 'Second hook', body: 'Two.' },
+      ],
+    })
+    const made = deriveDocumentFromSource({
+      source: twoHooks,
+      target: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => [s.role, s.body])).toEqual([
+      ['hook', 'One.'],
+      ['point', 'Two.'],
+      ['cta', ''],
+    ])
+  })
+
+  it('drops nothing when the target has no repeatable slot at all', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: CAPPED_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections).toHaveLength(5)
+    expect(made.sections.map((s) => s.body)).toEqual([
+      '',
+      'It was not the reactor.',
+      'A test, at night.',
+      'Then the graphite tips.',
+      'Subscribe.',
+    ])
+  })
+
+  it('honours seed: false — a role the Format knows but does not start you with', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: SEEDLESS_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.some((s) => s.role === 'sponsor')).toBe(false)
+  })
+
+  it('copies the words verbatim — Arabic included — so the counts agree', () => {
+    const arabic = script({
+      title: 'لماذا انفجرت تشيرنوبل',
+      sections: [
+        { id: 's1', role: 'hook', title: 'الخطاف', body: 'لم يكن المفاعل هو السبب.' },
+        { id: 's2', role: 'context', title: 'السياق', body: 'اختبار، في الليل.' },
+      ],
+    })
+    const made = deriveDocumentFromSource({
+      source: arabic,
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => s.body).filter(Boolean)).toEqual([
+      'لم يكن المفاعل هو السبب.',
+      'اختبار، في الليل.',
+    ])
+    // Every word that was in the script is in the copy: the empty placeholders add none.
+    expect(documentWordCount(made)).toBe(documentWordCount(arabic))
+  })
+
+  it('carries the writer’s formatting, because the string it spans is unchanged', () => {
+    const formatted = script({
+      sections: [
+        {
+          id: 's1',
+          role: 'context',
+          title: 'Context',
+          body: 'A test, at night.',
+          marks: [{ kind: 'bold', start: 2, end: 6 }],
+        },
+      ],
+    })
+    const made = deriveDocumentFromSource({
+      source: formatted,
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const carried = made.sections.find((s) => s.body === 'A test, at night.')
+    expect(carried?.marks).toEqual([{ kind: 'bold', start: 2, end: 6 }])
+    // The very characters the mark named, still under it.
+    expect(carried?.body.slice(2, 6)).toBe('test')
+    // And it is a separate array: formatting one document must not reach into the other.
+    expect(carried?.marks).not.toBe(formatted.sections[0]!.marks)
+  })
+
+  it('leaves the source document completely untouched', () => {
+    const source = script()
+    const before = structuredClone(source)
+    deriveDocumentFromSource({ source, target: THREAD_FORMAT, now: NOW, mintId: counter() })
+    expect(source).toEqual(before)
+  })
+
+  it('mints fresh section ids — the two documents share no identity', () => {
+    const source = script()
+    const made = deriveDocumentFromSource({
+      source,
+      target: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const sourceIds = new Set(source.sections.map((s) => s.id))
+    expect(made.sections.every((s) => !sourceIds.has(s.id))).toBe(true)
+    expect(made.id).not.toBe(source.id)
+  })
+
+  it('is pure: the same inputs give the same document twice', () => {
+    const source = script()
+    const a = deriveDocumentFromSource({ source, target: LETTER_FORMAT, now: NOW, mintId: counter() })
+    const b = deriveDocumentFromSource({ source, target: LETTER_FORMAT, now: NOW, mintId: counter() })
+    expect(a).toEqual(b)
+  })
+
+  it('names itself after the source and the Format, and falls back for an untitled one', () => {
+    expect(
+      deriveDocumentFromSource({ source: script(), target: LETTER_FORMAT, now: NOW, mintId: counter() })
+        .title,
+    ).toBe('Why Chernobyl exploded — Newsletter')
+    expect(
+      deriveDocumentFromSource({
+        source: script({ title: '   ' }),
+        target: LETTER_FORMAT,
+        now: NOW,
+        mintId: counter(),
+      }).title,
+    ).toBe('Untitled Newsletter')
+  })
+})
+
+/* ---- the lineage stamp -------------------------------------------------------- */
+
+describe('the lineage stamp', () => {
+  it('records the source, its saved version and the moment of the copy', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: LETTER_FORMAT,
+      sourceVersion: { id: 'v3', label: 'Locked draft', createdAt: '2026-08-18T10:00:00.000Z' },
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.ancestry).toEqual({
+      kind: 'derived',
+      sourceDocumentId: 'doc-script',
+      sourceTitle: 'Why Chernobyl exploded',
+      sourceVersionId: 'v3',
+      sourceVersionLabel: 'Locked draft',
+      sourceVersionSavedAt: '2026-08-18T10:00:00.000Z',
+      derivedAt: NOW,
+    })
+  })
+
+  it('records no version when the source had never been saved, rather than inventing one', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const stamp = derivedStampOf(made)
+    expect(stamp?.sourceVersionId).toBeUndefined()
+    expect(stamp?.derivedAt).toBe(NOW)
+  })
+
+  it('is read only off a derived document', () => {
+    expect(derivedStampOf({})).toBeNull()
+    expect(
+      derivedStampOf({
+        ancestry: { kind: 'duplicate', sourceDocumentId: 'x', sourceTitle: 'X', duplicatedAt: NOW },
+      }),
+    ).toBeNull()
+  })
+})
+
+/* ---- the stale-output guard (ADR 0008 — it ships with the mechanism) ---------- */
+
+describe('derivedSourceState — the stale-output guard', () => {
+  const stamp: DerivedAncestry = {
+    kind: 'derived',
+    sourceDocumentId: 'doc-script',
+    sourceTitle: 'Why Chernobyl exploded',
+    sourceVersionId: 'v2',
+    sourceVersionLabel: 'v2',
+    sourceVersionSavedAt: '2026-08-18T10:00:00.000Z',
+    derivedAt: NOW,
+  }
+
+  it('says nothing has been saved since when nothing has', () => {
+    const state = derivedSourceState(stamp, {
+      found: true,
+      versions: [version('v1', '2026-08-18T09:00:00.000Z'), version('v2', '2026-08-18T10:00:00.000Z')],
+    })
+    expect(state.status).toBe('unchanged')
+    expect(state.savesSince).toBe(0)
+    expect(state.comparable).toBe(false)
+  })
+
+  it('counts the saves made since, and offers the comparison', () => {
+    const state = derivedSourceState(stamp, {
+      found: true,
+      versions: [
+        version('v2', '2026-08-18T10:00:00.000Z'),
+        version('v3', '2026-08-18T11:00:00.000Z'),
+        version('v4', '2026-08-18T13:00:00.000Z'),
+      ],
+    })
+    expect(state.status).toBe('saved-since')
+    expect(state.savesSince).toBe(2)
+    expect(state.comparable).toBe(true)
+    expect(state.fromVersionId).toBe('v2')
+    expect(state.latestVersionId).toBe('v4')
+  })
+
+  it('still states the fact when the stamped save has aged out of a capped history', () => {
+    // History keeps 50 saves per document and drops the OLDEST. The date is the durable
+    // half of the stamp, so the sentence stays exactly right — only the jump goes.
+    const state = derivedSourceState(stamp, {
+      found: true,
+      versions: [version('v9', '2026-08-18T14:00:00.000Z')],
+    })
+    expect(state.status).toBe('saved-since')
+    expect(state.savesSince).toBe(1)
+    expect(state.fromSavedAt).toBe('2026-08-18T10:00:00.000Z')
+    expect(state.comparable).toBe(false)
+    expect(state.fromVersionId).toBeNull()
+  })
+
+  it('reports a source that is no longer in the studio, and stops there', () => {
+    const state = derivedSourceState(stamp, { found: false, versions: [] })
+    expect(state.status).toBe('source-missing')
+    expect(state.comparable).toBe(false)
+  })
+
+  it('treats every stored save as newer when the stamp named no version', () => {
+    const unstamped: DerivedAncestry = {
+      kind: 'derived',
+      sourceDocumentId: 'doc-script',
+      sourceTitle: 'Why Chernobyl exploded',
+      derivedAt: NOW,
+    }
+    expect(
+      derivedSourceState(unstamped, { found: true, versions: [] }).status,
+    ).toBe('unchanged')
+    const after = derivedSourceState(unstamped, {
+      found: true,
+      versions: [version('v1', '2026-08-18T13:00:00.000Z')],
+    })
+    expect(after.status).toBe('saved-since')
+    expect(after.savesSince).toBe(1)
+    // No stamped end, so there is nothing to compare AGAINST — the button stays away.
+    expect(after.comparable).toBe(false)
+  })
+
+  it('does not depend on the order the versions arrive in', () => {
+    const forwards = derivedSourceState(stamp, {
+      found: true,
+      versions: [version('v2', '2026-08-18T10:00:00.000Z'), version('v3', '2026-08-18T11:00:00.000Z')],
+    })
+    const backwards = derivedSourceState(stamp, {
+      found: true,
+      versions: [version('v3', '2026-08-18T11:00:00.000Z'), version('v2', '2026-08-18T10:00:00.000Z')],
+    })
+    expect(forwards).toEqual(backwards)
+  })
+
+  it('never writes: the records it is handed come back unchanged', () => {
+    const versions = [version('v2', '2026-08-18T10:00:00.000Z'), version('v3', '2026-08-18T11:00:00.000Z')]
+    const before = structuredClone(versions)
+    const stampBefore = structuredClone(stamp)
+    derivedSourceState(stamp, { found: true, versions })
+    expect(versions).toEqual(before)
+    expect(stamp).toEqual(stampBefore)
+  })
+})

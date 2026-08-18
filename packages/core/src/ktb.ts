@@ -822,10 +822,12 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     const ancestryPath = `${path}.ancestry`
     if (!isPlainObject(value.ancestry)) invalidArchiveField(ancestryPath)
     const kind = value.ancestry.kind
-    // Two kinds, both strict. A promoted Short (ADR 0037 §4) names the SECTION it was
-    // cut from as well as the document; a `.ktb` written before promotions existed
-    // carries only `duplicate`, and an unknown kind is still refused rather than
-    // silently dropped — this is the strict archive reader, not a tolerant field read.
+    // Three kinds, all strict. A promoted Short (ADR 0037 §4) names the SECTION it was
+    // cut from as well as the document; a DERIVED document (ADR 0038) names the source's
+    // saved VERSION it was copied from, which is what the stale-output guard reads. A
+    // `.ktb` written before either existed carries only `duplicate`, and an unknown kind
+    // is still refused rather than silently dropped — this is the strict archive reader,
+    // not a tolerant field read.
     if (kind === 'duplicate') {
       snapshot.ancestry = {
         kind: 'duplicate',
@@ -840,6 +842,26 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
         sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
         sourceSectionId: requiredString(value.ancestry.sourceSectionId, `${ancestryPath}.sourceSectionId`),
         promotedAt: requiredString(value.ancestry.promotedAt, `${ancestryPath}.promotedAt`),
+      }
+    } else if (kind === 'derived') {
+      // The three version fields travel TOGETHER or not at all: a source that had never
+      // been saved when the copy was made has no version to name, and the stamp is honest
+      // about that rather than inventing one. Each is validated on its own so a half-
+      // written stamp is refused like any other malformed field.
+      snapshot.ancestry = {
+        kind: 'derived',
+        sourceDocumentId: requiredString(value.ancestry.sourceDocumentId, `${ancestryPath}.sourceDocumentId`),
+        sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
+        ...(value.ancestry.sourceVersionId === undefined
+          ? {}
+          : { sourceVersionId: requiredString(value.ancestry.sourceVersionId, `${ancestryPath}.sourceVersionId`) }),
+        ...(value.ancestry.sourceVersionLabel === undefined
+          ? {}
+          : { sourceVersionLabel: requiredString(value.ancestry.sourceVersionLabel, `${ancestryPath}.sourceVersionLabel`) }),
+        ...(value.ancestry.sourceVersionSavedAt === undefined
+          ? {}
+          : { sourceVersionSavedAt: requiredString(value.ancestry.sourceVersionSavedAt, `${ancestryPath}.sourceVersionSavedAt`) }),
+        derivedAt: requiredString(value.ancestry.derivedAt, `${ancestryPath}.derivedAt`),
       }
     } else {
       invalidArchiveField(ancestryPath)

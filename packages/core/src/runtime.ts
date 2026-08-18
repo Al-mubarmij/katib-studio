@@ -105,11 +105,27 @@ export function formatSeconds(totalSeconds: number): string {
  * read-time for prose, a mm:ss clock for capped shorts. One Format record decides
  * which; adding a unit is a case here, not a rewrite.
  */
-export function formatTickerReadout(words: number, minutes: number, unit: LengthUnit): string {
+export function formatTickerReadout(
+  words: number,
+  minutes: number,
+  unit: LengthUnit,
+  /**
+   * How many PARTS the document is in — its sections. Only the `posts` unit reads it,
+   * because only a thread measures its length that way: one section is one post
+   * (N9, ADR 0038). Absent for every other unit and for every caller written before it.
+   */
+  parts?: number,
+): string {
   const w = `${words.toLocaleString('en-US')} words`
   switch (unit) {
     case 'sec':
       return `${w} · ${formatSeconds(minutes * 60)}`
+    // The unit `LengthUnit` reserved and no Format ever spent, until the Thread Format
+    // (ADR 0038). A thread's length is a COUNT, not a clock: neither minutes nor words
+    // tells the writer the thing they need, which is how many posts this is. A caller
+    // that cannot say falls through to words and minutes rather than guessing.
+    case 'posts':
+      return parts === undefined ? formatRuntime(words, minutes) : `${w} · ${parts} post${parts === 1 ? '' : 's'}`
     case 'read-min':
       return `${w} · ${formatMinutes(minutes)} read`
     case 'run-min':

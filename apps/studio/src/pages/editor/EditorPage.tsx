@@ -101,6 +101,7 @@ import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { VersionComparisonLens } from './VersionComparisonLens'
+import { LineageLine } from './LineageLine'
 import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
 import './editor.css'
 
@@ -516,6 +517,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
     takes,
+    // The stale guard's jump, waiting for this page (ADR 0038).
+    pendingComparison,
+    clearPendingComparison,
   } = useStudio()
 
   // The writer's own settings (N6): how wide the writing runs, what right-click does in
@@ -1525,6 +1529,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     transitionReadLens('comparison', [selectedComparisonVersions[0]!, selectedComparisonVersions[1]!])
   }, [canCompareVersions, selectedComparisonVersions, transitionReadLens])
 
+  /**
+   * THE STALE GUARD'S JUMP, ARRIVING (N9, ADR 0038). A derived document's line asks for two
+   * of its SOURCE's saves side by side; the provider opens that document and leaves the
+   * request here, because the comparison lens is this page's own state.
+   *
+   * It is declared AFTER the effect above that clears a selection when the document
+   * changes, so on arrival that reset runs first and this lands on top of it in the same
+   * commit — the writer sees the comparison, not a blank manuscript.
+   *
+   * A request whose versions are not in this document's history is DROPPED rather than
+   * left pending: history is capped, and a request that could never be satisfied would
+   * otherwise fire the moment some unrelated version happened to match.
+   */
+  useEffect(() => {
+    if (!pendingComparison || pendingComparison.documentId !== activeDocId) return
+    const before = historyVersions.find((v) => v.id === pendingComparison.beforeVersionId)
+    const after = historyVersions.find((v) => v.id === pendingComparison.afterVersionId)
+    clearPendingComparison()
+    if (!before || !after || before.id === after.id) return
+    setComparisonSelection([before.id, after.id])
+    transitionReadLens('comparison', [before, after])
+  }, [
+    pendingComparison,
+    activeDocId,
+    historyVersions,
+    clearPendingComparison,
+    transitionReadLens,
+  ])
+
   // File ▸ Lock draft… — the same History tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
   // The field lives inside the Properties dock, so we reach it by its DOM marker once
@@ -1995,6 +2028,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
       if (target.closest('input, textarea, [contenteditable="true"]')) return
 
+      /**
+       * A DOCUMENT ROW (ADR 0038). The tree draws its rows FLAT — nesting is `aria-level`
+       * and an indent, not containment — so this and the section test below can never both
+       * match one click, and their order is only reading order.
+       *
+       * It does not pick the row first, unlike a section row below: `New from Script`
+       * reads the OPEN document, and opening a closed document just to fill a menu would be
+       * a navigation the writer did not ask for and would carry them out of their words. So
+       * the menu is offered on the open document's row, and a closed one keeps the
+       * browser's — the same restraint ADR 0023 put on auto-reveal.
+       */
+      const documentRow = target.closest('[data-tree-document-id]')
+      if (documentRow) {
+        const id = documentRow.getAttribute('data-tree-document-id')
+        if (id && id === activeDocId) open('tree-document')
+        return
+      }
+
       const sectionRow = target.closest('[data-tree-section-id]')
       if (sectionRow) {
         const id = sectionRow.getAttribute('data-tree-section-id')
@@ -2015,7 +2066,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
       if (target.closest('.dl-overview__row')) open('deliverable')
     },
-    [contextMenu, canAddComment, preferences.rightClick],
+    [contextMenu, canAddComment, preferences.rightClick, activeDocId],
   )
 
   /**
@@ -2206,7 +2257,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   if (!activeDocument) return null
 
   const unit = activeFormat?.lengthUnit ?? 'read-min'
-  const readout = formatTickerReadout(wordCount, runtimeMinutes, unit)
+  // The section count goes with it because a thread is measured in POSTS, and one section
+  // is one post (ADR 0038). Every other unit ignores it.
+  const readout = formatTickerReadout(
+    wordCount,
+    runtimeMinutes,
+    unit,
+    activeDocument.sections.length,
+  )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
   // ADR 0011 — this only REPORTS state; the Save action lives in the File menu).
@@ -2422,6 +2480,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             />
           )}
           findBar={findBar}
+          // Only a derived document has one; `LineageLine` returns null for every other,
+          // so this costs an unstamped document nothing (ADR 0038).
+          lineage={<LineageLine />}
         />
         {/* THE CENTRE'S ONE COMPANION PANE (ADR 0031) — a flex sibling of the
             manuscript inside the same stage slot, so the two panes divide the middle

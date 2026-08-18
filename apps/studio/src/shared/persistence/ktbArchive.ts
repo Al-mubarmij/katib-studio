@@ -374,6 +374,14 @@ export interface RemappedDocument {
   mapPassageManuscriptAnchorId: (oldId: string) => string
   /** Re-home a deliverable-owned id (a screen note, its anchor, a pronunciation row). */
   mapDeliverableId: (oldId: string) => string
+  /**
+   * Re-home a reference to one of this document's SAVED VERSIONS. Unlike every map above
+   * it can answer "not here": versions are capped at 50 per document and a `.ktb` carries
+   * only what the store still held, so a stamp may name a save the file does not contain
+   * (ADR 0038). `undefined` means exactly that, and the caller drops the id rather than
+   * minting a new one that would point at a version nobody has.
+   */
+  mapVersionId: (oldId: string) => string | undefined
 }
 
 /**
@@ -590,6 +598,7 @@ export function remapImportedDocument(
   return {
     document: remappedDocument,
     versions: remappedVersions,
+    mapVersionId: (oldId: string) => versionIdMap.get(oldId),
     mapSectionId,
     mapHeldBeatId,
     mapMaterialId,
@@ -858,6 +867,7 @@ export async function importKtbIntoLibrary(
       mapPassageMaterialAnchorId: (oldId: string) => string
       mapPassageManuscriptAnchorId: (oldId: string) => string
       mapDeliverableId: (oldId: string) => string
+      mapVersionId: (oldId: string) => string | undefined
     }
   >()
   const plannedDocuments: Array<{ document: StudioDocument; versions: DocumentVersion[] }> = []
@@ -875,25 +885,50 @@ export async function importKtbIntoLibrary(
     plannedDocuments.push({ document, versions })
   }
 
-  // 2b. The one pointer that crosses documents: a promoted Short names the SCRIPT and
-  // the SECTION it was cut from (ADR 0037 §4). It can only be re-pointed here, after
-  // every document's id and section map is known — `remapImportedDocument` sees one
-  // document at a time and cannot reach the other end. Left alone it would still read
-  // back fine, but the studio would stop saying "already made" beside the short it came
-  // from, and the writer would promote a second copy. A pointer at a document the file
-  // did not carry is DROPPED rather than left dangling.
+  // 2b. The pointers that cross documents. Both can only be re-pointed here, after every
+  // document's id, section map and VERSION map is known — `remapImportedDocument` sees one
+  // document at a time and cannot reach the other end.
+  //
+  //  · A promoted Short names the SCRIPT and the SECTION it was cut from (ADR 0037 §4).
+  //    Left alone it would still read back fine, but the studio would stop saying "already
+  //    made" beside the short it came from, and the writer would promote a second copy.
+  //  · A DERIVED document names the script and the script's SAVED VERSION at copy time
+  //    (ADR 0038). That version id is reminted on import like every other id, so an
+  //    un-remapped stamp would point at nothing and the stale-output guard would lose its
+  //    "compare the two" jump — silently, which is the worst way to lose it.
+  //
+  // A pointer at a document the file did not carry is DROPPED rather than left dangling.
+  // A derived stamp whose VERSION the file did not carry keeps the stamp and loses only
+  // the id: the date is the durable half, and the sentence stays true without it.
   for (const planned of plannedDocuments) {
     const ancestry = planned.document.ancestry
-    if (ancestry?.kind !== 'short') continue
-    const source = remappedDocuments.get(ancestry.sourceDocumentId)
-    if (!source) {
-      delete planned.document.ancestry
+    if (ancestry?.kind === 'short') {
+      const source = remappedDocuments.get(ancestry.sourceDocumentId)
+      if (!source) {
+        delete planned.document.ancestry
+        continue
+      }
+      planned.document.ancestry = {
+        ...ancestry,
+        sourceDocumentId: source.documentId,
+        sourceSectionId: source.mapSectionId(ancestry.sourceSectionId),
+      }
       continue
     }
-    planned.document.ancestry = {
-      ...ancestry,
-      sourceDocumentId: source.documentId,
-      sourceSectionId: source.mapSectionId(ancestry.sourceSectionId),
+    if (ancestry?.kind === 'derived') {
+      const source = remappedDocuments.get(ancestry.sourceDocumentId)
+      if (!source) {
+        delete planned.document.ancestry
+        continue
+      }
+      const mappedVersionId =
+        ancestry.sourceVersionId === undefined
+          ? undefined
+          : source.mapVersionId(ancestry.sourceVersionId)
+      const next = { ...ancestry, sourceDocumentId: source.documentId }
+      if (mappedVersionId === undefined) delete next.sourceVersionId
+      else next.sourceVersionId = mappedVersionId
+      planned.document.ancestry = next
     }
   }
 

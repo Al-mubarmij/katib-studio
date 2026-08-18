@@ -149,6 +149,13 @@ interface ProseCanvasProps {
   comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
+  /**
+   * The line a DERIVED document draws at the top of its page — where it came from, and
+   * whether that source has been saved since (ADR 0038). A node rather than a flag,
+   * because the canvas has no business knowing what lineage is; absent for every ordinary
+   * document, which is the whole library today.
+   */
+  lineage?: ReactNode
 }
 
 function PlusIcon() {
@@ -193,6 +200,7 @@ export function ProseCanvas({
   onPrompterChange,
   comparisonLens,
   findBar,
+  lineage,
 }: ProseCanvasProps) {
   const {
     activeDocument,
@@ -565,6 +573,11 @@ export function ProseCanvas({
             prompter={prompter}
             onPrompterChange={onPrompterChange}
           />
+
+          {/* Above the writing and inside the column, so it is read on arrival and then
+              left behind. It stays up under a read lens too: it is a fact about the whole
+              document, not about the manuscript view. */}
+          {lineage}
 
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
               writer's cursor and its undo history, so coming back from Skim lands you
