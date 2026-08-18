@@ -168,6 +168,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       note: 'The one idea, who it is for, what they should do, and the angle. Yours — send it only if you want the recipient reading the script against it.',
       folder: '04-working-notes',
       nature: 'internal',
+      // The JOB's, not the document's (ADR 0037 §1): one idea for the video and for
+      // everything cut from it. Handing off two documents therefore writes ONE
+      // `brief.txt` at the root, not one identical copy in each document's folder.
+      scope: 'job',
       files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
     },
     {

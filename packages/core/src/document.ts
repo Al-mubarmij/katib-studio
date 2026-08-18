@@ -241,6 +241,23 @@ export interface MaterialPassageLink {
   createdAt: string // ISO
 }
 
+/** Where a document came from, when it came from another one. See `StudioDocument.ancestry`. */
+export type DocumentAncestry =
+  | {
+      kind: 'duplicate'
+      sourceDocumentId: string
+      sourceTitle: string
+      duplicatedAt: string
+    }
+  | {
+      kind: 'short'
+      sourceDocumentId: string
+      sourceTitle: string
+      /** The marked section this short was cut from. */
+      sourceSectionId: string
+      promotedAt: string
+    }
+
 export interface StudioDocument {
   id: string
   title: string
@@ -299,13 +316,19 @@ export interface StudioDocument {
    * document carries no residue (the same posture as `Section.reel`).
    */
   projectId?: string
-  /** The source of a duplicated working document. A duplicate starts a new History line. */
-  ancestry?: {
-    kind: 'duplicate'
-    sourceDocumentId: string
-    sourceTitle: string
-    duplicatedAt: string
-  }
+  /**
+   * Where this document came from, when it came from another one. Two kinds, and they
+   * are different acts rather than two names for one:
+   *
+   *  · `duplicate` — the whole document copied, with reminted identities and a fresh
+   *    History line (ADR 0016).
+   *  · `short` — one marked short cut out into its own Short document (ADR 0037 §4).
+   *    It names the SECTION as well as the document, which is what lets the studio say
+   *    "already made" beside a short that has one without storing anything on the script.
+   *
+   * Optional, and read tolerantly: a document written before either existed has no key.
+   */
+  ancestry?: DocumentAncestry
   /**
    * The limited fact recorded for writing brought in from an older local archive.
    * It deliberately says nothing about authorship, dates, sources, or provenance:

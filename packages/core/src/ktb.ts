@@ -820,14 +820,29 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`
-    if (!isPlainObject(value.ancestry) || value.ancestry.kind !== 'duplicate') {
+    if (!isPlainObject(value.ancestry)) invalidArchiveField(ancestryPath)
+    const kind = value.ancestry.kind
+    // Two kinds, both strict. A promoted Short (ADR 0037 §4) names the SECTION it was
+    // cut from as well as the document; a `.ktb` written before promotions existed
+    // carries only `duplicate`, and an unknown kind is still refused rather than
+    // silently dropped — this is the strict archive reader, not a tolerant field read.
+    if (kind === 'duplicate') {
+      snapshot.ancestry = {
+        kind: 'duplicate',
+        sourceDocumentId: requiredString(value.ancestry.sourceDocumentId, `${ancestryPath}.sourceDocumentId`),
+        sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
+        duplicatedAt: requiredString(value.ancestry.duplicatedAt, `${ancestryPath}.duplicatedAt`),
+      }
+    } else if (kind === 'short') {
+      snapshot.ancestry = {
+        kind: 'short',
+        sourceDocumentId: requiredString(value.ancestry.sourceDocumentId, `${ancestryPath}.sourceDocumentId`),
+        sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
+        sourceSectionId: requiredString(value.ancestry.sourceSectionId, `${ancestryPath}.sourceSectionId`),
+        promotedAt: requiredString(value.ancestry.promotedAt, `${ancestryPath}.promotedAt`),
+      }
+    } else {
       invalidArchiveField(ancestryPath)
-    }
-    snapshot.ancestry = {
-      kind: 'duplicate',
-      sourceDocumentId: requiredString(value.ancestry.sourceDocumentId, `${ancestryPath}.sourceDocumentId`),
-      sourceTitle: requiredString(value.ancestry.sourceTitle, `${ancestryPath}.sourceTitle`),
-      duplicatedAt: requiredString(value.ancestry.duplicatedAt, `${ancestryPath}.duplicatedAt`),
     }
   }
 

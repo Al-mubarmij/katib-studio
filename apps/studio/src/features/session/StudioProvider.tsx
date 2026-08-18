@@ -59,6 +59,8 @@ import {
   createScreenNote as createScreenNotePure,
   deleteScreenNote as deleteScreenNotePure,
   deliverablesOf,
+  promoteShortToDocument,
+  shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
   restoreDeliverables,
@@ -66,7 +68,11 @@ import {
   setScreenNoteQuoteState as setScreenNoteQuoteStatePure,
   isDefaultPackaging,
   briefOf,
+  emptyBrief,
   isBriefEmpty,
+  projectBriefOf,
+  resolveProjectBrief,
+  withProjectBrief,
   packagingOf,
   runtimeTargetOf,
   withDeliverables,
@@ -76,6 +82,7 @@ import {
   markPromisePayoff as markPromisePayoffPure,
   migrateLegacyNotes,
   projectIdOf,
+  projectTypeIdOf,
   reconcileProjectDocumentOrder,
   reanchorTakes,
   transcriptsOf,
@@ -147,7 +154,12 @@ import {
   type Take,
   type TwoClocks,
 } from '@katib/core'
-import { formatFor, landingSeed, projectTypeFor } from '@katib/packs'
+import {
+  deliverablesProfileFor,
+  formatFor,
+  landingSeed,
+  projectTypeFor,
+} from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
@@ -318,6 +330,11 @@ export interface StudioValue {
   loadingLibrary: boolean
   refreshLibrary: () => Promise<void>
   createDocument: (formatId: string, projectId?: string) => Promise<void>
+  /**
+   * Cut one marked short out into its own Short document, in the same project
+   * (ADR 0037 §4). Nothing is removed from the script; the mark and its plan stay.
+   */
+  promoteShort: (sectionId: string) => Promise<void>
   openDocument: (id: string) => Promise<void>
   /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
@@ -486,6 +503,27 @@ export interface StudioValue {
    * typing into one field is one undo step and does not swallow the next field's.
    */
   editBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /**
+   * The JOB's brief — one idea for the whole project, inherited by everything cut from
+   * the script (ADR 0037 §1). `editBrief` above still exists and still edits the
+   * DOCUMENT's own record: it is what a project made before the move reads forward
+   * from, and nothing writes to it any more.
+   */
+  editProjectBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /**
+   * The resolved brief for the job the open document belongs to — the project's own, or
+   * the one still on a document from before the move. Always a record, never null: a
+   * job always has a brief, even when every line of it is blank.
+   */
+  projectBrief: Brief
+  /**
+   * Read one stored document in full, by id. Used where a surface genuinely needs the
+   * BODY of a document that is not open — Hand off's chosen scope (ADR 0037 §3), which
+   * has to serialize every document the writer ticked. It never opens, never mutates
+   * and never touches the active document; a document that will not load reads as
+   * `undefined` rather than throwing.
+   */
+  readDocument: (id: string) => Promise<StudioDocument | undefined>
   /** The one door for the as-recorded and translated transcripts (ADR 0036 §3). */
   editTranscripts: (updater: (current: Transcripts) => Transcripts, coalesceKey?: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
@@ -683,6 +721,24 @@ interface EditSnapshot {
   /** Durable Cuts side state travels with structural undo so identities never duplicate. */
   cuts: Cut[]
   /**
+   * The PROJECT record, when a step changed it — today that is the brief and nothing
+   * else (ADR 0037 §1).
+   *
+   * The brief moved up to the project because a job has one idea, and the moment it did,
+   * ADR 0024's warning applied to it: the shell claims ⌘Z inside every text field the
+   * writer types into, so a record edited in a field and kept OUT of this ledger would
+   * make ⌘Z in the brief undo an unrelated manuscript edit. That is the exact failure
+   * ADR 0024 chose document-ownership to avoid, so rather than re-taking that decision
+   * the ledger was widened: the project half rides here beside the document half, with
+   * the same shared-reference cost and the same "only what moved is put back" rule.
+   *
+   * Project state is written THROUGH immediately, like the takes and the Cuts tray
+   * beside it and like every other project write in this file (rename, order, shared
+   * materials). It does not mark the manuscript dirty, because it is not the
+   * manuscript. ADR 0011's explicit-save contract for the WRITING is untouched.
+   */
+  project: Project | null
+  /**
    * How deep the writing canvas's own history was when this step happened — the one
    * number that lets the two ledgers be read as one timeline (see `undoRoute.ts`). It is
    * 0 whenever no canvas is mounted, which is exactly the old, single-ledger behaviour.
@@ -691,7 +747,10 @@ interface EditSnapshot {
 }
 
 /** A snapshot as the callers build it; the depth is stamped on at commit time. */
-type SnapshotInput = Omit<EditSnapshot, 'pmDepth' | 'cuts'> & { cuts?: Cut[] }
+type SnapshotInput = Omit<EditSnapshot, 'pmDepth' | 'cuts' | 'project'> & {
+  cuts?: Cut[]
+  project?: Project | null
+}
 
 /** How one in-memory change is recorded. */
 interface CommitOptions {
@@ -797,10 +856,156 @@ export function StudioProvider({
     projectsRef.current = projects
   }, [projects])
 
+  /* ---- the JOB's own record, as the edit ledger needs to see it (ADR 0037) -------
+   *
+   * The brief lives on the project now, and the writer types into it, so the project
+   * record has to move through the same three doors every document edit moves through:
+   * read the current one, commit a new one, put the old one back on undo. These three
+   * helpers are those doors and nothing more — no other project field goes through
+   * them, and rename/order/delete keep their own async actions unchanged.
+   */
+
+  /** The project the open document belongs to. `projectIdOf` is the one membership rule. */
+  const projectOf = useCallback((doc: StudioDocument): Project | null => {
+    const id = projectIdOf(doc)
+    return projectsRef.current.find((candidate) => candidate.id === id) ?? null
+  }, [])
+
+  /**
+   * The brief a project INHERITS from its documents — the read-forward half of the move
+   * (ADR 0037 §1), resolved once per project and never written back.
+   *
+   * It is a real load rather than a look at the library summaries, and that is
+   * load-bearing: a summary carries no brief, so resolving from summaries would read
+   * "empty" for a project whose Script has one, and the writer's first keystroke would
+   * then lift that empty record over the top of it. A brief is a handful of short
+   * strings on at most a handful of documents, so the read is cheap and happens once
+   * when the project changes.
+   *
+   * Null means "not resolved yet"; `emptyBrief()` means "resolved, and there was none".
+   */
+  const [inheritedBrief, setInheritedBrief] = useState<Brief | null>(null)
+
+  /* ---- the JOB's brief, resolved (ADR 0037 §1) ---------------------------------
+   *
+   * One value, two sources, and the order between them IS the migration: the project's
+   * own record if it has one, otherwise the one still sitting on a document from before
+   * the brief moved up. Nothing is written by reading — a project whose Brief is never
+   * opened is never touched, exactly as ADR 0023 promised for the project TYPE.
+   */
+  const activeProjectId = activeDocument ? projectIdOf(activeDocument) : null
+  const activeProjectRecord =
+    activeProjectId === null ? null : (projects.find((p) => p.id === activeProjectId) ?? null)
+  const storedProjectBrief = activeProjectRecord ? projectBriefOf(activeProjectRecord) : null
+  // Extracted so the dependency below is a plain value the linter can check: the effect
+  // only cares WHETHER the project has its own brief, never what is in it.
+  const hasStoredProjectBrief = storedProjectBrief !== null
+  // Which documents the job holds, as one string. The read-forward answer can only
+  // change when the MEMBERSHIP changes, so this is the dependency rather than the
+  // library list itself — which changes on every save and would re-read every time.
+  const projectMemberKey =
+    activeProjectId === null
+      ? ''
+      : documents
+          .filter((doc) => projectIdOf(doc) === activeProjectId)
+          .map((doc) => doc.id)
+          .sort()
+          .join(',')
+  useEffect(() => {
+    if (!activeProjectId) {
+      setInheritedBrief(null)
+      return
+    }
+    // The project has its own; there is nothing to inherit and nothing to load.
+    if (projectsRef.current.some((p) => p.id === activeProjectId && projectBriefOf(p) !== null)) {
+      setInheritedBrief(null)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const project = projectsRef.current.find((p) => p.id === activeProjectId)
+      if (!project) return
+      const members = documentsRef.current.filter((doc) => projectIdOf(doc) === project.id)
+      const ordered = [...members].sort(
+        (left, right) =>
+          project.documentIds.indexOf(left.id) - project.documentIds.indexOf(right.id),
+      )
+      const loaded: StudioDocument[] = []
+      for (const summary of ordered) {
+        const live = activeDocRef.current
+        if (live && live.id === summary.id) {
+          loaded.push(live)
+          continue
+        }
+        try {
+          const full = await repository.get(summary.id)
+          if (full) loaded.push(full)
+        } catch {
+          // A document that will not load is not a reason for the Brief to fail: the
+          // rest of the project still resolves, and the load is a read-forward
+          // convenience, never the record itself.
+        }
+      }
+      if (!cancelled) setInheritedBrief(resolveProjectBrief(project, loaded))
+    })()
+    return () => {
+      cancelled = true
+    }
+    // `activeProjectId` and the STORED record are the only two things that can change
+    // the answer. Depending on the project OBJECT would re-run this on every keystroke.
+  }, [activeProjectId, projectMemberKey, hasStoredProjectBrief, repository])
+
+  /** The one brief the whole job is decided by — what every reader here is handed. */
+  const projectBrief = useMemo(
+    () => storedProjectBrief ?? inheritedBrief ?? emptyBrief(),
+    [storedProjectBrief, inheritedBrief],
+  )
+  const projectBriefRef = useRef<Brief>(projectBrief)
+  useEffect(() => {
+    projectBriefRef.current = projectBrief
+  }, [projectBrief])
+
+  /**
+   * Put a changed project into memory and into the store, in that order.
+   *
+   * Project state has always been written THROUGH immediately in this studio — a
+   * rename, a reorder, a move — and this is the same write, so it needs no new
+   * persistence model and changes nothing about ADR 0011's explicit save for the
+   * WRITING. The in-memory half is set first and synchronously so the next read (the
+   * next keystroke's `projectOf`) sees it; the store write is announced only when it
+   * fails, which is the same posture every other async action in this file takes.
+   */
+  const readDocument = useCallback(
+    async (id: string): Promise<StudioDocument | undefined> => {
+      try {
+        return await repository.get(id)
+      } catch {
+        return undefined
+      }
+    },
+    [repository],
+  )
+
+  const writeProject = useCallback(
+    (project: Project) => {
+      projectsRef.current = projectsRef.current.map((candidate) =>
+        candidate.id === project.id ? project : candidate,
+      )
+      setProjects(projectsRef.current)
+      void projectsRepo.save(project).catch(() => {
+        setNotice(errorNotice('Sorry, that change to the project could not be saved.'))
+      })
+    },
+    [projectsRepo],
+  )
+
   // Late-bound handles to `deleteDocument`/`save`, so a timer that fires minutes later
   // (and a Retry button) always run the CURRENT version, and so `save` can be offered
   // as its own retry action without referring to itself before it exists.
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  // Late-bound, for the same reason `saveRef` is: a notice's action runs long after the
+  // callback that offered it was built, and must run the CURRENT open (ADR 0037 §4).
+  const openDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   // The last "could not be saved" notice, kept so a later successful save can take it
   // back down — and only it, never a newer message that has since replaced it.
   const saveErrorRef = useRef<Notice | null>(null)
@@ -909,6 +1114,7 @@ export function StudioProvider({
           {
             ...before,
             cuts: before.cuts ?? listCuts(before.doc.id),
+            project: before.project ?? projectOf(before.doc),
             pmDepth: canvasDepth(),
           },
           { coalesceKey },
@@ -940,9 +1146,14 @@ export function StudioProvider({
         setTakes(next.takes)
         writeTakes(next.doc.id, next.takes)
       }
+      // The project half moves the same way and by the same rule — only if it actually
+      // moved. It never touches `dirty`: the manuscript did not change.
+      if (next.project !== undefined && next.project !== null && next.project !== before.project) {
+        writeProject(next.project)
+      }
       syncUndoFlags()
     },
-    [syncUndoFlags, canvasDepth],
+    [syncUndoFlags, canvasDepth, projectOf, writeProject],
   )
 
   /** The document-only door — the shape almost every edit uses. */
@@ -952,6 +1163,39 @@ export function StudioProvider({
       commitSnapshot({ doc: before, takes: filed }, { doc: next, takes: filed }, options)
     },
     [commitSnapshot],
+  )
+
+  /**
+   * The one door for the JOB'S brief (ADR 0037 §1).
+   *
+   * It is deliberately the same shape as `editPackaging` and its four siblings, and it
+   * lands in the same ledger — only the half it moves is different. Two things happen
+   * on the first edit of a project that has never had one, and both are the migration:
+   * the brief it reads is the RESOLVED one (the project's own, or the one still sitting
+   * on a document from before the move), so nothing the writer wrote is lost; and the
+   * result is written to the PROJECT, which is what makes the project authoritative
+   * from then on. The document's own `brief` key is left exactly where it is — inert,
+   * lossless, and one deletion away from undoing the whole move.
+   */
+  const editProjectBrief = useCallback(
+    (updater: (brief: Brief) => Brief, coalesceKey?: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const current = projectBriefRef.current
+      const next = updater(current)
+      if (next === current) return
+      const nextProject = withProjectBrief(project, next)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey },
+      )
+    },
+    [commitSnapshot, projectOf],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -1120,6 +1364,66 @@ export function StudioProvider({
     [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
   )
 
+  /**
+   * Promote a marked short into its own Short DOCUMENT (ADR 0037 §4).
+   *
+   * ADR 0023 logged it as deferred and ADR 0029 sequenced it here. It is a COPY made
+   * once, on purpose: the marked section stays marked, its plan stays written, and the
+   * script is not touched at all. The new document lands in the SAME project, because a
+   * project is one video's job and a short cut from the script is part of that job
+   * (ADR 0029) — `File ▸ Add document ▸ Video script` is the only row a job caps, and a
+   * Short was never one of them.
+   *
+   * Everything about WHICH Format it becomes is pack DATA
+   * (`deliverablesProfile.shortDocument`), so nothing here knows the id
+   * `format.short-video` by name. A profile that declares none simply cannot promote.
+   *
+   * IT DOES NOT LEAVE THE DOCUMENT YOU ARE IN, and that is deliberate rather than
+   * incidental. Every other "make a document" act in this file lands you in the new one,
+   * but this one READS the document you are looking at — its marked section, its short
+   * plan — and a writer making three shorts in a row does not want to be thrown into
+   * each one. Landing elsewhere would also mean leaving unsaved script edits behind a
+   * crash backup for no reason the writer asked for (found in the N8 walkthrough).
+   * The new document appears in the tree, and the notice offers the way to it.
+   */
+  const promoteShortAction = useCallback(
+    async (sectionId: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const section = doc.sections.find((candidate) => candidate.id === sectionId)
+      if (!section || section.reel !== true) return
+      const project = projectOf(doc)
+      const type = projectTypeFor(project ? projectTypeIdOf(project) : null)
+      const profile = deliverablesProfileFor(type.deliverablesProfileId)
+      const spec = profile?.shortDocument
+      if (!spec) return
+      const format = formatFor(spec.formatId)
+      try {
+        const promoted = promoteShortToDocument({
+          source: doc,
+          section,
+          plan: shortPlanFor(deliverablesOf(doc), sectionId),
+          format,
+          now: nowIso(),
+          mintId: () => crypto.randomUUID(),
+        })
+        const filed = fileDocumentInProject(promoted, projectIdOf(doc))
+        await repository.save(filed)
+        setNotice({
+          kind: 'info',
+          text: `“${filed.title}” is now its own document in this project. The short stays marked in the script.`,
+          action: { label: 'Open it', run: () => void openDocumentRef.current(filed.id) },
+        })
+      } catch {
+        setNotice(errorNotice('Sorry, that Short could not be made into a document.'))
+        return
+      }
+      await refreshLibrary()
+      await refreshProjects()
+    },
+    [repository, refreshLibrary, refreshProjects, projectOf],
+  )
+
   const openDocument = useCallback(
     async (id: string) => {
       if (!protectVisibleWork('open another document')) return
@@ -1161,6 +1465,10 @@ export function StudioProvider({
     },
     [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity],
   )
+  useEffect(() => {
+    openDocumentRef.current = openDocument
+  }, [openDocument])
+
 
   // Leave the editor and drop every piece of per-document state. Shared by an ordinary
   // close and by a delete, so a document can never be removed out from under an open
@@ -2729,7 +3037,7 @@ export function StudioProvider({
   const stepTo = useCallback(
     (step: UndoResult<EditSnapshot> | null) => {
       if (!step) return
-      const { doc, takes: filed, cuts: filedCuts } = step.value
+      const { doc, takes: filed, cuts: filedCuts, project: filedProject } = step.value
       try {
         if (JSON.stringify(listCuts(doc.id)) !== JSON.stringify(filedCuts)) {
           replaceCutsVerifiedAtomic(doc.id, filedCuts)
@@ -2753,10 +3061,13 @@ export function StudioProvider({
         setTakes(filed)
         writeTakes(doc.id, filed)
       }
+      // Undoing over a brief edit puts the project back too — by reference, so a step
+      // that never touched the project writes nothing.
+      if (filedProject !== null && filedProject !== projectOf(doc)) writeProject(filedProject)
       bumpCuts()
       syncUndoFlags()
     },
-    [syncUndoFlags, bumpCuts],
+    [syncUndoFlags, bumpCuts, projectOf, writeProject],
   )
 
   /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
@@ -2765,9 +3076,10 @@ export function StudioProvider({
       doc,
       takes: takesRef.current,
       cuts: listCuts(doc.id),
+      project: projectOf(doc),
       pmDepth: canvasDepth(),
     }),
-    [canvasDepth],
+    [canvasDepth, projectOf],
   )
 
   /**
@@ -3094,6 +3406,7 @@ export function StudioProvider({
     const id = projectIdOf(activeDocument)
     return projects.find((candidate) => candidate.id === id) ?? null
   }, [activeDocument, projects])
+
   // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout
   // beside it uses, including the writer's own pace (N6). It was `activeFormat
   // ?.tempoWpm ?? DEFAULT_WPM`, which ignored the writer entirely, so setting a pace
@@ -3132,6 +3445,7 @@ export function StudioProvider({
       loadingLibrary,
       refreshLibrary,
       createDocument: createDocumentAction,
+      promoteShort: promoteShortAction,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -3190,6 +3504,9 @@ export function StudioProvider({
       editDeliverables,
       editTarget,
       editBrief,
+      editProjectBrief,
+      projectBrief,
+      readDocument,
       editTranscripts,
       addScreenNote,
       editScreenNote,
@@ -3247,6 +3564,7 @@ export function StudioProvider({
       loadingLibrary,
       refreshLibrary,
       createDocumentAction,
+      promoteShortAction,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -3305,6 +3623,9 @@ export function StudioProvider({
       editDeliverables,
       editTarget,
       editBrief,
+      editProjectBrief,
+      projectBrief,
+      readDocument,
       editTranscripts,
       addScreenNote,
       editScreenNote,

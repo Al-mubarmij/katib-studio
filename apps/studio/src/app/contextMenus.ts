@@ -119,6 +119,9 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       'edit.addHeldBeat',
       SEPARATOR,
       'edit.toggleReel',
+      // Right beside the mark it needs, because that mark is its precondition and the
+      // tree row is where a writer looks at one short at a time (ADR 0037 §4).
+      'edit.promoteShort',
       'edit.markPromiseSetup',
       'edit.markPromisePayoff',
     ],

@@ -1,9 +1,4 @@
-import {
-  briefField,
-  setBriefField,
-  type Brief,
-  type StudioDocument,
-} from '@katib/core'
+import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
@@ -24,27 +19,40 @@ import { HelpLink } from '@/shared/helpLink'
  * own word for each. Nothing about advertising's or journalism's vocabulary is
  * hardcoded here, and a second kind of production is a second data record.
  *
- * The record is document-owned, so every keystroke here is one ordinary document edit:
- * ⌘Z in a field undoes THAT field, the document goes dirty, the crash backup arms, and
- * Save/History/`.ktb` carry it — the same decision ADR 0024 took for packaging, applied
- * again rather than re-taken.
+ * The record belongs to the PROJECT (ADR 0037 §1, building out ADR 0029's D1). One idea
+ * decides the video, and everything cut from it — a Short, a newsletter version, a
+ * draft — is the same video, so it inherits the same idea rather than getting a second
+ * one. It was the one record ADR 0029 named as genuinely in the wrong place.
+ *
+ * The move keeps every promise the document-owned version made. ⌘Z in a field still
+ * undoes THAT field, because the project half rides the provider's own edit ledger
+ * beside the document half — which is exactly the hazard ADR 0024 chose
+ * document-ownership to avoid, answered rather than re-argued. A brief a project has
+ * never had is read forward from its documents, so an existing project opens showing
+ * the lines the writer already wrote, and nothing on disk is rewritten until they type.
  */
 interface BriefViewProps {
-  document: StudioDocument
+  /** The job this brief belongs to — named in the header, because it is the whole job's. */
+  projectTitle: string
   profile: BriefProfile
   brief: Brief
   onEdit: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
 }
 
-export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewProps) {
+export function BriefView({ projectTitle, profile, brief, onEdit }: BriefViewProps) {
   return (
     <div className="br-view">
       <header className="br-head">
         <h2 className="w-page-title br-head__title">{profile.label}</h2>
         <p className="w-meta br-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi> <HelpLink topic="brief" />
+          For the whole job — <Bidi>{projectTitle}</Bidi> <HelpLink topic="brief" />
         </p>
         <p className="w-note br-head__blurb">{profile.blurb}</p>
+        {/* Said once, where the writer is looking at it: one idea for the job, and
+            everything cut from the script is the same job. */}
+        <p className="w-note br-head__blurb">
+          Every document in this project shares it — the script, and anything cut from it.
+        </p>
       </header>
 
       <div className="br-fields">

@@ -105,6 +105,21 @@ export interface CommandContext {
   /** Mark a section for a reel, or take the mark off again (surface brief 002). */
   toggleReel: (sectionId: string) => void
   /**
+   * Cut one marked short out into its own Short document, in the same project
+   * (ADR 0037 §4). Nothing is removed from the script.
+   */
+  promoteShort: (sectionId: string) => void
+  /**
+   * How a marked short can be promoted right now, as DATA the registry reads rather
+   * than as a rule it holds: the writer-facing name of the act, and whether THIS
+   * section already has a document. Null when this production kind promotes nowhere —
+   * and then the row is greyed with the same one-sentence reason (ADR 0013).
+   */
+  shortPromotion: {
+    action: string
+    alreadyPromoted: (sectionId: string) => boolean
+  } | null
+  /**
    * Keep the selected words in the craft drawer's memory. The shell reads the writer's
    * selection — the registry only says WHEN the action applies, never where the words
    * came from.
@@ -720,6 +735,42 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.toggleReel(id)
+    },
+  },
+  {
+    id: 'edit.promoteShort',
+    /**
+     * "Make this a Short document" (ADR 0037 §4) — the item ADR 0023 logged as deferred.
+     *
+     * It sits with the marking verbs because it acts on the section the writer is in,
+     * exactly like the row above it, and because the mark is its precondition: a short
+     * has to BE one before it can become a document. The word is the pack's, not this
+     * file's, so a production kind that cuts into a different Format says so itself.
+     *
+     * GREYED, never hidden, in all three of its off states — no section, no mark, or
+     * already promoted — which is the registry's own rule for a command that does not
+     * apply, and the reason a writer can see the limit rather than wonder about it.
+     */
+    label: (c) => {
+      const action = c.shortPromotion?.action ?? 'Make this a Short document'
+      const selected = c.editor?.selectedSection
+      if (selected && c.shortPromotion?.alreadyPromoted(selected.id)) {
+        return 'Already a Short document'
+      }
+      const name = selected?.title ? shortenForLabel(selected.title) : null
+      return name ? `${action}: “${name}”` : action
+    },
+    menu: ['Markers'],
+    group: 'shorts',
+    enabled: (c) => {
+      const selected = c.editor?.selectedSection
+      if (!selected || selected.reel !== true) return false
+      if (!c.shortPromotion) return false
+      return !c.shortPromotion.alreadyPromoted(selected.id)
+    },
+    run: (c) => {
+      const id = c.editor?.selectedSection?.id
+      if (id) c.promoteShort(id)
     },
   },
   {

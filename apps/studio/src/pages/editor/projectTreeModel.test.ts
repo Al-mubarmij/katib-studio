@@ -64,6 +64,8 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
       { id: 'deliverable.captions', label: 'Captions' },
     ],
     activeDeliverableId: null,
+    showsPackaging: true,
+    activeDocumentNodeId: null,
     ...over,
   }
 }
@@ -88,8 +90,8 @@ describe('the project tree model', () => {
       'Brief',
       'Documents',
       'Materials',
-      'Packaging',
-      'Deliverables',
+      // Packaging and Deliverables are NOT here: they hang under each document now
+      // (ADR 0037 §2), because the records were always the document's.
       // The two transcripts (`FR-U267`, ADR 0036 §3). Declared by the type, so a
       // project whose work is never performed never grows the node.
       'Transcripts',
@@ -117,7 +119,11 @@ describe('the project tree model', () => {
     // Versions live in Properties ▸ History (ADR 0013) — the tree reveals that home
     // rather than growing a second copy of the version graph.
     expect(find(rows, 'Versions')?.action).toEqual({ kind: 'reveal', target: 'history' })
-    expect(find(rows, 'Packaging')?.action).toEqual({ kind: 'open-view', view: 'packaging' })
+    expect(find(rows, 'Packaging')?.action).toEqual({
+      kind: 'open-view',
+      view: 'packaging',
+      documentId: DOC_ID,
+    })
     expect(find(rows, 'Script')?.action).toEqual({ kind: 'open-document', documentId: DOC_ID })
   })
 
@@ -157,7 +163,9 @@ describe('the project tree model', () => {
     expect(onScript.filter((row) => row.current)).toHaveLength(1)
     expect(find(onScript, 'Script')?.current).toBe(true)
 
-    const onPackaging = buildProjectTree(input({ activeView: 'packaging' }))
+    const onPackaging = buildProjectTree(
+      input({ activeView: 'packaging', activeDocumentNodeId: DOC_ID }),
+    )
     expect(onPackaging.filter((row) => row.current)).toHaveLength(1)
     expect(find(onPackaging, 'Packaging')?.current).toBe(true)
     // The document is still open — it just is not what you are looking at.
@@ -247,41 +255,56 @@ describe('the project tree model', () => {
   })
 })
 
-describe('Deliverables and its children (ADR 0025)', () => {
+describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () => {
   it('shows one child row per output the project type declares, in order', () => {
     const rows = buildProjectTree(input())
     const children = rows.filter((row) => row.action.kind === 'open-deliverable')
     expect(children.map((row) => row.label)).toEqual(['Shot list', 'Captions'])
-    expect(children.map((row) => row.depth)).toEqual([2, 2])
+    // Depth 4, not 2: they are under the DOCUMENT's Deliverables node now (ADR 0037 §2).
+    expect(children.map((row) => row.depth)).toEqual([4, 4])
     expect(children[0]?.action).toEqual({
       kind: 'open-deliverable',
       deliverable: 'deliverable.shot-list',
+      documentId: DOC_ID,
     })
   })
 
   it('the parent is both a branch and a destination — it opens its own overview', () => {
     const parent = find(buildProjectTree(input()), 'Deliverables')
-    expect(parent?.action).toEqual({ kind: 'open-view', view: 'deliverables' })
+    expect(parent?.action).toEqual({
+      kind: 'open-view',
+      view: 'deliverables',
+      documentId: DOC_ID,
+    })
     expect(parent?.expandable).toBe(true)
+    expect(parent?.depth).toBe(3)
   })
 
   it('opens by default, so its children are not hidden behind a chevron', () => {
-    expect(defaultExpanded(DOC_ID).has('node:deliverables')).toBe(true)
+    expect(defaultExpanded(DOC_ID).has(`doc:${DOC_ID}/deliverables`)).toBe(true)
   })
 
   it('does not expand for a type that declares no deliverables', () => {
     const rows = buildProjectTree(input({ deliverableNodes: [] }))
-    expect(find(rows, 'Deliverables')?.expandable).toBeFalsy()
+    // No node at all rather than an empty one: a row that opens onto nothing is the
+    // failure ADR 0025 avoided by declaring the children as pack data.
+    expect(find(rows, 'Deliverables')).toBeUndefined()
     expect(rows.filter((row) => row.action.kind === 'open-deliverable')).toHaveLength(0)
   })
 
   it('EXACTLY ONE row is current: the parent for the overview, the child for a child', () => {
-    const onOverview = buildProjectTree(input({ activeView: 'deliverables' }))
+    const onOverview = buildProjectTree(
+      input({ activeView: 'deliverables', activeDocumentNodeId: DOC_ID }),
+    )
     expect(onOverview.filter((row) => row.current)).toHaveLength(1)
     expect(find(onOverview, 'Deliverables')?.current).toBe(true)
 
     const onChild = buildProjectTree(
-      input({ activeView: 'deliverables', activeDeliverableId: 'deliverable.captions' }),
+      input({
+        activeView: 'deliverables',
+        activeDocumentNodeId: DOC_ID,
+        activeDeliverableId: 'deliverable.captions',
+      }),
     )
     expect(onChild.filter((row) => row.current)).toHaveLength(1)
     expect(find(onChild, 'Captions')?.current).toBe(true)
@@ -290,6 +313,63 @@ describe('Deliverables and its children (ADR 0025)', () => {
 
   it('never carries a count — how many deliverables exist is a fact about the pack', () => {
     expect(find(buildProjectTree(input()), 'Deliverables')?.count).toBeUndefined()
+  })
+})
+
+/* ---- one job, many documents: the per-document nodes (N8, ADR 0037 §2) -------- */
+
+describe('Packaging and Deliverables hang under the document they act on', () => {
+  it('puts both under the OPEN document, among its own records', () => {
+    const rows = buildProjectTree(input())
+    const packaging = find(rows, 'Packaging')
+    const deliverables = find(rows, 'Deliverables')
+    expect(packaging?.depth).toBe(3)
+    expect(deliverables?.depth).toBe(3)
+    expect(packaging?.id).toBe(`doc:${DOC_ID}/packaging`)
+    // They sit with Sections/Comments/Shorts/Cuts/Versions, not above them.
+    expect(rows.filter((row) => row.depth === 3).map((row) => row.label)).toEqual([
+      'Sections',
+      'Comments',
+      'Shorts to cut',
+      'Packaging',
+      'Deliverables',
+      'Cuts',
+      'Versions',
+    ])
+  })
+
+  it('names the document it acts on, so the target is never ambiguous', () => {
+    const rows = buildProjectTree(
+      input({
+        documents: [
+          { id: DOC_ID, title: 'Script', formatLabel: 'Video script' },
+          { id: 'doc-2', title: 'Short one', formatLabel: 'Short' },
+        ],
+      }),
+    )
+    expect(find(rows, 'Packaging')?.action).toEqual({
+      kind: 'open-view',
+      view: 'packaging',
+      documentId: DOC_ID,
+    })
+    // Only the OPEN document draws its own records — a closed one never implies what
+    // it holds, which is the rule every other per-document group already follows.
+    expect(rows.filter((row) => row.label === 'Packaging')).toHaveLength(1)
+  })
+
+  it('shows no Packaging row for a type with no declared destination', () => {
+    expect(find(buildProjectTree(input({ showsPackaging: false })), 'Packaging')).toBeUndefined()
+  })
+
+  it('shows neither for a type that declares no document nodes', () => {
+    const rows = buildProjectTree(
+      input({
+        projectType: { ...LONG_VIDEO_PROJECT_TYPE, documentNodes: [] },
+        expanded: new Set([...defaultExpanded(DOC_ID)]),
+      }),
+    )
+    expect(find(rows, 'Packaging')).toBeUndefined()
+    expect(find(rows, 'Deliverables')).toBeUndefined()
   })
 })
 

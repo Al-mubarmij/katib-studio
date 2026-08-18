@@ -46,6 +46,8 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     removeSection: () => {},
     addTake: () => {},
     toggleReel: () => {},
+    promoteShort: () => {},
+    shortPromotion: null,
     saveLine: () => {},
     openPromises: [],
     markPromiseSetup: () => {},

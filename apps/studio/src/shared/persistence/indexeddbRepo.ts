@@ -27,6 +27,9 @@ function summarise(doc: StudioDocument): DocumentSummary {
     // Carried so the library can group without loading every body. Absent on
     // everything written before projects existed — read as "the default project".
     projectId: doc.projectId,
+    // Carried for the same reason: the Shorts lens says "already a document" beside a
+    // promoted short without loading every body to find out (ADR 0037 §4).
+    ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
   }
 }
 

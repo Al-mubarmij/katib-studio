@@ -21,7 +21,6 @@ import {
   findMatches,
   formatTickerReadout,
   briefField,
-  briefOf,
   materialUsageForDocument,
   clockTempos,
   validHeldBeats,
@@ -73,7 +72,7 @@ import { NavigatorDock } from './NavigatorDock'
 import {
   buildProjectTree,
   defaultExpanded,
-  DELIVERABLES_ID,
+  deliverablesNodeId,
   documentBranchIds,
   DOCUMENTS_ID,
   ROOT_ID,
@@ -505,7 +504,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     addRangeComment,
     editPackaging,
     editDeliverables,
-    editBrief,
+    editProjectBrief,
+    projectBrief,
+    readDocument,
     editTranscripts,
     addScreenNote,
     editScreenNote,
@@ -669,9 +670,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : { materials: [], used: 0, unused: 0 },
     [activeDocument],
   )
-  // The open document's brief. `briefOf` supplies an empty record for a document that
-  // has none, so nothing below has to ask whether one exists yet.
-  const brief = useMemo(() => briefOf(activeDocument ?? {}), [activeDocument])
+  // The JOB'S brief (ADR 0037 §1). It is resolved in the provider — the project's own
+  // record, or the one still sitting on a document from before the brief moved up — so
+  // this page reads one value and never has to know which of the two it came from.
+  const brief = projectBrief
   // The open document's packaging. `packagingOf` supplies an empty record for a
   // document that has none, so nothing downstream has to ask whether it exists.
   const packaging = useMemo(
@@ -800,8 +802,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const openShotListRow = useCallback(() => {
     setProjectView('deliverables')
     setActiveDeliverableId('deliverable.shot-list')
-    setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
-  }, [])
+    setExpandedNodes((current) =>
+      activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+    )
+  }, [activeDocId])
   /**
    * The research dock's two pieces of state (ADR 0031).
    *
@@ -1324,6 +1328,34 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       }))
   }, [documents, activeDocument, activeProject])
 
+  /**
+   * The job's documents as Hand off's scope list needs them (ADR 0037 §3) — the same
+   * membership and the same order the tree uses, carrying the Format id so each
+   * document is counted at its own clock.
+   */
+  const publishScopeDocuments = useMemo(() => {
+    if (!activeDocument) return []
+    const projectId = projectIdOf(activeDocument)
+    const order = activeProject?.documentIds ?? []
+    return documents
+      .filter((doc) => projectIdOf(doc) === projectId)
+      .sort((left, right) => {
+        const l = order.indexOf(left.id)
+        const r = order.indexOf(right.id)
+        if (l === -1 && r === -1) return 0
+        if (l === -1) return 1
+        if (r === -1) return -1
+        return l - r
+      })
+      .map((doc) => ({
+        id: doc.id,
+        // The OPEN document's title is read live, so a rename the writer has not saved
+        // still names the folder they are about to make.
+        title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
+        formatId: doc.formatId,
+      }))
+  }, [documents, activeDocument, activeProject])
+
   const treeRows = useMemo(
     () =>
       activeDocument
@@ -1343,6 +1375,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             activeView: projectView,
             deliverableNodes: deliverablesProfile?.nodes ?? [],
             activeDeliverableId,
+            showsPackaging: packagingProfile !== null,
+            // Packaging and Deliverables act on the OPEN document, which is the only
+            // one whose rows the tree draws — so the node they light is that document's
+            // (ADR 0037 §2), and exactly one row can read as current.
+            activeDocumentNodeId:
+              projectView === 'packaging' || projectView === 'deliverables'
+                ? activeDocument.id
+                : null,
           })
         : [],
     [
@@ -1356,6 +1396,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       expandedNodes,
       projectView,
       deliverablesProfile,
+      packagingProfile,
       activeDeliverableId,
       activeMaterialId,
     ],
@@ -1383,10 +1424,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         case 'open-view':
           // A project view fills the middle; the manuscript is not torn down, it is
           // simply not what is showing (ADR 0003 — navigation, never a mode).
+          //
+          // A per-document node names its document (ADR 0037 §2). Only the open
+          // document's rows are drawn, so that name is always the open one — it is
+          // checked rather than assumed so the row stays correct by construction if a
+          // later phase ever draws a closed document's nodes.
+          if (action.documentId !== undefined && action.documentId !== activeDocId) {
+            void openDocument(action.documentId)
+            break
+          }
           setProjectView(action.view)
           setActiveDeliverableId(null)
           break
         case 'open-deliverable':
+          if (action.documentId !== activeDocId) {
+            void openDocument(action.documentId)
+            break
+          }
           setProjectView('deliverables')
           setActiveDeliverableId(action.deliverable)
           break
@@ -1723,9 +1777,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setActiveDeliverableId(
         kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text',
       )
-      setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
+      setExpandedNodes((current) =>
+        activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+      )
     },
-    [addScreenNote],
+    [addScreenNote, activeDocId],
   )
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
@@ -2396,10 +2452,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             so a node never opens onto something that does not exist for this project. */}
         {projectView === 'brief' && briefProfile ? (
           <BriefView
-            document={activeDocument}
+            projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
             profile={briefProfile}
             brief={brief}
-            onEdit={editBrief}
+            onEdit={editProjectBrief}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
@@ -2429,7 +2485,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               setActiveDeliverableId(id)
               // Opening a child from the overview reveals its row in the tree too, so
               // the two never disagree about where you are.
-              setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
+              setExpandedNodes((current) =>
+                activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+              )
             }}
           />
         ) : projectView === 'material' && activeMaterial ? (
@@ -2459,6 +2517,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             recipe={publishRecipe}
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
+            brief={brief}
+            projectDocuments={publishScopeDocuments}
+            loadDocument={readDocument}
+            formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
             dirty={dirty}
           />

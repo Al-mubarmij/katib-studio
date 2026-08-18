@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   briefOf,
   exportDocument,
+  projectBriefOf,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -15,8 +16,9 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { EditorPage } from '../EditorPage'
 
 /**
- * The Brief node (ADR 0026), driven the way a writer drives it: mount the real editor
- * page, make a Long video project, click the tree's Brief row, then only touch the DOM.
+ * The Brief node (ADR 0026, re-homed to the PROJECT by ADR 0037 §1), driven the way a
+ * writer drives it: mount the real editor page, make a Long video project, click the
+ * tree's Brief row, then only touch the DOM.
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
  * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002).
@@ -108,26 +110,49 @@ function all<T extends Element>(selector: string): T[] {
   return [...(host?.querySelectorAll<T>(selector) ?? [])]
 }
 
-async function openBrief() {
+function activeProject(): Project {
+  const doc = studio().activeDocument
+  if (!doc) throw new Error('no open document')
+  const id = doc.projectId ?? 'default'
+  const project = studio().projects.find((candidate) => candidate.id === id)
+  if (!project) throw new Error('no active project')
+  return project
+}
+
+async function mount(documents: DocumentRepository, projects: ProjectRepository) {
   function Probe() { latest = useStudio(); return null }
   host = window.document.createElement('div')
   window.document.body.append(host)
   root = createRoot(host)
-  act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
-      <Probe />
-      <EditorPage />
-    </StudioProvider>,
-  ))
+  act(() => {
+    root?.render(
+      <StudioProvider repository={documents} projectRepository={projects}>
+        <Probe />
+        <EditorPage />
+      </StudioProvider>,
+    )
+  })
+  // One turn for the provider's own async load (the library list, the projects, and
+  // the brief's read-forward) before anything is asserted about the tree.
+  await act(async () => {
+    await Promise.resolve()
+  })
+}
+
+async function openBrief() {
+  await mount(new MemoryDocuments(), new MemoryProjects())
   await act(async () => { await studio().createProjectOfType('project.long-video') })
   act(() => treeRow('Brief').click())
 }
 
 describe('the Brief node (ADR 0026)', () => {
-  it('opens from the project tree and names the document it is for', async () => {
+  it('opens from the project tree and names the JOB it is for', async () => {
     await openBrief()
     expect(q('.br-head__title').textContent).toBe('Brief')
-    expect(q('.br-head__meta').textContent).toContain('Script')
+    // The JOB, not the document: one idea decides the video, and everything cut from
+    // the script is the same video (ADR 0029 → ADR 0037 §1).
+    expect(q('.br-head__meta').textContent).toContain('Long video')
+    expect(q('.br-head__meta').textContent).toContain('the whole job')
     // The page's own name takes the ONE page-title role (type.css: "exactly one size
     // for it"); the strapline underneath is a fact ABOUT the page, not the page's name.
     expect(q('.br-head__title').classList.contains('w-page-title')).toBe(true)
@@ -152,24 +177,30 @@ describe('the Brief node (ADR 0026)', () => {
     expect(help[2]).toContain('call to action')
   })
 
-  it('writes what the writer types onto the document, keyed by the pack’s field id', async () => {
+  it('writes what the writer types onto the PROJECT, keyed by the pack’s field id', async () => {
     await openBrief()
     setValue(q<HTMLTextAreaElement>('#br-key-message'), 'Nuclear power is boring.')
     setValue(q<HTMLInputElement>('#br-call-to-action'), 'Read the report.')
-    expect(briefOf(studio().activeDocument!).fields).toEqual({
+    expect(studio().projectBrief.fields).toEqual({
       'key-message': 'Nuclear power is boring.',
       'call-to-action': 'Read the report.',
     })
+    // On the project record itself, and NOT on the document (ADR 0037 §1).
+    expect(projectBriefOf(activeProject())?.fields['key-message']).toBe('Nuclear power is boring.')
+    expect(studio().activeDocument?.brief).toBeUndefined()
   })
 
-  it('leaves no residue on a document nobody has briefed', async () => {
+  it('leaves no residue on a project nobody has briefed', async () => {
     await openBrief()
-    expect(studio().activeDocument?.brief).toBeUndefined()
+    expect(projectBriefOf(activeProject())).toBeNull()
     const field = q<HTMLTextAreaElement>('#br-angle')
     setValue(field, 'A way in')
-    expect(studio().activeDocument?.brief).toBeDefined()
+    expect(projectBriefOf(activeProject())?.fields).toEqual({ angle: 'A way in' })
+    // A brief filled in and cleared again is an EMPTY record rather than no record:
+    // "cleared" and "never written" have to stay different answers, or a cleared brief
+    // would silently come back from a document it was read forward from.
     setValue(field, '')
-    expect(studio().activeDocument?.brief).toBeUndefined()
+    expect(projectBriefOf(activeProject())?.fields).toEqual({})
   })
 
   it('is never a gate: ⌘Z in a field undoes the brief, and the script is untouched', async () => {
@@ -177,7 +208,9 @@ describe('the Brief node (ADR 0026)', () => {
     setValue(q<HTMLTextAreaElement>('#br-key-message'), 'The one idea')
     const sectionsBefore = studio().activeDocument?.sections
     act(() => studio().undo())
-    expect(briefOf(studio().activeDocument!).fields['key-message']).toBeUndefined()
+    // The hazard ADR 0024 named, answered rather than re-argued: the project half rides
+    // the same edit ledger, so ⌘Z in the brief undoes THE BRIEF.
+    expect(studio().projectBrief.fields['key-message']).toBeUndefined()
     expect(studio().activeDocument?.sections).toEqual(sectionsBefore)
   })
 
@@ -194,5 +227,64 @@ describe('the Brief node (ADR 0026)', () => {
     setValue(q<HTMLTextAreaElement>('#br-key-message'), 'Nuclear power is boring.')
     const exported = exportDocument(studio().activeDocument!, 'export.markdown')
     expect(exported.content).not.toContain('Nuclear power is boring.')
+  })
+
+  /* ---- the migration (ADR 0037 §1) ------------------------------------------ */
+
+  /**
+   * A project exactly as the shipped build left it: typed, holding one Script, and the
+   * brief on the DOCUMENT. This is what is on the writer's disk when N8 arrives, and
+   * both tests below start from it rather than from anything this phase wrote.
+   */
+  async function openOlderProject() {
+    const documents = new MemoryDocuments()
+    const projects = new MemoryProjects()
+    projects.items.set('p1', {
+      id: 'p1',
+      title: 'Why Chernobyl Exploded',
+      createdAt: '2026-08-16T00:00:00.000Z',
+      updatedAt: '2026-08-16T00:00:00.000Z',
+      documentIds: ['d1'],
+      sharedMaterials: [],
+      metadata: { projectTypeId: 'project.long-video' },
+    })
+    documents.docs.set('d1', {
+      id: 'd1',
+      title: 'Script',
+      formatId: 'format.long-video',
+      status: 'draft',
+      projectId: 'p1',
+      sections: [{ id: 's1', title: 'Hook', body: 'Reactor four.' }],
+      brief: { fields: { 'key-message': 'Written before the move' } },
+      createdAt: '2026-08-16T00:00:00.000Z',
+      updatedAt: '2026-08-16T00:00:00.000Z',
+    })
+    await mount(documents, projects)
+    await act(async () => { await studio().openDocument('d1') })
+    await act(async () => {})
+    act(() => treeRow('Brief').click())
+    return { documents, projects }
+  }
+
+  it('reads forward from a document written before the brief moved up', async () => {
+    await openOlderProject()
+    expect(q<HTMLTextAreaElement>('#br-key-message').value).toBe('Written before the move')
+    // And nothing was written to do it: a project whose Brief is only LOOKED at is
+    // never touched on disk, exactly as ADR 0023 promised for the project TYPE.
+    expect(projectBriefOf(activeProject())).toBeNull()
+  })
+
+  it('the first keystroke LIFTS what was already there, so nothing is lost', async () => {
+    await openOlderProject()
+    setValue(q<HTMLInputElement>('#br-call-to-action'), 'Read the report.')
+    expect(projectBriefOf(activeProject())?.fields).toEqual({
+      'key-message': 'Written before the move',
+      'call-to-action': 'Read the report.',
+    })
+    // The document's own key is left exactly where it was: inert, and one deletion
+    // away from undoing the whole move.
+    expect(briefOf(studio().activeDocument!).fields).toEqual({
+      'key-message': 'Written before the move',
+    })
   })
 })

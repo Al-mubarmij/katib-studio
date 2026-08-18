@@ -8,6 +8,8 @@ import {
   sectionPlayableRuntimeMinutes,
   spokenWpm,
 } from '@katib/core'
+import { deliverablesProfileFor, projectTypeFor } from '@katib/packs'
+import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { MarkedText } from '@/shared/MarkedText'
 import { roleLabel } from './InspectorTab'
@@ -46,13 +48,27 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   // The lens reads the live document straight off the session (the same shortcut the
   // Inspector's Takes group and the Cuts tray take), so the marked set can never drift
   // out of step with the page — there is one copy of the truth.
-  const { activeDocument, activeFormat } = useStudio()
+  const { activeDocument, activeFormat, activeProject, documents, promoteShort } = useStudio()
   // The writer's own pace, before any early return — a hook may not sit behind a
   // conditional. The clips below and the header above them use the same value.
   const { pace } = usePreferences()
   if (!activeDocument) return null
 
   const clips = reelSections(activeDocument)
+
+  /**
+   * Making a Short its own document (ADR 0037 §4) — offered here because this is the
+   * surface that already shows one marked short as a whole thing: its words, its
+   * length, and (through the Clips panel beside it) its title, cover line and caption.
+   *
+   * The Format it becomes and the words on the button are pack DATA, so a production
+   * kind that promotes nowhere simply shows no button rather than one that fails.
+   */
+  const projectType = projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null)
+  const shortDocument = deliverablesProfileFor(projectType.deliverablesProfileId)?.shortDocument
+  // Read from the documents themselves, so deleting a promoted Short makes its section
+  // promotable again with nothing to clean up.
+  const alreadyPromoted = promotedShortSectionIds(activeDocument.id, documents)
 
   if (clips.length === 0) {
     return (
@@ -115,6 +131,25 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
               >
                 Open
               </button>
+              {/* Greyed, never hidden, once this short already has a document — the
+                  command registry's own rule for an action that does not apply
+                  (ADR 0013). Hiding it would make the writer wonder where it went. */}
+              {shortDocument ? (
+                <button
+                  type="button"
+                  className="ed-control ed-reels-open"
+                  disabled={alreadyPromoted.has(section.id)}
+                  aria-label={`${shortDocument.action}: ${label}`}
+                  title={
+                    alreadyPromoted.has(section.id)
+                      ? 'This short already has its own document in this project.'
+                      : shortDocument.note
+                  }
+                  onClick={() => void promoteShort(section.id)}
+                >
+                  {alreadyPromoted.has(section.id) ? 'Already a document' : shortDocument.action}
+                </button>
+              ) : null}
             </div>
             {section.body.trim() ? (
               /* A read view of the writer's own words shows the writer's own formatting

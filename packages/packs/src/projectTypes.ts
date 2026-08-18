@@ -25,17 +25,34 @@
  * a type, so a plain project never shows a node it has nothing behind.
  */
 export type ProjectRootNodeId =
+  /**
+   * The one idea the whole job is decided by. It sits at the ROOT because the record
+   * itself does now: a project is one video's job, and everything cut from the script
+   * inherits its brief (ADR 0029, built in ADR 0037).
+   */
   | 'brief'
   | 'documents'
   | 'materials'
-  | 'packaging'
-  | 'deliverables'
   /**
    * The as-recorded transcript and the translated one (`FR-U267`, ADR 0036 §3). Declared
    * by a type that expects a piece to be PERFORMED and then transcribed; a project that
    * is only ever read on a page never grows the node.
    */
   | 'transcript'
+
+/**
+ * The nodes that hang under EACH DOCUMENT rather than under the project (ADR 0037).
+ *
+ * Packaging and Deliverables were root nodes while a project held one document, and
+ * ADR 0029 named the consequence of that being wrong: with two documents open, a row
+ * labelled "Packaging" shows whichever one happens to be open and nothing says which.
+ * The records were always document-owned (ADR 0024/0025); only their POSITION in the
+ * tree was wrong, so this moves the row to sit under the document it acts on.
+ *
+ * `ProjectRootNodeId` deliberately no longer includes them: one fact, one home
+ * (ADR 0013), and a type that could declare Packaging in two places would have two.
+ */
+export type ProjectDocumentNodeId = 'packaging' | 'deliverables'
 
 /** One document a new project of this type starts with. */
 export interface ProjectTypeDocumentSeed {
@@ -118,6 +135,16 @@ export interface ProjectType {
   /** The tree's root nodes for this type, in display order. */
   rootNodes: readonly ProjectRootNodeId[]
   /**
+   * The nodes shown under EACH of this type's documents, in display order (ADR 0037).
+   * Absent or empty means a document row expands to its own records and nothing else,
+   * which is what every project made before this looked like.
+   *
+   * A node still only appears when the type declares the profile behind it —
+   * `packagingProfileId` and `deliverablesProfileId` below — so listing one here can
+   * never produce a row with nothing behind it.
+   */
+  documentNodes?: readonly ProjectDocumentNodeId[]
+  /**
    * Deliverable sets this type declares (ADR 0021). Deliberately still EMPTY, even
    * though a real set now exists: the engine checks the set against the FORMAT's own
    * `deliverableSetIds`, and the recipe a project publishes with is named once, by
@@ -194,7 +221,10 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // what makes that intent enforceable rather than accidental. A follow-up video is a
   // new project, and everything cut FROM this script is still welcome here.
   singleDocumentFormatIds: ['format.long-video'],
-  rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables', 'transcript'],
+  // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
+  // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
+  rootNodes: ['brief', 'documents', 'materials', 'transcript'],
+  documentNodes: ['packaging', 'deliverables'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],

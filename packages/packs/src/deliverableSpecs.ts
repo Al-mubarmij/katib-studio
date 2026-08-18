@@ -204,6 +204,24 @@ export interface DeliverablesProfile {
     /** One plain sentence: what this frame shows, and which of its parts are real. */
     blurb: string
   }
+  /**
+   * Promoting a marked short into its OWN document — the item ADR 0023 logged as
+   * deferred and ADR 0029 sequenced into N8.
+   *
+   * The Format the new document is written in is DATA for the same reason every other
+   * id in this file is: a different destination cuts its shorts into a different
+   * writing surface, and nothing in core or in the studio should know the id
+   * `format.short-video` by name. A profile that declares none offers no promotion,
+   * exactly as an undeclared destination shows no Packaging node.
+   */
+  shortDocument?: {
+    /** The Format the promoted document is written in, by pack id. */
+    formatId: string
+    /** The writer-facing name of the act. Never an internal id. */
+    action: string
+    /** One plain sentence naming what travels and what stays where it was written. */
+    note: string
+  }
 }
 
 /**
@@ -319,6 +337,14 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     aspectHeight: 16,
     blurb:
       'A drawing of one short, at the shape it is watched in. The words are yours; the grey plate is where the video would be, and the studio has no video. Nothing here becomes a file.',
+  },
+  // A short cut from this script becomes a document in the Short Format — the peer
+  // Format that has existed since ADR 0007, not a new kind of thing (R7: "a Short is
+  // already a Format, not a mode inside a video project").
+  shortDocument: {
+    formatId: 'format.short-video',
+    action: 'Make this a Short document',
+    note: 'Copies this short into its own document in the same project — its words, its title, its cover line and its caption. The marked short stays in the script exactly as it is; nothing is moved and nothing is removed.',
   },
   shotListNote:
     'One row per section, because that is the shape of an AV script and a documentary paper edit — what they hear on one side, what they see on the other. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',

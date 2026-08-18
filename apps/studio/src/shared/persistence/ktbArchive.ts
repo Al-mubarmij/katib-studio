@@ -875,6 +875,28 @@ export async function importKtbIntoLibrary(
     plannedDocuments.push({ document, versions })
   }
 
+  // 2b. The one pointer that crosses documents: a promoted Short names the SCRIPT and
+  // the SECTION it was cut from (ADR 0037 §4). It can only be re-pointed here, after
+  // every document's id and section map is known — `remapImportedDocument` sees one
+  // document at a time and cannot reach the other end. Left alone it would still read
+  // back fine, but the studio would stop saying "already made" beside the short it came
+  // from, and the writer would promote a second copy. A pointer at a document the file
+  // did not carry is DROPPED rather than left dangling.
+  for (const planned of plannedDocuments) {
+    const ancestry = planned.document.ancestry
+    if (ancestry?.kind !== 'short') continue
+    const source = remappedDocuments.get(ancestry.sourceDocumentId)
+    if (!source) {
+      delete planned.document.ancestry
+      continue
+    }
+    planned.document.ancestry = {
+      ...ancestry,
+      sourceDocumentId: source.documentId,
+      sourceSectionId: source.mapSectionId(ancestry.sourceSectionId),
+    }
+  }
+
   // 3. The side state has no live-document store of its own, but it is still writer
   // state. Re-home it only AFTER all document ids are known so it cannot keep an old
   // reference or attach to an existing document that happened to have the same id.

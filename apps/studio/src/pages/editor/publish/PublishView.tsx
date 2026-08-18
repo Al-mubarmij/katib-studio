@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   assembleProductionPacket,
   buildPublishRegistry,
@@ -9,10 +9,14 @@ import {
   publishFolderName,
   publishFileContent,
   publishItemHasContent,
+  isJobScoped,
   selectedPublishItems,
+  type Brief,
   type ChapterClock,
   type Format,
   type PublishContext,
+  type PublishFinding,
+  type PublishPart,
   type PublishRecipe,
   type StudioDocument,
 } from '@katib/core'
@@ -54,13 +58,31 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  * engine, unchanged. This file gathers a choice and reports what happened.
  */
 
+/** One document in the job, as the scope list needs to see it. */
+export interface PublishScopeDocument {
+  id: string
+  title: string
+  formatId: string
+}
+
 export interface PublishViewProps {
   document: StudioDocument
   format: Format
   project: { id: string; title: string } | null
+  /**
+   * Every document in the job, in the project's own order (ADR 0037 §3). One entry is
+   * the whole of ADR 0027's behaviour; several give the writer the choice.
+   */
+  projectDocuments: readonly PublishScopeDocument[]
+  /** Load one of them in full. The OPEN document is never loaded — props hold it live. */
+  loadDocument: (id: string) => Promise<StudioDocument | undefined>
+  /** Resolve a document's Format, so a Short's own clock counts a Short. */
+  formatOf: (formatId: string) => Format | null
   recipe: PublishRecipe
   deliverablesProfile: DeliverablesProfile
   briefProfile: BriefProfile | null
+  /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
+  brief: Brief
   chapterClock: ChapterClock
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
@@ -82,19 +104,105 @@ function humanSize(bytes: number): string {
 }
 
 export function PublishView(props: PublishViewProps) {
-  const { document: doc, format, project, recipe, deliverablesProfile, briefProfile } = props
+  const {
+    document: doc,
+    format,
+    project,
+    recipe,
+    deliverablesProfile,
+    briefProfile,
+    brief,
+    chapterClock,
+    formatOf,
+    now: nowFn,
+  } = props
   const projectTitle = project?.title ?? doc.title
 
-  const context = useMemo<PublishContext>(
-    () => ({
-      document: doc,
-      labels: exportLabelsFor(deliverablesProfile),
-      chapterClock: props.chapterClock,
-      briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
-      format,
-    }),
-    [doc, deliverablesProfile, briefProfile, props.chapterClock, format],
+  const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
+
+  /* ---- THE SCOPE: the whole job, or one document (ADR 0037 §3) ------------------
+   *
+   * Scrivener's compile group, applied here: what you hand over is a chosen SUBTREE of
+   * the project, not "whatever happens to be open". Before this, Hand off silently
+   * acted on the open document and named it in the header — which was honest while a
+   * project held one document and ambiguous the moment ADR 0029 made a job wider than
+   * its script.
+   *
+   * It is presented as the pattern this view already uses for items — a checkbox with
+   * the size beside it — rather than as a mode, a dropdown or a second dialog, because
+   * "which of these, and what does each cost" is the same question the item list below
+   * already asks and Premiere's Project Manager and Resolve's Media Management both
+   * answer this way.
+   *
+   * The default is the WHOLE JOB. A job of one document is exactly what ADR 0027
+   * shipped, down to the folder layout and the bytes.
+   */
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, StudioDocument>>(() => new Map())
+  const [scope, setScope] = useState<ReadonlySet<string>>(
+    () => new Set(props.projectDocuments.map((entry) => entry.id)),
   )
+  const { projectDocuments, loadDocument } = props
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const next = new Map<string, StudioDocument>()
+      for (const entry of projectDocuments) {
+        // Never the open one: props hold it LIVE, with the edits the writer has not
+        // saved, and the header already promises those are what the folder is made from.
+        if (entry.id === doc.id) continue
+        const full = await loadDocument(entry.id)
+        if (full) next.set(entry.id, full)
+      }
+      if (!cancelled) setLoaded(next)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [projectDocuments, loadDocument, doc.id])
+
+  // A document the writer can actually hand off: the open one, or one that loaded.
+  const resolveDocument = useCallback(
+    (id: string): StudioDocument | null =>
+      id === doc.id ? doc : (loaded.get(id) ?? null),
+    [doc, loaded],
+  )
+
+  const contextFor = useCallback(
+    (target: StudioDocument): PublishContext => ({
+      document: target,
+      labels: exportLabelsFor(deliverablesProfile),
+      chapterClock,
+      briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
+      // The JOB's brief, so a handed-off `brief.txt` says the same thing the Brief node
+      // does however the project came to have it — and says it once per job rather than
+      // differently for each document in it (ADR 0037 §1).
+      brief,
+      format: formatOf(target.formatId),
+    }),
+    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf],
+  )
+
+  const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])
+
+  /** The chosen documents, in the project's own order, with the open one substituted in. */
+  const chosenDocuments = useMemo(
+    () =>
+      projectDocuments
+        .filter((entry) => scope.has(entry.id))
+        .map((entry) => resolveDocument(entry.id))
+        .filter((entry): entry is StudioDocument => entry !== null),
+    [projectDocuments, scope, resolveDocument],
+  )
+
+  const toggleDocument = useCallback((id: string) => {
+    setScope((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+    setOutcome({ kind: 'idle' })
+  }, [])
 
   // Which items are OFFERED — declared by the recipe and with something actually in
   // them. An item with nothing written into it is shown, greyed, saying so; hiding it
@@ -109,7 +217,6 @@ export function PublishView(props: PublishViewProps) {
   const [selection, setSelection] = useState<ReadonlySet<string>>(
     () => new Set(recipe.items.filter((item) => item.nature === 'out').map((item) => item.id)),
   )
-  const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
 
   const toggle = useCallback((id: string) => {
     setSelection((current) => {
@@ -120,11 +227,6 @@ export function PublishView(props: PublishViewProps) {
     })
     setOutcome({ kind: 'idle' })
   }, [])
-
-  const chosen = useMemo(
-    () => selectedPublishItems({ recipe, context, selection }),
-    [recipe, context, selection],
-  )
 
   /**
    * `FR-U059` — THE REPORT YOU READ BEFORE YOU HAND OFF (ADR 0036 §5).
@@ -138,73 +240,146 @@ export function PublishView(props: PublishViewProps) {
    *
    * It never gates the button. A writer may hand off with findings showing.
    */
-  const preflight = useMemo(
-    () => publishPreflight({ recipe, context, selection, document: doc, format }),
-    [recipe, context, selection, doc, format],
+  const jobItemIds = useMemo(
+    () => recipe.items.filter(isJobScoped).map((item) => item.id),
+    [recipe],
   )
+
+  const preflight = useMemo(() => {
+    const targets = chosenDocuments.length > 0 ? chosenDocuments : [doc]
+    const many = targets.length > 1
+    let wouldRefuse = false
+    const findings: PublishFinding[] = []
+    for (const target of targets) {
+      const report = publishPreflight({
+        recipe,
+        context: contextFor(target),
+        selection,
+        document: target,
+        format: formatOf(target.formatId) ?? format,
+      })
+      wouldRefuse = wouldRefuse || report.wouldRefuse
+      for (const finding of report.findings) {
+        // A finding about a JOB item — the brief — is about the whole job, so it is said
+        // once and names no document. Saying "Script — the Brief is being held back" and
+        // then the same for every other document would be three sentences about one
+        // record (ADR 0037 §1).
+        if (jobItemIds.some((id) => finding.id === `held-back:${id}` || finding.id === `empty:${id}`)) {
+          if (!findings.some((known) => known.id === finding.id)) findings.push(finding)
+          continue
+        }
+        // With several documents a finding has to say WHICH one, or the writer cannot
+        // act on it. With one it reads exactly as it did before (ADR 0027).
+        findings.push(
+          many
+            ? {
+                ...finding,
+                id: `${target.id}:${finding.id}`,
+                message: `${target.title || 'Untitled'} — ${finding.message}`,
+              }
+            : finding,
+        )
+      }
+    }
+    return { wouldRefuse, findings }
+  }, [recipe, contextFor, selection, chosenDocuments, doc, format, formatOf, jobItemIds])
 
   // The size, as Premiere's Project Manager shows it beside its own checkboxes: what
   // ticking this costs, before you commit to it. Serialized text only — the archive
   // stores rather than compresses, so this is honest within a few hundred bytes of
   // headers rather than a guess at a compression ratio.
-  const estimatedBytes = useMemo(() => {
-    const encoder = new TextEncoder()
-    let total = 0
-    for (const item of chosen) {
-      for (const file of item.files) {
-        total += encoder.encode(publishFileContent(file.artifactId, context)).length
+  const bytesFor = useCallback(
+    (target: StudioDocument, skipJobItems = false): number => {
+      const encoder = new TextEncoder()
+      const targetContext = contextFor(target)
+      let total = 0
+      for (const item of selectedPublishItems({ recipe, context: targetContext, selection })) {
+        if (skipJobItems && isJobScoped(item)) continue
+        for (const file of item.files) {
+          total += encoder.encode(publishFileContent(file.artifactId, targetContext)).length
+        }
       }
-    }
-    return total
-  }, [chosen, context])
+      return total
+    },
+    [contextFor, recipe, selection],
+  )
+
+  const estimatedBytes = useMemo(
+    () =>
+      chosenDocuments.reduce(
+        // A job item is written once, so only the first document's copy of it counts.
+        (total, target, index) => total + bytesFor(target, index > 0),
+        0,
+      ),
+    [chosenDocuments, bytesFor],
+  )
+
+  /** How many files the whole folder will hold — job items once, the rest per document. */
+  const chosenFileCount = useMemo(
+    () =>
+      chosenDocuments.reduce((total, target, index) => {
+        const items = selectedPublishItems({ recipe, context: contextFor(target), selection })
+        return total + (index === 0 ? items : items.filter((item) => !isJobScoped(item))).length
+      }, 0),
+    [chosenDocuments, recipe, contextFor, selection],
+  )
 
   const archiveName = publishArchiveFilename(projectTitle)
   const rootFolder = publishFolderName(projectTitle)
 
   const run = useCallback(async () => {
     setOutcome({ kind: 'working' })
-    const generatedAt = (props.now ?? (() => new Date().toISOString()))()
-    const options = { recipe, context, selection }
-    const items = selectedPublishItems(options)
-    const assembly = await assembleProductionPacket({
-      document: doc,
-      format,
-      definitionId: recipe.id,
-      registry: buildPublishRegistry(options),
-      generatedAt,
-      sha256,
-    })
-    if (!assembly.ok || !assembly.packet) {
-      // Fail-closed, and say what stopped it in the engine's own words. This is NOT
-      // the export preflight report (`FR-U059`) — that is a report you read BEFORE
-      // exporting, and it is still sequenced. This is the refusal itself, named.
-      setOutcome({
-        kind: 'refused',
-        reasons: assembly.issues
-          .filter((issue) => issue.severity === 'error')
-          .map((issue) => issue.message),
+    const generatedAt = (nowFn ?? (() => new Date().toISOString()))()
+    // One packet per chosen document, assembled by the engine unchanged, folded into
+    // one archive (ADR 0037 §3). Fail-closed still means the WHOLE folder: if any one
+    // document cannot be assembled, nothing at all is written, because a folder missing
+    // a document without saying so is worse than no folder.
+    const parts: PublishPart[] = []
+    for (const target of chosenDocuments) {
+      const targetContext = contextFor(target)
+      const options = { recipe, context: targetContext, selection }
+      const assembly = await assembleProductionPacket({
+        document: target,
+        format: formatOf(target.formatId) ?? format,
+        definitionId: recipe.id,
+        registry: buildPublishRegistry(options),
+        generatedAt,
+        sha256,
       })
-      return
+      if (!assembly.ok || !assembly.packet) {
+        // Fail-closed, and say what stopped it in the engine's own words, naming the
+        // document it stopped on.
+        setOutcome({
+          kind: 'refused',
+          reasons: assembly.issues
+            .filter((issue) => issue.severity === 'error')
+            .map((issue) => `${target.title || 'Untitled'} — ${issue.message}`),
+        })
+        return
+      }
+      parts.push({
+        documentTitle: target.title,
+        packet: assembly.packet,
+        items: selectedPublishItems(options),
+      })
     }
     const archive = await publishArchive({
-      packet: assembly.packet,
       recipe,
-      items,
+      parts,
       projectTitle,
-      documentTitle: doc.title,
       generatedAt,
       sha256,
     })
     downloadBytes(archive)
     setOutcome({ kind: 'done', filename: archive.filename, paths: archive.paths })
-  }, [recipe, context, selection, doc, format, projectTitle, props.now])
+  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf])
 
   return (
     <div className="pb-view">
       <header className="pb-head">
         <h2 className="w-page-title pb-head__title">Hand off</h2>
         <p className="w-meta pb-head__meta">
-          <Bidi>{projectTitle}</Bidi> — from the document <Bidi>{doc.title || 'Untitled'}</Bidi>
+          <Bidi>{projectTitle}</Bidi>
         </p>
         <p className="w-note pb-head__blurb">
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
@@ -248,10 +423,63 @@ export function PublishView(props: PublishViewProps) {
         )}
       </section>
 
+      {/* WHICH DOCUMENTS (ADR 0037 §3). Shown only when there is a choice to make: a
+          job of one document has one answer, and a list of one is a question with no
+          alternative. This is Scrivener's compile group, in the checkbox-and-size shape
+          the item list below already uses. */}
+      {projectDocuments.length > 1 ? (
+        <section className="pb-list pb-scope" aria-labelledby="pb-scope-title">
+          <h3 className="w-view-title pb-list__title" id="pb-scope-title">
+            Which documents
+          </h3>
+          <p className="w-note pb-folder__label">
+            The whole job, or one document out of it. Each one gets its own folder inside.
+          </p>
+          <ul className="pb-items">
+            {projectDocuments.map((entry) => {
+              const target = resolveDocument(entry.id)
+              const id = `pb-doc-${entry.id}`
+              const live = entry.id === doc.id
+              return (
+                <li className="pb-item" key={entry.id}>
+                  <input
+                    id={id}
+                    className="pb-item__check"
+                    type="checkbox"
+                    checked={target !== null && scope.has(entry.id)}
+                    disabled={target === null}
+                    aria-describedby={`${id}-note`}
+                    onChange={() => toggleDocument(entry.id)}
+                  />
+                  <div className="pb-item__body">
+                    <label className="w-value pb-item__label" htmlFor={id}>
+                      <Bidi>{entry.title || 'Untitled'}</Bidi>
+                      {live ? <span className="w-meta pb-item__tag">open</span> : null}
+                    </label>
+                    <p className="w-note pb-item__note" id={`${id}-note`}>
+                      {target === null
+                        ? 'Still reading this one.'
+                        : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanSize(
+                            bytesFor(target),
+                          )}`}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="pb-list" aria-labelledby="pb-list-title">
         <h3 className="w-view-title pb-list__title" id="pb-list-title">
           What goes in
         </h3>
+        <p className="w-note pb-folder__label">
+          {projectDocuments.length > 1
+            ? 'The same choice applies to every document you hand off.'
+            : `From the document ${doc.title || 'Untitled'}.`}
+        </p>
         {recipe.folders.map((folder) => {
           const items = recipe.items.filter((item) => item.folder === folder.name)
           if (items.length === 0) return null
@@ -320,9 +548,10 @@ export function PublishView(props: PublishViewProps) {
           Make the folder
         </h3>
         <p className="w-value pb-run__facts">
-          {chosen.length} {chosen.length === 1 ? 'item' : 'items'} · about{' '}
-          {humanSize(estimatedBytes)} · <code>{rootFolder}/</code> inside{' '}
-          <Bidi>{archiveName}</Bidi>
+          {chosenDocuments.length}{' '}
+          {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
+          {chosenFileCount === 1 ? 'item' : 'items'} · about {humanSize(estimatedBytes)} ·{' '}
+          <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
         </p>
         <p className="w-note pb-run__note">
           Every file inside starts with the project's name, so it still says where it came
@@ -333,7 +562,7 @@ export function PublishView(props: PublishViewProps) {
         <button
           type="button"
           className="ed-control ed-control--accent pb-run__go"
-          disabled={chosen.length === 0 || outcome.kind === 'working'}
+          disabled={chosenFileCount === 0 || outcome.kind === 'working'}
           onClick={() => {
             void run()
           }}

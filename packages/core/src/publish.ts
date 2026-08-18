@@ -32,7 +32,7 @@ import {
   packagingOf,
   sourceLines,
 } from './packaging'
-import { briefOf } from './brief'
+import { briefOf, type Brief } from './brief'
 import { type PaceDefaults } from './pace'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind } from './documentDeliverables'
@@ -78,6 +78,19 @@ export interface PublishFile {
   filename: string
 }
 
+/**
+ * Whether an item belongs to ONE DOCUMENT or to the whole JOB (ADR 0037).
+ *
+ * Almost everything is a document's: its script, its packaging, its shot list. The
+ * BRIEF is not — it belongs to the project now, one idea for the video and everything
+ * cut from it — so handing off two documents must not put two identical `brief.txt`
+ * files in the folder, nor say twice that one brief is being held back. A job item is
+ * built once, from the first chosen document, and sits at the archive's root.
+ *
+ * Absent means `document`, so every existing item is unchanged.
+ */
+export type PublishScope = 'job' | 'document'
+
 export interface PublishItem {
   id: string
   label: string
@@ -85,7 +98,14 @@ export interface PublishItem {
   /** Which folder it lands in, by `PublishFolder.name`. */
   folder: string
   nature: PublishNature
+  /** Whose material it is. Absent means the document's. */
+  scope?: PublishScope
   files: readonly PublishFile[]
+}
+
+/** True for an item that belongs to the whole job rather than to one document. */
+export function isJobScoped(item: PublishItem): boolean {
+  return item.scope === 'job'
 }
 
 export interface PublishFolder {
@@ -117,6 +137,13 @@ export interface PublishContext {
   chapterClock: ChapterClock
   /** The brief's fields in pack order, so `brief.txt` reads as the Brief node does. */
   briefFields: readonly { id: string; label: string }[]
+  /**
+   * The JOB'S brief (ADR 0037 §1). Passed in like `labels` and `chapterClock` rather
+   * than read off the document, because it belongs to the PROJECT now and a serializer
+   * is handed one document. Absent falls back to the document's own record, which is
+   * exactly the read-forward rule and what a project written before the move still has.
+   */
+  brief?: Brief
   /**
    * The document's Format, for the one thing a serializer cannot derive from the
    * document alone: the pace a marked Short's estimated duration is counted at
@@ -272,8 +299,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasShorts(document) ? shortsHtml(document, labels, format, pace).content : '',
 
   // ---- the writer's own material. Only ever here because the writer said yes. ---
-  'publish.internal.brief': ({ document, briefFields }) => {
-    const brief = briefOf(document)
+  'publish.internal.brief': ({ document, briefFields, brief: jobBrief }) => {
+    const brief = jobBrief ?? briefOf(document)
     const blocks = briefFields
       .map((field) => {
         const text = (brief.fields[field.id] ?? '').trim()
@@ -459,7 +486,7 @@ export function buildPublishRegistry(options: PublishRegistryOptions): Productio
  * printed at the top of the index page. A name that survives none of the slug is not
  * silently replaced by "untitled": it becomes `project`, which is at least true.
  */
-export function publishFolderName(projectTitle: string): string {
+export function publishFolderName(projectTitle: string, fallback = 'project'): string {
   const slug = projectTitle
     .trim()
     .toLowerCase()
@@ -467,7 +494,7 @@ export function publishFolderName(projectTitle: string): string {
     .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
-  return slug || 'project'
+  return slug || fallback
 }
 
 /**
@@ -494,6 +521,33 @@ export function publishEntryFilename(projectSlug: string, filename: string): str
 }
 
 /**
+ * The folder ONE document's files sit in, when the job hands off more than one
+ * (ADR 0037 §3).
+ *
+ * A job that is one document keeps exactly the shape ADR 0027 shipped — `01-script/`
+ * straight under the project folder — because a recipient opening a one-script handoff
+ * should not have to walk through a folder named after the only thing in it. The moment
+ * a second document is ticked, each gets its own, named after itself: that is what a
+ * recipient reads to tell the script from the short cut out of it.
+ *
+ * Two documents whose names slug to the same thing (an Arabic title and an emoji one
+ * both slug to nothing) are told apart by their position, one-based, so no two entries
+ * in the archive can ever collide.
+ */
+export function publishDocumentFolderNames(documentTitles: readonly string[]): string[] {
+  // A title that survives none of the slug becomes `document-2`, its own position in the
+  // job — never `project`, which is what an Arabic or emoji title produced until the N8
+  // walkthrough caught it, and which reads inside a project folder as if that document
+  // WERE the project.
+  const slugs = documentTitles.map((title, index) =>
+    publishFolderName(title, `document-${index + 1}`),
+  )
+  return slugs.map((base, index) =>
+    slugs.filter((other) => other === base).length === 1 ? base : `${base}-${index + 1}`,
+  )
+}
+
+/**
  * The name of the ZIP the writer is handed.
  *
  * This one keeps the writer's own words. A download filename goes to the operating
@@ -514,17 +568,31 @@ export function publishArchiveFilename(projectTitle: string): string {
 
 /* ---- the index page -------------------------------------------------------------- */
 
+/** One document's half of the folder, as the index page needs to see it. */
+export interface PublishIndexPart {
+  /** The document this half was made from, named so nobody has to guess. */
+  documentTitle: string
+  /**
+   * True for the JOB's own material — the brief (ADR 0037 §1). It heads its own block
+   * under the project's name, and it is deliberately NOT counted as a document: "Made
+   * from 3 documents" over a job of two is the walkthrough's own finding.
+   */
+  job?: boolean
+  /** Its own folder inside the archive, or `''` when the job handed off one document. */
+  folder: string
+  /** The items that were actually built for it, in archive order. */
+  items: readonly PublishItem[]
+  /** The engine's own output manifest — filename and SHA-256, straight through. */
+  manifest: readonly { id: string; filename: string; digest: string }[]
+}
+
 export interface PublishIndexOptions {
   recipe: PublishRecipe
   /** The project's real name, exactly as the writer wrote it. */
   projectTitle: string
-  /** The document this packet was made from, named so nobody has to guess. */
-  documentTitle: string
   generatedAt: string
-  /** The items that were actually built, in archive order. */
-  items: readonly PublishItem[]
-  /** The engine's own output manifest — filename and SHA-256, straight through. */
-  manifest: readonly { id: string; filename: string; digest: string }[]
+  /** One per document handed off, in the project's own order. Never empty. */
+  parts: readonly PublishIndexPart[]
 }
 
 /**
@@ -541,42 +609,60 @@ export interface PublishIndexOptions {
  * to wonder whether the writer simply never made any.
  */
 export function publishIndexHtml(options: PublishIndexOptions): string {
-  const digests = new Map(options.manifest.map((entry) => [entry.id, entry]))
-  const folders = options.recipe.folders
-    .map((folder) => {
-      const items = options.items.filter((item) => item.folder === folder.name)
-      if (items.length === 0) return ''
-      const rows = items
-        .flatMap((item) =>
-          item.files
-            .filter((file) => digests.has(file.artifactId))
-            .map((file) => {
-              const entry = digests.get(file.artifactId)
-              // The MANIFEST's filename, not the recipe's: what the recipient is told to
-              // run `shasum` on has to be the name they can actually see (ADR 0030).
-              return `<tr><td class="file"><code>${escapeHtml(
-                entry?.filename ?? file.filename,
-              )}</code></td><td>${escapeHtml(item.note)}</td><td class="sha"><code>${escapeHtml(
-                entry?.digest ?? '',
-              )}</code></td></tr>`
-            }),
-        )
+  const documentParts = options.parts.filter((part) => part.job !== true)
+  const many = documentParts.length > 1
+  const sections = options.parts
+    .map((part) => {
+      const digests = new Map(part.manifest.map((entry) => [entry.id, entry]))
+      const folders = options.recipe.folders
+        .map((folder) => {
+          const items = part.items.filter((item) => item.folder === folder.name)
+          if (items.length === 0) return ''
+          const rows = items
+            .flatMap((item) =>
+              item.files
+                .filter((file) => digests.has(file.artifactId))
+                .map((file) => {
+                  const entry = digests.get(file.artifactId)
+                  // The MANIFEST's filename, not the recipe's: what the recipient is told to
+                  // run `shasum` on has to be the name they can actually see (ADR 0030).
+                  return `<tr><td class="file"><code>${escapeHtml(
+                    entry?.filename ?? file.filename,
+                  )}</code></td><td>${escapeHtml(item.note)}</td><td class="sha"><code>${escapeHtml(
+                    entry?.digest ?? '',
+                  )}</code></td></tr>`
+                }),
+            )
+            .join('\n')
+          if (!rows) return ''
+          const path = part.folder ? `${part.folder}/${folder.name}` : folder.name
+          return [
+            `<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`,
+            `<p class="note">${escapeHtml(folder.label)}</p>`,
+            '<table><thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">SHA-256</th></tr></thead><tbody>',
+            rows,
+            '</tbody></table>',
+          ].join('\n')
+        })
+        .filter((block) => block.length > 0)
         .join('\n')
-      if (!rows) return ''
-      return [
-        `<h2><code>${escapeHtml(folder.name)}/</code></h2>`,
-        `<p class="note">${escapeHtml(folder.label)}</p>`,
-        '<table><thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">SHA-256</th></tr></thead><tbody>',
-        rows,
-        '</tbody></table>',
-      ].join('\n')
+      if (!folders) return ''
+      // A one-document job gets no heading of its own: the folder is the document, and
+      // a heading naming it would be the only thing on the page saying so twice. The
+      // JOB's own block always gets one, because it is the thing that is not a document.
+      return many || part.job === true
+        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${folders}`
+        : folders
     })
     .filter((block) => block.length > 0)
     .join('\n')
 
+  // What was held back is a fact about the JOB, so an item counts as included only
+  // when at least one document actually carried it.
+  const includedIds = new Set(options.parts.flatMap((part) => part.items.map((item) => item.id)))
   const held = [
     ...options.recipe.items
-      .filter((item) => !options.items.includes(item))
+      .filter((item) => !includedIds.has(item.id))
       .map((item) => ({ label: item.label, reason: item.note })),
     ...options.recipe.neverIncluded,
   ]
@@ -605,10 +691,12 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     '<body>',
     `<h1 dir="auto">${escapeHtml(options.projectTitle)}</h1>`,
     `<p class="note">${escapeHtml(options.recipe.blurb)}</p>`,
-    `<p class="note">Made from the document <bdi>${escapeHtml(
-      options.documentTitle,
-    )}</bdi> on ${escapeHtml(options.generatedAt)}.</p>`,
-    folders,
+    `<p class="note">Made from ${
+      documentParts.length === 1 ? 'the document' : `${documentParts.length} documents:`
+    } ${documentParts
+      .map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`)
+      .join(', ')} on ${escapeHtml(options.generatedAt)}.</p>`,
+    sections,
     held.length > 0 ? '<h2>Not in this folder</h2>' : '',
     held.length > 0
       ? `<ul>${held
@@ -626,13 +714,24 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
 
 /* ---- the archive ------------------------------------------------------------------ */
 
-export interface PublishArchiveOptions {
-  packet: ProductionPacket
-  recipe: PublishRecipe
-  /** The items that were built, so each artifact knows its folder. */
-  items: readonly PublishItem[]
-  projectTitle: string
+/** One document's contribution to the folder: its assembled packet and its items. */
+export interface PublishPart {
+  /** The document this packet was made from, exactly as the writer named it. */
   documentTitle: string
+  packet: ProductionPacket
+  /** The items that were built for it, so each artifact knows its folder. */
+  items: readonly PublishItem[]
+}
+
+export interface PublishArchiveOptions {
+  recipe: PublishRecipe
+  /**
+   * One per document the writer chose to hand off, in the project's own order
+   * (ADR 0037 §3 — the chosen scope). One part is the whole of ADR 0027's behaviour,
+   * unchanged down to the byte; several give each document its own folder.
+   */
+  parts: readonly PublishPart[]
+  projectTitle: string
   generatedAt: string
   /**
    * The same SHA-256 the packet was assembled with — used here for a DIFFERENT digest,
@@ -660,50 +759,114 @@ export interface PublishedArchive {
 }
 
 /**
- * Fold an assembled packet into the archive the writer downloads.
+ * Fold the assembled packets into the archive the writer downloads.
  *
  * Every artifact's folder comes from the recipe item that declared it; an artifact
  * nobody declared is not placed at all, which cannot happen while `buildPublishRegistry`
  * is what built the registry, and is refused rather than dropped at the root if it
  * ever does.
+ *
+ * WITH ONE PART this is byte-for-byte what ADR 0027 shipped: `{project}/01-script/…`
+ * with the project's slug leading every leaf name. WITH SEVERAL, each document takes a
+ * folder of its own and its own slug joins the leaf name after the project's — because
+ * two documents in one job produce two files called `{project}-shot-list.csv`, and a
+ * file that gets forwarded on its own has to say which of them it is (R8's reason,
+ * applied one level down).
  */
 export async function publishArchive(options: PublishArchiveOptions): Promise<PublishedArchive> {
-  const folderOf = new Map<string, string>()
-  for (const item of options.items) {
-    for (const file of item.files) folderOf.set(file.artifactId, item.folder)
-  }
   const root = publishFolderName(options.projectTitle)
+  const many = options.parts.length > 1
+  const documentFolders = publishDocumentFolderNames(
+    options.parts.map((part) => part.documentTitle),
+  )
   const entries: ZipEntry[] = []
-  const manifest: { id: string; filename: string; digest: string }[] = []
-  for (const artifact of options.packet.artifacts) {
-    const folder = folderOf.get(artifact.id)
-    if (folder === undefined) {
-      throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
+  const indexParts: PublishIndexPart[] = []
+
+  // Job-scoped items are the whole job's, so they are written ONCE and only from the
+  // first chosen document (ADR 0037). The brief is the only one today.
+  const writtenJobArtifacts = new Set<string>()
+  const jobItems: PublishItem[] = []
+  const jobManifest: { id: string; filename: string; digest: string }[] = []
+
+  for (const [index, part] of options.parts.entries()) {
+    const documentFolder = many ? (documentFolders[index] ?? `document-${index + 1}`) : ''
+    const prefix = documentFolder ? `${root}-${documentFolder}` : root
+    const folderOf = new Map<string, string>()
+    const scopeOf = new Map<string, PublishScope>()
+    for (const item of part.items) {
+      for (const file of item.files) {
+        folderOf.set(file.artifactId, item.folder)
+        scopeOf.set(file.artifactId, item.scope ?? 'document')
+      }
     }
-    // The project's slug leads every name inside the archive, so a file forwarded on
-    // its own still says which project it belongs to (ADR 0030).
-    const entryName = publishEntryFilename(root, artifact.filename)
-    entries.push({ path: `${root}/${folder}/${entryName}`, content: artifact.content })
-    manifest.push({
-      id: artifact.id,
-      // The name as it lands on disk, because this is what the recipient reads beside a
-      // digest they are being told to check with `shasum`.
-      filename: entryName,
-      // The bytes as they land on disk. A binary artifact (none today) gets no line
-      // rather than a digest of something else.
-      digest: typeof artifact.content === 'string' ? await options.sha256(artifact.content) : '',
+    const manifest: { id: string; filename: string; digest: string }[] = []
+    for (const artifact of part.packet.artifacts) {
+      const folder = folderOf.get(artifact.id)
+      if (folder === undefined) {
+        throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
+      }
+      const job = scopeOf.get(artifact.id) === 'job'
+      if (job && writtenJobArtifacts.has(artifact.id)) continue
+      // The project's slug leads every name inside the archive, so a file forwarded on
+      // its own still says which project it belongs to (ADR 0030) — and which document
+      // inside it, once there is more than one (ADR 0037). A job file carries the
+      // project's slug alone, because it is not any one document's.
+      const entryName = publishEntryFilename(job ? root : prefix, artifact.filename)
+      const path =
+        documentFolder && !job
+          ? `${root}/${documentFolder}/${folder}/${entryName}`
+          : `${root}/${folder}/${entryName}`
+      entries.push({ path, content: artifact.content })
+      const line = {
+        id: artifact.id,
+        // The name as it lands on disk, because this is what the recipient reads beside a
+        // digest they are being told to check with `shasum`.
+        filename: entryName,
+        // The bytes as they land on disk. A binary artifact (none today) gets no line
+        // rather than a digest of something else.
+        digest: typeof artifact.content === 'string' ? await options.sha256(artifact.content) : '',
+      }
+      if (job) {
+        writtenJobArtifacts.add(artifact.id)
+        jobManifest.push(line)
+      } else {
+        manifest.push(line)
+      }
+    }
+    for (const item of part.items) {
+      if (item.scope !== 'job') continue
+      if (!jobItems.some((known) => known.id === item.id)) jobItems.push(item)
+    }
+    indexParts.push({
+      documentTitle: part.documentTitle,
+      folder: documentFolder,
+      items: part.items.filter((item) => item.scope !== 'job'),
+      manifest,
     })
   }
-  // The index goes in last, because it reports the digests of everything above it.
+
+  // The job's own material goes at the front of the index, under the job's name, so a
+  // recipient reads "here is the brief for all of it" once rather than twice.
+  if (jobItems.length > 0) {
+    indexParts.unshift({
+      documentTitle: options.projectTitle,
+      job: true,
+      folder: '',
+      items: jobItems,
+      manifest: jobManifest,
+    })
+  }
+
+  // The index goes in last, because it reports the digests of everything above it. It
+  // stays at the ROOT however many documents there are: it is the one file a recipient
+  // is told to open first, and one job has one front door.
   entries.push({
     path: `${root}/00-START-HERE.html`,
     content: publishIndexHtml({
       recipe: options.recipe,
       projectTitle: options.projectTitle,
-      documentTitle: options.documentTitle,
       generatedAt: options.generatedAt,
-      items: options.items,
-      manifest,
+      parts: indexParts,
     }),
   })
   return {
@@ -773,12 +936,26 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
   const registry = buildPublishRegistry(options)
   const chosen = selectedPublishItems(options)
 
-  // The engine's own two checks, in its own words, in its own stable order.
+  // The engine's own checks, in its own words, in its own stable order.
   const declared = registry.artifacts.flatMap((artifact) => artifact.inputs)
   const issues = [
     ...validateProductionPacketRegistry(registry),
     ...preflightProductionInputs(options.document, options.format, declared),
   ].filter((issue) => issue.severity === 'error')
+  // And the ONE refusal the two above cannot see: the engine also requires the
+  // document's Format to VOUCH for the set being assembled (ADR 0021), and it checks
+  // that inside `assembleProductionPacket`. It never mattered while a job handed off one
+  // document written in the Format the recipe was named for; it matters the moment a job
+  // hands off a Short cut from that script (ADR 0037 §3), and a refusal the report
+  // cannot see is exactly the gap `FR-U059` exists to close. Same id, same sentence, so
+  // the report and the refusal stay one verdict rather than two opinions.
+  if (!(options.format.deliverableSetIds ?? []).includes(options.recipe.id)) {
+    findings.push({
+      id: `refusal:registry.definition-not-declared`,
+      kind: 'refusal',
+      message: `Format “${options.format.id}” does not declare Deliverable Set “${options.recipe.id}”.`,
+    })
+  }
   for (const issue of issues) {
     findings.push({ id: `refusal:${issue.id}`, kind: 'refusal', message: issue.message })
   }
@@ -815,22 +992,22 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
       !options.selection.has(item.id) &&
       publishItemHasContent(item, options.context),
   )
-  if (heldBack.length > 0) {
+  // ONE FINDING PER ITEM, not one sentence naming several. It was one combined line
+  // until N8, and combining stopped working the moment an item could belong to the JOB
+  // rather than to the document (ADR 0037 §1): a caller handing off two documents has to
+  // be able to say the brief's line once and each document's line per document, and it
+  // cannot do that with the two folded into one sentence. It is also what this report
+  // says it is — one plain sentence naming one fact.
+  for (const item of heldBack) {
     findings.push({
-      id: 'held-back',
+      id: `held-back:${item.id}`,
       kind: 'held-back',
-      message: `${heldBack.map((item) => `“${item.label}”`).join(', ')} ${
-        heldBack.length === 1 ? 'has' : 'have'
-      } something written in ${heldBack.length === 1 ? 'it' : 'them'} and ${
-        heldBack.length === 1 ? 'is' : 'are'
-      } being held back. That is the default; tick ${
-        heldBack.length === 1 ? 'it' : 'them'
-      } to send ${heldBack.length === 1 ? 'it' : 'them'}.`,
+      message: `“${item.label}” has something written in it and is being held back. That is the default; tick it to send it.`,
     })
   }
 
   return {
-    wouldRefuse: issues.length > 0 || chosen.length === 0,
+    wouldRefuse: findings.some((finding) => finding.kind === 'refusal') || chosen.length === 0,
     findings,
   }
 }

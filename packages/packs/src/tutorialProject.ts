@@ -151,7 +151,10 @@ export const TUTORIAL_PROJECT_TYPE: ProjectType = {
   ],
   // The same cap as a real Long video project: one job, one script (ADR 0029).
   singleDocumentFormatIds: ['format.long-video'],
-  rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables', 'transcript'],
+  // The same shape as a real Long video project: Packaging and Deliverables hang under
+  // the DOCUMENT they act on, not under the project (ADR 0037).
+  rootNodes: ['brief', 'documents', 'materials', 'transcript'],
+  documentNodes: ['packaging', 'deliverables'],
   deliverableSetIds: [],
   packagingProfileId: 'packaging.youtube',
   briefProfileId: 'brief.long-video',

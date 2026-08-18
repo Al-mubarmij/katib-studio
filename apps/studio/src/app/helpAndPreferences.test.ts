@@ -59,6 +59,8 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     removeSection: noop,
     addTake: noop,
     toggleReel: noop,
+    promoteShort: noop,
+    shortPromotion: null,
     saveLine: noop,
     openPromises: [],
     markPromiseSetup: noop,
@@ -188,10 +190,11 @@ describe('the tutorial project', () => {
       'brief',
       'documents',
       'materials',
-      'packaging',
-      'deliverables',
       'transcript',
     ])
+    // Packaging and Deliverables hang under each DOCUMENT (ADR 0037 §2), so the
+    // tutorial teaches the shape a real job has.
+    expect(TUTORIAL_PROJECT_TYPE.documentNodes).toEqual(['packaging', 'deliverables'])
     expect(TUTORIAL_PROJECT_TYPE.packagingProfileId).toBe('packaging.youtube')
     expect(TUTORIAL_PROJECT_TYPE.deliverablesProfileId).toBe('deliverables.long-video')
     expect(TUTORIAL_PROJECT_TYPE.publishRecipeId).toBe('publish.long-video')

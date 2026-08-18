@@ -5,9 +5,11 @@ import {
   openPromises,
   projectIdOf,
   projectTypeIdOf,
+  promotedShortSectionIds,
 } from '@katib/core'
 import {
   TUTORIAL_PROJECT_TYPE,
+  deliverablesProfileFor,
   formatsAtDocumentLimit,
   listFormats,
   listOfferedProjectTypes,
@@ -106,6 +108,27 @@ export function AppShell() {
       .map((summary) => summary.formatId)
     return formatsAtDocumentLimit(projectTypeFor(projectTypeIdOf(project)), formatIds)
   }, [studio.activeProject, studio.documents])
+
+  /**
+   * How a marked short can be promoted right now (ADR 0037 §4) — DATA, so the Edit
+   * menu's row carries the pack's own word for the act and can say "already a Short
+   * document" instead of quietly doing nothing a second time.
+   *
+   * Read from the library summaries, so it costs no document load — the same shape the
+   * one-script cap above uses. Null for a production kind whose deliverables profile
+   * declares no promotion, and then the row is simply greyed.
+   */
+  const shortPromotion = useMemo(() => {
+    const doc = studio.activeDocument
+    if (!doc) return null
+    const type = projectTypeFor(
+      studio.activeProject ? projectTypeIdOf(studio.activeProject) : null,
+    )
+    const spec = deliverablesProfileFor(type.deliverablesProfileId)?.shortDocument
+    if (!spec) return null
+    const promoted = promotedShortSectionIds(doc.id, studio.documents)
+    return { action: spec.action, alreadyPromoted: (id: string) => promoted.has(id) }
+  }, [studio.activeDocument, studio.activeProject, studio.documents])
 
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
   // so its payoff row can NAME the promise it will close (ADR 0015).
@@ -213,6 +236,8 @@ export function AppShell() {
       removeSection: studio.removeSection,
       addTake: studio.addTake,
       toggleReel: studio.toggleReel,
+      promoteShort: (sectionId) => void studio.promoteShort(sectionId),
+      shortPromotion,
       // The words come from the writing surface, not from the registry: the shell is
       // the only layer that can see both the selection and the open section.
       saveLine: () => studio.saveLine(selectedText(), editorBridge?.selectedSection?.id ?? null),
@@ -240,6 +265,7 @@ export function AppShell() {
       editorBridge,
       promiseRows,
       materialRows,
+      shortPromotion,
     ],
   )
 

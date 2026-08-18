@@ -120,6 +120,21 @@
       ],
       "port": 5182,
       "autoPort": false
+    },
+    {
+      "name": "studio-n8",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "exec",
+        "vite",
+        "--port",
+        "5183",
+        "--strictPort"
+      ],
+      "port": 5183,
+      "autoPort": false
     }
   ]
 }

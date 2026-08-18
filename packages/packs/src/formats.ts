@@ -101,6 +101,14 @@ export const SHORT_VIDEO_FORMAT: Format = {
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
   repurposeTargets: [],
+  // A Short cut from a video's script is part of that video's JOB, and a job hands off
+  // under ONE recipe named by its project type (ADR 0027, ADR 0037 §3). The engine
+  // requires the document's Format to vouch for the set being assembled (ADR 0021), so
+  // a Format a Long-video job may hold has to declare that job's set — otherwise Hand
+  // off refuses the whole folder the moment a Short is ticked, which is exactly what the
+  // N8 walkthrough found. It is not a fiction: a Short document has its own sections,
+  // its own packaging and its own deliverables, and it really does produce these files.
+  deliverableSetIds: ['publish.long-video'],
   methodTags: ['short-video'],
 }
 
@@ -125,5 +133,11 @@ export const NEWSLETTER_FORMAT: Format = {
   previewLenses: ['preview.paginated', 'preview.skim'],
   shipPresets: ['export.email-html', 'export.plaintext'],
   repurposeTargets: [],
+  // The same reason the Short Format declares it above: a newsletter version of a video
+  // belongs to that video's job, and a job hands off under one recipe (ADR 0037 §3).
+  // It produces fewer files than the script does, because `buildPublishRegistry` leaves
+  // an empty artifact out — which is the shape that keeps one empty list from costing
+  // the writer the rest.
+  deliverableSetIds: ['publish.long-video'],
   methodTags: ['newsletter'],
 }

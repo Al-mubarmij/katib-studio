@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type StudioDocument } from '@katib/core'
+import { briefOf, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
@@ -81,7 +81,61 @@ vi.mock('@/shared/download', () => ({
   },
 }))
 
+/**
+ * The chosen scope (ADR 0037 §3). `render` hands the view a job of ONE document, which
+ * is the whole of ADR 0027's behaviour; this renders a job of two so the choice exists.
+ */
+function renderJob(): { script: StudioDocument; short: StudioDocument } {
+  const script = makeDocument()
+  const short: StudioDocument = {
+    ...makeDocument(),
+    id: 'd2',
+    title: 'The test that failed',
+    formatId: 'format.short-video',
+  }
+  const profile = deliverablesProfileFor('deliverables.long-video')
+  if (!profile) throw new Error('the long-video deliverables profile is missing')
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  act(() => {
+    root?.render(
+      <HelpLinkProvider openHelp={() => {}}>
+        <PublishView
+          document={script}
+          format={LONG_VIDEO_FORMAT}
+          project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+          brief={briefOf(script)}
+          projectDocuments={[
+            { id: script.id, title: script.title, formatId: script.formatId },
+            { id: short.id, title: short.title, formatId: short.formatId },
+          ]}
+          loadDocument={(id) => Promise.resolve(id === short.id ? short : undefined)}
+          formatOf={() => LONG_VIDEO_FORMAT}
+          recipe={LONG_VIDEO_PUBLISH_RECIPE}
+          deliverablesProfile={profile}
+          briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+          chapterClock={{ speakingWpm: 150 }}
+          dirty={false}
+          now={() => NOW}
+        />
+      </HelpLinkProvider>,
+    )
+  })
+  return { script, short }
+}
+
+/** Let the scope's one document load settle. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+  }
+}
+
 function render(): void {
+  const doc = makeDocument()
   const profile = deliverablesProfileFor('deliverables.long-video')
   if (!profile) throw new Error('the long-video deliverables profile is missing')
   host = document.createElement('div')
@@ -94,9 +148,13 @@ function render(): void {
       // moved into Help in N6.
       <HelpLinkProvider openHelp={() => {}}>
         <PublishView
-          document={makeDocument()}
+          document={doc}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+          brief={briefOf(doc)}
+          projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+          loadDocument={() => Promise.resolve(undefined)}
+          formatOf={() => LONG_VIDEO_FORMAT}
           recipe={LONG_VIDEO_PUBLISH_RECIPE}
           deliverablesProfile={profile}
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
@@ -256,5 +314,69 @@ describe('the Hand off view', () => {
     }
     const button = host?.querySelector<HTMLButtonElement>('.pb-run__go')
     expect(button?.disabled).toBe(true)
+  })
+})
+
+/* ---- the chosen scope: the whole job, or one document (N8, ADR 0037 §3) ------ */
+
+describe('choosing what to hand off', () => {
+  it('asks nothing when the job is one document', () => {
+    render()
+    expect(host?.querySelector('.pb-scope')).toBeNull()
+    // And it still names the document its items come from, as it always did.
+    const notes = [...(host?.querySelectorAll('.pb-list .pb-folder__label') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(notes.some((note) => note.includes('Why Chernobyl Exploded'))).toBe(true)
+  })
+
+  it('lists every document in the job, ticked, with its size beside it', async () => {
+    const { script, short } = renderJob()
+    await settle()
+    const boxes = [...(host?.querySelectorAll<HTMLInputElement>('.pb-scope .pb-item__check') ?? [])]
+    expect(boxes).toHaveLength(2)
+    // The default is the WHOLE JOB — Scrivener's compile group, not "whatever is open".
+    expect(boxes.every((box) => box.checked)).toBe(true)
+    const labels = [...(host?.querySelectorAll('.pb-scope .pb-item__label') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(labels[0]).toContain(script.title)
+    expect(labels[0]).toContain('open')
+    expect(labels[1]).toContain(short.title)
+    // The size, as Premiere's Project Manager shows it beside its own checkboxes.
+    const notes = [...(host?.querySelectorAll('.pb-scope .pb-item__note') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(notes[1]).toMatch(/about \d/)
+  })
+
+  it('counts the whole job, and drops to one document when the writer unticks one', async () => {
+    renderJob()
+    await settle()
+    const facts = () => host?.querySelector('.pb-run__facts')?.textContent ?? ''
+    expect(facts()).toContain('2 documents')
+    const boxes = [...(host?.querySelectorAll<HTMLInputElement>('.pb-scope .pb-item__check') ?? [])]
+    act(() => boxes[1]?.click())
+    expect(facts()).toContain('1 document')
+  })
+
+  it('will not run with every document unticked', async () => {
+    renderJob()
+    await settle()
+    const boxes = [...(host?.querySelectorAll<HTMLInputElement>('.pb-scope .pb-item__check') ?? [])]
+    act(() => {
+      boxes[0]?.click()
+      boxes[1]?.click()
+    })
+    expect(host?.querySelector<HTMLButtonElement>('.pb-run__go')?.disabled).toBe(true)
+  })
+
+  it('says the item choice applies to every document it hands off', async () => {
+    renderJob()
+    await settle()
+    const notes = [...(host?.querySelectorAll('.pb-list .pb-folder__label') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(notes.some((note) => note.includes('every document you hand off'))).toBe(true)
   })
 })

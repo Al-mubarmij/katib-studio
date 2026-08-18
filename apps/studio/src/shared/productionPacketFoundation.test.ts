@@ -42,8 +42,14 @@ describe('recipient-neutral pack seams', () => {
     expect(findDeliverableSet('publish.long-video')?.artifactIds.length).toBeGreaterThan(0)
     for (const format of listFormats()) {
       const declared = format.deliverableSetIds ?? []
-      // Only the Video script Format vouches for it; nothing else grew a set by accident.
-      expect(declared).toEqual(format.id === 'format.long-video' ? ['publish.long-video'] : [])
+      // EVERY first-party Format vouches for it now, and that is the point rather than a
+      // relaxation: a job hands off under ONE recipe named by its project type, and a
+      // Long-video job holds the script plus what is cut from it (ADR 0029) — a Short,
+      // a newsletter version. The engine requires the document's own Format to vouch for
+      // the set being assembled (ADR 0021), so a Format the job may hold has to declare
+      // it, or Hand off refuses the whole folder the moment that document is ticked
+      // (found in the N8 walkthrough, ADR 0037 §3). Still exactly ONE set exists.
+      expect(declared).toEqual(['publish.long-video'])
       // And every id a Format declares resolves — no Format promises a set nobody registers.
       expect(deliverableSetsForFormat(format).unknownIds).toEqual([])
     }

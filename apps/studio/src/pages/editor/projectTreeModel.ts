@@ -26,15 +26,23 @@ export type TreeAction =
   | { kind: 'branch' }
   /** Open this document in the editor — the centre becomes its manuscript. */
   | { kind: 'open-document'; documentId: string }
-  /** Swap the middle to a named project view (Brief · Packaging · Deliverables). */
-  | { kind: 'open-view'; view: ProjectViewId }
+  /**
+   * Swap the middle to a named view.
+   *
+   * `documentId` is present for the per-DOCUMENT nodes (Packaging, Deliverables — ADR
+   * 0037 §2) and absent for the project's own (Brief, Transcripts). It names the
+   * document the view acts on, which is the whole point of moving those two rows under
+   * the document: with several documents in one job, a row labelled "Packaging" that
+   * did not name its document would show whichever one happened to be open.
+   */
+  | { kind: 'open-view'; view: ProjectViewId; documentId?: string }
   /**
    * Swap the middle to ONE deliverable's own view, by its pack-declared id (ADR 0025).
    * Separate from `open-view` because the set of deliverables is DATA — a production
    * type declares its own list — so its ids cannot be a closed union the way the three
    * root views are.
    */
-  | { kind: 'open-deliverable'; deliverable: string }
+  | { kind: 'open-deliverable'; deliverable: string; documentId: string }
   /** Show a list in the Navigator's own panel (Materials · Cuts keep their rich UI). */
   | { kind: 'open-panel'; panel: NavigatorPanelId }
   /**
@@ -172,12 +180,24 @@ export interface ProjectTreeInput {
   activeView: ProjectViewId | null
   /**
    * The deliverables this project type declares, in display order (ADR 0025). Empty
-   * when the type declares none — and then the Deliverables node does not expand,
-   * because there would be nothing behind it.
+   * when the type declares none — and then the Deliverables node does not appear at
+   * all, because there would be nothing behind it.
    */
   deliverableNodes: readonly { id: string; label: string }[]
   /** Which deliverable's view is showing, when `activeView` is `deliverables`. */
   activeDeliverableId: string | null
+  /**
+   * True when this project type declares a packaging destination (ADR 0024). False
+   * means no Packaging row under any document — the same rule the Deliverables node
+   * follows, and the reason neither can ever open onto nothing.
+   */
+  showsPackaging: boolean
+  /**
+   * Which document the showing per-document view belongs to, or null when the view is
+   * the project's own (ADR 0037 §2). Exactly one row may read as current, so a
+   * Packaging view opened from the Script must not light the Short's Packaging row.
+   */
+  activeDocumentNodeId: string | null
 }
 
 /* ---- stable node ids ---------------------------------------------------------
@@ -187,17 +207,20 @@ export interface ProjectTreeInput {
  */
 export const ROOT_ID = 'node:project'
 export const DOCUMENTS_ID = 'node:documents'
-export const DELIVERABLES_ID = 'node:deliverables'
 const rootNodeId = (node: ProjectRootNodeId): string => `node:${node}`
 const documentNodeId = (docId: string): string => `doc:${docId}`
 /** A per-document group, e.g. `doc:abc/sections`. */
 const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
+/** The Deliverables node of one document — now a per-document group (ADR 0037 §2). */
+export const deliverablesNodeId = (docId: string): string => groupId(docId, 'deliverables')
 
 /** UI wording for the per-document groups. `reel` stays the code id; the label doesn't. */
 const GROUP_LABELS = {
   sections: 'Sections',
   comments: 'Comments',
   reels: 'Shorts to cut',
+  packaging: 'Packaging',
+  deliverables: 'Deliverables',
   cuts: 'Cuts',
   versions: 'Versions',
 } as const
@@ -207,8 +230,6 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   brief: 'Brief',
   documents: 'Documents',
   materials: 'Materials',
-  packaging: 'Packaging',
-  deliverables: 'Deliverables',
   // "Transcripts", plural: the node holds two of them, and the plural is what stops it
   // reading as a second name for the script.
   transcript: 'Transcripts',
@@ -255,19 +276,15 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
       pushMaterials(input, push, isOpen)
       continue
     }
-    if (node === 'deliverables') {
-      pushDeliverables(input, push, isOpen)
-      continue
-    }
-    // Brief is still a labelled destination; its view is filled by a later phase. It
-    // carries no count and no invented content (ADR 0004).
+    // The Brief is the JOB's, so it stays at the root — it is the one record ADR 0029
+    // named as genuinely in the wrong place, and ADR 0037 moved it up rather than down.
     const view: ProjectViewId = node
     push({
       id: rootNodeId(node),
       label: ROOT_LABELS[node],
       depth: 1,
       action: { kind: 'open-view', view },
-      current: input.activeView === view,
+      current: input.activeView === view && input.activeDocumentNodeId === null,
     })
   }
 
@@ -275,39 +292,68 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
 }
 
 /**
- * Deliverables, and one child row per output the project type declares (ADR 0025).
+ * The per-document nodes: Packaging, and Deliverables with one child per declared
+ * output (ADR 0025, re-homed by ADR 0037 §2).
  *
- * The parent row is BOTH a branch and a destination — the same shape a document row
- * has: it expands to show what is under it, and opening it shows the overview that
- * names each output and what it is for. It never carries a count, because "how many
- * deliverables" is a fact about the pack, not about the writer's work.
+ * They sit under the DOCUMENT they act on, not under the project. Their records were
+ * always document-owned — ADR 0024 chose that for the undo grain and ADR 0025 applied
+ * it again — so this changes no record and no persistence shape at all; it moves the
+ * row to where the thing it edits actually lives. With one document that is invisible.
+ * With a script and a Short cut out of it, it is the difference between "Packaging" and
+ * "which one?".
+ *
+ * A node only appears when the project type declares BOTH the node and the profile
+ * behind it, so a row can never open onto something that does not exist here.
  */
-function pushDeliverables(
+function pushDocumentNodes(
+  docId: string,
   input: ProjectTreeInput,
   push: (row: TreeRow) => void,
   isOpen: (id: string) => boolean,
 ): void {
-  const id = rootNodeId('deliverables')
-  const nodes = input.deliverableNodes
-  push({
-    id,
-    label: ROOT_LABELS.deliverables,
-    depth: 1,
-    action: { kind: 'open-view', view: 'deliverables' },
-    expandable: nodes.length > 0,
-    // The parent is current only when the overview itself is showing — opening a child
-    // moves currency to the child, so exactly one row holds it (ADR 0023).
-    current: input.activeView === 'deliverables' && input.activeDeliverableId === null,
-  })
-  if (nodes.length === 0 || !isOpen(id)) return
-  for (const node of nodes) {
+  for (const node of input.projectType.documentNodes ?? []) {
+    if (node === 'packaging') {
+      if (!input.showsPackaging) continue
+      push({
+        id: groupId(docId, 'packaging'),
+        label: GROUP_LABELS.packaging,
+        depth: 3,
+        action: { kind: 'open-view', view: 'packaging', documentId: docId },
+        current: input.activeView === 'packaging' && input.activeDocumentNodeId === docId,
+      })
+      continue
+    }
+    const nodes = input.deliverableNodes
+    if (nodes.length === 0) continue
+    const id = groupId(docId, 'deliverables')
     push({
-      id: `${id}/${node.id}`,
-      label: node.label,
-      depth: 2,
-      action: { kind: 'open-deliverable', deliverable: node.id },
-      current: input.activeView === 'deliverables' && input.activeDeliverableId === node.id,
+      id,
+      label: GROUP_LABELS.deliverables,
+      depth: 3,
+      // Both a branch and a destination, the same shape a document row has: it expands
+      // to show what is under it, and opening it shows the overview that names each
+      // output and what it is for. Never a count — "how many deliverables" is a fact
+      // about the pack, not about the writer's work.
+      action: { kind: 'open-view', view: 'deliverables', documentId: docId },
+      expandable: true,
+      current:
+        input.activeView === 'deliverables' &&
+        input.activeDocumentNodeId === docId &&
+        input.activeDeliverableId === null,
     })
+    if (!isOpen(id)) continue
+    for (const child of nodes) {
+      push({
+        id: `${id}/${child.id}`,
+        label: child.label,
+        depth: 4,
+        action: { kind: 'open-deliverable', deliverable: child.id, documentId: docId },
+        current:
+          input.activeView === 'deliverables' &&
+          input.activeDocumentNodeId === docId &&
+          input.activeDeliverableId === child.id,
+      })
+    }
   }
 }
 
@@ -478,6 +524,10 @@ function pushDocumentGroups(
     }
   }
 
+  // Packaging and Deliverables — the two per-document nodes (ADR 0037 §2). They sit
+  // here, among the document's own records, because that is what they are.
+  pushDocumentNodes(docId, input, push, isOpen)
+
   // Cuts keep their own panel: the tray also holds removed TAKES, which are not
   // sections and have no row shape here. The tree navigates to that panel.
   push({
@@ -505,18 +555,20 @@ function pushDocumentGroups(
  * start writing; shallow enough that the tree is not a wall of rows.
  */
 export function defaultExpanded(activeDocumentId: string | null): Set<string> {
-  // Deliverables opens by default: its children are the whole point of the node, and a
-  // collapsed parent labelled "Deliverables" is exactly the discoverability failure the
-  // comment entry point already taught us to avoid (NOW, 2026-08-15).
-  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID, DELIVERABLES_ID])
+  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID])
   if (activeDocumentId) {
     ids.add(documentNodeId(activeDocumentId))
     ids.add(groupId(activeDocumentId, 'sections'))
+    // Deliverables opens by default: its children are the whole point of the node, and a
+    // collapsed parent labelled "Deliverables" is exactly the discoverability failure the
+    // comment entry point already taught us to avoid (NOW, 2026-08-15). It now opens for
+    // the document it belongs to rather than for the project (ADR 0037 §2).
+    ids.add(deliverablesNodeId(activeDocumentId))
   }
   return ids
 }
 
 /** The row ids for one document's subtree — used to open it when it becomes active. */
 export function documentBranchIds(docId: string): string[] {
-  return [documentNodeId(docId), groupId(docId, 'sections')]
+  return [documentNodeId(docId), groupId(docId, 'sections'), deliverablesNodeId(docId)]
 }

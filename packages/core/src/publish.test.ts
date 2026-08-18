@@ -205,6 +205,8 @@ const RECIPE: PublishRecipe = {
       note: 'Yours.',
       folder: '04-working-notes',
       nature: 'internal',
+      // The JOB's, as the real recipe declares it (ADR 0037 §1).
+      scope: 'job',
       files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
     },
     {
@@ -262,17 +264,110 @@ async function publish(
   expect(assembly.packet).not.toBeNull()
   const packet = assembly.packet as ProductionPacket
   const archive = await publishArchive({
-    packet,
     recipe: RECIPE,
-    items,
+    parts: [{ documentTitle: document.title, packet, items }],
     projectTitle,
-    documentTitle: document.title,
     generatedAt: NOW,
     sha256,
   })
   const index = new TextDecoder().decode(archive.bytes)
   return { packet, items, paths: archive.paths, bytes: archive.bytes, filename: archive.filename, index }
 }
+
+/**
+ * The same publish, but for a JOB of several documents (ADR 0037 §3) — the chosen
+ * scope. One part is unchanged ADR 0027 behaviour; this is the other case.
+ */
+async function publishJob(
+  documents: readonly StudioDocument[],
+  selection: ReadonlySet<string> = OUT_IDS,
+  projectTitle = 'Why Chernobyl Exploded',
+) {
+  const parts = []
+  for (const document of documents) {
+    const context = CONTEXT(document)
+    const options = { recipe: RECIPE, context, selection }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.packet).not.toBeNull()
+    parts.push({
+      documentTitle: document.title,
+      packet: assembly.packet as ProductionPacket,
+      items: selectedPublishItems(options),
+    })
+  }
+  const archive = await publishArchive({ recipe: RECIPE, parts, projectTitle, generatedAt: NOW, sha256 })
+  return { paths: archive.paths, index: new TextDecoder().decode(archive.bytes) }
+}
+
+/* ---- the chosen scope: the whole job, or one document (N8, ADR 0037 §3) ------ */
+
+describe('handing off more than one document', () => {
+  const script: StudioDocument = { ...makeDocument(), title: 'Script' }
+  const short: StudioDocument = {
+    ...makeDocument(),
+    id: 'd2',
+    title: 'The test that failed',
+    sections: [{ id: 'x1', title: 'Cold open', body: 'They turned it off.' }],
+  }
+
+  it('leaves a ONE-document job exactly as ADR 0027 shipped it', async () => {
+    const one = await publishJob([script])
+    const before = await publish()
+    expect(one.paths).toEqual(before.paths)
+  })
+
+  it('gives each document its own folder once there is more than one', async () => {
+    const { paths } = await publishJob([script, short])
+    expect(paths).toContain('why-chernobyl-exploded/script/01-script/why-chernobyl-exploded-script-master.md')
+    expect(paths).toContain(
+      'why-chernobyl-exploded/the-test-that-failed/01-script/why-chernobyl-exploded-the-test-that-failed-master.md',
+    )
+  })
+
+  it('keeps ONE index at the root — a job has one front door', async () => {
+    const { paths } = await publishJob([script, short])
+    expect(paths.filter((path) => path.endsWith('00-START-HERE.html'))).toEqual([
+      'why-chernobyl-exploded/00-START-HERE.html',
+    ])
+  })
+
+  it('names every document on the index page, and heads each one’s files', async () => {
+    const { index } = await publishJob([script, short])
+    expect(index).toContain('Made from 2 documents:')
+    expect(index).toContain('The test that failed')
+    expect(index).toContain('script/01-script/')
+  })
+
+  it('writes the JOB’s brief ONCE, at the root, however many documents go out', async () => {
+    // The brief belongs to the project now (ADR 0037 §1), so two documents must not put
+    // two identical `brief.txt` files in the folder.
+    const withBrief = new Set([...OUT_IDS, 'brief'])
+    const { paths, index } = await publishJob([script, short], withBrief)
+    const briefs = paths.filter((path) => path.endsWith('brief.txt'))
+    expect(briefs).toEqual(['why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-brief.txt'])
+    // And it is listed under the JOB's name, not under either document's — and the job
+    // is NOT counted as a third document ("Made from 3 documents" over a job of two was
+    // the walkthrough's own finding).
+    expect(index).toContain('04-working-notes/')
+    expect(index).toContain('Made from 2 documents:')
+    expect(index).not.toContain('Made from 3 documents')
+  })
+
+  it('carries the document’s own slug in every filename, so a forwarded file still says which', async () => {
+    // R8's reason, one level down: two documents in one job both produce a file called
+    // `{project}-master.md`, and a file that travels alone has to say which it is.
+    const { paths } = await publishJob([script, short])
+    const leaves = paths.map((path) => path.split('/').pop())
+    expect(new Set(leaves).size).toBe(leaves.length)
+  })
+})
 
 /* ---- what goes in, and what never does -------------------------------------- */
 
@@ -404,10 +499,8 @@ describe('00-START-HERE.html', () => {
     const html = publishIndexHtml({
       recipe: RECIPE,
       projectTitle: '<script>alert(1)</script>',
-      documentTitle: 'x',
       generatedAt: NOW,
-      items,
-      manifest: [],
+      parts: [{ documentTitle: 'x', folder: '', items, manifest: [] }],
     })
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('&lt;script&gt;')

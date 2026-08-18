@@ -101,6 +101,8 @@ function contextWithEditor(): CommandContext {
     removeSection: noop,
     addTake: noop,
     toggleReel: noop,
+    promoteShort: noop,
+    shortPromotion: null,
     saveLine: noop,
     openPromises: [{ id: 'p1', text: 'A promise' }],
     markPromiseSetup: noop,

@@ -1,6 +1,9 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import {
+  withProjectBrief,
+  promotedShortSectionIds,
+  projectBriefOf,
   createDocument,
   createProject,
   groupDocumentsByProject,
@@ -505,6 +508,86 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     await expect(importKtbIntoLibrary('not json at all', repo)).rejects.toThrow(
       /not valid JSON/i,
     )
+  })
+})
+
+/* ---- a JOB of several documents through `.ktb` (N8, ADR 0037) --------------- */
+
+describe('a multi-document project through a Project Copy', () => {
+  it('carries the JOB’s brief on the project record, and re-points a promoted Short', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const short = {
+      ...makeDoc({
+        id: 'short-doc',
+        title: 'الاختبار الذي فشل',
+        sections: [
+          { id: 'x1', title: 'Cold open', body: 'أطفأوه. عن عمد.' },
+          { id: 'x2', title: 'Opening', body: 'one two three' },
+        ],
+        materials: [],
+      }),
+      formatId: 'format.short-video',
+      ancestry: {
+        kind: 'short' as const,
+        sourceDocumentId: script.id,
+        sourceTitle: 'Script',
+        sourceSectionId: script.sections[0]!.id,
+        promotedAt: '2026-08-18T00:00:00.000Z',
+      },
+    }
+    const project = withProjectBrief(
+      {
+        ...createProject({ id: 'project-1', now: '2026-08-18T00:00:00.000Z' }),
+        documentIds: [script.id, short.id],
+      },
+      { fields: { 'key-message': 'الطاقة النووية مملة' } },
+    )
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [
+        { ...script, projectId: project.id },
+        { ...short, projectId: project.id },
+      ],
+      materials: [],
+      versions: {},
+    })
+    const repository = memoryRepo()
+    const saved: Project[] = []
+    await importKtbIntoLibrary(bundle, repository, {
+      newId: sequentialIds('fresh'),
+      projectRepository: {
+        list: () => Promise.resolve([...saved]),
+        save: (item) => {
+          saved.push(item)
+          return Promise.resolve()
+        },
+        delete: () => Promise.resolve(),
+      },
+    })
+
+    // The job's brief travels on the PROJECT record (ADR 0037 §1).
+    const importedProject = saved.find((item) => projectBriefOf(item) !== null)
+    expect(projectBriefOf(importedProject!)?.fields['key-message']).toBe('الطاقة النووية مملة')
+
+    // And the promoted Short still names the script it was cut from, and the SECTION —
+    // both re-pointed at the imported copies' fresh ids, so the studio keeps saying
+    // "already a document" beside that short rather than offering a second copy.
+    const summaries = await repository.list()
+    const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
+    const importedScript = imported.find((doc) => doc?.title === 'Script')
+    const importedShort = imported.find((doc) => doc?.ancestry?.kind === 'short')
+    expect(importedShort?.ancestry).toMatchObject({
+      kind: 'short',
+      sourceDocumentId: importedScript!.id,
+      sourceSectionId: importedScript!.sections[0]!.id,
+    })
+    expect(importedShort?.ancestry?.sourceDocumentId).not.toBe('script-doc')
+    expect(
+      [...promotedShortSectionIds(importedScript!.id, imported.filter((d) => d !== undefined))],
+    ).toEqual([importedScript!.sections[0]!.id])
   })
 })
 

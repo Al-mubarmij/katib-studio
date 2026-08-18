@@ -55,6 +55,9 @@ const FORMAT: Format = {
   previewLenses: [],
   shipPresets: ['export.autocue'],
   repurposeTargets: [],
+  // The Format has to VOUCH for the set being assembled (ADR 0021), and the report now
+  // says so before the button as well as after it (ADR 0037 §3).
+  deliverableSetIds: ['publish.test'],
   methodTags: [],
 }
 
@@ -415,6 +418,22 @@ describe('the Hand off preflight report (FR-U059, ADR 0036 §5)', () => {
     const out = report(doc(''), ['script'])
     expect(out.wouldRefuse).toBe(true)
     expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
+  })
+
+  it('reports the Format-does-not-declare-the-set refusal BEFORE the button', () => {
+    // The one refusal the report could not see until N8. It never mattered while a job
+    // handed off one document written in the Format its recipe was named for; it matters
+    // the moment a job hands off a Short cut from that script (ADR 0037 §3).
+    const out = publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(doc('Words.')),
+      selection: new Set(['script']),
+      document: doc('Words.'),
+      format: { ...FORMAT, deliverableSetIds: [] },
+    })
+    expect(out.wouldRefuse).toBe(true)
+    const refusal = out.findings.find((finding) => finding.kind === 'refusal')
+    expect(refusal?.message).toContain('does not declare Deliverable Set')
   })
 
   it('says so when nothing is ticked, rather than leaving the engine to say it obscurely', () => {

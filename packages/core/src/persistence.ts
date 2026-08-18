@@ -4,7 +4,7 @@
  * IndexedDB now, a server later — swapping the store never touches a feature
  * (dependency inversion). Front-end-first, but real (not frozen mock) — ADR 0005.
  */
-import { type StudioDocument } from './document'
+import { type DocumentAncestry, type StudioDocument } from './document'
 import { type Project } from './project'
 
 /** A lightweight row for the library list — avoids loading every full body to draw the list. */
@@ -21,6 +21,13 @@ export interface DocumentSummary {
    * see `projectId` on `StudioDocument` and `projectIdOf` in project.ts.
    */
   projectId?: string
+  /**
+   * Where this document came from, when it came from another one — carried here for the
+   * same reason `projectId` is: the Shorts lens has to say "already a document" beside a
+   * short that has been promoted (ADR 0037 §4), and it cannot load every body to find
+   * out. Absent for every document written before this and for every ordinary one.
+   */
+  ancestry?: DocumentAncestry
 }
 
 /** The storage contract every adapter fulfils. */
