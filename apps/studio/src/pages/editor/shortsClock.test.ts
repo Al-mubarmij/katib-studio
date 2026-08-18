@@ -32,7 +32,11 @@ describe('the Shorts lens counts one way', () => {
   })
 
   it('resolves the pace once, and measures each clip with the shared per-section function', () => {
-    expect(LENS).toContain('spokenWpm(activeDocument, activeFormat)')
+    // The pace is resolved ONCE, at the top, and every figure below reads that one
+    // value. It gained a third argument in N6 — the writer's own studio-wide pace —
+    // which is one more input to the same single resolution, so the guard allows it
+    // while still failing if a second resolution ever appears.
+    expect(LENS).toMatch(/spokenWpm\(activeDocument, activeFormat(, pace)?\)/)
     expect(LENS).toContain('sectionPlayableRuntimeMinutes(activeDocument, section, tempo, activeFormat)')
     // The header's total is the SAME reduction, so the parts cannot disagree with it.
     expect(LENS).toContain('reelRuntimeMinutes(activeDocument, tempo, activeFormat)')

@@ -30,6 +30,12 @@ interface ManuscriptMastheadProps {
   coverage: boolean
   onCoverageChange: (on: boolean) => void
   /**
+   * The teleprompter — the script as the presenter will read it (ADR 0036). The fourth
+   * member of the same exclusive family; the rule lives with the state, one level up.
+   */
+  prompter: boolean
+  onPrompterChange: (on: boolean) => void
+  /**
    * An optional title line. The document editor keeps its title inside the document.
    */
   children?: ReactNode
@@ -101,6 +107,17 @@ function LinkIcon() {
   )
 }
 
+// A screen on a stand — the plain picture of a prompter, and clearly a different idea
+// from the Skim eye, the Focus viewfinder, the Shorts strip and the Coverage link.
+function PrompterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M12 16v4M8 20h8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -121,6 +138,8 @@ export function ManuscriptMasthead({
   onReelsChange,
   coverage,
   onCoverageChange,
+  prompter,
+  onPrompterChange,
   children,
   bare,
 }: ManuscriptMastheadProps) {
@@ -248,6 +267,18 @@ export function ManuscriptMasthead({
           >
             <LinkIcon />
             <span>Coverage</span>
+          </button>
+          {/* Teleprompter: the script as the presenter reads it, at prompter type and
+              playing at the labelled speaking clock (ADR 0036 §1). Same chip, same
+              mirror-of-a-switch job as the four before it. */}
+          <button
+            type="button"
+            className="ed-skim-toggle"
+            aria-pressed={prompter}
+            onClick={() => onPrompterChange(!prompter)}
+          >
+            <PrompterIcon />
+            <span>Teleprompter</span>
           </button>
         </div>
       </div>

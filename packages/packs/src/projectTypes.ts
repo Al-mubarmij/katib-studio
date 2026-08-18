@@ -30,6 +30,12 @@ export type ProjectRootNodeId =
   | 'materials'
   | 'packaging'
   | 'deliverables'
+  /**
+   * The as-recorded transcript and the translated one (`FR-U267`, ADR 0036 §3). Declared
+   * by a type that expects a piece to be PERFORMED and then transcribed; a project that
+   * is only ever read on a page never grows the node.
+   */
+  | 'transcript'
 
 /** One document a new project of this type starts with. */
 export interface ProjectTypeDocumentSeed {
@@ -42,6 +48,38 @@ export interface ProjectTypeDocumentSeed {
    * this; `landingSeed` falls back to the first seed if none does.
    */
   landing?: boolean
+  /**
+   * Real content this document is born holding (N6, ADR 0034). Absent for every
+   * ordinary type — a new Script starts empty and always has.
+   *
+   * It exists for the TUTORIAL type, which teaches by being an ordinary project that is
+   * already filled in (Scrivener's pattern). Because it is pack DATA, the lesson is
+   * text in this file rather than a special mode anywhere in the code: nothing in the
+   * studio knows a tutorial project from any other, which is exactly what lets a writer
+   * change it, break it and delete it.
+   */
+  content?: ProjectTypeSeedContent
+}
+
+/** What a seeded document starts out holding. Mirrors core's `DocumentSeedContent`. */
+export interface ProjectTypeSeedContent {
+  sections?: readonly {
+    title: string
+    body: string
+    /** One of the Format's own role ids. */
+    role?: string
+    /** Marked to become a Short. */
+    reel?: boolean
+  }[]
+  materials?: readonly {
+    title: string
+    source?: string
+    body: string
+    quotation?: string
+    rights?: string
+  }[]
+  /** Brief values, keyed by the brief profile's own field ids. */
+  brief?: Readonly<Record<string, string>>
 }
 
 export interface ProjectType {
@@ -51,6 +89,16 @@ export interface ProjectType {
   label: string
   /** One honest sentence for the menu row and the tree's project node. */
   blurb: string
+  /**
+   * Kept out of `File ▸ New project` (N6). The tutorial is offered from Help, where
+   * Scrivener offers its own, rather than sitting in the list of productions a writer
+   * chooses between — it is not a kind of work, it is a thing to read.
+   *
+   * It is a display rule and nothing more: a project made from a hidden type is an
+   * ordinary project in every other respect, and `projectTypeFor` still resolves it,
+   * so one already on disk keeps working exactly as it did.
+   */
+  hidden?: boolean
   /** What a new project of this type starts with, in order. May be empty. */
   documents: readonly ProjectTypeDocumentSeed[]
   /**
@@ -146,7 +194,7 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // what makes that intent enforceable rather than accidental. A follow-up video is a
   // new project, and everything cut FROM this script is still welcome here.
   singleDocumentFormatIds: ['format.long-video'],
-  rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables'],
+  rootNodes: ['brief', 'documents', 'materials', 'packaging', 'deliverables', 'transcript'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],

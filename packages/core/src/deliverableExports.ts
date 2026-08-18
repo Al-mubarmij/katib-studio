@@ -29,6 +29,7 @@ import {
 } from './document'
 import { formatSeconds } from './runtime'
 import { spokenWpm } from './targets'
+import { type PaceDefaults } from './pace'
 import { type Format } from './types'
 import {
   deliverablesOf,
@@ -41,7 +42,8 @@ import {
   shotListRows,
   type Deliverables,
 } from './documentDeliverables'
-import { escapeHtml, slugify, type ExportedFile } from './export'
+import { escapeHtml, runsToHtml, slugify, type ExportedFile } from './export'
+import { marksOf, textRuns } from './textMarks'
 
 /** The pack-supplied words these files need. Passed in so core imports no pack. */
 export interface DeliverableExportLabels {
@@ -52,9 +54,14 @@ export interface DeliverableExportLabels {
     footageType: string
     source: string
     notes: string
+    delivery: string
   }
   /** Turn a footage-type id into the writer-facing label. */
   footageTypeLabel: (id: string) => string
+  /** Turn a delivery-mark id into the writer-facing label (`FR-U264`, ADR 0036). */
+  deliveryMarkLabel: (id: string) => string
+  /** True when this production declares no delivery vocabulary: the column disappears. */
+  hasDeliveryMarks: boolean
   /** Turn a screen-note kind into its label and its two slot names. */
   screenNoteLabels: (kind: 'lower-third' | 'quote-card') => {
     label: string
@@ -98,13 +105,28 @@ function shotTable(
   labels: DeliverableExportLabels,
 ): string[][] {
   const columns = labels.shotColumns
+  // Delivery sits FIRST among the row's own columns, before what is seen over it: it is
+  // how the part is performed, and a presenter or an editor reads that before the
+  // B-roll. The column disappears entirely when the production declares no vocabulary.
+  const delivery = labels.hasDeliveryMarks
   const rows: string[][] = [
-    [columns.ordinal, columns.section, columns.visual, columns.footageType, columns.source, columns.notes],
+    [
+      columns.ordinal,
+      columns.section,
+      ...(delivery ? [columns.delivery] : []),
+      columns.visual,
+      columns.footageType,
+      columns.source,
+      columns.notes,
+    ],
   ]
   for (const entry of shotListRows(doc, deliverables)) {
     rows.push([
       String(entry.ordinal),
       entry.sectionTitle,
+      ...(delivery
+        ? [entry.row.delivery ? labels.deliveryMarkLabel(entry.row.delivery) : '']
+        : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
       entry.row.source,
@@ -435,10 +457,11 @@ export function shortDuration(
   doc: StudioDocument,
   sectionId: string,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): string {
   const section = doc.sections.find((candidate) => candidate.id === sectionId)
   if (!section) return formatSeconds(0)
-  const minutes = sectionPlayableRuntimeMinutes(doc, section, spokenWpm(doc, format), format)
+  const minutes = sectionPlayableRuntimeMinutes(doc, section, spokenWpm(doc, format, pace), format)
   return formatSeconds(minutes * 60)
 }
 
@@ -446,6 +469,7 @@ function shortsTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const columns = labels.shortColumns
@@ -469,7 +493,7 @@ function shortsTable(
       short.plan.hook,
       short.plan.coverLine,
       short.plan.caption,
-      shortDuration(doc, short.sectionId, format),
+      shortDuration(doc, short.sectionId, format, pace),
       short.text,
     ])
   }
@@ -480,11 +504,12 @@ export function shortsCsv(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shorts.csv`,
     mime: CSV_MIME,
-    content: toCsv(shortsTable(doc, labels, format)),
+    content: toCsv(shortsTable(doc, labels, format, pace)),
   }
 }
 
@@ -522,13 +547,26 @@ function handoffSectionHtml(
     `<h2 dir="auto"><span class="num" dir="ltr">${index + 1}.</span> ${escapeHtml(section.title || 'Untitled section')}</h2>`,
   ]
   if (section.body.trim()) {
-    parts.push(`<pre class="script" dir="auto">${escapeHtml(section.body)}</pre>`)
+    // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
+    // <pre> keeps every space, every soft line break and every blank line exactly as
+    // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
+    parts.push(
+      `<pre class="script" dir="auto">${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+    )
   }
-  if (shot && (shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim())) {
+  if (
+    shot &&
+    (shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() ||
+      shot.row.notes.trim() || shot.row.delivery)
+  ) {
     const rows: string[] = []
     const add = (name: string, value: string): void => {
       if (value.trim()) rows.push(`<tr><th scope="row">${escapeHtml(name)}</th><td dir="auto">${escapeHtml(value)}</td></tr>`)
     }
+    add(
+      labels.shotColumns.delivery,
+      labels.hasDeliveryMarks && shot.row.delivery ? labels.deliveryMarkLabel(shot.row.delivery) : '',
+    )
     add(labels.shotColumns.visual, shot.row.visual)
     add(labels.shotColumns.footageType, shot.row.footageType ? labels.footageTypeLabel(shot.row.footageType) : '')
     add(labels.shotColumns.source, shot.row.source)
@@ -633,6 +671,21 @@ export function editorHandoffHtml(
     // ordinary spaces never reaches this rule at all. (Found in a walkthrough: 8 of 9
     // blocks were clipped.)
     'pre.script{white-space:pre-wrap;font:inherit;margin:0 0 1rem;unicode-bidi:plaintext;overflow-wrap:break-word}',
+    // The writer's five formatting marks (ADR 0035). <strong>/<em>/<u> style themselves;
+    // these two need a rule, and they carry the same names the studio uses so a reader
+    // comparing the page with the canvas sees the same colour.
+    // The studio's own categorical palette, at the tints the canvas draws it in, written
+    // literally because a handed-off page has no design tokens (`--w-chart-3` reaches a
+    // recipient's browser as nothing at all).
+    '.w-mark-highlight-green{background:#d5e2d9}',
+    '.w-mark-highlight-blue{background:#d5deef}',
+    '.w-mark-highlight-teal{background:#cfe0e1}',
+    '.w-mark-highlight-purple{background:#dedaee}',
+    '.w-mark-color-red{color:#A6342A}',
+    '.w-mark-color-teal{color:#0E5F63}',
+    '.w-mark-color-blue{color:#2E5AA8}',
+    '.w-mark-color-green{color:#2E6B3F}',
+    '.w-mark-color-purple{color:#6B5CA8}',
     'table.facts{width:auto;margin:0 0 1rem}',
     'table.facts th{width:12rem;text-align:start}',
     'p.cue{margin:0 0 .5rem}',
@@ -656,15 +709,16 @@ export function shortsHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): ExportedFile {
-  const [header = [], ...rows] = shortsTable(doc, labels, format)
+  const [header = [], ...rows] = shortsTable(doc, labels, format, pace)
   return {
     filename: `${slugify(doc.title)}-shorts.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'shorts to cut',
-      note: 'The sections marked to become a short, with the words written for each. The estimated duration is the script read at this format’s speaking pace — a proxy for a recording that does not exist yet.',
+      note: 'The sections marked to become a short, with the words written for each. The estimated duration is the script read at the speaking pace this studio counts at — your own where you set one, and otherwise the format’s. A proxy for a recording that does not exist yet.',
       header,
       rows,
       // The ordinal and the m:ss clock are both numbers and read left-to-right even in

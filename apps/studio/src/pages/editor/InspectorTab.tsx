@@ -51,6 +51,7 @@ import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
 import './clips.css'
 import './promises.css'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -923,7 +924,11 @@ export function HeldBeatsGroup({
       <summary className="w-card-title ed-insp-card-title">Held beats</summary>
       {section ? (
         <>
-          <p className="w-note ed-held-note">Measured silence associated with this Section. It does not claim an inline position.</p>
+          {/* The explanatory sentence that stood here permanently ("Measured silence
+              associated with this Section. It does not claim an inline position.") moved
+              to Help in N6. NO empty-state line replaced it: this card already has one
+              (`.ed-insp-empty`, "No Held Beats in this Section."), and a second saying
+              the same thing is the density this phase exists to end. */}
           {issues.length > 0 ? (
             <p className="w-note w-note--loud ed-held-error" role="alert">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p>
           ) : null}
@@ -1095,9 +1100,15 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
  */
 function TargetGroup() {
   const { activeDocument, activeFormat, editTarget } = useStudio()
+  // The writer's studio-wide pace (N6). It sits between the Format's clock and this
+  // document's own override: an empty pace field here now reads as "my usual pace"
+  // rather than as the Format's, which is what the setting means.
+  const { pace } = usePreferences()
   const target = activeDocument ? runtimeTargetOf(activeDocument) : undefined
-  const readout = activeDocument ? targetReadout(activeDocument, target, activeFormat) : null
-  const formatPace = clockTempos(activeFormat).speakingWpm
+  const readout = activeDocument
+    ? targetReadout(activeDocument, target, activeFormat, pace)
+    : null
+  const formatPace = clockTempos(activeFormat, pace).speakingWpm
   if (!activeDocument) return null
   return (
     <>

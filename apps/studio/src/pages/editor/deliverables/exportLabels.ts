@@ -1,5 +1,10 @@
 import { type DeliverableExportLabels } from '@katib/core'
-import { footageTypeLabel, screenNoteSpecFor, type DeliverablesProfile } from '@katib/packs'
+import {
+  deliveryMarkLabel,
+  footageTypeLabel,
+  screenNoteSpecFor,
+  type DeliverablesProfile,
+} from '@katib/packs'
 
 /**
  * The one bridge from the deliverables PROFILE (pack data) to the words the core
@@ -14,6 +19,8 @@ export function exportLabelsFor(profile: DeliverablesProfile): DeliverableExport
   return {
     shotColumns: profile.shotColumns,
     footageTypeLabel: (id) => footageTypeLabel(profile, id),
+    deliveryMarkLabel: (id) => deliveryMarkLabel(profile, id),
+    hasDeliveryMarks: profile.deliveryMarks.length > 0,
     screenNoteLabels: (kind) => {
       const spec = screenNoteSpecFor(profile, kind)
       return {

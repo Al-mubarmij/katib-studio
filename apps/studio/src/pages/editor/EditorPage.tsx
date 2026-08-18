@@ -39,6 +39,7 @@ import {
   projectTypeIdOf,
   replaceAll,
   runChecks,
+  shotRowFor,
   twoClocksMethod,
   videoPromise,
   type CheckFinding,
@@ -46,10 +47,12 @@ import {
   type MaterialPassageLink,
   type Section,
   type StudioDocument,
+  type TextMarkKind,
 } from '@katib/core'
 import {
   deliverableNodeFor,
   deliverablesProfileFor,
+  deliveryMarkLabel,
   screenNoteSpecFor,
   formatFor,
   briefProfileFor,
@@ -59,6 +62,12 @@ import {
 } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import {
+  EDITOR_WIDTHS,
+  isEditorWidth,
+  type EditorWidthId,
+} from '@/features/preferences/preferences'
 import { ProjectBar } from './ProjectBar'
 import { NavigatorDock } from './NavigatorDock'
 import {
@@ -79,6 +88,7 @@ import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { PublishView } from './publish/PublishView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
 import { BriefView } from './brief/BriefView'
+import { TranscriptView } from './transcripts/TranscriptView'
 import { PackagingView } from './packaging/PackagingView'
 import { roleLabel } from './InspectorTab'
 import './projectTree.css'
@@ -138,7 +148,6 @@ const SHELF_MAX = 420
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
-const EDITOR_WIDTH_KEY = 'katib.editor.editorWidth'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
@@ -146,35 +155,23 @@ const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
 
 /**
- * HOW WIDE THE WRITING RUNS (View ▸ Editor width, N1).
+ * HOW WIDE THE WRITING RUNS (View ▸ Editor width, N1) — declared in the preferences
+ * module and RE-EXPORTED here (N6).
  *
- * The column was a fixed token with no writer-facing control of any kind — no drag, no
- * menu row, no setting (QA 1) — while iA Writer, Ulysses and Scrivener all expose one,
- * because how wide a line should run is partly the writer's eyes and partly their
- * screen. So it becomes three named steps rather than a drag handle: a drag would let a
- * writer land on a measure no typographer would choose, and the whole point of the
- * default is that it was chosen.
+ * N1 shipped it as a menu setting persisted beside the dock widths. N6 found it is the
+ * one existing setting that was already a PREFERENCE rather than a layout: it follows
+ * the writer's eyes, not any document and not any arrangement of panels. So its home
+ * moved to `features/preferences`, where the Preferences window can act on the same
+ * state the View menu does, and it is re-exported from here so nothing that already
+ * imported it had to move. The stored key and the saved-layout rung are untouched.
  *
  *  · Standard — the studied default, unchanged: 70ch column over a 64ch measure
  *    (Butterick's 45–90, ideal ~66). Nothing about it moves.
  *  · Wide — 90ch over 84ch: Butterick's upper bound, for a big screen or a writer who
  *    wants fewer, longer lines.
  *  · Full — the pane itself, for reading a whole draft at once beside the docks.
- *
- * Persisted beside the dock widths and carried in the saved layout, because it is part
- * of the same answer to "how do I have my workspace".
  */
-export type EditorWidthId = 'standard' | 'wide' | 'full'
-
-export const EDITOR_WIDTHS: readonly { id: EditorWidthId; label: string; column: string; measure: string }[] = [
-  { id: 'standard', label: 'Standard', column: 'var(--w-reading-column)', measure: 'var(--w-reading-measure)' },
-  { id: 'wide', label: 'Wide', column: '90ch', measure: '84ch' },
-  { id: 'full', label: 'Full', column: '100%', measure: '100%' },
-]
-
-export function isEditorWidth(value: unknown): value is EditorWidthId {
-  return value === 'standard' || value === 'wide' || value === 'full'
-}
+export { EDITOR_WIDTHS, isEditorWidth, type EditorWidthId }
 
 /**
  * The saveable panel arrangement: which containers are open, how big they are, and
@@ -287,15 +284,6 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
   }
 }
 
-function readEditorWidth(): EditorWidthId {
-  try {
-    const raw = localStorage.getItem(EDITOR_WIDTH_KEY)
-    return isEditorWidth(raw) ? raw : 'standard'
-  } catch {
-    return 'standard'
-  }
-}
-
 function readSavedLayout(): LayoutState | null {
   try {
     const raw = localStorage.getItem(SAVED_LAYOUT_KEY)
@@ -372,6 +360,8 @@ export interface EditorCommandBridge {
   reelsLens: boolean
   /** The Coverage lens — which parts of the piece rest on a source, and which don't. */
   coverageLens: boolean
+  /** Is the teleprompter lens up (ADR 0036 §1)? */
+  prompterLens: boolean
   /**
    * Which anchored kinds the manuscript is drawing (View ▸ Marks, N1). Show/hide only:
    * a mark that is not drawn is still a record, still counted, still reachable, and the
@@ -397,6 +387,7 @@ export interface EditorCommandBridge {
   toggleSkimLens: () => void
   /** …and the mirror image: turning Reels on turns Skim off. */
   toggleReelsLens: () => void
+  togglePrompterLens: () => void
   /** Same rule again: turning Coverage on puts whichever other read lens was up away. */
   toggleCoverageLens: () => void
   defaultLayout: () => void
@@ -420,6 +411,14 @@ export interface EditorCommandBridge {
   /** Add a comment to a valid selected manuscript body range. */
   addComment?: () => void
   canAddComment?: boolean
+  /**
+   * Turn one of the five formatting marks on or off (ADR 0035). Unlike the three
+   * ANCHORED actions this one is live on a selection that CROSSES a section break too:
+   * each section keeps its own spans over its own string, so there is nothing a boundary
+   * can break.
+   */
+  toggleFormatMark?: (kind: TextMarkKind) => void
+  canFormat?: boolean
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
   addOnScreenText?: () => void
@@ -507,6 +506,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editPackaging,
     editDeliverables,
     editBrief,
+    editTranscripts,
     addScreenNote,
     editScreenNote,
     setScreenNoteQuoteState,
@@ -516,6 +516,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // document-wide view before now.
     takes,
   } = useStudio()
+
+  // The writer's own settings (N6): how wide the writing runs, what right-click does in
+  // the manuscript, and the pace every clock on this page counts at.
+  const { preferences, setPreferences, pace } = usePreferences()
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
   // no recorded type — every project made before types existed — resolves to the plain
@@ -580,6 +584,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => deliverablesProfileFor(activeProjectType.deliverablesProfileId),
     [activeProjectType],
   )
+  /**
+   * THE DELIVERY MARK, resolved for the canvas (`FR-U264`, ADR 0036 §2).
+   *
+   * The canvas is told the WORD and never how to find it: the value lives in the
+   * document's deliverables record and the vocabulary is pack DATA, and neither of those
+   * is the canvas's business. A project whose type declares no deliverables — or a
+   * production with no delivery vocabulary — resolves to '' and the marker never draws.
+   */
+  const deliveryLabelFor = useCallback(
+    (sectionId: string): string => {
+      if (!activeDocument || !deliverablesProfile) return ''
+      if (deliverablesProfile.deliveryMarks.length === 0) return ''
+      const id = shotRowFor(deliverablesOf(activeDocument), sectionId).delivery
+      return id ? deliveryMarkLabel(deliverablesProfile, id) : ''
+    },
+    [activeDocument, deliverablesProfile],
+  )
   // The two selection-bar labels come from the pack, never from the component, so the
   // bar says the same words the deliverable's own node does.
   //
@@ -631,13 +652,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const declaresBeats = activeFormat?.timelineLanes.includes('held-beats') === true
     const beats = declaresBeats && activeDocument ? validHeldBeats(activeDocument) : []
     return {
-      speakingWpm: clockTempos(activeFormat).speakingWpm,
+      speakingWpm: clockTempos(activeFormat, pace).speakingWpm,
       heldSecondsForSection: (sectionId: string) =>
         beats
           .filter((beat) => beat.sectionId === sectionId)
           .reduce((total, beat) => total + beat.durationSeconds, 0),
     }
-  }, [activeDocument, activeFormat])
+  }, [activeDocument, activeFormat, pace])
   // Which research has made it into the writing and which has not — the other half of
   // Coverage, read from the SAME links from the other end (ADR 0008: a complementary
   // pair ships together). Derived, never ticked.
@@ -667,6 +688,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
   const [liveBodySelection, setLiveBodySelection] = useState<CanvasBodySelection | null>(null)
+  /*
+   * FORMATTING (ADR 0035), which needs a different question answered from the three
+   * anchored kinds. `canAddComment` means "a valid body range inside ONE section",
+   * because a comment, a lower third and a quote card are each single-Section by their
+   * own model. A formatting mark is not anchored at all — each section keeps its own
+   * spans over its own string — so any real selection can be marked, a cross-section one
+   * included, and the canvas reports that separately.
+   */
+  const formatting = useRef<((kind: TextMarkKind) => void) | null>(null)
+  const registerFormatting = useCallback((toggle: ((kind: TextMarkKind) => void) | null) => {
+    formatting.current = toggle
+  }, [])
+  const [canFormatSelection, setCanFormatSelection] = useState(false)
   const [sourceJumpLinkId, setSourceJumpLinkId] = useState<string | null>(null)
   const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
@@ -757,6 +791,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
+  /**
+   * The canvas's delivery marker presses through to the shot list, which is that field's
+   * ONE home (ADR 0013; ADR 0036 §2). It is not a second control — exactly the rule N1
+   * applied to the role marker, which reveals the Inspector's own Role select rather
+   * than growing a duplicate of it in the canvas.
+   */
+  const openShotListRow = useCallback(() => {
+    setProjectView('deliverables')
+    setActiveDeliverableId('deliverable.shot-list')
+    setExpandedNodes((current) => new Set(current).add(DELIVERABLES_ID))
+  }, [])
   /**
    * The research dock's two pieces of state (ADR 0031).
    *
@@ -853,6 +898,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [reelsLens, setReelsLens] = useState(false)
   // Coverage — which parts of the piece rest on a source, and which don't.
   const [coverageLens, setCoverageLens] = useState(false)
+  // Teleprompter — the script as the presenter will read it (ADR 0036 §1).
+  const [prompterLens, setPrompterLens] = useState(false)
   // History-only A/B selection; these are saved snapshots, not the live draft.
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([])
   const [comparisonVersions, setComparisonVersions] = useState<[DocumentVersion, DocumentVersion] | null>(null)
@@ -861,17 +908,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'comparison',
+    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'comparison',
     comparison: [DocumentVersion, DocumentVersion] | null = null,
   ) => {
     setSkimLens(target === 'skim')
     setReelsLens(target === 'reels')
     setCoverageLens(target === 'coverage')
+    setPrompterLens(target === 'prompter')
     setComparisonVersions(target === 'comparison' ? comparison : null)
   }, [])
   const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
   const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
   const showCoverage = useCallback((on: boolean) => transitionReadLens(on ? 'coverage' : 'manuscript'), [transitionReadLens])
+  const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -885,17 +934,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
   useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
 
-  // How wide the writing runs (View ▸ Editor width). Persisted the same way and in the
-  // same place as the dock widths — it is one more answer to "how do I have my
-  // workspace", not a document setting: it follows the writer, not the script.
-  const [editorWidth, setEditorWidth] = useState<EditorWidthId>(readEditorWidth)
-  useEffect(() => {
-    try {
-      localStorage.setItem(EDITOR_WIDTH_KEY, editorWidth)
-    } catch {
-      // A blocked/full localStorage must never break the editor — layout is best-effort.
-    }
-  }, [editorWidth])
+  // How wide the writing runs (View ▸ Editor width, or Preferences ▸ Editor). ONE piece
+  // of state with two surfaces on it (N6): the preferences provider owns it and
+  // persists it under the key it has always used, so a saved layout still carries it
+  // and the menu row still sets it — but the Preferences window can now set it too,
+  // including from the library where there is no editor at all.
+  const editorWidth = preferences.editorWidth
+  const setEditorWidth = useCallback(
+    (next: EditorWidthId) => setPreferences({ editorWidth: next }),
+    [setPreferences],
+  )
 
   /**
    * WHICH MARKS ARE DRAWN (View ▸ Marks, N1).
@@ -928,7 +976,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setRightWidth(RIGHT_DEFAULT)
     setShelfHeight(SHELF_DEFAULT)
     setEditorWidth('standard')
-  }, [])
+  }, [setEditorWidth])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
   // are so returning to them keeps the writer's chosen arrangement.
@@ -981,7 +1029,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesTab(layout.propertiesTab)
     setShelfTab(layout.shelfTab)
     setEditorWidth(layout.editorWidth)
-  }, [])
+  }, [setEditorWidth])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
   // moves on the window until pointer-up. The side docks drag across (width), the
@@ -1879,7 +1927,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
          * appears, so the spellcheck suggestions, "Add to dictionary" and "Look up"
          * survive on the surface where they matter most.
          */
-        if (canAddComment) open('manuscript')
+        // A writer may turn this off (Preferences ▸ Editor). The probe raised the
+        // trade-off and refused to settle it for everyone: overriding right-click over
+        // prose destroys the browser's spelling suggestions, and option C narrows that
+        // loss to a caret-only click rather than removing it. Someone who leans on
+        // those suggestions can have them everywhere, and loses nothing — every row in
+        // the studio menu also lives on the menu bar, in the palette and on a key (N6).
+        if (canAddComment && preferences.rightClick === 'selection') open('manuscript')
         return
       }
 
@@ -1905,7 +1959,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
       if (target.closest('.dl-overview__row')) open('deliverable')
     },
-    [contextMenu, canAddComment],
+    [contextMenu, canAddComment, preferences.rightClick],
   )
 
   /**
@@ -1958,6 +2012,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       skimLens,
       reelsLens,
       coverageLens,
+      prompterLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -1973,6 +2028,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleSkimLens: () => showSkim(!skimLens),
       toggleReelsLens: () => showReels(!reelsLens),
       toggleCoverageLens: () => showCoverage(!coverageLens),
+      togglePrompterLens: () => showPrompter(!prompterLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -1988,6 +2044,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
+      // Formatting (ADR 0035). Its enabled test is deliberately NOT `canAddComment`:
+      // that one is "a valid single-Section body range", which is what the three
+      // ANCHORED kinds need. A mark is not anchored, so any real selection will do —
+      // including one that crosses a section break.
+      toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
+      canFormat: canFormatSelection,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
@@ -2011,6 +2073,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       selectedId,
       selectedTitle,
       selectedBody,
+      setEditorWidth,
       selectedReel,
       showNavigator,
       showProperties,
@@ -2020,6 +2083,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       skimLens,
       reelsLens,
       coverageLens,
+      prompterLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -2028,6 +2092,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showSkim,
       showReels,
       showCoverage,
+      showPrompter,
       applyDefaultLayout,
       applyFocusLayout,
       saveCurrentLayout,
@@ -2043,6 +2108,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openHeldBeatComposer,
       openCommentComposer,
       canAddComment,
+      canFormatSelection,
       openPassageTarget,
       toggleReadBeside,
       besideMaterialId,
@@ -2262,6 +2328,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerSection={registerSection}
           registerTitleFocus={registerTitleFocus}
           registerRangeActions={registerRangeActions}
+          registerFormatting={registerFormatting}
+          onCanFormatChange={setCanFormatSelection}
+          deliveryLabels={deliveryLabelFor}
+          onOpenDelivery={openShotListRow}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)
@@ -2286,6 +2356,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onReelsChange={showReels}
           coverage={coverageLens}
           onCoverageChange={showCoverage}
+          prompter={prompterLens}
+          onPrompterChange={showPrompter}
           comparisonLens={comparisonVersions && (
             <VersionComparisonLens
               before={comparisonVersions[0]}
@@ -2374,6 +2446,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             besideOpen={besideMaterialId === activeMaterial.id}
             focusToken={readerFocusToken}
           />
+        ) : projectView === 'transcript' ? (
+          /* The two transcripts (`FR-U267`, ADR 0036 §3). Like Packaging and
+             Deliverables it acts on the OPEN document and names it, until N8 re-homes
+             all three under each document in the tree. */
+          <TranscriptView document={activeDocument} onEdit={editTranscripts} />
         ) : projectView === 'publish' && publishRecipe && deliverablesProfile && activeFormat ? (
           <PublishView
             document={activeDocument}

@@ -42,6 +42,7 @@
  *    (its own stack) — see `features/session/undoRoute.ts`. The canvas simply hands its
  *    history up through `onHistory` and answers when asked.
  */
+import { type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, undo } from 'prosemirror-history'
 import { type ResolvedPos } from 'prosemirror-model'
@@ -54,7 +55,7 @@ import { FIND_CURRENT_CLASS } from './find'
 import { matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
-import { attrString } from './schema'
+import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
 import {
   canvasSignature,
   docToProse,
@@ -275,6 +276,18 @@ export interface ProseCanvasHandle {
    * it found somewhere to go, so the caller can leave an unhandled click alone.
    */
   placeCaretNear: (x: number, y: number) => boolean
+  /**
+   * Turn one of the five formatting marks on or off over the current selection
+   * (ADR 0035). A caret-only selection does nothing: formatting is something you do to
+   * words you have in hand, which is also why the contextual bar only exists over a
+   * selection.
+   *
+   * Unlike the three ANCHORED kinds, a mark may cross a section boundary — each section
+   * keeps its own spans over its own string, so there is nothing for a boundary to break.
+   */
+  toggleMark: (kind: TextMarkKind, value?: string) => void
+  /** Which marks cover the WHOLE of the current selection — what the bar draws as on. */
+  activeMarks: () => { kind: TextMarkKind; value?: string }[]
 }
 
 export interface CanvasBodySelection {
@@ -679,6 +692,32 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return view ? placeCaretAtPoint(view, x, y) : false
   }, [])
 
+  const activeMarks = useCallback((): { kind: TextMarkKind; value?: string }[] => {
+    const view = viewRef.current
+    if (!view) return []
+    return readActiveMarks(view.state)
+  }, [])
+
+  const toggleMark = useCallback((kind: TextMarkKind, value?: string) => {
+    const view = viewRef.current
+    if (!view) return
+    const { from, to, empty } = view.state.selection
+    if (empty) return
+    const type = canvasSchema.marks[kind]
+    if (!type) return
+    const on = readActiveMarks(view.state).some(
+      (mark) => mark.kind === kind && (value === undefined || mark.value === value),
+    )
+    const tr = view.state.tr
+    // Always clear first. For a VALUED mark that is what makes "Yellow" over a green
+    // highlight a swap rather than two marks fighting over the same characters; for the
+    // three plain kinds it costs nothing.
+    tr.removeMark(from, to, type)
+    if (!on) tr.addMark(from, to, value === undefined ? type.create() : type.create({ value }))
+    view.dispatch(tr.scrollIntoView())
+    view.focus()
+  }, [])
+
   return {
     mountRef,
     focusSection,
@@ -687,5 +726,39 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     selectionRect,
     focusBodyRange,
     placeCaretNear,
+    toggleMark,
+    activeMarks,
   }
+}
+
+/**
+ * The marks that cover EVERY character of the selection — the familiar rule that a
+ * partly-bold selection reads as "not bold", so the first press makes all of it bold.
+ * `doc.rangeHasMark` answers "any", which is the other question.
+ */
+function readActiveMarks(state: EditorState): { kind: TextMarkKind; value?: string }[] {
+  const { from, to, empty } = state.selection
+  if (empty) return []
+  const out: { kind: TextMarkKind; value?: string }[] = []
+  for (const kind of CANVAS_MARK_NAMES) {
+    const type = canvasSchema.marks[kind]
+    if (!type) continue
+    let covered = true
+    let value: string | undefined
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (!covered || !node.isText) return
+      // Only the part of this text node actually inside the selection counts.
+      if (pos + node.nodeSize <= from || pos >= to) return
+      const found = node.marks.find((mark) => mark.type === type)
+      if (!found) {
+        covered = false
+        return
+      }
+      const attr = typeof found.attrs.value === 'string' ? found.attrs.value : undefined
+      if (value === undefined) value = attr
+      else if (value !== attr) value = ''
+    })
+    if (covered) out.push(value ? { kind, value } : { kind })
+  }
+  return out
 }

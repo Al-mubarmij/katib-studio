@@ -62,7 +62,14 @@ export type TreeAction =
  * for the Publish view exactly as it is for Packaging, and no row can claim currency
  * for a node that does not exist.
  */
-export type ProjectViewId = 'brief' | 'packaging' | 'deliverables' | 'publish' | 'material'
+export type ProjectViewId =
+  | 'brief'
+  | 'packaging'
+  | 'deliverables'
+  | 'publish'
+  | 'material'
+  /** The as-recorded and translated transcripts (`FR-U267`, ADR 0036 §3). */
+  | 'transcript'
 
 /** The two lists that keep a rich Navigator section of their own. */
 export type NavigatorPanelId = 'materials' | 'cuts'
@@ -202,6 +209,9 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   materials: 'Materials',
   packaging: 'Packaging',
   deliverables: 'Deliverables',
+  // "Transcripts", plural: the node holds two of them, and the plural is what stops it
+  // reading as a second name for the script.
+  transcript: 'Transcripts',
 }
 
 /** A count worth showing: absent at zero, so an empty group reads as empty. */

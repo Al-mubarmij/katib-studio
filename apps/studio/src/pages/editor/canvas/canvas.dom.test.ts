@@ -620,7 +620,7 @@ describe('typing, an outside change, and ⌘Z', () => {
     // Everything is back where it started, in one page.
     expect(proseToSections(editor.state.doc)).toEqual({
       title: PAGE.title,
-      sections: PAGE.sections.map((s) => ({ id: s.id, title: s.title, body: s.body })),
+      sections: PAGE.sections.map((s) => ({ id: s.id, title: s.title, body: s.body, marks: [] })),
     })
   })
 })

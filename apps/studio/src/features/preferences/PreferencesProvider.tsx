@@ -1,0 +1,122 @@
+/**
+ * The preferences PROVIDER — one owner for the writer's own settings (N6, ADR 0034).
+ *
+ * It sits above both screens, because a preference is true in the library as well as in
+ * the editor: a writer must be able to switch to the ink theme, or say how fast they
+ * speak, without first opening a project. That is also why it wraps `StudioProvider`
+ * rather than living inside it — preferences are about the person, and `StudioProvider`
+ * is about the work.
+ *
+ * It does exactly three things: hold the record, persist it, and put the resolved theme
+ * on the root element. Everything else reads it.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import { type PaceDefaults } from '@katib/core'
+import {
+  DEFAULT_PREFERENCES,
+  paceOf,
+  readPreferences,
+  resolveTheme,
+  writePreferences,
+  type StudioPreferences,
+} from './preferences'
+
+interface PreferencesApi {
+  preferences: StudioPreferences
+  /** The paces alone, in the shape core takes — the value every clock is handed. */
+  pace: PaceDefaults
+  /** Change one or more settings. Merged, persisted, and applied immediately. */
+  setPreferences: (patch: Partial<StudioPreferences>) => void
+  /** Put every setting back to the studio's own defaults. */
+  resetPreferences: () => void
+}
+
+const PreferencesContext = createContext<PreferencesApi | null>(null)
+
+/** Does the OS ask for a dark interface right now? False anywhere without the query. */
+function prefersDarkNow(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [preferences, setState] = useState<StudioPreferences>(readPreferences)
+  const [prefersDark, setPrefersDark] = useState(prefersDarkNow)
+
+  // "Follow the system" has to keep following it. Without this the choice would be
+  // sampled once at start-up and then be wrong for the rest of the session, which is
+  // the difference between following a preference and copying it.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
+  // The root element carries a REAL theme name at all times, never `auto` — see the
+  // `ThemeChoice` comment for why the token file's own auto block is not used.
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    document.documentElement.setAttribute(
+      'data-theme',
+      resolveTheme(preferences.theme, prefersDark),
+    )
+  }, [preferences.theme, prefersDark])
+
+  const setPreferences = useCallback((patch: Partial<StudioPreferences>) => {
+    setState((current) => {
+      const next = { ...current, ...patch }
+      writePreferences(next)
+      return next
+    })
+  }, [])
+
+  const resetPreferences = useCallback(() => {
+    const next = { ...DEFAULT_PREFERENCES }
+    writePreferences(next)
+    setState(next)
+  }, [])
+
+  const value = useMemo<PreferencesApi>(
+    () => ({
+      preferences,
+      pace: paceOf(preferences),
+      setPreferences,
+      resetPreferences,
+    }),
+    [preferences, setPreferences, resetPreferences],
+  )
+
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>
+}
+
+/**
+ * The answer outside a provider. A module CONSTANT, not a fresh object per call: it is
+ * handed straight to `useMemo` dependency lists, and a new identity every render would
+ * make every one of them recompute forever.
+ */
+const NO_PROVIDER: PreferencesApi = {
+  preferences: DEFAULT_PREFERENCES,
+  pace: {},
+  setPreferences: () => {},
+  resetPreferences: () => {},
+}
+
+/**
+ * Read the writer's settings. Falls back to the shipped defaults OUTSIDE a provider
+ * rather than throwing: a unit test that mounts one panel on its own must not have to
+ * know that the studio has preferences, and every default here is the behaviour that
+ * shipped before this file existed.
+ */
+export function usePreferences(): PreferencesApi {
+  return useContext(PreferencesContext) ?? NO_PROVIDER
+}

@@ -337,11 +337,15 @@ describe('the Inspector’s markup carries the type system’s role classes (202
     expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
   })
 
-  it('marks Held Beats’ note, empty state and loud error with their role classes', async () => {
+  it('marks Held Beats’ empty state and loud error with their role classes', async () => {
     const { studio, host } = mountHeldBeats()
     await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
 
-    expect(host.querySelector('.ed-held-note')?.classList.contains('w-note')).toBe(true)
+    // `.ed-held-note` is GONE as of N6: the sentence it carried was an explanation of
+    // the feature, printed permanently, and it moved to Help. Nothing replaced it —
+    // this card already had an empty state, and the walkthrough caught the two of them
+    // sitting one above the other saying the same thing.
+    expect(host.querySelector('.ed-held-note')).toBeNull()
     expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
 
     act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())

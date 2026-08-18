@@ -1,0 +1,230 @@
+/**
+ * THE HELP HOME, AND THE RULES THAT MOVED INTO IT (N6, ADR 0034).
+ *
+ * This file exists because of what N3 had to learn the hard way: a rule with nothing
+ * enforcing it drifts. The Reel→Short rename was decided, half executed, and drifted for
+ * a whole phase because no test could tell a sentence from a class name — which is why
+ * that phase ended with a compiler-backed label guard.
+ *
+ * N6 does something with the same risk in it. Paragraphs were REMOVED from six views on
+ * the promise that the fact each one carried now lives in Help. If Help ever loses one,
+ * the studio has quietly stopped saying something it decided it had to say — and the
+ * view test that used to catch it was changed in the same commit. So the assertions
+ * that left those views are re-made here, against the page they moved to.
+ *
+ * The other half of that promise — that the removal never precedes the replacement — is
+ * what these tests check on every future run, not just on the day of the move.
+ */
+import { describe, expect, it } from 'vitest'
+import { LONG_VIDEO_DELIVERABLES_PROFILE, YOUTUBE_PACKAGING_PROFILE } from '@katib/packs'
+import { buildHelpPages, helpSections, pageText, searchHelpPages } from './helpContent'
+
+const PAGES = buildHelpPages()
+const page = (id: string) => {
+  const found = PAGES.find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`no help page "${id}"`)
+  return found
+}
+const textOf = (id: string) => pageText(page(id))
+const ALL = PAGES.map(pageText).join('\n')
+
+describe('the Help home', () => {
+  it('has a page for every subject the phase promised', () => {
+    // The goal named these by name: the project tree, the pipeline end to end, every
+    // deliverable, and the craft instruments in plain words.
+    for (const id of [
+      'getting-started',
+      'project-tree',
+      'pipeline',
+      'writing',
+      'research',
+      'craft',
+      'brief',
+      'packaging',
+      'deliverables',
+      'handoff',
+      'saving',
+      'menus',
+      'formats',
+      'shorts',
+    ]) {
+      expect(() => page(id)).not.toThrow()
+    }
+  })
+
+  it('has one page per deliverable the pack declares, so a new output cannot be undocumented', () => {
+    const documented = PAGES.map((candidate) => candidate.id)
+    for (const node of LONG_VIDEO_DELIVERABLES_PROFILE.nodes) {
+      // Shot list, captions, pronunciation and shorts each have their own page; the two
+      // anchored kinds share the screen-note family's pages, and the handoff page is
+      // the Hand off view's. Every node is named SOMEWHERE, which is the promise.
+      expect(ALL).toContain(node.label)
+    }
+    expect(documented).toContain('deliverable.shot-list')
+    expect(documented).toContain('deliverable.captions')
+    expect(documented).toContain('deliverable.pronunciation')
+    expect(documented).toContain('deliverable.lower-third')
+    expect(documented).toContain('deliverable.quote-card')
+  })
+
+  it('names every craft instrument in plain words', () => {
+    const craft = textOf('craft')
+    for (const instrument of [
+      'Skim',
+      'Shorts',
+      'Coverage',
+      'Rhythm',
+      'Takes',
+      'Cuts',
+      'Held beats',
+      'Promise',
+      'Tension',
+      'Threads',
+      'Comments',
+      'Saved lines',
+    ]) {
+      expect(craft).toContain(instrument)
+    }
+  })
+
+  it('walks the pipeline in order', () => {
+    const pipeline = textOf('pipeline')
+    const order = ['Brief', 'Script', 'Packaging', 'Deliverables', 'Hand off']
+    let at = -1
+    for (const stage of order) {
+      const next = pipeline.indexOf(stage, at + 1)
+      expect(next, `${stage} out of order in the pipeline page`).toBeGreaterThan(at)
+      at = next
+    }
+  })
+
+  it('groups its pages, and every page lands in a group the list shows', () => {
+    const sections = helpSections(PAGES)
+    expect(sections.length).toBeGreaterThan(1)
+    for (const candidate of PAGES) expect(sections).toContain(candidate.section)
+  })
+})
+
+describe('what the views stopped printing is still said here', () => {
+  it('carries YouTube’s own words about tags (was under the Tags field)', () => {
+    expect(textOf('packaging')).toContain(YOUTUBE_PACKAGING_PROFILE.tagsNote)
+    expect(textOf('packaging')).toContain('minimal role')
+  })
+
+  it('carries the destination’s limits WITH the source each one is published in', () => {
+    const packaging = textOf('packaging')
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.title.limitSource)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.description.limitSource)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.tags.limitSource)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.chapters.limitSource)
+  })
+
+  it('says why the visible-title and fold figures are ESTIMATES, not limits', () => {
+    const packaging = textOf('packaging')
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.title.estimateSource)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.description.estimateSource)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.thumbnailTextWords.source)
+  })
+
+  it('carries the FTC reason and the pinned-comment fact', () => {
+    const packaging = textOf('packaging')
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.disclosureNote)
+    expect(packaging).toContain(YOUTUBE_PACKAGING_PROFILE.pinnedCommentNote)
+  })
+
+  it('says candidate lists never delete — once, not once per list', () => {
+    expect(textOf('packaging')).toMatch(/nothing in them is ever deleted/i)
+  })
+
+  it('carries the caption norms, their sources, and the warning against automatic line breaking', () => {
+    const norms = LONG_VIDEO_DELIVERABLES_PROFILE.captions
+    const captions = textOf('deliverable.captions')
+    expect(captions).toContain(norms.untimedNote)
+    expect(captions).toContain(norms.handoffNote)
+    expect(captions).toContain(norms.automationCaution)
+    expect(captions).toContain(norms.charactersPerLine.source)
+    expect(captions).toContain(norms.linesPerCaption.source)
+  })
+
+  it('explains “Footage type”, not “shot type” (was under the shot list)', () => {
+    const shotList = textOf('deliverable.shot-list')
+    expect(shotList).toContain(LONG_VIDEO_DELIVERABLES_PROFILE.shotListNote)
+    expect(shotList).toMatch(/camera angle/i)
+  })
+
+  it('carries the CSV’s own guarantees (was printed under every download button)', () => {
+    expect(textOf('deliverables')).toMatch(/RFC-4180/i)
+    expect(textOf('deliverables')).toMatch(/byte-order mark/i)
+  })
+
+  it('carries each screen-note kind’s conventions and their sources', () => {
+    for (const spec of LONG_VIDEO_DELIVERABLES_PROFILE.screenNotes) {
+      const text = textOf(`deliverable.${spec.kind}`)
+      expect(text).toContain(spec.note)
+      if (spec.lineCharacters) expect(text).toContain(spec.lineCharacters.source)
+      if (spec.screenSeconds) expect(text).toContain(spec.screenSeconds.source)
+    }
+  })
+
+  it('keeps the four export promises apart (was in the Hand off view’s blurb)', () => {
+    const handoff = textOf('handoff')
+    expect(handoff).toContain('.ktb')
+    expect(handoff).toMatch(/re-importable/i)
+    expect(handoff).toMatch(/one document as one file/i)
+  })
+
+  it('says the Brief is never required and never read back (was its own blurb)', () => {
+    const brief = textOf('brief')
+    expect(brief).toMatch(/every field is optional/i)
+    expect(brief).toMatch(/nothing anywhere reads the brief back/i)
+    // The three fields deliberately left out — a decision, and it has to stay legible.
+    expect(brief).toMatch(/objective, tone of voice, and mandatories/i)
+  })
+
+  it('says a Short’s duration is the existing clock, not a new number', () => {
+    expect(textOf('shorts')).toMatch(/not a new number/i)
+  })
+
+  it('says there is no autosave, and what protects the work instead', () => {
+    const saving = textOf('saving')
+    expect(saving).toMatch(/no autosave/i)
+    expect(saving).toMatch(/crash backup/i)
+    expect(saving).toMatch(/nothing is ever restored silently/i)
+  })
+})
+
+describe('searching help', () => {
+  it('returns every page for an empty query', () => {
+    expect(searchHelpPages(PAGES, '   ')).toHaveLength(PAGES.length)
+  })
+
+  it('finds a page by a word in its body, not only in its title', () => {
+    const hits = searchHelpPages(PAGES, 'chapters').map((candidate) => candidate.id)
+    expect(hits).toContain('packaging')
+  })
+
+  it('finds a page by a keyword that is not in its text at all', () => {
+    // "srt" appears nowhere in the captions page's prose — it is a keyword, because a
+    // writer looking for subtitle files will type the thing they cannot have.
+    expect(textOf('deliverable.captions')).toContain('srt')
+    const hits = searchHelpPages(PAGES, 'srt').map((candidate) => candidate.id)
+    expect(hits).toContain('deliverable.captions')
+  })
+
+  it('matches Arabic the way the rest of the studio does', () => {
+    // The shared normaliser folds Alef variants and Arabic diacritics, so a query
+    // typed with a bare Alef finds text written with a hamza, and one typed without
+    // tashkeel finds text that has it. That is the same matching Find/Replace and the
+    // concordance already give this writer, reached by using their function rather
+    // than a plain `includes`.
+    const pages = [
+      { id: 'x', title: 'إختبار', summary: 'الكِتابة بالعربية', section: 'Test', blocks: [] },
+    ]
+    expect(searchHelpPages(pages, 'اختبار')).toHaveLength(1)
+    expect(searchHelpPages(pages, 'الكتابة')).toHaveLength(1)
+  })
+
+  it('finds nothing for a word the studio does not use, rather than everything', () => {
+    expect(searchHelpPages(PAGES, 'zzzznotaword')).toHaveLength(0)
+  })
+})

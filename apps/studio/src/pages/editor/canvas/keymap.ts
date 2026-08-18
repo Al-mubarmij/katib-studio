@@ -25,6 +25,13 @@
  *  · Alt-Arrow / Mod-[ (the base keymap's join and lift moves) are structural too, and
  *    reordering already has an honest home: dragging a row in the binder.
  *
+ * WHAT N7 ADDED, and it is a KEY rather than a change to one of the refusals above
+ * (ADR 0036 §4): ⇧⏎ inserts a line break INSIDE the paragraph — the standard second key
+ * in Word, Google Docs, Scrivener and Ulysses, for lines that belong together. Enter
+ * still does exactly what it did. The break is stored as a single `\n` inside the
+ * paragraph's plain string, which is a shape `splitBody` has always allowed: it cuts on
+ * `\n{2,}`, so a blank line is still what makes a paragraph.
+ *
  * Pure — no React, no view — so these rules are unit-tested rather than clicked at.
  */
 import { baseKeymap } from 'prosemirror-commands'
@@ -33,6 +40,7 @@ import { keymap } from 'prosemirror-keymap'
 import { Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { chromePlugin, type ChromeBox } from './chrome'
+import { canvasSchema } from './schema'
 
 /** The one invitation on the page — the first place there is nothing to read. */
 export const PLACEHOLDER = 'Write…'
@@ -53,6 +61,28 @@ export const enterMovesOn: Command = (state, dispatch) => {
   if (dispatch) {
     const after = Math.min($from.after($from.depth), state.doc.content.size)
     dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(after), 1)).scrollIntoView())
+  }
+  return true
+}
+
+/**
+ * ⇧⏎ — a soft line break, and only inside body prose.
+ *
+ * In the title or a heading it REFUSES rather than falling through: a section title is
+ * one line, and the base keymap would otherwise split the heading node in half, which is
+ * the structural edit every other refusal in this file exists to prevent.
+ */
+export const insertSoftBreak: Command = (state, dispatch) => {
+  const { $from } = state.selection
+  const here = $from.parent.type.name
+  if (here === 'title' || here === 'heading') return true
+  if (here !== 'paragraph') return false
+  if (dispatch) {
+    dispatch(
+      state.tr
+        .replaceSelectionWith(canvasSchema.nodes.hardBreak.create())
+        .scrollIntoView(),
+    )
   }
   return true
 }
@@ -122,6 +152,10 @@ export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
     history(),
     keymap({
       Enter: enterMovesOn,
+      // The soft break (ADR 0036 §4). It sits ABOVE the base keymap deliberately: the
+      // base map binds Shift-Enter to the same split Enter does, which inside an
+      // `isolating` section would either do nothing or cut a heading in two.
+      'Shift-Enter': insertSoftBreak,
       Backspace: keepSectionsWhole,
       Delete: keepSectionsWholeForward,
       // The base keymap's join/lift moves are structural — stage 2 owns those.

@@ -1,8 +1,11 @@
 /** @katib/core — the shared domain vocabulary + the length/runtime engine. */
 export * from './types'
 export * from './runtime'
+export * from './pace'
 export * from './document'
 export * from './textRange'
+export * from './textMarks'
+export * from './transcripts'
 export * from './anchor'
 export * from './matcher'
 export * from './takes'

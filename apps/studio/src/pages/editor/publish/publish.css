@@ -34,6 +34,7 @@
   max-inline-size: 46rem;
 }
 
+.pb-preflight,
 .pb-list,
 .pb-run {
   max-inline-size: var(--w-max-content);
@@ -41,6 +42,7 @@
 /* The two parts of this page — the same level as a field group in Packaging or a part
    of the handoff page, so the same heading (`.w-view-title`). They were a step smaller
    than the rows they head. */
+.pb-preflight__title,
 .pb-list__title,
 .pb-run__title {
   margin: 0 0 var(--w-space-3);
@@ -138,4 +140,43 @@
   margin: var(--w-space-2) 0 0;
   padding-inline-start: var(--w-space-5);
   overflow-wrap: anywhere;
+}
+
+/* ---- the report you read BEFORE you hand off (`FR-U059`, ADR 0036 §5) ------ */
+/*
+ * FACTS, NEVER A SCORE. There is no bar, no count out of ten, no percentage and no
+ * traffic light here — and deliberately no `--w-status-*` colour either, which is what
+ * would quietly turn a list of facts into a verdict (ADR 0004). A finding is a sentence
+ * with a rule beside it, and the two kinds are told apart by their WORDS, not their hue.
+ */
+.pb-preflight__lead,
+.pb-preflight__clear {
+  margin: var(--w-space-1) 0 0;
+}
+
+.pb-findings {
+  margin: var(--w-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+
+.pb-finding {
+  padding-block: var(--w-space-1);
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 2px solid var(--w-line-hairline);
+}
+
+/* A refusal is the one that stops the folder, so it takes a stronger RULE — a heavier
+   line, not a colour. Treatment first, exactly as the marks ladder requires. */
+.pb-finding[data-kind='refusal'] {
+  border-inline-start-color: var(--w-line-strong);
+  border-inline-start-width: 3px;
+}
+
+.pb-finding__text {
+  display: block;
+  overflow-wrap: break-word;
 }

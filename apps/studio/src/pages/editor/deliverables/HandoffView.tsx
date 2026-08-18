@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   derivedCaptions,
+  marksOf,
   screenNotesOfKind,
   screenNoteSource,
   shortRows,
@@ -9,6 +10,7 @@ import {
 } from '@katib/core'
 import { footageTypeLabel, screenNoteSpecFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
+import { MarkedText } from '@/shared/MarkedText'
 import { type DeliverablesViewProps } from './DeliverablesView'
 
 /**
@@ -101,8 +103,11 @@ export function HandoffView(props: HandoffViewProps) {
                 {section.title || 'Untitled section'}
               </h4>
               {section.body.trim() ? (
+                /* The writer's own formatting, drawn exactly as the exported
+                   `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
+                   disagreed with the file it previews would be worse than none. */
                 <p className="dl-handoff__body" dir="auto">
-                  {section.body}
+                  <MarkedText text={section.body} marks={marksOf(section)} />
                 </p>
               ) : (
                 <p className="w-empty dl-empty">Nothing written in this section yet.</p>

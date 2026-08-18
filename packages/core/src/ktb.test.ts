@@ -33,6 +33,8 @@ import {
   updatePackagingOption,
 } from './packaging'
 import { briefOf } from './brief'
+import { marksOf } from './textMarks'
+import { transcriptsOf } from './transcripts'
 import { runtimeTargetOf } from './targets'
 import {
   createProject,
@@ -530,6 +532,8 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(record.shots?.section).toEqual({
       visual: 'Archive, control room',
       footageType: 'footage.archival',
+      // Absent in the archive under test: an older file reads forward with it unset.
+      delivery: '',
       source: '',
       notes: '',
     })
@@ -673,5 +677,83 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
     expect(Object.keys(parsed.documents[0]!.materials![0]!).sort()).toEqual([
       'body', 'id', 'source', 'title',
     ])
+  })
+})
+
+/**
+ * N7's two new records, through the portable file (ADR 0035, ADR 0036). Formatting is a
+ * SPAN over the plain string and the transcripts are two texts beside it, so the archive
+ * has to validate both — and read a hand-edited one back into range rather than trusting
+ * it.
+ */
+describe('formatting marks and transcripts survive a .ktb round trip (N7)', () => {
+  // Deliberately loosely typed: these cases hand the parser values a TypeScript caller
+  // could not produce, which is exactly what a hand-edited archive is.
+  const bundle = (marks: unknown, transcripts?: unknown): KtbBundle => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document', title: 'Script' })
+    const first = document.sections[0]!
+    const section = { ...first, id: 'section', title: 'Hook', body: 'The reactor was running.', marks }
+    const doc: Record<string, unknown> = { ...document, sections: [section] }
+    if (transcripts !== undefined) doc.transcripts = transcripts
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [doc],
+      materials: [],
+      versions: {},
+    } as unknown as KtbBundle
+  }
+
+  it('carries the spans through, exactly as they went in', () => {
+    const parsed = validateKtbAggregate(
+      parseKtb(serializeKtb(bundle([{ kind: 'bold', start: 0, end: 3 }]))),
+    )
+    expect(marksOf(parsed.documents[0]!.sections[0]!)).toEqual([
+      { kind: 'bold', start: 0, end: 3 },
+    ])
+  })
+
+  it('reads a hand-edited out-of-range span back INTO range rather than trusting it', () => {
+    const parsed = validateKtbAggregate(
+      parseKtb(serializeKtb(bundle([{ kind: 'bold', start: -5, end: 9999 }]))),
+    )
+    const section = parsed.documents[0]!.sections[0]!
+    expect(marksOf(section)).toEqual([{ kind: 'bold', start: 0, end: section.body.length }])
+  })
+
+  it('drops a span of an unknown kind rather than failing to open the file', () => {
+    const parsed = validateKtbAggregate(
+      parseKtb(serializeKtb(bundle([{ kind: 'sparkle', start: 0, end: 3 }]))),
+    )
+    expect(parsed.documents[0]!.sections[0]!.marks).toBeUndefined()
+  })
+
+  it('refuses a marks value that is not a list at all', () => {
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(bundle('bold'))))).toThrow(
+      /marks/,
+    )
+  })
+
+  it('writes no key for a section with nothing formatted, so an older file is unchanged', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined))))
+    expect(parsed.documents[0]!.sections[0]!.marks).toBeUndefined()
+  })
+
+  it('carries the two transcripts, and keeps no key for an empty record', () => {
+    const parsed = validateKtbAggregate(
+      parseKtb(
+        serializeKtb(
+          bundle(undefined, { recorded: 'what was said', translatedLanguage: 'Arabic' }),
+        ),
+      ),
+    )
+    expect(transcriptsOf(parsed.documents[0]!)).toEqual({
+      recorded: 'what was said',
+      translatedLanguage: 'Arabic',
+    })
+    const empty = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined, {}))))
+    expect(empty.documents[0]!.transcripts).toBeUndefined()
   })
 })

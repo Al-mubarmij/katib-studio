@@ -43,6 +43,8 @@ import { type RuntimeTarget } from './targets'
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
 import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
+// The writer's own studio-wide pace (N6). Pure data plus one normaliser; no cycle.
+import { normalisePaceDefaults, type PaceDefaults } from './pace'
 import {
   captureDurableTextRange,
   durableTextRangeIntegrity,
@@ -51,6 +53,14 @@ import {
   type DurableTextRange,
   type DurableTextRangeState,
 } from './textRange'
+import {
+  marksOf,
+  normaliseTextMarks,
+  remapTextMarks,
+  type TextMark,
+} from './textMarks'
+// TYPE plus two pure readers; `transcripts.ts` imports nothing from here, so no cycle.
+import { isTranscriptsEmpty, type Transcripts } from './transcripts'
 import { type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -95,6 +105,21 @@ export interface Section {
    */
   intention?: string
   obstacle?: string
+  /**
+   * The writer's own formatting — bold, italic, underline, highlight and text colour —
+   * as SPANS over `body`, never as characters in it (ADR 0035).
+   *
+   * Offsets are UTF-16 indices into this section's own `body`, the same coordinate
+   * space comments and exact Material-passage links already use, which is exactly why
+   * Find, Replace, the Arabic-correct concordance, the word count and both clocks did
+   * not have to change: they still read one plain, undecorated string.
+   *
+   * Optional and residue-free, the same posture as `reel`: a section nobody has
+   * formatted carries no key, unmarking the last span DELETES the array, and every
+   * reader goes through `marksOf(section)` in `textMarks.ts`, which reads a missing or
+   * damaged value as `[]`.
+   */
+  marks?: TextMark[]
 }
 
 /**
@@ -362,6 +387,17 @@ export interface StudioDocument {
    * a gate, and never part of a content export.
    */
   brief?: Brief
+  /**
+   * What was actually SAID, and the same piece in another language (`transcripts.ts`,
+   * `FR-U267`, ADR 0036). Two plain texts pasted by hand, each clearly not the script.
+   *
+   * Document-owned for the fifth time and for the same one reason as `packaging`,
+   * `deliverables`, `target` and `brief`: the writer types into these fields, so ⌘Z in
+   * one has to undo THAT. Optional, residue-free, read through `transcriptsOf`, never
+   * counted, never timed, never merged back into the manuscript, and never part of an
+   * ordinary content export.
+   */
+  transcripts?: Transcripts
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -371,11 +407,47 @@ function newId(): string {
   return crypto.randomUUID()
 }
 
+/**
+ * Real content a new document may be born holding (N6, ADR 0034).
+ *
+ * Added for the tutorial project — Scrivener's pattern, where the way a writer learns
+ * the app is by opening a real project that is already filled in and poking at it. The
+ * only honest way to build that is for the seeded project to be an ORDINARY project: no
+ * special mode, no read-only flag, nothing anywhere that knows it is a tutorial. It is
+ * made of exactly the same records as one the writer makes, which is what lets them
+ * change it, break it and throw it away.
+ *
+ * Every field is optional and every field is DATA supplied by a pack, so core still
+ * knows nothing about what any particular tutorial says.
+ */
+export interface DocumentSeedContent {
+  /** Sections in order. Given, these REPLACE the Format's empty structure template. */
+  sections?: readonly {
+    title: string
+    body: string
+    /** One of the Format's own role ids, or absent. */
+    role?: string
+    /** Marked to become a Short, so a seeded project's Shorts list is not empty. */
+    reel?: boolean
+  }[]
+  materials?: readonly {
+    title: string
+    source?: string
+    body: string
+    quotation?: string
+    rights?: string
+  }[]
+  /** Brief field values, keyed by the brief profile's own field ids. */
+  brief?: Readonly<Record<string, string>>
+}
+
 export interface CreateDocumentOptions {
   /** ISO timestamp; defaults to now. Passed in so the function stays deterministic for tests. */
   now?: string
   title?: string
   id?: string
+  /** What this document starts out holding. Absent means the usual empty structure. */
+  content?: DocumentSeedContent
 }
 
 /**
@@ -388,14 +460,34 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   // A slot marked `seed: false` is a role this Format KNOWS but does not start you
   // with — a sponsor read is one. Every slot written before that field is seeded, so
   // nothing about an existing Format changes here.
-  const sections: Section[] = format.structureTemplate
-    .filter((slot) => slot.seed !== false)
-    .map((slot) => ({
-      id: newId(),
-      role: slot.role,
-      title: slot.label,
-      body: '',
-    }))
+  const seeded = opts.content?.sections
+  // Seeded sections REPLACE the template rather than joining it: a project that teaches
+  // by being read must not open on four empty beats followed by the lesson.
+  const sections: Section[] = seeded
+    ? seeded.map((section) => ({
+        id: newId(),
+        ...(section.role === undefined ? {} : { role: section.role }),
+        title: section.title,
+        body: section.body,
+        ...(section.reel === true ? { reel: true as const } : {}),
+      }))
+    : format.structureTemplate
+        .filter((slot) => slot.seed !== false)
+        .map((slot) => ({
+          id: newId(),
+          role: slot.role,
+          title: slot.label,
+          body: '',
+        }))
+  const materials: MaterialItem[] = (opts.content?.materials ?? []).map((material) => ({
+    id: newId(),
+    title: material.title,
+    source: material.source ?? '',
+    body: material.body,
+    ...(material.quotation === undefined ? {} : { quotation: material.quotation }),
+    ...(material.rights === undefined ? {} : { rights: material.rights }),
+  }))
+  const brief = opts.content?.brief
   return {
     id: opts.id ?? newId(),
     title: opts.title ?? `Untitled ${format.label}`,
@@ -403,7 +495,11 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
     status: 'draft',
     sections,
     notes: '',
-    materials: [],
+    materials,
+    // Absent rather than empty when nothing was seeded, so a plain new document has
+    // exactly the shape it has always had — the residue-free rule every optional
+    // document record here follows.
+    ...(brief && Object.keys(brief).length > 0 ? { brief: { fields: { ...brief } } } : {}),
     createdAt: now,
     updatedAt: now,
   }
@@ -905,17 +1001,44 @@ export function restorePassageLinks(
   return materialPassageLinkIntegrity(next).length === 0 ? next : doc
 }
 
-/** Patch a section's title, body, and/or threads. Returns the same doc reference if nothing matched. */
+/**
+ * Patch a section's title, body, threads and/or formatting marks. Returns the same doc
+ * reference if nothing matched.
+ *
+ * THE ONE FUNNEL for a body write, which is why the three anchored families re-anchor
+ * here and why formatting marks are remapped here too (ADR 0035 §5). Two paths, and the
+ * difference between them is who knows where the spans are:
+ *
+ *  · the CANVAS supplies `marks` with `body`, because ProseMirror carried them through
+ *    the keystroke and knows exactly where every span landed. Nothing is inferred.
+ *  · anything else — Find and Replace, a take swap, a back-catalogue import — supplies
+ *    only `body`, and the marks are remapped conservatively against the old string.
+ */
 export function updateSection(
   doc: StudioDocument,
   sectionId: string,
-  patch: { title?: string; body?: string; threads?: string[] },
+  patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
 ): StudioDocument {
   let changed = false
   const sections = doc.sections.map((s) => {
     if (s.id !== sectionId) return s
     changed = true
-    return { ...s, ...patch }
+    const next: Section = { ...s }
+    if (patch.title !== undefined) next.title = patch.title
+    if (patch.threads !== undefined) next.threads = patch.threads
+    if (patch.body !== undefined) next.body = patch.body
+    const body = next.body
+    const marks =
+      patch.marks !== undefined
+        ? normaliseTextMarks(patch.marks, body)
+        : patch.body !== undefined && patch.body !== s.body
+          ? remapTextMarks(marksOf(s), s.body, body)
+          : marksOf(s)
+    // Residue-free: a section with nothing formatted keeps no key at all, so a document
+    // that was formatted and then unformatted is byte-identical to one that never was.
+    if (marks.length > 0) next.marks = marks
+    else delete next.marks
+    return next
   })
   if (!changed) return doc
   let next = { ...doc, sections }
@@ -962,6 +1085,21 @@ export function withRuntimeTarget(
   const copy: StudioDocument = { ...doc }
   if (next === undefined) delete copy.target
   else copy.target = next
+  return copy
+}
+
+/**
+ * Write the transcript record back onto a document, residue-free — the
+ * `withDeliverables` contract applied again (ADR 0036 §3). An empty record removes the
+ * key, and a no-op returns the SAME document reference so callers can skip a write.
+ */
+export function withTranscripts(doc: StudioDocument, next: Transcripts): StudioDocument {
+  const empty = isTranscriptsEmpty(next)
+  if (empty && doc.transcripts === undefined) return doc
+  if (doc.transcripts === next) return doc
+  const copy: StudioDocument = { ...doc }
+  if (empty) delete copy.transcripts
+  else copy.transcripts = next
   return copy
 }
 
@@ -1494,14 +1632,54 @@ export interface ClockTempos {
  * format that measures itself in run-minutes or seconds is a SPOKEN format, so its own
  * `tempoWpm` is the speaking clock; any other format measures reading, so its tempo is
  * the reading clock. The clock the format does not name falls back to the core pace.
+ *
+ * `pace` is the WRITER's own answer, studio-wide (`pace.ts`, N6). It is optional and
+ * absent by default, so every existing caller behaves exactly as it did; where a
+ * number is present it REPLACES the Format's for that clock, because the point of the
+ * setting is that this writer does not read or speak at the published average. It is
+ * resolved here rather than at each surface so a total can never disagree with its own
+ * parts — the status bar, the target readout, a marked Short's estimated length, the
+ * chapter list and the handed-off files all reach this one function.
  */
-export function clockTempos(format: Format | null | undefined): ClockTempos {
+export function clockTempos(
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): ClockTempos {
   const own = format?.tempoWpm
-  if (!format || own === undefined) return { readingWpm: READING_WPM, speakingWpm: SPEAKING_WPM }
-  const spoken = format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
-  return spoken
-    ? { readingWpm: READING_WPM, speakingWpm: own }
-    : { readingWpm: own, speakingWpm: SPEAKING_WPM }
+  const base: ClockTempos =
+    !format || own === undefined
+      ? { readingWpm: READING_WPM, speakingWpm: SPEAKING_WPM }
+      : format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
+        ? { readingWpm: READING_WPM, speakingWpm: own }
+        : { readingWpm: own, speakingWpm: SPEAKING_WPM }
+  const mine = normalisePaceDefaults(pace)
+  return {
+    readingWpm: mine.readingWpm ?? base.readingWpm,
+    speakingWpm: mine.speakingWpm ?? base.speakingWpm,
+  }
+}
+
+/**
+ * The pace a Format's OWN length unit is counted at — the number behind the status
+ * bar's "5 min run" / "698 words" ticker.
+ *
+ * It is `clockTempos` read from one more angle rather than a fourth answer: a format
+ * measured in running minutes or seconds is spoken, so its ticker is the SPEAKING
+ * clock; anything else is read, so its ticker is the reading clock. Both come from the
+ * same resolution, which is what stops the ticker disagreeing with the Two Clocks
+ * readout printed beside it — the exact defect the N6 walkthrough caught, with the bar
+ * reading "Speaking ≈ 7 min" and "5 min run" at the same moment.
+ *
+ * With no pace of the writer's own it returns exactly what the old inline
+ * `format?.tempoWpm ?? DEFAULT_WPM` returned, for every Format the packs declare.
+ */
+export function formatClockWpm(
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): number {
+  const { readingWpm, speakingWpm } = clockTempos(format, pace)
+  const spoken = format?.lengthUnit === 'run-min' || format?.lengthUnit === 'sec'
+  return spoken ? speakingWpm : readingWpm
 }
 
 /** Both clocks for one document, with the pace each was counted at. */
@@ -1515,8 +1693,9 @@ export interface TwoClocks extends ClockTempos {
 export function documentTwoClocks(
   doc: StudioDocument,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): TwoClocks {
-  const { readingWpm, speakingWpm } = clockTempos(format)
+  const { readingWpm, speakingWpm } = clockTempos(format, pace)
   return {
     readingWpm,
     speakingWpm,

@@ -26,6 +26,17 @@ export interface SectionToolsInfo {
   sources: readonly string[]
   /** Is a lane soloed with this section outside it? */
   offLane: boolean
+  /**
+   * HOW THIS PART IS DELIVERED, as the writer-facing label ("To camera 2") — `FR-U264`,
+   * ADR 0036 §2. Empty when unset, or when this production declares no delivery
+   * vocabulary at all.
+   *
+   * It is drawn as its own STANDING widget rather than as a chip in this hover row (see
+   * `buildDeliveryMarker` below and its use in `chrome.ts`), because a delivery cue that
+   * only appears when you reach for it is not a cue. It rides on this record because
+   * this is already the per-section box the chrome carries.
+   */
+  delivery?: string
 }
 
 /** What the row does. Every one of these is the provider action the old row called. */
@@ -41,6 +52,12 @@ export interface SectionToolsHandlers {
    * mounted without the Inspector simply has an inert marker rather than a broken one.
    */
   onEditRole?: (id: string) => void
+  /**
+   * Take the writer to this section's DELIVERY mark — its row in the shot list, which is
+   * the one home that field has (ADR 0013; ADR 0036 §2). Optional, so a canvas mounted
+   * in a project with no deliverables simply draws no marker.
+   */
+  onOpenDelivery?: (id: string) => void
 }
 
 /**
@@ -50,6 +67,47 @@ export interface SectionToolsHandlers {
  */
 export function sectionToolsKey(id: string, info: SectionToolsInfo): string {
   return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}:${JSON.stringify(info.sources)}`
+}
+
+/** The delivery marker's own widget key — it redraws when the mark changes and not before. */
+export function deliveryMarkerKey(id: string, delivery: string): string {
+  return `delivery:${id}:${delivery}`
+}
+
+/**
+ * THE QUIET MARGIN MARKER (`FR-U264`, ADR 0036 §2).
+ *
+ * R3's finding is that every trade convention keeps a delivery cue STRUCTURALLY apart
+ * from the spoken prose — a separate column, a separate field, a separate typographic
+ * register — so that it never reaches the prompter, the captions or the word count. This
+ * is that separateness drawn: a small upright label standing beside the heading, in the
+ * heading's own gutter, never painted over one character of the script.
+ *
+ * It is a real `<button>` and takes the writer to the shot row that owns it, on the same
+ * reasoning N1 gave the role marker: the word that says what a beat IS is exactly what a
+ * writer reaches for to change it, and a marker that does nothing is a marker that lies
+ * about being a control. `tabindex="-1"` keeps it off the Tab path THROUGH the
+ * manuscript, like every other piece of furniture beside the writing.
+ */
+export function buildDeliveryMarker(
+  id: string,
+  delivery: string,
+  onOpen?: (id: string) => void,
+): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'ed-delivery-marker'
+  button.tabIndex = -1
+  button.textContent = delivery
+  const label = `${delivery} — open the shot list row for this section`
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onOpen?.(id)
+  })
+  return button
 }
 
 const PLUS_PATH = 'M12 6v12M6 12h12'

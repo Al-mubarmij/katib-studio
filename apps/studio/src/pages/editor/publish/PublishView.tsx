@@ -3,6 +3,7 @@ import {
   assembleProductionPacket,
   buildPublishRegistry,
   publishArchive,
+  publishPreflight,
   publishArchiveFilename,
   publishEntryFilename,
   publishFolderName,
@@ -17,6 +18,7 @@ import {
 } from '@katib/core'
 import { type BriefProfile, type DeliverablesProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
+import { HelpLink } from '@/shared/helpLink'
 import { downloadBytes } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { exportLabelsFor } from '../deliverables/exportLabels'
@@ -124,6 +126,23 @@ export function PublishView(props: PublishViewProps) {
     [recipe, context, selection],
   )
 
+  /**
+   * `FR-U059` — THE REPORT YOU READ BEFORE YOU HAND OFF (ADR 0036 §5).
+   *
+   * ADR 0027 shipped the engine's fail-closed REFUSAL: when a packet cannot be
+   * assembled, nothing is written and the reason is stated. The register has said since
+   * Phase 5, in these words, that a refusal after the fact is not a report before it.
+   * This is the report — and it runs the packet engine's OWN preflight, over the same
+   * registry the button would build from the same selection, which is what makes it and
+   * the refusal the same verdict rather than two opinions.
+   *
+   * It never gates the button. A writer may hand off with findings showing.
+   */
+  const preflight = useMemo(
+    () => publishPreflight({ recipe, context, selection, document: doc, format }),
+    [recipe, context, selection, doc, format],
+  )
+
   // The size, as Premiere's Project Manager shows it beside its own checkboxes: what
   // ticking this costs, before you commit to it. Serialized text only — the archive
   // stores rather than compresses, so this is honest within a few hundred bytes of
@@ -189,8 +208,7 @@ export function PublishView(props: PublishViewProps) {
         </p>
         <p className="w-note pb-head__blurb">
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
-          else. Nothing is uploaded anywhere. A copy you can open again in the studio is a
-          different thing — that is File ▸ Save a Project Copy.
+          else. Nothing is uploaded anywhere. <HelpLink topic="handoff" />
         </p>
         {props.dirty ? (
           <p className="w-note pb-head__note">
@@ -199,6 +217,36 @@ export function PublishView(props: PublishViewProps) {
           </p>
         ) : null}
       </header>
+
+      {/* Facts, in plain sentences, and never a score: no count out of ten, no
+          percentage, no traffic light and no "ready to hand off" badge (ADR 0004;
+          ADR 0024 refused the same shape for titles). The head says either that nothing
+          would stop it or how many things would, in words. */}
+      <section className="pb-preflight" aria-labelledby="pb-preflight-title">
+        <h3 className="w-view-title pb-preflight__title" id="pb-preflight-title">
+          Before you hand off
+        </h3>
+        {preflight.findings.length === 0 ? (
+          <p className="w-note pb-preflight__clear">
+            Nothing here would stop the folder being written.
+          </p>
+        ) : (
+          <>
+            <p className="w-note pb-preflight__lead">
+              {preflight.wouldRefuse
+                ? 'Something here would stop the folder being written.'
+                : 'The folder can be written. These are worth knowing first.'}
+            </p>
+            <ul className="pb-findings">
+              {preflight.findings.map((finding) => (
+                <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
+                  <span className="w-value pb-finding__text">{finding.message}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section className="pb-list" aria-labelledby="pb-list-title">
         <h3 className="w-view-title pb-list__title" id="pb-list-title">

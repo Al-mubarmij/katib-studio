@@ -1,0 +1,982 @@
+/**
+ * THE HELP PAGES — what the studio knows about itself, in plain words (N6, ADR 0034;
+ * Feature Register `FR-U229`).
+ *
+ * WHY THIS FILE EXISTS AT ALL. Until now the studio taught itself entirely through
+ * sentences printed permanently beside the thing they describe: the interaction pass
+ * counted **60+ distinct hardcoded instructional sentences**, ~18 of them in Packaging
+ * alone, and found the fault precisely — each one is well written and sourced, but a
+ * returning writer re-reads paragraphs of citation-backed footnotes every time they
+ * open the view, and not one of them is collapsible, dismissible or seen-it-hide-it-able
+ * (`reference/interaction-qa-2026-08-17.md` finding 5). A footnote is not wrong; being
+ * the ENTIRE teaching system, with nothing behind it, is.
+ *
+ * WHAT IS TAKEN FROM WHERE, AND WHAT IS REFUSED (Task 5's four cited examples):
+ *  · **VS Code's reopenable reference page** — a real page, reachable any time from
+ *    Help, not a popup that fires once and is gone. That is this file.
+ *  · **Scrivener's interactive tutorial project** — a real project that teaches by
+ *    being used. That is `packages/packs/src/tutorialProject.ts`, and it is the other
+ *    half of this phase.
+ *  · **NN/g's empty-state rule** — a blank container must say what will appear there
+ *    and offer the one action that fills it, and then get out of the way once real
+ *    content exists. That is what the views kept, inside their own `length === 0`
+ *    branches, when their explanatory paragraphs moved here.
+ *  · **A guided modal tour is REFUSED.** ADR 0003 argues against exactly that ceremony,
+ *    and Task 5 says the same in its own words: for a local-first, non-modal studio the
+ *    combination that fits is the sample project plus the reopenable page, not a tour
+ *    widget with a Next button.
+ *
+ * THE RULE THIS FILE FOLLOWS. **Where the subject is pack DATA, the page reads the
+ * pack.** The caption norms, the destination's limits, the deliverable nodes and the
+ * screen-note conventions are all declared in `@katib/packs` and are already what the
+ * views render — so Help renders the same fields rather than a second copy of the same
+ * sentences. A prose copy would drift the first time a pack changed, and drift is the
+ * exact failure N3 had to write a compiler-backed test to stop.
+ */
+import { findSearchSpans } from '@katib/core'
+import {
+  LONG_VIDEO_DELIVERABLES_PROFILE,
+  YOUTUBE_PACKAGING_PROFILE,
+  listFormats,
+} from '@katib/packs'
+
+/* ---- the shape of a page --------------------------------------------------- */
+
+export type HelpBlock =
+  | { kind: 'para'; text: string }
+  | { kind: 'list'; items: readonly string[] }
+  /** A term and what it means — the shape most of this studio's vocabulary needs. */
+  | { kind: 'facts'; items: readonly { term: string; note: string }[] }
+  /** Somebody else's published words, with the attribution beside them. */
+  | { kind: 'source'; text: string }
+
+export interface HelpPage {
+  /** Stable id — also what a view's "How this works" link points at. Never renamed. */
+  id: string
+  title: string
+  /** One line, shown under the title in the list. */
+  summary: string
+  /** Which group the page sits in, in the list on the left. */
+  section: string
+  blocks: readonly HelpBlock[]
+  /** Words a writer might search that are not in the page's own text. */
+  keywords?: readonly string[]
+}
+
+/** Every word on a page, for searching. */
+export function pageText(page: HelpPage): string {
+  const parts: string[] = [page.title, page.summary, ...(page.keywords ?? [])]
+  for (const block of page.blocks) {
+    if (block.kind === 'para' || block.kind === 'source') parts.push(block.text)
+    else if (block.kind === 'list') parts.push(...block.items)
+    else for (const item of block.items) parts.push(item.term, item.note)
+  }
+  return parts.join('\n')
+}
+
+/**
+ * Search the pages. It uses the studio's OWN matcher (`findSearchSpans`), which folds
+ * Alef variants, Arabic diacritics, Arabic/Persian/Western digits and bidi controls —
+ * so a writer who types Arabic into this box gets the same Arabic-correct matching
+ * that Find/Replace and the concordance give them, rather than a naive `includes`.
+ */
+export function searchHelpPages(pages: readonly HelpPage[], query: string): HelpPage[] {
+  const trimmed = query.trim()
+  if (!trimmed) return [...pages]
+  return pages.filter((page) => findSearchSpans(pageText(page), trimmed, { limit: 1 }).length > 0)
+}
+
+/* ---- the pages ------------------------------------------------------------- */
+
+const GETTING_STARTED: HelpPage = {
+  id: 'getting-started',
+  title: 'Getting started',
+  summary: 'What this studio is, and the shortest way to your first minute of writing.',
+  section: 'Start here',
+  keywords: ['new', 'first', 'begin', 'tutorial', 'learn'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Katib Studio is a writing studio for video scripts, in English and Arabic. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+    },
+    {
+      kind: 'para',
+      text: 'The shortest way in: File ▸ New project ▸ Long video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
+    },
+    {
+      kind: 'para',
+      text: 'If you would rather learn by poking at something real, use Help ▸ Open the tutorial project. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'You save; the studio does not',
+          note: '⌘S, or File ▸ Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
+        },
+        {
+          term: 'Nothing is a form',
+          note: 'No field anywhere is required, nothing is scored, and nothing refuses a keystroke. Where the studio shows a number it says what counted it.',
+        },
+        {
+          term: 'Everything is one keystroke away',
+          note: '⌘K opens the command palette, which lists everything the studio can do and runs it.',
+        },
+      ],
+    },
+  ],
+}
+
+const PROJECT_TREE: HelpPage = {
+  id: 'project-tree',
+  title: 'The project tree',
+  summary: 'The list down the left is how you move around a project.',
+  section: 'Start here',
+  keywords: ['navigator', 'sidebar', 'binder', 'dock', 'panel', 'left'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'A project is somewhere you open and work inside, not a folder you pick a file out of. The tree down the left is how you move around inside it, and the middle of the screen shows whatever you clicked.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Brief',
+          note: 'The few lines the video is decided by. Optional, and never read back to judge the script.',
+        },
+        {
+          term: 'Documents',
+          note: 'Your script, and anything cut from it. Each document opens out into its Sections, Comments, Shorts to cut, Cuts and Versions.',
+        },
+        {
+          term: 'Materials',
+          note: 'Your research. Click a source to read it at full size, or open Materials as a panel in the dock to work down the list.',
+        },
+        { term: 'Packaging', note: 'The words the video is met by: title, description, tags, chapters.' },
+        { term: 'Deliverables', note: 'What the edit needs, derived from the script you already wrote.' },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Rows behave in one of two ways, and it is worth knowing which. A row that names a place — a document, Packaging, a deliverable — takes you there. A row that points AT something in the writing — a section, a comment, a marked short — jumps to it and pulses it, leaving you where you are. Nothing is ever hidden by going somewhere: the writing stays loaded, so your caret, your find bar and your undo history are exactly where you left them.',
+    },
+    {
+      kind: 'para',
+      text: 'Under the tree, Materials and Cuts open as their own sections of the dock. Each has a chevron that folds it to its header and an × that takes it out; the tree itself has a chevron and no ×, because navigation is not something to lose from inside the dock. Any number can stand open at once, and clicking the tree row for one that is closed or folded brings it back.',
+    },
+    {
+      kind: 'para',
+      text: 'Drag a Section row to reorder the script, or move it with the keyboard from the row itself. Reordering the tree reorders the writing — they are the same thing seen twice, never two lists to keep in step.',
+    },
+  ],
+}
+
+const PIPELINE: HelpPage = {
+  id: 'pipeline',
+  title: 'From an idea to a hand off',
+  summary: 'The five stages a video goes through here, and what each one is for.',
+  section: 'Start here',
+  keywords: ['workflow', 'stages', 'process', 'brief', 'packaging', 'deliverables', 'handoff'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'One project is one video’s job. It holds exactly one Script, plus everything cut from it — shorts, a newsletter version, drafts. A follow-up video is a new project.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: '1 · Brief',
+          note: 'Four optional lines: the one idea, who it is for, what they should do, and the angle. An empty brief is a good brief. The one idea pins to the strip along the top so it is in front of you while you write.',
+        },
+        {
+          term: '2 · Script',
+          note: 'One continuous page of sections. This is the only thing you actually write; everything after it is derived from it.',
+        },
+        {
+          term: '3 · Packaging',
+          note: 'The words a viewer meets before they watch: title candidates, thumbnail text, the description with its chapters, tags. Counted against the destination’s real published limits.',
+        },
+        {
+          term: '4 · Deliverables',
+          note: 'What the edit needs — shot list, on-screen text, quote cards, captions, pronunciation, shorts, and a read-only page for your editor. Derived from the script, so they never go stale.',
+        },
+        {
+          term: '5 · Hand off',
+          note: 'File ▸ Hand off writes one .zip holding all of the above in a readable folder, for somebody who does not have this studio. Your brief, your research and your comments are held back unless you tick them.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'You are never made to go through them in order, and nothing is gated on anything else. The order is what the job usually does, not what the studio requires.',
+    },
+  ],
+}
+
+const WRITING: HelpPage = {
+  id: 'writing',
+  title: 'Writing the script',
+  summary: 'One continuous page, sections, roles, and a runtime target that never blocks you.',
+  section: 'Writing',
+  keywords: ['sections', 'canvas', 'editor', 'outline', 'role', 'target', 'words', 'length'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'The script is one page you scroll and type into, broken into sections. There is no separate outline to keep in step: the Sections rows in the tree ARE the outline, so adding a beat is adding a section and reordering the outline reorders the script.',
+    },
+    {
+      kind: 'para',
+      text: 'Click anywhere — the gap between two sections, the margin, the empty page under the last paragraph — and the caret lands in the nearest body text. Opening a document puts it at the first character of the first section, so you can start typing without aiming.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'A section’s role',
+          note: 'Say what a beat IS — hook, context, payoff, sponsor read — from the format’s own list. Set it in Properties ▸ Inspector; the marker beside the heading is a button back to it.',
+        },
+        {
+          term: 'A runtime target',
+          note: 'Say how many minutes you are aiming at and the studio says how many words that is: minutes × your speaking pace × 0.85. The 15% is a labelled allowance for pauses and breaths. Going over is a sentence, never a block.',
+        },
+        {
+          term: 'Two clocks',
+          note: 'The status bar shows reading time and speaking time side by side, which is what catches a script that reads short and plays long. Both are proxies over your words, counted at a stated pace — set your own in Preferences ▸ General.',
+        },
+        {
+          term: 'How wide the page runs',
+          note: 'View ▸ Editor width, or Preferences ▸ Editor: Standard, Wide or Full.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Select any words and a small bar appears over them, offering the three things that attach to a range: a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break shows the bar with everything greyed and one line saying why — none of the three can span two sections.',
+    },
+    {
+      kind: 'para',
+      text: 'Undo is one route for everything: ⌘Z undoes your typing, and it also undoes a packaging edit, a marked short or a removed section — whichever you did last.',
+    },
+  ],
+}
+
+const RESEARCH: HelpPage = {
+  id: 'research',
+  title: 'Research and sources',
+  summary: 'Keeping sources, reading them beside the script, and saying which lines rest on which.',
+  section: 'Writing',
+  keywords: ['materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused', 'rights'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'A source lives under Materials: a title, where it came from, and its body — paste in as much as you like, including a whole paper. Click its row in the tree to read it at full size in the middle of the screen.',
+    },
+    {
+      kind: 'para',
+      text: 'View ▸ Read beside opens one source in a pane beside the manuscript, so you can read it while you write. The pane is read-only; the manuscript stays the only place you type.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Linking a section to a source',
+          note: 'Edit ▸ Link to source says “this part of the script rests on that source”. It is attribution — a record of what you drew on. It is never a fact check, and nothing here says whether a claim is true.',
+        },
+        {
+          term: 'Linking exact words',
+          note: 'Select words in the script, start Link source passage, then select the matching words in the source. Both ends survive editing on their own, and if one drifts too far the studio says so rather than quietly pointing at the wrong words.',
+        },
+        {
+          term: 'Used and unused',
+          note: 'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.',
+        },
+        {
+          term: 'Direct quotation and Rights',
+          note: 'A source can hold the exact words it said, kept apart from your notes, and a free-text note about what may be done with it. Nothing reads the rights field to permit or refuse anything.',
+        },
+        {
+          term: 'Coverage',
+          note: 'View ▸ Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
+        },
+      ],
+    },
+  ],
+}
+
+const CRAFT: HelpPage = {
+  id: 'craft',
+  title: 'The craft instruments',
+  summary: 'The optional tools you reach for between passes — every one of them pull-only.',
+  section: 'Writing',
+  keywords: [
+    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','threads','findings','review','comments','saved lines','lens',
+  ],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'None of these runs on its own, judges your writing, or gives it a score. You ask; it answers with a plainly labelled fact, and you decide what that is worth.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Skim (View ▸ Skim)',
+          note: 'Read the piece as its opening lines only — what a reader skimming would take away.',
+        },
+        {
+          term: 'Shorts (View ▸ Shorts)',
+          note: 'Read only the sections you marked to become a short, in order, each with its own estimated length.',
+        },
+        {
+          term: 'Coverage (View ▸ Coverage)',
+          note: 'Which parts of the page rest on a source. Presence, never a verdict.',
+        },
+        {
+          term: 'Review writing (View ▸ Review writing)',
+          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a comment or a link whose anchor has come loose shows up.',
+        },
+        {
+          term: 'Rhythm (Shelf ▸ Rhythm)',
+          note: 'The sentence-length strip, and the format’s own timeline of sections, threads, promises, held beats and shorts.',
+        },
+        {
+          term: 'Takes',
+          note: 'File a take on a section to keep the current words and rewrite over them. Every take is kept; putting one back is one ⌘Z.',
+        },
+        {
+          term: 'Cuts',
+          note: 'A removed section is never destroyed — it goes to the Cuts tray, searchable, and comes back in place.',
+        },
+        {
+          term: 'Held beats',
+          note: 'Measured silence you write in deliberately, in seconds, associated with a section. It never claims an inline position, and it is counted into the speaking clock and the chapter times.',
+        },
+        {
+          term: 'Promise',
+          note: 'Mark a section as setting something up, and later mark the one that pays it off. Open promises are listed so nothing is left hanging.',
+        },
+        {
+          term: 'Tension / Spine drift',
+          note: 'A labelled method drawn as a curve, not a rating. It shows how the shape moves; it does not say whether the shape is good.',
+        },
+        {
+          term: 'Threads',
+          note: 'Tag sections with a lane — a motif, a point of view, a running argument — and solo one to read just it.',
+        },
+        {
+          term: 'Comments',
+          note: 'Select words and add a note to yourself. It sticks to those words as you edit, and says so plainly if it comes loose. There are no replies and no collaboration — this is a single-writer studio.',
+        },
+        {
+          term: 'Saved lines',
+          note: 'Keep a line you like in the craft drawer’s memory; it resurfaces gently later.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'View ▸ Marks controls what the page DRAWS over your words — comment tints, source-link underlines, screen-note anchors. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in Findings.',
+    },
+  ],
+}
+
+const BRIEF: HelpPage = {
+  id: 'brief',
+  title: 'The Brief',
+  summary: 'Four optional lines the video is decided by — and three fields deliberately left out.',
+  section: 'The pipeline',
+  keywords: ['idea', 'audience', 'angle', 'proposition', 'call to action'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'The Brief holds the few plain lines this video is decided by. Every field is optional, an empty brief is a good brief, and nothing anywhere reads the brief back to judge whether the script keeps it. It is a note to yourself, not a form.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'The one idea',
+          note: 'Advertising’s single-minded proposition: the one thing, in one sentence. It pins to the strip along the top of the studio so it stays in front of you.',
+        },
+        { term: 'Who it is for', note: 'The target audience, in your own words.' },
+        { term: 'What they should do', note: 'The call to action.' },
+        {
+          term: 'The angle',
+          note: 'Journalism’s word, chosen on purpose over the brief canon’s “insight”, which asks a different question: what makes this telling of it yours.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Three near-universal brief fields are deliberately not here: objective, tone of voice, and mandatories. That is a decision, not a gap — the first two are the same question the one idea and the angle already ask, and the third belongs to a client relationship this studio does not model.',
+    },
+  ],
+}
+
+/* ---- packaging: the prose that used to sit permanently in the view ---------- */
+
+function packagingPage(): HelpPage {
+  const profile = YOUTUBE_PACKAGING_PROFILE
+  return {
+    id: 'packaging',
+    title: 'Packaging',
+    summary: `The words a viewer meets before they watch, counted against ${profile.label}’s own published limits.`,
+    section: 'The pipeline',
+    keywords: ['title', 'description', 'tags', 'chapters', 'thumbnail', 'youtube', 'pinned comment', 'fold', 'sponsor', 'ftc'],
+    blocks: [
+      {
+        kind: 'para',
+        text: `Packaging holds the title, the thumbnail text, the description, the chapters, the tags and the pinned comment for one document. Every number on that view comes from ${profile.label}, and the view keeps two kinds of number strictly apart: a LIMIT the destination enforces, and an ESTIMATE nobody publishes. Anything labelled an estimate is exactly that.`,
+      },
+      {
+        kind: 'facts',
+        items: [
+          {
+            term: `Title — ${profile.title.max} characters`,
+            note: profile.title.limitSource,
+          },
+          {
+            term: `About ${profile.title.visibleEstimate ?? 60} characters usually show`,
+            note: profile.title.estimateSource ?? '',
+          },
+          {
+            term: `Description — ${profile.description.max} characters`,
+            note: profile.description.limitSource,
+          },
+          {
+            term: `The “Show more” fold — about ${profile.description.foldEstimate} characters`,
+            note: profile.description.estimateSource ?? '',
+          },
+          { term: `Tags — ${profile.tags.max} characters`, note: profile.tags.limitSource },
+          {
+            term: `Thumbnail text — ${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words`,
+            note: profile.thumbnailTextWords.source,
+          },
+          {
+            term: `Chapters — first at ${profile.chapters.firstStamp}, at least ${profile.chapters.minCount}, each at least ${profile.chapters.minSeconds} seconds`,
+            note: profile.chapters.limitSource,
+          },
+        ],
+      },
+      { kind: 'source', text: profile.tagsNote },
+      {
+        kind: 'para',
+        text: 'Counts are in characters as a person sees them, not in the units a computer counts — an emoji or an Arabic letter with its marks is one character here, which is what a writer means by the word. The counter sits under the field and counts down, stays quiet until you are close, and when you go over it changes the SENTENCE rather than only turning a colour.',
+      },
+      {
+        kind: 'para',
+        text: 'Title and thumbnail text are lists of candidates rather than single fields. Nothing in them is ever deleted; add as many as you like, and the one marked “Chosen” is what the strip along the top and the preview show.',
+      },
+      {
+        kind: 'para',
+        text: 'Chapters and the sources block are DERIVED from the script and offered as buttons that append them to your description. Chapters are your own sections timed at the speaking clock plus any silence you wrote in, so they are what the destination would compute from the timestamps themselves. Pressing the button twice does not write it twice, and nothing is ever appended behind your back.',
+      },
+      { kind: 'source', text: profile.paidPromotionNote },
+      { kind: 'source', text: profile.disclosureNote },
+      { kind: 'source', text: profile.pinnedCommentNote },
+      {
+        kind: 'para',
+        text: 'The preview is a drawing, not the real thing: real surfaces change with the screen, the account and whatever is being tested that week. It draws no image, and grey bars stand where a channel name and a view count would be, because the studio does not have those. It never becomes a file — the studio holds the words that go on a thumbnail, and somebody else makes the thumbnail.',
+      },
+    ],
+  }
+}
+
+/* ---- deliverables: one page for the set, one per output -------------------- */
+
+function deliverablesOverviewPage(): HelpPage {
+  const profile = LONG_VIDEO_DELIVERABLES_PROFILE
+  return {
+    id: 'deliverables',
+    title: 'Deliverables',
+    summary: 'What the edit needs, derived from the script you already wrote.',
+    section: 'The pipeline',
+    keywords: ['edit', 'editor', 'csv', 'export', 'production'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'One rule shapes every one of these: the studio makes WORDS, DATA and SPECS — never a visual design. A lower third is two lines of text. A quote card is a quote, a speaker and a source. There is no image, font, colour, size or safe-area geometry anywhere in the feature, and every preview frame says in words that it is a drawing.',
+      },
+      {
+        kind: 'para',
+        text: 'They are derived from the script rather than typed again, so they cannot go stale the way a document you exported into another app does.',
+      },
+      {
+        kind: 'facts',
+        items: profile.nodes.map((node) => ({ term: node.label, note: node.blurb })),
+      },
+      {
+        kind: 'para',
+        text: 'Every CSV the studio writes is quoted to the RFC-4180 rule, guarded against the formula-injection trick a spreadsheet plays on a cell starting with =, +, - or @, and led by a byte-order mark — which is what makes an Arabic shot list open as Arabic rather than as symbols.',
+      },
+    ],
+  }
+}
+
+function shotListPage(): HelpPage {
+  const profile = LONG_VIDEO_DELIVERABLES_PROFILE
+  return {
+    id: 'deliverable.shot-list',
+    title: 'Shot list',
+    summary: 'One row per section: what to show, where it comes from, and what is said over it.',
+    section: 'Deliverables',
+    keywords: ['b-roll', 'footage', 'av script', 'paper edit', 'camera'],
+    blocks: [
+      { kind: 'para', text: profile.shotListNote },
+      {
+        kind: 'para',
+        text: `The column is called “${profile.shotColumns.footageType}”, not “shot type”, and the difference matters: in a shot list “shot type” already means the camera angle, and framing is “shot size”. This column is the other axis entirely — where the picture comes from — so it takes a different word and cannot be mistaken for a camera spec the studio has no business having an opinion about.`,
+      },
+      {
+        kind: 'list',
+        items: profile.footageTypes.map((option) => option.label),
+      },
+      {
+        kind: 'para',
+        text: 'It is one row per SECTION rather than one per shot, because that is the AV-script / paper-edit shape a writer hands over — a camera plan is the director’s document, made later, from this one.',
+      },
+    ],
+  }
+}
+
+function screenNotePages(): HelpPage[] {
+  const profile = LONG_VIDEO_DELIVERABLES_PROFILE
+  return profile.screenNotes.map((spec) => {
+    const blocks: HelpBlock[] = [
+      { kind: 'para', text: spec.blurb },
+      {
+        kind: 'facts',
+        items: [
+          { term: spec.primaryLabel, note: 'The first line.' },
+          { term: spec.secondaryLabel, note: 'The second line.' },
+          { term: 'How it reads in the script', note: spec.scriptCue },
+        ],
+      },
+      { kind: 'para', text: spec.note },
+    ]
+    if (spec.lineCharacters) {
+      blocks.push({
+        kind: 'source',
+        text: `About ${spec.lineCharacters.low}–${spec.lineCharacters.high} characters fit on a line. ${spec.lineCharacters.source}`,
+      })
+    }
+    if (spec.screenSeconds) {
+      blocks.push({
+        kind: 'source',
+        text: `Typically on screen ${spec.screenSeconds.low}–${spec.screenSeconds.high} seconds. ${spec.screenSeconds.source}`,
+      })
+    }
+    blocks.push({
+      kind: 'para',
+      text: 'These attach to a range of your words, so they move with the writing and say so plainly if they come loose. A quote card’s quote is the script’s own words, never a field you retype — which is what stops a card drifting away from the script. It may instead show the linked source’s exact words, or your own; the card and every export say which of the three it is showing.',
+    })
+    return {
+      id: `deliverable.${spec.kind}`,
+      title: spec.label,
+      summary: spec.blurb,
+      section: 'Deliverables',
+      keywords: ['on-screen text', 'lower third', 'quote card', 'caption card', 'anchor'],
+      blocks,
+    }
+  })
+}
+
+function captionsPage(): HelpPage {
+  const norms = LONG_VIDEO_DELIVERABLES_PROFILE.captions
+  return {
+    id: 'deliverable.captions',
+    title: 'Captions',
+    summary: 'An untimed draft — real text, no timecodes, and an honest reason why not.',
+    section: 'Deliverables',
+    keywords: ['subtitles', 'srt', 'webvtt', 'timecode', 'transcript', 'netflix', 'bbc'],
+    blocks: [
+      { kind: 'para', text: norms.untimedNote },
+      { kind: 'para', text: norms.handoffNote },
+      {
+        kind: 'facts',
+        items: [
+          {
+            term: `${norms.charactersPerLine.value} characters a line`,
+            note: norms.charactersPerLine.source,
+          },
+          {
+            term: `${norms.linesPerCaption.value} lines a caption`,
+            note: norms.linesPerCaption.source,
+          },
+          {
+            term: `${norms.charactersPerSecond.value} characters a second`,
+            note: norms.charactersPerSecond.source,
+          },
+          {
+            term: `${norms.wordsPerMinute.low}–${norms.wordsPerMinute.high} words a minute`,
+            note: norms.wordsPerMinute.source,
+          },
+        ],
+      },
+      { kind: 'source', text: norms.automationCaution },
+      {
+        kind: 'para',
+        text: 'The chunker applies only the rules that hold whatever the language is: one sentence to a caption, never a break inside a word, one line unless it is over the limit, break at punctuation where punctuation is in range, and never a single word alone on the second line. It deliberately does NOT apply the part-of-speech rules the broadcasters also publish — those need a closed list of function words that no source publishes for Arabic, and half the writing here is Arabic.',
+      },
+    ],
+  }
+}
+
+function pronunciationPage(): HelpPage {
+  return {
+    id: 'deliverable.pronunciation',
+    title: 'Pronunciation',
+    summary: 'How you want each name said, written by you.',
+    section: 'Deliverables',
+    keywords: ['names', 'ipa', 'respelling', 'say'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'A plain list of terms with a respelling and, if you want it, the exact IPA. The respelling is for whoever reads the script aloud; the IPA is for anyone who reads that notation.',
+      },
+      {
+        kind: 'para',
+        text: 'Both are yours to write. Nothing here guesses a pronunciation from spelling, and nothing checks one — a guessed pronunciation of a name is exactly the kind of confident wrong answer this studio refuses to give.',
+      },
+    ],
+  }
+}
+
+function shortsPage(): HelpPage {
+  return {
+    id: 'shorts',
+    title: 'Shorts',
+    summary: 'Marking a moment to cut, and the words that go with it.',
+    section: 'Deliverables',
+    keywords: ['reel', 'clip', 'vertical', '9:16', 'hook', 'caption', 'cover'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'Mark a section as a Short and it joins the list of moments to cut. Nothing picks a moment for you and nothing suggests one — you mark it in the manuscript, and it appears everywhere a short is listed.',
+      },
+      {
+        kind: 'facts',
+        items: [
+          { term: 'Title', note: 'What this short is called where it is published — separate from the video’s own title.' },
+          { term: 'Hook', note: 'The first line, the one that has to earn the next three seconds.' },
+          { term: 'Cover line', note: 'The words that go on the cover frame. The studio holds the decision, never the picture.' },
+          { term: 'Caption', note: 'The text under it. Hashtags go in here — every platform folds them into the caption, so there is no separate field for them.' },
+        ],
+      },
+      {
+        kind: 'para',
+        text: 'Each short states its own estimated length as minutes and seconds. It is not a new number: it is the same speaking clock the whole script is measured with, scoped to that one section, plus any silence you wrote into it — so the parts add up to the whole by construction.',
+      },
+      {
+        kind: 'para',
+        text: 'The 9:16 frame beside a short is a drawing. It has no image, grey bars stand where the channel and the counts would be, and it never becomes a file.',
+      },
+    ],
+  }
+}
+
+function handoffPage(): HelpPage {
+  return {
+    id: 'handoff',
+    title: 'Hand off',
+    summary: 'One .zip for somebody who does not have this studio — and what is held back.',
+    section: 'The pipeline',
+    keywords: ['publish', 'export', 'zip', 'editor', 'package', 'compile', 'archive'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'File ▸ Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. It opens with a double click and needs nothing installed.',
+      },
+      {
+        kind: 'para',
+        text: 'Your own working material is held back by default. The brief, the research and the comments are listed by name with a tick box beside each, unticked — tick one and it goes in. Cuts and versions are never included at all, and the view says so rather than leaving you to wonder.',
+      },
+      {
+        kind: 'para',
+        text: 'The index page is also the manifest: it names every file, what it is for, and its SHA-256 — the same digest `shasum -a 256` returns — and it states what was held back.',
+      },
+      {
+        kind: 'facts',
+        items: [
+          { term: 'Project copy (.ktb)', note: 'File ▸ Save a Project Copy (.ktb). Everything, re-importable into this studio with File ▸ Add a Project Copy. For you.' },
+          { term: 'Export', note: 'File ▸ Export. One document as one file, in one shape.' },
+          { term: 'Hand off', note: 'The folder for somebody else. This page.' },
+        ],
+      },
+      {
+        kind: 'para',
+        text: 'It is called Hand off rather than Publish because nothing here uploads anything: everywhere else you have written, “publish” means a URL. It is not called Package either, because this studio already has a Packaging node meaning the title and description — one word with two meanings in one File menu is worse than the problem it solves.',
+      },
+    ],
+  }
+}
+
+const SAVING: HelpPage = {
+  id: 'saving',
+  title: 'Saving, history and backups',
+  summary: 'You save; the studio keeps a net under you in between.',
+  section: 'Keeping your work',
+  keywords: ['autosave', 'crash', 'version', 'restore', 'trash', 'delete', 'ktb', 'backup'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File ▸ Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Version history',
+          note: 'Properties ▸ History lists every saved version. You can name a milestone, compare exactly two versions side by side, and branch from any point.',
+        },
+        {
+          term: 'Nothing is destroyed by removing it',
+          note: 'A removed section goes to the Cuts tray. A deleted document goes to the library’s Trash, from which it can be restored — permanent erase is a separate, explicit act inside Trash.',
+        },
+        {
+          term: 'A copy of the whole project',
+          note: 'File ▸ Save a Project Copy writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. File ▸ Add a Project Copy reads it back, validating the whole thing before it writes anything.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Everything lives in this browser’s storage on this computer. There is no server and no account, so a .ktb copy is how work moves to another machine.',
+    },
+  ],
+}
+
+const MENUS_AND_KEYS: HelpPage = {
+  id: 'menus',
+  title: 'Menus, keys and right-click',
+  summary: 'Six menus, one palette, and one list behind all of them.',
+  section: 'Keeping your work',
+  keywords: ['shortcut', 'keyboard', 'command palette', 'context menu', 'preferences'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'There are six menus: File, Edit, Insert, Markers, View and Help. Every row in every one of them, every keyboard shortcut, every right-click item and every entry in the command palette comes from one list — so a menu row and its key can never say different things.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: '⌘K', note: 'The command palette: everything the studio can do, one search box away, from anywhere.' },
+        { term: '⌘,', note: 'Preferences — your pace, the writing width, right-click, the theme, your keys, and what protects your work.' },
+        { term: 'An action that does not apply', note: 'is greyed, never hidden. If you cannot see it, it is not there; if it is grey, it will come back.' },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Right-click over selected words in the manuscript opens the studio’s own menu. Right-click a plain caret and the browser’s menu appears instead, so spelling suggestions and “Add to dictionary” still work — a page cannot recreate those. Preferences ▸ Editor can turn the studio’s menu off in the writing altogether if you would rather always have the browser’s.',
+    },
+    {
+      kind: 'para',
+      text: 'Preferences ▸ Shortcuts lists every key the studio claims. It shows them; it does not rebind them.',
+    },
+  ],
+}
+
+function formatsPage(): HelpPage {
+  return {
+    id: 'formats',
+    title: 'Formats and project types',
+    summary: 'What a project starts with, and what a document is written in.',
+    section: 'Keeping your work',
+    keywords: ['long video', 'short', 'newsletter', 'blank', 'template', 'new project'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the production you are making — “Long video”. A FORMAT is what one document inside it is written in — “Video script”. A Long video project contains a Script document in the Video script format.',
+      },
+      {
+        kind: 'facts',
+        // Read from the pack rather than listed here, so adding a format adds a row and
+        // this page cannot fall behind what File ▸ New actually offers. A format has no
+        // blurb of its own to borrow, so the sentence states the two things it really
+        // declares: what its length is measured in, and the pace it is counted at.
+        items: listFormats().map((format) => ({
+          term: format.label,
+          note:
+            format.tempoWpm === undefined
+              ? `Its structure starts from ${format.structureTemplate.length} section${format.structureTemplate.length === 1 ? '' : 's'}.`
+              : `Counted at ${format.tempoWpm} words a minute, and measured in ${format.lengthUnit === 'run-min' ? 'running minutes' : format.lengthUnit === 'sec' ? 'seconds' : format.lengthUnit}.`,
+        })),
+      },
+      {
+        kind: 'para',
+        text: 'A Long video project holds exactly one Script — the job is one video. File ▸ Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
+      },
+      {
+        kind: 'para',
+        text: 'Formats are data, not code. Which nodes a project’s tree shows, which limits Packaging counts against, which outputs Deliverables offers and what a handoff folder holds are all declared by the type, which is why a project with nothing behind a node simply does not show that node.',
+      },
+    ],
+  }
+}
+
+/**
+ * Every page, in the order the list shows them. Built rather than declared, because
+ * seven of them read the packs — so a pack change moves the Help page with it.
+ */
+/**
+ * FORMATTING (ADR 0035). Documents only what shipped, and says out loud the two things a
+ * writer would otherwise discover the hard way: which outputs drop it, and what italic
+ * does to Arabic.
+ */
+const FORMATTING: HelpPage = {
+  id: 'formatting',
+  title: 'Bold, italic and the rest',
+  summary: 'Five marks over your words — and exactly which files keep them.',
+  section: 'Writing',
+  keywords: ['bold', 'italic', 'underline', 'highlight', 'colour', 'color', 'format', 'emphasis'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Select some words and a small bar appears over them. Its top row is formatting: bold, italic, underline, highlight and text colour. ⌘B, ⌘I and ⌘U do the same three, and all five are in the Edit menu — the bar is the quick way, never the only way.',
+    },
+    {
+      kind: 'para',
+      text: 'Highlight and text colour open a short list of NAMED colours — Green, Blue, Teal, Purple for a highlight. The name is what is stored, not the colour itself, which is why the same highlight looks right in both themes. There is no yellow, because the studio has one palette and no yellow is in it: a swatch called Yellow that painted something else would be worse than not offering it.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Where it shows up',
+          note: 'In the writing, in the teleprompter, on the handoff page, and in the Email HTML export.',
+        },
+        {
+          term: 'Where it is dropped',
+          note: 'Plain text, Markdown, Script + sources, the teleprompter .txt, the captions and every CSV. A prompter file is defined by being unadorned and a caption is plain text by design — so the formatting is left out rather than turned into ** and == characters your text never had.',
+        },
+        {
+          term: 'What it does NOT change',
+          note: 'Your words. Formatting is kept beside the text, not inside it, so Find, Replace, the word count and both clocks read exactly what they read before.',
+        },
+        {
+          term: 'Italic and Arabic',
+          note: 'Arabic script has no italic form. Every application, this one included, slants the upright letters instead. The button still works; it is worth knowing that what you get is a slant rather than a different typeface.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'A line break inside a paragraph is ⇧⏎ — the line below sits tight against the one above, with no paragraph gap. Plain ⏎ still starts a new paragraph, and it never starts a new section: sections are a decision, made with the + beside one or from Insert ▸ Section.',
+    },
+  ],
+}
+
+/**
+ * THE TELEPROMPTER LENS (ADR 0036 §1). The two things it says loudest are the two things
+ * R10's evidence insists on: every figure here is measured or labelled, and there is no
+ * mirror mode because there is no beam-splitter.
+ */
+const TELEPROMPTER: HelpPage = {
+  id: 'teleprompter',
+  title: 'The teleprompter',
+  summary: 'The script as the presenter will read it — at prompter size, playing at the speaking clock.',
+  section: 'Writing',
+  keywords: ['prompter', 'autocue', 'read', 'aloud', 'camera', 'scroll', 'speed', 'wpm'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'View ▸ Teleprompter, or the chip at the top of the page, shows the script at prompter size: one complete sentence to a line, a narrow column, and each section under its own bracketed cue. It is a read-only view of the live script — nothing here can be edited, and nothing is a separate copy.',
+    },
+    {
+      kind: 'para',
+      text: 'It shows exactly the text the Teleprompter script (.txt) export writes, so what you judge here is what the presenter gets. Your research, your comments, your delivery marks and your transcripts are not in it, because none of them is the script.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Play',
+          note: 'Scrolls the whole script in exactly the time the speaking clock says it takes. That is the same estimate the status bar and the chapters use, not a second one — change your pace in Preferences and this changes with it.',
+        },
+        {
+          term: '48pt · 60pt · 72pt',
+          note: 'The band prompter guides actually give, with broadcast’s own narrower figure inside it. Three named steps rather than a slider, because the useful range is small.',
+        },
+        {
+          term: '“About N words a screen”',
+          note: 'Measured from this view as it stands right now — its type size, its column width and how much of it you can see. It is an estimate and says so. Nobody publishes a real number for this: it is two adjustable settings multiplied together.',
+        },
+        {
+          term: 'No mirror mode',
+          note: 'Mirroring exists for the angled glass on prompter hardware. Offering it here would imply hardware the studio cannot know is attached.',
+        },
+      ],
+    },
+  ],
+}
+
+/** THE TWO TRANSCRIPTS (`FR-U267`, ADR 0036 §3). */
+const TRANSCRIPTS: HelpPage = {
+  id: 'transcripts',
+  title: 'Transcripts',
+  summary: 'What was actually said, and it in another language — pasted by you, kept apart from the script.',
+  section: 'The pipeline',
+  keywords: ['transcript', 'recorded', 'translation', 'translated', 'language', 'dubbing'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Transcripts holds two plain texts: what was actually said once it was recorded, and the same piece in another language. You paste both in. The studio does not record, does not transcribe and does not translate.',
+    },
+    {
+      kind: 'para',
+      text: 'Neither is the script, and they are never merged into it. There is no “apply to the script” button and no comparison — reconciling what you wrote with what was said is a judgement, and it is yours. That is how the tools that do this for a living work too: the written script and the recorded transcript stay two texts with a person in between.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Not counted, not timed',
+          note: 'Neither transcript is in the word count, the reading or speaking clock, the captions, the autocue or the teleprompter. They are beside the script, not part of it.',
+        },
+        {
+          term: 'They travel if you say so',
+          note: 'File ▸ Hand off offers them in their own 05-transcripts/ folder, unticked by default — like the brief, the research and your comments, they are your record rather than the work you are handing over.',
+        },
+        {
+          term: 'Translation, later',
+          note: 'A full translated version kept as its own document is a separate, later piece of work. This field holds a translation you already have.',
+        },
+      ],
+    },
+  ],
+}
+
+export function buildHelpPages(): HelpPage[] {
+  return [
+    GETTING_STARTED,
+    PROJECT_TREE,
+    PIPELINE,
+    WRITING,
+    FORMATTING,
+    TELEPROMPTER,
+    RESEARCH,
+    CRAFT,
+    BRIEF,
+    packagingPage(),
+    deliverablesOverviewPage(),
+    handoffPage(),
+    TRANSCRIPTS,
+    shotListPage(),
+    ...screenNotePages(),
+    captionsPage(),
+    pronunciationPage(),
+    shortsPage(),
+    SAVING,
+    MENUS_AND_KEYS,
+    formatsPage(),
+  ]
+}
+
+/** The groups, in display order — derived, so a new page cannot land in a group nobody shows. */
+export function helpSections(pages: readonly HelpPage[]): string[] {
+  const seen: string[] = []
+  for (const page of pages) if (!seen.includes(page.section)) seen.push(page.section)
+  return seen
+}

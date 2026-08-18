@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { exportDocument, exportMenuEntries, openPromises, projectIdOf, projectTypeIdOf } from '@katib/core'
-import { formatsAtDocumentLimit, listFormats, listProjectTypes, projectTypeFor } from '@katib/packs'
+import {
+  exportDocument,
+  exportMenuEntries,
+  openPromises,
+  projectIdOf,
+  projectTypeIdOf,
+} from '@katib/core'
+import {
+  TUTORIAL_PROJECT_TYPE,
+  formatsAtDocumentLimit,
+  listFormats,
+  listOfferedProjectTypes,
+  projectTypeFor,
+} from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { downloadFile } from '@/shared/download'
 import { watchScrollActivity } from '@/shared/scrollActivity'
@@ -9,8 +21,17 @@ import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { LibraryPage } from '@/pages/library/LibraryPage'
+import { HelpLinkProvider } from '@/shared/helpLink'
+import { HelpWindow } from '@/pages/help/HelpWindow'
+import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 import { CommandPalette } from './CommandPalette'
-import { buildMenus, commandEnabled, commandForEvent, type CommandContext } from './commands'
+import {
+  buildMenus,
+  buildShortcutRows,
+  commandEnabled,
+  commandForEvent,
+  type CommandContext,
+} from './commands'
 import { buildContextMenu } from './contextMenus'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
@@ -64,9 +85,11 @@ export function AppShell() {
   // The formats are DATA (the packs), read once — File ▸ New is never hardcoded.
   const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
   // The project types are DATA too (ADR 0023) — File ▸ New project is one row per
-  // production kind, and adding a kind adds a row with no code change here.
+  // production kind, and adding a kind adds a row with no code change here. It reads
+  // the OFFERED types rather than every registered one, so the tutorial type (which is
+  // reached from Help) stays out of this menu while remaining fully resolvable (N6).
   const projectTypes = useMemo(
-    () => listProjectTypes().map((t) => ({ id: t.id, label: t.label })),
+    () => listOfferedProjectTypes().map((t) => ({ id: t.id, label: t.label })),
     [],
   )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
@@ -89,7 +112,10 @@ export function AppShell() {
   const promiseRows = useMemo(
     () =>
       studio.activeDocument
-        ? openPromises(studio.activeDocument).map((p) => ({ id: p.id, text: p.setupText }))
+        ? openPromises(studio.activeDocument).map((p) => ({
+            id: p.id,
+            text: p.setupText,
+          }))
         : [],
     [studio.activeDocument],
   )
@@ -97,7 +123,11 @@ export function AppShell() {
   // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
   // reads, so it is one row per material the writer actually has.
   const materialRows = useMemo(
-    () => (studio.activeDocument?.materials ?? []).map((m) => ({ id: m.id, title: m.title })),
+    () =>
+      (studio.activeDocument?.materials ?? []).map((m) => ({
+        id: m.id,
+        title: m.title,
+      })),
     [studio.activeDocument],
   )
 
@@ -125,6 +155,19 @@ export function AppShell() {
     paletteOpenRef.current = paletteOpen
   }, [paletteOpen])
 
+  // The two studio windows (N6). Both are owned here rather than by a screen, because
+  // both are reachable from the library AND the editor — a writer must be able to read
+  // Help or set their pace before they have made a project, which is precisely the
+  // person this phase exists for. `helpTopic` is which page Help opens at: null means
+  // "wherever it was", and a view's own "How this works" link names its page.
+  const [preferencesOpen, setPreferencesOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpTopic, setHelpTopic] = useState<string | null>(null)
+  const windowOpenRef = useRef(false)
+  useEffect(() => {
+    windowOpenRef.current = preferencesOpen || helpOpen
+  }, [preferencesOpen, helpOpen])
+
   const ctx = useMemo<CommandContext>(
     () => ({
       view: studio.view,
@@ -144,8 +187,7 @@ export function AppShell() {
       newProjectOfType: (typeId) => void studio.createProjectOfType(typeId),
       // "Add document" acts on the project you are inside, so it files the new document
       // under the open document's project rather than dropping it in the default one.
-      addDocument: (formatId) =>
-        void studio.createDocument(formatId, studio.activeProject?.id),
+      addDocument: (formatId) => void studio.createDocument(formatId, studio.activeProject?.id),
       save: () => void studio.save(),
       duplicate: () => {
         const id = studio.activeDocument?.id
@@ -182,6 +224,12 @@ export function AppShell() {
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
+      openPreferences: () => setPreferencesOpen(true),
+      openHelp: (topic) => {
+        setHelpTopic(topic)
+        setHelpOpen(true)
+      },
+      openTutorial: () => void studio.createProjectOfType(TUTORIAL_PROJECT_TYPE.id),
     }),
     [
       studio,
@@ -198,6 +246,11 @@ export function AppShell() {
   // The menu model, rebuilt from the registry on every render so a row can never show
   // stale text or a stale greyed-out state.
   const menus = useMemo(() => buildMenus(ctx), [ctx])
+
+  // The same registry again, for Preferences ▸ Shortcuts (N6). Built here because the
+  // window is a page and a page may not import `commands.ts` (ADR 0002) — so it is
+  // handed plain rows, exactly as the menu bar is handed plain menus.
+  const shortcuts = useMemo(() => buildShortcutRows(ctx), [ctx])
 
   // The same registry, for the right-click menus (N5). The editor page reports WHERE
   // the pointer was and what kind of thing was under it; turning that into rows happens
@@ -242,13 +295,19 @@ export function AppShell() {
       // has a mouse/menu entry point and lists itself, but its `run` is only reached
       // by a click; this listener is what ⌘K itself actually runs.
       if (isPaletteShortcut(event)) {
+        // ...except while a studio window is open. It is `aria-modal`, and raising the
+        // palette over it would leave two surfaces both claiming the keyboard.
+        if (windowOpenRef.current) return
         event.preventDefault()
         setPaletteOpen(true)
         return
       }
-      // While a menu or the palette owns the keyboard, the app-wide shortcuts stand
-      // aside — each surface runs its own Escape/arrows/Enter handling.
-      if (menuOpenRef.current || paletteOpenRef.current) return
+      // While a menu, the palette or a studio window owns the keyboard, the app-wide
+      // shortcuts stand aside — each surface runs its own Escape/arrows/Enter handling.
+      // A window is in this list for a specific reason: it is `aria-modal`, so ⌘W or
+      // ⌘Z reaching past it and acting on the document behind would contradict what
+      // the window tells a screen reader about itself.
+      if (menuOpenRef.current || paletteOpenRef.current || windowOpenRef.current) return
       const context = ctxRef.current
       const command = commandForEvent(event, context)
       if (!command) return
@@ -263,20 +322,46 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Every view can offer "How this works" without one of them being handed a callback
+  // about Help (N6) — see `shared/helpLink`.
+  const openHelpTopic = useCallback((topic: string) => {
+    setHelpTopic(topic)
+    setHelpOpen(true)
+  }, [])
+
   return (
-    <div className="app-shell">
-      <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
-      <div className="app-shell__view">
-        {studio.view === 'editor' ? (
-          // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
-          // project workspace, navigated by its left project tree. It is the shell's
-          // direct child, so the height contract in styles.css stays one hop.
-          <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
-        ) : (
-          <LibraryPage />
-        )}
+    <HelpLinkProvider openHelp={openHelpTopic}>
+      <div className="app-shell">
+        <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
+        <div className="app-shell__view">
+          {studio.view === 'editor' ? (
+            // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
+            // project workspace, navigated by its left project tree. It is the shell's
+            // direct child, so the height contract in styles.css stays one hop.
+            <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
+          ) : (
+            <LibraryPage />
+          )}
+        </div>
+        <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
+        <PreferencesWindow
+          open={preferencesOpen}
+          shortcuts={shortcuts}
+          onClose={() => setPreferencesOpen(false)}
+        />
+        <HelpWindow
+          open={helpOpen}
+          topic={helpTopic}
+          onClose={() => setHelpOpen(false)}
+          onOpenTutorial={() => {
+            // Close first, then make it: the tutorial opens a project and lands the
+            // caret in its first line, and a window still over the page would take that
+            // caret straight back.
+            setHelpOpen(false)
+            ctx.openTutorial()
+          }}
+        />
       </div>
-      <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
-    </div>
+    </HelpLinkProvider>
   )
 }

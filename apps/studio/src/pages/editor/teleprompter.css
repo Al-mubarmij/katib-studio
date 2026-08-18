@@ -1,0 +1,125 @@
+/*
+ * THE TELEPROMPTER LENS (ADR 0036 §1).
+ *
+ * Everything here is a READING surface, and the two numbers that decide how it reads —
+ * the type size and the column measure — are set inline from the component, because they
+ * are the two things R10 found every real prompter makes adjustable and the two the
+ * live estimate is measured from. What lives here is the shape around them.
+ *
+ * The stored text is never rewrapped: the measure below is a CSS `max-inline-size` in
+ * `em`, so a line breaks where the glass makes it break and the file is untouched.
+ */
+
+.tp-lens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-block-size: 0;
+}
+
+.tp-none {
+  margin: 0;
+  padding-block: var(--w-space-6);
+  color: var(--w-ink-secondary);
+  text-align: center;
+}
+
+.tp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+
+.tp-sizes {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tp-play[aria-pressed='true'],
+.tp-size[aria-pressed='true'] {
+  background-color: var(--w-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+}
+
+.tp-readout {
+  /* The one line that carries both labelled estimates. It wraps rather than truncating:
+     a figure that says WHY it is only an estimate is no use with the why cut off. */
+  flex-basis: 100%;
+  color: var(--w-ink-secondary);
+}
+
+/*
+ * The glass. A dark, high-contrast panel is the prompter convention (a presenter reads
+ * it under studio lights), and it is drawn from the studio's own tokens so it is correct
+ * in `paper` and in `ink` alike. It is a READ surface, so it takes the panel treatment of
+ * N5's depth hierarchy, not the canvas's zero elevation — the canvas is the reference
+ * plane and this is not the canvas.
+ */
+.tp-scroll {
+  block-size: min(60vh, 32rem);
+  overflow-y: auto;
+  margin-inline: auto;
+  padding-block: var(--w-space-6);
+  padding-inline: var(--w-space-4);
+  font-family: var(--w-font-ui);
+  font-weight: var(--w-weight-medium);
+  /* 1.5 line spacing — the standard prompter figure (R4: 1.5 to double). */
+  line-height: 1.5;
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-panel);
+  scroll-behavior: auto;
+}
+
+.tp-block + .tp-block {
+  margin-block-start: 1em;
+}
+
+/* The bracketed cue header. Smaller than the copy, because it is NOT read aloud — it is
+   the same `[Hook]` line the .txt file carries, and it doubles as the way back into the
+   writing. */
+.tp-cue {
+  margin: 0 0 0.4em;
+  font-size: 0.4em;
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+
+.tp-cue-open {
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.tp-cue-open:hover,
+.tp-cue-open:focus-visible {
+  color: var(--w-ink-primary);
+  text-decoration: underline;
+}
+
+/* One complete thought per line — the prompter's own unit of reading (R4). */
+.tp-line {
+  margin: 0 0 0.35em;
+  /* Real writing arrives carrying no-break spaces; without this a pasted line becomes
+     one unbreakable run and the presenter loses words off the edge. The same rule, and
+     the same reason, as the handed-off page's (ADR 0027's walkthrough). */
+  overflow-wrap: break-word;
+}
+
+/* A held-beat pause cue. It IS in the prompter feed on purpose — a pause the presenter
+   has to take is not a camera instruction — but it is not copy, so it is quieter. */
+.tp-cue-line {
+  font-size: 0.55em;
+  color: var(--w-ink-secondary);
+}

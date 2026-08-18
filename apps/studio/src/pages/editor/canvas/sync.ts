@@ -16,7 +16,13 @@
  *  - THE MODEL DOESN'T CHANGE SHAPE. Sections stay `{id, title, body}` strings. The new
  *    canvas is a different way of EDITING the same document, not a new file format.
  */
-import { type Node as PMNode } from 'prosemirror-model'
+import {
+  normaliseTextMarks,
+  textRuns,
+  type TextMark,
+  type TextMarkKind,
+} from '@katib/core'
+import { type Mark as PMMark, type Node as PMNode } from 'prosemirror-model'
 import { attrString, canvasSchema, PARAGRAPH_BREAK } from './schema'
 
 /** What a section looks like going IN (the studio's own Section shape, loosely typed). */
@@ -25,6 +31,8 @@ export interface CanvasSectionInput {
   role?: string
   title: string
   body: string
+  /** The writer's formatting, as spans over `body` (ADR 0035). Absent means none. */
+  marks?: readonly TextMark[]
 }
 
 /** What a section looks like coming OUT — exactly the fields the provider can patch. */
@@ -32,6 +40,14 @@ export interface CanvasSection {
   id: string
   title: string
   body: string
+  /**
+   * The formatting spans this section came back holding. Always present (possibly
+   * empty), because the canvas is the one place that KNOWS where every span landed
+   * after a keystroke — a body pushed out without its marks would make the provider
+   * fall back to the conservative remap (ADR 0035 §5) for an edit nothing had to guess
+   * about.
+   */
+  marks: TextMark[]
 }
 
 export interface CanvasDoc {
@@ -90,12 +106,60 @@ export function textOrNull(value: string): PMNode | null {
   return value.length > 0 ? canvasSchema.text(value) : null
 }
 
+/**
+ * The inline content of one paragraph: the writer's formatting applied as real
+ * ProseMirror marks, and every lone `\n` turned into a `hardBreak` node (ADR 0036 §4).
+ *
+ * `offset` is where this chunk starts inside the stored body, because the marks are
+ * recorded against the WHOLE body and a chunk is a slice of it.
+ */
+export function paragraphContent(
+  text: string,
+  marks: readonly TextMark[],
+  offset: number,
+): PMNode[] {
+  const { nodes, marks: markTypes } = canvasSchema
+  const local = marks
+    .map((mark) => ({ ...mark, start: mark.start - offset, end: mark.end - offset }))
+    .filter((mark) => mark.end > 0 && mark.start < text.length)
+  const out: PMNode[] = []
+  for (const run of textRuns(text, local)) {
+    const applied = run.marks
+      .map((mark) => {
+        const type = markTypes[mark.kind]
+        if (!type) return null
+        return mark.value === undefined ? type.create() : type.create({ value: mark.value })
+      })
+      .filter((mark): mark is PMMark => mark !== null)
+    // A soft break is a NODE, not a character: the browser collapses a `\n` inside a
+    // <p>, so storing it as text would render as a space and the writer's break would
+    // vanish on the way to the screen while still sitting in the file.
+    const pieces = run.text.split('\n')
+    pieces.forEach((piece, index) => {
+      // The break CARRIES the run's marks. It has to: the `\n` is one character of the
+      // stored body, so a mark covering "one\ntwo" covers that character too — and a
+      // break with no marks read back as two spans with a hole where the newline was,
+      // which is a lossy round trip (found by this phase's own canvas test).
+      if (index > 0) out.push(nodes.hardBreak.create(null, null, applied))
+      if (piece.length > 0) out.push(canvasSchema.text(piece, applied))
+    })
+  }
+  return out
+}
+
 /** The paragraph nodes one stored body becomes. Shared by the builder and the patcher. */
-export function bodyParagraphs(body: string): PMNode[] {
+export function bodyParagraphs(body: string, marks: readonly TextMark[] = []): PMNode[] {
   const { nodes } = canvasSchema
-  return splitBody(body).map((chunk) =>
-    nodes.paragraph.create({ sep: chunk.sep }, textOrNull(chunk.text)),
-  )
+  const spans = normaliseTextMarks(marks, body)
+  const paragraphs: PMNode[] = []
+  let offset = 0
+  for (const chunk of splitBody(body)) {
+    paragraphs.push(
+      nodes.paragraph.create({ sep: chunk.sep }, paragraphContent(chunk.text, spans, offset)),
+    )
+    offset += chunk.text.length + chunk.sep.length
+  }
+  return paragraphs
 }
 
 /** One whole section, built from the stored shape. Exported for the incremental patch. */
@@ -105,7 +169,7 @@ export function sectionNode(section: CanvasSectionInput, opts: DocToProseOptions
   const heading = nodes.heading.create({ marker }, textOrNull(section.title))
   return nodes.section.create({ id: section.id, role: section.role ?? '' }, [
     heading,
-    ...bodyParagraphs(section.body),
+    ...bodyParagraphs(section.body, section.marks ?? []),
   ])
 }
 
@@ -149,6 +213,47 @@ export interface CanvasSnapshotSection extends CanvasSection {
   marker: string
 }
 
+/**
+ * Read one paragraph's inline content back out as the stored string plus the spans over
+ * it — the exact inverse of `paragraphContent`.
+ *
+ * `node.textContent` cannot be used any more: it returns '' for a `hardBreak`, so a
+ * writer's soft break would be silently swallowed on the way back to the file. Every
+ * inline child is walked instead, which is also where the marks are read from.
+ */
+export function readParagraph(node: PMNode, offset: number): { text: string; marks: TextMark[] } {
+  let text = ''
+  const marks: TextMark[] = []
+  node.forEach((child) => {
+    if (child.type.name === 'hardBreak') {
+      const start = offset + text.length
+      for (const mark of child.marks) {
+        const kind = mark.type.name as TextMarkKind
+        const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''
+        marks.push(
+          value ? { kind, start, end: start + 1, value } : { kind, start, end: start + 1 },
+        )
+      }
+      text += '\n'
+      return
+    }
+    if (!child.isText) return
+    const piece = child.text ?? ''
+    const start = offset + text.length
+    for (const mark of child.marks) {
+      const kind = mark.type.name as TextMarkKind
+      const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''
+      marks.push(
+        value
+          ? { kind, start, end: start + piece.length, value }
+          : { kind, start, end: start + piece.length },
+      )
+    }
+    text += piece
+  })
+  return { text, marks }
+}
+
 export interface CanvasSnapshot {
   title: string
   sections: CanvasSnapshotSection[]
@@ -169,6 +274,8 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
     let heading = ''
     let marker = ''
     const chunks: BodyChunk[] = []
+    const marks: TextMark[] = []
+    let offset = 0
     child.forEach((block) => {
       if (block.type.name === 'heading') {
         heading = block.textContent
@@ -176,18 +283,24 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
         return
       }
       if (block.type.name !== 'paragraph') return
-      chunks.push({
-        text: block.textContent,
-        sep: attrString(block, 'sep') || PARAGRAPH_BREAK,
-      })
+      const read = readParagraph(block, offset)
+      const sep = attrString(block, 'sep') || PARAGRAPH_BREAK
+      chunks.push({ text: read.text, sep })
+      marks.push(...read.marks)
+      offset += read.text.length + sep.length
     })
 
+    const body = joinBody(chunks)
     sections.push({
       id: attrString(child, 'id'),
       role: attrString(child, 'role'),
       marker,
       title: heading,
-      body: joinBody(chunks),
+      body,
+      // Normalised here, once, so two pages that mean the same formatting always
+      // fingerprint the same and the echo guard below cannot be tripped by run
+      // boundaries the engine happened to split differently.
+      marks: normaliseTextMarks(marks, body),
     })
   })
 
@@ -208,6 +321,7 @@ export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}
       id: section.id || mint(),
       title: section.title,
       body: section.body,
+      marks: section.marks,
     })),
   }
 }
@@ -228,10 +342,26 @@ export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}
  */
 export function canvasSignature(doc: {
   title: string
-  sections: readonly { id: string; title: string; body: string; role?: string }[]
+  sections: readonly {
+    id: string
+    title: string
+    body: string
+    role?: string
+    marks?: readonly TextMark[]
+  }[]
 }): string {
   return JSON.stringify([
     doc.title,
-    doc.sections.map((s) => [s.id, s.title, s.body, s.role ?? '']),
+    doc.sections.map((s) => [
+      s.id,
+      s.title,
+      s.body,
+      s.role ?? '',
+      // The MARKS are a rendered field too (ADR 0035). Leaving them out would make a
+      // formatting change invisible to the guard — the signature would match, the patch
+      // would be skipped, and the page would keep the old emphasis. Exactly the defect
+      // the role caused before ADR 0026 put it in here, one field along.
+      normaliseTextMarks(s.marks ?? [], s.body),
+    ]),
   ])
 }

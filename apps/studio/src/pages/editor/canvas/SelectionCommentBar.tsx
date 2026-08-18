@@ -7,9 +7,12 @@
  * and the keyboard: every action on it runs the SAME registry command its menu row does,
  * so there is never a second way in (ADR 0013).
  *
- * It now carries THREE actions, because all three are the same gesture — "this selected
- * line means something" — and a bubble menu holding several actions is the convention
- * everywhere it appears. They are here rather than in the menu alone because the menu
+ * It now carries THREE anchored actions plus the FIVE formatting marks (ADR 0035 §7),
+ * because they are all the same gesture — "I have these words in hand" — and a bubble
+ * menu holding a formatting row above a row of actions is the shape Bear and Ulysses
+ * both take, and the one Task 3's evidence recommends for a tool of this posture: small,
+ * contextual, never a ribbon, and never the only route (⌘B / ⌘I / ⌘U and the Format menu
+ * run the very same commands). They are here rather than in the menu alone because the menu
  * alone is exactly what the owner could not discover when comments shipped (NOW,
  * 2026-08-15); on-screen text and quote cards would have repeated that failure, since
  * their own views cannot start one — the manuscript is hidden while a project view shows.
@@ -19,9 +22,32 @@
  * over an Arabic / RTL run — the coordinates already account for direction, and a plain
  * `translate(-50%, …)` keeps it centred without any left/right assumption.
  */
+import {
+  swatchesFor,
+  TEXT_MARK_KINDS,
+  type TextMarkKind,
+  type TextMarkSwatch,
+} from '@katib/core'
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { type SelectionRect } from './useProseCanvas'
+
+/** The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row. */
+const MARK_FACE: Record<TextMarkKind, string> = {
+  bold: 'B',
+  italic: 'I',
+  underline: 'U',
+  highlight: 'H',
+  color: 'A',
+}
+
+const MARK_LABEL: Record<TextMarkKind, string> = {
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  highlight: 'Highlight',
+  color: 'Text colour',
+}
 
 /** Keep the bubble a hair inside the viewport edge so it never clips off-screen. */
 const EDGE_MARGIN = 8
@@ -70,6 +96,14 @@ interface SelectionCommentBarProps {
    * registry's own rule, and before N1 the bar simply vanished and said nothing (QA 4).
    */
   unavailableReason?: string
+  /**
+   * Turn one of the five formatting marks on or off over the selection (ADR 0035).
+   * Absent leaves the formatting row out entirely, which is what a test that only cares
+   * about the anchored actions passes.
+   */
+  onToggleMark?: (kind: TextMarkKind, value?: string) => void
+  /** Which marks cover the WHOLE selection, so a button can read as pressed. */
+  activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
 }
 
 function CommentIcon() {
@@ -99,8 +133,11 @@ export function SelectionCommentBar({
   onAddQuoteCard,
   screenNoteLabels,
   unavailableReason,
+  onToggleMark,
+  activeMarks,
 }: SelectionCommentBarProps) {
   const [place, setPlace] = useState<Placement | null>(null)
+  const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
   const disabled = unavailableReason !== undefined
 
   const reposition = useCallback(() => {
@@ -124,6 +161,9 @@ export function SelectionCommentBar({
   // Re-anchor the moment the selection changes.
   useLayoutEffect(() => {
     reposition()
+    // A new selection is a new question; a swatch list left open over the last one would
+    // be answering the wrong words.
+    setOpenSwatch(null)
   }, [reposition, token])
 
   // Follow the writing as the page scrolls under it, and stay put on a resize.
@@ -158,6 +198,66 @@ export function SelectionCommentBar({
         transform: place.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
       }}
     >
+      {/*
+        THE FORMATTING ROW. Deliberately NOT disabled by `unavailableReason`: that
+        sentence is about the three ANCHORED kinds, every one of which is single-Section
+        by its own model. A formatting mark is not anchored — each section keeps its own
+        spans over its own string — so a selection crossing a section break can be made
+        bold perfectly safely, and greying the row would be refusing something that works.
+      */}
+      {onToggleMark && (
+        <div className="pc-format-row" role="group" aria-label="Formatting">
+          {TEXT_MARK_KINDS.map((kind) => {
+            const swatches = swatchesFor(kind)
+            const active = activeMarks?.find((mark) => mark.kind === kind)
+            return (
+              <span className="pc-format-slot" key={kind}>
+                <button
+                  type="button"
+                  className={`pc-format-btn pc-format-btn--${kind}`}
+                  aria-label={MARK_LABEL[kind]}
+                  title={MARK_LABEL[kind]}
+                  aria-pressed={active !== undefined}
+                  {...(swatches.length > 0
+                    ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': openSwatch === kind }
+                    : {})}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    // A valued kind opens its swatches; the three plain ones just fire.
+                    if (swatches.length === 0) onToggleMark(kind)
+                    else setOpenSwatch((current) => (current === kind ? null : kind))
+                  }}
+                >
+                  {MARK_FACE[kind]}
+                </button>
+                {openSwatch === kind && (
+                  <span className="pc-swatches" role="menu" aria-label={MARK_LABEL[kind]}>
+                    {swatches.map((swatch: TextMarkSwatch) => (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active?.value === swatch.id}
+                        /* The NAME is the label, never the colour alone (ADR 0004). */
+                        aria-label={swatch.label}
+                        title={swatch.label}
+                        className={`pc-swatch w-mark-${kind}-${swatch.id}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          onToggleMark(kind, swatch.id)
+                          setOpenSwatch(null)
+                        }}
+                      >
+                        {swatch.label}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
+            )
+          })}
+        </div>
+      )}
       <button
         type="button"
         className="pc-comment-bar-btn"

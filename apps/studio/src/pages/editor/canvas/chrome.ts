@@ -26,6 +26,8 @@ import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { attrString } from './schema'
 import {
   buildSectionTools,
+  buildDeliveryMarker,
+  deliveryMarkerKey,
   sectionToolsKey,
   type SectionToolsHandlers,
   type SectionToolsInfo,
@@ -109,7 +111,7 @@ export function chromeSignature(chrome: CanvasChrome): string {
   const sections = [...chrome.sections]
     .map(
       ([id, s]) =>
-        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}`,
+        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}.${s.delivery ?? ''}`,
     )
     .join(',')
   const comments = (chrome.comments ?? []).map((comment) => `${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
@@ -281,6 +283,24 @@ export function chromePlugin(box: ChromeBox): Plugin {
                 offset + node.nodeSize,
                 { class: classes.join(' ') },
                 { section: id },
+              ),
+            )
+          }
+
+          // The delivery marker is its OWN widget, standing, never revealed on hover:
+          // "To camera 2" that you have to hover to read is not a cue (ADR 0036 §2).
+          const delivery = info.delivery ?? ''
+          if (delivery) {
+            decorations.push(
+              Decoration.widget(
+                offset + 1,
+                () => buildDeliveryMarker(id, delivery, chrome.handlers.onOpenDelivery),
+                {
+                  key: deliveryMarkerKey(id, delivery),
+                  side: -1,
+                  stopEvent: () => true,
+                  ignoreSelection: true,
+                },
               ),
             )
           }

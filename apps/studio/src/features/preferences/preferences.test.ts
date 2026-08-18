@@ -1,0 +1,116 @@
+/**
+ * THE PREFERENCES RECORD (N6, ADR 0034; Feature Register `FR-U066`).
+ *
+ * Three promises are checked here, and each one has already been broken somewhere else
+ * in this studio at least once:
+ *
+ *  · **A corrupt or blocked store must never break the studio.** Every layout reader in
+ *    this codebase falls back rather than throwing, and this one is read at the very
+ *    first render, above `StudioProvider` — so a `JSON.parse` throwing here would be a
+ *    blank screen rather than a lost setting.
+ *  · **Nothing on disk is rewritten to gain a nicer shape.** `editorWidth` keeps the key
+ *    N1 gave it, because a saved layout already names it under that name.
+ *  · **"Follow the system" must keep following it**, and must always resolve to a theme
+ *    that is fully defined — never to the token file's own `auto`, which declares the
+ *    dark half only.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  DEFAULT_PREFERENCES,
+  paceOf,
+  parsePreferences,
+  readPreferences,
+  resolveTheme,
+  writePreferences,
+} from './preferences'
+
+const PREFERENCES_KEY = 'katib.preferences'
+const EDITOR_WIDTH_KEY = 'katib.editor.editorWidth'
+
+beforeEach(() => localStorage.clear())
+afterEach(() => localStorage.clear())
+
+describe('the shipped defaults', () => {
+  it('carry NO pace at all, so the studio keeps following each Format’s own clock', () => {
+    // A stored copy of 150 would look identical today and be wrong the day a Format
+    // changed. Absence is the setting.
+    expect(DEFAULT_PREFERENCES.readingWpm).toBeUndefined()
+    expect(DEFAULT_PREFERENCES.speakingWpm).toBeUndefined()
+    expect(paceOf(DEFAULT_PREFERENCES)).toEqual({})
+  })
+
+  it('keep every behaviour that shipped before this window existed', () => {
+    expect(DEFAULT_PREFERENCES.editorWidth).toBe('standard')
+    // D2's option C, which is what N5 shipped for everyone.
+    expect(DEFAULT_PREFERENCES.rightClick).toBe('selection')
+    expect(DEFAULT_PREFERENCES.theme).toBe('paper')
+  })
+})
+
+describe('reading a record', () => {
+  it('falls back rather than throwing on anything at all', () => {
+    expect(parsePreferences(null, null)).toEqual(DEFAULT_PREFERENCES)
+    expect(parsePreferences('not an object', null)).toEqual(DEFAULT_PREFERENCES)
+    expect(parsePreferences({ theme: 'chartreuse', rightClick: 42 }, 'enormous')).toEqual(
+      DEFAULT_PREFERENCES,
+    )
+  })
+
+  it('survives a corrupt store', () => {
+    localStorage.setItem(PREFERENCES_KEY, '{ not json')
+    expect(readPreferences()).toEqual(DEFAULT_PREFERENCES)
+  })
+
+  it('drops a pace outside the sane range instead of storing it', () => {
+    expect(parsePreferences({ speakingWpm: 5 }, null).speakingWpm).toBeUndefined()
+    expect(parsePreferences({ speakingWpm: 9000 }, null).speakingWpm).toBeUndefined()
+    expect(parsePreferences({ speakingWpm: 130 }, null).speakingWpm).toBe(130)
+  })
+})
+
+describe('where the record is kept', () => {
+  it('reads the editor width from the key it has had since N1', () => {
+    localStorage.setItem(EDITOR_WIDTH_KEY, 'wide')
+    expect(readPreferences().editorWidth).toBe('wide')
+  })
+
+  it('writes it back to that same key, so a saved layout still finds it', () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, editorWidth: 'full', speakingWpm: 130 })
+    expect(localStorage.getItem(EDITOR_WIDTH_KEY)).toBe('full')
+    // …and the width is NOT duplicated into the JSON, or there would be two answers.
+    const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}') as Record<
+      string,
+      unknown
+    >
+    expect(stored.editorWidth).toBeUndefined()
+    expect(stored.speakingWpm).toBe(130)
+  })
+
+  it('round-trips everything the writer set', () => {
+    const chosen = {
+      ...DEFAULT_PREFERENCES,
+      readingWpm: 200,
+      speakingWpm: 120,
+      editorWidth: 'wide' as const,
+      rightClick: 'browser' as const,
+      theme: 'ink' as const,
+    }
+    writePreferences(chosen)
+    expect(readPreferences()).toEqual(chosen)
+    expect(paceOf(readPreferences())).toEqual({ readingWpm: 200, speakingWpm: 120 })
+  })
+})
+
+describe('the theme actually put on the root element', () => {
+  it('is always a theme that is fully defined, never “auto”', () => {
+    expect(resolveTheme('paper', true)).toBe('paper')
+    expect(resolveTheme('ink', false)).toBe('ink')
+    expect(resolveTheme('system', true)).toBe('ink')
+    expect(resolveTheme('system', false)).toBe('paper')
+  })
+
+  it('lets an explicit choice beat the system, in both directions', () => {
+    expect(resolveTheme('paper', true)).not.toBe(resolveTheme('system', true))
+    expect(resolveTheme('ink', false)).not.toBe(resolveTheme('system', false))
+  })
+})

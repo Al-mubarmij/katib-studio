@@ -1,0 +1,452 @@
+import { describe, expect, it } from 'vitest'
+import {
+  autocueBlocks,
+  collapseWhitespace,
+  countWords,
+  createDocument,
+  deliverablesOf,
+  documentRuntimeMinutes,
+  editorHandoffHtml,
+  derivedCaptions,
+  findMatches,
+  hasOrphanTranscriptLanguage,
+  isTranscriptsEmpty,
+  marksOf,
+  removeSection,
+  replaceAll,
+  setShotRowField,
+  setTranscriptField,
+  shotListCsv,
+  splitSentences,
+  toAutocue,
+  toEmailHtml,
+  toMarkdown,
+  toPlainText,
+  transcriptsOf,
+  updateSection,
+  withDeliverables,
+  withTranscripts,
+  type DeliverableExportLabels,
+  publishPreflight,
+  type Format,
+  type PublishContext,
+  type PublishRecipe,
+  type StudioDocument,
+} from './index'
+
+/**
+ * N7 — THE READ AND THE RECORD, proved end to end (ADR 0035, ADR 0036).
+ *
+ * The two round trips this phase promised in as many words, plus the five structural
+ * exclusions a delivery mark and a transcript depend on. Each block below is one of the
+ * things the phase said it would prove rather than assume.
+ */
+
+const NOW = '2026-08-18T00:00:00.000Z'
+
+const FORMAT: Format = {
+  id: 'format.long-video',
+  family: 'format.long-video',
+  label: 'Video script',
+  lengthUnit: 'run-min',
+  editorSurface: 'teleprompter',
+  structureTemplate: [{ role: 'hook', label: 'Hook' }],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: ['export.autocue'],
+  repurposeTargets: [],
+  methodTags: [],
+}
+
+function doc(body: string, title = 'Hook'): StudioDocument {
+  const base = createDocument(FORMAT, { now: NOW, id: 'doc-1', title: 'A script' })
+  const first = base.sections[0]
+  if (!first) throw new Error('the format template gave no section')
+  return { ...base, sections: [{ ...first, id: 's1', title, body }] }
+}
+
+const LABELS: DeliverableExportLabels = {
+  shotColumns: {
+    ordinal: '#',
+    section: 'Section',
+    visual: 'Visual',
+    footageType: 'Footage type',
+    source: 'Source',
+    notes: 'Notes',
+    delivery: 'Delivery',
+  },
+  footageTypeLabel: (id) => id,
+  deliveryMarkLabel: (id) => (id === 'delivery.to-camera-2' ? 'To camera 2' : id),
+  hasDeliveryMarks: true,
+  screenNoteLabels: () => ({ label: '', primaryLabel: '', secondaryLabel: '', scriptCue: '' }),
+  captions: { charactersPerLine: 42, linesPerCaption: 2, untimedNote: '', handoffNote: '' },
+  shortColumns: {
+    ordinal: '#',
+    section: 'Section',
+    title: 'Title',
+    hook: 'Hook',
+    coverLine: 'Cover line',
+    caption: 'Caption',
+    duration: 'Estimated duration',
+    script: 'Script',
+  },
+}
+
+/* ---- item 5: the soft line break (ADR 0036 §4) ---------------------------- */
+
+describe('a soft line break is one \\n inside the paragraph', () => {
+  const SOFT = 'Two lines that\nbelong together.\n\nA second paragraph.'
+
+  it('survives the stored string untouched — a blank line still means paragraph', () => {
+    const d = updateSection(doc(''), 's1', { body: SOFT })
+    expect(d.sections[0]?.body).toBe(SOFT)
+  })
+
+  it('is whitespace to the word count and the clocks, so no number moves', () => {
+    expect(countWords('two lines\nhere')).toBe(countWords('two lines here'))
+    const soft = documentRuntimeMinutes(doc('two lines\nhere'), 150)
+    const hard = documentRuntimeMinutes(doc('two lines here'), 150)
+    expect(soft).toBe(hard)
+  })
+
+  it('does NOT fabricate a sentence boundary in the prompter feed', () => {
+    // `toAutocue` collapses internal whitespace BEFORE splitting, with the reason
+    // written beside it: on a prompter the LINE is the unit of reading.
+    const lines = toAutocue(doc('The reactor was\nrunning an experiment. Then it stopped.'))
+      .split('\n')
+      .filter((line) => line && !line.startsWith('['))
+    expect(lines).toEqual(['The reactor was running an experiment.', 'Then it stopped.'])
+  })
+
+  it('DOES break a caption there, and that is the documented rule in the other direction', () => {
+    // `splitSentences` honours a break the writer typed; the caption chunker does not
+    // collapse first. Both behaviours predate this phase and both are now pinned.
+    expect(splitSentences('one\ntwo')).toEqual(['one', 'two'])
+    const cues = derivedCaptions(doc('The first line\nthe second line.'), LABELS.captions)
+    expect(cues.length).toBe(2)
+  })
+
+  it('passes through the plain-text and Markdown exports byte for byte', () => {
+    const d = doc(SOFT)
+    expect(toPlainText(d)).toContain(SOFT)
+    expect(toMarkdown(d)).toContain(SOFT)
+  })
+
+  it('becomes a <br> in the email HTML, and a blank line still becomes a new <p>', () => {
+    const html = toEmailHtml(doc(SOFT))
+    expect(html).toContain('Two lines that<br>')
+    expect(html.match(/<p /g)?.length).toBe(2)
+  })
+
+  it('leaves Find’s offsets alone — a \\n is one ordinary character', () => {
+    const d = doc('alpha\nbeta')
+    const hits = findMatches(d, 'beta')
+    expect(hits[0]?.start).toBe(6)
+    expect(d.sections[0]?.body.slice(6, 10)).toBe('beta')
+  })
+
+  it('does the same in Arabic', () => {
+    const arabic = 'سطران معًا\nفي فقرة واحدة.\n\nفقرة ثانية.'
+    const d = updateSection(doc(''), 's1', { body: arabic })
+    expect(d.sections[0]?.body).toBe(arabic)
+    const lines = toAutocue(d).split('\n').filter((line) => line && !line.startsWith('['))
+    expect(lines).toEqual(['سطران معًا في فقرة واحدة.', 'فقرة ثانية.'])
+  })
+})
+
+/* ---- item 4: formatting marks round-trip (ADR 0035) ------------------------ */
+
+describe('formatting marks ride over the plain string', () => {
+  it('the canvas’s own marks are stored as given, and are residue-free when cleared', () => {
+    const withMark = updateSection(doc('alpha beta'), 's1', {
+      body: 'alpha beta',
+      marks: [{ kind: 'bold', start: 0, end: 5 }],
+    })
+    expect(marksOf(withMark.sections[0]!)).toEqual([{ kind: 'bold', start: 0, end: 5 }])
+    const cleared = updateSection(withMark, 's1', { body: 'alpha beta', marks: [] })
+    expect('marks' in cleared.sections[0]!).toBe(false)
+  })
+
+  it('a body write WITHOUT marks remaps them conservatively — Find and Replace', () => {
+    const d = updateSection(doc('alpha beta gamma'), 's1', {
+      body: 'alpha beta gamma',
+      marks: [{ kind: 'bold', start: 11, end: 16 }],
+    })
+    const replaced = replaceAll(d, 'beta', 'B')
+    expect(replaced.doc.sections[0]?.body).toBe('alpha B gamma')
+    const marks = marksOf(replaced.doc.sections[0]!)
+    expect(marks).toEqual([{ kind: 'bold', start: 8, end: 13 }])
+    expect(replaced.doc.sections[0]?.body.slice(8, 13)).toBe('gamma')
+  })
+
+  it('leaves the word count, the clock and Find exactly as they were', () => {
+    const plain = doc('alpha beta gamma')
+    const marked = updateSection(plain, 's1', {
+      body: 'alpha beta gamma',
+      marks: [{ kind: 'highlight', start: 0, end: 5, value: 'green' }],
+    })
+    expect(countWords(marked.sections[0]!.body)).toBe(countWords(plain.sections[0]!.body))
+    expect(documentRuntimeMinutes(marked, 150)).toBe(
+      documentRuntimeMinutes(plain, 150),
+    )
+    expect(findMatches(marked, 'gamma')).toEqual(findMatches(plain, 'gamma'))
+  })
+
+  it('travels with the section a Cut removes, because a Cut keeps the whole Section', () => {
+    const d = updateSection(doc('alpha'), 's1', {
+      body: 'alpha',
+      marks: [{ kind: 'underline', start: 0, end: 5 }],
+    })
+    const cut = d.sections[0]!
+    const after = removeSection(d, 's1')
+    expect(after.sections).toHaveLength(0)
+    // The Cut tray holds the Section object itself, so the marks are already in it.
+    expect(marksOf(cut)).toEqual([{ kind: 'underline', start: 0, end: 5 }])
+  })
+
+  it('is DROPPED, silently, by every plain-text output', () => {
+    const d = updateSection(doc('alpha beta'), 's1', {
+      body: 'alpha beta',
+      marks: [{ kind: 'bold', start: 0, end: 5 }],
+    })
+    for (const out of [toPlainText(d), toMarkdown(d), toAutocue(d)]) {
+      expect(out).not.toContain('**')
+      expect(out).not.toContain('<strong')
+      expect(out).toContain('alpha beta')
+    }
+    expect(derivedCaptions(d, LABELS.captions).map((cue) => cue.lines.join(' '))).toEqual([
+      'alpha beta',
+    ])
+  })
+
+  it('IS rendered by the email HTML, as the semantic element', () => {
+    const d = updateSection(doc('alpha beta'), 's1', {
+      body: 'alpha beta',
+      marks: [
+        { kind: 'bold', start: 0, end: 5 },
+        { kind: 'highlight', start: 6, end: 10, value: 'green' },
+      ],
+    })
+    const html = toEmailHtml(d)
+    expect(html).toContain('<strong>alpha</strong>')
+    expect(html).toContain('w-mark-highlight-green')
+  })
+
+  it('IS rendered in the handed-off page, with its own stylesheet and the shared class names', () => {
+    const d = updateSection(doc('The reactor was running an experiment.'), 's1', {
+      body: 'The reactor was running an experiment.',
+      marks: [
+        { kind: 'bold', start: 4, end: 11 },
+        { kind: 'underline', start: 12, end: 15 },
+        { kind: 'highlight', start: 24, end: 37, value: 'blue' },
+      ],
+    })
+    const page = editorHandoffHtml(d, LABELS).content
+    expect(page).toContain('<strong>reactor</strong>')
+    expect(page).toContain('<u>was</u>')
+    expect(page).toContain('<span class="w-mark-highlight-blue">an experiment</span>')
+    // The page carries its own rule for the class, because a handed-off file has no
+    // design tokens: `var(--w-chart-2)` reaches a recipient's browser as nothing.
+    expect(page).toContain('.w-mark-highlight-blue{background:')
+    expect(page).not.toContain('var(--w-chart')
+  })
+
+  it('carries a soft line break into the handed-off page as a real line break', () => {
+    const page = editorHandoffHtml(doc('One line\nand the next.'), LABELS).content
+    // The <pre> keeps it verbatim; `white-space: pre-wrap` is what draws it.
+    expect(page).toContain('One line\nand the next.')
+    expect(page).toContain('pre.script{white-space:pre-wrap')
+  })
+
+  it('reaches the prompter’s own structure as runs, and the .txt as plain text', () => {
+    const d = updateSection(doc('alpha beta.'), 's1', {
+      body: 'alpha beta.',
+      marks: [{ kind: 'bold', start: 0, end: 5 }],
+    })
+    const line = autocueBlocks(d)[0]?.lines[0]
+    expect(line?.text).toBe('alpha beta.')
+    expect(line?.runs.map((run) => [run.text, run.marks.map((m) => m.kind)])).toEqual([
+      ['alpha', ['bold']],
+      [' beta.', []],
+    ])
+    expect(toAutocue(d)).toContain('alpha beta.')
+  })
+
+  it('carries a mark through the prompter’s whitespace collapse, offset by offset', () => {
+    const { text, map } = collapseWhitespace('  alpha   beta  ')
+    expect(text).toBe('alpha beta')
+    expect(map).toHaveLength(text.length)
+    expect(map[0]).toBe(2)
+    expect(map[6]).toBe(10)
+  })
+})
+
+/* ---- item 2: delivery marks are excluded by construction (ADR 0036 §2) ----- */
+
+describe('a delivery mark never reaches anything spoken', () => {
+  const marked = () =>
+    withDeliverables(
+      doc('The reactor was running an experiment.'),
+      setShotRowField(deliverablesOf(doc('')), 's1', 'delivery', 'delivery.to-camera-2'),
+    )
+
+  it('is stored beside the prose, never inside it', () => {
+    const d = marked()
+    expect(d.sections[0]?.body).toBe('The reactor was running an experiment.')
+    expect(deliverablesOf(d).shots?.s1?.delivery).toBe('delivery.to-camera-2')
+  })
+
+  it('is in none of the word count, the clock, the captions, the autocue or the prompter', () => {
+    const d = marked()
+    const plain = doc('The reactor was running an experiment.')
+    expect(countWords(d.sections[0]!.body)).toBe(countWords(plain.sections[0]!.body))
+    expect(documentRuntimeMinutes(d, 150)).toBe(
+      documentRuntimeMinutes(plain, 150),
+    )
+    expect(toAutocue(d)).not.toContain('camera')
+    expect(JSON.stringify(autocueBlocks(d))).not.toContain('camera')
+    expect(JSON.stringify(derivedCaptions(d, LABELS.captions))).not.toContain('camera')
+  })
+
+  it('IS a column in the shot list, before Visual', () => {
+    const csv = shotListCsv(marked(), LABELS).content
+    const [header, first] = csv.split('\r\n')
+    expect(header).toContain('"Delivery","Visual"')
+    expect(first).toContain('"To camera 2"')
+  })
+
+  it('disappears entirely when the production declares no delivery vocabulary', () => {
+    const csv = shotListCsv(marked(), { ...LABELS, hasDeliveryMarks: false }).content
+    expect(csv.split('\r\n')[0]).not.toContain('Delivery')
+  })
+})
+
+/* ---- item 3: the two transcripts (ADR 0036 §3) ---------------------------- */
+
+describe('the two transcripts are not the script', () => {
+  it('is residue-free: blanking a field deletes it, and an empty record keeps no key', () => {
+    const d = withTranscripts(doc(''), setTranscriptField({}, 'recorded', 'what was said'))
+    expect(transcriptsOf(d).recorded).toBe('what was said')
+    const cleared = withTranscripts(d, setTranscriptField(transcriptsOf(d), 'recorded', ''))
+    expect(cleared.transcripts).toBeUndefined()
+    expect(isTranscriptsEmpty(transcriptsOf(cleared))).toBe(true)
+  })
+
+  it('is counted in nothing: not the words, not the clock, not the captions, not the prompter', () => {
+    const plain = doc('Only this is the script.')
+    const d = withTranscripts(plain, {
+      recorded: 'This is a completely different and much much longer thing that was said.',
+      translated: 'وهذا نص آخر تمامًا.',
+      translatedLanguage: 'Arabic',
+    })
+    expect(documentRuntimeMinutes(d, 150)).toBe(
+      documentRuntimeMinutes(plain, 150),
+    )
+    expect(toAutocue(d)).toBe(toAutocue(plain))
+    expect(toPlainText(d)).toBe(toPlainText(plain))
+    expect(toMarkdown(d)).toBe(toMarkdown(plain))
+    expect(derivedCaptions(d, LABELS.captions)).toEqual(derivedCaptions(plain, LABELS.captions))
+  })
+
+  it('states the fact that a language was named with nothing in it, and fixes nothing', () => {
+    expect(hasOrphanTranscriptLanguage({ translatedLanguage: 'Arabic' })).toBe(true)
+    expect(hasOrphanTranscriptLanguage({ translatedLanguage: 'Arabic', translated: 'x' })).toBe(
+      false,
+    )
+  })
+})
+
+/* ---- item 6: the report you read BEFORE you hand off (`FR-U059`) ----------- */
+
+describe('the Hand off preflight report (FR-U059, ADR 0036 §5)', () => {
+  const CONTEXT = (document: StudioDocument): PublishContext => ({
+    document,
+    labels: LABELS,
+    chapterClock: { speakingWpm: 150 },
+    briefFields: [{ id: 'idea', label: 'The one idea' }],
+    format: FORMAT,
+  })
+
+  const RECIPE: PublishRecipe = {
+    id: 'publish.test',
+    label: 'Test handoff',
+    blurb: '',
+    folders: [
+      { name: '01-script', label: 'The script' },
+      { name: '04-working-notes', label: 'Yours' },
+    ],
+    items: [
+      {
+        id: 'script',
+        label: 'Script',
+        note: '',
+        folder: '01-script',
+        nature: 'out',
+        files: [{ artifactId: 'publish.script.master', filename: 'master.md' }],
+      },
+      {
+        id: 'brief',
+        label: 'Brief',
+        note: '',
+        folder: '04-working-notes',
+        nature: 'internal',
+        files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
+      },
+    ],
+    neverIncluded: [],
+  }
+
+  const report = (document: StudioDocument, selection: string[]) =>
+    publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(document),
+      selection: new Set(selection),
+      document,
+      format: FORMAT,
+    })
+
+  it('says nothing would stop it when nothing would', () => {
+    const out = report(doc('The reactor was running an experiment.'), ['script'])
+    expect(out.wouldRefuse).toBe(false)
+    expect(out.findings).toEqual([])
+  })
+
+  it('reports the engine’s OWN refusal, in the engine’s own words, before the button', () => {
+    const out = report(doc(''), ['script'])
+    expect(out.wouldRefuse).toBe(true)
+    expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
+  })
+
+  it('says so when nothing is ticked, rather than leaving the engine to say it obscurely', () => {
+    const out = report(doc('Words.'), [])
+    expect(out.wouldRefuse).toBe(true)
+    expect(out.findings.map((finding) => finding.kind)).toContain('nothing-selected')
+  })
+
+  it('names a ticked item that has nothing in it, and does NOT call that a refusal', () => {
+    const out = report(doc('Words.'), ['script', 'brief'])
+    const empty = out.findings.find((finding) => finding.kind === 'empty-selected')
+    expect(empty?.message).toContain('Brief')
+    expect(out.wouldRefuse).toBe(false)
+  })
+
+  it('names what is being HELD BACK, as a fact and never as a fault', () => {
+    const withBrief: StudioDocument = {
+      ...doc('Words.'),
+      brief: { fields: { idea: 'Why it exploded' } },
+    }
+    const out = report(withBrief, ['script'])
+    const held = out.findings.find((finding) => finding.kind === 'held-back')
+    expect(held?.message).toContain('Brief')
+    expect(held?.message).toContain('That is the default')
+    expect(out.wouldRefuse).toBe(false)
+  })
+
+  it('carries no score, percentage, grade or verdict word anywhere in it (ADR 0004)', () => {
+    const out = report(doc(''), ['script', 'brief'])
+    const text = out.findings.map((finding) => finding.message).join(' ').toLowerCase()
+    for (const banned of ['%', 'score', 'out of', 'ready', 'grade', 'rating', 'pass', 'fail']) {
+      expect(text).not.toContain(banned)
+    }
+  })
+})

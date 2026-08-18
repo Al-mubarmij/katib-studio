@@ -33,6 +33,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf } from './brief'
+import { type PaceDefaults } from './pace'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind } from './documentDeliverables'
 import {
@@ -51,6 +52,8 @@ import {
   shotListHtml,
 } from './deliverableExports'
 import {
+  preflightProductionInputs,
+  validateProductionPacketRegistry,
   type DeliverableSetDefinition,
   type ProductionArtifactDefinition,
   type ProductionPacket,
@@ -58,6 +61,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { type StudioDocument } from './document'
+import { transcriptsOf } from './transcripts'
 import { type Format } from './types'
 import { escapeHtml, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -120,6 +124,14 @@ export interface PublishContext {
    * default rather than to a made-up number.
    */
   format: Format | null
+  /**
+   * The writer's own studio-wide pace (`pace.ts`, N6), so a handed-off file counts at
+   * the same speed the screen it was read on did. Passed in like `labels` and
+   * `chapterClock` rather than declared as a packet INPUT, for the same reason those
+   * are not: it is configuration the caller resolves, not part of the writer's work.
+   * Absent means the Format's own labelled clock, exactly as before.
+   */
+  pace?: PaceDefaults
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -184,6 +196,26 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
   },
 
+  // ---- the two transcripts (ADR 0036 §3) -------------------------------------
+  //
+  // Verbatim, with one header line naming what the file is so a recipient cannot mistake
+  // it for the script. Nothing is tidied: what was said is what was said, and a
+  // translation the writer pasted is theirs.
+  'publish.transcript.recorded': ({ document }) => {
+    const text = (transcriptsOf(document).recorded ?? '').trim()
+    return text ? `AS-RECORDED TRANSCRIPT — not the script.\n\n${text}\n` : ''
+  },
+  'publish.transcript.translated': ({ document }) => {
+    const record = transcriptsOf(document)
+    const text = (record.translated ?? '').trim()
+    if (!text) return ''
+    const language = (record.translatedLanguage ?? '').trim()
+    const header = language
+      ? `TRANSLATED TRANSCRIPT (${language}) — not the script, and not translated by the studio.`
+      : 'TRANSLATED TRANSCRIPT — not the script, and not translated by the studio.'
+    return `${header}\n\n${text}\n`
+  },
+
   // ---- packaging (ADR 0024's own records and derivations) ---------------------
   'publish.packaging.titles': ({ document }) => {
     const packaging = packagingOf(document)
@@ -234,10 +266,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasTerms(document) ? pronunciationCsv(document).content : '',
   'publish.deliverables.pronunciation-html': ({ document }) =>
     hasTerms(document) ? pronunciationHtml(document).content : '',
-  'publish.deliverables.shorts-csv': ({ document, labels, format }) =>
-    hasShorts(document) ? shortsCsv(document, labels, format).content : '',
-  'publish.deliverables.shorts-html': ({ document, labels, format }) =>
-    hasShorts(document) ? shortsHtml(document, labels, format).content : '',
+  'publish.deliverables.shorts-csv': ({ document, labels, format, pace }) =>
+    hasShorts(document) ? shortsCsv(document, labels, format, pace).content : '',
+  'publish.deliverables.shorts-html': ({ document, labels, format, pace }) =>
+    hasShorts(document) ? shortsHtml(document, labels, format, pace).content : '',
 
   // ---- the writer's own material. Only ever here because the writer said yes. ---
   'publish.internal.brief': ({ document, briefFields }) => {
@@ -330,7 +362,12 @@ export function publishableItems(
 // 2026-08-17: the shorts files gained a title, a cover line and an estimated duration,
 // the handoff page names all four of a short's fields, and every entry inside the
 // archive is prefixed with the project slug (ADR 0030). All three change the bytes.
-const PUBLISH_BUILDER_REVISION = '2026-08-17'
+// 2026-08-17b: a marked Short's estimated duration and the chapter times are now
+// counted at the writer's own studio-wide pace where they have set one (N6, ADR 0034),
+// so the handed-off file can never disagree with the screen it was read on. It changes
+// the bytes only for a writer who has set a pace, and a revision must track behaviour
+// (ADR 0021) whether or not every writer sees the difference.
+const PUBLISH_BUILDER_REVISION = '2026-08-17b'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -674,5 +711,126 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     mime: ZIP_MIME,
     bytes: zipArchive(entries, options.generatedAt),
     paths: entries.map((entry) => entry.path),
+  }
+}
+
+/* ---- the report you read BEFORE you hand off (`FR-U059`, ADR 0036 §5) ------------- */
+
+/**
+ * WHY THIS EXISTS AT ALL. ADR 0027 gave the packet engine its first real recipient and
+ * shipped its fail-closed REFUSAL: when a packet cannot be assembled, Hand off writes
+ * nothing and states the reason. `FR-U059` has said, in the register, in those words,
+ * since Phase 5 that a refusal after the fact is not a report before it. This is the
+ * report — read at the head of the view, over the choice as it stands, before the button.
+ *
+ * WHAT MAKES IT HONEST. It runs the packet engine's OWN preflight, over the same
+ * registry the button would build from the same selection: `validateProductionPacketRegistry`
+ * and `preflightProductionInputs`, unchanged and not re-implemented. A report that could
+ * disagree with the thing it predicts would be worse than no report at all.
+ *
+ * WHAT IT IS NOT. Not a score, a percentage, a readiness bar, a traffic light or a badge
+ * (ADR 0004; ADR 0024 refused the same shape for titles). Each finding is one plain
+ * sentence naming one fact. And it never gates the button: a writer may hand off with
+ * findings showing, and the engine's own refusal is still what actually stops a broken
+ * packet.
+ */
+export type PublishFindingKind =
+  /** The engine would refuse. Named in its own words. */
+  | 'refusal'
+  /** Ticked, declared, and there is nothing written in it — so it will be left out. */
+  | 'empty-selected'
+  /** Nothing at all is ticked, so there would be no folder worth sending. */
+  | 'nothing-selected'
+  /** Something the writer's own material says, stated as a fact and never as a fault. */
+  | 'held-back'
+
+export interface PublishFinding {
+  /** Stable identity, so a list can be keyed and a test can name one. */
+  id: string
+  kind: PublishFindingKind
+  /** One plain sentence. The whole finding. */
+  message: string
+}
+
+export interface PublishPreflightReport {
+  /** True when the engine would refuse to write anything at all. */
+  wouldRefuse: boolean
+  findings: readonly PublishFinding[]
+}
+
+export interface PublishPreflightOptions extends PublishRegistryOptions {
+  document: StudioDocument
+  format: Format
+}
+
+/**
+ * Run the report. Pure — it builds the same registry the button builds and asks the
+ * engine's preflight about it, without running a single builder and without writing
+ * anything.
+ */
+export function publishPreflight(options: PublishPreflightOptions): PublishPreflightReport {
+  const findings: PublishFinding[] = []
+  const registry = buildPublishRegistry(options)
+  const chosen = selectedPublishItems(options)
+
+  // The engine's own two checks, in its own words, in its own stable order.
+  const declared = registry.artifacts.flatMap((artifact) => artifact.inputs)
+  const issues = [
+    ...validateProductionPacketRegistry(registry),
+    ...preflightProductionInputs(options.document, options.format, declared),
+  ].filter((issue) => issue.severity === 'error')
+  for (const issue of issues) {
+    findings.push({ id: `refusal:${issue.id}`, kind: 'refusal', message: issue.message })
+  }
+
+  // A registry with no artifacts is refused by the engine for a reason a writer cannot
+  // act on ("metadata is incomplete"), so the report says the actionable thing instead.
+  if (chosen.length === 0) {
+    findings.push({
+      id: 'nothing-selected',
+      kind: 'nothing-selected',
+      message: 'Nothing is ticked, so the folder would have no files in it.',
+    })
+  }
+
+  // Ticked and empty. Not a refusal — `buildPublishRegistry` leaves an empty file out
+  // deliberately, so one missing list never costs the writer the other six — but the
+  // writer ticked it and should be told it will not be there.
+  for (const item of options.recipe.items) {
+    if (!options.selection.has(item.id)) continue
+    if (publishItemHasContent(item, options.context)) continue
+    findings.push({
+      id: `empty:${item.id}`,
+      kind: 'empty-selected',
+      message: `“${item.label}” is ticked but has nothing written in it, so no file will be made for it.`,
+    })
+  }
+
+  // What is being kept back. ADR 0027's whole promise is that the writer's own working
+  // material is listed, named and OFF — this states which of those actually hold
+  // something, so "held back" is a choice the writer sees rather than an omission.
+  const heldBack = options.recipe.items.filter(
+    (item) =>
+      item.nature === 'internal' &&
+      !options.selection.has(item.id) &&
+      publishItemHasContent(item, options.context),
+  )
+  if (heldBack.length > 0) {
+    findings.push({
+      id: 'held-back',
+      kind: 'held-back',
+      message: `${heldBack.map((item) => `“${item.label}”`).join(', ')} ${
+        heldBack.length === 1 ? 'has' : 'have'
+      } something written in ${heldBack.length === 1 ? 'it' : 'them'} and ${
+        heldBack.length === 1 ? 'is' : 'are'
+      } being held back. That is the default; tick ${
+        heldBack.length === 1 ? 'it' : 'them'
+      } to send ${heldBack.length === 1 ? 'it' : 'them'}.`,
+    })
+  }
+
+  return {
+    wouldRefuse: issues.length > 0 || chosen.length === 0,
+    findings,
   }
 }

@@ -55,6 +55,9 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     undo: () => {},
     redo: () => {},
     openPalette: () => {},
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
     ...overrides,
   }
 }
@@ -70,6 +73,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     focusLens: false,
     skimLens: false,
     reelsLens: false,
+    prompterLens: false,
     coverageLens: false,
     marks: { comments: true, sourceLinks: true, screenNotes: true },
     setAllMarks: () => {},
@@ -83,6 +87,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},
+    togglePrompterLens: () => {},
     toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},

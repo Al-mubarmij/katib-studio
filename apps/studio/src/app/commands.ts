@@ -23,7 +23,12 @@
  * Layering (ADR 0002): this is the `app` layer, so it may read the types of the screens
  * below it. Nothing below imports from here — the menu bar is handed plain data.
  */
-import { type ExportMenuEntry, type ExportPresetId } from '@katib/core'
+import {
+  TEXT_MARK_KINDS,
+  type ExportMenuEntry,
+  type ExportPresetId,
+  type TextMarkKind,
+} from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 
@@ -125,6 +130,16 @@ export interface CommandContext {
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
   openPalette: () => void
+  /** Open the Preferences window (N6). Available on both screens. */
+  openPreferences: () => void
+  /**
+   * Open the Help window, optionally at one page. A view's own "How this works" link
+   * passes its topic id so the writer lands on the page about the thing they were
+   * looking at, which is VS Code's deep-linked-walkthrough idea without the walkthrough.
+   */
+  openHelp: (topic: string | null) => void
+  /** Make and open the tutorial project — a real project, seeded from pack data (N6). */
+  openTutorial: () => void
 }
 
 export interface Command {
@@ -196,6 +211,55 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
  * handle (saved layouts, the palette, tests); a menu is a place. Renaming ids to chase
  * a menu move would be churn with a migration attached.
  */
+/**
+ * One registry row per formatting mark (ADR 0035). Built from core's own declared order
+ * rather than written out five times, so a kind cannot exist in the storage, on the bar
+ * and in the stylesheet while quietly missing from the menu — which is exactly the drift
+ * the Shorts label guard was added for in N3.
+ *
+ * They live in EDIT rather than in a Format menu of their own, and that is the six-menu
+ * cap being kept rather than an opinion about where formatting belongs: ADR 0033 set the
+ * bar at six and said a seventh needs its own decision, and N7 is not a chrome phase.
+ * Edit is the honest second home — the history of your typing and what you do to the
+ * words you have in hand — and the route a writer actually reaches for is the contextual
+ * bar over the selection, which ADR 0035 §7 makes the primary one.
+ *
+ * ⌘B / ⌘I / ⌘U are the three keys every editor carries. Highlight and text colour take no
+ * key: both need a swatch, so a bare chord would have to pick one for the writer, and
+ * their real home is the bar's own two-step.
+ *
+ * Every row runs the SAME toggle the bar runs, which is what keeps "never the only
+ * route" true in both directions.
+ */
+const FORMAT_LABELS: Record<TextMarkKind, string> = {
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  highlight: 'Highlight',
+  color: 'Text colour',
+}
+
+const FORMAT_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
+  bold: 'Mod+B',
+  italic: 'Mod+I',
+  underline: 'Mod+U',
+}
+
+const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
+  const shortcut = FORMAT_SHORTCUTS[kind]
+  const command: Command = {
+    id: `edit.mark.${kind}`,
+    label: FORMAT_LABELS[kind],
+    menu: ['Edit'],
+    group: 'formatting',
+    // A caret is not a selection: formatting is something you do to words you have in
+    // hand, which is the same rule that keeps the bar from existing over a bare caret.
+    enabled: (ctx) => inEditor(ctx) && ctx.editor?.canFormat === true,
+    run: (ctx) => ctx.editor?.toggleFormatMark?.(kind),
+  }
+  return shortcut === undefined ? command : { ...command, shortcut }
+})
+
 const REGISTRY: CommandEntry[] = [
   // ---- File --------------------------------------------------------------
   // Every format is an equal starting point (ADR 0007), and the rows come from the
@@ -392,6 +456,24 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.view === 'editor',
     run: (c) => c.close(),
   },
+  {
+    id: 'file.preferences',
+    // THE SETTINGS ROW, and its home is the convention rather than a preference of
+    // ours. There is no application menu here (this is not a native Mac app), so the
+    // two remaining conventions are Windows/Linux's `File ▸ Options`/`File ▸
+    // Preferences` — Scrivener for Windows, and VS Code's `File ▸ Preferences ▸
+    // Settings` on every platform. `Mod+,` is the shortcut every one of them uses, and
+    // it is unclaimed here.
+    //
+    // Its own separator group: it acts on the STUDIO, while everything above it acts on
+    // a document or a project. Enabled everywhere, including the library — a writer
+    // must be able to set their pace or their theme before making a project (N6).
+    label: 'Preferences…',
+    menu: ['File'],
+    group: 'preferences',
+    shortcut: 'Mod+,',
+    run: (c) => c.openPreferences(),
+  },
 
   // ---- Edit --------------------------------------------------------------
   // What is left in Edit after N5 is what Edit means everywhere else: the history of
@@ -417,6 +499,7 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.canRedo,
     run: (c) => c.redo(),
   },
+  ...FORMAT_COMMANDS,
   {
     id: 'edit.findReplace',
     label: 'Find and replace',
@@ -781,6 +864,22 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => c.editor?.coverageLens ?? false,
     run: (c) => c.editor?.toggleCoverageLens(),
   },
+  {
+    id: 'view.lens.teleprompter',
+    // The script as the presenter will read it (ADR 0036 §1) — prompter type, one
+    // sentence to a line, playing at the labelled speaking clock. It is the fifth lens
+    // and the fourth in this exclusive family, and the roadmap's own "cold read /
+    // typeset lenses" row for this format.
+    //
+    // No shortcut, on the same rule as Shorts and Coverage: a lens you reach for between
+    // passes, not one you flip mid-sentence.
+    label: 'Teleprompter',
+    menu: ['View'],
+    group: 'lenses',
+    enabled: inEditor,
+    checked: (c) => c.editor?.prompterLens ?? false,
+    run: (c) => c.editor?.togglePrompterLens(),
+  },
   /**
    * VIEW ▸ MARKS — what the manuscript draws over the writing (N1).
    *
@@ -977,16 +1076,28 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'help.home',
-    // A LABELLED PLACEHOLDER, not an empty promise. The studio's law is disabled and
-    // never hidden, and ADR 0004's rule is that a status is a plainly labelled value —
-    // so the row that does not work yet says so, in the same words the roadmap uses,
-    // rather than being absent (a writer learns nothing from a menu that is missing
-    // what every other app has) or present-and-silently-dead. It becomes real in N6.
-    label: 'Studio help — coming in a later phase',
+    // Real as of N6. It was a labelled placeholder ("coming in a later phase") for
+    // exactly one phase, which is what ADR 0004 asks of a row that does not work yet —
+    // say so plainly rather than be absent or be present and silently dead.
+    label: 'Studio help',
     menu: ['Help'],
     group: 'help',
-    enabled: () => false,
-    run: () => {},
+    run: (c) => c.openHelp(null),
+  },
+  {
+    id: 'help.tutorial',
+    // Scrivener puts its interactive tutorial on the Help menu, and so does this. It is
+    // not in `File ▸ New project` on purpose: that menu lists the kinds of production a
+    // writer chooses between, and a tutorial is not one of them (the type carries
+    // `hidden` for exactly this).
+    //
+    // It makes a REAL project — same records, same tree, same Save, deletable like any
+    // other — so it goes through `newProjectOfType` like every other type rather than
+    // through a route of its own.
+    label: 'Open the tutorial project',
+    menu: ['Help'],
+    group: 'help',
+    run: (c) => c.openTutorial(),
   },
 ]
 
@@ -1001,6 +1112,31 @@ export function resolveCommands(ctx: CommandContext): Command[] {
     }
   }
   return out
+}
+
+/**
+ * Every command that has a keyboard shortcut, as plain rows for the Preferences window
+ * (N6). Resolved from the ONE registry against the live context, so the Shortcuts page
+ * cannot claim a key the menu bar does not have — and it is built HERE, in the app
+ * layer, because a page may not import this file (ADR 0002).
+ *
+ * Commands with no shortcut are left out on purpose: that page answers "what are my
+ * keys". The palette already answers "what can the studio do".
+ */
+export function buildShortcutRows(
+  ctx: CommandContext,
+): { id: string; path: string; label: string; keys: string }[] {
+  const rows: { id: string; path: string; label: string; keys: string }[] = []
+  for (const command of resolveCommands(ctx)) {
+    if (!command.shortcut || command.menu.length === 0) continue
+    rows.push({
+      id: command.id,
+      path: command.menu.join(' ▸ '),
+      label: commandLabel(command, ctx),
+      keys: formatShortcut(command.shortcut),
+    })
+  }
+  return rows
 }
 
 export function commandLabel(command: Command, ctx: CommandContext): string {

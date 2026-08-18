@@ -49,8 +49,11 @@ const LABELS: DeliverableExportLabels = {
     footageType: 'Footage type',
     source: 'Source',
     notes: 'Notes',
+    delivery: 'Delivery',
   },
   footageTypeLabel: (id) => id,
+  deliveryMarkLabel: (id) => id,
+  hasDeliveryMarks: true,
   screenNoteLabels: (kind) =>
     kind === 'lower-third'
       ? { label: 'Lower third', primaryLabel: 'Name', secondaryLabel: 'Role', scriptCue: 'LOWER THIRD:' }
@@ -126,7 +129,7 @@ function makeDocument(overrides: Partial<StudioDocument> = {}): StudioDocument {
       pinnedComment: 'Sources in the description.',
     },
     deliverables: {
-      shots: { s1: { visual: 'Archive of the control room', footageType: 'archive', source: 'IAEA', notes: '' } },
+      shots: { s1: { visual: 'Archive of the control room', footageType: 'archive', source: 'IAEA', notes: '', delivery: '' } },
       terms: [{ id: 't1', term: 'Chernobyl', respelling: 'chur-NOH-bil' }],
     },
     createdAt: NOW,

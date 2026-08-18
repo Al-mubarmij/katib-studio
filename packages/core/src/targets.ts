@@ -30,6 +30,7 @@
  */
 import { documentPlayableRuntimeMinutes, documentWordCount, clockTempos } from './document'
 import { type StudioDocument } from './document'
+import { normalisePaceDefaults, type PaceDefaults } from './pace'
 import { type Format } from './types'
 
 /**
@@ -120,12 +121,22 @@ export function setTargetWpm(
   return { minutes: target.minutes, wpm: whole }
 }
 
-/** The pace this target counts at: the writer's override, or the Format's speaking clock. */
+/**
+ * The pace this target counts at, nearest answer first: this document's own override,
+ * then the writer's studio-wide pace (`pace.ts`, N6), then the Format's speaking clock.
+ *
+ * The ladder has three rungs rather than two because the two writer-set numbers answer
+ * different questions and both are real. "I speak at 130" follows the WRITER and is set
+ * once in Preferences; "this particular script is read fast" follows the SCRIPT and is
+ * set on its target. The nearer record wins, which is the same rule a chapter label
+ * override already follows over a section title (ADR 0024).
+ */
 export function targetWpm(
   target: RuntimeTarget | undefined,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): number {
-  return target?.wpm ?? clockTempos(format).speakingWpm
+  return target?.wpm ?? clockTempos(format, pace).speakingWpm
 }
 
 /**
@@ -137,8 +148,12 @@ export function targetWpm(
  * two can never disagree about how fast this writer speaks (ADR 0030). It invents no
  * number — both halves are figures that already exist and are already labelled.
  */
-export function spokenWpm(doc: StudioDocument, format: Format | null | undefined): number {
-  return targetWpm(runtimeTargetOf(doc), format)
+export function spokenWpm(
+  doc: StudioDocument,
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): number {
+  return targetWpm(runtimeTargetOf(doc), format, pace)
 }
 
 /**
@@ -183,15 +198,20 @@ export function targetReadout(
   doc: StudioDocument,
   target: RuntimeTarget | undefined,
   format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
 ): TargetReadout | null {
   if (!target) return null
-  const wpm = targetWpm(target, format)
+  const wpm = targetWpm(target, format, pace)
   const budgetWords = wordBudget(target.minutes, wpm)
   const words = documentWordCount(doc)
   return {
     minutes: target.minutes,
     wpm,
-    ownPace: target.wpm !== undefined,
+    // True whenever the pace is the WRITER's rather than the Format's — from this
+    // script's own target, or from the studio-wide pace in Preferences (N6). It reads
+    // as "counted at your pace", and that sentence is equally true either way; which of
+    // the two set it is answered where each is set, not here.
+    ownPace: target.wpm !== undefined || normalisePaceDefaults(pace).speakingWpm !== undefined,
     budgetWords,
     words,
     remainingWords: budgetWords - words,

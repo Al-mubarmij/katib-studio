@@ -8,6 +8,7 @@ import {
   LONG_VIDEO_PUBLISH_RECIPE,
   deliverablesProfileFor,
 } from '@katib/packs'
+import { HelpLinkProvider } from '@/shared/helpLink'
 import { PublishView } from './PublishView'
 
 /**
@@ -32,11 +33,27 @@ function makeDocument(): StudioDocument {
     formatId: LONG_VIDEO_FORMAT.id,
     status: 'draft',
     sections: [
-      { id: 's1', role: 'hook', title: 'Hook', body: 'It was not the reactor that failed first.' },
-      { id: 's2', role: 'context', title: 'Context', body: 'The test began at midnight.' },
+      {
+        id: 's1',
+        role: 'hook',
+        title: 'Hook',
+        body: 'It was not the reactor that failed first.',
+      },
+      {
+        id: 's2',
+        role: 'context',
+        title: 'Context',
+        body: 'The test began at midnight.',
+      },
     ],
     materials: [
-      { id: 'm1', title: 'INSAG-7', source: 'IAEA', body: 'MY PRIVATE RESEARCH NOTE', rights: 'Cleared.' },
+      {
+        id: 'm1',
+        title: 'INSAG-7',
+        source: 'IAEA',
+        body: 'MY PRIVATE RESEARCH NOTE',
+        rights: 'Cleared.',
+      },
     ],
     brief: { fields: { 'key-message': 'MY PRIVATE ONE IDEA' } },
     packaging: {
@@ -72,17 +89,22 @@ function render(): void {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <PublishView
-        document={makeDocument()}
-        format={LONG_VIDEO_FORMAT}
-        project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-        recipe={LONG_VIDEO_PUBLISH_RECIPE}
-        deliverablesProfile={profile}
-        briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-        chapterClock={{ speakingWpm: 150 }}
-        dirty={false}
-        now={() => NOW}
-      />,
+      // Wrapped, because "How this works" is only offered where the shell provides it —
+      // and this test's job is to prove the view offers the way back to the prose that
+      // moved into Help in N6.
+      <HelpLinkProvider openHelp={() => {}}>
+        <PublishView
+          document={makeDocument()}
+          format={LONG_VIDEO_FORMAT}
+          project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+          recipe={LONG_VIDEO_PUBLISH_RECIPE}
+          deliverablesProfile={profile}
+          briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+          chapterClock={{ speakingWpm: 150 }}
+          dirty={false}
+          now={() => NOW}
+        />
+      </HelpLinkProvider>,
     )
   })
 }
@@ -179,7 +201,10 @@ describe('the Hand off view', () => {
     expect(host?.querySelector('.pb-head__title')?.textContent).toBe('Hand off')
     const blurb = host?.querySelector('.pb-head__blurb')?.textContent ?? ''
     expect(blurb).toContain('Nothing is uploaded anywhere')
-    expect(blurb).toContain('Save a Project Copy')
+    // How this differs from the other three export promises moved to Help in N6 — the
+    // view keeps the one operative sentence and links to the page. `helpContent.test.ts`
+    // guards that the four promises are still told apart somewhere.
+    expect(host?.querySelector('.ed-help-link')).not.toBeNull()
   })
 
   it('writes an archive whose bytes hold no brief, research or comment', async () => {
@@ -214,9 +239,20 @@ describe('the Hand off view', () => {
 
   it('will not run with everything unticked', () => {
     render()
-    for (const id of ['script', 'script-sources', 'packaging', 'editor-handoff', 'shot-list', 'captions', 'pronunciation']) {
+    for (const id of [
+      'script',
+      'script-sources',
+      'packaging',
+      'editor-handoff',
+      'shot-list',
+      'captions',
+      'pronunciation',
+    ]) {
       const box = checkbox(id)
-      if (box.checked) act(() => { box.click() })
+      if (box.checked)
+        act(() => {
+          box.click()
+        })
     }
     const button = host?.querySelector<HTMLButtonElement>('.pb-run__go')
     expect(button?.disabled).toBe(true)

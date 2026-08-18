@@ -21,6 +21,7 @@ import {
   type StudioDocument,
 } from './document'
 import { splitSentences } from './sentences'
+import { markClassName, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
 import { type Format } from './types'
 
 /**
@@ -105,42 +106,158 @@ function markdownSectionBlock(doc: StudioDocument, section: Section): string | n
 /* ---- Autocue / teleprompter (export.autocue) ----------------------------- */
 
 /**
- * Teleprompter/autocue plain text. Per teleprompter script guidance the reader
- * scans one complete thought at a time, so each section's body is split into
- * sentences, one per line, under a short bracketed cue header (the section's
- * title, falling back to its role). Sections are separated by a blank line.
+ * ONE prompter line — a complete thought, already cut into runs so a renderer that can
+ * show the writer's formatting does, and one that cannot ignores it (ADR 0035 §6).
+ */
+export interface AutocueLine {
+  /** The line as plain text. What the `.txt` file writes, verbatim. */
+  text: string
+  /** The same line as marked runs. The `.txt` writer never looks at these. */
+  runs: readonly TextRun[]
+}
+
+/** One section's worth of prompter copy. */
+export interface AutocueBlock {
+  sectionId: string
+  /** The bracketed cue header — the section's title, falling back to its role. */
+  header: string
+  lines: readonly AutocueLine[]
+  /** The held-beat pause cues, printed as their own lines (ADR 0017). Never formatted. */
+  cues: readonly string[]
+}
+
+/**
+ * The prompter copy, as structure. `toAutocue()` below is this flattened, and the
+ * teleprompter lens (ADR 0036 §1) renders the very same value — so the file the
+ * presenter is emailed and the view the writer judges it in cannot disagree, because
+ * there is one text-generation path rather than two.
  *
- * Plain `text/plain` — a teleprompter reads unadorned text. Materials are not
- * part of the spoken script, so they are excluded (like every manuscript export).
+ * Materials are not part of the spoken script and are excluded, like every manuscript
+ * export. So is every DELIVERY MARK: those live in the deliverables record, never in the
+ * prose, which is R3's unanimous convention and the reason this function does not have
+ * to filter anything out to honour it.
+ */
+export function autocueBlocks(doc: StudioDocument): AutocueBlock[] {
+  const blocks: AutocueBlock[] = []
+  for (const section of doc.sections) {
+    const header = section.title.trim() || section.role?.trim() || ''
+    const lines = autocueLines(section.body, marksOf(section))
+    const cues = sectionHeldBeatCues(doc, section)
+    if (!header && lines.length === 0 && cues.length === 0) continue
+    blocks.push({ sectionId: section.id, header, lines, cues })
+  }
+  return blocks
+}
+
+/**
+ * Teleprompter/autocue plain text. Per teleprompter script guidance the reader scans one
+ * complete thought at a time, so each section's body is split into sentences, one per
+ * line, under a short bracketed cue header (the section's title, falling back to its
+ * role). Sections are separated by a blank line.
+ *
+ * Plain `text/plain` — a teleprompter reads unadorned text, so the writer's formatting
+ * marks are dropped here, silently and on purpose (ADR 0035 §6).
  */
 export function toAutocue(doc: StudioDocument): string {
-  const blocks = doc.sections.map((section) => autocueSectionBlock(doc, section)).filter(isNonEmpty)
+  const blocks = autocueBlocks(doc).map(autocueBlockText).filter(isNonEmpty)
   if (blocks.length === 0) return ''
   return `${blocks.join('\n\n')}\n`
 }
 
-function autocueSectionBlock(doc: StudioDocument, section: Section): string | null {
-  const header = section.title.trim() || section.role?.trim() || ''
-  const lines = [...autocueLines(section.body), ...sectionHeldBeatCues(doc, section)]
-  if (!header && lines.length === 0) return null
-  return (header ? [`[${header}]`, ...lines] : lines).join('\n')
+function autocueBlockText(block: AutocueBlock): string | null {
+  const lines = [...block.lines.map((line) => line.text), ...block.cues]
+  if (!block.header && lines.length === 0) return null
+  return (block.header ? [`[${block.header}]`, ...lines] : lines).join('\n')
 }
 
 /**
- * One thought per line. Internal whitespace and newlines are collapsed to single
- * spaces FIRST — on a teleprompter the line is the unit of reading, so a break the
- * writer happened to type inside a sentence must not become a second cue line — and
- * then the shared splitter cuts it into sentences.
+ * One thought per line. Internal whitespace and newlines are collapsed to single spaces
+ * FIRST — on a teleprompter the line is the unit of reading, so a break the writer
+ * happened to type inside a sentence must not become a second cue line — and then the
+ * shared splitter cuts it into sentences.
  *
- * That splitter used to be a private copy here, and a naive one: it broke on every
- * `.` regardless of what followed, so a sponsor read mentioning `curiomaps.com/roads`
- * reached the presenter as two lines with the domain torn in half (walkthrough,
- * 2026-08-16). This is the highest-stakes text the studio writes — somebody reads it
- * out loud on camera — so it uses the one implementation, in `sentences.ts`.
+ * That collapse is also what makes ⇧⏎'s SOFT LINE BREAK safe here (ADR 0036 §4): a lone
+ * `\n` inside a paragraph becomes a space, so a soft break cannot fabricate a sentence
+ * boundary in the presenter's copy. The caption chunker deliberately does the opposite,
+ * because it does not collapse first and `splitSentences` honours a break the writer
+ * typed; both behaviours are covered by tests.
+ *
+ * That splitter used to be a private copy here, and a naive one: it broke on every `.`
+ * regardless of what followed, so a sponsor read mentioning `curiomaps.com/roads` reached
+ * the presenter as two lines with the domain torn in half (walkthrough, 2026-08-16). This
+ * is the highest-stakes text the studio writes — somebody reads it out loud on camera —
+ * so it uses the one implementation, in `sentences.ts`.
  */
-function autocueLines(text: string): string[] {
-  const collapsed = text.replace(/\s+/g, ' ').trim()
-  return collapsed ? splitSentences(collapsed) : []
+function autocueLines(text: string, marks: readonly TextMark[]): AutocueLine[] {
+  const { text: collapsed, map } = collapseWhitespace(text)
+  if (!collapsed) return []
+  const lines: AutocueLine[] = []
+  let cursor = 0
+  for (const sentence of splitSentences(collapsed)) {
+    const at = collapsed.indexOf(sentence, cursor)
+    if (at < 0) {
+      // Defensive: a splitter that returned something not present verbatim would have
+      // rewritten the writer's characters, which it does not. Ship the plain line.
+      lines.push({ text: sentence, runs: [{ text: sentence, marks: [] }] })
+      continue
+    }
+    cursor = at + sentence.length
+    lines.push({ text: sentence, runs: runsThroughMap(sentence, map.slice(at, cursor), marks) })
+  }
+  return lines
+}
+
+/**
+ * `\s+ → ' '`, then trim — byte for byte what this function did before it kept a map —
+ * while remembering, for every character of the result, which character of the ORIGINAL
+ * it came from. That map is the whole trick that lets formatting survive the collapse:
+ * a mark is recorded against the writer's own string, and the prompter line is a
+ * different string.
+ */
+export function collapseWhitespace(text: string): { text: string; map: number[] } {
+  let out = ''
+  const map: number[] = []
+  let i = 0
+  while (i < text.length) {
+    const ch = text[i] ?? ''
+    if (/\s/.test(ch)) {
+      const from = i
+      while (i < text.length && /\s/.test(text[i] ?? '')) i += 1
+      // A leading run is dropped by the trim; anything else becomes one space.
+      if (out.length > 0 && i < text.length) {
+        out += ' '
+        map.push(from)
+      }
+      continue
+    }
+    out += ch
+    map.push(i)
+    i += 1
+  }
+  return { text: out, map }
+}
+
+/** Cut a collapsed line into runs by looking each character back up in the original. */
+function runsThroughMap(
+  line: string,
+  map: readonly number[],
+  marks: readonly TextMark[],
+): TextRun[] {
+  if (marks.length === 0) return line.length > 0 ? [{ text: line, marks: [] }] : []
+  const runs: TextRun[] = []
+  let current: { key: string; marks: TextMark[]; text: string } | null = null
+  for (let i = 0; i < line.length; i += 1) {
+    const at = map[i]
+    const here = at === undefined ? [] : marks.filter((mark) => mark.start <= at && mark.end > at)
+    const key = here.map((mark) => markClassName(mark)).join(' ')
+    if (current && current.key === key) current.text += line[i] ?? ''
+    else {
+      if (current) runs.push({ text: current.text, marks: current.marks })
+      current = { key, marks: here, text: line[i] ?? '' }
+    }
+  }
+  if (current) runs.push({ text: current.text, marks: current.marks })
+  return runs
 }
 
 /* ---- Email HTML (export.email-html) -------------------------------------- */
@@ -165,11 +282,16 @@ export function toEmailHtml(doc: StudioDocument): string {
   const parts: string[] = [`<h1 style="${EMAIL_H1_STYLE}">${escapeHtml(doc.title)}</h1>`]
   for (const section of doc.sections) {
     const title = section.title.trim()
-    const paragraphs = toParagraphs(section.body)
+    const paragraphs = bodyParagraphRuns(section.body, marksOf(section))
     if (!title && paragraphs.length === 0) continue
     if (title) parts.push(`<h2 style="${EMAIL_H2_STYLE}">${escapeHtml(title)}</h2>`)
     for (const p of paragraphs) {
-      parts.push(`<p style="${EMAIL_P_STYLE}">${escapeHtml(p).replace(/\n/g, '<br>\n')}</p>`)
+      // Email clients strip <style> blocks, so a mark that needs a colour carries it
+      // inline like every other visual choice in this file. Bold, italic and underline
+      // need nothing: <strong>, <em> and <u> style themselves everywhere.
+      parts.push(
+        `<p style="${EMAIL_P_STYLE}">${runsToHtml(p.runs, emailMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
+      )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) {
       parts.push(`<p style="${EMAIL_P_STYLE}"><strong>${escapeHtml(cue)}</strong></p>`)
@@ -193,13 +315,33 @@ export function toEmailHtml(doc: StudioDocument): string {
   ].join('\n')
 }
 
-/** Split a body into paragraphs on blank lines; each paragraph keeps its single line breaks. */
-function toParagraphs(body: string): string[] {
-  return body
-    .trim()
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter((p) => p.length > 0)
+/**
+ * The inline colours the two valued marks need in an email. Deliberately literal rather
+ * than a token: a `var(--w-chart-1)` reaches an inbox as nothing at all. These are the
+ * studio's own categorical palette, at the tints the canvas draws it in — and the names
+ * are the colours the tokens really are, which is the whole reason there is no "yellow"
+ * (see `textMarks.ts`).
+ */
+const EMAIL_HIGHLIGHT: Record<string, string> = {
+  green: '#d5e2d9',
+  blue: '#d5deef',
+  teal: '#cfe0e1',
+  purple: '#dedaee',
+}
+const EMAIL_COLOR: Record<string, string> = {
+  red: '#A6342A',
+  teal: '#0E5F63',
+  blue: '#2E5AA8',
+  green: '#2E6B3F',
+  purple: '#6B5CA8',
+}
+
+function emailMarkStyle(mark: TextMark): string {
+  if (mark.kind === 'highlight') {
+    return `background-color:${EMAIL_HIGHLIGHT[mark.value ?? ''] ?? EMAIL_HIGHLIGHT.green};`
+  }
+  if (mark.kind === 'color') return `color:${EMAIL_COLOR[mark.value ?? ''] ?? EMAIL_COLOR.red};`
+  return ''
 }
 
 /**
@@ -212,6 +354,61 @@ function toParagraphs(body: string): string[] {
  * non-alphanumeric exists for UNQUOTED attributes, where a space or a backtick ends
  * the value; that is not a shape produced here.)
  */
+/**
+ * One piece of text, wrapped in whatever the writer's formatting marks say (ADR 0035
+ * §6). `<strong>`, `<em>` and `<u>` are the semantic elements for the three that have
+ * one; highlight and colour become a `<span>` with the same class name the studio's own
+ * stylesheets use, so a handed-off page and the canvas agree on what "Yellow" means.
+ *
+ * Text is escaped exactly as everything else in these files is. Marks are the ONLY
+ * markup a body ever gains, and only in the HTML outputs — never in a `.txt`, a `.md`,
+ * a caption or a CSV cell.
+ */
+export function runsToHtml(runs: readonly TextRun[], markStyle?: (mark: TextMark) => string): string {
+  return runs
+    .map((run) => {
+      let html = escapeHtml(run.text)
+      // Innermost first, so the declaration order of the kinds reads outermost-last and
+      // two runs with the same marks always produce the same bytes.
+      for (const mark of [...run.marks].reverse()) {
+        const style = markStyle?.(mark)
+        const attr = style ? ` style="${style}"` : ''
+        if (mark.kind === 'bold') html = `<strong${attr}>${html}</strong>`
+        else if (mark.kind === 'italic') html = `<em${attr}>${html}</em>`
+        else if (mark.kind === 'underline') html = `<u${attr}>${html}</u>`
+        else html = `<span class="${markClassName(mark)}"${attr}>${html}</span>`
+      }
+      return html
+    })
+    .join('')
+}
+
+/** A body's paragraphs as marked runs, keeping each paragraph's own single line breaks. */
+export function bodyParagraphRuns(
+  body: string,
+  marks: readonly TextMark[],
+): { text: string; runs: TextRun[] }[] {
+  const out: { text: string; runs: TextRun[] }[] = []
+  let at = 0
+  for (const raw of body.split(/(\n\s*\n)/)) {
+    const start = at
+    at += raw.length
+    if (/^\n\s*\n$/.test(raw)) continue
+    const trimmedStart = start + (raw.length - raw.trimStart().length)
+    const text = raw.trim()
+    if (!text) continue
+    const local = marks
+      .map((mark) => ({
+        ...mark,
+        start: mark.start - trimmedStart,
+        end: mark.end - trimmedStart,
+      }))
+      .filter((mark) => mark.end > 0 && mark.start < text.length)
+    out.push({ text, runs: textRuns(text, local) })
+  }
+  return out
+}
+
 export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')

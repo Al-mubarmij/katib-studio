@@ -6,6 +6,7 @@ import '@katib/ui/base.css'
 import './app/styles.css'
 import { App } from './app/App'
 import { StudioProvider } from '@/features/session/StudioProvider'
+import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createRepository } from '@/shared/persistence'
 
 // The injected storage adapter (ADR 0011 — storage is behind a port): IndexedDB when
@@ -18,8 +19,12 @@ if (!root) throw new Error('#root missing from index.html')
 
 createRoot(root).render(
   <StrictMode>
-    <StudioProvider repository={repository}>
-      <App />
-    </StudioProvider>
+    {/* Preferences sit ABOVE the work (N6): they are true of the writer, not of any
+        document, and they must apply in the library as well as in the editor. */}
+    <PreferencesProvider>
+      <StudioProvider repository={repository}>
+        <App />
+      </StudioProvider>
+    </PreferencesProvider>
   </StrictMode>,
 )

@@ -855,6 +855,21 @@ body.ed-resizing-rows {
   padding-block-end: var(--w-space-16);
 }
 
+/*
+ * THE ONE LENS THAT IS NOT READ AT READING WIDTH (ADR 0036 §1).
+ *
+ * A prompter is read from several feet away at 48–72pt, so the studied 70ch reading
+ * measure — which exists so a line of 18px prose is comfortable at arm's length — is the
+ * wrong cap for it entirely: it held the glass to 608px, which put two words on a line at
+ * 60pt (found in N7's walkthrough). The lens releases the column and sets its own measure
+ * in `ch`, which is the unit R10's 8–12-words band actually converts into. Every other
+ * lens keeps the reading column, because every other lens is prose to be read.
+ */
+.ed-column.is-prompter {
+  max-inline-size: none;
+  padding-inline: var(--w-space-4);
+}
+
 /* ---- find & replace bar (pinned to the manuscript top) ----------------- */
 /* The familiar find-bar micro-pattern (browser Ctrl+F / VS Code / Docs): a compact
    non-scrolling bar at the top of the manuscript pane — not a modal, not a slide-in
@@ -1264,6 +1279,22 @@ body.ed-resizing-rows {
 .ed-link:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* ---- "How this works" ---------------------------------------------------
+ * The one way back from a view to the Help page holding the prose that used to be
+ * printed here permanently (N6). It takes `.ed-link`'s type and underline — it IS an
+ * inline text action — and only adds the space that keeps it off the words before it,
+ * plus a quieter ink, because it sits inside a `w-meta` line and must not out-shout the
+ * document name beside it.
+ */
+.ed-help-link {
+  margin-inline-start: var(--w-space-2);
+  color: var(--w-ink-faint);
+  white-space: nowrap;
+}
+.ed-help-link:hover {
+  color: var(--w-ink-primary);
 }
 
 /* ---- one chip -----------------------------------------------------------

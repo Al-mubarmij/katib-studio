@@ -21,12 +21,29 @@
  *    same string, so nothing a writer typed is quietly reformatted (Charter: nothing is
  *    lost). See sync.ts.
  */
-import { Schema, type DOMOutputSpec, type Node as PMNode, type NodeSpec } from 'prosemirror-model'
+import { markClassName, TEXT_MARK_KINDS, type TextMarkKind } from '@katib/core'
+import {
+  Schema,
+  type DOMOutputSpec,
+  type MarkSpec,
+  type Node as PMNode,
+  type NodeSpec,
+} from 'prosemirror-model'
 
 /** The blank line between two paragraphs of a stored section body. */
 export const PARAGRAPH_BREAK = '\n\n'
 
-export type CanvasNodeName = 'doc' | 'title' | 'section' | 'heading' | 'paragraph' | 'text'
+export type CanvasNodeName =
+  | 'doc'
+  | 'title'
+  | 'section'
+  | 'heading'
+  | 'paragraph'
+  | 'text'
+  | 'hardBreak'
+
+/** The five formatting marks (ADR 0035). The names are core's `TextMarkKind`, verbatim. */
+export type CanvasMarkName = TextMarkKind
 
 /**
  * Read a node attribute as a string. ProseMirror types attributes as `any`, so every
@@ -121,11 +138,77 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
   },
 
   text: { group: 'inline' },
+
+  /**
+   * ⇧⏎ — a line break INSIDE a paragraph (ADR 0036 §4).
+   *
+   * The standard second key in Word, Google Docs, Scrivener and Ulysses, and the answer
+   * to "every Enter starts a new piece": the canvas offered the paragraph break and
+   * nothing else. Enter's own behaviour is untouched and every refusal in `keymap.ts`
+   * still stands — this adds a key, not a change to one.
+   *
+   * It serializes to a single `\n` inside the paragraph's stored string, which needs no
+   * change to the storage at all: `splitBody` has always cut on `\n{2,}`, so two or more
+   * newlines are a paragraph boundary and a lone one has always been ordinary text. A
+   * blank line still means paragraph, and the round trip is still byte-identical.
+   */
+  hardBreak: {
+    inline: true,
+    group: 'inline',
+    selectable: false,
+    // Nothing may be inferred about it from the DOM: `pc-break` exists so that a paste
+    // of somebody else's <br> and a break the writer typed are the same node.
+    parseDOM: [{ tag: 'br' }],
+    toDOM: (): DOMOutputSpec => ['br', { class: 'pc-break' }],
+  },
 }
 
 /**
- * The one schema the canvas uses. No marks at all in stage 1: the manuscript model
- * stores plain strings, so bold/italic would have nowhere to be saved (Charter — never
- * offer something the file cannot keep).
+ * THE FIVE MARKS (ADR 0035). Each renders as the semantic element where there is one,
+ * so a copy out of the canvas lands in another application as what it was, and the two
+ * valued kinds carry the same class name every other surface in the studio uses —
+ * `marks.css`, the handed-off HTML page, the prompter lens — so "Yellow" means one
+ * thing everywhere.
+ *
+ * `inclusive: false` on all five is deliberate and is the familiar behaviour: typing at
+ * the very end of a bold run continues in plain text, exactly as it does in Docs and
+ * Word, rather than silently extending the run the writer already closed.
  */
-export const canvasSchema = new Schema<CanvasNodeName, never>({ nodes })
+function markSpec(kind: TextMarkKind, tag: string, valued: boolean): MarkSpec {
+  return {
+    attrs: valued ? { value: { default: '' } } : {},
+    inclusive: false,
+    parseDOM: [{ tag }],
+    toDOM: (mark): DOMOutputSpec => {
+      const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''
+      const className = markClassName(
+        value ? { kind, start: 0, end: 0, value } : { kind, start: 0, end: 0 },
+      )
+      return [tag, { class: className }, 0]
+    },
+  }
+}
+
+const marks: Record<CanvasMarkName, MarkSpec> = {
+  bold: markSpec('bold', 'strong', false),
+  italic: markSpec('italic', 'em', false),
+  underline: markSpec('underline', 'u', false),
+  highlight: markSpec('highlight', 'mark', true),
+  color: markSpec('color', 'span', true),
+}
+
+/** The mark names in the one declared order — the bar's order and the Format menu's. */
+export const CANVAS_MARK_NAMES: readonly CanvasMarkName[] = TEXT_MARK_KINDS
+
+/**
+ * The one schema the canvas uses.
+ *
+ * It carried `never` for marks from stage 1 until N7, with the reason written here: the
+ * manuscript model stores plain strings, so bold and italic had nowhere to be saved, and
+ * the Charter forbids offering something the file cannot keep. ADR 0035 gave them
+ * somewhere — a parallel span array over an UNMODIFIED plain string, the substrate
+ * comments and exact source links have used since ADR 0019 — so the refusal is closed by
+ * a decision rather than relaxed. `Section.body` is still one plain string, and Find,
+ * Replace, the concordance and every count still read exactly what they always read.
+ */
+export const canvasSchema = new Schema<CanvasNodeName, CanvasMarkName>({ nodes, marks })

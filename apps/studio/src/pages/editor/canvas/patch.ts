@@ -34,6 +34,7 @@
  * proved by tests rather than by clicking around. The builder below turns that list into
  * ONE ProseMirror transaction.
  */
+import { sameTextMarks, type TextMark } from '@katib/core'
 import { Fragment, type Node as PMNode } from 'prosemirror-model'
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import { attrString } from './schema'
@@ -64,7 +65,7 @@ export interface PatchSource {
 export type CanvasPatchOp =
   | { kind: 'title'; text: string }
   | { kind: 'heading'; id: string; text: string; marker: string; role: string }
-  | { kind: 'body'; id: string; body: string }
+  | { kind: 'body'; id: string; body: string; marks: readonly TextMark[] }
   | { kind: 'remove'; id: string }
   /** `after` is the id this section must follow, or null for "first, under the title". */
   | { kind: 'insert'; section: CanvasSectionInput; marker: string; after: string | null }
@@ -178,8 +179,13 @@ export function planCanvasPatch(
       ops.push({ kind: 'heading', id: section.id, text: section.title, marker, role })
       touched.add(section.id)
     }
-    if (before.body !== section.body) {
-      ops.push({ kind: 'body', id: section.id, body: section.body })
+    // The FORMATTING is part of what a paragraph renders (ADR 0035), so a mark change
+    // with no text change is still a body op: same string, different marks, one rebuild
+    // of that section's paragraphs. `sameTextMarks` normalises both sides first, so two
+    // lists that mean the same thing never produce a patch.
+    const marks = section.marks ?? []
+    if (before.body !== section.body || !sameTextMarks(before.marks, marks, section.body)) {
+      ops.push({ kind: 'body', id: section.id, body: section.body, marks })
       touched.add(section.id)
     }
   }
@@ -354,7 +360,7 @@ export function buildCanvasPatch(
       case 'body': {
         const from = found.pos + 1 + found.node.child(0).nodeSize
         const to = found.pos + 1 + found.node.content.size
-        tr.replaceWith(from, to, bodyParagraphs(op.body))
+        tr.replaceWith(from, to, bodyParagraphs(op.body, op.marks))
         break
       }
       case 'remove':

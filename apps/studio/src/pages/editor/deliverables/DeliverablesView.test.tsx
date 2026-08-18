@@ -100,17 +100,44 @@ describe('the shot list', () => {
   it('names the type column "Footage type", never "Shot type"', () => {
     render(doc(), 'deliverable.shot-list')
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    expect(headers).toEqual(['#', 'Section', 'Visual', 'Footage type', 'Source', 'Notes'])
+    // Delivery sits before Visual: how the part is PERFORMED, then what is seen over it
+    // (`FR-U264`, ADR 0036 §2).
+    expect(headers).toEqual([
+      '#',
+      'Section',
+      'Delivery',
+      'Visual',
+      'Footage type',
+      'Source',
+      'Notes',
+    ])
     expect(headers).not.toContain('Shot type')
+    // "Delivery", never "Camera": half the vocabulary is not a camera call at all.
+    expect(headers).not.toContain('Camera')
   })
 
   it('offers the pack’s footage vocabulary, not a hardcoded one', () => {
     render(doc(), 'deliverable.shot-list')
-    const options = [...(host.querySelector('.dl-select')?.querySelectorAll('option') ?? [])]
-    expect(options.map((option) => option.value)).toEqual([
-      '',
-      ...PROFILE.footageTypes.map((type) => type.id),
-    ])
+    // The row now has two selects — Delivery first, then Footage type — and both are
+    // built from the pack, which is the whole point of the assertion.
+    const selects = [...host.querySelectorAll('.dl-select')]
+    const values = (el: Element | undefined) =>
+      [...(el?.querySelectorAll('option') ?? [])].map((option) => option.value)
+    expect(values(selects[0])).toEqual(['', ...PROFILE.deliveryMarks.map((mark) => mark.id)])
+    expect(values(selects[1])).toEqual(['', ...PROFILE.footageTypes.map((type) => type.id)])
+  })
+
+  it('offers the pack’s DELIVERY vocabulary, and nothing when the pack declares none', () => {
+    render(doc(), 'deliverable.shot-list')
+    const first = host.querySelector('.dl-select')
+    expect([...(first?.querySelectorAll('option') ?? [])].map((o) => o.textContent)).toContain(
+      'To camera 2',
+    )
+    // A production with no delivery vocabulary loses the column entirely, rather than
+    // showing an empty picker (the same rule a node with no data follows).
+    render(doc(), 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
+    const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
+    expect(headers).not.toContain('Delivery')
   })
 
   it('a section name is a LOCATOR — it jumps to the writing, it does not open a copy', () => {
@@ -333,7 +360,7 @@ describe('the Shorts export view', () => {
   it('says it is a drawing, and draws nothing it does not have', () => {
     render(marked(), 'deliverable.shorts', { format: FORMAT })
     const text = host.textContent ?? ''
-    expect(text).toContain('A drawing, not the real thing.')
+    expect(text).toContain('A drawing, not the real thing')
     // No image anywhere — the plate and the two chrome bars are plainly placeholders,
     // and they are hidden from the accessibility tree because they mean nothing.
     expect(host.querySelectorAll('img')).toHaveLength(0)

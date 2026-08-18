@@ -1,0 +1,467 @@
+/**
+ * PREFERENCES — the writer's own settings, in one conventional window (N6, ADR 0034;
+ * Feature Register `FR-U066`).
+ *
+ * FIVE CATEGORIES, and the list is Task 4's finding rather than a guess: Scrivener,
+ * Ulysses, VS Code and Premiere all use a windowed, categorised surface; Shortcuts is
+ * its own category in every one of them and is never folded into General; and Backup is
+ * its own where an app has one at all. What this studio does NOT copy is Premiere's
+ * fifteen categories — Ulysses' two is nearer the honest size, and a category here
+ * exists only when there is something real behind it.
+ *
+ * EVERY CONTROL ON THIS WINDOW ACTS ON SOMETHING THAT ALREADY EXISTED. Nothing was
+ * invented to fill a category:
+ *  · the paces are the two clocks ADR 0015 already counts at,
+ *  · the width is the same setting as View ▸ Editor width (one fact, one home — this is
+ *    a second SURFACE on it, exactly as the context menu is a second surface on a
+ *    command),
+ *  · right-click is the probe's own unresolved option B-versus-C,
+ *  · the theme is the `ink` palette `packages/ui/base.css` has kept current all along,
+ *  · Shortcuts is a read of the command registry, needing no new data at all,
+ *  · Backups states what the studio already does and offers no control, because a
+ *    frequency knob would be the first brick of the autosave ADR 0011 refuses.
+ */
+import { useMemo, useState } from 'react'
+import {
+  ARABIC_SPEAKING_BAND,
+  ARABIC_SPEAKING_SOURCE,
+  ENGLISH_SPEAKING_RANGE,
+  ENGLISH_SPEAKING_SOURCE,
+  MAX_PACE_WPM,
+  MIN_PACE_WPM,
+  READING_PACE_SOURCE,
+  READING_WPM,
+  SPEAKING_WPM,
+  normalisePace,
+} from '@katib/core'
+import { StudioWindow } from '@/shared/StudioWindow'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import {
+  EDITOR_WIDTHS,
+  type EditorWidthId,
+  type RightClickChoice,
+  type ThemeChoice,
+} from '@/features/preferences/preferences'
+
+/**
+ * One keyboard shortcut, as the window needs to see it.
+ *
+ * Handed IN as plain data rather than read from the registry here, for the same reason
+ * the menu bar is handed its menus: `commands.ts` is the `app` layer and a page may not
+ * import from it (ADR 0002). The shell resolves the registry once and passes the rows
+ * down, so this page still cannot say a key the menu bar does not have — it simply has
+ * no way to invent one.
+ */
+export interface ShortcutRow {
+  id: string
+  /** The command's menu path, joined: 'File', 'File ▸ New', … */
+  path: string
+  /** The command's own label, which may name the open document. */
+  label: string
+  /** Already formatted for this keyboard — ⌘S on a Mac, Ctrl+S elsewhere. */
+  keys: string
+}
+
+/** The categories, in the order the window shows them. */
+const CATEGORIES = [
+  { id: 'general', label: 'General' },
+  { id: 'editor', label: 'Editor' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'shortcuts', label: 'Shortcuts' },
+  { id: 'backups', label: 'Backups' },
+] as const
+
+export type PreferenceCategoryId = (typeof CATEGORIES)[number]['id']
+
+const tabId = (id: string) => `pw-tab-${id}`
+const panelId = (id: string) => `pw-panel-${id}`
+
+/**
+ * One choice in a group, as a row that carries its own explanation.
+ *
+ * `<ul role="radiogroup">` of native radios, each beside its own text — the shape ADR
+ * 0032 settled for Packaging's candidates and then for the quote-card chooser, after a
+ * segmented control was found unable to carry a sentence per option. Reusing it here
+ * is the point: a writer meets the same control for the same kind of question.
+ */
+function ChoiceGroup<T extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string
+  name: string
+  value: T
+  options: readonly { id: T; label: string; blurb: string; disabled?: boolean }[]
+  onChange: (id: T) => void
+}) {
+  return (
+    <fieldset className="pw-fieldset">
+      <legend className="w-label pw-legend">{legend}</legend>
+      <ul className="pw-choices" role="radiogroup" aria-label={legend}>
+        {options.map((option) => (
+          <li key={option.id} className="pw-choice">
+            <label className="pw-choice-label">
+              <input
+                type="radio"
+                name={name}
+                value={option.id}
+                checked={value === option.id}
+                disabled={option.disabled}
+                onChange={() => onChange(option.id)}
+              />
+              <span className="pw-choice-text">
+                <span className="w-value pw-choice-name">{option.label}</span>
+                <span className="w-note pw-choice-blurb">{option.blurb}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  )
+}
+
+/**
+ * One pace field. Empty is a real answer and the field says so — "no pace of my own",
+ * which is not the same as any number and must not be stored as one.
+ */
+function PaceField({
+  label,
+  value,
+  fallback,
+  hint,
+  source,
+  onChange,
+}: {
+  label: string
+  value: number | undefined
+  /** What the studio counts at when this is empty — shown, never stored. */
+  fallback: number
+  hint: string
+  source: string
+  onChange: (next: number | undefined) => void
+}) {
+  // Held as text while the writer types, so a half-typed "1" does not snap to the
+  // minimum and fight the keyboard. It is normalised on the way out, not on every key.
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (value === undefined ? '' : String(value))
+  const commit = (raw: string) => {
+    setDraft(null)
+    const trimmed = raw.trim()
+    if (trimmed === '') {
+      onChange(undefined)
+      return
+    }
+    onChange(normalisePace(Number.parseInt(trimmed, 10)))
+  }
+  return (
+    <div className="pw-field">
+      <label className="w-label pw-field-label">
+        {label}
+        <span className="pw-field-row">
+          <input
+            className="ed-input ed-input--well pw-number"
+            type="number"
+            inputMode="numeric"
+            min={MIN_PACE_WPM}
+            max={MAX_PACE_WPM}
+            step={1}
+            placeholder={String(fallback)}
+            value={shown}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={(event) => commit(event.target.value)}
+          />
+          <span className="w-meta pw-unit">words a minute</span>
+        </span>
+      </label>
+      <p className="w-note pw-note">{hint}</p>
+      <p className="w-note pw-note">{source}</p>
+    </div>
+  )
+}
+
+export interface PreferencesWindowProps {
+  open: boolean
+  onClose: () => void
+  /** Every shortcut the registry resolved, in registry order (see `ShortcutRow`). */
+  shortcuts: readonly ShortcutRow[]
+}
+
+export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowProps) {
+  const { preferences, setPreferences, resetPreferences } = usePreferences()
+  const [category, setCategory] = useState<PreferenceCategoryId>('general')
+  const [shortcutQuery, setShortcutQuery] = useState('')
+
+  /**
+   * The shortcuts the writer asked for, grouped by menu path. Grouping and filtering
+   * only — every row came from the registry already resolved, so nothing here decides
+   * what a command is called or which key runs it.
+   */
+  const shortcutGroups = useMemo(() => {
+    const query = shortcutQuery.trim().toLowerCase()
+    const groups = new Map<string, { path: string; rows: ShortcutRow[] }>()
+    for (const row of shortcuts) {
+      if (query && !`${row.path} ${row.label} ${row.keys}`.toLowerCase().includes(query)) continue
+      const group = groups.get(row.path) ?? { path: row.path, rows: [] }
+      group.rows.push(row)
+      groups.set(row.path, group)
+    }
+    return [...groups.values()]
+  }, [shortcuts, shortcutQuery])
+
+  return (
+    <StudioWindow open={open} title="Preferences" onClose={onClose} variant="preferences">
+      <div className="pw">
+        <div
+          className="pw-rail"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Preference categories"
+        >
+          {CATEGORIES.map((entry) => {
+            const selected = entry.id === category
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                id={tabId(entry.id)}
+                role="tab"
+                aria-selected={selected}
+                aria-controls={panelId(entry.id)}
+                // One tab stop for the whole rail, arrows move within it — the APG
+                // Tabs pattern, the sibling of the Tree View and Accordion patterns
+                // the Navigator already follows.
+                tabIndex={selected ? 0 : -1}
+                className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
+                onClick={() => setCategory(entry.id)}
+                onKeyDown={(event) => {
+                  const index = CATEGORIES.findIndex((c) => c.id === category)
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                    event.preventDefault()
+                    const next = CATEGORIES[(index + 1) % CATEGORIES.length]
+                    if (next) {
+                      setCategory(next.id)
+                      document.getElementById(tabId(next.id))?.focus()
+                    }
+                  } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+                    event.preventDefault()
+                    const previous =
+                      CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
+                    if (previous) {
+                      setCategory(previous.id)
+                      document.getElementById(tabId(previous.id))?.focus()
+                    }
+                  }
+                }}
+              >
+                {entry.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div
+          className="pw-pane"
+          id={panelId(category)}
+          role="tabpanel"
+          aria-labelledby={tabId(category)}
+          tabIndex={0}
+        >
+          {category === 'general' ? (
+            <section className="pw-section">
+              <h3 className="w-view-title pw-section-title">Your pace</h3>
+              <p className="w-note pw-note">
+                How fast you read and speak, in your own words a minute. Leave a field empty
+                and the studio counts at each format’s own labelled clock, which is what it
+                has always done. A script that carries its own runtime target can still set
+                its own pace, and where it does, that one wins — it is nearer the work.
+              </p>
+              <PaceField
+                label="Speaking"
+                value={preferences.speakingWpm}
+                fallback={SPEAKING_WPM}
+                hint={`Used for the speaking clock, a runtime target’s word budget, a marked Short’s estimated length, the chapter times and the files you hand off — all at the same number, so they cannot disagree. English: ${ENGLISH_SPEAKING_RANGE}. Arabic: ${ARABIC_SPEAKING_BAND}.`}
+                source={`${ENGLISH_SPEAKING_SOURCE} ${ARABIC_SPEAKING_SOURCE}`}
+                onChange={(speakingWpm) => setPreferences({ speakingWpm })}
+              />
+              <PaceField
+                label="Reading"
+                value={preferences.readingWpm}
+                fallback={READING_WPM}
+                hint="Used for the reading clock beside the speaking one (the Two Clocks readout in the status bar and in Properties)."
+                source={READING_PACE_SOURCE}
+                onChange={(readingWpm) => setPreferences({ readingWpm })}
+              />
+            </section>
+          ) : null}
+
+          {category === 'editor' ? (
+            <section className="pw-section">
+              <h3 className="w-view-title pw-section-title">The writing surface</h3>
+              <ChoiceGroup<EditorWidthId>
+                legend="How wide the writing runs"
+                name="pw-width"
+                value={preferences.editorWidth}
+                options={EDITOR_WIDTHS.map((width) => ({
+                  id: width.id,
+                  label: width.label,
+                  blurb: width.blurb,
+                }))}
+                onChange={(editorWidth) => setPreferences({ editorWidth })}
+              />
+              <p className="w-note pw-note">
+                The same setting as View ▸ Editor width — changing it in either place
+                changes it in both.
+              </p>
+              <ChoiceGroup<RightClickChoice>
+                legend="Right-click in the writing"
+                name="pw-rightclick"
+                value={preferences.rightClick}
+                options={[
+                  {
+                    id: 'selection',
+                    label: 'The studio’s menu over a selection',
+                    blurb:
+                      'Select words and right-click for the studio’s actions; right-click a plain caret and the browser’s own menu appears, so a misspelled word still has its suggestions and “Add to dictionary”.',
+                  },
+                  {
+                    id: 'browser',
+                    label: 'Always the browser’s menu',
+                    blurb:
+                      'The writing keeps the browser’s menu everywhere. Nothing is lost: every action in the studio’s menu is also on the menu bar, in the command palette, and on its own key.',
+                  },
+                ]}
+                onChange={(rightClick) => setPreferences({ rightClick })}
+              />
+              <p className="w-note pw-note">
+                Panels, tree rows and the project bar always show the studio’s menu — they
+                have no browser menu worth keeping.
+              </p>
+            </section>
+          ) : null}
+
+          {category === 'appearance' ? (
+            <section className="pw-section">
+              <h3 className="w-view-title pw-section-title">Theme</h3>
+              <ChoiceGroup<ThemeChoice>
+                legend="How the studio looks"
+                name="pw-theme"
+                value={preferences.theme}
+                options={[
+                  {
+                    id: 'paper',
+                    label: 'Paper',
+                    blurb: 'Warm light, the studio’s own default.',
+                  },
+                  { id: 'ink', label: 'Ink', blurb: 'The dark palette, for a dim room.' },
+                  {
+                    id: 'system',
+                    label: 'Follow the system',
+                    blurb: 'Paper or Ink, whichever this computer is set to, changing with it.',
+                  },
+                ]}
+                onChange={(theme) => setPreferences({ theme })}
+              />
+              <p className="w-note pw-note">
+                There is one type scale and one set of faces, and they are not settings:
+                the reading measure is chosen typographically and lives under Editor, above.
+              </p>
+            </section>
+          ) : null}
+
+          {category === 'shortcuts' ? (
+            <section className="pw-section">
+              <h3 className="w-view-title pw-section-title">Keyboard shortcuts</h3>
+              <p className="w-note pw-note">
+                Every key the studio claims, read from the one list the menus are built
+                from — so this page can never say something a menu does not. It shows them;
+                it does not change them. Anything without a key of its own is still one ⌘K
+                away in the command palette.
+              </p>
+              <label className="w-label pw-field-label">
+                Find a shortcut
+                <input
+                  className="ed-input ed-input--well pw-search"
+                  type="search"
+                  value={shortcutQuery}
+                  placeholder="Type an action or a key…"
+                  onChange={(event) => setShortcutQuery(event.target.value)}
+                />
+              </label>
+              {shortcutGroups.length === 0 ? (
+                <p className="w-empty pw-empty">No shortcut matches that.</p>
+              ) : (
+                shortcutGroups.map((group) => (
+                  <div key={group.path} className="pw-keys-group">
+                    <h4 className="w-card-title pw-keys-path">{group.path}</h4>
+                    <table className="pw-keys">
+                      <tbody>
+                        {group.rows.map((row) => (
+                          <tr key={row.id}>
+                            {/* The label can name the open document, so it is the
+                                writer's own words and is isolated as such. */}
+                            <td className="w-value pw-keys-label" dir="auto">
+                              {row.label}
+                            </td>
+                            <td className="w-meta pw-keys-key">{row.keys}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))
+              )}
+            </section>
+          ) : null}
+
+          {category === 'backups' ? (
+            <section className="pw-section">
+              <h3 className="w-view-title pw-section-title">Saving and backups</h3>
+              <p className="w-note pw-note">
+                This studio does not save behind your back, and there is nothing to set
+                here — the facts are below so you know exactly what is protecting your work.
+              </p>
+              <dl className="pw-facts">
+                <dt className="w-label pw-fact-term">You save</dt>
+                <dd className="w-note pw-fact-note">
+                  ⌘S, or File ▸ Save. It writes durably and records a version at the same
+                  time, so every save is also a point you can go back to in Properties ▸
+                  History.
+                </dd>
+                <dt className="w-label pw-fact-term">The studio backs up in between</dt>
+                <dd className="w-note pw-fact-note">
+                  While a document has unsaved changes, a copy is written about a
+                  half-second after you stop typing. It is a crash net, not a save: it goes
+                  in this browser’s own local storage, on this computer, and it is cleared
+                  once you save.
+                </dd>
+                <dt className="w-label pw-fact-term">If the studio closes unexpectedly</dt>
+                <dd className="w-note pw-fact-note">
+                  Reopening the document offers that copy back, naming when it was taken.
+                  Nothing is ever restored silently — you choose.
+                </dd>
+                <dt className="w-label pw-fact-term">What is not here</dt>
+                <dd className="w-note pw-fact-note">
+                  No autosave, no backup folder and no backup frequency. Scrivener has all
+                  three; this studio deliberately does not, because an interval to set is
+                  the first half of saving behind your back. To keep a copy somewhere else,
+                  use File ▸ Save a Project Copy, which writes one <code>.ktb</code> file holding
+                  the whole project.
+                </dd>
+              </dl>
+            </section>
+          ) : null}
+
+          <div className="pw-footer">
+            <button type="button" className="ed-link pw-reset" onClick={resetPreferences}>
+              Put everything back to the studio’s defaults
+            </button>
+          </div>
+        </div>
+      </div>
+    </StudioWindow>
+  )
+}

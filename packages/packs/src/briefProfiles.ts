@@ -66,8 +66,11 @@ export interface BriefProfile {
 export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
   id: 'brief.long-video',
   label: 'Brief',
-  blurb:
-    'The few lines this video is decided by. Every one is optional and nothing here is ever required to write, package or hand off the script — it is a note to yourself, not a form.',
+  // Shortened in N6: the sentence that says what this IS stays on the view; the
+  // paragraph about what it is NOT (never required, never read back against the script,
+  // three fields deliberately left out) is a Help page. The rule it protects is
+  // unchanged — nothing here gates anything, and nothing reads a brief back.
+  blurb: 'The few lines this video is decided by. Every one is optional.',
   fields: [
     {
       id: 'key-message',

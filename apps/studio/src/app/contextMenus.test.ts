@@ -46,6 +46,7 @@ function contextWithEditor(): CommandContext {
       focusLens: false,
       skimLens: false,
       reelsLens: false,
+      prompterLens: false,
       coverageLens: false,
       marks: { comments: true, sourceLinks: true, screenNotes: true },
       setAllMarks: noop,
@@ -59,6 +60,7 @@ function contextWithEditor(): CommandContext {
       toggleFocusLens: noop,
       toggleSkimLens: noop,
       toggleReelsLens: noop,
+      togglePrompterLens: noop,
       toggleCoverageLens: noop,
       defaultLayout: noop,
       hidePanels: noop,
@@ -108,6 +110,9 @@ function contextWithEditor(): CommandContext {
     undo: noop,
     redo: noop,
     openPalette: noop,
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
   }
 }
 

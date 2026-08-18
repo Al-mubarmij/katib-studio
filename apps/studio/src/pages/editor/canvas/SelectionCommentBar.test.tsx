@@ -15,6 +15,7 @@ import {
   deliverableNodeFor,
   screenNoteSpecFor,
 } from '@katib/packs'
+import { TEXT_MARK_KINDS, type TextMarkKind } from '@katib/core'
 import { SelectionCommentBar } from './SelectionCommentBar'
 import { type SelectionRect } from './useProseCanvas'
 
@@ -35,6 +36,8 @@ function render(props: {
   onAddQuoteCard?: () => void
   screenNoteLabels?: { onScreenText: string; quoteCard: string }
   unavailableReason?: string
+  onToggleMark?: (kind: TextMarkKind, value?: string) => void
+  activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
 }) {
   const host = document.createElement('div')
   document.body.append(host)
@@ -51,6 +54,8 @@ function render(props: {
         onAddQuoteCard={props.onAddQuoteCard}
         screenNoteLabels={props.screenNoteLabels}
         unavailableReason={props.unavailableReason}
+        onToggleMark={props.onToggleMark}
+        activeMarks={props.activeMarks}
       />,
     ),
   )
@@ -191,5 +196,80 @@ describe('the on-screen-text and quote-card buttons', () => {
     act(() => button!.click())
     expect(onAddOnScreenText).toHaveBeenCalledTimes(1)
     act(() => root.unmount())
+  })
+})
+
+/**
+ * THE FORMATTING ROW (ADR 0035 §7) — Bear's and Ulysses' shape, on the bar this studio
+ * already had. What a unit can pin is the contract: all five kinds, the selection kept
+ * alive, a swatch list for the two valued ones, and — the one that matters — the row
+ * staying LIVE on a selection the three anchored actions cannot take.
+ */
+describe('the formatting row on the selection bar', () => {
+  it('offers all five kinds, in the one declared order', () => {
+    render({ getRect: () => RECT, onToggleMark: () => undefined })
+    const faces = [...document.querySelectorAll('.pc-format-btn')].map((el) =>
+      el.getAttribute('aria-label'),
+    )
+    expect(faces).toEqual(['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour'])
+    expect(faces).toHaveLength(TEXT_MARK_KINDS.length)
+  })
+
+  it('fires the plain kinds straight away, and keeps the writer’s selection', () => {
+    const onToggleMark = vi.fn()
+    render({ getRect: () => RECT, onToggleMark })
+    const bold = document.querySelector<HTMLButtonElement>('.pc-format-btn--bold')!
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    act(() => { bold.dispatchEvent(down) })
+    expect(down.defaultPrevented).toBe(true)
+    act(() => bold.click())
+    expect(onToggleMark).toHaveBeenCalledWith('bold')
+  })
+
+  it('opens a NAMED swatch list for highlight, rather than firing a colour nobody chose', () => {
+    const onToggleMark = vi.fn()
+    render({ getRect: () => RECT, onToggleMark })
+    const highlight = document.querySelector<HTMLButtonElement>('.pc-format-btn--highlight')!
+    act(() => highlight.click())
+    expect(onToggleMark).not.toHaveBeenCalled()
+    const swatches = [...document.querySelectorAll('.pc-swatch')].map((el) => el.textContent)
+    expect(swatches).toEqual(['Green', 'Blue', 'Teal', 'Purple'])
+    act(() => (document.querySelector('.pc-swatch') as HTMLButtonElement).click())
+    expect(onToggleMark).toHaveBeenCalledWith('highlight', 'green')
+  })
+
+  it('draws a mark that covers the whole selection as pressed', () => {
+    render({ getRect: () => RECT, onToggleMark: () => undefined, activeMarks: [{ kind: 'bold' }] })
+    expect(
+      document.querySelector('.pc-format-btn--bold')?.getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(
+      document.querySelector('.pc-format-btn--italic')?.getAttribute('aria-pressed'),
+    ).toBe('false')
+  })
+
+  it('stays LIVE over a cross-section selection while the three anchored actions grey', () => {
+    // The whole point of the separation: a formatting mark is not anchored — each section
+    // keeps its own spans over its own string — so a boundary has nothing to break.
+    render({
+      getRect: () => RECT,
+      onToggleMark: () => undefined,
+      onAddOnScreenText: () => undefined,
+      onAddQuoteCard: () => undefined,
+      unavailableReason: 'These need words inside one section.',
+    })
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.pc-comment-bar-btn')].every(
+        (el) => el.disabled,
+      ),
+    ).toBe(true)
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.pc-format-btn')].some((el) => el.disabled),
+    ).toBe(false)
+  })
+
+  it('is absent entirely when the canvas offers no formatting route', () => {
+    render({ getRect: () => RECT })
+    expect(document.querySelector('.pc-format-row')).toBeNull()
   })
 })

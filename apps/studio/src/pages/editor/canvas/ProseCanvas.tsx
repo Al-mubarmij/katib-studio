@@ -28,13 +28,23 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { deliverablesOf, linkedMaterialsFor, type Section } from '@katib/core'
+import {
+  deliverablesOf,
+  linkedMaterialsFor,
+  marksOf,
+  sameTextMarks,
+  type Section,
+  type TextMark,
+  type TextMarkKind,
+} from '@katib/core'
+import { cn } from '@katib/ui'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
+import { TeleprompterLens } from '../TeleprompterLens'
 import {
   useProseCanvas,
   type CanvasBodySelection,
@@ -63,6 +73,18 @@ interface ProseCanvasProps {
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
   registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
+  /**
+   * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
+   * menu reach the same engine call the contextual bar makes (ADR 0035 §7). Same shape
+   * and same lifetime as `registerTitleFocus` above: only the canvas can mark a range.
+   */
+  registerFormatting?: (toggle: ((kind: TextMarkKind) => void) | null) => void
+  /**
+   * Whether there is anything to format right now — ANY real selection, which is a
+   * looser test than the anchored kinds' `onBodySelectionChange`. Reported separately so
+   * the Edit menu greys exactly when the bar's own row would be useless.
+   */
+  onCanFormatChange?: (can: boolean) => void
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /**
    * Start a comment on the current body selection — the contextual button raised over the
@@ -94,6 +116,14 @@ interface ProseCanvasProps {
   onAddSection?: (afterId?: string) => void
   /** Take the writer to a section's role, from the marker that prints it (N1). */
   onEditRole?: (id: string) => void
+  /**
+   * This section's DELIVERY mark as writer-facing words, or '' (`FR-U264`, ADR 0036 §2).
+   * Resolved above the canvas because the vocabulary is pack DATA and the value lives in
+   * the deliverables record — the canvas is told the word, never how to find it.
+   */
+  deliveryLabels?: (sectionId: string) => string
+  /** Take the writer to that section's row in the shot list — the mark's one home. */
+  onOpenDelivery?: (sectionId: string) => void
   /** Which anchored kinds are drawn (View ▸ Marks). All of them by default. */
   marks?: CanvasMarkVisibility
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -113,6 +143,9 @@ interface ProseCanvasProps {
   coverage: boolean
   onCoverageChange: (on: boolean) => void
   /** A temporary read-only History comparison that replaces, but never unmounts, the canvas. */
+  /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
+  prompter: boolean
+  onPrompterChange: (on: boolean) => void
   comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
@@ -130,6 +163,8 @@ export function ProseCanvas({
   scrollRef,
   registerSection,
   registerTitleFocus,
+  registerFormatting,
+  onCanFormatChange,
   registerRangeActions,
   onBodySelectionChange,
   onAddComment,
@@ -140,6 +175,8 @@ export function ProseCanvas({
   onSelectSection,
   onAddSection,
   onEditRole,
+  deliveryLabels,
+  onOpenDelivery,
   marks,
   onRemove,
   threads,
@@ -152,6 +189,8 @@ export function ProseCanvas({
   onReelsChange,
   coverage,
   onCoverageChange,
+  prompter,
+  onPrompterChange,
   comparisonLens,
   findBar,
 }: ProseCanvasProps) {
@@ -181,7 +220,7 @@ export function ProseCanvas({
 
   // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
   // is one question with one answer.
-  const lensOn = skim || reels || coverage || comparisonLens != null
+  const lensOn = skim || reels || coverage || prompter || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -225,9 +264,17 @@ export function ProseCanvas({
         // edit, which the canvas doesn't allow (see keymap.ts). Leave it alone rather
         // than inventing one.
         if (!old) continue
-        const patch: { title?: string; body?: string } = {}
+        const patch: { title?: string; body?: string; marks?: readonly TextMark[] } = {}
         if (old.title !== section.title) patch.title = section.title
-        if (old.body !== section.body) patch.body = section.body
+        const marksChanged = !sameTextMarks(marksOf(old), section.marks, section.body)
+        if (old.body !== section.body || marksChanged) {
+          patch.body = section.body
+          // The canvas ALWAYS supplies its marks with its body (ADR 0035 §5): it is the
+          // one place that knows where every span landed after the keystroke, so the
+          // provider never has to fall back to the conservative remap for an edit
+          // nothing had to guess about.
+          patch.marks = section.marks
+        }
         if (patch.title !== undefined || patch.body !== undefined) {
           editSection(section.id, patch, options)
         }
@@ -242,9 +289,11 @@ export function ProseCanvas({
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
       const alternates = takesForSection(section.id)
+      const delivery = deliveryLabels?.(section.id) ?? ''
       map.set(section.id, {
         label: section.title || 'Untitled section',
         reel: section.reel === true,
+        ...(delivery ? { delivery } : {}),
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
         sources: activeDocument
@@ -256,7 +305,7 @@ export function ProseCanvas({
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo])
+  }, [activeDocument, sections, takesForSection, activeSolo, deliveryLabels])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -283,8 +332,9 @@ export function ProseCanvas({
       // section and the Takes / Reel rows are looking at it by the time they arrive.
       onPick: (id) => focusSectionRef.current(id),
       onEditRole,
+      onOpenDelivery,
     }),
-    [addSectionHere, onRemove, sections, onEditRole],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery],
   )
 
   const chrome = useMemo<CanvasChrome>(
@@ -359,6 +409,13 @@ export function ProseCanvas({
     (span: CanvasSelectionSpan, token: string) => setSelectionSpan({ span, token }),
     [],
   )
+  /*
+   * Which formatting the bar draws as pressed. It is read from the ENGINE rather than
+   * kept as state, because the engine is the only thing that knows what covers the whole
+   * of a selection — the tick is just what says "ask again", after a selection change or
+   * after the writer pressed one of the buttons.
+   */
+  const [markTick, setMarkTick] = useState(0)
 
   const {
     mountRef,
@@ -368,6 +425,8 @@ export function ProseCanvas({
     selectionRect,
     focusBodyRange,
     placeCaretNear,
+    toggleMark,
+    activeMarks,
   } = useProseCanvas({
     doc: source,
     marker,
@@ -400,6 +459,14 @@ export function ProseCanvas({
     registerTitleFocus(focusTitle)
     return () => registerTitleFocus(null)
   }, [registerTitleFocus, focusTitle])
+  useEffect(() => {
+    onCanFormatChange?.(selectionSpan.span !== 'none' && !lensOn && !manuscriptHidden)
+  }, [onCanFormatChange, selectionSpan.span, lensOn, manuscriptHidden])
+  useEffect(() => {
+    if (!registerFormatting) return
+    registerFormatting(toggleMark)
+    return () => registerFormatting(null)
+  }, [registerFormatting, toggleMark])
   useEffect(() => {
     if (!registerRangeActions) return
     registerRangeActions({ read: readBodySelection, focus: focusBodyRange, focusSection })
@@ -456,6 +523,13 @@ export function ProseCanvas({
     [lensOn, placeCaretNear],
   )
 
+  const activeMarkList = useMemo(
+    () => activeMarks(),
+    // `markTick` and the selection token are the two reasons the answer can change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeMarks, markTick, selectionSpan.token],
+  )
+
   // Picking a row out of a read lens means: leave the lens and take me to that section.
   // The editor is still mounted underneath (the lens only hides it), so the caret can be
   // placed straight away — no waiting for a re-render, and the undo history survives.
@@ -464,16 +538,17 @@ export function ProseCanvas({
       onSkimChange(false)
       onReelsChange(false)
       onCoverageChange(false)
+      onPrompterChange(false)
       requestAnimationFrame(() => focusSection(id))
     },
-    [onSkimChange, onReelsChange, onCoverageChange, focusSection],
+    [onSkimChange, onReelsChange, onCoverageChange, onPrompterChange, focusSection],
   )
 
   return (
     <main className="ed-manuscript">
       {findBar}
       <div className="ed-ms-scroll" ref={scrollRef} onMouseDown={handlePageMouseDown}>
-        <div className="ed-column pc-column">
+        <div className={cn('ed-column pc-column', prompter && 'is-prompter')}>
           <ManuscriptMasthead
             bare={!lensOn}
             threads={threads}
@@ -487,6 +562,8 @@ export function ProseCanvas({
             onReelsChange={onReelsChange}
             coverage={coverage}
             onCoverageChange={onCoverageChange}
+            prompter={prompter}
+            onPrompterChange={onPrompterChange}
           />
 
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
@@ -503,6 +580,7 @@ export function ProseCanvas({
           {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
           {reels && <ReelsLens onPick={pickSection} />}
           {coverage && <CoverageView onPick={pickSection} />}
+          {prompter && <TeleprompterLens onPick={pickSection} />}
           {comparisonLens}
 
           {!lensOn && (
@@ -556,6 +634,15 @@ export function ProseCanvas({
               })
             }
             screenNoteLabels={screenNoteLabels}
+            /* The formatting row does NOT clear `usedToken`: pressing Bold leaves the
+               words selected and the bar up, so the writer can press Italic next. The
+               three anchored actions do clear it, because each of them opens a composer
+               that takes the selection with it. */
+            onToggleMark={(kind, value) => {
+              toggleMark(kind, value)
+              setMarkTick((n) => n + 1)
+            }}
+            activeMarks={activeMarkList}
           />
         )}
     </main>

@@ -6,6 +6,7 @@ import {
 } from '@katib/core'
 import { type BriefProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
+import { HelpLink } from '@/shared/helpLink'
 
 /**
  * The BRIEF node's view (ADR 0026) — the few plain lines this video is decided by,
@@ -41,7 +42,7 @@ export function BriefView({ document: doc, profile, brief, onEdit }: BriefViewPr
       <header className="br-head">
         <h2 className="w-page-title br-head__title">{profile.label}</h2>
         <p className="w-meta br-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi>
+          For <Bidi>{doc.title || 'Untitled'}</Bidi> <HelpLink topic="brief" />
         </p>
         <p className="w-note br-head__blurb">{profile.blurb}</p>
       </header>

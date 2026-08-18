@@ -90,6 +90,9 @@ describe('the project tree model', () => {
       'Materials',
       'Packaging',
       'Deliverables',
+      // The two transcripts (`FR-U267`, ADR 0036 §3). Declared by the type, so a
+      // project whose work is never performed never grows the node.
+      'Transcripts',
     ])
   })
 

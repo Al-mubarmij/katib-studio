@@ -322,12 +322,15 @@ describe('the Packaging node (ADR 0024)', () => {
     expect(q('.pk-fold__label').textContent).toMatch(/estimate, not a limit/i)
   })
 
-  it('counts tags against YouTube’s 500, and repeats YouTube’s own words about them', async () => {
+  it('counts tags against YouTube’s 500', async () => {
     await openPackaging()
     const tags = all<HTMLTextAreaElement>('.pk-textarea').at(-2)!
     setValue(tags, 'a'.repeat(501))
     expect(q('.pk-field .pk-count.is-over')).not.toBeNull()
-    expect(host?.textContent).toContain('minimal role')
+    // YouTube's own words about how little tags matter moved to the Help page in N6 —
+    // it is explanation, not a label a value needs. `helpContent.test.ts` guards that
+    // it is still said somewhere, so the rule did not leave with the paragraph.
+    expect(host?.textContent).not.toContain('minimal role')
   })
 
   it('takes a pinned comment, and invents no limit for it', async () => {
@@ -386,7 +389,10 @@ describe('the preview', () => {
   it('invents no channel name and no view count — only obvious placeholders', async () => {
     await openPackaging()
     expect(all('.pk-chrome__bar').length).toBeGreaterThan(0)
-    expect(q('.pk-preview__note').textContent).toMatch(/grey bars stand in/i)
+    // Asserted STRUCTURALLY rather than by its old caption, which moved to Help in N6:
+    // what enforces the rule is that the placeholders are empty bars, not that a
+    // sentence beside them says so.
+    expect(all('.pk-chrome__bar').every((bar) => bar.textContent?.trim() === '')).toBe(true)
     // The image slot says there is no image rather than drawing a fake one.
     expect(q('.pk-thumb__empty').textContent).toMatch(/no thumbnail text/i)
   })

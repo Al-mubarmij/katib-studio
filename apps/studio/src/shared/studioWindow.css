@@ -1,0 +1,432 @@
+/*
+ * THE STUDIO WINDOWS — Preferences and Help (N6, ADR 0034).
+ *
+ * The command palette's own shape, one size up: the same scrim, the same overlay
+ * surface, the same popover shadow, the same hairline. That is deliberate — a writer
+ * meets three floating surfaces in this studio and they should read as three of one
+ * thing rather than three separate inventions.
+ *
+ * Depth: these are OVERLAYS, so they take `--w-shadow-popover` like the palette and
+ * the menus. They never take `--w-shadow-panel`, which ADR 0033 reserves for the three
+ * persistent docks — a floating window is not one of the three levels of that
+ * hierarchy, it sits over all of them.
+ */
+
+.sw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-popover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Centred, not top-third: the palette sits high because it is summoned mid-thought
+     and dismissed in a second, while these are read. Padding keeps the panel off the
+     edges at a narrow width, where `min()` below has already given it the viewport. */
+  padding: var(--w-space-6);
+  background-color: var(--w-surface-scrim);
+}
+
+.sw-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  background-color: var(--w-surface-overlay);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+  overflow: hidden;
+}
+
+.sw-panel--preferences {
+  inline-size: min(48rem, 100%);
+  block-size: min(36rem, 100%);
+}
+
+/* Help is wider and taller: it holds prose, and prose needs a measure. */
+.sw-panel--help {
+  inline-size: min(58rem, 100%);
+  block-size: min(42rem, 100%);
+}
+
+.sw-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-4);
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+
+.sw-title {
+  margin: 0;
+}
+
+.sw-close {
+  flex: none;
+}
+
+.sw-body {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+}
+
+/* ---- the two-column inside, shared by both windows ------------------------- */
+
+.pw,
+.hw {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.pw-rail,
+.hw-rail {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  inline-size: 12rem;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--w-space-3);
+  border-inline-end: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-sunken);
+}
+
+.pw-pane,
+.hw-pane {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--w-space-6);
+}
+
+/*
+ * At a narrow width the two columns stack: the rail becomes a strip across the top
+ * that scrolls sideways, and the pane keeps the whole width for its prose. A container
+ * query rather than a viewport one, for the reason ADR 0024's walkthrough found — the
+ * window's own width is what matters, not the screen's.
+ */
+@container studio-window (inline-size < 34rem) {
+  .pw,
+  .hw {
+    flex-direction: column;
+  }
+
+  .pw-rail,
+  .hw-rail {
+    inline-size: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--w-line-hairline);
+  }
+
+  .hw-rail {
+    /* Help's rail holds a search box above a list of groups, so it cannot become one
+       row — it keeps its column and simply takes a capped height, SCROLLING inside
+       that cap. The `overflow-y: hidden` above is right for the Preferences strip,
+       which really is one row of five; here it clipped the page list at the third
+       entry with no way to reach the rest (caught at 420px in the N6 walkthrough). */
+    flex-direction: column;
+    flex: none;
+    max-block-size: 12rem;
+    overflow-y: auto;
+  }
+}
+
+.sw-body {
+  container-type: inline-size;
+  container-name: studio-window;
+}
+
+/* ---- Preferences ----------------------------------------------------------- */
+
+/* `.ed-menuitem` gives the type and the disabled ink; each menu keeps its own padding
+   and placement, which is what these two rules are. */
+.pw-tab {
+  inline-size: 100%;
+  text-align: start;
+  white-space: nowrap;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  background: transparent;
+  border: none;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+
+.pw-tab:hover {
+  background-color: var(--w-surface-card);
+}
+
+.pw-tab:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+.pw-tab.is-current {
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+}
+
+.pw-section + .pw-section {
+  margin-block-start: var(--w-space-8);
+}
+
+.pw-section-title {
+  margin-block: 0 var(--w-space-3);
+}
+
+.pw-note {
+  margin-block: 0 var(--w-space-3);
+  max-inline-size: 46ch;
+}
+
+.pw-field {
+  margin-block-end: var(--w-space-6);
+}
+
+.pw-field-label {
+  display: block;
+  margin-block-end: var(--w-space-1);
+}
+
+.pw-field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-1);
+}
+
+/* `.ed-input--well` sets `inline-size: 100%`, and editor.css is imported after this
+   sheet — so a bare `.pw-number` lost the cascade and a three-digit number got a
+   400px box. Matching the well's own specificity is the fix, not `!important`. */
+.ed-input.pw-number {
+  inline-size: 6rem;
+}
+
+.ed-input.pw-search {
+  display: block;
+  inline-size: min(22rem, 100%);
+  margin-block-start: var(--w-space-1);
+  margin-block-end: var(--w-space-4);
+}
+
+.pw-unit {
+  white-space: nowrap;
+}
+
+.pw-fieldset {
+  margin: 0 0 var(--w-space-4);
+  padding: 0;
+  border: none;
+}
+
+.pw-legend {
+  padding: 0;
+  margin-block-end: var(--w-space-2);
+}
+
+.pw-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+
+.pw-choice-label {
+  display: flex;
+  align-items: start;
+  gap: var(--w-space-2);
+  cursor: pointer;
+}
+
+.pw-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-inline-size: 44ch;
+}
+
+.pw-choice-blurb {
+  display: block;
+}
+
+.pw-keys-group + .pw-keys-group {
+  margin-block-start: var(--w-space-4);
+}
+
+.pw-keys-path {
+  margin-block: 0 var(--w-space-1);
+}
+
+.pw-keys {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.pw-keys-label {
+  padding-block: var(--w-space-1);
+  padding-inline-end: var(--w-space-4);
+  text-align: start;
+}
+
+.pw-keys-key {
+  padding-block: var(--w-space-1);
+  font-family: var(--w-font-mono);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.pw-facts {
+  margin: 0;
+}
+
+.pw-fact-term {
+  margin-block-start: var(--w-space-3);
+}
+
+.pw-fact-note {
+  margin: 0;
+  max-inline-size: 52ch;
+}
+
+.pw-empty {
+  padding-block: var(--w-space-4);
+}
+
+.pw-footer {
+  margin-block-start: var(--w-space-8);
+  padding-block-start: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+
+/* ---- Help ------------------------------------------------------------------ */
+
+.hw-search-label {
+  display: block;
+  flex: none;
+}
+
+.hw-search {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: var(--w-space-1);
+}
+
+.hw-nav {
+  min-block-size: 0;
+  margin-block-start: var(--w-space-3);
+}
+
+.hw-group + .hw-group {
+  margin-block-start: var(--w-space-3);
+}
+
+.hw-group-title {
+  padding-inline: var(--w-space-2);
+  margin-block: 0 var(--w-space-1);
+}
+
+.hw-pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-page {
+  inline-size: 100%;
+  text-align: start;
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+
+.hw-page:hover {
+  background-color: var(--w-surface-card);
+}
+
+.hw-page:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+.hw-page.is-current {
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+}
+
+.hw-empty {
+  padding-inline: var(--w-space-2);
+}
+
+.hw-article {
+  max-inline-size: 62ch;
+}
+
+.hw-title {
+  margin-block: 0 var(--w-space-1);
+}
+
+.hw-summary {
+  margin-block: 0 var(--w-space-4);
+}
+
+.hw-para {
+  margin-block: 0 var(--w-space-3);
+}
+
+.hw-list {
+  margin-block: 0 var(--w-space-3);
+  padding-inline-start: var(--w-space-6);
+}
+
+.hw-list-item {
+  margin-block-end: var(--w-space-1);
+}
+
+.hw-facts {
+  margin-block: 0 var(--w-space-4);
+}
+
+.hw-fact + .hw-fact {
+  margin-block-start: var(--w-space-3);
+}
+
+.hw-fact-note {
+  margin: 0;
+}
+
+/*
+ * Somebody else's published words, set apart from the studio's own. A quiet inset rule
+ * on the leading edge — the oldest typographic way to say "this is a quotation" — and
+ * a categorical token rather than a status one, because a citation is not a verdict
+ * (ADR 0004, and N1's marks ladder for the same reason).
+ */
+.hw-source {
+  margin-block: 0 var(--w-space-3);
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 2px solid var(--w-chart-2);
+}
+
+.hw-actions {
+  margin-block-start: var(--w-space-6);
+  padding-block-start: var(--w-space-4);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+
+.hw-tutorial {
+  margin-block-end: var(--w-space-2);
+}

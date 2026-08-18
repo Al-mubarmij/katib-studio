@@ -74,3 +74,50 @@ describe('the marks ladder', () => {
     expect(marks).not.toContain('--w-status-')
   })
 })
+
+/**
+ * RUNG 6 — the writer's own formatting (ADR 0035), guarded for the same reason as the
+ * rungs above it: the ladder assigns one voice per kind, and this one has to stay apart
+ * from two rungs that are ALSO underlines.
+ */
+describe('the writer’s formatting, on the ladder', () => {
+  it('draws the writer’s underline apart from the two anchor underlines', () => {
+    // A source passage is 1px SOLID in an accent; a screen-note anchor is 1px DOTTED in
+    // another. The writer's own is thicker, tight to the baseline, and in the TEXT'S OWN
+    // colour rather than a tint — treatment first, colour second (ADR 0035 §4).
+    const own = marks.match(/\.w-mark-underline\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(own).toContain('text-decoration-thickness: 2px')
+    expect(own).toContain('text-decoration-color: currentcolor')
+    const passage = marks.match(/\.pc-source-passage\s*\{[^}]*\}/)?.[0] ?? ''
+    const screenNote = marks.match(/\.pc-screen-note\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(passage).toContain('text-decoration-thickness: 1px')
+    expect(screenNote).toContain('text-decoration-style: dotted')
+    // And neither of the two anchor voices uses the text's own colour, which is what
+    // makes the writer's the only untinted one.
+    expect(passage).not.toContain('currentcolor')
+    expect(screenNote).not.toContain('currentcolor')
+  })
+
+  it('never reaches for the status palette — a coloured word is not a verdict (ADR 0004)', () => {
+    const rung = marks.slice(marks.indexOf('.w-mark-bold'))
+    expect(rung).not.toContain('--w-status-')
+    // Every swatch resolves to the categorical family instead.
+    expect(rung).toContain('--w-chart-')
+  })
+
+  it('styles a mark by its CLASS, never by the element it happens to sit on', () => {
+    // The canvas emits <strong>/<em>/<u>/<mark> so a copy lands elsewhere as what it was;
+    // the prompter lens and the handoff preview emit <span>. Keying a rule off the tag
+    // would have styled one and not the other (found in N7's walkthrough).
+    for (const tag of ['strong.w-mark', 'em.w-mark', 'u.w-mark', 'mark.w-mark', 'span.w-mark']) {
+      expect(marks).not.toContain(tag)
+    }
+  })
+
+  it('gives the delivery marker a voice of its own, and never paints it over the prose', () => {
+    // R3's whole finding: a delivery cue is structurally apart from the spoken words.
+    const marker = marks.match(/\.ed-delivery-marker\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(marker).toContain('background: transparent')
+    expect(marker).not.toContain('--w-status-')
+  })
+})

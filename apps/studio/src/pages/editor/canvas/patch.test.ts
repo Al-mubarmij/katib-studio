@@ -70,7 +70,7 @@ describe('planning a change', () => {
     const next = sectionsOf(PAGE)
     next[1] = { ...next[1]!, body: 'a different turn' }
     const patch = planCanvasPatch(pageOf(PAGE), withSections(next))
-    expect(patch.ops).toEqual([{ kind: 'body', id: 'b', body: 'a different turn' }])
+    expect(patch.ops).toEqual([{ kind: 'body', id: 'b', body: 'a different turn', marks: [] }])
     expect([...patch.touched]).toEqual(['b'])
   })
 
@@ -335,7 +335,12 @@ describe('applying a change to the page', () => {
     const after = applied(stateOf(PAGE), next)
     expect(asDocument(after)).toEqual({
       title: next.title,
-      sections: next.sections.map((s) => ({ id: s.id, title: s.title, body: s.body })),
+      sections: next.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        marks: 'marks' in s ? (s.marks ?? []) : [],
+      })),
     })
   })
 

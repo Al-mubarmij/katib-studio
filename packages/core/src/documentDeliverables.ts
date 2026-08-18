@@ -68,10 +68,33 @@ export interface ShotRow {
   source: string
   /** Anything else the edit needs to know about this row. */
   notes: string
+  /**
+   * HOW THIS PART IS DELIVERED — "To camera 2", "Voice-over", "Direct address" — as a
+   * pack-declared id (`delivery.to-camera-2`, …). `FR-U264`, ADR 0036 §2.
+   *
+   * It is a field on the shot row rather than a record of its own, and R3's own smallest
+   * conventional design is the reason: every cited convention keeps camera and delivery
+   * cues STRUCTURALLY apart from the spoken prose — a different typographic register in
+   * a multi-camera script, a different column in a TV news script, a different data
+   * field entirely in a newsroom computer system — and the row already IS this studio's
+   * video column, keyed by section, residue-free, and never read by any spoken output.
+   * A parallel keyed map would have been the same lifecycle twice for nothing.
+   *
+   * The vocabulary is DATA for exactly the reason `footageType`'s is: core never
+   * interprets it, and a different kind of production declares different words without
+   * touching this file. Empty means unset.
+   */
+  delivery: string
 }
 
 /** A shot row with nothing in it — what an untouched section's row reads as. */
-export const EMPTY_SHOT_ROW: ShotRow = { visual: '', footageType: '', source: '', notes: '' }
+export const EMPTY_SHOT_ROW: ShotRow = {
+  visual: '',
+  footageType: '',
+  source: '',
+  notes: '',
+  delivery: '',
+}
 
 /* ---- on-screen text and quote cards ----------------------------------------
  *
@@ -203,11 +226,14 @@ function readText(value: unknown): string {
 function readShotRow(value: unknown): ShotRow | null {
   if (typeof value !== 'object' || value === null) return null
   const raw = value as Record<string, unknown>
+  // A row written before ADR 0036 has no `delivery`; it reads as blank, which is exactly
+  // "unset", so an older document reads forward unchanged.
   const row: ShotRow = {
     visual: readText(raw.visual),
     footageType: readText(raw.footageType),
     source: readText(raw.source),
     notes: readText(raw.notes),
+    delivery: readText(raw.delivery),
   }
   return isBlankShotRow(row) ? null : row
 }
@@ -336,7 +362,7 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
 export function isBlankShotRow(row: ShotRow): boolean {
   return (
     row.visual.trim() === '' && row.footageType.trim() === '' &&
-    row.source.trim() === '' && row.notes.trim() === ''
+    row.source.trim() === '' && row.notes.trim() === '' && row.delivery.trim() === ''
   )
 }
 

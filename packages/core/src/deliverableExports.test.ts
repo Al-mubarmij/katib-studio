@@ -41,8 +41,11 @@ const LABELS: DeliverableExportLabels = {
     footageType: 'Footage type',
     source: 'Source',
     notes: 'Notes',
+    delivery: 'Delivery',
   },
   footageTypeLabel: (id) => (id === 'footage.archival' ? 'Archival' : id),
+  deliveryMarkLabel: (id) => (id === 'delivery.to-camera-2' ? 'To camera 2' : id),
+  hasDeliveryMarks: true,
   screenNoteLabels: (kind) =>
     kind === 'lower-third'
       ? { label: 'Lower third', primaryLabel: 'Name', secondaryLabel: 'Role', scriptCue: 'LOWER THIRD' }
@@ -89,9 +92,11 @@ describe('the shot list CSV', () => {
   it('has a quoted header row and one quoted row per section', () => {
     const file = shotListCsv(doc(), LABELS)
     const lines = file.content.split('\r\n')
-    expect(lines[0]).toBe(`${CSV_BOM}"#","Section","Visual","Footage type","Source","Notes"`)
-    expect(lines[1]).toBe('"1","Hook","","","",""')
-    expect(lines[2]).toBe('"2","Context","","","",""')
+    expect(lines[0]).toBe(
+      `${CSV_BOM}"#","Section","Delivery","Visual","Footage type","Source","Notes"`,
+    )
+    expect(lines[1]).toBe('"1","Hook","","","","",""')
+    expect(lines[2]).toBe('"2","Context","","","","",""')
     expect(file.mime).toBe('text/csv;charset=utf-8')
   })
 

@@ -149,3 +149,144 @@
 .pc-section.is-caret .ed-section-tools {
   opacity: 1;
 }
+
+/* ---- rung 6 — the writer's own formatting (ADR 0035) ---------------------- */
+/*
+ * The five marks are a DIFFERENT KIND OF THING from every rung above, and the ladder's
+ * first rule is what says so: rungs 1–5 are the studio drawing something ABOUT the
+ * writer's words, and this rung IS the writer's words. So it does not take a categorical
+ * accent, it does not have an open/resolved strength, and View ▸ Marks does not hide it
+ * — hiding a writer's own bold would be hiding what they typed.
+ *
+ * `.w-mark-*` rather than `.pc-*` on purpose: these exact class names are also written
+ * into the handed-off HTML page and the prompter lens by `markClassName()` in core, so
+ * "Yellow" means one thing in the canvas, in the read view and in the file somebody else
+ * opens. A `.pc-` name would have implied the canvas owned them.
+ *
+ * And every rule below keys off the CLASS ALONE, never off the element it happens to sit
+ * on. The canvas emits `<strong>` because a copy out of it should land in another
+ * application as bold; the prompter lens emits `<span>` because it is a read view with no
+ * semantics to carry. One record, one look, two elements.
+ */
+.w-mark-bold {
+  font-weight: 650;
+}
+.w-mark-italic {
+  /*
+   * ARABIC HAS NO TRUE ITALIC — ADR 0035 §3. Every renderer, this one included, applies
+   * a synthetic oblique to upright letterforms; nobody solves this, and refusing the
+   * button when the selection is Arabic would be worse, because a mixed line would have
+   * to guess twice. Recorded here so the next person reading this file does not think it
+   * is a bug they can fix in CSS.
+   */
+  font-style: italic;
+}
+/*
+ * UNDERLINE MUST NOT READ AS A LINK OR A COMMENT (ADR 0035 §4). Two rungs above are
+ * already underlines: an attached source passage is 1px SOLID in `--w-chart-2`, and a
+ * screen-note anchor is 1px DOTTED in `--w-chart-6`. So the writer's own underline is
+ * thicker, tight to the baseline, and in the TEXT'S OWN colour rather than an accent —
+ * treatment first, colour second, and the one that belongs to the words rather than to a
+ * record is the one that is not tinted.
+ */
+.w-mark-underline {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.08em;
+  text-decoration-color: currentcolor;
+}
+/*
+ * The two VALUED kinds. Named swatches, resolved from the categorical `--w-chart-*`
+ * tokens and never from `--w-status-*`, so a coloured word can never read as a verdict
+ * (ADR 0004). The names are the value the writer set; the token is only how it is drawn,
+ * which is what makes the same record correct in `paper` and in `ink`.
+ *
+ * EVERY NAME IS THE COLOUR THE TOKEN REALLY IS, and the walkthrough is why this comment
+ * exists: the first attempt shipped a swatch called "Yellow" that resolved to
+ * `--w-chart-3` and painted a green. `--w-chart-4` (the amber) is deliberately not among
+ * the highlights either — it is the comment tint one rung up, and two fills in one hue
+ * would be the same voice at two strengths, which the ladder reserves for STATE.
+ */
+.w-mark-highlight-green,
+.w-mark-highlight-blue,
+.w-mark-highlight-teal,
+.w-mark-highlight-purple {
+  color: inherit;
+  border-radius: 2px;
+  /* A highlight sits UNDER a find hit's own wash without either being lost. */
+  padding: 0 0.05em;
+}
+.w-mark-highlight-green {
+  background-color: color-mix(in srgb, var(--w-chart-3) 30%, transparent);
+}
+.w-mark-highlight-blue {
+  background-color: color-mix(in srgb, var(--w-chart-2) 28%, transparent);
+}
+.w-mark-highlight-teal {
+  background-color: color-mix(in srgb, var(--w-chart-1) 26%, transparent);
+}
+.w-mark-highlight-purple {
+  background-color: color-mix(in srgb, var(--w-chart-6) 26%, transparent);
+}
+.w-mark-color-red {
+  color: var(--w-chart-5);
+}
+.w-mark-color-teal {
+  color: var(--w-chart-1);
+}
+.w-mark-color-blue {
+  color: var(--w-chart-2);
+}
+.w-mark-color-green {
+  color: var(--w-chart-3);
+}
+.w-mark-color-purple {
+  color: var(--w-chart-6);
+}
+
+/* ---- rung 7 — the delivery mark in the margin (FR-U264, ADR 0036 §2) ------ */
+/*
+ * NOT a mark over the writer's words at all, and that is the point of it: every trade
+ * convention R3 cites keeps a delivery cue structurally apart from the spoken prose — a
+ * different column, a different field, a different typographic register — precisely so
+ * it never reaches the prompter, the captions or the word count. So it is drawn as a
+ * quiet upright label in the heading's standing gutter, beside the role marker, and it
+ * is never painted over a single character of the script.
+ *
+ * Categorical register like every rung above, and deliberately never `--w-status-*`:
+ * "To camera 2" is a fact about how a beat is performed, not a verdict on it.
+ */
+.ed-delivery-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--w-chart-2) 40%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--w-text-muted);
+  font-family: var(--w-font-ui);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ed-delivery-marker:hover,
+.ed-delivery-marker:focus-visible {
+  color: var(--w-text);
+  border-color: var(--w-chart-2);
+}
+
+/* ---- the soft line break (ADR 0036 §4) ------------------------------------ */
+/*
+ * ⇧⏎ renders as a real <br>, so the line simply wraps with no paragraph gap — which is
+ * the whole ask. There is nothing to style, and the rule is written down so nobody adds
+ * a margin here later: a soft break that opened a gap would be a paragraph break wearing
+ * the wrong key.
+ */
+.pc-para .pc-break {
+  /* Deliberately empty of layout. Left as a named hook for the tests to find. */
+  content: normal;
+}

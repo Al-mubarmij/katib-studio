@@ -61,6 +61,23 @@ export interface FootageTypeOption {
   label: string
 }
 
+/**
+ * One value of the shot list's "Delivery" column — HOW this part is delivered, as
+ * opposed to what is seen over it (`FR-U264`, ADR 0036 §2).
+ *
+ * Data for the reason `FootageTypeOption` is data: these are the production's words,
+ * not the studio's. R3's evidence is that every trade convention keeps camera and
+ * delivery cues structurally apart from the spoken prose, and the newsroom systems that
+ * carry them keep them in a declared list rather than as free prose, so the writer picks
+ * one rather than typing a cue the edit then has to interpret. `notes` on the same row is
+ * still there for anything the list does not say.
+ */
+export interface DeliveryMarkOption {
+  id: string
+  /** Plain writer-facing words, in the register a script actually uses. */
+  label: string
+}
+
 /* ---- captions -------------------------------------------------------------- */
 
 export interface CaptionNorms {
@@ -133,6 +150,12 @@ export interface DeliverablesProfile {
   label: string
   nodes: readonly DeliverableNodeSpec[]
   footageTypes: readonly FootageTypeOption[]
+  /**
+   * The delivery vocabulary this production speaks. An empty list means this kind of
+   * production has no delivery channel, and the shot-list column and the canvas marker
+   * both disappear — a surface never opens onto something that does not exist here.
+   */
+  deliveryMarks: readonly DeliveryMarkOption[]
   captions: CaptionNorms
   screenNotes: readonly ScreenNoteSpec[]
   /**
@@ -147,6 +170,7 @@ export interface DeliverablesProfile {
     footageType: string
     source: string
     notes: string
+    delivery: string
   }
   /** Where the shot list's one-row-per-section shape comes from. */
   shotListNote: string
@@ -251,6 +275,19 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     { id: 'footage.reenactment', label: 'Re-enactment' },
     { id: 'footage.text-on-screen', label: 'Text on screen' },
   ],
+  // The delivery vocabulary a documentary/explainer really uses. "To camera" and
+  // "Voice-over" are the two named in every AV script; the numbered camera calls are the
+  // multi-camera and TV-news convention R3 cites; "Piece to camera" is the BBC's own term
+  // for a presenter addressing the lens on location.
+  deliveryMarks: [
+    { id: 'delivery.to-camera', label: 'To camera' },
+    { id: 'delivery.to-camera-1', label: 'To camera 1' },
+    { id: 'delivery.to-camera-2', label: 'To camera 2' },
+    { id: 'delivery.piece-to-camera', label: 'Piece to camera' },
+    { id: 'delivery.voice-over', label: 'Voice-over' },
+    { id: 'delivery.off-camera', label: 'Off camera' },
+    { id: 'delivery.interview', label: 'Interview answer' },
+  ],
   shotColumns: {
     ordinal: '#',
     section: 'Section',
@@ -258,6 +295,10 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     footageType: 'Footage type',
     source: 'Source',
     notes: 'Notes',
+    // "Delivery" rather than "Camera": half the values are not a camera call at all
+    // (voice-over, off camera), and R3's own framing for FR-U264 is the presenter's
+    // DELIVERY, not the camera department's plan.
+    delivery: 'Delivery',
   },
   // "Cover line" rather than "Thumbnail": YouTube's own Help calls the per-Short
   // picture a COVER and documents a frame picker for it, and this studio holds the
@@ -375,6 +416,11 @@ export function deliverablesProfileFor(id: string | null | undefined): Deliverab
 /** One footage-type option's writer-facing label, or the raw id when it is unknown. */
 export function footageTypeLabel(profile: DeliverablesProfile, id: string): string {
   return profile.footageTypes.find((option) => option.id === id)?.label ?? id
+}
+
+/** The same, for the delivery vocabulary (ADR 0036 §2). An unknown id prints itself. */
+export function deliveryMarkLabel(profile: DeliverablesProfile, id: string): string {
+  return profile.deliveryMarks.find((option) => option.id === id)?.label ?? id
 }
 
 /**

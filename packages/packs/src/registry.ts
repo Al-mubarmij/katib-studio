@@ -6,6 +6,7 @@
 import { type Format } from '@katib/core'
 import { LONG_VIDEO_FORMAT, NEWSLETTER_FORMAT, SHORT_VIDEO_FORMAT } from './formats'
 import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE, type ProjectType } from './projectTypes'
+import { TUTORIAL_PROJECT_TYPE } from './tutorialProject'
 
 const FORMATS: Record<string, Format> = {
   [LONG_VIDEO_FORMAT.id]: LONG_VIDEO_FORMAT,
@@ -40,9 +41,24 @@ export function formatFor(id: string): Format {
 const PROJECT_TYPES: Record<string, ProjectType> = {
   [LONG_VIDEO_PROJECT_TYPE.id]: LONG_VIDEO_PROJECT_TYPE,
   [BLANK_PROJECT_TYPE.id]: BLANK_PROJECT_TYPE,
+  // Registered like any other, and resolvable like any other, so a tutorial project
+  // already on disk keeps its tree and its Packaging. `hidden` is what keeps it out of
+  // the New project rows; it is offered from Help instead (N6).
+  [TUTORIAL_PROJECT_TYPE.id]: TUTORIAL_PROJECT_TYPE,
 }
 
-/** Every registered project type, in registration order — for the File ▸ New project rows. */
+/**
+ * The types `File ▸ New project` offers — every registered type that is not hidden.
+ *
+ * Separate from `listProjectTypes` on purpose: one answers "what may be OFFERED" and
+ * the other "what EXISTS". Collapsing them would either put the tutorial in the New
+ * project menu or make a tutorial project on disk unresolvable, and both are wrong.
+ */
+export function listOfferedProjectTypes(): ProjectType[] {
+  return Object.values(PROJECT_TYPES).filter((type) => type.hidden !== true)
+}
+
+/** Every registered project type, in registration order — hidden ones included. */
 export function listProjectTypes(): ProjectType[] {
   return Object.values(PROJECT_TYPES)
 }

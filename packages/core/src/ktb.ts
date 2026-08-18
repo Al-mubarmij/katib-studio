@@ -37,6 +37,8 @@ import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
 import { durableTextRangeIntegrity } from './textRange'
+import { readTextMarks } from './textMarks'
+import { isTranscriptsEmpty, transcriptsOf } from './transcripts'
 
 /** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
 export const KTB_FORMAT_VERSION = 1
@@ -282,6 +284,9 @@ function parseDeliverables(
     footageType: text(item.footageType, `${itemPath}.footageType`),
     source: text(item.source, `${itemPath}.source`),
     notes: text(item.notes, `${itemPath}.notes`),
+    // `delivery` arrived with ADR 0036; `text` reads an ABSENT field as '', so an
+    // archive written by an older build validates and reads back with it unset.
+    delivery: text(item.delivery, `${itemPath}.delivery`),
   }))
   if (shots) next.shots = shots
 
@@ -548,6 +553,16 @@ function parseSection(value: unknown, path: string): Section {
   if (intention !== undefined) section.intention = intention
   const obstacle = optionalString(value.obstacle, `${path}.obstacle`)
   if (obstacle !== undefined) section.obstacle = obstacle
+  // The writer's formatting (ADR 0035), read through `readTextMarks` — the SAME tolerant
+  // reader the live document uses, rather than a second, differently strict copy of it.
+  // It clamps every span inside this body, snaps it to whole graphemes and drops what is
+  // left of nothing, so a hand-edited archive cannot produce an out-of-range offset. A
+  // section with no formatting writes no key, so an older file round-trips unchanged.
+  if (value.marks !== undefined) {
+    if (!Array.isArray(value.marks)) invalidArchiveField(`${path}.marks`)
+    const marks = readTextMarks(value.marks, section.body)
+    if (marks.length > 0) section.marks = marks
+  }
   return section
 }
 
@@ -796,6 +811,12 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (value.brief !== undefined) {
     const brief = briefOf({ brief: value.brief })
     if (!isBriefEmpty(brief)) snapshot.brief = brief
+  }
+  // The two transcripts (ADR 0036), through their own tolerant reader for the same
+  // reason as the brief above. An empty record writes no key.
+  if (value.transcripts !== undefined) {
+    const transcripts = transcriptsOf({ transcripts: value.transcripts })
+    if (!isTranscriptsEmpty(transcripts)) snapshot.transcripts = transcripts
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`

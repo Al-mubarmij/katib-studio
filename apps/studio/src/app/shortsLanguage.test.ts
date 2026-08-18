@@ -241,6 +241,9 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     undo: () => {},
     redo: () => {},
     openPalette: () => {},
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
     ...overrides,
   }
 }

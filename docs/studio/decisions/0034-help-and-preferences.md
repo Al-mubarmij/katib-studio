@@ -1,0 +1,100 @@
+# 0034 — Help and Preferences: the studio gets a place to explain itself
+
+**Status:** Accepted (2026-08-17, owner) — N6 of the next build sequence.
+
+**Relates to:** ADR 0002 (packs are data; FSD layering) · ADR 0003 (non-modal) · ADR 0004 (honest labelled values) · ADR 0011 (explicit save, no autosave) · ADR 0013 (containers) · ADR 0015 (Two Clocks) · ADR 0021 (packet builders track behaviour) · ADR 0024 (limits versus estimates; preview law) · ADR 0025 (words, data and specs) · ADR 0029 (one project is one video's job) · ADR 0032 (radio rows carrying their own text) · ADR 0033 (right-click, option C).
+
+**Supersedes nothing.** It narrowly revises two things and says so below: where `editorWidth` lives (N1 put it in the editor; it is a preference), and what a view prints permanently.
+
+## Context
+
+Three findings converge on one gap, and the roadmap's N6 row was written from them.
+
+**The studio had no settings surface at all.** `grep -rln "Preferences\|SettingsPage\|SettingsView" apps/studio/src` returned nothing and the command registry had no such row (`reference/menus-terminology-research-2026-08-17.md`, Task 4). Feature Register row `FR-U066` — "settings for reading tempo, appearance, shortcuts, and backups" — had been `candidate`, `Future — unsequenced`, since the 2026-08-12 reconciliation.
+
+**It had no help surface either.** No searchable page, no first-run anything, no sample project (Task 5). `FR-U229` — "in-product help" — was in the same state. N5 shipped a **Help menu** with a deliberately labelled placeholder row ("Studio help — coming in a later phase") precisely so this phase would have somewhere to land.
+
+**And it taught itself entirely through sentences printed permanently beside the thing they describe.** The interaction pass counted **60+ distinct hardcoded instructional sentences**, heavily concentrated in three views — Packaging alone carries ~18 explanatory paragraphs, Captions ~8, on-screen text ~6 (`reference/interaction-qa-2026-08-17.md`, finding 5). Its verdict is precise and is worth quoting in shape rather than in the abstract: each note is well written, factual and sourced, and consistent with the honest-labelled-values law — but the density means a returning writer re-reads paragraphs of citation-backed footnotes every time they open those views, and **not one of them is collapsible, dismissible, or seen-it-hide-it-able**. A footnote is not the fault. Being the *entire* teaching system, with nothing behind it and no path from "I don't understand this" to an answer, is.
+
+The positioning research names what that costs. Against a Google Docs baseline, the honest ledger's largest entry on the wrong side is the learning tax: direct testimony that Scrivener's steep curve is the main reason writers give for not using it, and that Notion users "invest weeks or months… only to feel that the tool is slowing them down" (`reference/creator-needs-positioning-2026-08-17.md`, Q3). It counts **about twenty named concepts** in this studio against Docs' near-zero. Its remedy, drawn from Notion, Scrivener and Canva rather than invented, is **template-first onboarding with pre-populated sample content, not a tutorial widget** — and it observes that this studio already does the zero-to-first-value half by accident of build order (`File ▸ New project ▸ Long video` drops you in writing, learning nothing). What was missing is everything after that first minute.
+
+## Decision
+
+### 1. Two studio WINDOWS, sharing one shell
+
+Preferences and Help are windowed dialogs over whichever screen is showing, built on one `StudioWindow` shell: scrim, panel, title, close, Escape, click-outside, a real focus trap, and the keyboard handed back where it came from.
+
+**Why a window is allowed under ADR 0003.** The non-modal law is about the WRITING: no mode gates a capability, the manuscript is always reachable, posture never hides a panel. These gate nothing, hold no capability, take nothing away, and close on Escape. The **command palette is already exactly this shape** and has been since Phase 1, so this is the studio's own precedent rather than a new exception. Task 4 found the same windowed, categorised surface in all four tools it compared, at every size.
+
+**Why not the Centre.** Two practical reasons. A writer must be able to open Help or Preferences from the **library**, where there is no project and therefore no Centre — and the first person who needs Help is the one who has not made a project yet, which is the whole point of the phase. And ADR 0031 spent a decision establishing that the Centre holds the manuscript plus exactly **one** companion pane; spending that budget on a settings page would spend it on the one thing that is not the writer's work.
+
+They are **not** the same navigation problem inside, and do not share a rail. Preferences is five fixed categories with one panel each — the WAI-ARIA APG **Tabs** pattern, vertical, one tab stop with roving focus, the sibling of the Tree View and Accordion patterns the Navigator already follows. Help is a searchable set of documents — a `nav` of buttons with `aria-current="page"`. Real applications draw the same distinction.
+
+### 2. Preferences: five categories, and nothing invented to fill one
+
+`File ▸ Preferences…` on **⌘,** — there is no application menu here, so the remaining conventions are Windows/Linux's `File ▸ Options` (Scrivener) and `File ▸ Preferences ▸ Settings` (VS Code), and ⌘, is the key all of them use. Its own separator group, because it acts on the STUDIO while everything above it acts on a document or a project. **Enabled in the library**, deliberately.
+
+Task 4's finding decides the shape: a windowed categorised surface is universal past ~6 settings; **Shortcuts is its own category in every one of the four tools and is never folded into General**; Backup is its own where an app has one. What is NOT copied is Premiere's fifteen categories — Ulysses' two is nearer the honest size.
+
+**Every control acts on something that already existed.** Nothing was invented:
+
+- **General — your pace.** Two optional numbers, reading and speaking. See §3.
+- **Editor — the writing width**, which is the same state as `View ▸ Editor width` (a second surface on one setting, exactly as a context menu is a second surface on a command), and **what right-click does in the writing**. The latter is the depth probe's own unresolved question given to the writer: overriding right-click over prose destroys the browser's spelling suggestions and "Add to dictionary", which a page cannot recreate, and D2 chose option C (studio menu on a selection, native on a caret) as the default. Option B — always the browser's menu — is now offered, and it costs nothing, because every row in the studio menu also lives on the menu bar, in the palette and on a key. Chrome rows are unaffected either way.
+- **Appearance — the theme.** Not a new feature: the vendored Warraq tokens have carried a complete `paper` and `ink` palette from the beginning, and `packages/ui/base.css` has kept the ink half current through **every phase since**, including hand-tuned ink values for all four of N5's depth tokens. What was missing was only the switch — `index.html` hardcodes `data-theme="paper"`, so a maintained half of the design system was unreachable. Paper · Ink · Follow the system, and **"follow the system" is resolved in JS to a real theme** rather than handed to the token file's own `data-theme='auto'` block, which declares the dark palette only and would drop the terracotta accent and the depth tokens in light mode. It follows the OS, re-asked on change, rather than sampling it once.
+- **Shortcuts — read-only, and it says so.** Every command that carries a key, grouped by menu path, searchable. It needs no new data: it is a read of the registry the menus are built from. Whether keys become rebindable is outside what was asked (Task 4 says so in as many words) and is not decided here.
+- **Backups — facts, and no control at all.** Scrivener's Backup category is the obvious precedent and does not apply: ADR 0011's contract is explicit save plus a crash backup, and a frequency knob is the first brick of an autosave this studio has refused four times. So the category states what actually protects the work — ⌘S writes durably and records a version; a crash copy is written about half a second after you stop typing; reopening offers it back and nothing is ever restored silently — and says plainly what is *not* here and why.
+
+**Deliberately not in the record:** marks defaults (N1 made marks session state on purpose and its boundary says so), density (the vendored `data-density` switch moves tokens this studio's stylesheets barely read, so it would be a control that visibly does nothing), and interface language (`FR-U216` is an owner decision and is not taken here).
+
+**Storage** is best-effort `localStorage`, like the dock widths: a blocked, full or corrupt store falls back to the shipped defaults rather than throwing — this is read at the very first render, so a throw would be a blank screen. Preferences are not part of a document, a project or a `.ktb`; they follow the writer on this machine.
+
+### 3. The writer's own pace, and one ladder for it
+
+`R6` found the gap exactly: the only pace override lived on a runtime `Target`, which needs a minutes goal before a pace has anywhere to live, so **a writer who simply speaks slower than 150 and wants nothing else had nowhere at all to put that**. N3's boundary named `FR-U066` as the row that owns the home and N6 as the phase.
+
+The record is two optional numbers (`PaceDefaults`, `packages/core/src/pace.ts`), and **absence is the default and is a real answer**: a stored copy of 150 would look identical today and be wrong the day a Format changed.
+
+**One resolution point, three rungs, nearest first:** this script's own target override → the writer's studio-wide pace → the Format's labelled clock. It resolves inside `clockTempos`, and every clock in the studio reaches that one function — the status bar's Two Clocks, the Inspector's target readout and its word budget, a marked Short's own m:ss, the derived chapter times, and the files a hand-off writes. That is deliberate and it is the lesson N3 paid for: it shipped a Shorts lens whose header read "0 min run" while its own clips read 0:21 and 0:03, and closed it by making the total a reduction over the parts. Two paces — one for the screen and one for the file — would have been the same defect one level up.
+
+**Neither published figure becomes a new default.** English stays 150, which R6 confirms already sits inside the published 140–160 band (National Center for Voice and Speech via VirtualSpeech; Baruch CUNY). **No Arabic default is introduced at all**: the peer-reviewed reading-aloud figures span 103.8 wpm for Syrian Arabic (Marie, AlSwaiti, Ghanem, Suliman & Natour, *Journal of Language Teaching and Research* 17(1), 2026, 65 speakers, measured in Praat) to ≈141.8 for Jordanian, and that spread is too wide for one number to stand as a silent default. So the window states the band as a **labelled estimate with its citation** and the writer types their own — which is what ADR 0004 requires of an honest proxy, and exactly what N3's boundary refused to let a Shorts phase do in passing.
+
+`PublishContext` gains a `pace`, carried like `labels`, `chapterClock` and `format` — configuration the caller resolves, not a packet input — and the publish builder revision moves with the behaviour, as ADR 0021 requires, because for a writer who has set a pace the bytes change.
+
+### 4. Help: a reopenable page, and a tutorial project
+
+**The reference half is VS Code's**: a real page rather than a popup, reachable any time from `Help ▸ Studio help` and from the palette, never fired once on first launch and gone. A search box narrows a grouped list; the page fills the pane. Search uses the studio's **own** matcher (`findSearchSpans`), which folds Alef variants, Arabic diacritics, Arabic/Persian/Western digits and bidi controls — so a writer typing Arabic into this box gets the Arabic-correct matching Find/Replace and the concordance already give them, rather than a naive `includes`.
+
+**Where the subject is pack DATA, the page reads the pack.** The caption norms, the destination's limits and estimates, the deliverable nodes and the screen-note conventions are all declared in `@katib/packs` and are already what the views render, so Help renders the same fields. A prose copy would drift the first time a pack changed, and drift with nothing enforcing it is precisely what N3 had to write a compiler-backed test to stop.
+
+**The teaching half is Scrivener's:** an **interactive tutorial PROJECT**, opened from `Help ▸ Open the tutorial project`, that teaches by being used. Task 5 compared four ways real apps teach and found this the closest fit to this product's own values; a **guided modal tour is refused**, because ADR 0003 argues against exactly that ceremony and Task 5 reached the same conclusion independently. Q3's remedy — template-first onboarding with pre-populated sample content, from Notion, Scrivener and Canva — is the same finding from the other side.
+
+It is **pack DATA and nothing else**. `ProjectTypeDocumentSeed` gains optional `content` (sections with real bodies, materials, brief values) and `ProjectType` gains `hidden`; `createDocument` gains an optional `DocumentSeedContent`. There is **no tutorial mode**: nothing in the studio can tell this project from one the writer made — same records, same tree, same undo, same Save, deletable like any other. That is the whole design, and it is what lets a writer type over the lesson, mark a Short, delete a section and put it back, with every one of those being the real action. `hidden` keeps it out of `File ▸ New project`, where Scrivener also does not put its own: that menu lists the kinds of production a writer chooses between, and a tutorial is not one. It is a **Long video project in every other respect**, because a tutorial showing a reduced studio would teach a studio that does not exist. One section is **Arabic on purpose**, so a writer meets a right-to-left paragraph on their first day rather than on a deadline.
+
+It **pre-performs nothing the lesson asks for**: no comments, no source links, no packaging, no deliverables. Getting the writer to select a sentence and press the button that appears IS the lesson; doing it for them would leave a page of prose.
+
+### 5. The hardcoded labels: three destinations, one rule each
+
+Removal never precedes its replacement — Help shipped first, in the same commit, and the guard in §6 is what keeps that true afterwards. Each sentence goes to exactly one of three places:
+
+1. **Kept, always visible** — the short qualifier that makes a VALUE honest and sits with that value: "an estimate, not a YouTube number", "40 characters too many", the method line under a derived figure, the caption norms' per-value attributions, "Untimed draft", "A drawing, not the real thing — and never a file". These are ADR 0004's labels and ADR 0024's fourth preview rule. **They are not instruction and they do not move.** One is kept for a stronger reason than its length: the FTC sentence beside "Add a sponsorship line" makes an ACTION honest — a writer who presses that button and reads nothing could reasonably conclude the description IS the disclosure, which is the exact mistake ADR 0024 built the note to prevent.
+2. **Moved to Help** — the explanatory paragraph and its citation. Each affected view gains one quiet **"How this works"** link naming the page it opens (VS Code's deep-linked walkthrough idea, without the walkthrough), reached through a small context in `shared/` rather than a callback threaded into nine components' props.
+3. **An empty-state line** — text describing what will appear in an empty container, rendered **only while it is empty**. NN/g's rule, in Task 5's citation: a blank container says what will appear and offers the one action that fills it, then gets out of the way when real content exists.
+
+## Consequences
+
+- **`FR-U066` and `FR-U229` move to `shipped`**, each bounded by its evidence: `FR-U066` to the five categories actually built, with shortcuts **read-only** and backups **stating facts with no control**; `FR-U229` to the pages and the tutorial project actually built.
+- **`editorWidth` re-homes** from `EditorPage` to `features/preferences`, re-exported so nothing that imported it moved, **keeping its existing localStorage key** — a saved layout already names it there, and rewriting a value on disk to gain a nicer shape is the one thing this codebase does not do.
+- **The Brief profile's blurb is shortened** in the pack: the sentence saying what it IS stays on the view, the paragraph about what it is NOT is a Help page. The rule is untouched — nothing gates, nothing reads a brief back.
+- **Six view tests changed** and every rule they protected is re-asserted in `helpContent.test.ts`, against the page it moved to. Two were made *stronger* in the process: the preview's placeholder rule is now asserted structurally (the bars are empty) rather than by the caption that described them.
+- **Nothing changed about persistence, exports, containers or the packet engine's contract.** ADR 0011 is untouched — still no autosave. ADR 0013's containers are untouched — a window is not a container. The packet engine is unmodified; only its builder revision and one context field moved.
+
+## Not included, deliberately
+
+- **No rebindable shortcuts.** The page shows keys; changing them is a scope question Task 4 explicitly placed outside what was asked.
+- **No autosave, backup folder or backup frequency**, for the reason given above.
+- **No density switch, no marks defaults, no interface language.**
+- **No first-run modal, no tour widget, no checklist, no coach marks.** The tutorial project and the reopenable page are the answer; a blocking overlay would need an exception carved out of ADR 0003 and Task 5 recommends against it on its own evidence.
+- **No second tutorial and no other seeded project type.** One hidden type exists; adding another is a pack decision with an owner.
+- **No help CONTENT for anything unbuilt.** Every page describes shipped behaviour. A Help page is not a place to promise a feature.
+- **No external links, no support site, no telemetry.** This is local-first and offline; a Help page that needed the network would be a page that fails.
+- **The pace does not become a Format edit.** A writer's pace is theirs; `formats.ts` keeps its own labelled clocks and the writer's number sits above them at read time. Nothing writes a pace into a pack.

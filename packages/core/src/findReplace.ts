@@ -11,6 +11,7 @@
  * for "a.b" or "$5" matches those exact characters — no regex surprises.
  */
 import { type StudioDocument } from './document'
+import { marksOf, remapTextMarks } from './textMarks'
 import { findSearchSpans, type RawSearchSpan } from './searchNormalization'
 
 export interface FindReplaceOptions {
@@ -129,7 +130,20 @@ export function replaceAll(
     const body = replaceInString(section.body, query, replacement, caseSensitive)
     total += title.count + body.count
     if (title.count === 0 && body.count === 0) return section
-    return { ...section, title: title.text, body: body.text }
+    const next = { ...section, title: title.text, body: body.text }
+    // The writer's formatting has to come with the words (ADR 0035 §5). Replace is the
+    // canonical "a body changed and nobody said where the spans went" case, so it takes
+    // the same conservative common-prefix/common-suffix remap `updateSection` applies:
+    // a span in the untouched head keeps its offsets, one in the untouched tail shifts,
+    // and one straddling the replacement is clipped back rather than spread over words
+    // the writer never formatted. Residue-free, so a section with nothing left keeps no
+    // key.
+    if (body.count > 0) {
+      const marks = remapTextMarks(marksOf(section), section.body, body.text)
+      if (marks.length > 0) next.marks = marks
+      else delete next.marks
+    }
+    return next
   })
   if (total === 0) return { doc, count: 0 }
   return { doc: { ...doc, sections }, count: total }

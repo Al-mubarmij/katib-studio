@@ -32,6 +32,8 @@ import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
 import { ShortFrame } from './ShortFrame'
 import { exportLabelsFor } from './exportLabels'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { HelpLink } from '@/shared/helpLink'
 
 /**
  * The DELIVERABLES node and its children (ADR 0025) — what the edit needs, derived from
@@ -94,12 +96,34 @@ function DownloadButton({ file, label }: { file: () => ExportedFile; label: stri
   )
 }
 
-function Head({ title, blurb, doc }: { title: string; blurb: string; doc: StudioDocument }) {
+function Head({
+  title,
+  blurb,
+  doc,
+  helpTopic,
+}: {
+  title: string
+  blurb: string
+  doc: StudioDocument
+  /**
+   * The Help page holding the paragraphs this view used to print permanently (N6).
+   * The node's own one-line `blurb` stays here — a label is not an instruction — while
+   * the conventions, the citations and the reasoning are one click away instead of
+   * being re-read every time the view opens.
+   */
+  helpTopic?: string
+}) {
   return (
     <header className="dl-head">
       <h2 className="w-page-title dl-head__title">{title}</h2>
       <p className="w-meta dl-head__meta">
         For <Bidi>{doc.title || 'Untitled'}</Bidi>
+        {helpTopic ? (
+          <>
+            {' '}
+            <HelpLink topic={helpTopic} />
+          </>
+        ) : null}
       </p>
       <p className="w-note dl-head__blurb">{blurb}</p>
     </header>
@@ -164,22 +188,16 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   const columns = profile.shotColumns
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const hasDelivery = profile.deliveryMarks.length > 0
 
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="w-note dl-note">{profile.shotListNote}</p>
+      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
         <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels)} />
         <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
       </div>
-      <p className="w-note dl-note">
-        The CSV is UTF-8 with every field quoted, so a comma or an Arabic line opens
-        correctly in a spreadsheet. A cell that starts with <code>=</code>, <code>+</code>,{' '}
-        <code>-</code> or <code>@</code> is written with a leading tab, because a
-        spreadsheet would otherwise read it as a formula rather than as your words.
-      </p>
 
       {rows.length === 0 ? (
         <p className="w-empty dl-empty">Your script has no sections yet, so there are no rows to fill in.</p>
@@ -190,6 +208,11 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
                 <th scope="col" className="w-label">{columns.section}</th>
+                {/* Delivery comes FIRST among the row's own columns, before what is seen
+                    over it: it is how the part is performed, and a presenter or an editor
+                    reads that before the B-roll. The whole column disappears when this
+                    production declares no delivery vocabulary (`FR-U264`, ADR 0036 §2). */}
+                {hasDelivery && <th scope="col" className="w-label">{columns.delivery}</th>}
                 <th scope="col" className="w-label">{columns.visual}</th>
                 <th scope="col" className="w-label">{columns.footageType}</th>
                 <th scope="col" className="w-label">{columns.source}</th>
@@ -211,6 +234,27 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
                       <Bidi>{row.sectionTitle}</Bidi>
                     </button>
                   </th>
+                  {hasDelivery && (
+                    <td>
+                      <select
+                        className="dl-select"
+                        value={row.row.delivery}
+                        aria-label={`${columns.delivery} for ${row.sectionTitle}`}
+                        onChange={(event) =>
+                          onEdit((current) =>
+                            setShotRowField(current, row.sectionId, 'delivery', event.target.value),
+                          )
+                        }
+                      >
+                        <option value="">—</option>
+                        {profile.deliveryMarks.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                   <td>
                     <input
                       className="ed-input ed-input--well dl-input"
@@ -278,10 +322,6 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
           </table>
         </div>
       )}
-      <p className="w-note dl-note">
-        “{columns.footageType}”, not “shot type”: in a shot list “shot type” means the
-        camera angle, and this column says where the picture comes from.
-      </p>
     </div>
   )
 }
@@ -289,6 +329,7 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
 /* ---- captions --------------------------------------------------------------- */
 
 function Captions({ document: doc, format, profile, node }: NodeProps) {
+  const { pace } = usePreferences()
   const norms = profile.captions
   const cues = useMemo(
     () =>
@@ -300,7 +341,7 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const speaking = formatSeconds(
-    documentPlayableRuntimeMinutes(doc, clockTempos(format).speakingWpm, format) * 60,
+    documentPlayableRuntimeMinutes(doc, clockTempos(format, pace).speakingWpm, format) * 60,
   )
 
   return (
@@ -314,14 +355,16 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
         <p className="w-meta dl-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi> · {cues.length}{' '}
           {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
-          {longestCaptionLine(cues)} characters
+          {longestCaptionLine(cues)} characters <HelpLink topic="deliverable.captions" />
         </p>
         <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
+      {/* The one sentence that must never move: whoever opens this has to read WHY
+          there are no timecodes before they read a caption line (ADR 0004, ADR 0025).
+          What the file is for, and the broadcasters' warning about automatic line
+          breaking, are explanation — they are in Help now (N6). */}
       <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
-      <p className="w-note dl-note">{norms.handoffNote}</p>
-      <p className="w-note dl-note">{norms.automationCaution}</p>
 
       <div className="dl-actions">
         <DownloadButton label="Download the untimed draft" file={() => captionsText(doc, labels)} />
@@ -352,10 +395,7 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
           <dt className="w-label">Speaking clock</dt>
           <dd className="w-value">
             {speaking}{' '}
-            <span className="w-note dl-facts__src">
-              Counted from your words, not from recorded audio — which is exactly why
-              there are no timecodes here.
-            </span>
+            <span className="w-note dl-facts__src">Counted from your words, not from audio.</span>
           </dd>
         </div>
       </dl>
@@ -390,12 +430,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
   const terms = deliverables.terms ?? []
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="w-note dl-note">
-        A respelling is for whoever reads the script aloud; the IPA is the exact form for
-        anyone who reads it. Both are yours to write — nothing here guesses a
-        pronunciation from spelling.
-      </p>
+      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.pronunciation" />
 
       <div className="dl-actions">
         <button
@@ -500,6 +535,7 @@ function Shorts({
   onEdit,
   onLocateSection,
 }: NodeProps) {
+  const { pace } = usePreferences()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   // Which short the frame is drawing. The row the writer last touched, falling back to
@@ -510,14 +546,10 @@ function Shorts({
 
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} />
-      <p className="w-note dl-note">
-        These are the sections you marked in the script. Nothing here picks a moment for
-        you — mark one in the manuscript and it appears in this list.
-      </p>
+      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="shorts" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format)} />
+        <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format, pace)} />
       </div>
 
       {rows.length === 0 ? (
@@ -549,7 +581,7 @@ function Shorts({
                       alone — the same clock the status bar and the chapters read, never
                       a measurement of a recording that does not exist (ADR 0030). */}
                   <span className="w-stamp dl-short__clock">
-                    {shortDuration(doc, row.sectionId, format)}
+                    {shortDuration(doc, row.sectionId, format, pace)}
                   </span>
                 </div>
                 <p className="w-prose dl-short__text" dir="auto">
@@ -582,12 +614,11 @@ function Shorts({
               <h3 className="w-view-title dl-preview__title" id="dl-sframe-label">
                 Preview
               </h3>
+              {/* ADR 0024's rule, applied again: the frame SAYS it is a drawing. That
+                  stays; why real surfaces cannot be drawn faithfully is in Help (N6). */}
               <p className="w-note dl-preview__note">
-                A drawing, not the real thing. Real {profile.shortFrame.label} surfaces
-                change with the screen, the account and whatever is being tested that
-                week. Nothing here becomes a file.
+                A drawing, not the real thing — and never a file.
               </p>
-              <p className="w-note dl-preview__note">{profile.shortFrame.blurb}</p>
               <p className="w-meta dl-preview__for">
                 <Bidi>{current.sectionTitle}</Bidi>
               </p>
@@ -596,13 +627,9 @@ function Shorts({
                 title={current.plan.title}
                 coverLine={current.plan.coverLine}
                 caption={current.plan.caption}
-                duration={shortDuration(doc, current.sectionId, format)}
+                duration={shortDuration(doc, current.sectionId, format, pace)}
               />
-              <p className="w-note dl-preview__note">
-                The grey bars stand in for the channel name and the counts, which the
-                studio does not have. The clock over the plate is your speaking pace, not
-                a recording.
-              </p>
+
             </aside>
           )}
         </div>

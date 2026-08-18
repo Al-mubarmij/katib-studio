@@ -33,9 +33,10 @@ import {
   chooseTakeForSection,
   clockTempos,
   createDocument,
+  type DocumentSeedContent,
   createProject as createProjectPure,
   backCatalogueFailureMessage,
-  DEFAULT_WPM,
+  formatClockWpm,
   cutTake as cutTakePure,
   DEFAULT_PROJECT_ID,
   documentLinks,
@@ -77,6 +78,10 @@ import {
   projectIdOf,
   reconcileProjectDocumentOrder,
   reanchorTakes,
+  transcriptsOf,
+  withTranscripts,
+  type TextMark,
+  type Transcripts,
   heldBeatIntegrity,
   heldBeatsForSection,
   rangeCommentsForSection,
@@ -144,6 +149,7 @@ import {
 } from '@katib/core'
 import { formatFor, landingSeed, projectTypeFor } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
 import {
@@ -398,7 +404,7 @@ export interface StudioValue {
   // Editing (in memory; dirty until saved)
   editSection: (
     sectionId: string,
-    patch: { title?: string; body?: string; threads?: string[] },
+    patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
     options?: EditOptions,
   ) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
@@ -480,6 +486,8 @@ export interface StudioValue {
    * typing into one field is one undo step and does not swallow the next field's.
    */
   editBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /** The one door for the as-recorded and translated transcripts (ADR 0036 §3). */
+  editTranscripts: (updater: (current: Transcripts) => Transcripts, coalesceKey?: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (
     sectionId: string,
@@ -730,6 +738,10 @@ export function StudioProvider({
   projectRepository?: ProjectRepository
   children: ReactNode
 }) {
+  // The writer's own pace (N6). The provider sits INSIDE the preferences provider, so
+  // the two clocks it publishes to the status bar and the Inspector count at the pace
+  // the writer set rather than only at the Format's own.
+  const { pace } = usePreferences()
   const projectsRepo = useMemo(
     () => projectRepository ?? createProjectRepository(),
     [projectRepository],
@@ -1066,10 +1078,21 @@ export function StudioProvider({
   }, [activeDocument, dirty])
 
   const createDocumentAction = useCallback(
-    async (formatId: string, projectId = DEFAULT_PROJECT_ID, title?: string) => {
+    async (
+      formatId: string,
+      projectId = DEFAULT_PROJECT_ID,
+      title?: string,
+      // Real content the new document is born holding, from a project type's own seed
+      // (N6). Absent for every ordinary New — a fresh Script starts empty as it always
+      // has, and the option exists so the tutorial project can be a REAL project.
+      content?: DocumentSeedContent,
+    ) => {
       if (!protectVisibleWork('start a new document')) return
       try {
-        const created = createDocument(formatFor(formatId), { now: nowIso() })
+        const created = createDocument(formatFor(formatId), {
+          now: nowIso(),
+          ...(content ? { content } : {}),
+        })
         // A project type may name the document it seeds ("Script"), so the tree reads
         // as the production rather than as three "Untitled"s. A blank New still uses
         // the format's own default title — this only overrides when a name is given.
@@ -1607,9 +1630,11 @@ export function StudioProvider({
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seed.title)
+        await createDocumentAction(seed.formatId, projectId, seed.title, seed.content)
       }
-      if (landing) await createDocumentAction(landing.formatId, projectId, landing.title)
+      if (landing) {
+        await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
+      }
     },
     [createProjectAction, createDocumentAction],
   )
@@ -1849,7 +1874,7 @@ export function StudioProvider({
   const editSection = useCallback(
     (
       sectionId: string,
-      patch: { title?: string; body?: string; threads?: string[] },
+      patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
       options?: EditOptions,
     ) => {
       // Typing runs merge per field, so ⌘Z takes back a phrase rather than a letter —
@@ -1857,6 +1882,9 @@ export function StudioProvider({
       let coalesceKey: string | undefined
       if (patch.threads === undefined) {
         if (patch.body !== undefined && patch.title === undefined) {
+          // Formatting merges into the typing run it came from, exactly as a keystroke
+          // does: a mark IS an edit inside the writing, and ADR 0014 stage 3's one undo
+          // route means it goes back the same way (ADR 0035, "Consequences").
           coalesceKey = `section:${sectionId}:body`
         } else if (patch.title !== undefined && patch.body === undefined) {
           coalesceKey = `section:${sectionId}:title`
@@ -2356,6 +2384,19 @@ export function StudioProvider({
         else copy.brief = next
         return copy
       }, { coalesceKey })
+    },
+    [applyEdit],
+  )
+
+  /**
+   * The one door for the two transcripts (`FR-U267`, ADR 0036 §3) — the same shape for
+   * the fifth time, and deliberately not a new mechanism. `withTranscripts` keeps it
+   * residue-free, so a transcript pasted in and then cleared leaves a document
+   * byte-identical to one that never had one.
+   */
+  const editTranscripts = useCallback(
+    (updater: (current: Transcripts) => Transcripts, coalesceKey?: string) => {
+      applyEdit((cur) => withTranscripts(cur, updater(transcriptsOf(cur))), { coalesceKey })
     },
     [applyEdit],
   )
@@ -3053,7 +3094,11 @@ export function StudioProvider({
     const id = projectIdOf(activeDocument)
     return projects.find((candidate) => candidate.id === id) ?? null
   }, [activeDocument, projects])
-  const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
+  // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout
+  // beside it uses, including the writer's own pace (N6). It was `activeFormat
+  // ?.tempoWpm ?? DEFAULT_WPM`, which ignored the writer entirely, so setting a pace
+  // made the bar read "Speaking ≈ 7 min · 5 min run" in one breath.
+  const tempo = formatClockWpm(activeFormat, pace)
   const wordCount = useMemo(
     () => (activeDocument ? documentWordCount(activeDocument) : 0),
     [activeDocument],
@@ -3070,9 +3115,14 @@ export function StudioProvider({
   const twoClocks = useMemo<TwoClocks>(
     () =>
       activeDocument
-        ? documentTwoClocks(activeDocument, activeFormat)
-        : { ...clockTempos(activeFormat), readingMinutes: 0, speakingMinutes: 0, heldSeconds: 0 },
-    [activeDocument, activeFormat],
+        ? documentTwoClocks(activeDocument, activeFormat, pace)
+        : {
+            ...clockTempos(activeFormat, pace),
+            readingMinutes: 0,
+            speakingMinutes: 0,
+            heldSeconds: 0,
+          },
+    [activeDocument, activeFormat, pace],
   )
 
   const value = useMemo<StudioValue>(
@@ -3140,6 +3190,7 @@ export function StudioProvider({
       editDeliverables,
       editTarget,
       editBrief,
+      editTranscripts,
       addScreenNote,
       editScreenNote,
       setScreenNoteQuoteState,
@@ -3254,6 +3305,7 @@ export function StudioProvider({
       editDeliverables,
       editTarget,
       editBrief,
+      editTranscripts,
       addScreenNote,
       editScreenNote,
       setScreenNoteQuoteState,

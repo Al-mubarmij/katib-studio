@@ -19,13 +19,23 @@ const current = {
   // built. FR-U166 stays shipped and its row's evidence widens (ADR 0032 wires the
   // recorded Direct quotation to a quote card's text) — a bound changing is a row's
   // evidence changing, not a disposition changing, so this set does not move for it.
+  // N6 (ADR 0034) adds the two rows that phase exists for: FR-U066, bounded to the five
+  // Preferences categories actually built (Shortcuts SHOWS keys and does not rebind
+  // them; Backups states facts and offers no control), and FR-U229, bounded to the
+  // searchable in-app pages and the tutorial project actually built.
+  // N7 (ADR 0036) adds the three rows that phase is due: FR-U264, bounded to ONE
+  // per-section delivery mark from a pack vocabulary with its two surfaces; FR-U267,
+  // bounded to two hand-pasted transcripts that are never merged back; and FR-U059,
+  // which LEAVES `sequenced` — the writer-facing report before the hand off, built on
+  // the packet engine's own preflight and never a score.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179', 'FR-U166', 'FR-U250',
-    'FR-U008',
+    'FR-U008', 'FR-U066', 'FR-U229',
+    'FR-U059', 'FR-U264', 'FR-U267',
   ]),
   next: new Set(),
-  sequenced: new Set(['FR-U059', 'FR-U184', 'FR-U185']),
+  sequenced: new Set(['FR-U184', 'FR-U185']),
 };
 const reviewedIdentityDigest = 'af1d6c4395df7d9bf3e17aecc259bd8545e1ddbf94738a24c89c575072c094f4';
 

@@ -27,6 +27,8 @@ import { type PackagingProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { HelpLink } from '@/shared/helpLink'
 
 /**
  * The PACKAGING node's view (ADR 0024) — the words a video is met by before anyone
@@ -81,6 +83,9 @@ export function PackagingView({
   packaging,
   onEdit,
 }: PackagingViewProps) {
+  // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
+  // they agree with the status bar and with a marked Short's own estimate.
+  const { pace } = usePreferences()
   /* ---- the preview's own state ------------------------------------------------
    * Which surface is drawn, and which CANDIDATE is being shown in it. The candidate
    * pickers are the preview's, not the record's: flipping to option 2 to see it in a
@@ -93,7 +98,7 @@ export function PackagingView({
 
   const surface = profile.surfaces.find((s) => s.id === surfaceId) ?? profile.surfaces[0]
 
-  const speakingWpm = clockTempos(format).speakingWpm
+  const speakingWpm = clockTempos(format, pace).speakingWpm
 
   // The chapter list, derived from the script itself. Held silence is added to the
   // section that holds it, and only when the Format declares that lane (ADR 0017).
@@ -149,7 +154,7 @@ export function PackagingView({
     {
       kind: 'title',
       title: 'Title',
-      meta: `You write it. One line of plain text. ${profile.title.limitSource}`,
+      meta: 'You write it. One line of plain text.',
       addLabel: 'Add another title',
     },
     {
@@ -166,7 +171,8 @@ export function PackagingView({
       <header className="pk-head">
         <h2 className="w-page-title pk-head__title">Packaging</h2>
         <p className="w-meta pk-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi> · published to {profile.label}
+          For <Bidi>{doc.title || 'Untitled'}</Bidi> · published to {profile.label}{' '}
+          <HelpLink topic="packaging" label="Where these numbers come from" />
         </p>
       </header>
 
@@ -189,7 +195,7 @@ export function PackagingView({
             </h3>
             <p className="w-meta pk-field__meta">
               You write it. One block of plain text — it is not formatted, so nothing
-              you type is styled. {profile.description.limitSource}
+              you type is styled.
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea pk-textarea--tall"
@@ -208,9 +214,8 @@ export function PackagingView({
             {descriptionCount.bytes !== descriptionCount.used && (
               <p className="w-note pk-field__note">
                 {descriptionCount.used.toLocaleString('en-US')} characters,{' '}
-                {descriptionCount.bytes.toLocaleString('en-US')} bytes. YouTube states this
-                limit as characters in its help pages and as bytes in its API; Arabic and
-                emoji reach the byte figure sooner, so both are shown.
+                {descriptionCount.bytes.toLocaleString('en-US')} bytes — {profile.label}{' '}
+                states this limit both ways.
               </p>
             )}
 
@@ -263,8 +268,16 @@ export function PackagingView({
                 Add a sponsorship line
               </button>
             </div>
+            {/* The FTC line STAYS, and shortened rather than moved. It is not an
+                explanation of a feature — it makes the button above it honest: a writer
+                who presses "Add a sponsorship line" and reads nothing could reasonably
+                conclude the description is the disclosure, which is the exact mistake
+                ADR 0024 built this note to prevent (16 CFR 255.0(f)). The reasoning and
+                the citation are in Help; the operative sentence is here. */}
             <p className="w-note pk-field__note">
-              Each button appends text you can then edit. {profile.disclosureNote}
+              Each button appends text you can then edit, once. A sponsorship line in the
+              description is not enough on its own — the US FTC requires the disclosure in
+              the video itself.
             </p>
             {/* The other half of the same fact (ADR 0026): whether the SCRIPT marks a
                 sponsor read. A plain statement, never a warning and never a gate — the
@@ -282,9 +295,7 @@ export function PackagingView({
                 "Show more" is in normal ink and the rest is faint, so the writer reads
                 their own opening exactly as far as it goes. */}
             <div className="pk-fold">
-              <p className="w-label pk-fold__label">
-                Before “Show more” — an estimate, not a limit. {profile.description.estimateSource}
-              </p>
+              <p className="w-label pk-fold__label">Before “Show more” — an estimate, not a limit.</p>
               {/* No isolate around the halves: the block resolves each LINE's own
                   direction (see `.pk-fold__text`), which is what keeps an Arabic
                   opening RTL above LTR `00:00 Hook` chapter lines. */}
@@ -314,14 +325,15 @@ export function PackagingView({
               Chapters
             </h3>
             <p className="w-meta pk-field__meta">
-              Derived from your script: one chapter per section, timed by the speaking
-              clock. You can rename any of them; the order and the boundaries follow the
-              script. {profile.chapters.limitSource}
+              Derived from your script: one chapter per section. You can rename any of
+              them; the order and the boundaries follow the script.
             </p>
+            {/* The METHOD stays with the number, which is what ADR 0004 requires of a
+                proxy. The destination's three rules are reported as findings below, and
+                where they are published is in Help. */}
             <p className="w-note pk-field__note">
-              The times are counted from your words at {speakingWpm} words a minute, plus
-              any held silence you entered — not from recorded audio. Until there is a
-              recording, treat the ORDER as real and the times as an estimate.
+              Counted from your words at {speakingWpm} words a minute plus any held
+              silence — an estimate, not a recording.
             </p>
 
             {chapters.length === 0 ? (
@@ -371,9 +383,7 @@ export function PackagingView({
             <h3 className="w-view-title pk-field__title" id="pk-tags-label">
               Tags
             </h3>
-            <p className="w-meta pk-field__meta">
-              You write them, separated by commas. {profile.tags.limitSource}
-            </p>
+            <p className="w-meta pk-field__meta">You write them, separated by commas.</p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
               dir="auto"
@@ -388,7 +398,6 @@ export function PackagingView({
               }
             />
             <CharacterCount count={tagsCount} id="pk-tags-count" />
-            <p className="w-note pk-field__note">{profile.tagsNote}</p>
           </section>
 
           {/* ---- pinned comment ---------------------------------------------- */}
@@ -413,7 +422,7 @@ export function PackagingView({
             />
             {/* No counter here on purpose: YouTube publishes no comment length limit,
                 and counting against a number nobody can cite would be inventing one. */}
-            <p className="w-note pk-field__note">{profile.pinnedCommentNote}</p>
+
           </section>
         </div>
 
@@ -422,10 +431,11 @@ export function PackagingView({
           <h3 className="w-view-title pk-field__title" id="pk-preview-label">
             Preview
           </h3>
+          {/* ADR 0024's fourth preview rule: every frame SAYS it is a drawing. That
+              sentence is load-bearing and stays; why real surfaces cannot be drawn
+              faithfully is a paragraph and is in Help (N6). */}
           <p className="w-note pk-preview__disclaimer">
-            A drawing, not the real thing. Real {profile.label} surfaces change with the
-            screen, the account and whatever is being tested that week. Nothing here
-            becomes a file.
+            A drawing, not the real thing — and never a file.
           </p>
 
           <div className="pk-tabs" role="tablist" aria-label="Preview surface">
@@ -459,10 +469,7 @@ export function PackagingView({
             />
           )}
 
-          <p className="w-note pk-preview__note">
-            The grey bars stand in for the channel name and the view count, which the
-            studio does not have. The badge over the image is your speaking clock.
-          </p>
+
 
           {/* Flipping a candidate here shows it in the frame WITHOUT changing which one
               is chosen — the choice is made in the field list, deliberately. */}
@@ -532,10 +539,13 @@ function OptionsField({
         {config.title}
       </h3>
       <p className="w-meta pk-field__meta">{config.meta}</p>
+      {/* The labelled ESTIMATE stays — a number that is not a limit has to say so, or
+          it reads as one (ADR 0004). Where it came from, and why nobody publishes a
+          real figure, is a paragraph and is in Help (N6). */}
       <p className="w-note pk-field__note">
         {isTitle
-          ? `Around ${profile.title.visibleEstimate ?? 0} characters usually show before a title is cut off. ${profile.title.estimateSource ?? ''}`
-          : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the usual advice. ${profile.thumbnailTextWords.source}`}
+          ? `About ${profile.title.visibleEstimate ?? 0} characters usually show — an estimate, not a ${profile.label} number.`
+          : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words — a convention, not a rule.`}
       </p>
 
       <ul className="pk-options" role="radiogroup" aria-labelledby={`pk-${config.kind}-label`}>
@@ -600,10 +610,6 @@ function OptionsField({
       >
         {config.addLabel}
       </button>
-      <p className="w-note pk-field__note">
-        Nothing here is deleted. Add as many as you like; the one marked “Chosen” is what
-        the promise strip and the preview show.
-      </p>
     </section>
   )
 }

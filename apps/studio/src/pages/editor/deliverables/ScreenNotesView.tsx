@@ -15,6 +15,7 @@ import {
 import { screenNoteSpecFor } from '@katib/packs'
 import { Bidi, cn } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
+import { HelpLink } from '@/shared/helpLink'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { exportLabelsFor } from './exportLabels'
 
@@ -120,17 +121,12 @@ export function ScreenNotesView({
         <h2 className="w-page-title dl-head__title">{node.label}</h2>
         <p className="w-meta dl-head__meta">
           For <Bidi>{doc.title || 'Untitled'}</Bidi> · {notes.length}{' '}
-          {notes.length === 1 ? 'entry' : 'entries'}
+          {notes.length === 1 ? 'entry' : 'entries'}{' '}
+          <HelpLink topic={kind === 'quote-card' ? 'deliverable.quote-card' : 'deliverable.lower-third'} />
         </p>
         <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
-      {spec && <p className="w-note dl-note">{spec.note}</p>}
-      <p className="w-note dl-note">
-        To add one, select the line it belongs to in the script and choose{' '}
-        <strong>{node.label}</strong> from the button over your selection, or from the
-        Edit menu.
-      </p>
 
       <div className="dl-actions">
         <button
@@ -149,16 +145,20 @@ export function ScreenNotesView({
       {spec?.lineCharacters && (
         <p className="w-note dl-note">
           About {spec.lineCharacters.low}–{spec.lineCharacters.high} characters fit on a
-          line. {spec.lineCharacters.source}
+          line — a convention, not a rule.
         </p>
       )}
       {spec?.screenSeconds && (
         <p className="w-note dl-note">
-          Usually on screen {spec.screenSeconds.low}–{spec.screenSeconds.high} seconds.{' '}
-          {spec.screenSeconds.source}
+          Usually on screen {spec.screenSeconds.low}–{spec.screenSeconds.high} seconds —
+          a convention, not a rule.
         </p>
       )}
 
+      {/* The one instruction that stays IN the view, and only while the list is empty:
+          NN/g's rule is that a blank container says what will appear there and offers
+          the action that fills it, then gets out of the way the moment real content
+          exists (N6). It does exactly that — it is inside this `length === 0` branch. */}
       {notes.length === 0 ? (
         <p className="w-empty dl-empty">
           Nothing here yet. Select the words in the script this should go with, then add it.
@@ -462,8 +462,7 @@ function LowerThirdFrame({ note }: { note: ScreenNote }) {
         </div>
       </div>
       <figcaption className="w-note dl-frame__caption">
-        A drawing of where the words sit — not the graphic, and never a file. Two lines:
-        the name, then the role. The separator on screen is the line break.
+        A drawing of where the words sit — not the graphic, and never a file.
       </figcaption>
     </figure>
   )
@@ -505,8 +504,10 @@ function QuoteCardFrame({
         </div>
       </div>
       <figcaption className="w-note dl-frame__caption">
-        A drawing of the words on a card — not the card, and never a file. In a newsroom
-        this is a “fullscreen”. {screenNoteQuoteStatement(choice)}
+        A drawing of the words on a card — not the card, and never a file.{' '}
+        {/* WHICH of the three texts this card is showing is a labelled state, not an
+            explanation: it must ride with the words wherever they go (ADR 0032). */}
+        {screenNoteQuoteStatement(choice)}
       </figcaption>
     </figure>
   )

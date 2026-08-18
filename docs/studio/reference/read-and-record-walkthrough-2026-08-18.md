@@ -1,0 +1,42 @@
+# N7 — The read and the record: the fresh-browser walkthrough
+
+**Date:** 2026-08-18. **Build:** the working tree at the head of N7, served on `studio-n7` (port 5182). **Widths:** 1440 · 700 · 420. **Languages:** English and Arabic in the same document.
+
+Evidence for **ADR 0035** (formatting marks) and **ADR 0036** (the phase). Automated coverage — 104 new tests across five files plus 10 added to the `.ktb`, selection-bar and marks-ladder suites, for **785 core + 821 Studio** — is in `packages/core/src/{textMarks,readAndRecord}.test.ts`, `apps/studio/src/pages/editor/canvas/readAndRecord.canvas.test.ts`, `apps/studio/src/pages/editor/ReadAndRecord.integration.test.tsx` and `apps/studio/src/app/readAndRecordCommands.test.ts`; this file records what only a running browser could show.
+
+**A note on the method.** The in-app browser driver's synthetic keydowns do not reach ProseMirror — a gotcha recorded in the 2026-08-15 Return-key finding and again in N1's. Text was therefore entered through `execCommand('insertText')` on the focused editor (the paste path), and ⇧⏎ was dispatched as a real `keydown` on `.pc-editor`, which the editor does receive. Every figure below is read out of the live DOM rather than from a screenshot: the pane's screenshot capture rendered the app at a fraction of the viewport for part of this session, which is a capture artifact — `document.documentElement.scrollWidth − clientWidth` and `getBoundingClientRect()` were measured directly and are what the numbers here come from.
+
+## What passed
+
+**The soft line break (ADR 0036 §4).** ⇧⏎ mid-paragraph produced `<br class="pc-break">` inside ONE paragraph — `paragraphsInSection` stayed 1, no new section, and the two lines drew tight with no paragraph gap while the real paragraph break below them kept its. Enter's own behaviour was untouched. The same in Arabic: `كان المفاعل يعمل في تجربة.<br class="pc-break">لم يتوقع أحد…`, `direction: rtl`, one paragraph.
+
+**Formatting (ADR 0035).** Selecting body text raised the bar with the formatting row above the three anchored actions — `B I U H A`, `aria-label`s Bold · Italic · Underline · Highlight · Text colour. Bold gave `<strong class="w-mark-bold">` at `font-weight: 650`; Highlight opened a named list (Green · Blue · Teal · Purple) and Blue gave `<mark class="w-mark-highlight-blue">` at `rgb(46,90,168)/0.28`; Underline over Arabic gave `<u class="w-mark-underline">` at **2px in the text's own ink** (`rgb(28,27,26)`), plainly distinct from the 1px accent underlines a source link and a screen-note anchor draw. **The word count never moved** — 14 words before and after all three marks and the soft break.
+
+**Every route is the same route.** `Edit` carries the five rows with ⌘B / ⌘I / ⌘U, **greyed with nothing selected and enabled the moment there was a selection** — never hidden. Running `Italic` from the menu produced `<em class="w-mark-italic">` on the same words the bar would have.
+
+**The teleprompter lens (ADR 0036 §1).** A fifth chip beside Focus · Skim · Shorts · Coverage, and `✓ Teleprompter` in View beside the other lenses. It read `[HOOK]` then one complete sentence to a line; the manuscript was `hidden`, never unmounted. The writer's bold and highlight rendered in the read. **No mirror control anywhere.** Play scrolled at the labelled clock and Pause stopped it dead. Arabic: `[Context]` LTR over two `rtl` lines, with the Arabic bold drawn — and the soft break did **not** fabricate a third line, because the prompter collapses whitespace before splitting.
+
+**The delivery mark (`FR-U264`, ADR 0036 §2).** `Delivery` is the shot list's third column, before `Visual`, offering the pack's seven values. Setting "To camera 2" printed a quiet `<button class="ed-delivery-marker" tabindex="-1">` beside the heading in the canvas, with the body string untouched, the count still 14, and **nothing matching `/camera/i` anywhere in the prompter's text**.
+
+**The two transcripts (`FR-U267`, ADR 0036 §3).** Their own tree node, their own view, two panels named `As-recorded transcript` and `Translated transcript`. Pasting 16 English words and 9 Arabic ones read `16 words — not counted in the script.` and `9 words — not counted in the script.` while the status bar stayed on the script's own 14. Arabic resolved `rtl` in the field. Naming a language with nothing under it printed the plain fact and fixed nothing.
+
+**The report before the hand off (`FR-U059`, ADR 0036 §5).** `Before you hand off` sat at the head of the view: `The folder can be written. These are worth knowing first.`, then five `empty-selected` findings naming the ticked-and-empty items, and one `held-back` finding naming both transcripts — *"That is the default; tick them to send them."* No score, no bar, no percentage, and **the button stayed pressable**. The archive it then wrote carried `05-transcripts/long-video-as-recorded.txt` and `…-translated.txt` beside the six other files, every entry ASCII and slug-prefixed.
+
+**Save, reload, Cuts, Replace.** ⌘S then a full reload in a **fresh tab** brought back the bold, the italic, the blue highlight, the underline, both soft breaks and the delivery mark, in both languages, with the transcripts intact. Removing the formatted section and restoring it from the Cuts tray returned all three marks and the break unchanged. `Replace all` over a word AFTER the marks left every span on exactly the words it was put on — the conservative remap held.
+
+**Widths.** `scrollWidth − clientWidth === 0` on the manuscript, the prompter, the transcripts view and the shot list at **1440, 700 and 420**. **No console errors in a fresh tab.**
+
+## The three defects it caught that no test had
+
+1. **A swatch called "Yellow" painted a green.** `--w-chart-3` is `#2E6B3F`. The studio has ONE categorical palette and no yellow is in it, so a name and its colour disagreed — the exact mislabelled value ADR 0004 exists to prevent. Fixed by naming every swatch after the colour the token really is (highlights **Green · Blue · Teal · Purple**, colours **Red · Teal · Blue · Green · Purple**) and by keeping the palette's amber OUT of the highlight set, because it is already the comment tint and two fills in one hue would be that one voice at two strengths — which ADR 0028's ladder reserves for state. Recorded in ADR 0035 §2 and in `textMarks.ts`.
+
+2. **The prompter was two words to a line.** Two causes, both measurement mistakes. The column measure was written in `em` — the type's HEIGHT — where R10's 8–12-words band converts into CHARACTERS, so it is `ch` now (60ch). And the lens inherited `.ed-column`'s studied 70ch READING measure, which held the glass to 608px at 60pt; `.ed-column.is-prompter` releases it. At 1,266px and 48pt the lens now measures **7 words a line and 35 a screen, roughly 14s** — inside R10's derived 16–36-words / 6–14-second working figure. The default size dropped to **48pt**, the floor of the band and its source's own "safe starting range".
+
+   A first fix printed a permanent sentence when the pane was narrower than the type wanted; that was withdrawn as exactly the always-on footnote N6 refused, and replaced by publishing the **measured words-a-line** figure beside the words-a-screen one. A `ResizeObserver` on the lens re-measures when a dock opens or closes, so the number moves when the writer changes the thing it depends on.
+
+3. **The in-app Editor handoff preview showed the script unformatted** while `editor-handoff.html` — the very file it previews — rendered the bold. A preview that disagrees with what it previews is worse than none. Fixed with one shared `MarkedText` component (`shared/MarkedText.tsx`) used by the handoff preview and the Shorts lens, drawing the same `markClassName` classes the canvas and the exported HTML use.
+
+## Two observations, neither N7's
+
+- **Restoring from the Cuts TRAY appends to the end**, where the undo TOAST puts the section back at its original index (`restoreCut` inserts at `doc.sections.length`; `restoreSection` takes an `atIndex`). Shipped behaviour that predates this phase, recorded here so nobody re-diagnoses it as a formatting bug.
+- **A swatch list closes if the selection changes in the same JavaScript turn it was opened in.** That is the bar's own `useLayoutEffect` clearing state on a new selection token, and it is correct: a list left open over words the writer has moved away from would be answering the wrong question. It is only reachable from a script that selects and clicks without a frame in between.

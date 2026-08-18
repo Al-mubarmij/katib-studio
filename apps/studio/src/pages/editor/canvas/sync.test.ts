@@ -99,6 +99,19 @@ describe('docToProse', () => {
   })
 })
 
+/**
+ * The round trip now also carries the writer's formatting (ADR 0035), so an unformatted
+ * document comes back with an empty span list on every section. Held here rather than
+ * written out in each case, so these tests keep saying what they were written to say:
+ * the WORDS come back exactly as they went in.
+ */
+function withEmptyMarks(doc: {
+  title: string
+  sections: readonly { id: string; title: string; body: string }[]
+}) {
+  return { ...doc, sections: doc.sections.map((section) => ({ ...section, marks: [] })) }
+}
+
 describe('proseToSections', () => {
   it('gives back exactly what went in', () => {
     const doc = {
@@ -109,7 +122,7 @@ describe('proseToSections', () => {
         { id: 'c', title: 'End', body: 'Just one.' },
       ],
     }
-    expect(roundTrip(doc)).toEqual(doc)
+    expect(roundTrip(doc)).toEqual(withEmptyMarks(doc))
   })
 
   it('keeps Arabic and mixed-direction text unchanged', () => {
@@ -120,7 +133,7 @@ describe('proseToSections', () => {
         { id: 'mix', title: 'Scene ٢', body: 'He said "مرحبا" and left.' },
       ],
     }
-    expect(roundTrip(doc)).toEqual(doc)
+    expect(roundTrip(doc)).toEqual(withEmptyMarks(doc))
   })
 
   it('preserves an odd run of blank lines rather than tidying it away', () => {
@@ -130,7 +143,7 @@ describe('proseToSections', () => {
 
   it('does not carry the display-only role out into the saved model', () => {
     const doc = { title: '', sections: [{ id: 'a', role: 'hook', title: 'H', body: '' }] }
-    expect(roundTrip(doc).sections).toEqual([{ id: 'a', title: 'H', body: '' }])
+    expect(roundTrip(doc).sections).toEqual([{ id: 'a', title: 'H', body: '', marks: [] }])
   })
 
   it('mints an id for a section the editor produced without one', () => {
@@ -143,7 +156,7 @@ describe('proseToSections', () => {
       ]),
     ])
     expect(proseToSections(pm, { mintId: mintIds() }).sections).toEqual([
-      { id: 'new-1', title: 'Untitled', body: 'Body' },
+      { id: 'new-1', title: 'Untitled', body: 'Body', marks: [] },
     ])
   })
 
@@ -158,8 +171,8 @@ describe('proseToSections', () => {
     const state = EditorState.create({ doc: pm })
     const next = state.apply(state.tr.insertText(' more', endOfFirstParagraph(pm)))
     expect(proseToSections(next.doc).sections).toEqual([
-      { id: 'a', title: 'One', body: 'alpha more' },
-      { id: 'b', title: 'Two', body: 'beta' },
+      { id: 'a', title: 'One', body: 'alpha more', marks: [] },
+      { id: 'b', title: 'Two', body: 'beta', marks: [] },
     ])
   })
 

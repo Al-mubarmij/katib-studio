@@ -3,13 +3,16 @@ import {
   formatTickerReadout,
   reelRuntimeMinutes,
   reelSections,
+  marksOf,
   reelWordCount,
   sectionPlayableRuntimeMinutes,
   spokenWpm,
 } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
+import { MarkedText } from '@/shared/MarkedText'
 import { roleLabel } from './InspectorTab'
 import './clips.css'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
 
 /**
  * The Shorts lens (surface brief 002) — the other half of a Short mark. A marker you
@@ -44,6 +47,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   // Inspector's Takes group and the Cuts tray take), so the marked set can never drift
   // out of step with the page — there is one copy of the truth.
   const { activeDocument, activeFormat } = useStudio()
+  // The writer's own pace, before any early return — a hook may not sit behind a
+  // conditional. The clips below and the header above them use the same value.
+  const { pace } = usePreferences()
   if (!activeDocument) return null
 
   const clips = reelSections(activeDocument)
@@ -60,7 +66,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   // The pace the whole document is spoken at: the writer's own where they set one, and
   // otherwise the Format's labelled speaking clock. The header's total and each clip's
   // own figure below are counted at the SAME pace, so they cannot disagree (ADR 0030).
-  const tempo = spokenWpm(activeDocument, activeFormat)
+  const tempo = spokenWpm(activeDocument, activeFormat, pace)
   // The header is measured in the SHORTS' own unit — mm:ss — not the document's. The
   // document's Format says "run-min", which rounded a real 24 seconds of marked
   // material to "0 min run" while the clips beneath it read 0:21 and 0:03. A total
@@ -111,8 +117,10 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
               </button>
             </div>
             {section.body.trim() ? (
+              /* A read view of the writer's own words shows the writer's own formatting
+                 (ADR 0035 §6) — the same rule the prompter and the handoff preview keep. */
               <p className="ed-reels-body" dir="auto">
-                {section.body}
+                <MarkedText text={section.body} marks={marksOf(section)} />
               </p>
             ) : (
               <p className="ed-reels-body is-empty">Nothing written here yet.</p>

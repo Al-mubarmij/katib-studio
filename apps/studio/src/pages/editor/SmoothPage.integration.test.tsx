@@ -20,6 +20,7 @@ import {
 } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -82,7 +83,10 @@ beforeEach(() => {
     callback(0)
     return 1
   })
-  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
   // The jump pulse is a Web Animation, which jsdom does not implement — filled in for
   // every test in `src/testBrowserGaps.ts` rather than here, because the pulse starts on
   // a short timer and a stub torn down in `afterEach` would leave it throwing into
@@ -110,14 +114,19 @@ function mount(repository: Documents) {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={repository} projectRepository={noProjects}>
-        <Probe />
-        <EditorPage
-          onCommandBridge={(next) => {
-            bridge = next
-          }}
-        />
-      </StudioProvider>,
+      // The editor width lives in Preferences as of N6 (one setting, two surfaces), so
+      // the page needs its provider to change it — outside one it reads the shipped
+      // default and every setter is a no-op.
+      <PreferencesProvider>
+        <StudioProvider repository={repository} projectRepository={noProjects}>
+          <Probe />
+          <EditorPage
+            onCommandBridge={(next) => {
+              bridge = next
+            }}
+          />
+        </StudioProvider>
+      </PreferencesProvider>,
     )
   })
 }
@@ -165,7 +174,7 @@ describe('a new section shows itself', () => {
    * reproduces the same way on the unmodified shipped build, so it is not N1's, and it
    * is pinned here in the ordinary edit-then-add path rather than left to memory.
    */
-  it('adds a section without disturbing another section\'s title', async () => {
+  it("adds a section without disturbing another section's title", async () => {
     await openAScript()
     const titles = () => studio().activeDocument!.sections.map((section) => section.title)
     const before = titles()
@@ -174,8 +183,11 @@ describe('a new section shows itself', () => {
     }
     act(() => bridge?.addSection())
     expect(titles().slice(0, before.length)).toEqual(before)
-    expect(studio().activeDocument!.sections.map((section) => section.body).slice(0, before.length))
-      .toEqual(before.map((title) => `${title} body.`))
+    expect(
+      studio()
+        .activeDocument!.sections.map((section) => section.body)
+        .slice(0, before.length),
+    ).toEqual(before.map((title) => `${title} body.`))
   })
 
   it('reveals the one added from the END of the page too', async () => {
@@ -192,7 +204,11 @@ describe('a new section shows itself', () => {
 describe('View ▸ Marks', () => {
   it('starts with every kind shown', async () => {
     await openAScript()
-    expect(bridge?.marks).toEqual({ comments: true, sourceLinks: true, screenNotes: true })
+    expect(bridge?.marks).toEqual({
+      comments: true,
+      sourceLinks: true,
+      screenNotes: true,
+    })
   })
 
   it('takes a comment mark off the page without touching the comment', async () => {
