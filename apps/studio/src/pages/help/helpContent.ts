@@ -312,7 +312,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','threads','findings','review','comments','saved lines','lens',
+    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens',
   ],
   blocks: [
     {
@@ -340,7 +340,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Rhythm (Shelf ▸ Rhythm)',
-          note: 'The sentence-length strip, and the format’s own timeline of sections, threads, promises, held beats and shorts.',
+          note: 'The sentence-length strip, and the format’s own timeline of sections, keywords, promises, held beats and shorts.',
         },
         {
           term: 'Takes',
@@ -363,8 +363,8 @@ const CRAFT: HelpPage = {
           note: 'A labelled method drawn as a curve, not a rating. It shows how the shape moves; it does not say whether the shape is good.',
         },
         {
-          term: 'Threads',
-          note: 'Tag sections with a lane — a motif, a point of view, a running argument — and solo one to read just it.',
+          term: 'Keywords',
+          note: 'Tag sections with a keyword — a motif, a point of view, a running argument — then pick it from the Keywords menu to dim everything else and read just that one.',
         },
         {
           term: 'Comments',

@@ -162,8 +162,8 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
   }
 
   return (
-    <section className="ed-insp-card" aria-label="Threads">
-      <h3 className="w-card-title ed-insp-card-title">Threads</h3>
+    <section className="ed-insp-card" aria-label="Keywords">
+      <h3 className="w-card-title ed-insp-card-title">Keywords</h3>
       <div className="ed-threads">
         {threads.map((thread) => (
           <span key={thread} className="ed-chip ed-thread">
@@ -173,7 +173,7 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
             <button
               type="button"
               className="ed-thread-remove"
-              aria-label={`Remove thread ${thread} from ${label}`}
+              aria-label={`Remove keyword ${thread} from ${label}`}
               onClick={() => removeThread(thread)}
             >
               <span aria-hidden="true">×</span>
@@ -188,8 +188,8 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
               list={listId}
               value={draft}
               dir="auto"
-              placeholder="Thread…"
-              aria-label={`Add a thread to ${label}`}
+              placeholder="Keyword…"
+              aria-label={`Add a keyword to ${label}`}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onDraftKeyDown}
               onBlur={commitDraft}
@@ -204,10 +204,10 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
           <button
             type="button"
             className="ed-chip ed-chip--ghost ed-thread-plus"
-            aria-label={`Add a thread to ${label}`}
+            aria-label={`Add a keyword to ${label}`}
             onClick={() => setAdding(true)}
           >
-            + thread
+            + keyword
           </button>
         )}
       </div>

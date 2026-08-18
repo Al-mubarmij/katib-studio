@@ -20,6 +20,7 @@ Katib Studio is the writing tool; Deewan’s show/analytics work remains a separ
 
 - Follow the written plan. Confirm work is the next planned item; do not silently add features. For recovered capabilities, update the Feature Register and the owning roadmap/NOW/ADR record together and run `pnpm run studio:feature-register`.
 - Research familiar, established patterns before designing a UI. Do not hardcode product configuration: formats and packs remain data (ADR 0002).
+- **One word, one thing (ADR 0039).** Reserved writer-facing words are DATA in `apps/studio/src/app/vocabulary.test.ts`: each row names the word, its ONE meaning, and where that meaning lives. Adding a Format, a lens or any writer-facing noun means checking that table; a second meaning for a word already in it fails the build. A rename is label-only — ids, fields and classes never move — and needs broader-than-one-user evidence (D8).
 - The workspace law is ADR 0013: Navigator · Canvas/Lenses · Inspector · Shelf · Deliverables. One fact has one home; container budgets and the command registry are binding unless an ADR changes them.
 - Non-modal: the page is one continuous editable document; direct reversible manipulation beats ceremony (ADR 0003).
 - No fake scores, color verdicts, or trademarked frameworks. Status must be a plainly labeled value (ADR 0004).

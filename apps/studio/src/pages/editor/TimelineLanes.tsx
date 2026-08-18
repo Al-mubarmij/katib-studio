@@ -15,7 +15,7 @@ import { Bidi } from '@katib/ui'
 /** Labels belong beside their data, never in the pack: packs choose lanes, not chrome copy. */
 const LANE_LABELS: Record<TimelineLane, string> = {
   sections: 'Sections',
-  threads: 'Threads',
+  threads: 'Keywords',
   promises: 'Promises',
   curves: 'Curves',
   // The lane id stays `reels`; the writer's word is "Shorts" (ADR 0030).
@@ -184,7 +184,7 @@ export function TimelineLanes({
           return (
             <Lane key={lane} lane={lane}>
               {tagged.length === 0 ? (
-                <p className="w-empty ed-timeline-empty">No thread tags yet.</p>
+                <p className="w-empty ed-timeline-empty">No keywords yet.</p>
               ) : (
                 <div className="ed-timeline-track">
                   {tagged.map((section) => (

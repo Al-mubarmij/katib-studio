@@ -360,7 +360,7 @@ describe('the Inspector’s markup carries the type system’s role classes (202
   })
 })
 
-describe('the selected section’s Threads card', () => {
+describe('the selected section’s Keywords card', () => {
   it('adds from the keyboard, removes by chip, and cancels with Escape', () => {
     const changed = vi.fn<(sectionId: string, threads: string[]) => void>()
 
@@ -425,7 +425,7 @@ describe('the selected section’s Threads card', () => {
     ])
 
     const removePlot = mountEl.querySelector<HTMLButtonElement>(
-      '[aria-label="Remove thread Plot from Hook"]',
+      '[aria-label="Remove keyword Plot from Hook"]',
     )
     act(() => removePlot?.click())
     expect(changed).toHaveBeenLastCalledWith('s1', ['Arc'])

@@ -83,7 +83,7 @@ describe('format-driven Timeline lanes', () => {
       'sections',
       'promises',
     ])
-    expect(host.textContent).not.toContain('Threads')
+    expect(host.textContent).not.toContain('Keywords')
     expect(host.textContent).not.toContain('Curves')
   })
 
@@ -205,7 +205,7 @@ describe('format-driven Timeline lanes', () => {
     host.innerHTML = render(source, ['sections', 'threads', 'promises', 'reels'])
 
     expect(host.textContent).toContain('No sections yet.')
-    expect(host.textContent).toContain('No thread tags yet.')
+    expect(host.textContent).toContain('No keywords yet.')
     expect(host.textContent).toContain('The setup section is gone.')
     expect(host.textContent).toContain('Nothing marked as a Short yet.')
     expect(host.querySelector('[data-timeline-lane="promises"] button')).toBeNull()

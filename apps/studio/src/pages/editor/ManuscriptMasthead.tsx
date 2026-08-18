@@ -184,10 +184,10 @@ export function ManuscriptMasthead({
                 onClick={() => setLanesOpen((on) => !on)}
               >
                 <LanesIcon />
-                <span>{solo ?? 'Lanes'}</span>
+                <span>{solo ?? 'Keywords'}</span>
               </button>
               {lanesOpen && (
-                <div className="ed-lanes-menu" role="menu" aria-label="Lanes">
+                <div className="ed-lanes-menu" role="menu" aria-label="Keywords">
                   <button
                     type="button"
                     role="menuitemradio"

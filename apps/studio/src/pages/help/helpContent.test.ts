@@ -79,7 +79,7 @@ describe('the Help home', () => {
       'Held beats',
       'Promise',
       'Tension',
-      'Threads',
+      'Keywords',
       'Comments',
       'Saved lines',
     ]) {

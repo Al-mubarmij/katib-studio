@@ -1,0 +1,416 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
+import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { buildMenus, commandLabel, resolveCommands, type CommandContext } from './commands'
+
+/**
+ * THE VOCABULARY GUARD — one word, one thing.
+ *
+ * ── WHY IT IS A TABLE AND NOT A WORD ────────────────────────────────────────────
+ *
+ * This began in N3 (ADR 0030) as the SHORT-language guard, and it was written for one
+ * word: `reel`. It did its job perfectly and it could never have done any other, because
+ * the word was baked into a constant. So when N9 added a Format called **Thread** while
+ * the Inspector already had a per-section lane feature called **Threads**, nothing
+ * stopped it — the guard was not looking, and could not have been asked to.
+ *
+ * That is the root, and this is the fix: the reserved words are DATA. Each row names the
+ * word, the ONE meaning it is allowed to carry, and where that meaning legitimately
+ * lives. Reserving another word is adding a row. A second meaning for a word already in
+ * the table fails the build, with the first meaning quoted back at whoever wrote it.
+ *
+ * ── HOW IT LOOKS, AND WHY IT IS NOT A GREP ─────────────────────────────────────
+ *
+ * A grep cannot tell a writer-facing sentence from `section.reel`, `edit.toggleReel` or
+ * `ed-thread-input`, all of which are ids that MUST NOT change — every document on disk
+ * carries `reel` and `threads`, and both renames are label-only. So the sources are
+ * PARSED, and only the nodes a writer can actually read are examined:
+ *
+ *   · string literals and template literals (menu labels, aria-labels, empty states)
+ *   · JSX text (the words between the tags)
+ *
+ * Identifiers, property names, import paths and comments are left alone, because none of
+ * them reaches a writer.
+ *
+ * ── THE TWO SHAPES A ROW CAN TAKE ──────────────────────────────────────────────
+ *
+ * A word can be reserved in two different ways, and the difference is the point.
+ *
+ *  · **`reel` has NO writer-facing meaning at all.** The writer's word is "Short"; `reel`
+ *    survives only as a stored id. So its row declares literals and class names, and any
+ *    other appearance is a defect.
+ *  · **`thread` HAS one, and it is the Format** — a series of connected social posts
+ *    (ADR 0038). Banning the word outright would be wrong, because the studio genuinely
+ *    ships a Format called Thread. What the row does instead is say WHERE that meaning
+ *    lives: the pack that declares the Format, and the Help pages that describe formats
+ *    to a writer. Everywhere else — above all the editor's own chrome, where both
+ *    meanings would otherwise meet on one screen — the word is refused.
+ *
+ * The honest limit of the second shape: it trusts the packs and Help not to reintroduce
+ * the other meaning. That is a much smaller surface than the whole studio, and it is the
+ * surface where the Format's real name has to be writable.
+ *
+ * The registry is checked separately, because a command label is COMPUTED — a function
+ * of the context — so no amount of source scanning would see the string a writer reads
+ * in the Edit menu.
+ */
+
+interface ReservedWord {
+  /** The word itself, for the failure message. */
+  word: string
+  /** The ONE thing it means to a writer — quoted back when a second meaning appears. */
+  means: string
+  /** Matched against writer-facing text. */
+  banned: RegExp
+  /**
+   * WHOLE literals that legitimately are the word — every one an id a rename keeps: the
+   * registry's stable command and lens identities, a timeline lane, a section field, and
+   * the archive-field path a `.ktb` validation error names (which must match the STORED
+   * field, not the writer's word for it).
+   */
+  literals: Set<string>
+  /**
+   * CLASS NAMES that carry the word, checked token by token so a `className` holding
+   * three classes does not need every combination listed.
+   */
+  classes: Set<string>
+  /**
+   * Paths (repo-relative) where this word's ONE meaning may be written out in full. Empty
+   * means the word has no writer-facing meaning anywhere.
+   */
+  homes: RegExp[]
+}
+
+const RESERVED: ReservedWord[] = [
+  {
+    word: 'reel',
+    means: 'nothing a writer reads — the writer\'s word is "Short" (ADR 0030)',
+    banned: /\breels?\b/i,
+    literals: new Set(['edit.toggleReel', 'view.lens.reels', 'reels', 'reel', '.reel']),
+    classes: new Set([
+      'ed-reel-chip', 'ed-reel-val', 'ed-reel-state', 'ed-reel-toggle', 'ed-reels',
+      'ed-reels-head', 'ed-reels-readout', 'ed-reels-clip', 'ed-reels-heading',
+      'ed-reels-title', 'ed-reels-clock', 'ed-reels-open', 'ed-reels-body', 'ed-reels-none',
+    ]),
+    homes: [],
+  },
+  {
+    word: 'thread',
+    means: 'the Thread FORMAT — a series of connected social posts (ADR 0038)',
+    banned: /\bthreads?\b/i,
+    // The per-section lane that used to own this word is now "Keywords" (ADR 0039); every
+    // id below is what that label-only rename deliberately left alone.
+    literals: new Set([
+      'format.thread',
+      'threads',
+      'thread',
+      // The archive-field path a `.ktb` validation error names: it must match the STORED
+      // field, not the writer's word for it.
+      '.threads',
+      // The head of the datalist id template in the Inspector's keyword field.
+      'ed-threads-',
+      // A craft beat's stored id. Its writer-facing NAME moved to "The second line";
+      // the id stays, because `doc.beatSheet` holds these and a beat a writer has
+      // already ticked must keep its identity.
+      'second-thread',
+    ]),
+    classes: new Set([
+      'ed-threads', 'ed-thread', 'ed-thread-label', 'ed-thread-remove', 'ed-thread-add',
+      'ed-thread-input', 'ed-thread-plus',
+    ]),
+    homes: [
+      // The Format's own record: its label, and the conventions on its slots.
+      /^packages\/packs\//,
+      // The pages that describe the formats to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+]
+
+/**
+ * Is this literal technical rather than something a writer reads?
+ *
+ * Whole-literal ids first, then the token rule: a `className` is technical when every one
+ * of its words that trips the ban is a known class. That is deliberately strict — "Mark
+ * for reel" tokenises to a bare `reel`, which is NOT a class, so it fails, while
+ * `"w-value ed-insp-val ed-reel-val"` passes on its one offending token.
+ */
+function isTechnical(reserved: ReservedWord, value: string): boolean {
+  const trimmed = value.trim()
+  if (reserved.literals.has(trimmed)) return true
+  const offending = trimmed.split(/\s+/).filter((word) => reserved.banned.test(word))
+  return offending.length > 0 && offending.every((word) => reserved.classes.has(word))
+}
+
+/** Is this file one of the places this word's single meaning may be written in full? */
+function isHome(reserved: ReservedWord, relativePath: string): boolean {
+  const posix = relativePath.split('\\').join('/')
+  return reserved.homes.some((home) => home.test(posix))
+}
+
+/** The trees whose writer-facing words this guard covers. */
+const ROOTS = ['apps/studio/src', 'packages/core/src', 'packages/packs/src', 'packages/ui/src']
+
+function repoRoot(): string {
+  // Vitest runs with `apps/studio` as its root; the repo is two levels up.
+  return resolve(process.cwd(), '../..')
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      out.push(...sourceFiles(full))
+      continue
+    }
+    if (!/\.tsx?$/.test(entry)) continue
+    // A test's own words are not writer-facing, and this file names the banned word
+    // on purpose.
+    if (/\.(test|spec)\.tsx?$/.test(entry)) continue
+    out.push(full)
+  }
+  return out
+}
+
+interface Offence {
+  file: string
+  line: number
+  text: string
+  word: string
+}
+
+/** Every string, template and JSX-text node in one file — the words, and nothing else. */
+function writerFacingStrings(file: string, relativePath: string): Offence[] {
+  const text = readFileSync(file, 'utf8')
+  // The script kind must follow the EXTENSION. Parsing a `.ts` file as TSX reads its
+  // generic arrow functions as JSX tags, and everything after the first one is
+  // mis-parsed into one enormous "string" — which is exactly how this guard first
+  // reported chunks of `ktb.ts`'s source as writer-facing words.
+  const source = ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
+  const found: Offence[] = []
+
+  const record = (node: ts.Node, value: string): void => {
+    for (const reserved of RESERVED) {
+      if (!reserved.banned.test(value)) continue
+      if (isTechnical(reserved, value)) continue
+      // The word's meaning has a home, and this is it — the Format's own record, or the
+      // page that explains formats to a writer.
+      if (isHome(reserved, relativePath)) continue
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+      found.push({ file, line: line + 1, text: value.trim(), word: reserved.word })
+    }
+  }
+
+  const walk = (node: ts.Node): void => {
+    // An import path is a module name, never a sentence.
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      record(node, node.text)
+    } else if (ts.isTemplateExpression(node)) {
+      // Only the literal chunks — the ${...} holes are values, not words.
+      record(node, node.head.text)
+      for (const span of node.templateSpans) record(span, span.literal.text)
+    } else if (ts.isJsxText(node)) {
+      record(node, node.text)
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(source)
+  return found
+}
+
+describe('one word, one thing (ADR 0030; ADR 0039)', () => {
+  it('no writer-facing string carries a reserved word outside its one meaning', () => {
+    const root = repoRoot()
+    const offences: Offence[] = []
+    for (const relativeRoot of ROOTS) {
+      for (const file of sourceFiles(join(root, relativeRoot))) {
+        offences.push(...writerFacingStrings(file, relative(root, file)))
+      }
+    }
+    // The failure names the file, the line, the exact words AND the meaning the word is
+    // already spoken for — so whoever tripped it reads the collision rather than
+    // re-deriving it.
+    const meaning = new Map(RESERVED.map((r) => [r.word, r.means]))
+    expect(
+      offences.map(
+        (o) =>
+          `${relative(root, o.file)}:${o.line} — ${JSON.stringify(o.text)} · "${o.word}" already means ${meaning.get(o.word)}`,
+      ),
+    ).toEqual([])
+  })
+
+  it('reserves every word exactly once, so the table cannot itself hold a collision', () => {
+    // The guard that guards the guard: two rows claiming one word would make the failure
+    // message a coin toss, and would mean the table had the very defect it exists to stop.
+    const words = RESERVED.map((r) => r.word)
+    expect(words).toEqual([...new Set(words)])
+    for (const reserved of RESERVED) expect(reserved.means.length).toBeGreaterThan(0)
+  })
+
+  it('would actually catch a writer-facing "Reel"', () => {
+    // A guard nobody has seen fail is a guard nobody knows works. This proves the two
+    // halves of the rule at once: the sentence is caught, and the id beside it is not.
+    const reel = RESERVED.find((r) => r.word === 'reel')!
+    expect(reel.banned.test('Mark for reel')).toBe(true)
+    expect(reel.banned.test('Reels')).toBe(true)
+    expect(reel.banned.test('Nothing marked for reels yet')).toBe(true)
+    expect(reel.banned.test('Mark as a Short')).toBe(false)
+    // Identifiers survive `\b` on their own, which is why the allowlist is short.
+    expect(reel.banned.test('toggleReel')).toBe(false)
+    expect(reel.banned.test('reelSections')).toBe(false)
+    // These do NOT survive it, which is exactly why they are named in the allowlist.
+    expect(reel.banned.test('ed-reel-chip')).toBe(true)
+    expect(isTechnical(reel, 'w-value ed-insp-val ed-reel-val')).toBe(true)
+    expect(isTechnical(reel, 'view.lens.reels')).toBe(true)
+    expect(isTechnical(reel, 'Mark for reel')).toBe(false)
+    expect(isTechnical(reel, 'ed-reel-chip nothing marked for reels yet')).toBe(false)
+    // `reel` has no writer-facing meaning anywhere, so it has no home.
+    expect(reel.homes).toEqual([])
+  })
+
+  it('would catch the lane word coming back, while letting the FORMAT keep its name', () => {
+    // This is the collision N9 shipped and ADR 0039 closed: the Inspector's per-section
+    // lane said "Threads" while the new Format was called "Thread".
+    const thread = RESERVED.find((r) => r.word === 'thread')!
+    expect(thread.banned.test('+ thread')).toBe(true)
+    expect(thread.banned.test('No thread tags yet.')).toBe(true)
+    expect(thread.banned.test('Add a thread to Hook')).toBe(true)
+    // The ids the label-only rename kept.
+    expect(isTechnical(thread, 'ed-thread-input')).toBe(true)
+    expect(isTechnical(thread, 'format.thread')).toBe(true)
+    // And the Format's own name, in the two places its meaning lives — and nowhere else.
+    expect(isHome(thread, 'packages/packs/src/formats.ts')).toBe(true)
+    expect(isHome(thread, 'apps/studio/src/pages/help/helpContent.ts')).toBe(true)
+    expect(isHome(thread, 'apps/studio/src/pages/editor/InspectorTab.tsx')).toBe(false)
+    expect(isHome(thread, 'apps/studio/src/pages/editor/TimelineLanes.tsx')).toBe(false)
+  })
+})
+
+/* ---- the registry, whose labels are computed rather than written ------------- */
+
+function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
+  return {
+    view: 'editor',
+    hasDocument: true,
+    documentTitle: 'Why Chernobyl Exploded',
+    formatLabel: null,
+    dirty: false,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    formats: [{ id: 'format.long-video', label: 'Video script' }],
+    projectTypes: [{ id: 'project.long-video', label: 'Long video' }],
+    formatsAtLimit: [],
+    repurposeTargets: [],
+    newFromScript: () => {},
+    projectTitle: 'Why Chernobyl Exploded',
+    exportEntries: [],
+    editor: null,
+    newDocument: () => {},
+    newProjectOfType: () => {},
+    addDocument: () => {},
+    save: () => {},
+    duplicate: () => {},
+    deleteDocument: () => {},
+    close: () => {},
+    exportProject: () => {},
+    importProject: () => {},
+    openBackCatalogueImport: () => {},
+    exportFile: () => {},
+    addSection: () => {},
+    removeSection: () => {},
+    addTake: () => {},
+    toggleReel: () => {},
+    promoteShort: () => {},
+    shortPromotion: null,
+    saveLine: () => {},
+    openPromises: [],
+    markPromiseSetup: () => {},
+    markPromisePayoff: () => {},
+    materials: [],
+    linkMaterial: () => {},
+    undo: () => {},
+    redo: () => {},
+    openPalette: () => {},
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
+    ...overrides,
+  }
+}
+
+/** A selected section, so the dynamic mark label resolves to real words. */
+function withSection(marked: boolean, title: string): CommandContext {
+  return ctx({
+    editor: {
+      selectedSection: { id: 's1', title, reel: marked },
+      // View ▸ Marks reads this without optional chaining, and the menu is built here.
+      marks: { comments: true, sourceLinks: true, screenNotes: true },
+    } as unknown as EditorCommandBridge,
+  })
+}
+
+describe('the command registry speaks the same word', () => {
+  it('no command label or menu path carries a reserved word, in any of its states', () => {
+    const contexts = [
+      ctx(),
+      withSection(false, ''),
+      withSection(false, 'The 2 a.m. test'),
+      withSection(true, ''),
+      withSection(true, 'The 2 a.m. test'),
+    ]
+    const said: string[] = []
+    for (const context of contexts) {
+      for (const command of resolveCommands(context)) {
+        said.push(commandLabel(command, context), ...command.menu)
+      }
+      // The menus too, including the flyout rows under File ▸ Add document — the
+      // labels a writer actually reads, after grouping and separators.
+      for (const menu of buildMenus(context)) {
+        said.push(menu.label)
+        for (const item of menu.items) {
+          if (item.kind === 'separator') continue
+          said.push(item.label)
+          if (item.kind === 'submenu') said.push(...item.items.map((row) => row.label))
+        }
+      }
+    }
+    // Every reserved word, against every label a writer can read — the registry is
+    // checked apart from the sources because a label is COMPUTED from the context, so no
+    // amount of parsing would see the string that reaches the menu.
+    //
+    // A command label is never an id or a class name, so the technical allowlists do not
+    // apply here; a reserved word appearing in one is always the writer reading it.
+    const offences = said.flatMap((phrase) =>
+      RESERVED.filter((reserved) => reserved.banned.test(phrase)).map(
+        (reserved) => `${JSON.stringify(phrase)} · "${reserved.word}" means ${reserved.means}`,
+      ),
+    )
+    expect([...new Set(offences)]).toEqual([])
+  })
+
+  it('the mark command names the act in the writer’s word, both ways', () => {
+    const label = (context: CommandContext): string => {
+      const command = resolveCommands(context).find((c) => c.id === 'edit.toggleReel')
+      expect(command).toBeDefined()
+      return commandLabel(command!, context)
+    }
+    expect(label(ctx())).toBe('Mark as a Short')
+    expect(label(withSection(false, ''))).toBe('Mark as a Short')
+    expect(label(withSection(false, 'The 2 a.m. test'))).toBe('Mark "The 2 a.m. test" as a Short')
+    expect(label(withSection(true, ''))).toBe('Remove Short mark')
+    expect(label(withSection(true, 'The 2 a.m. test'))).toBe(
+      'Remove Short mark from "The 2 a.m. test"',
+    )
+  })
+})

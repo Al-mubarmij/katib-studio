@@ -222,7 +222,10 @@ export const BEAT_SHEET: readonly Beat[] = [
   },
   {
     id: 'second-thread',
-    name: 'The second thread',
+    // "Line", not "thread" — the note below already says it, and the studio now ships a
+    // Format called Thread (ADR 0038/0039). The stored id is untouched: a beat a writer
+    // has already ticked keeps its identity, exactly as every other rename here does.
+    name: 'The second line',
     at: 22,
     note: 'The other line — usually the one carrying the feeling — starts.',
   },
