@@ -753,7 +753,7 @@ describe('nothing else moved', () => {
     const unrelated = makeCut(
       docId,
       { id: 'unrelated-cut-section', title: 'Unrelated', body: 'Keep this Cut.' },
-      '2026-08-13T09:00:00.000Z',
+      '2026-08-13T09:00:00.000Z', 0,
     )
     appendCut(unrelated)
 

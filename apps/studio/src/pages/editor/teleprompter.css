@@ -69,7 +69,7 @@
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
   border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-panel);
+  border-radius: var(--w-radius-card);
   scroll-behavior: auto;
 }
 

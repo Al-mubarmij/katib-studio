@@ -118,3 +118,8 @@ file dialog, not product behaviour.
 - **Packaging's chapters and the status bar's speaking clock still ignore a writer's
   own pace override**, while a short's duration honours it (ADR 0030 §2). That predates
   this phase; changing it would move numbers nobody asked to move.
+  **CLOSED by N6 (2026-08-17), recorded here 2026-08-18.** ADR 0034's pace ladder gave the
+  studio one resolution point, and `PackagingView.tsx` now reads `clockTempos(format, pace)`
+  — so the chapters, the status bar, the Two Clocks readout, a short's m:ss and the handed-off
+  files all count at one number. The gap this line describes no longer exists; the line is
+  kept because a walkthrough is a dated record of what was true on the day, not a live list.

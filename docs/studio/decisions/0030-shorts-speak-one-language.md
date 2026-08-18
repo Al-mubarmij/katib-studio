@@ -186,5 +186,7 @@ disk is rewritten and an existing project holding two Scripts keeps both.
   across two dialects, which is too wide to state as a silent default; nothing is
   hardcoded here and the existing labelled 150 wpm is unchanged.
 - **Changing Packaging's chapter clock** to honour the writer's pace override — named
-  in Part 2 as a recorded divergence, not fixed in passing.
+  in Part 2 as a recorded divergence, not fixed in passing. **This was DONE by N6 (ADR
+  0034), which gave the studio one pace ladder with one resolution point; the exclusion is
+  spent and is kept here only so the record reads in order.**
 - **Renaming any file, symbol or id.** Part 1 is label-only.

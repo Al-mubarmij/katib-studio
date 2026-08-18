@@ -2650,6 +2650,8 @@ export function StudioProvider({
             doc.id,
             removed,
             nowIso(),
+            // Where it sat, so the tray can put it back where the undo toast would.
+            doc.sections.findIndex((section) => section.id === id),
             heldBeatsForSection(doc, removed.id),
             rangeCommentsForSection(doc, removed.id),
             linksForSection(documentLinks(doc), removed.id),
@@ -3489,7 +3491,9 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its Section identity already exists.'))
         return
       }
-      const inserted = insertSectionAt(doc, cut.section, doc.sections.length)
+      // Back where it was, when the Cut recorded a position; at the end when it did not,
+      // which is every Cut taken before this was recorded (N10).
+      const inserted = insertSectionAt(doc, cut.section, cut.atIndex ?? doc.sections.length)
       const beforeCuts = listCuts(doc.id)
       const withBeats = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
       if ((cut.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {

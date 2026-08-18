@@ -1221,7 +1221,7 @@ describe('state-integrity archive gate', () => {
       const version = makeVersion(source.id, 'production-version')
       version.snapshot = source
       appendVersion(version)
-      appendCut(makeCut(source.id, { id: 'removed-production-section', title: 'Removed', body: 'Cut text' }, '2026-08-13T00:00:00.000Z'))
+      appendCut(makeCut(source.id, { id: 'removed-production-section', title: 'Removed', body: 'Cut text' }, '2026-08-13T00:00:00.000Z', 0))
       const takes: DocTakes = {
         anchors: [
           {

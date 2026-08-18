@@ -41,6 +41,21 @@ export interface Cut {
   title: string
   preview: string
   cutAt: string // ISO
+  /**
+   * WHERE IT WAS, so putting it back puts it back (N10).
+   *
+   * The undo TOAST has always restored a removed section to its original position, because
+   * it holds the index it just removed from. The Cuts TRAY appended to the end, because
+   * the Cut record never carried one — so the same act had two outcomes depending on which
+   * door the writer used, and the one that lost the position was the durable one.
+   *
+   * Optional and never backfilled: a Cut recorded before this has no position, reads as
+   * "put it at the end", and behaves exactly as it did — the lossless-migration posture
+   * ADR 0023 set for `projectTypeId` and ADR 0037 for the brief. `insertSectionAt` already
+   * clamps, so an index past the end of a document that has since changed is not a special
+   * case here.
+   */
+  atIndex?: number
   heldBeats?: HeldBeat[]
   comments?: RangeComment[]
   links?: Lineage[]
@@ -68,6 +83,8 @@ export function makeCut(
   docId: string,
   section: Section,
   cutAt: string,
+  /** Where the section sat when it was removed. See `Cut.atIndex`. */
+  atIndex: number | undefined,
   heldBeats: readonly HeldBeat[] = [],
   comments: readonly RangeComment[] = [],
   links: readonly Lineage[] = [],
@@ -82,6 +99,7 @@ export function makeCut(
     preview: previewOf(section.body),
     cutAt,
   }
+  if (atIndex !== undefined) cut.atIndex = atIndex
   if (heldBeats.length > 0) cut.heldBeats = structuredClone([...heldBeats])
   if (comments.length > 0) cut.comments = structuredClone([...comments])
   if (links.length > 0) cut.links = structuredClone([...links])

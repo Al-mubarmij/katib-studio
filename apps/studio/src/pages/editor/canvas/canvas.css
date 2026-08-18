@@ -77,6 +77,34 @@
      the section. */
   padding-inline-end: 10rem;
 }
+/*
+ * THE LEADING RULE BELONGS TO THE HEADING, not to the role marker (N10).
+ *
+ * It used to be `.pc-marker::before`, so it existed only when a marker did — and a
+ * marker is suppressed whenever a section's title already matches its role label, so the
+ * line would not read "— HOOK Hook". The consequence was that whether a heading got its
+ * structural mark was decided by an ACCIDENT OF NAMING: in a Script every beat is titled
+ * after its role, so every heading was bare, while in the Newsletter seeded from that same
+ * script every beat's role is `section` and its title is not, so every heading had one.
+ * Two documents holding the same words looked designed to two different standards.
+ *
+ * Structure is not conditional. Every section heading gets the rule; the ROLE, when there
+ * is one worth naming, is what adds the accent word after it.
+ */
+.pc-heading::before {
+  content: '';
+  flex: none;
+  inline-size: 20px;
+  block-size: 1px;
+  background-color: var(--w-line-strong);
+}
+/* And the accent stays the ROLE's, so the colour still means something: a heading whose
+   beat has a named role leads with that role's accent, one without leads with the plain
+   hairline. The difference a writer sees is now a real difference in the document, not a
+   coincidence of what they typed in the title. */
+.pc-heading:has(.pc-marker)::before {
+  background-color: var(--w-accent-nile);
+}
 
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a
    short rule — a manuscript scene marker, not a form label. It is ornament: the
@@ -106,12 +134,6 @@
   border: 0;
   cursor: pointer;
   user-select: none;
-}
-.pc-marker::before {
-  content: '';
-  inline-size: 20px;
-  block-size: 1px;
-  background-color: var(--w-accent-nile);
 }
 .pc-marker:hover {
   color: var(--w-accent-nile-hover);
@@ -333,7 +355,7 @@
 }
 /* Each button wears the thing it does. The three plain kinds only. */
 .pc-format-btn--bold {
-  font-weight: var(--w-weight-bold);
+  font-weight: var(--w-weight-semibold);
 }
 .pc-format-btn--italic {
   font-style: italic;

@@ -10,7 +10,9 @@ import {
   isDefaultProject,
   projectIdOf,
   projectIsNamed,
+  projectIsWorthShowing,
   projectTypeIdOf,
+  PROJECT_NAMED_KEY,
   reconcileProjectDocumentOrder,
   removeDocumentFromProject,
   renameProject,
@@ -324,5 +326,41 @@ describe('fileDocumentInProject (the "Move to" move)', () => {
     expect(moved.title).toBe('Essay')
     // Filing is not writing: the timestamp must not move.
     expect(moved.updatedAt).toBe(NOW)
+  })
+})
+
+/* ---- which shelves the library draws (N10) ---------------------------------- */
+
+describe('projectIsWorthShowing', () => {
+  const DEFAULT = { id: DEFAULT_PROJECT_ID }
+  const MADE = { id: 'project-made' }
+
+  it('draws any project that holds something', () => {
+    expect(projectIsWorthShowing(DEFAULT, 1)).toBe(true)
+    expect(projectIsWorthShowing(MADE, 1)).toBe(true)
+  })
+
+  it('draws an EMPTY project the writer made — it is a place to move things to', () => {
+    expect(projectIsWorthShowing(MADE, 0)).toBe(true)
+  })
+
+  it('does not draw the empty fallback, which the writer never made', () => {
+    // It cannot be deleted and nobody chooses to move into it; empty, its card was a
+    // name, an Open into nothing and a Save-a-copy of nothing.
+    expect(projectIsWorthShowing(DEFAULT, 0)).toBe(false)
+  })
+
+  it('draws it once the writer NAMES it, because naming is claiming it', () => {
+    const named = { id: DEFAULT_PROJECT_ID, metadata: { [PROJECT_NAMED_KEY]: true } }
+    expect(projectIsWorthShowing(named, 0)).toBe(true)
+    // And the same record the studio uses to decide whether to ask for a name at all,
+    // so there is one answer to "is this the writer's project" rather than two.
+    expect(projectIsNamed(named)).toBe(true)
+  })
+
+  it('treats an unreadable metadata bag as "not named" rather than throwing', () => {
+    expect(
+      projectIsWorthShowing({ id: DEFAULT_PROJECT_ID, metadata: { nameChosen: 'yes' } }, 0),
+    ).toBe(false)
   })
 })

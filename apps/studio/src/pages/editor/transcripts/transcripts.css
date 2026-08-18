@@ -9,7 +9,7 @@
 .tr-view {
   display: flex;
   flex-direction: column;
-  gap: var(--w-space-5);
+  gap: var(--w-space-6);
   max-inline-size: 56rem;
 }
 
@@ -34,7 +34,7 @@
   padding: var(--w-space-4);
   background-color: var(--w-surface-card);
   border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-panel);
+  border-radius: var(--w-radius-card);
 }
 
 .tr-panel__title {

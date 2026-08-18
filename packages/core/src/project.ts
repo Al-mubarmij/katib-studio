@@ -338,6 +338,41 @@ export function projectIsNamed(project: { metadata?: Record<string, unknown> }):
 }
 
 /**
+ * Is this project worth drawing a shelf for? (N10)
+ *
+ * Every project the writer MADE is, always — including an empty one, because it is a
+ * place to move things to and the only place its own delete lives. That reasoning was
+ * already written into the library and it is unchanged here.
+ *
+ * The DEFAULT project is the one case it does not cover, and the library was applying it
+ * to that too. The default project is not a shelf the writer made; it is the fallback an
+ * unfiled document resolves to (`projectIdOf`), it cannot be deleted, and nobody chooses
+ * to move something into it. Empty, it drew a full card — a name, "No documents", an
+ * "Open" into nothing, a "Save a copy" of nothing, and an empty-state box saying
+ * "Nothing in here yet." — for a container the writer never asked for.
+ *
+ * So the rule is the one ADR 0023 already set for the project tree, applied one level up:
+ * **never show a container with nothing behind it.** There, a project with no type shows
+ * only the nodes it really has; here, the fallback shelf appears once it holds something.
+ *
+ * Renaming it counts as making it. A writer who names the default project has claimed it,
+ * and from then on it behaves like any other — `projectIsNamed` is the same record that
+ * decides whether the studio asks for a name at all, so there is one answer to "is this
+ * the writer's project" and not two.
+ *
+ * It lives in core rather than in the library view because it is a fact about a project,
+ * and any other surface that lists projects must get the same answer.
+ */
+export function projectIsWorthShowing(
+  project: { id: string; metadata?: Record<string, unknown> },
+  held: number,
+): boolean {
+  if (held > 0) return true
+  if (!isDefaultProject(project.id)) return true
+  return projectIsNamed(project)
+}
+
+/**
  * Record that the writer has named this project — including when they looked at the
  * suggested name and kept it, which is a decision and must not be asked again.
  *

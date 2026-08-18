@@ -265,7 +265,7 @@
   border: 1px solid color-mix(in srgb, var(--w-chart-2) 40%, transparent);
   border-radius: 999px;
   background: transparent;
-  color: var(--w-text-muted);
+  color: var(--w-ink-secondary);
   font-family: var(--w-font-ui);
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
@@ -275,7 +275,7 @@
 }
 .ed-delivery-marker:hover,
 .ed-delivery-marker:focus-visible {
-  color: var(--w-text);
+  color: var(--w-ink-primary);
   border-color: var(--w-chart-2);
 }
 

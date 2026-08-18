@@ -767,8 +767,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: var(--w-space-5);
-  block-size: var(--w-space-5);
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
   margin-inline-start: calc(-1 * var(--w-space-2));
   padding: 0;
   font-family: inherit;

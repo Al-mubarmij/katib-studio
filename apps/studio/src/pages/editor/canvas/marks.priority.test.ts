@@ -121,3 +121,40 @@ describe('the writer’s formatting, on the ladder', () => {
     expect(marker).not.toContain('--w-status-')
   })
 })
+
+/**
+ * THE HEADING'S LEADING RULE (N10) — structure is not conditional.
+ *
+ * The short rule that leads a section heading used to be `.pc-marker::before`, so it
+ * existed only when a marker did. A marker is suppressed whenever a section's title
+ * already matches its role label (otherwise the line reads "— HOOK Hook"), so whether a
+ * heading got its structural mark was decided by an accident of naming: every heading in
+ * a Script was bare, because every beat there is titled after its role, while every
+ * heading in the Newsletter seeded from that same script had one, because those beats'
+ * role is `section` and their titles are not.
+ *
+ * This is guarded in the stylesheet rather than in a render for the same reason the ladder
+ * above is: jsdom applies no stylesheet, so a rendered assertion would pass whatever the
+ * CSS said.
+ */
+describe('the section heading’s leading rule', () => {
+  it('hangs off the HEADING, so every section has one', () => {
+    expect(canvas).toMatch(/\.pc-heading::before\s*\{/)
+  })
+
+  it('is not the marker’s any more — a label may not own the structure beside it', () => {
+    expect(canvas).not.toMatch(/\.pc-marker::before\s*\{/)
+  })
+
+  it('keeps the accent for a heading whose beat has a NAMED ROLE, and only that one', () => {
+    // `:has()` rather than a second element or a class the canvas would have to set:
+    // ProseMirror strips `class` from its own nodes (the ADR 0023 finding), so a rule
+    // that asked the canvas to mark the heading could not survive a re-render.
+    const accent = canvas.match(/\.pc-heading:has\(\.pc-marker\)::before\s*\{([^}]*)\}/)
+    expect(accent?.[1]).toContain('--w-accent-nile')
+    // And the plain one is a hairline, so the colour still means "this beat is named"
+    // rather than being sprayed down every page (ADR 0004's posture for colour).
+    const plain = canvas.match(/\.pc-heading::before\s*\{([^}]*)\}/)
+    expect(plain?.[1]).toContain('--w-line-strong')
+  })
+})

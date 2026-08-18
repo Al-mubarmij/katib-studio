@@ -49,7 +49,7 @@
 }
 
 .pb-folder {
-  margin-block-end: var(--w-space-5);
+  margin-block-end: var(--w-space-6);
 }
 .pb-folder__name {
   margin: 0;
@@ -103,12 +103,12 @@
 
 .pb-never {
   margin: 0;
-  padding-inline-start: var(--w-space-5);
+  padding-inline-start: var(--w-space-6);
 }
 
 .pb-run {
   margin-block-start: var(--w-space-6);
-  padding-block-start: var(--w-space-5);
+  padding-block-start: var(--w-space-6);
   border-block-start: 1px solid var(--w-line-hairline);
 }
 .pb-run__facts {
@@ -138,7 +138,7 @@
 }
 .pb-outcome__paths {
   margin: var(--w-space-2) 0 0;
-  padding-inline-start: var(--w-space-5);
+  padding-inline-start: var(--w-space-6);
   overflow-wrap: anywhere;
 }
 

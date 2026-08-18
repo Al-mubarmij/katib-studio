@@ -4,9 +4,10 @@
  * manuscript. The point of the whole file is MEASURE — a research document is read at a
  * page's width, not at a dock column's, which is the defect QA 16 measured at 3,024px.
  *
- * Tokens only, and only ones that exist: `--w-space-5/7/9/10` are referenced by 18
- * older rules and are NOT defined (NOW's recorded open finding). Nothing new here may
- * join them.
+ * Tokens only, and only ones that exist. The spacing scale is STEPPED — 4 · 8 · 12 ·
+ * 16 · 24 · 32 · 48 · 64 — so there is no `--w-space-5`, and reaching for one used to
+ * fail in silence. `shared/designTokens.test.ts` now fails the build on any `--w-*`
+ * reference that resolves to nothing, so this warning is enforced rather than written.
  */
 
 /* ---- the full view ----------------------------------------------------------- */

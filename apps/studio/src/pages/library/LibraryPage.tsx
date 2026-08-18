@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   groupDocumentsByProject,
   isDefaultProject,
+  projectIsWorthShowing,
   projectIdOf,
   type DocumentSummary,
   type SearchHit,
@@ -175,6 +176,9 @@ export function LibraryPage() {
       held: group.documents.length,
       documents: applyLibraryView(group.documents, view, (id) => formatFor(id).label),
     }))
+    // A project the writer MADE always keeps its shelf, empty or not. The fallback the
+    // writer never made does not get one until it holds something (`projectIsWorthShowing`).
+    .filter((group) => projectIsWorthShowing(group.project, group.held))
   }, [grouped, activeDocuments, projects, view])
 
   // A project the writer just made opens with its name selected, ready to be typed
@@ -428,8 +432,9 @@ export function LibraryPage() {
               <p className="w-empty library-empty">No documents yet — start one above.</p>
             ) : grouped ? (
               /* Grouped: a plain header row per project, then that project's documents.
-                 An empty project still shows — it is a place to move things to, and the
-                 only place its own delete lives. */
+                 An empty project the writer MADE still shows — it is a place to move
+                 things to, and the only place its own delete lives. The unnamed fallback
+                 project is the one that does not, until it holds something (N10). */
               groups.map((group) => (
                 <section className="project-group" key={group.project.id}>
                   <ProjectHeader

@@ -27,7 +27,7 @@
 
 .dl-head {
   max-inline-size: var(--w-max-content);
-  margin-block-end: var(--w-space-5);
+  margin-block-end: var(--w-space-6);
 }
 .dl-head__title {
   margin: 0;
@@ -207,7 +207,7 @@
 /* ---- the facts list (caption norms) ----------------------------------------- */
 
 .dl-facts {
-  margin: 0 0 var(--w-space-5);
+  margin: 0 0 var(--w-space-6);
   max-inline-size: 60ch; /* a readable measure; there is no --w-* token for one */
   display: flex;
   flex-direction: column;
@@ -541,7 +541,8 @@
  * The chooser is VISIBLE and both candidate texts are on screen ABOVE it, because the
  * choice is made by reading them. It is a block, not a row of controls tucked beside a
  * field: the two texts are the substance and the radios are the small part.
- * Tokens only — `--w-space-5/7/9/10` do not exist (NOW's recorded open finding).
+ * Tokens only — the spacing scale is stepped and skips 5, 7, 9 and 10 on purpose;
+ * `shared/designTokens.test.ts` fails the build on a token that resolves to nothing.
  */
 
 /* THE SHAPE IS THE STUDIO'S OWN CANDIDATE LIST — Packaging's `.pk-options` (ADR 0024),
@@ -707,7 +708,7 @@
   font-family: var(--w-font-reading);
 }
 .dl-handoff__section {
-  margin-block-end: var(--w-space-5);
+  margin-block-end: var(--w-space-6);
   padding-block-end: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
   min-inline-size: 0;
@@ -746,7 +747,7 @@
 }
 .dl-handoff__list {
   margin: 0;
-  padding-inline-start: var(--w-space-5);
+  padding-inline-start: var(--w-space-6);
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);

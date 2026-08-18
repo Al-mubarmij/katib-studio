@@ -53,7 +53,7 @@ describe('cutsStore (the "nothing is lost" tray for removed sections)', () => {
       id: 'comment', body: 'راجع', state: 'open', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
       anchor: { id: 'anchor', sectionId: 's', start: 7, end: 13, quote: 'مرحبًا', prefix: 'Arabic ', suffix: '', state: 'attached' },
     }
-    const made = makeCut('doc', source, '2026-01-01T00:00:00.000Z', [], [comment])
+    const made = makeCut('doc', source, '2026-01-01T00:00:00.000Z', 0, [], [comment])
     source.body = 'changed'
     comment.body = 'changed'
     expect(made.section.body).toBe('Arabic مرحبًا')
@@ -128,7 +128,7 @@ describe('cutsStore (the "nothing is lost" tray for removed sections)', () => {
 
   it('makeCut snapshots title + preview and deep-clones the section', () => {
     const src = section('s1', 'Opening', 'The quick   brown fox')
-    const made = makeCut('doc-1', src, '2026-01-01T00:00:00.000Z')
+    const made = makeCut('doc-1', src, '2026-01-01T00:00:00.000Z', 0)
 
     expect(made.docId).toBe('doc-1')
     expect(made.title).toBe('Opening')
@@ -143,11 +143,32 @@ describe('cutsStore (the "nothing is lost" tray for removed sections)', () => {
   })
 
   it('appends a cut built by makeCut and reads it back', () => {
-    const made = makeCut('doc-1', section('s1', 'Scene', 'Body text'), '2026-02-02T00:00:00.000Z')
+    const made = makeCut('doc-1', section('s1', 'Scene', 'Body text'), '2026-02-02T00:00:00.000Z', 0)
     appendCut(made)
     const list = listCuts('doc-1')
     expect(list).toHaveLength(1)
     expect(list[0]?.id).toBe(made.id)
     expect(list[0]?.preview).toBe('Body text')
+  })
+})
+
+/* ---- a Cut remembers WHERE it was (N10) --------------------------------------- */
+
+describe('a Cut’s recorded position', () => {
+  it('records the index it was cut from, so restoring puts it back there', () => {
+    const cut = makeCut('doc-1', { id: 's2', title: 'Turn', body: 'two' }, '2026-08-18T00:00:00.000Z', 1)
+    expect(cut.atIndex).toBe(1)
+  })
+
+  it('records nothing when no position is given, and carries no residue', () => {
+    // The same residue-free posture every optional record here takes: absent, not zero,
+    // because 0 is a real index and would mean "put it at the top".
+    const cut = makeCut('doc-1', { id: 's1', title: 'Hook', body: 'one' }, '2026-08-18T00:00:00.000Z', undefined)
+    expect('atIndex' in cut).toBe(false)
+  })
+
+  it('keeps 0 as a real index rather than dropping it', () => {
+    const cut = makeCut('doc-1', { id: 's1', title: 'Hook', body: 'one' }, '2026-08-18T00:00:00.000Z', 0)
+    expect(cut.atIndex).toBe(0)
   })
 })
