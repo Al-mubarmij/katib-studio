@@ -1,0 +1,244 @@
+# The fix phases — production run 2026-08-18
+
+**Authorization.** On 2026-08-19 the owner commissioned this fix run in the main conversation:
+fix everything the production run found, phases ordered by importance and precedence, patterns
+fixed at the root — never the instance — nothing hardcoded that belongs in pack data, and four
+named directives folded in:
+
+1. **The materials must sit properly beside the script** — easily accessible, able to hold
+   really long text, and with several materials stacked in ONE pane as an accordion: each
+   material collapses to a title-only row and expands to its full text. Follow the industry
+   pattern, not an invention. **This is the most important item and is Phase F1.**
+2. **A proper, standard, familiar text-editor toolbar** — not the current letter-glyph bar.
+3. **Icon-only where an icon is enough** — no unnecessary labels on toolbar-class controls.
+4. **The non-script surfaces (Packaging, Deliverables, Hand off) need an obvious, standard way
+   in** — the prompter is easy to reach; these are not.
+
+The evidence is [`CONSOLIDATED-FINDINGS.md`](CONSOLIDATED-FINDINGS.md) (C-numbers below refer to
+it). One phase = one commit on `main`, gate fully green first, records in the same commit, per
+CLAUDE.md. Every finding ends fixed / not-a-defect (with reason) / deliberately-not-fixed (owner
+decision recorded) — the disposition column in the consolidated file is the ledger.
+
+**Session note (2026-08-19):** the owner asked for F1 to be finished and committed in the
+current session, and for work to STOP after it. F2+ are planned here so nothing is lost, and
+each needs no new authorization — this document records the owner's adoption of the sequence —
+but each later phase still ships one at a time, gate-green, in order, unless the owner reorders.
+
+---
+
+## F1 — The research pane: materials beside the script  *(owner priority #1)*
+
+**Cuts:** C-001 … C-011, C-075 (reachability half).
+
+**The root.** The studio holds research perfectly but has no reading surface: three part-built
+views (a fixed edit box, a summary pane whose body renders at 0px, a full page that replaces
+the script) and a one-material budget. The fix is ONE reading surface built on the industry
+pattern, not three patches.
+
+**Research base (cited, per the hard gate):** Scrivener's Copyholder (a pinned reference pane
+beside the editor, opened from the source item, closed on its own header); stacked
+independently-collapsible titled sections for multiple items (VS Code's view stacks, DEVONthink's
+inspectors, Apple Notes' collapsible sections, Scrivener's merged Quick Reference panels) — the
+same WAI-ARIA APG Accordion pattern this app already ships in the left dock (N2's `DockSection`),
+so F1 reuses the in-house proven pattern rather than inventing a second one.
+
+**What ships:**
+- The read-beside pane becomes the **Research pane**: still ADR 0031's companion pane in the
+  Centre (one pane, never a second), but it holds **all the project's materials as a stack of
+  independently collapsible sections** — each material a header row (its title, bidi-safe) with
+  chevron; expanded, it shows the material's full reading view: the complete body text at full
+  length (the pane scrolls; nothing is clamped or truncated), the direct quotation, and its
+  linked passages. Read-only as today (selection still completes source links). Multiple
+  materials may be expanded at once; collapsed ones are title-only rows. **ADR 0040** records
+  this and supersedes ADR 0031's one-material budget (only that; reading-is-not-editing and the
+  one-pane budget stand).
+- **The 0px body is fixed at the rule**: whatever sizing rule zeroes `.mr-body` is diagnosed and
+  the fix carries a test that mounts the pane and asserts the body is actually visible — plus a
+  guard that fails on any future zero-height reading surface, not just this one.
+- **The pane and the script share the Centre properly**: a draggable divider (the same resizer
+  seam the docks already use, width persisted in the saved layout), a floor on the manuscript's
+  measure and a floor on the pane, replacing the hard-coded `flex: 0 0 40%`. The manuscript
+  keeps priority; an Arabic three-word heading must never wrap to three lines at default widths.
+- **Obvious access**: a Research toggle in the masthead's chip row (the same icon+label chip
+  grammar as Focus/Skim/Teleprompter — the prompter is reachable there, which is exactly why the
+  owner finds it easy); the per-material "Read beside the script" action opens the pane WITH
+  that material expanded; View ▸ menu and palette rows stay in parity through the registry.
+  "Open" (full page) and "Read beside" are given clearly distinct labels/affordances.
+- **An empty state**: a pane with no materials says so in one sentence (no blank cream void).
+- **The dock's Materials section scrolls its own content** (C-008), and a newly added material's
+  form starts at its Title in view (C-011), with the immediate-dirty-on-empty-add corrected.
+- RTL: every field renders `dir` per its own content; verified in Arabic in the walkthrough.
+
+**Out of scope for F1** (recorded so they are not lost): file attachments on a material (C-010,
+new scope, owner decision), the link-from-Direct-quotation defect (C-073, F4), the USED/Not-
+linked stale status (C-074, F4).
+
+**Acceptance:** Studio tests (pane accordion, body visibility guard, divider persistence,
+registry parity, empty state) + fresh-browser walkthrough EN+AR with a 28k-character material.
+
+---
+
+## F2 — Text lands where the writer put it, and nothing dies silently
+
+**Cuts:** C-012 … C-027 (caret placement, selection scope, chrome stability, destructive-action
+confirmation, the immortal toast).
+
+**The roots (three, not sixteen):**
+1. **Caret resolution at boundaries** — clicks and arrow/Tab keys resolve into headings or the
+   previous section; empty sections show no caret; new sections reveal at the fold; a ghost
+   placeholder can wedge between paragraphs. One pass over the canvas's click/keyboard boundary
+   rules (N1's smooth-page contract, finished properly), with DOM-level tests in both languages.
+   Select-all scopes to the field the caret is in (heading → heading) before ever widening.
+2. **Chrome never shifts under an open pointer** — banners reserve their space (no layout shift
+   that moves menus mid-click: the Save→Duplicate incident), tree rows keep stable geometry
+   while counts change, the writing area's hit boundary matches its visible extent.
+3. **Destroying takes a confirmation or an undo, always** — one rule across project delete,
+   version restore, paragraph-deletes-quote-card (C-018: the anchored family warns), and the
+   toast system gets one working dismiss/timeout contract (C-027).
+C-025 (the save that "did not hold") is re-tested first — it is likely the duplicate-document
+incident wearing a second mask, and must be reproduced or closed with evidence.
+
+## F3 — The honest clock  *(the QA's single most consequential finding)*
+
+**Cuts:** C-056, C-057; unblocks the package's times (F9).
+
+**The root:** one English constant (150 wpm) applied to Arabic everywhere, three surfaces
+stating three rates, and no language-labelled, writer-visible pace. The pace ladder already
+resolves in ONE place (N6): the fix makes the rate **labelled, language-aware pack DATA** — the
+Format's clock declares what language band its number is for and cites it; Arabic gets the QA's
+honest range treatment (a labelled estimate band, not a fake single number — QA88's caveat is
+binding); the writer's own pace override (already shipped) is surfaced next to every figure that
+uses it; every surface states the same resolved number ONCE (C-057's duplicate goes). No
+hardcoding: nothing writer-facing invents a new constant in code.
+
+## F4 — Every control does what it says
+
+**Cuts:** C-028 … C-041, C-073, C-074.
+
+**The roots:** advertised shortcuts that do not fire (⌘S in fields — the global handler yields
+to focused inputs; wire save-class commands to fire regardless), Enter-commits-nowhere (one
+commit-on-Enter rule for single-line fields), inert/half-wired controls (Add document's dead
+submenu, menu keyboard navigation, menus that stay open and swallow keys, Compare A/B, tree
+rows that only highlight, section rows that do not jump despite the tutorial's promise), silent
+outcomes (Lock draft, comment discard, downloads: the app says "offered to the browser" — never
+"Saved" — and says what it does know: C-040's counts must agree with the output), link-selection
+reading only one field (C-073) and the stale link status (C-074). C-028's dead-button cluster is
+triaged with real clicks first; whatever reproduces gets fixed, whatever does not is closed as
+artifact with the repro evidence written down.
+
+## F5 — The standard toolbar, and one icon language  *(owner directives #2 and #3)*
+
+**Cuts:** C-053, C-054, C-055, C-076.
+
+**Research base (cited):** the common core across Docs/Word/Pages/Scrivener/Notion/Craft —
+**B I U │ Highlight▾ Colour▾ │ Link · Comment** in that order; B/I/U as letterform icons;
+highlight = pen icon as split button with named swatches; colour = "A"-with-bar split button;
+comment = speech bubble, set apart from the style cluster; floating bar is always a strict
+subset of the fixed bar in the same order (Word/Docs); icon-only with tooltip carrying name +
+shortcut (HIG's more-than-three rule; FCP/Premiere practice); menus stay text; toolbar mirrors
+with UI language, not content direction (Word/Docs RTL behaviour).
+
+**What ships:** a persistent formatting toolbar above the manuscript (Scrivener's Format Bar
+position) built from the command registry (no second wiring seam), the selection bar rebuilt as
+its strict subset with real icons replacing the letter-glyph faces, right-click parity for
+formatting, a single shared icon component set replacing the per-file one-off SVGs, the
+icon-only-with-tooltip rule applied across the chrome (owner directive #3 — labels drop where
+the icon suffices; every icon control carries `aria-label` = tooltip name), and the accessible-
+name rule with a guard test that walks menus/tree/toolbars and fails on any nameless control
+(C-076 fixed at the rule). ADR records the toolbar decision and the icon system.
+
+## F6 — One obvious way to every surface, and one way back  *(owner directive #4)*
+
+**Cuts:** C-031, C-042 … C-052.
+
+**Research base (cited):** writers look for deliverables/export as a **named destination in a
+persistent rail** (YouTube Studio's left sections, Resolve's Deliver page, Premiere's
+workspaces) and for the final send as a **single fixed primary action** (Descript's Export,
+Docs' Share, top-right). The tree stays the home (ADR 0023) — the fix makes its rows real,
+reachable and truthful: every row a one-click destination that actually opens its surface
+(decorative rows either gain their surface or move where they belong, C-031), a persistent
+**Hand off** primary action in the project bar (top-right convention), a way BACK to the script
+from every project view (and marking On-screen text/Quote card no longer navigates away —
+C-046), the below-fold Inspector panels fixed at the rule (panels scroll within the viewport,
+nothing renders unreachable, C-047), hidden panels leave a visible way back (C-048), the File
+menu restructured under its conventions (submenus that open on hover+click alike, Save nowhere
+near Duplicate, related items grouped, C-049/C-036 UI half), the home screen's New project
+offers the typed choice (C-042) and an empty project offers its first document (C-043), the
+Brief renders as a real surface not an overlay ghost (C-050), and the runtime target becomes
+findable from where writers hunted for it (C-051: Packaging and Brief point to it; it stays
+Inspector-owned per ADR 0013).
+
+## F7 — Honest words, honest readouts
+
+**Cuts:** C-058 … C-072, C-079, C-088's missing sentence, C-094.
+
+One pass under ADR 0039's law (one word, one thing) and ADR 0004 (honest values): the
+Chosen/Choose labels become one grammar; "Shelf" is renamed to what it holds (evidence-based,
+label-only, reserved-word table updated); Rename says what it renames and project rename gets a
+signposted path; type badges separate from names; "Untitled section" stops shipping anywhere a
+recipient sees; timestamps get one format; placeholder text gets placeholder styling; the craft
+ticks stop claiming the document changed (their record parks outside the content dirty flag —
+or the ticks go, owner's call); checks state their staleness and the date false-positive dies;
+the library card counts read live; role tags get their gap and lose the error colour; derived
+documents state ADR 0038's verbatim promise in one sentence on arrival (C-088); unexplained
+instruments each get their one Help line (C-070); search that excludes names says so (C-094).
+Pack-data decisions surfaced to the owner: a neutral "Chapter" role (C-072).
+
+## F8 — Bidi-safe strings everywhere
+
+**Cuts:** C-078 (and the toast face of C-040).
+
+One rule at the root: every composed string that mixes directions — toasts, generated filenames
+in messages, every plain-text/CSV line the studio writes — goes through one bidi-isolation
+seam (the isolates the QA names, U+2066–U+2069/U+200E/U+200F), with the existing `Bidi`
+component's discipline extended to non-DOM output. Tested with the QA's own failing examples
+("zip.حتمية الحرب", `00:00 دم، ودم، ودم`, `CHOSEN: لماذا…`).
+
+## F9 — A package a recipient can use
+
+**Cuts:** C-080 … C-087, C-069's filename half; C-085's splitter; C-086 decision.
+
+The Hand off content fixes, in the QA's own severity order: the editor-handoff template renders
+its on-screen texts (and drops interview-only fields the project does not use); derived text
+documents stop receiving video paperwork (deliverable sets become format-true — pack data, not
+a filter hack); the index page speaks the package's own language, states runtime/subject/
+contact, and describes each file distinctly; filenames name the project, not "project-"; the
+mislabelled column, the doubled quote marks, the shipped local path, the captions' English
+header trap and the 42-char/dangling-word splitter rules are corrected; chapters and
+description are cross-referenced; pre-flight warnings name their document (C-087). Owner
+decisions put plainly, each with the QA's evidence: the opt-in defaults for brief/research/
+rights (C-080), Shorts in/out+aspect+safe-area scope (C-084), digit-to-words in derived
+documents against ADR 0038's no-rewrite promise (C-086), roles/keywords/runtime lines in the
+export (C-083's decisions). Everything else in C-083 is defect, not decision, and ships.
+
+## F10 — Scroll and responsiveness triage
+
+**Cuts:** C-077 (and closes C-092's remaining overlaps).
+
+Real-browser reproduction pass over every scroll/freeze sighting: what reproduces with human
+input gets fixed (the Packaging page's dead scroll and the Quote-cards' broken Page Up look
+real; the unresponsive-renderer freezes may not be); what does not reproduce is closed as
+harness artifact with the repro protocol and evidence recorded. Nothing in C-077 closes without
+one or the other.
+
+## F11 — The re-run
+
+**Cuts:** closes the ledger; covers C-095/C-097.
+
+The production job repeated end to end in a fresh browser, EN and AR: a real Arabic script,
+materials read beside it, packaging, shorts, deliverables, derived documents, Hand off to a real
+zip on disk, the package compared against `package/` in this folder. Every C-number's
+disposition column filled with one of the three states; the never-tested surfaces the fixes
+touched get their first exercise; browser-testing agents' thinking mined afterwards (the 1/7
+lesson). HANDOFF/NOW/roadmap reconciled.
+
+---
+
+## Order rationale
+
+F1 is the owner's named priority. F2 is the highest-severity family (silent text loss). F3 is
+the QA's most consequential single wrong fact and everything downstream reads it. F4 restores
+trust that controls mean what they say — it also unblocks honest verification of later phases.
+F5 and F6 are the owner's remaining named directives, in the order he gave them. F7–F9 are
+correctness of words, strings and the delivered package. F10 is triage that needs the earlier
+fixes landed to avoid chasing ghosts. F11 closes the ledger and nothing ships "assumed gone".

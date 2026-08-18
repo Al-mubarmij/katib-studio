@@ -1,0 +1,68 @@
+Script — Thread — UNTIMED CAPTION DRAFT
+This is an untimed draft. Every caption line below is the script’s own words, split at caption length — but there are no timecodes in it, because timecodes would have to come from the recorded audio and there is no audio yet. A WebVTT or SRT file made from a words-a-minute guess would look like a measurement and would be wrong.
+Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video, and it treats a blank line as the start of a new caption — which is exactly how this file is written, so the way it is split here survives into the timed result.
+Delete these first lines before uploading.
+
+🧵 السودان: ملايين نازحون، مستشفيات مغلقة،
+وأكثر من 100 قتيل في غارة واحدة على سوق.
+
+لكن السؤال ليس "كم مات؟" —
+بل "لماذا لا تتوقف الحرب؟".
+
+خيط عن الأسباب الحقيقية 👇
+
+1/ قائد الجيش السوداني وصف الحرب بأنها
+تهديد فرضته قوى خارجية.
+
+رواية مريحة، وناقصة.
+
+الحقيقة: دولة هشّة، دستور غامض،
+واقتصاد بُني فوق الذهب أكثر من القانون.
+
+2/ ثلاث حكايات تتنافس:
+"حرب أهلية" (تتجاهل من يقاتل فعلًا)،
+
+"حرب جنرالات" (تتجاهل الشبكات خلفهما)،
+"حرب وكالة" (تعفي الداخل من مسؤوليته).
+
+كل واحدة جزء من اللوحة، لا اللوحة كاملة.
+
+3/ 2019: سقط البشير.
+
+وثيقة دستورية غامضة تركت فراغًا.
+
+25 أكتوبر 2021: البرهان استغلّه بانقلاب.
+
+الإصلاح اللاحق، الاتفاق الإطاري،
+وُصف بأنه "خنجر في ظهر السيادة الوطنية".
+
+4/ ولب المعادلة: الذهب.
+
+مناجم تحوّلت إلى تمويل مباشر للحرب،
+بلا رقابة.
+
+حين يكون الذهب أكثر ربحية من السلام،
+لا يبقى حافز حقيقي لإلقاء السلاح.
+
+5/ قوات الدعم السريع لم تخترع هذا الفراغ،
+لكنها أتقنت استثماره.
+
+اسأل عائلة نازحة "من يملأ الفراغ؟" فالجواب
+ليس اسم قائد — بل غياب أي جهة تضمن لها
+
+الأمان.
+
+6/ هذه الحرب لم تكن حتمية بمعنى القدر —
+كانت نتيجة قرارات متراكمة.
+
+والسؤال الذي يستحق أن يُسأل ليس "متى
+تنتهي؟"، بل "من الذي يخسر فعليًا إن
+
+استمرت؟".
+
+7/ في المرة القادمة التي تسمع فيها من
+يختصر الحرب في جملة واحدة، توقف واسأل:
+
+أي جزء من الحقيقة يخدمه هذا الاختصار؟
+
+الفيديو الكامل على القناة 🔗 #السودان
