@@ -27,7 +27,7 @@ entry table out of the bytes → saved, reloaded the tab, reopened from the Libr
 
 Ids are untouched: the chip's class is still `ed-reel-chip`, the command is still
 `edit.toggleReel`, the lens is still `view.lens.reels`. The guard test
-(`app/shortsLanguage.test.ts`) parses every writer-facing source with the TypeScript
+(`app/shortsLanguage.test.ts` — **renamed to `app/vocabulary.test.ts` in N10 (ADR 0039)**, when its single hard-coded word became a table of reserved words; every assertion below survives inside it) parses every writer-facing source with the TypeScript
 compiler and fails on `reel` as a word outside an explicit allowlist of ids and class
 names, and separately builds every command in five contexts and checks its label.
 
