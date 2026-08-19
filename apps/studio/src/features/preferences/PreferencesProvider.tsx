@@ -37,6 +37,19 @@ interface PreferencesApi {
   setPreferences: (patch: Partial<StudioPreferences>) => void
   /** Put every setting back to the studio's own defaults. */
   resetPreferences: () => void
+  /**
+   * THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2) — true right after something asked to
+   * reveal and focus the Speaking pace field: the caution's own "set your own pace"
+   * control, wherever it renders. `PreferencesWindow` is the one consumer; it opens
+   * itself, focuses the field, and clears the request — the same reveal-and-focus shape
+   * the canvas's role marker already uses to reach the Inspector's Role select. Living
+   * here (not in a page) is what lets a control buried under the Inspector, Packaging or
+   * the Teleprompter reach a window it has no other way to open (ADR 0002 — a page may
+   * not import another page).
+   */
+  paceFocusRequested: boolean
+  requestPaceFocus: () => void
+  clearPaceFocusRequest: () => void
 }
 
 const PreferencesContext = createContext<PreferencesApi | null>(null)
@@ -86,14 +99,28 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setState(next)
   }, [])
 
+  const [paceFocusRequested, setPaceFocusRequested] = useState(false)
+  const requestPaceFocus = useCallback(() => setPaceFocusRequested(true), [])
+  const clearPaceFocusRequest = useCallback(() => setPaceFocusRequested(false), [])
+
   const value = useMemo<PreferencesApi>(
     () => ({
       preferences,
       pace: paceOf(preferences),
       setPreferences,
       resetPreferences,
+      paceFocusRequested,
+      requestPaceFocus,
+      clearPaceFocusRequest,
     }),
-    [preferences, setPreferences, resetPreferences],
+    [
+      preferences,
+      setPreferences,
+      resetPreferences,
+      paceFocusRequested,
+      requestPaceFocus,
+      clearPaceFocusRequest,
+    ],
   )
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>
@@ -109,6 +136,9 @@ const NO_PROVIDER: PreferencesApi = {
   pace: {},
   setPreferences: () => {},
   resetPreferences: () => {},
+  paceFocusRequested: false,
+  requestPaceFocus: () => {},
+  clearPaceFocusRequest: () => {},
 }
 
 /**

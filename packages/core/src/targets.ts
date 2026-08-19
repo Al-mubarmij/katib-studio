@@ -28,7 +28,13 @@
  * PURE: no clock, no ids, no storage. Every function returns a NEW value, returns the
  * SAME reference on a no-op, and never mutates its input.
  */
-import { documentPlayableRuntimeMinutes, documentWordCount, clockTempos } from './document'
+import {
+  documentPlayableRuntimeMinutes,
+  documentWordCount,
+  clockTempos,
+  speakingClockBasis,
+  type PaceBasis,
+} from './document'
 import { type StudioDocument } from './document'
 import { normalisePaceDefaults, type PaceDefaults } from './pace'
 import { type Format } from './types'
@@ -157,6 +163,37 @@ export function spokenWpm(
 }
 
 /**
+ * The SPEAKING pace's basis, at the ladder's full three rungs (ADR 0042 §1): this
+ * script's own target beats the writer's studio-wide pace, which beats the Format's
+ * clock. It is `spokenWpm` explained rather than a new resolution — `paceBasis(doc,
+ * format, pace).wpm` always equals `spokenWpm(doc, format, pace)`, so a surface that
+ * renders this sentence and a surface that renders that number can never disagree.
+ *
+ * The one rung `document.ts` cannot see on its own is `'target'`: a runtime target is
+ * this document's own record (`runtimeTargetOf`, above), a layer above `document.ts`,
+ * so it is checked here first and `speakingClockBasis` (document.ts) is asked only once
+ * it is absent — which is also why the Arabic caution (ADR 0042 §2) never fires on a
+ * script that has set its own target: the writer has already answered "what pace", and
+ * the caution exists to prompt exactly that answer.
+ */
+export function paceBasis(
+  doc: StudioDocument,
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): PaceBasis {
+  const target = runtimeTargetOf(doc)
+  if (target?.wpm !== undefined) {
+    return {
+      wpm: target.wpm,
+      rung: 'target',
+      caution: false,
+      sentence: `at ${target.wpm} words a minute — this script's target.`,
+    }
+  }
+  return speakingClockBasis(doc, format, pace)
+}
+
+/**
  * How many words a spoken runtime holds, at a pace: `minutes × wpm × 0.85`, rounded to
  * a whole word. Exported on its own because it is the one piece of arithmetic the
  * writer is being shown, and it should be testable without a document.
@@ -223,12 +260,14 @@ export function targetReadout(
 /**
  * What the budget actually counted, in one plain sentence — the label that has to ride
  * with any proxy (ADR 0004). Never a verdict on the writing.
+ *
+ * `basis` is `paceBasis(doc, format, pace)` — the SAME sentence every other pace-bearing
+ * surface renders (ADR 0042 §1), so this reads as "the honest clock, explained here"
+ * rather than a fourth sentence about the same number. `basis.wpm` always equals
+ * `readout.wpm`; both are `targetWpm` under the hood.
  */
-export function targetMethod(readout: TargetReadout): string {
-  const pace = readout.ownPace
-    ? `your own pace of ${readout.wpm} words a minute`
-    : `${readout.wpm} words a minute, this format's speaking pace`
-  return `${readout.minutes} minutes at ${pace}, less 15% for pauses and breaths: ${readout.budgetWords.toLocaleString(
+export function targetMethod(basis: PaceBasis, readout: TargetReadout): string {
+  return `${basis.sentence} ${readout.minutes} minutes is about ${readout.budgetWords.toLocaleString(
     'en-US',
-  )} words. A rough guide, not a limit — nothing here stops you writing.`
+  )} words after 15% off for pauses and breaths — a rough guide, not a limit; nothing here stops you writing.`
 }

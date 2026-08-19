@@ -52,6 +52,17 @@ describe('the Help home', () => {
     }
   })
 
+  it('the formats page prints no bare pace — every clock carries its own citation (ADR 0042 §1)', () => {
+    const formats = textOf('formats')
+    // The number and where it came from, the same sentence `tempoSource` states
+    // everywhere else — so this page cannot be the one place a rate looks like a fact
+    // with no source behind it.
+    expect(formats).toContain('Counted at 150 words a minute')
+    expect(formats).toContain('National Center for Voice and Speech')
+    expect(formats).toContain('Counted at 240 words a minute')
+    expect(formats).toContain('Silent reading, which is faster than speaking')
+  })
+
   it('has one page per deliverable the pack declares, so a new output cannot be undocumented', () => {
     const documented = PAGES.map((candidate) => candidate.id)
     for (const node of LONG_VIDEO_DELIVERABLES_PROFILE.nodes) {

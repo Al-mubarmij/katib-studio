@@ -796,13 +796,16 @@ function formatsPage(): HelpPage {
         // Read from the pack rather than listed here, so adding a format adds a row and
         // this page cannot fall behind what File ▸ New actually offers. A format has no
         // blurb of its own to borrow, so the sentence states the two things it really
-        // declares: what its length is measured in, and the pace it is counted at.
+        // declares: what its length is measured in, and the pace it is counted at — plus
+        // (ADR 0042 §1) where that pace comes from, the same citation `tempoSource`
+        // carries everywhere else, so this page cannot print a bare number the rest of
+        // the studio always labels.
         items: listFormats().map((format) => ({
           term: format.label,
           note:
             format.tempoWpm === undefined
               ? `Its structure starts from ${format.structureTemplate.length} section${format.structureTemplate.length === 1 ? '' : 's'}.`
-              : `Counted at ${format.tempoWpm} words a minute, and measured in ${format.lengthUnit === 'run-min' ? 'running minutes' : format.lengthUnit === 'sec' ? 'seconds' : format.lengthUnit}.`,
+              : `Counted at ${format.tempoWpm} words a minute, and measured in ${format.lengthUnit === 'run-min' ? 'running minutes' : format.lengthUnit === 'sec' ? 'seconds' : format.lengthUnit}.${format.tempoSource ? ` ${format.tempoSource}` : ''}`,
         })),
       },
       {

@@ -20,6 +20,8 @@ import {
   type PublishRecipe,
 } from './publish'
 import { type StudioDocument } from './document'
+import { paceBasis } from './targets'
+import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
 import { type DeliverableExportLabels } from './deliverableExports'
 
@@ -632,6 +634,49 @@ describe('the files a packet contains', () => {
     const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
     expect(text).toContain('00:00')
     expect(text).toContain('proxy for a recording that does not exist yet')
+  })
+
+  /* ---- the honest clock, in the handed-off files (ADR 0042 §1/§2/§3) ---------- */
+
+  it('the chapters file states the SAME basis sentence the screen states', () => {
+    const document = makeDocument()
+    const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT(document)) ?? ''
+    // Not the file's own words about the number — `paceBasis`'s one sentence, so a
+    // recipient reads exactly what the writer read.
+    expect(text).toContain(paceBasis(document, FORMAT).sentence)
+    expect(text).toContain("at 150 words a minute — the Format's clock.")
+  })
+
+  it('the writer’s own pace reaches the chapters file, and says so', () => {
+    const context = { ...CONTEXT(), pace: { speakingWpm: 120 } }
+    const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(context) ?? ''
+    expect(text).toContain('at 120 words a minute — your pace.')
+    expect(text).not.toContain('150 words a minute')
+  })
+
+  it('an Arabic script counted at the English clock carries the caution out with it', () => {
+    const arabic = makeDocument({
+      sections: [
+        { id: 's1', role: 'hook', title: 'المقدمة', body: 'لم يكن المفاعل أول ما فشل في تلك الليلة.' },
+        { id: 's2', title: 'السياق', body: 'بدأ الاختبار عند منتصف الليل تماما.' },
+      ],
+    })
+    const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT(arabic)) ?? ''
+    expect(text).toContain('an English pace')
+    expect(text).toContain(ARABIC_SPEAKING_BAND)
+    // The caution changes the SENTENCE, never the arithmetic: the times are still the
+    // same 150-wpm proxy, stated honestly rather than silently (ADR 0042 §2).
+    expect(text).toContain('00:00')
+  })
+
+  it('the writer’s own pace silences the caution — they have already answered it', () => {
+    const arabic = makeDocument({
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: 'لم يكن المفاعل أول ما فشل.' }],
+    })
+    const context = { ...CONTEXT(arabic), pace: { speakingWpm: 115 } }
+    const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(context) ?? ''
+    expect(text).toContain('at 115 words a minute — your pace.')
+    expect(text).not.toContain('an English pace')
   })
 
   it('writes the comments file as a guarded CSV', () => {

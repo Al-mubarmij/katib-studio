@@ -4,17 +4,18 @@ import {
   appendToDescription,
   chapterFindings,
   chapterLines,
-  clockTempos,
   derivedChapters,
   descriptionFoldIndex,
   documentPlayableRuntimeMinutes,
   formatSeconds,
   packagingCount,
+  paceBasis,
   primaryOptionId,
   setChapterLabel,
   setPackagingText,
   setPrimaryPackagingOption,
   sourceLines,
+  spokenWpm,
   thumbnailWordCount,
   updatePackagingOption,
   validHeldBeats,
@@ -86,7 +87,7 @@ export function PackagingView({
 }: PackagingViewProps) {
   // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
   // they agree with the status bar and with a marked Short's own estimate.
-  const { pace } = usePreferences()
+  const { pace, requestPaceFocus } = usePreferences()
   /* ---- the preview's own state ------------------------------------------------
    * Which surface is drawn, and which CANDIDATE is being shown in it. The candidate
    * pickers are the preview's, not the record's: flipping to option 2 to see it in a
@@ -99,7 +100,15 @@ export function PackagingView({
 
   const surface = profile.surfaces.find((s) => s.id === surfaceId) ?? profile.surfaces[0]
 
-  const speakingWpm = clockTempos(format, pace).speakingWpm
+  // `spokenWpm` (ADR 0042 §3), not the bare Format clock: this document's own runtime
+  // target — when it has one — is nearer the work than the writer's studio-wide pace,
+  // and the chapter times must count at the same pace the status bar and a marked
+  // Short's estimate already do.
+  const speakingWpm = spokenWpm(doc, format, pace)
+  // The honest clock (ADR 0042 §1): the SAME sentence every other pace-bearing surface
+  // states, so the chapter note reads as "the ladder, explained here" rather than yet
+  // another sentence about the same number. `basis.wpm` always equals `speakingWpm`.
+  const basis = paceBasis(doc, format, pace)
 
   // The chapter list, derived from the script itself. Held silence is added to the
   // section that holds it, and only when the Format declares that lane (ADR 0017).
@@ -333,8 +342,16 @@ export function PackagingView({
                 proxy. The destination's three rules are reported as findings below, and
                 where they are published is in Help. */}
             <p className="w-note pk-field__note">
-              Counted from your words at {speakingWpm} words a minute plus any held
-              silence — an estimate, not a recording.
+              Counted from your words, {basis.sentence} Plus any held silence — an
+              estimate, not a recording.
+              {basis.caution ? (
+                <>
+                  {' '}
+                  <button type="button" className="ed-link" onClick={requestPaceFocus}>
+                    Set your own pace
+                  </button>
+                </>
+              ) : null}
             </p>
 
             {chapters.length === 0 ? (

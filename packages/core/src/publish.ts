@@ -34,6 +34,10 @@ import {
 } from './packaging'
 import { briefOf, type Brief } from './brief'
 import { type PaceDefaults } from './pace'
+// The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
+// renders, so the handed-off chapters and shorts files can never disagree with the
+// screen they were read on.
+import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind } from './documentDeliverables'
 import {
@@ -255,14 +259,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   'publish.packaging.description': ({ document }) => packagingOf(document).description,
   'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
   'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
-  'publish.packaging.chapters': ({ document, chapterClock }) => {
+  'publish.packaging.chapters': ({ document, chapterClock, format, pace }) => {
     const packaging = packagingOf(document)
     const chapters = derivedChapters(document, chapterClock, packaging.chapterLabels)
     const lines = chapterLines(chapters)
     // The file says what the times ARE, because a chapter list handed on without that
-    // sentence reads as a measurement of a recording that does not exist yet.
+    // sentence reads as a measurement of a recording that does not exist yet. The basis
+    // clause is the SAME sentence the status bar and Packaging state (ADR 0042 §1/§3) —
+    // it also carries the Arabic caution when this script gates it (ADR 0042 §2).
+    const basis = paceBasis(document, format, pace).sentence
     return lines
-      ? `${lines}\n\nThese times are the script read at ${chapterClock.speakingWpm} words a minute plus any silence the writer wrote in. They are a proxy for a recording that does not exist yet — check them against the cut.\n`
+      ? `${lines}\n\nThese times are the script read ${basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet — check them against the cut.\n`
       : ''
   },
 
@@ -394,7 +401,12 @@ export function publishableItems(
 // so the handed-off file can never disagree with the screen it was read on. It changes
 // the bytes only for a writer who has set a pace, and a revision must track behaviour
 // (ADR 0021) whether or not every writer sees the difference.
-const PUBLISH_BUILDER_REVISION = '2026-08-17b'
+// 2026-08-19: the honest clock (ADR 0042). The chapters file and the shorts HTML table
+// now state their basis through the one shared sentence (ADR 0042 §1) — an English
+// pace, this script's own target, or the writer's own — and gain the Arabic caution
+// when a predominantly-Arabic script is silently counted at the English clock (§2). The
+// bytes change for every writer, not only one who has set a pace.
+const PUBLISH_BUILDER_REVISION = '2026-08-19'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

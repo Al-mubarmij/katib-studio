@@ -24,12 +24,14 @@ import {
   MAX_TARGET_WPM,
   MIN_TARGET_WPM,
   openPromises,
+  paceBasis,
   paidOffPromises,
   promisesSetUpIn,
   runtimeMinutesForText,
   runtimeTargetOf,
   setTargetMinutes,
   setTargetWpm,
+  speakingClockBasis,
   takePreview,
   targetMethod,
   targetReadout,
@@ -1026,14 +1028,27 @@ export function HeldBeatsGroup({
  * instead of apart. The line beneath says exactly what was counted (ADR 0004).
  */
 function TwoClocksRow() {
-  const { twoClocks } = useStudio()
+  const { activeDocument, activeFormat, twoClocks } = useStudio()
+  const { pace, requestPaceFocus } = usePreferences()
+  if (!activeDocument) return null
+  const basis = speakingClockBasis(activeDocument, activeFormat, pace)
   return (
     <>
       <div className="ed-insp-row">
         <span className="w-label ed-insp-key">Time</span>
         <span className="w-value ed-insp-val">{formatTwoClocks(twoClocks)}</span>
       </div>
-      <p className="w-note ed-insp-note">{twoClocksMethod(twoClocks)}</p>
+      <p className="w-note ed-insp-note">
+        {twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)}
+        {basis.caution ? (
+          <>
+            {' '}
+            <button type="button" className="ed-link" onClick={requestPaceFocus}>
+              Set your own pace
+            </button>
+          </>
+        ) : null}
+      </p>
     </>
   )
 }
@@ -1109,6 +1124,10 @@ function TargetGroup() {
   const readout = activeDocument
     ? targetReadout(activeDocument, target, activeFormat, pace)
     : null
+  // The honest clock (ADR 0042 §1) — the SAME sentence every other pace-bearing surface
+  // renders, so this hint reads as "the ladder, explained here" rather than a fifth
+  // sentence about the same number.
+  const basis = activeDocument ? paceBasis(activeDocument, activeFormat, pace) : null
   const formatPace = clockTempos(activeFormat, pace).speakingWpm
   if (!activeDocument) return null
   return (
@@ -1182,7 +1201,7 @@ function TargetGroup() {
             <span className="w-label ed-insp-key">Plays</span>
             <span className="w-value ed-insp-val">≈ {formatMinutes(readout.playsMinutes)}</span>
           </div>
-          <p className="w-note ed-insp-note">{targetMethod(readout)}</p>
+          <p className="w-note ed-insp-note">{basis ? targetMethod(basis, readout) : null}</p>
         </>
       ) : (
         <p className="w-note ed-insp-note">

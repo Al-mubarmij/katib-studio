@@ -134,7 +134,7 @@ async function settle(): Promise<void> {
   }
 }
 
-function render(): void {
+function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
   const doc = makeDocument()
   const profile = deliverablesProfileFor('deliverables.long-video')
   if (!profile) throw new Error('the long-video deliverables profile is missing')
@@ -159,6 +159,7 @@ function render(): void {
           deliverablesProfile={profile}
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
+          pace={pace}
           dirty={false}
           now={() => NOW}
         />
@@ -283,6 +284,23 @@ describe('the Hand off view', () => {
     })
     await makeTheFolder()
     expect(archiveText()).toContain('MY PRIVATE ONE IDEA')
+  })
+
+  /* ---- the honest clock reaches the folder (ADR 0042 §3) --------------------- */
+
+  it('the chapters file states the pace it was counted at, in the ladder’s own words', async () => {
+    render()
+    await makeTheFolder()
+    // Not the file's own sentence about the number — the one every screen states.
+    expect(archiveText()).toContain("at 150 words a minute — the Format's clock.")
+  })
+
+  it('the writer’s own pace reaches the handed-off file, so it cannot disagree with the screen', async () => {
+    render({ speakingWpm: 120 })
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('at 120 words a minute — your pace.')
+    expect(text).not.toContain("the Format's clock")
   })
 
   it('reports the paths it wrote, so nothing about the folder is a surprise', async () => {

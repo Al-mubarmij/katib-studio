@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  arabicScriptShare,
   findSearchSpans,
   normalizeSearchText,
   rawSpanForNormalizedRange,
@@ -110,5 +111,36 @@ describe('search-only mapped normalization', () => {
       }
       expect(normalizeSearchText(mapped.text).text).toBe(mapped.text)
     }
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * The Arabic-script share (ADR 0042 §2) — a mechanical codepoint fact, and
+ * ONLY that: these tests never touch a duration or a word count.
+ * ------------------------------------------------------------------------- */
+describe('arabicScriptShare', () => {
+  it('is 0 for empty or letterless text — no evidence of Arabic is the honest default', () => {
+    expect(arabicScriptShare('')).toBe(0)
+    expect(arabicScriptShare('   123 — 456!  ')).toBe(0)
+  })
+
+  it('is 1 for text that is entirely Arabic-script letters', () => {
+    expect(arabicScriptShare('مرحبا بالعالم')).toBe(1)
+  })
+
+  it('is 0 for text with no Arabic-script letters at all', () => {
+    expect(arabicScriptShare('Hello, world!')).toBe(0)
+  })
+
+  it('counts LETTERS only, on both sides — digits, punctuation and spaces are invisible to it', () => {
+    // Two Arabic letters, two Latin letters: 0.5, unaffected by the digits or the space
+    // sitting between them.
+    expect(arabicScriptShare('مر 42 ab')).toBe(0.5)
+  })
+
+  it('is the honest fraction for a mixed script, whichever side is larger', () => {
+    // السلام = 6 Arabic letters, abcd = 4 Latin letters: 6/10 = 0.6 (a codepoint tally,
+    // not a word count).
+    expect(arabicScriptShare('السلام abcd')).toBeCloseTo(0.6, 10)
   })
 })

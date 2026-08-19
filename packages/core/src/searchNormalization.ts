@@ -46,6 +46,38 @@ const ALEF_VARIANTS: Readonly<Record<string, string>> = {
 const ARABIC_MARK = /\p{M}/u
 const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
 const BIDI_CONTROL = /\p{Bidi_Control}/u
+/** Any Unicode letter — the denominator for a script share, so punctuation, digits,
+ *  marks and whitespace (which carry no script information for this purpose) neither
+ *  inflate nor dilute the count. */
+const ANY_LETTER = /\p{L}/u
+
+/**
+ * The share of LETTERS in `text` that are Arabic script (ADR 0042 §2) — a mechanical
+ * codepoint fact, the same class of fact as the bidi rendering the app already does and
+ * counted with the same `Script_Extensions=Arabic` test `normalizeGrapheme` above uses
+ * (which also covers Persian, Urdu and every other language written in the Arabic
+ * script, not Arabic-the-language specifically).
+ *
+ * Only letters are counted, on both sides of the fraction, so a script padded with
+ * Latin brand names or Eastern Arabic numerals is judged on what it is WRITTEN in, not
+ * diluted by characters that carry no script identity. Iterated by code point (not
+ * UTF-16 unit), so no character is ever split.
+ *
+ * Returns 0 for empty or letterless text — "no evidence of Arabic" is the honest
+ * default, never an assumption. This is a plain ratio: nothing here decides what counts
+ * as "predominantly" Arabic — that threshold is a caller's decision, named and commented
+ * where it is made.
+ */
+export function arabicScriptShare(text: string): number {
+  let letters = 0
+  let arabicLetters = 0
+  for (const character of text) {
+    if (!ANY_LETTER.test(character)) continue
+    letters += 1
+    if (ARABIC_SCRIPT.test(character)) arabicLetters += 1
+  }
+  return letters === 0 ? 0 : arabicLetters / letters
+}
 
 let sharedSegmenter: Intl.Segmenter | undefined
 

@@ -7,6 +7,7 @@ import {
   quoteCardsText,
   shortDuration,
   shortsCsv,
+  shortsHtml,
   shotListCsv,
   shotListHtml,
   type DeliverableExportLabels,
@@ -28,6 +29,8 @@ import {
   type Deliverables,
 } from './documentDeliverables'
 import { exportMenuEntries } from './export'
+import { ARABIC_SPEAKING_BAND } from './pace'
+import { paceBasis } from './targets'
 import { type Format } from './types'
 
 const NOW = '2026-08-16T00:00:00.000Z'
@@ -245,6 +248,48 @@ describe('pronunciation and shorts', () => {
       '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","Two."',
     )
     expect(lines).toHaveLength(3) // header, one row, trailing terminator
+  })
+
+  /* ---- the honest clock, in the shorts table (ADR 0042 §1/§3) ----------------- */
+
+  /** A spoken Format, counted at the English-cited 150 the video Formats declare. */
+  const SPOKEN: Format = {
+    id: 'format.long-video',
+    family: 'long-video',
+    label: 'Video script',
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    editorSurface: 'teleprompter',
+    structureTemplate: [],
+    timelineLanes: [],
+    previewLenses: [],
+    shipPresets: [],
+    repurposeTargets: [],
+    methodTags: [],
+  }
+
+  it('the shorts HTML states the SAME basis sentence the Shorts view states', () => {
+    const marked = doc({
+      sections: [{ id: 's1', title: 'Hook', body: 'One.', reel: true }],
+    })
+    // The page escapes its text, so the Format rung's own apostrophe arrives as an
+    // entity — asserted as the page really writes it rather than as the sentence reads.
+    const english = shortsHtml(marked, LABELS, SPOKEN, undefined).content
+    expect(english).toContain('at 150 words a minute — the Format&#x27;s clock.')
+    // The writer's rung has no apostrophe to escape, so this one asserts the sentence
+    // itself — the SAME string `paceBasis` hands every screen.
+    const own = shortsHtml(marked, LABELS, SPOKEN, { speakingWpm: 120 }).content
+    expect(own).toContain(paceBasis(marked, SPOKEN, { speakingWpm: 120 }).sentence)
+    expect(own).toContain('at 120 words a minute — your pace.')
+  })
+
+  it('an Arabic script counted at the English clock carries the caution into the file', () => {
+    const arabic = doc({
+      sections: [{ id: 's1', title: 'المقدمة', body: 'لم يكن المفاعل أول ما فشل.', reel: true }],
+    })
+    const content = shortsHtml(arabic, LABELS, SPOKEN, undefined).content
+    expect(content).toContain('an English pace')
+    expect(content).toContain(ARABIC_SPEAKING_BAND)
   })
 
   // ADR 0030: the per-short figure is the SAME speaking clock the whole document uses,

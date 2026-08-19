@@ -16,6 +16,7 @@ import {
   projectTypeFor,
 } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
 import { watchScrollActivity } from '@/shared/scrollActivity'
 import { selectedText, watchSelection } from '@/shared/selection'
@@ -190,6 +191,17 @@ export function AppShell() {
   useEffect(() => {
     windowOpenRef.current = preferencesOpen || helpOpen
   }, [preferencesOpen, helpOpen])
+
+  // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
+  // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
+  // shell owns — it can only ask, through `PreferencesProvider`. This is the one place
+  // that listens and opens the window; `PreferencesWindow` itself focuses the field and
+  // clears the request once it is open (the same reveal-then-focus shape the canvas's
+  // role marker already uses to reach the Inspector).
+  const { paceFocusRequested } = usePreferences()
+  useEffect(() => {
+    if (paceFocusRequested) setPreferencesOpen(true)
+  }, [paceFocusRequested])
 
   const ctx = useMemo<CommandContext>(
     () => ({

@@ -14,6 +14,7 @@ import {
   type Brief,
   type ChapterClock,
   type Format,
+  type PaceDefaults,
   type PublishContext,
   type PublishFinding,
   type PublishPart,
@@ -84,6 +85,12 @@ export interface PublishViewProps {
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
   chapterClock: ChapterClock
+  /**
+   * The writer's studio-wide pace (ADR 0042 §3), so the handed-off chapters and shorts
+   * files state — and count at — the SAME pace the status bar, chapters and Shorts lens
+   * do. Absent falls back to the Format's own labelled clock, exactly as before.
+   */
+  pace?: PaceDefaults
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
   /** Injected only so a test can publish without a clock. */
@@ -113,6 +120,7 @@ export function PublishView(props: PublishViewProps) {
     briefProfile,
     brief,
     chapterClock,
+    pace,
     formatOf,
     now: nowFn,
   } = props
@@ -178,8 +186,12 @@ export function PublishView(props: PublishViewProps) {
       // differently for each document in it (ADR 0037 §1).
       brief,
       format: formatOf(target.formatId),
+      // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file
+      // always counted at the Format's default clock even when the writer had set their
+      // own pace, silently disagreeing with the screen it was read on.
+      pace,
     }),
-    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf],
+    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf, pace],
   )
 
   const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])
@@ -345,6 +357,7 @@ export function PublishView(props: PublishViewProps) {
         registry: buildPublishRegistry(options),
         generatedAt,
         sha256,
+        pace,
       })
       if (!assembly.ok || !assembly.packet) {
         // Fail-closed, and say what stopped it in the engine's own words, naming the
@@ -372,7 +385,7 @@ export function PublishView(props: PublishViewProps) {
     })
     downloadBytes(archive)
     setOutcome({ kind: 'done', filename: archive.filename, paths: archive.paths })
-  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf])
+  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf, pace])
 
   return (
     <div className="pb-view">

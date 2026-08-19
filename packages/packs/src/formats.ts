@@ -15,7 +15,7 @@
  * longer one of those: N9 made it live, and it is now the declaration seam File ▸ New
  * from Script reads (ADR 0038).
  */
-import { type Format } from '@katib/core'
+import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format } from '@katib/core'
 
 export const LONG_VIDEO_FORMAT: Format = {
   // The stored id and family stay `long-video` on purpose: every document already on
@@ -27,6 +27,9 @@ export const LONG_VIDEO_FORMAT: Format = {
   label: 'Video script',
   lengthUnit: 'run-min',
   tempoWpm: 150, // spoken tempo, slower than the 240-wpm reading default
+  // The honest clock (ADR 0042 §1): this is the published ENGLISH speaking range, cited
+  // by `pace.ts`'s own constant — never restated in this file's own words.
+  tempoSource: ENGLISH_SPEAKING_SOURCE,
   editorSurface: 'teleprompter',
   structureTemplate: [
     { role: 'hook', label: 'Hook', max: 1, hint: 'Earn the next 30 seconds.' },
@@ -108,6 +111,9 @@ export const SHORT_VIDEO_FORMAT: Format = {
   label: 'Short',
   lengthUnit: 'sec',
   tempoWpm: 150, // same spoken tempo as long-video — a Short is a cut, not a re-read
+  // Same citation as the Video script above (ADR 0042 §1) — one Short cut from a video
+  // script speaks at the same English-band clock the script it came from does.
+  tempoSource: ENGLISH_SPEAKING_SOURCE,
   hardCap: { unit: 'sec', value: 45 },
   editorSurface: 'teleprompter',
   structureTemplate: [
@@ -139,6 +145,9 @@ export const NEWSLETTER_FORMAT: Format = {
   label: 'Newsletter',
   lengthUnit: 'read-min',
   tempoWpm: 240,
+  // The honest clock (ADR 0042 §1): silent reading, not a speaking rate, so it carries
+  // the reading proxy's own citation rather than the English speaking band.
+  tempoSource: READING_PACE_SOURCE,
   editorSurface: 'prose',
   // CONFIRMED rather than changed in N9 (ADR 0038): the roles, the unit and the reading
   // pace were already right, and the only thing missing was the trade's own conventions
@@ -197,6 +206,7 @@ export const THREAD_FORMAT: Format = {
   label: 'Thread',
   lengthUnit: 'posts',
   tempoWpm: 240, // read, not spoken — the same reading pace the Newsletter uses
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
   editorSurface: 'post-composer',
   structureTemplate: [
     {
@@ -255,6 +265,7 @@ export const ARTICLE_FORMAT: Format = {
   label: 'Article',
   lengthUnit: 'words',
   tempoWpm: 240, // read, not spoken
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
   editorSurface: 'prose',
   structureTemplate: [
     { role: 'headline', label: 'Headline', max: 1, hint: 'What the piece is, in one line.' },

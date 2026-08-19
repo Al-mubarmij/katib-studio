@@ -243,9 +243,9 @@ Deliverables are not. → **F6**
   adjustable in one place. Fix at the root: the pace ladder already resolves in ONE place
   (N6) — the rate becomes honest, labelled, language-aware DATA with the QA report's own
   caveats (a range, not fake precision), never a hardcode. Sightings: QA7, QA8, QA9, QA10,
-  QA11, QA12, QA13, QA15, QA36, QA54, QA88, S3-9, QA75. (13) · open · F3
+  QA11, QA12, QA13, QA15, QA36, QA54, QA88, S3-9, QA75. (13) · fixed (F3 — ADR 0042) · F3
 - **C-057** · wrong-fact · The status strip prints the same number twice ("Speaking ≈ 8 min ·
-  … · 8 min run"). Sightings: S3-53. (1) · open · F3
+  … · 8 min run"). Sightings: S3-53. (1) · fixed (F3 — ADR 0042) · F3
 - **C-058** · wrong-fact · Library card counts go stale: card showed 1,218 while the work stood
   at 1,277; the document count disagreed with the tree; "Last updated" sort ignores renames.
   Sightings: S2-57, S2-29, P29, M43. (4) · open · F7

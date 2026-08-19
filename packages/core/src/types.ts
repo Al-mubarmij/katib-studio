@@ -79,6 +79,14 @@ export interface Format {
   lengthUnit: LengthUnit
   /** Overrides the core default tempo; omitted where tempo is meaningless (a tagline). */
   tempoWpm?: number
+  /**
+   * Where `tempoWpm` comes from, in one cited sentence — the same posture as ADR 0024's
+   * `estimateSource` (`packagingProfiles.ts`). Every writer-facing surface that states
+   * this Format's pace names this sentence rather than restating the number's origin in
+   * its own words (ADR 0042 §1). Omitted only where `tempoWpm` itself is (a tagline has
+   * no pace to cite).
+   */
+  tempoSource?: string
   hardCap?: { unit: LengthUnit; value: number }
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface

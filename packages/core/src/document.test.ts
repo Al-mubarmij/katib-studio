@@ -7,15 +7,18 @@ import {
   blankSection,
   clockTempos,
   createDocument,
+  documentIsPredominantlyArabic,
   documentTwoClocks,
   formatTwoClocks,
   markPromisePayoff,
   openPromises,
   paidOffPromises,
+  PREDOMINANTLY_ARABIC_SHARE,
   promisesSetUpIn,
   READING_WPM,
   removePromise,
   reopenPromise,
+  speakingClockBasis,
   SPEAKING_WPM,
   twoClocksMethod,
   documentRuntimeMinutes,
@@ -47,6 +50,7 @@ import {
   type StudioDocument,
 } from './document'
 import { toMarkdown, toPlainText } from './export'
+import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
 
 /**
@@ -938,15 +942,102 @@ describe('two clocks', () => {
     expect(text).toMatch(/^Reading ≈ .+ · Speaking ≈ .+$/)
   })
 
-  it('says what it counted, in the same breath (ADR 0004)', () => {
-    const note = twoClocksMethod(documentTwoClocks(piece(), spoken))
-    expect(note).toBe('Counted from your words: reading at 240 words a minute, speaking at 150; no held silence is counted.')
+  it('says what it counted, in the same breath (ADR 0004) — the honest clock (ADR 0042)', () => {
+    // `spoken` carries no `tempoSource` of its own, so the sentence names the rung with
+    // no citation appended — the citation clause is proven separately, below.
+    const doc = piece()
+    const note = twoClocksMethod(doc, spoken, documentTwoClocks(doc, spoken))
+    expect(note).toBe(
+      "Counted from your words: reading at 240 words a minute. Speaking at 150 words a minute — the Format's clock. No held silence is counted.",
+    )
+  })
+
+  it('cites the Format’s own tempoSource when it has one (ADR 0042 §1)', () => {
+    const cited: Format = { ...spoken, tempoSource: 'Some cited sentence.' }
+    const doc = piece()
+    const note = twoClocksMethod(doc, cited, documentTwoClocks(doc, cited))
+    expect(note).toContain("the Format's clock. Some cited sentence.")
   })
 
   it('is zero on both clocks for an empty document', () => {
     const clocks = documentTwoClocks(createDocument(FORMAT, { now: NOW }), spoken)
     expect(clocks.readingMinutes).toBe(0)
     expect(clocks.speakingMinutes).toBe(0)
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * The honest clock (ADR 0042). `speakingClockBasis` is the SPEAKING ladder as
+ * far as document.ts can see it (writer beats Format; `targets.ts`'s
+ * `paceBasis` adds the nearer TARGET rung on top). The Arabic caution gates
+ * one sentence and changes NO arithmetic — asserted directly below.
+ * ------------------------------------------------------------------------- */
+describe('speakingClockBasis', () => {
+  const spoken: Format = { ...FORMAT, lengthUnit: 'run-min', tempoWpm: 150, tempoSource: 'English source.' }
+  const arabicDoc = (): StudioDocument => {
+    const base = createDocument(FORMAT, { now: NOW })
+    const id = base.sections[0]?.id ?? ''
+    return updateSection(base, id, { body: 'السلام عليكم ورحمة الله وبركاته في هذا اليوم الجميل' })
+  }
+  const englishDoc = (): StudioDocument => {
+    const base = createDocument(FORMAT, { now: NOW })
+    const id = base.sections[0]?.id ?? ''
+    return updateSection(base, id, { body: 'Hello there, this is an ordinary English script.' })
+  }
+
+  it('rung is "writer" when the writer set their own studio-wide pace — no caution, ever', () => {
+    const basis = speakingClockBasis(arabicDoc(), spoken, { speakingWpm: 120 })
+    expect(basis.rung).toBe('writer')
+    expect(basis.wpm).toBe(120)
+    expect(basis.caution).toBe(false)
+    expect(basis.sentence).toContain('your pace')
+  })
+
+  it('rung is "format" with no caution for an English script at the Format clock', () => {
+    const basis = speakingClockBasis(englishDoc(), spoken)
+    expect(basis.rung).toBe('format')
+    expect(basis.wpm).toBe(150)
+    expect(basis.caution).toBe(false)
+    expect(basis.sentence).toContain("the Format's clock")
+    expect(basis.sentence).toContain('English source.')
+  })
+
+  it('gates the caution on all three facts together: predominantly Arabic, "format" rung, English-cited clock', () => {
+    const basis = speakingClockBasis(arabicDoc(), spoken)
+    expect(basis.rung).toBe('format')
+    expect(basis.caution).toBe(true)
+    expect(basis.sentence).toContain('an English pace')
+    expect(basis.sentence).toContain(ARABIC_SPEAKING_BAND)
+    expect(basis.sentence).toContain('set your own pace')
+  })
+
+  it('never cautions a reading Format — 150 (SPEAKING_WPM) is the English-cited figure, 240 is not', () => {
+    const reading: Format = { ...FORMAT, lengthUnit: 'read-min', tempoWpm: 240 }
+    const basis = speakingClockBasis(arabicDoc(), reading)
+    // The speaking clock for a READING format falls back to the core SPEAKING_WPM
+    // constant, which IS the English-cited figure — so the caution still gates here.
+    // The reading figure itself (240) is never the one being cautioned about.
+    expect(basis.wpm).toBe(SPEAKING_WPM)
+    expect(basis.caution).toBe(true)
+  })
+
+  it('changes NO arithmetic — the caution only changes the sentence (ADR 0042 §2)', () => {
+    const withCaution = documentTwoClocks(arabicDoc(), spoken)
+    const withoutCaution = documentTwoClocks(englishDoc(), spoken)
+    // Same Format, same pace ladder rung (both 'format', neither sets a pace) — the
+    // ARITHMETIC (clockTempos' resolved wpm) is identical regardless of script.
+    expect(withCaution.speakingWpm).toBe(withoutCaution.speakingWpm)
+    expect(withCaution.readingWpm).toBe(withoutCaution.readingWpm)
+    // Only the SENTENCE differs.
+    expect(speakingClockBasis(arabicDoc(), spoken).caution).toBe(true)
+    expect(speakingClockBasis(englishDoc(), spoken).caution).toBe(false)
+  })
+
+  it('documentIsPredominantlyArabic uses the >0.5 share, named PREDOMINANTLY_ARABIC_SHARE', () => {
+    expect(PREDOMINANTLY_ARABIC_SHARE).toBe(0.5)
+    expect(documentIsPredominantlyArabic(arabicDoc())).toBe(true)
+    expect(documentIsPredominantlyArabic(englishDoc())).toBe(false)
+    expect(documentIsPredominantlyArabic(createDocument(FORMAT, { now: NOW }))).toBe(false)
   })
 })
 

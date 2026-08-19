@@ -28,7 +28,7 @@ import {
   type StudioDocument,
 } from './document'
 import { formatSeconds } from './runtime'
-import { spokenWpm } from './targets'
+import { paceBasis, spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'
 import { type Format } from './types'
 import {
@@ -718,7 +718,9 @@ export function shortsHtml(
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'shorts to cut',
-      note: 'The sections marked to become a short, with the words written for each. The estimated duration is the script read at the speaking pace this studio counts at — your own where you set one, and otherwise the format’s. A proxy for a recording that does not exist yet.',
+      // The basis clause is the SAME sentence every in-app surface states (ADR 0042
+      // §1/§3) — it also carries the Arabic caution when this script gates it (§2).
+      note: `The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read ${paceBasis(doc, format, pace).sentence} A proxy for a recording that does not exist yet.`,
       header,
       rows,
       // The ordinal and the m:ss clock are both numbers and read left-to-right even in

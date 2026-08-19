@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_TARGET_MINUTES,
+  paceBasis,
   runtimeTargetOf,
   setTargetMinutes,
   setTargetWpm,
@@ -143,18 +144,71 @@ describe('the readout', () => {
   })
 
   it('counts at the writer’s own pace when they set one, and says so', () => {
-    const readout = targetReadout(doc(), { minutes: 8, wpm: 200 }, SPOKEN)
+    // `paceBasis` reads the target off the DOCUMENT (`runtimeTargetOf`), so the target
+    // is written on first — the same thing `TargetGroup` does with `runtimeTargetOf`
+    // before calling `targetReadout` (InspectorTab.tsx).
+    const target: RuntimeTarget = { minutes: 8, wpm: 200 }
+    const document = withRuntimeTarget(doc(), target)
+    const readout = targetReadout(document, target, SPOKEN)
     expect(readout?.wpm).toBe(200)
     expect(readout?.ownPace).toBe(true)
     expect(readout?.budgetWords).toBe(wordBudget(8, 200))
-    expect(targetMethod(readout!)).toContain('your own pace of 200 words a minute')
+    const basis = paceBasis(document, SPOKEN)
+    expect(basis.rung).toBe('target')
+    expect(targetMethod(basis, readout!)).toContain("at 200 words a minute — this script's target")
   })
 
   it('carries the method, and says plainly that it is not a limit (ADR 0004)', () => {
-    const readout = targetReadout(doc(), { minutes: 8 }, SPOKEN)
-    const method = targetMethod(readout!)
-    expect(method).toContain('less 15% for pauses and breaths')
+    const target: RuntimeTarget = { minutes: 8 }
+    const document = withRuntimeTarget(doc(), target)
+    const readout = targetReadout(document, target, SPOKEN)
+    const method = targetMethod(paceBasis(document, SPOKEN), readout!)
+    expect(method).toContain('after 15% off for pauses and breaths')
     expect(method).toContain('not a limit')
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * paceBasis (ADR 0042 §1) — the full three-rung ladder: this script's own
+ * target beats the writer's studio-wide pace, which beats the Format's clock.
+ * `wpm` always equals `spokenWpm`/`targetWpm`'s own answer.
+ * ------------------------------------------------------------------------- */
+describe('paceBasis', () => {
+  function arabicDoc(target?: RuntimeTarget): StudioDocument {
+    const base = doc({ sections: [{ id: 's1', title: 'Hook', body: 'مرحبا' }] })
+    return target ? withRuntimeTarget(base, target) : base
+  }
+
+  it('the target rung wins over everything else', () => {
+    const document = arabicDoc({ minutes: 8, wpm: 130 })
+    const basis = paceBasis(document, SPOKEN)
+    expect(basis.rung).toBe('target')
+    expect(basis.wpm).toBe(130)
+    expect(basis.wpm).toBe(targetWpm(runtimeTargetOf(document), SPOKEN))
+    expect(basis.caution).toBe(false)
+    expect(basis.sentence).toContain("this script's target")
+  })
+
+  it('falls to the writer rung when there is no target wpm', () => {
+    const basis = paceBasis(arabicDoc(), SPOKEN, { speakingWpm: 115 })
+    expect(basis.rung).toBe('writer')
+    expect(basis.wpm).toBe(115)
+    expect(basis.caution).toBe(false)
+  })
+
+  it('falls to the Format rung, WITH the Arabic caution, once neither is set', () => {
+    const basis = paceBasis(arabicDoc(), SPOKEN)
+    expect(basis.rung).toBe('format')
+    expect(basis.wpm).toBe(150)
+    expect(basis.caution).toBe(true)
+  })
+
+  it('a script with its own target pace never sees the caution — the writer already answered "what pace"', () => {
+    // Even though the manuscript is predominantly Arabic, setting a target wpm answers
+    // the caution's own question, so it never fires.
+    const basis = paceBasis(arabicDoc({ minutes: 8, wpm: 150 }), SPOKEN)
+    expect(basis.rung).toBe('target')
+    expect(basis.caution).toBe(false)
   })
 })
 

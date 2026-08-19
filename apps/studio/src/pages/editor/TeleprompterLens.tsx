@@ -3,6 +3,7 @@ import {
   autocueBlocks,
   countWords,
   markClassName,
+  paceBasis,
   spokenWpm,
   type AutocueLine,
   type TextRun,
@@ -99,7 +100,7 @@ function Runs({ runs }: { runs: readonly TextRun[] }) {
 
 export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const { activeDocument, activeFormat } = useStudio()
-  const { pace } = usePreferences()
+  const { pace, requestPaceFocus } = usePreferences()
   // 48pt is the default because it is the floor of R10's band AND the figure its
   // broadcast source calls "a safe starting range" — and because this lens lives in the
   // studio's centre pane rather than on a 1080 canvas, so the larger two steps put very
@@ -120,6 +121,9 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // Resolved before the early return below, because a hook may not sit behind a
   // conditional — the same shape `ReelsLens` takes for the same reason.
   const tempo = activeDocument ? spokenWpm(activeDocument, activeFormat, pace) : 0
+  // The honest clock (ADR 0042 §1/§2): the SAME sentence every other pace-bearing
+  // surface states. `basis.wpm` always equals `tempo` above.
+  const basis = activeDocument ? paceBasis(activeDocument, activeFormat, pace) : null
 
   // How many words the presenter has to read, counted the studio's one way.
   const words = useMemo(
@@ -282,12 +286,20 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             number lets the writer close a dock and watch it change, which is exactly what
             an adjustable setting should do — and it means the studio never prints a
             convention as if it were this lens's own spec (ADR 0004). */}
-        <span className="w-stamp tp-readout">
+        <span className="w-stamp tp-readout" title={basis ? `Counted ${basis.sentence}` : undefined}>
           {words.toLocaleString()} words · plays at {tempo} wpm (an estimate)
           {estimate
             ? ` · about ${estimate.perLine} words a line and ${estimate.words} a screen, roughly ${estimate.seconds}s (measured here, an estimate)`
             : ''}
         </span>
+        {/* The Arabic caution's real route (ADR 0042 §2): it renders here, not only in
+            the tooltip above, because this readout is the presenter's own pace and the
+            one place a caution about it must be impossible to miss mid-read. */}
+        {basis?.caution ? (
+          <button type="button" className="ed-link tp-pace-link" onClick={requestPaceFocus}>
+            Measured Arabic reads slower — set your own pace
+          </button>
+        ) : null}
       </div>
 
       <div

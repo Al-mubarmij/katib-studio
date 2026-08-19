@@ -12,7 +12,7 @@ import {
   type ProductionPacketRegistry,
   type Sha256Digest,
 } from './deliverables'
-import type { StudioDocument } from './document'
+import { documentTwoClocks, type StudioDocument } from './document'
 import type { Format } from './types'
 
 const NOW = '2026-08-13T08:00:00.000Z'
@@ -305,6 +305,65 @@ describe('Production Packet projections and stamps', () => {
     expect(first.packet.source.digest).toBe(changed.packet.source.digest)
     expect(first.packet.artifacts[0]!.digest).not.toBe(changed.packet.artifacts[0]!.digest)
     expect(first.packet.output.digest).not.toBe(changed.packet.output.digest)
+  })
+})
+
+/* ------------------------------------------------------------------------- *
+ * THE HONEST CLOCK reaches the package (ADR 0042 §3). Before this, the
+ * `'runtime'` family's projection ignored the writer's pace entirely, so a
+ * recipient reading it could disagree with the status bar. `pace` is now
+ * threaded from `AssembleProductionPacketOptions` through to
+ * `documentTwoClocks` — proved here by checking the packet's own numbers
+ * against `documentTwoClocks` called with that SAME pace, directly.
+ * ------------------------------------------------------------------------- */
+describe('the honest clock reaches the runtime projection (ADR 0042 §3)', () => {
+  it('produces runtime numbers IDENTICAL to documentTwoClocks called with the same pace', () => {
+    const document = makeDocument()
+    const pace = { speakingWpm: 120 }
+    const projection = projectProductionInputs(document, FORMAT, ['runtime'], pace)[0]
+    const value = projection?.value as { clocks: unknown; speakingBasis: { wpm: number; rung: string } }
+    expect(value.clocks).toEqual(documentTwoClocks(document, FORMAT, pace))
+    // `speakingBasis` names the SAME wpm the clocks object counted at, not a fourth
+    // number of its own.
+    expect(value.speakingBasis.wpm).toBe(documentTwoClocks(document, FORMAT, pace).speakingWpm)
+    expect(value.speakingBasis.rung).toBe('writer')
+  })
+
+  it('with no pace supplied, behaves exactly as an absent third argument always did', () => {
+    const document = makeDocument()
+    const withNoArgument = projectProductionInputs(document, FORMAT, ['runtime'])
+    const withExplicitUndefined = projectProductionInputs(document, FORMAT, ['runtime'], undefined)
+    expect(withNoArgument).toEqual(withExplicitUndefined)
+  })
+
+  it('assembleProductionPacket threads `pace` through to the runtime family it declares', async () => {
+    const document = makeDocument()
+    const pace = { speakingWpm: 100 }
+    const registry = packetRegistry([artifact('runtime-only', ['runtime'])])
+    const withPace = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: 'set.test',
+      registry,
+      generatedAt: NOW,
+      sha256,
+      pace,
+    })
+    const withoutPace = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: 'set.test',
+      registry,
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(withPace.ok && withoutPace.ok).toBe(true)
+    if (!withPace.ok || !withoutPace.ok) return
+    // Different pace, same document and Format: the source stamp's own `runtime` input
+    // digest must differ, because the artifact it stamps genuinely differs now.
+    const runtimeDigest = (packet: typeof withPace.packet) =>
+      packet.source.inputs.find((entry) => entry.id === 'runtime')?.digest
+    expect(runtimeDigest(withPace.packet)).not.toBe(runtimeDigest(withoutPace.packet))
   })
 })
 

@@ -111,6 +111,19 @@ binding); the writer's own pace override (already shipped) is surfaced next to e
 uses it; every surface states the same resolved number ONCE (C-057's duplicate goes). No
 hardcoding: nothing writer-facing invents a new constant in code.
 
+**Shipped (2026-08-19; ADR 0042).** All four parts, one commit. `tempoWpm` gained a
+cited `tempoSource` in pack data and every writer-facing surface now renders ONE shared
+sentence (`paceBasis` / `speakingClockBasis`) instead of its own prose about the same
+number. A predominantly-Arabic manuscript counted at the English clock says so — a
+mechanical `arabicScriptShare` codepoint fact gating one sentence and one "set your own
+pace" control that really reaches the Preferences field, never a number and never a
+stored language. The writer's pace and the script's own target reach the packet, so the
+handed-off chapters and shorts files count at — and state — the same pace as the screen.
+And the status strip prints the speaking figure once: the run-minutes ticker keeps it,
+carrying the basis in its own tooltip. C-056 and C-057 are closed.
+
+---
+
 ## F4 — Every control does what it says
 
 **Cuts:** C-028 … C-041, C-073, C-074.

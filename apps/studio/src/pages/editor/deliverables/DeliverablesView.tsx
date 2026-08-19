@@ -17,7 +17,8 @@ import {
   shotListCsv,
   shotListHtml,
   shotListRows,
-  clockTempos,
+  paceBasis,
+  spokenWpm,
   type Deliverables,
   type ExportedFile,
   type Format,
@@ -340,9 +341,13 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
     [doc, norms.charactersPerLine.value, norms.linesPerCaption.value],
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
-  const speaking = formatSeconds(
-    documentPlayableRuntimeMinutes(doc, clockTempos(format, pace).speakingWpm, format) * 60,
-  )
+  // `spokenWpm` (ADR 0042 §3), not the bare Format clock — this document's own runtime
+  // target, when it has one, is nearer the work than the writer's studio-wide pace.
+  const speakingWpm = spokenWpm(doc, format, pace)
+  const speaking = formatSeconds(documentPlayableRuntimeMinutes(doc, speakingWpm, format) * 60)
+  // The honest clock (ADR 0042 §1): the SAME sentence every other pace-bearing surface
+  // states. `basis.wpm` always equals `speakingWpm` above.
+  const basis = paceBasis(doc, format, pace)
 
   return (
     <div className="dl-view">
@@ -395,7 +400,9 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
           <dt className="w-label">Speaking clock</dt>
           <dd className="w-value">
             {speaking}{' '}
-            <span className="w-note dl-facts__src">Counted from your words, not from audio.</span>
+            <span className="w-note dl-facts__src">
+              Counted from your words, not from audio, {basis.sentence}
+            </span>
           </dd>
         </div>
       </dl>
@@ -535,7 +542,7 @@ function Shorts({
   onEdit,
   onLocateSection,
 }: NodeProps) {
-  const { pace } = usePreferences()
+  const { pace, requestPaceFocus } = usePreferences()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   // Which short the frame is drawing. The row the writer last touched, falling back to
@@ -543,6 +550,10 @@ function Shorts({
   // Packaging uses, rather than a frame per row shouting at once.
   const [previewId, setPreviewId] = useState<string | null>(null)
   const current = rows.find((row) => row.sectionId === previewId) ?? rows[0]
+  // The honest clock (ADR 0042 §1/§3): the SAME sentence the CSV/HTML export states,
+  // shown here too — a writer choosing whether to download should not have to open the
+  // file to learn what pace it counted at.
+  const basis = paceBasis(doc, format, pace)
 
   return (
     <div className="dl-view">
@@ -551,6 +562,17 @@ function Shorts({
       <div className="dl-actions">
         <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format, pace)} />
       </div>
+      <p className="w-note dl-facts__src">
+        Each duration is counted {basis.sentence}
+        {basis.caution ? (
+          <>
+            {' '}
+            <button type="button" className="ed-link" onClick={requestPaceFocus}>
+              Set your own pace
+            </button>
+          </>
+        ) : null}
+      </p>
 
       {rows.length === 0 ? (
         <p className="w-empty dl-empty">

@@ -14,8 +14,12 @@ import {
   reelRuntimeMinutes,
   reelSections,
   reelWordCount,
+  speakingClockBasis,
   type StudioDocument,
 } from './document'
+// The writer's studio-wide pace (ADR 0042 §3): threaded through so a handed-off
+// packet's runtime numbers can never disagree with the screen they were read on.
+import { type PaceDefaults } from './pace'
 import type { Format } from './types'
 
 export const PRODUCTION_INPUT_IDS = [
@@ -167,6 +171,13 @@ export interface AssembleProductionPacketOptions {
   registry: ProductionPacketRegistry
   generatedAt: string
   sha256: Sha256Digest
+  /**
+   * The writer's studio-wide pace (ADR 0042 §3), reaching the `'runtime'` input family
+   * exactly as it reaches every in-app surface. Optional and absent by default, so a
+   * caller that never had a pace to hand in — including every recipe declaring no
+   * `'runtime'` artifact — behaves exactly as before.
+   */
+  pace?: PaceDefaults
 }
 
 const INPUT_ORDER = new Map<ProductionInputId, number>(
@@ -233,11 +244,21 @@ function sourcesProjection(document: StudioDocument): unknown {
   }
 }
 
-function runtimeProjection(document: StudioDocument, format: Format): unknown {
-  const clocks = documentTwoClocks(document, format)
+function runtimeProjection(
+  document: StudioDocument,
+  format: Format,
+  pace: PaceDefaults | undefined = undefined,
+): unknown {
+  const clocks = documentTwoClocks(document, format, pace)
   const heldBeats = format.timelineLanes.includes('held-beats')
     ? clone(document.heldBeats ?? [])
     : []
+  // The honest clock (ADR 0042 §1/§3): the SAME resolved wpm and basis sentence every
+  // in-app surface renders, carried alongside the numbers so a recipient-neutral
+  // artifact can state why the number is what it is. `speaking.wpm` always equals
+  // `clocks.speakingWpm` above — both come from the same writer-pace-then-Format-clock
+  // resolution — so the two can never disagree inside one projection.
+  const speaking = speakingClockBasis(document, format, pace)
   return {
     format: {
       id: format.id,
@@ -248,6 +269,12 @@ function runtimeProjection(document: StudioDocument, format: Format): unknown {
     },
     documentWordCount: documentWordCount(document),
     clocks,
+    speakingBasis: {
+      wpm: speaking.wpm,
+      rung: speaking.rung,
+      sentence: speaking.sentence,
+      caution: speaking.caution,
+    },
     reels: {
       wordCount: reelWordCount(document),
       runtimeMinutes: reelRuntimeMinutes(document, clocks.speakingWpm, format),
@@ -281,11 +308,19 @@ function documentProjection(document: StudioDocument): unknown {
   return clone(document)
 }
 
-/** Build detached, deterministic projections for exactly the declared families. */
+/**
+ * Build detached, deterministic projections for exactly the declared families.
+ *
+ * `pace` is the writer's studio-wide pace (ADR 0042 §3), threaded through to the
+ * `'runtime'` family only — the one projection that states a pace at all. It is
+ * optional and defaults to absent, so every existing caller (declaring anything but
+ * `'runtime'`, or declaring it with no pace of the writer's own) is unchanged.
+ */
 export function projectProductionInputs(
   document: StudioDocument,
   format: Format,
   declaredInputs: readonly ProductionInputId[],
+  pace: PaceDefaults | undefined = undefined,
 ): ProductionInputProjection[] {
   return sortedInputIds(declaredInputs).map((id) => {
     switch (id) {
@@ -293,7 +328,7 @@ export function projectProductionInputs(
       case 'structure': return { id, value: structureProjection(document, format) }
       case 'reels': return { id, value: reelsProjection(document) }
       case 'sources': return { id, value: sourcesProjection(document) }
-      case 'runtime': return { id, value: runtimeProjection(document, format) }
+      case 'runtime': return { id, value: runtimeProjection(document, format, pace) }
       case 'document': return { id, value: documentProjection(document) }
     }
   })
@@ -576,6 +611,7 @@ async function createSourceStamp(
   artifacts: readonly ProductionArtifactDefinition[],
   generatedAt: string,
   sha256: Sha256Digest,
+  pace: PaceDefaults | undefined,
 ): Promise<ProductionSourceStamp | null> {
   const definitionDigest = await checkedDigest({
     id: definition.id,
@@ -598,7 +634,7 @@ async function createSourceStamp(
   }
 
   const declared = sortedInputIds(artifacts.flatMap((artifact) => [...artifact.inputs]))
-  const projections = projectProductionInputs(document, format, declared)
+  const projections = projectProductionInputs(document, format, declared, pace)
   const inputs: { id: ProductionInputId; digest: string }[] = []
   for (const projection of projections) {
     const digest = await checkedDigest(projection.value, sha256)
@@ -643,6 +679,7 @@ function snapshotAssemblyInvocation(options: AssembleProductionPacketOptions):
     const definitionId = options.definitionId
     const generatedAt = options.generatedAt
     const sha256 = options.sha256
+    const pace = options.pace ? clone(options.pace) : undefined
     const normalized = normalizeProductionPacketRegistry(options.registry)
     const issues = [...normalized.issues]
     if (typeof sha256 !== 'function' || !nonempty(definitionId)) {
@@ -663,6 +700,7 @@ function snapshotAssemblyInvocation(options: AssembleProductionPacketOptions):
         registry: normalized.registry,
         generatedAt,
         sha256,
+        pace,
         registryIssues: issues,
       },
     }
@@ -728,6 +766,7 @@ export async function assembleProductionPacket(
     artifactDefinitions,
     snapshot.generatedAt,
     snapshot.sha256,
+    snapshot.pace,
   )
   if (!source) {
     issues.push(issue('packet.invalid-digest', definition.id, 'error', 'The injected SHA-256 digest did not return a 64-character hexadecimal value.'))
@@ -735,7 +774,7 @@ export async function assembleProductionPacket(
   }
 
   const projections = new Map(
-    projectProductionInputs(snapshot.document, snapshot.format, declaredInputs)
+    projectProductionInputs(snapshot.document, snapshot.format, declaredInputs, snapshot.pace)
       .map((projection) => [projection.id, projection.value]),
   )
   const built: ProductionPacketArtifact[] = []

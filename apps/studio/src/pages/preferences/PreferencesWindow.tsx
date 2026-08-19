@@ -21,7 +21,7 @@
  *  · Backups states what the studio already does and offers no control, because a
  *    frequency knob would be the first brick of the autosave ADR 0011 refuses.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ARABIC_SPEAKING_BAND,
   ARABIC_SPEAKING_SOURCE,
@@ -129,6 +129,7 @@ function ChoiceGroup<T extends string>({
  * which is not the same as any number and must not be stored as one.
  */
 function PaceField({
+  id,
   label,
   value,
   fallback,
@@ -136,6 +137,8 @@ function PaceField({
   source,
   onChange,
 }: {
+  /** So the Arabic caution's "set your own pace" link can find and focus this field. */
+  id?: string
   label: string
   value: number | undefined
   /** What the studio counts at when this is empty — shown, never stored. */
@@ -163,6 +166,7 @@ function PaceField({
         {label}
         <span className="pw-field-row">
           <input
+            id={id}
             className="ed-input ed-input--well pw-number"
             type="number"
             inputMode="numeric"
@@ -191,9 +195,41 @@ export interface PreferencesWindowProps {
 }
 
 export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowProps) {
-  const { preferences, setPreferences, resetPreferences } = usePreferences()
+  const {
+    preferences,
+    setPreferences,
+    resetPreferences,
+    paceFocusRequested,
+    clearPaceFocusRequest,
+  } = usePreferences()
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
+
+  // THE ARABIC CAUTION'S REAL ROUTE, the other half (ADR 0042 §2): once the window is
+  // open and something asked to focus the pace field, land on General (where the pace
+  // fields live) and put the keyboard in the Speaking field — the same reveal-and-focus
+  // shape EditorPage already uses to take the canvas's role marker to the Inspector's
+  // Role select. Consumed once: the request is cleared as soon as the field really has
+  // the keyboard, so re-opening the window normally never steals focus.
+  //
+  // REVEAL FIRST, THEN FOCUS, in two passes — exactly as that role marker does. Only
+  // the chosen category's panel is rendered, so on a window last left on Shortcuts the
+  // pace field does not exist yet when the request arrives: this asks for General and
+  // RETURNS, and the same effect runs again on the render that reveals it. Clearing the
+  // request in that first pass (or focusing without checking what was found) is what
+  // would silently drop the caution's whole route on that path.
+  useEffect(() => {
+    if (!open || !paceFocusRequested) return
+    if (category !== 'general') {
+      setCategory('general')
+      return
+    }
+    const input = document.getElementById('pw-pace-speaking')
+    if (!(input instanceof HTMLInputElement)) return
+    clearPaceFocusRequest()
+    input.focus()
+    input.scrollIntoView({ block: 'nearest' })
+  }, [open, paceFocusRequested, category, clearPaceFocusRequest])
 
   /**
    * The shortcuts the writer asked for, grouped by menu path. Grouping and filtering
@@ -280,6 +316,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 its own pace, and where it does, that one wins — it is nearer the work.
               </p>
               <PaceField
+                id="pw-pace-speaking"
                 label="Speaking"
                 value={preferences.speakingWpm}
                 fallback={SPEAKING_WPM}

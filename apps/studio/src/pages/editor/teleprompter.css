@@ -49,6 +49,12 @@
   color: var(--w-ink-secondary);
 }
 
+/* The Arabic caution's real route (ADR 0042 §2) — its own line under the readout, so it
+   is never mistaken for part of the estimate it is qualifying. */
+.tp-pace-link {
+  flex-basis: 100%;
+}
+
 /*
  * The glass. A dark, high-contrast panel is the prompter convention (a presenter reads
  * it under studio lights), and it is drawn from the studio's own tokens so it is correct

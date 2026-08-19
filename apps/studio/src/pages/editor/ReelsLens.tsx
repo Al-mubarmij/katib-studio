@@ -1,6 +1,7 @@
 import {
   formatSeconds,
   formatTickerReadout,
+  paceBasis,
   reelRuntimeMinutes,
   reelSections,
   marksOf,
@@ -93,6 +94,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
     reelRuntimeMinutes(activeDocument, tempo, activeFormat),
     'sec',
   )
+  // The honest clock (ADR 0042 §1): the SAME sentence every other pace-bearing surface
+  // states, as a tooltip — `basis.wpm` always equals `tempo` above.
+  const basis = paceBasis(activeDocument, activeFormat, pace)
 
   return (
     <div className="ed-reels">
@@ -100,7 +104,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
         <span>
           {clips.length} {clips.length === 1 ? 'Short' : 'Shorts'} marked
         </span>
-        <span className="ed-reels-readout">{readout}</span>
+        <span className="ed-reels-readout" title={`Counted ${basis.sentence}`}>
+          {readout}
+        </span>
       </div>
 
       {clips.map((section) => {

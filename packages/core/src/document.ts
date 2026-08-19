@@ -43,8 +43,10 @@ import { type RuntimeTarget } from './targets'
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
 import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
-// The writer's own studio-wide pace (N6). Pure data plus one normaliser; no cycle.
-import { normalisePaceDefaults, type PaceDefaults } from './pace'
+// The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
+import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
+// The Arabic-script mechanical fact (ADR 0042 §2). Pure text function, no cycle.
+import { arabicScriptShare } from './searchNormalization'
 import {
   captureDurableTextRange,
   durableTextRangeIntegrity,
@@ -1766,14 +1768,92 @@ export function formatTwoClocks(clocks: TwoClocks): string {
   )}`
 }
 
+/* ---- the honest clock (ADR 0042) ----------------------------------------------- */
+
+/**
+ * Which rung of the pace ladder (ADR 0034/N6) answered a pace-bearing figure: this
+ * script's OWN target beats the writer's studio-wide pace, which beats the Format's own
+ * labelled clock. `document.ts` only ever resolves as far as `'writer' | 'format'` —
+ * a runtime target is a document-level record `targets.ts` owns, one layer up, so
+ * `paceBasis` there (which composes `speakingClockBasis` below) is the only place
+ * `'target'` is ever returned.
+ */
+export type PaceRung = 'target' | 'writer' | 'format'
+
+/** One pace-bearing figure's basis (ADR 0042 §1): the number, which rung answered, and
+ *  the one sentence every surface renders instead of writing its own prose. */
+export interface PaceBasis {
+  /** The resolved words-a-minute this figure was counted at. */
+  wpm: number
+  rung: PaceRung
+  /** The number and where it came from, as ONE complete, citation-bearing sentence. */
+  sentence: string
+  /** True exactly when `sentence` carries the Arabic caution (ADR 0042 §2). Never
+   *  changes `wpm` — gates a sentence, not an arithmetic. */
+  caution: boolean
+}
+
+/**
+ * The SPEAKING clock's basis, resolved as far as `document.ts` can see it: the writer's
+ * studio-wide pace beats the Format's own labelled clock (`targets.ts`'s `paceBasis`
+ * adds the nearer, document-own TARGET rung on top of this).
+ *
+ * The Arabic caution (ADR 0042 §2) gates on exactly the three facts the ADR names, all
+ * mechanical: (a) the manuscript is predominantly Arabic script, (b) this rung is
+ * `'format'` — the writer has set no pace of their own, and (c) the resolved number IS
+ * the English-cited constant (`SPEAKING_WPM`, which is the same 150 the video Formats'
+ * own `tempoSource` cites) — never a language field, never a different number.
+ */
+export function speakingClockBasis(
+  doc: StudioDocument,
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): PaceBasis {
+  const wpm = clockTempos(format, pace).speakingWpm
+  if (normalisePaceDefaults(pace).speakingWpm !== undefined) {
+    return { wpm, rung: 'writer', caution: false, sentence: `at ${wpm} words a minute — your pace.` }
+  }
+  const englishCited = wpm === SPEAKING_WPM
+  const caution = englishCited && documentIsPredominantlyArabic(doc)
+  if (caution) {
+    return {
+      wpm,
+      rung: 'format',
+      caution: true,
+      sentence:
+        `at ${wpm} words a minute — an English pace. Measured Arabic reads at ` +
+        `${ARABIC_SPEAKING_BAND}; set your own pace to make these times yours.`,
+    }
+  }
+  const cited = format?.tempoSource ? ` ${format.tempoSource}` : ''
+  return { wpm, rung: 'format', caution: false, sentence: `at ${wpm} words a minute — the Format's clock.${cited}` }
+}
+
 /**
  * What the two numbers actually counted, in one plain sentence — the label that must
  * ride with any proxy (ADR 0004). Never a verdict, just the method.
+ *
+ * The speaking half renders `speakingClockBasis`'s own sentence (ADR 0042 §1) rather
+ * than restating the number in this function's own words, so the tooltip and the basis
+ * every other surface states can never drift apart; the reading half has no target rung
+ * and no Arabic band to caution against (`ARABIC_SPEAKING_BAND` is a SPEAKING figure —
+ * reading aloud — never a silent-reading one), so it states only which of the two rungs
+ * it has (writer or Format) plainly.
  */
-export function twoClocksMethod(clocks: TwoClocks): string {
-  return clocks.heldSeconds > 0
-    ? `Counted from your words: reading at ${clocks.readingWpm} words a minute excludes held silence; speaking at ${clocks.speakingWpm} includes ${formatHeldSeconds(clocks.heldSeconds)} of held silence you entered.`
-    : `Counted from your words: reading at ${clocks.readingWpm} words a minute, speaking at ${clocks.speakingWpm}; no held silence is counted.`
+export function twoClocksMethod(
+  doc: StudioDocument,
+  format: Format | null | undefined,
+  clocks: TwoClocks,
+  pace: PaceDefaults | undefined = undefined,
+): string {
+  const speaking = speakingClockBasis(doc, format, pace)
+  const readingIsOwn = normalisePaceDefaults(pace).readingWpm !== undefined
+  const reading = `reading at ${clocks.readingWpm} words a minute${readingIsOwn ? ' (your pace)' : ''}.`
+  const held =
+    clocks.heldSeconds > 0
+      ? ` Speaking includes ${formatHeldSeconds(clocks.heldSeconds)} of held silence you entered; reading excludes it.`
+      : ' No held silence is counted.'
+  return `Counted from your words: ${reading} Speaking ${speaking.sentence}${held}`
 }
 
 /** A fresh empty section with a stable id — for "add a section". */
@@ -1880,6 +1960,27 @@ export function documentThreads(doc: StudioDocument): string[] {
 /** Total words across every section body (via the core length engine). */
 export function documentWordCount(doc: StudioDocument): number {
   return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/**
+ * More than half the manuscript's letters are Arabic script (ADR 0042 §2).
+ *
+ * The ONE threshold named here, on purpose, so nothing hides a number inside a
+ * condition: over 0.5 is "predominantly", any share at or under it is not. It gates
+ * ONE thing — whether the pace basis sentence below adds the Arabic caution — and never
+ * changes a count, a runtime minute or a word budget. No language is stored anywhere;
+ * this is recomputed from the writer's own words every time it is asked.
+ */
+export const PREDOMINANTLY_ARABIC_SHARE = 0.5
+
+/** The manuscript's own text, exactly as `documentWordCount` reads it — every section body, joined. */
+function manuscriptText(doc: StudioDocument): string {
+  return doc.sections.map((section) => section.body).join('\n')
+}
+
+/** Is this document's manuscript predominantly Arabic script? See `PREDOMINANTLY_ARABIC_SHARE`. */
+export function documentIsPredominantlyArabic(doc: StudioDocument): boolean {
+  return arabicScriptShare(manuscriptText(doc)) > PREDOMINANTLY_ARABIC_SHARE
 }
 
 /** Total runtime minutes across every section body at a given tempo (honest proxy — ADR 0004). */
