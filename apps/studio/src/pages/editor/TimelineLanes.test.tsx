@@ -275,14 +275,32 @@ describe('format-driven Timeline lanes', () => {
     host.innerHTML = render(source, ['promises'])
 
     expect(host.textContent).toContain('The setup section is gone.')
-    expect(host.querySelector<HTMLButtonElement>('[data-timeline-lane="promises"] button')?.getAttribute('aria-label')).toBe(
-      'Open Payoff — Live payoff',
-    )
+    // The card's own duration rides in the label too (§ below) — a value drawn purely
+    // as CSS width is otherwise invisible to a screen reader.
+    expect(
+      host.querySelector<HTMLButtonElement>('[data-timeline-lane="promises"] button')?.getAttribute('aria-label'),
+    ).toMatch(/^Open Payoff — Live payoff — \d+:\d\d$/)
   })
 
   it('gates the existing curve strip through the declared Curves lane', () => {
     expect(render(documentWith(), ['sections'])).not.toContain('data-testid="curve"')
     expect(render(documentWith(), ['curves'])).toContain('data-testid="curve"')
+  })
+
+  /**
+   * Accessibility audit finding — a card's duration lived ONLY in its CSS width
+   * (`--lane-width`), invisible to a screen reader, and `aria-label="Open {title}"`
+   * suppressed even the card's own visible preview text. Fixed the way TensionStrip
+   * and the held-beats card already do it: the value rides in the label.
+   */
+  it("states a card's own duration in its label, not only in its width", () => {
+    const source = documentWith({
+      sections: [{ id: 'one', title: 'One', body: `${'word '.repeat(60)}`, threads: ['Plot'] }],
+    })
+    const host = document.createElement('div')
+    host.innerHTML = render(source, ['threads'])
+    const button = host.querySelector<HTMLButtonElement>('[data-timeline-lane="threads"] button')
+    expect(button?.getAttribute('aria-label')).toMatch(/^Open One — \d+:\d\d$/)
   })
 
   /**

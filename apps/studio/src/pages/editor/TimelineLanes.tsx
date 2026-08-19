@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode, useMemo } from 'react'
 import {
   anchorForSection,
   formatHeldSeconds,
+  formatSeconds,
   heldBeatsForSection,
   keptTakesFor,
   reelSections,
@@ -103,11 +104,15 @@ interface SectionCardProps {
 
 function SectionCard({ id, title, body, meta, onJump, seconds }: SectionCardProps) {
   const line = openingLine(body)
+  // The card's WIDTH is the only place its duration lives (§ above) — a value encoded
+  // purely as CSS is invisible to a screen reader, so it rides in the label too, the
+  // same "value in the label" rule TensionStrip and the held-beats card already follow.
+  const label = seconds === undefined ? `Open ${title}` : `Open ${title} — ${formatSeconds(seconds)}`
   return (
     <button
       type="button"
       className="ed-timeline-card"
-      aria-label={`Open ${title}`}
+      aria-label={label}
       // A card with no duration keeps the CSS default width — the property is simply
       // absent rather than set to a fallback, so the stylesheet stays the one place the
       // default lives.
