@@ -27,9 +27,9 @@ Katib Studio is the writing tool; Deewan’s show/analytics work remains a separ
 - Craft and AI are optional, pull-only, and post-hoc. Content supports English and Arabic with real bidi.
 - Do not add planning records before the existing record has been checked against working software (ADR 0006).
 
-### A phase ends with a commit — always, without being asked
+### Work ends with a commit — always, without being asked
 
-**When a phase is green and browser-accepted, COMMIT IT. Do not wait to be asked, and never start the next phase on top of an uncommitted one.**
+**When a piece of work is green and verified, COMMIT IT. Do not wait to be asked, do not wait for the owner to approve it, and never start anything else on top of an uncommitted change.**
 
 This is written down because it kept not happening. `NOW.md` and the Feature Register both say a row moves *"in the same commit as its roadmap/NOW/ADR counterpart"* — they assume a commit, and nothing ever instructed one, so phases piled up: `0e43d9b` carries **N3, N4 and N5 together**, and N6 and N7 sat uncommitted until the owner asked twice. A phase that is not committed has no `git` identity, which breaks the one thing these records depend on — "verify the live branch and HEAD before making Git claims" is impossible when the work is only in the working tree.
 
@@ -40,6 +40,13 @@ This is written down because it kept not happening. `NOW.md` and the Feature Reg
 3. **The code and its records go in the SAME commit** — the ADR(s), `roadmap.md`, `NOW.md`, `HANDOFF.md`, the walkthrough in `reference/`, and any `FR-U###` row that moved. That is what the "same commit" wording in `NOW.md` has always meant.
 4. **The message names the phase and its ADRs**: `feat(studio): N7 — the read and the record (ADR 0035, ADR 0036)`. A fix-up pass after a review uses `fix(studio):` and names what it closed.
 5. **Never bundle two phases.** If two are somehow pending, say so plainly and commit them separately where the diff allows it; where it does not, say that too rather than presenting one commit as one phase.
+
+**The four rules added on 2026-08-20, because the section above kept failing anyway.** The owner asked why uncommitted work piles up in every single conversation. Reading the rule as it stood explains it, and each of these closes one of the reasons:
+
+6. **A "phase" is not the only unit that commits.** The rule above only names a boundary for planned roadmap rows, so anything else — a regression fix, an owner-directed change, a look-and-feel pass, a records correction — had no stated boundary and simply accumulated. **Any self-contained change that stands on its own and passes the gate is a unit, and it commits.** Most work is this kind, not a phase.
+7. **Approval is not a precondition for committing.** "Browser-accepted" above means *you* verified it in a fresh tab — not that the owner has looked at it and blessed it. Holding green, verified work while waiting for the owner to review is the single largest source of the pile-up: the owner reviews for hours across several turns, and the tree grows the whole time. **Commit it, then let the owner reject it.** If they do, revert it as its own commit and say so. A history that shows a wrong turn and its reversal is honest and cheap; this project already prefers that (ADR 0045 records an improvised false start rather than hiding it). A tree full of unlanded work is neither.
+8. **One change in the working tree at a time.** Never begin a second change — and never launch an agent onto one — while a first sits uncommitted. When two changes share a file, splitting them afterwards is genuinely error-prone: it produced `8c856f5` and `856b766`, two fix-forward commits for a botched `git add -p`, and on 2026-08-20 it forced a hunk-level split of `editor.css` between a depth change and a menu fix. If two things genuinely must run at once, the second one gets its **own git worktree**, not a share of this tree.
+9. **Write the records as the work happens, not at the end.** The gate plus the ADR plus `NOW.md`/`HANDOFF.md`/`roadmap.md` is a long tail after the code works, and that tail is the window where the next thing starts. Draft the record while building; then the commit is one step, not six.
 
 ## Run it
 
