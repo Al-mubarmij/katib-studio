@@ -12,6 +12,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r \".stop_hook_active // false\" | { read -r active; if [ \"$active\" = \"true\" ]; then exit 0; fi; d=$(git -C \"${CLAUDE_PROJECT_DIR:-.}\" status --porcelain 2>/dev/null) || exit 0; if [ -z \"$d\" ]; then exit 0; fi; printf \"The working tree is dirty. This work has no git identity yet:\\n%s\\nCLAUDE.md: any self-contained change that stands on its own and passes the gate commits before anything else begins. Commit it, or say plainly why it is not ready.\\n\" \"$d\" >&2; exit 2; }",
+            "timeout": 30,
+            "statusMessage": "Checking for unlanded work"
+          }
+        ]
+      }
     ]
   }
 }
