@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { focusableWithin } from './focusableWithin'
 
 /**
  * The studio's ONE inline danger-confirm — the GitHub/iOS pattern: a destructive
@@ -10,6 +11,15 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
  * Shared by the library's empty-project delete and the Versions tab's restore — both are
  * destructive with no undo of their own, unlike document Delete (Trash + Undo already
  * covers that one, so it is deliberately left alone).
+ *
+ * The confirm step's own first button takes focus the moment it appears — the same
+ * `useInlineRename` promise applied here: the row's original trigger button unmounts
+ * the instant the swap happens, so without this a keyboard user's focus silently drops
+ * to `<body>` and a screen reader announces nothing about what just appeared. Landing
+ * on the danger button rather than Cancel matches the hook's own "second click" framing
+ * (GitHub's pattern): the writer already stated intent with the first click, so a
+ * keyboard user's very next Enter completes it exactly as a mouse user's second click
+ * would, at the same spot.
  */
 export interface InlineConfirm {
   isConfirming: boolean
@@ -29,6 +39,7 @@ export function useInlineConfirm(onConfirm: () => void): InlineConfirm {
 
   useEffect(() => {
     if (!isConfirming) return
+    if (ref.current) focusableWithin(ref.current)[0]?.focus()
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setIsConfirming(false)
     }
