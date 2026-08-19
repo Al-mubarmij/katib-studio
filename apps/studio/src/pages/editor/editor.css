@@ -678,8 +678,16 @@
   transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 .ed-resizer:hover::after,
-.ed-resizer:active::after {
+.ed-resizer:active::after,
+.ed-resizer:focus-visible::after {
   background-color: var(--w-accent-nile);
+}
+/* The splitter is now a real keyboard control (accessibility audit fix — arrow keys
+   and Home/End resize it, matching the pointer drag); a keyboard user needs the same
+   outline every other focusable control in the workspace gets. */
+.ed-resizer:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }
 /* The shelf's divider is the same strip turned the other way: it lies along the
    shelf's top edge and drags up and down. */

@@ -23,6 +23,9 @@ import {
   briefField,
   materialUsageForDocument,
   clockTempos,
+  formatMinutes,
+  paceBasis,
+  spokenWpm,
   validHeldBeats,
   runtimeTargetOf,
   targetMethod,
@@ -687,11 +690,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   // How a section's spoken length is measured, for the chapter list a packet carries.
   // The SAME clock Packaging derives its chapters from, so the two can never disagree.
+  // `spokenWpm` rather than the bare Format clock (ADR 0042 §3) — a document with its
+  // own runtime-target pace override was the one place the packet, the chapters and a
+  // marked Short's estimate could disagree with each other before this.
   const chapterClock = useMemo(() => {
     const declaresBeats = activeFormat?.timelineLanes.includes('held-beats') === true
     const beats = declaresBeats && activeDocument ? validHeldBeats(activeDocument) : []
     return {
-      speakingWpm: clockTempos(activeFormat, pace).speakingWpm,
+      speakingWpm: activeDocument
+        ? spokenWpm(activeDocument, activeFormat, pace)
+        : clockTempos(activeFormat, pace).speakingWpm,
       heldSecondsForSection: (sectionId: string) =>
         beats
           .filter((beat) => beat.sectionId === sectionId)
@@ -2583,7 +2591,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // and iA Writer puts its stats there; the goal is SET in the Inspector, and stated
   // here. Nothing about it gates a keystroke.
   const target = runtimeTargetOf(activeDocument)
-  const targetLive = targetReadout(activeDocument, target, activeFormat)
+  // `pace` reaches this readout for the same reason it reaches the Inspector's: a
+  // target set without it silently ignored the writer's own studio-wide pace, so a
+  // status bar and a Properties panel open on the same document could disagree.
+  const targetLive = targetReadout(activeDocument, target, activeFormat, pace)
   const targetLine = targetLive
     ? `Target ${targetLive.minutes} min · ${targetLive.words.toLocaleString('en-US')} / ${targetLive.budgetWords.toLocaleString('en-US')} words${
         targetLive.over
@@ -2690,6 +2701,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <NavigatorDock
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
+            resizerValue={leftWidth}
+            resizerMin={LEFT_MIN}
+            resizerMax={LEFT_MAX}
+            onResizerChange={setLeftWidth}
             rows={treeRows}
             treeFocusedId={treeFocusedId}
             onTreeFocusedIdChange={setTreeFocusedId}
@@ -2801,6 +2816,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             revealId={besideRevealId}
             onRevealed={() => setBesideRevealId(null)}
             onResizeStart={startResize('beside')}
+            resizerValue={besideWidth}
+            resizerMin={BESIDE_MIN}
+            resizerMax={BESIDE_MAX}
+            onResizerChange={setBesideWidth}
           />
         )}
         </div>
@@ -2888,6 +2907,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
+            pace={pace}
             dirty={dirty}
           />
         ) : (
@@ -2900,6 +2920,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onTabChange={setPropertiesTab}
             onCollapse={() => setShowProperties(false)}
             onResizeStart={startResize('right')}
+            resizerValue={rightWidth}
+            resizerMin={RIGHT_MIN}
+            resizerMax={RIGHT_MAX}
+            onResizerChange={setRightWidth}
             section={selectedSection}
             format={activeFormat}
             status={activeDocument.status}
@@ -2952,6 +2976,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onTabChange={setShelfTab}
             onCollapse={() => setShowShelf(false)}
             onResizeStart={startResize('shelf')}
+            resizerValue={shelfHeight}
+            resizerMin={SHELF_MIN}
+            resizerMax={SHELF_MAX}
+            onResizerChange={setShelfHeight}
             findings={checks}
             onRunChecks={runChecksNow}
             onJump={scrollToSection}
@@ -3079,7 +3107,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           side, because apart they can't be compared and "reads short, plays long" is
           exactly what a writer needs to catch. Nothing new is computed — they are the
           two numbers the app already had. The tooltip carries the method, the way
-          every proxy here must (ADR 0004). */}
+          every proxy here must (ADR 0004).
+
+          ONE NUMBER ONCE (ADR 0042 §4): on a run-minutes Format the length ticker just
+          to the right already reads "N min run" at the speaking clock — the SAME figure
+          `formatTwoClocks` would print as "Speaking ≈ N min". Printing both was two
+          labels for one fact, not two facts (N6 fixed the two disagreeing; the
+          duplication itself survived). So a spoken Format shows Reading alone here and
+          leaves the speaking figure to the ticker; every other Format is unchanged. */}
       <footer className="ed-statusbar">
         <span className="ed-statusbar-item">{formatLabel}</span>
         {saveState ? (
@@ -3088,12 +3123,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             <span className="ed-statusbar-item ed-statusbar-saved">{saveState}</span>
           </>
         ) : null}
-        <span className="ed-statusbar-item ed-statusbar-clocks" title={twoClocksMethod(twoClocks)}>
-          {formatTwoClocks(twoClocks)}
+        <span
+          className="ed-statusbar-item ed-statusbar-clocks"
+          title={twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)}
+        >
+          {unit === 'run-min'
+            ? `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`
+            : formatTwoClocks(twoClocks)}
         </span>
         <span className="ed-statusbar-item ed-statusbar-length">{readout}</span>
         {targetLive ? (
-          <span className="ed-statusbar-item ed-statusbar-target" title={targetMethod(targetLive)}>
+          <span
+            className="ed-statusbar-item ed-statusbar-target"
+            title={targetMethod(paceBasis(activeDocument, activeFormat, pace), targetLive)}
+          >
             {targetLine}
           </span>
         ) : null}

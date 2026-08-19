@@ -1,6 +1,7 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
 import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
+import { Resizer } from './Resizer'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
 import { TimelineLanes } from './TimelineLanes'
@@ -41,6 +42,11 @@ interface ShelfProps {
   onCollapse: () => void
   /** Pointer-drag on the top edge to resize the shelf's height. */
   onResizeStart: (e: ReactPointerEvent) => void
+  /** The shelf's own height, and its bounds — arrow keys and Home/End resize it too. */
+  resizerValue: number
+  resizerMin: number
+  resizerMax: number
+  onResizerChange: (next: number) => void
 
   // Findings data — the deterministic writing checks.
   findings: CheckFinding[] | null
@@ -87,6 +93,10 @@ export function Shelf({
   onTabChange,
   onCollapse,
   onResizeStart,
+  resizerValue,
+  resizerMin,
+  resizerMax,
+  onResizerChange,
   findings,
   onRunChecks,
   onJump,
@@ -104,12 +114,14 @@ export function Shelf({
 }: ShelfProps) {
   return (
     <section className="ed-shelf" aria-label="Shelf">
-      <div
-        className="ed-resizer ed-resizer--block-start"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label="Resize shelf"
-        onPointerDown={onResizeStart}
+      <Resizer
+        edge="block-start"
+        label="Resize shelf"
+        value={resizerValue}
+        min={resizerMin}
+        max={resizerMax}
+        onChange={onResizerChange}
+        onResizeStart={onResizeStart}
       />
 
       {/* The panel convention: the tab strip IS the header, with the panel's own

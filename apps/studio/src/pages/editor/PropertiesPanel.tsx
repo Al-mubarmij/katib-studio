@@ -8,6 +8,7 @@ import {
 } from '@katib/core'
 import { CraftTab } from './CraftTab'
 import { InspectorTab } from './InspectorTab'
+import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
@@ -45,8 +46,13 @@ interface PropertiesPanelProps {
   activeTab: PropertiesTab
   onTabChange: (tab: PropertiesTab) => void
   onCollapse: () => void
-  /** Pointer-drag to resize the dock's width (a progressive enhancement). */
+  /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
+  /** The dock's own width, and its bounds — arrow keys and Home/End resize it too. */
+  resizerValue: number
+  resizerMin: number
+  resizerMax: number
+  onResizerChange: (next: number) => void
 
   // Inspector data
   section: Section | null
@@ -91,6 +97,10 @@ export function PropertiesPanel({
   onTabChange,
   onCollapse,
   onResizeStart,
+  resizerValue,
+  resizerMin,
+  resizerMax,
+  onResizerChange,
   section,
   format,
   status,
@@ -173,12 +183,14 @@ export function PropertiesPanel({
         {activeTab === 'craft' && <CraftTab section={section} />}
       </TabPanel>
 
-      <div
-        className="ed-resizer ed-resizer--start"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize properties"
-        onPointerDown={onResizeStart}
+      <Resizer
+        edge="start"
+        label="Resize properties"
+        value={resizerValue}
+        min={resizerMin}
+        max={resizerMax}
+        onChange={onResizerChange}
+        onResizeStart={onResizeStart}
       />
     </aside>
   )

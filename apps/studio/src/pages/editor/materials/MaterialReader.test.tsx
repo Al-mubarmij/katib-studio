@@ -114,6 +114,10 @@ function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePane
     revealId: null,
     onRevealed: NOOP,
     onResizeStart: NOOP,
+    resizerValue: 416,
+    resizerMin: 288,
+    resizerMax: 640,
+    onResizerChange: NOOP,
     ...overrides,
   }
 }

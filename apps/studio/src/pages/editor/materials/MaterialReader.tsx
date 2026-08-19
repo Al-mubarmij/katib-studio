@@ -103,6 +103,7 @@ import {
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { ChipRadioGroup } from '../ChipRadioGroup'
+import { Resizer } from '../Resizer'
 import './materials.css'
 
 export interface MaterialReaderProps {
@@ -801,6 +802,11 @@ export interface ReadBesidePaneProps {
   onRevealed: () => void
   /** Drag to resize the pane — the same pointer-event pattern the dock resizers use. */
   onResizeStart: (e: ReactPointerEvent) => void
+  /** The pane's own width, and its bounds — arrow keys and Home/End resize it too. */
+  resizerValue: number
+  resizerMin: number
+  resizerMax: number
+  onResizerChange: (next: number) => void
 }
 
 /**
@@ -829,6 +835,10 @@ export function ReadBesidePane({
   revealId,
   onRevealed,
   onResizeStart,
+  resizerValue,
+  resizerMin,
+  resizerMax,
+  onResizerChange,
 }: ReadBesidePaneProps) {
   const sectionEls = useRef(new Map<string, HTMLElement>())
   const [filter, setFilter] = useState<UsageFilter>('all')
@@ -855,12 +865,14 @@ export function ReadBesidePane({
 
   return (
     <aside className="mr-pane" aria-label="Materials beside the script">
-      <div
-        className="ed-resizer ed-resizer--start"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize materials pane"
-        onPointerDown={onResizeStart}
+      <Resizer
+        edge="start"
+        label="Resize materials pane"
+        value={resizerValue}
+        min={resizerMin}
+        max={resizerMax}
+        onChange={onResizerChange}
+        onResizeStart={onResizeStart}
       />
       <header className="mr-pane__head">
         <h2 className="w-view-title mr-pane__title">Materials</h2>

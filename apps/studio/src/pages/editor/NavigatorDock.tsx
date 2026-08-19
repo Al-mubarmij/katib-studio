@@ -2,6 +2,7 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { CutsTab } from './CutsTab'
 import { ProjectTree } from './ProjectTree'
+import { Resizer } from './Resizer'
 import {
   NAVIGATOR_PANELS,
   type NavigatorPanelId,
@@ -54,8 +55,13 @@ import {
  */
 interface NavigatorDockProps {
   onCollapse: () => void
-  /** Pointer-drag to resize the dock's width (a progressive enhancement). */
+  /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
+  /** The dock's own width, and its bounds — arrow keys and Home/End resize it too. */
+  resizerValue: number
+  resizerMin: number
+  resizerMax: number
+  onResizerChange: (next: number) => void
 
   // The project tree
   rows: readonly TreeRow[]
@@ -205,6 +211,10 @@ function DockSection({ id, expanded, onToggle, onClose, variant, children }: Doc
 export function NavigatorDock({
   onCollapse,
   onResizeStart,
+  resizerValue,
+  resizerMin,
+  resizerMax,
+  onResizerChange,
   rows,
   treeFocusedId,
   onTreeFocusedIdChange,
@@ -272,12 +282,14 @@ export function NavigatorDock({
         ))}
       </div>
 
-      <div
-        className="ed-resizer ed-resizer--end"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize navigator"
-        onPointerDown={onResizeStart}
+      <Resizer
+        edge="end"
+        label="Resize navigator"
+        value={resizerValue}
+        min={resizerMin}
+        max={resizerMax}
+        onChange={onResizerChange}
+        onResizeStart={onResizeStart}
       />
     </aside>
   )
