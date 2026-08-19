@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel depth — the two treatments, side by side</title>
+<style>
+/* ---------------------------------------------------------------------------
+   THE REAL TOKENS, copied from packages/ui/src/tokens/warraq.css and base.css
+   on 2026-08-19. Nothing here is an invented colour: if a value looks wrong on
+   screen, it is wrong in the studio too.
+--------------------------------------------------------------------------- */
+:root {
+  --w-surface-page: #F6F3EC;
+  --w-surface-card: #FDFBF6;
+  --w-surface-sunken: #EFEAE0;
+  --w-surface-ground: #E7E1D5;
+  --w-ink-primary: #1C1B1A;
+  --w-ink-secondary: #5C574E;
+  --w-ink-faint: #6D685F;
+  --w-line-hairline: rgb(28 27 26 / 0.12);
+  --w-line-strong: rgb(28 27 26 / 0.30);
+  --w-accent: #a23b24;
+  --w-radius-card: 10px;
+  --w-shadow-tint: 53 38 20;
+  --w-shadow-panel:
+    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.22),
+    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.3);
+  --w-edge-top-light: rgb(255 255 255 / 0.5);
+  --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
+}
+.ink {
+  --w-surface-page: #15161A;
+  --w-surface-card: #1C1E24;
+  --w-surface-sunken: #121317;
+  --w-surface-ground: #0D0E11;
+  --w-ink-primary: #ECE8DE;
+  --w-ink-secondary: #A8A398;
+  --w-ink-faint: #97938C;
+  --w-line-hairline: rgb(255 255 255 / 0.14);
+  --w-line-strong: rgb(255 255 255 / 0.30);
+  --w-accent: #E08A72;
+  --w-shadow-tint: 0 0 0;
+  --w-shadow-panel:
+    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.5),
+    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.55);
+  --w-edge-top-light: rgb(255 255 255 / 0.08);
+  /* Re-declared here, exactly as base.css re-declares it for the ink theme: a
+     custom property that references others resolves where it is DECLARED, so a
+     bar gradient declared only at the root would keep the light theme's paper
+     colours on a dark window. */
+  --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
+}
+
+/* ---- the page around the mockups (deliberately neutral, not the studio) ---- */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 28px clamp(16px, 4vw, 48px) 64px;
+  background: #2A2A2E;
+  color: #E8E6E1;
+  font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+h1 { font-size: 21px; margin: 0 0 6px; font-weight: 600; }
+.lede { max-width: 70ch; color: #B9B6AF; margin: 0 0 20px; }
+.controls { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-bottom: 26px; }
+.control { display: flex; align-items: center; gap: 8px; }
+.control > span { font-size: 13px; color: #B9B6AF; }
+.seg { display: inline-flex; border: 1px solid #4A4A50; border-radius: 8px; overflow: hidden; }
+.seg button {
+  font: inherit; font-size: 13px; padding: 6px 12px; border: 0; cursor: pointer;
+  background: #333338; color: #D8D5CF;
+}
+.seg button + button { border-inline-start: 1px solid #4A4A50; }
+.seg button[aria-pressed="true"] { background: #E8E6E1; color: #222226; font-weight: 600; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 1180px) { .pair { grid-template-columns: 1fr; } }
+.slot > h2 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+.slot > p { font-size: 13px; color: #B9B6AF; margin: 0 0 12px; max-width: 58ch; min-height: 3.1em; }
+
+/* =========================================================================
+   THE MOCK WINDOW. Both copies share every rule below; the ONLY differences
+   are in the `.is-proposed` block further down, so anything you see change
+   between the two windows really is the panel treatment and nothing else.
+========================================================================= */
+.win {
+  block-size: 470px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--w-surface-ground);
+  color: var(--w-ink-primary);
+  font-size: 12px;
+  border: 1px solid rgb(0 0 0 / 0.35);
+}
+
+/* The bars — the treatment this whole comparison is about. Gentle shading,
+   lighter at the top and settling darker, over a hairline. No shadow. */
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 12px;
+  background: var(--w-surface-bar);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.menubar { block-size: 28px; color: var(--w-ink-secondary); }
+.projectbar { block-size: 38px; }
+.statusbar {
+  flex: none; block-size: 24px; display: flex; align-items: center; gap: 14px;
+  padding-inline: 12px; background: var(--w-surface-bar);
+  border-block-start: 1px solid var(--w-line-hairline);
+  color: var(--w-ink-faint); font-size: 10.5px;
+}
+.projectbar .back { color: var(--w-ink-secondary); }
+.projectbar .name { font-weight: 600; }
+.projectbar .promise { color: var(--w-ink-faint); font-size: 11px; }
+.projectbar .promise b { color: var(--w-ink-secondary); font-weight: 600; letter-spacing: .04em; }
+
+.body { flex: 1; min-block-size: 0; display: flex; }
+
+/* The two docks and the canvas. */
+.dock { inline-size: 180px; flex: none; display: flex; flex-direction: column; overflow: hidden; }
+.dock-head {
+  flex: none; block-size: 26px; display: flex; align-items: center; padding-inline: 10px;
+  font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--w-ink-faint);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.dock-body { flex: 1; min-block-size: 0; padding: 6px 0; overflow: hidden; }
+.row { padding: 3px 10px; color: var(--w-ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.deep { padding-inline-start: 22px; }
+.row.deeper { padding-inline-start: 34px; }
+.row.on { background: color-mix(in srgb, var(--w-accent) 12%, transparent); color: var(--w-ink-primary); font-weight: 600; }
+.insp-card { margin: 6px 8px; padding: 8px 9px; border-radius: 7px; background: var(--w-surface-sunken); }
+.insp-card h4 { margin: 0 0 6px; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--w-ink-faint); font-weight: 600; }
+.insp-line { display: flex; justify-content: space-between; color: var(--w-ink-secondary); padding-block: 2px; }
+
+.canvas { flex: 1; min-inline-size: 0; background: var(--w-surface-card); overflow: hidden; }
+.canvas-lenses {
+  display: flex; gap: 14px; justify-content: center; padding: 8px 0 2px;
+  color: var(--w-ink-faint); font-size: 10.5px;
+}
+.page { padding: 10px 34px; }
+.page h3 { margin: 6px 0 14px; font-size: 19px; font-family: Georgia, 'Times New Roman', serif; font-weight: 600; }
+.sec { margin-block: 14px; }
+.sec b { display: block; font-family: Georgia, serif; font-size: 13px; margin-bottom: 4px; }
+.sec p { margin: 0; color: var(--w-ink-secondary); font-family: Georgia, serif; font-size: 12px; line-height: 1.7; }
+.sec p.ar { direction: rtl; text-align: right; font-size: 13px; }
+
+/* -------------------------------------------------------------------------
+   TREATMENT A — what ships today (ADR 0033): the panels are cards lying on
+   the app. Their own colour, rounded corners, a two-layer shadow, and an 8px
+   gap all round so the darker ground shows through.
+------------------------------------------------------------------------- */
+.is-now .dock {
+  background-color: var(--w-surface-card);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-panel);
+  margin: 8px;
+}
+.is-now .dock:first-child { margin-inline-end: 0; }
+.is-now .dock:last-child { margin-inline-start: 0; }
+.is-now .dock-head { border-block-start: 1px solid var(--w-edge-top-light); }
+
+/* -------------------------------------------------------------------------
+   TREATMENT B — the panels take the BARS' material: the same gentle shading
+   lighter at the top, settling into the panel tone, over one hairline at the
+   seam with the writing. No shadow, no rounded corners, no floating gap.
+------------------------------------------------------------------------- */
+.is-proposed .dock {
+  background: linear-gradient(var(--w-surface-card), var(--panel-tone) 150px);
+  --panel-tone: var(--w-surface-page);
+}
+.is-proposed.deeper-tone .dock { --panel-tone: var(--w-surface-sunken); }
+.is-proposed .dock:first-child { border-inline-end: 1px solid var(--w-line-hairline); }
+.is-proposed .dock:last-child { border-inline-start: 1px solid var(--w-line-hairline); }
+
+/* ---- the notes under the pair ---- */
+.notes { margin-top: 34px; max-width: 80ch; }
+.notes h2 { font-size: 16px; margin: 0 0 10px; }
+.notes ul { margin: 0 0 18px; padding-inline-start: 20px; }
+.notes li { margin-bottom: 7px; color: #C7C4BE; }
+.notes b { color: #E8E6E1; }
+</style>
+</head>
+<body>
+
+<h1>Panel depth — the two treatments, side by side</h1>
+<p class="lede">
+  The same screen drawn twice. Everything is identical except how the left and right panels
+  are set apart from the writing. Every colour is copied from the studio's own token files,
+  so what you see here is what the app would look like. Type and spacing are approximate —
+  this is about depth, not layout.
+</p>
+
+<div class="controls">
+  <div class="control">
+    <span>Theme</span>
+    <div class="seg" id="theme">
+      <button type="button" data-theme="paper" aria-pressed="true">Paper</button>
+      <button type="button" data-theme="ink" aria-pressed="false">Ink</button>
+    </div>
+  </div>
+  <div class="control">
+    <span>Panel shade</span>
+    <div class="seg" id="tone">
+      <button type="button" data-tone="bar" aria-pressed="true">Same as the bars</button>
+      <button type="button" data-tone="deeper" aria-pressed="false">One step deeper</button>
+    </div>
+  </div>
+</div>
+
+<div class="pair" id="pair">
+  <div class="slot">
+    <h2>Now — the panels float</h2>
+    <p>Rounded cards with a shadow under them, sitting in a gap that shows the darker
+      background around each one. They read as objects lying on top of the app.</p>
+    <div class="win is-now" data-win></div>
+  </div>
+  <div class="slot">
+    <h2>Proposed — the panels are made of what the bars are made of</h2>
+    <p>The same shading as the top and bottom bars, lighter at the top and settling darker,
+      with one thin line where the panel meets the writing. No shadow, no rounded corners,
+      no gap.</p>
+    <div class="win is-proposed" data-win></div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>What to look for</h2>
+  <ul>
+    <li><b>The seam.</b> On the left the panel ends in a shadow and a gap; on the right it ends
+      in a line. Which one tells you faster where the writing starts?</li>
+    <li><b>The corners.</b> Rounded corners are part of what makes something read as a card
+      lying on a surface. Losing them is the change you will notice most.</li>
+    <li><b>The window as a whole.</b> On the right the bars, the panels and the frame all agree
+      about where the light comes from. On the left the bars belong to the window and the panels
+      belong to something else.</li>
+    <li><b>Switch to Ink.</b> A shadow needs light to work. On a dark theme it has almost nothing
+      to fall on, which is why the panels lose most of their separation on the left and keep all
+      of it on the right.</li>
+    <li><b>Panel shade.</b> "Same as the bars" is the exact bar material. "One step deeper"
+      darkens the panel a little further — closer to the step the signed-off feel mockup uses
+      for its own side panel, and easier to see at a glance. One catch, visible here: the cards
+      inside the Properties panel are already painted in that deeper shade, so on that setting
+      they stop showing as cards. Going deeper means giving those cards their own colour too —
+      a second decision, not a free one.</li>
+  </ul>
+
+  <h2>If we go this way</h2>
+  <ul>
+    <li>It matches what the studio's own signed-off mockup already does: a line and a shade step
+      for the panels, and a shadow only on the two things that float.</li>
+    <li>It matches how desktop tools do it — Windows' own guidance says to outline an anchored
+      panel with a line instead of a shadow, and VS Code separates its side bar from the editor
+      with a shade difference and no shadow at all. Shadows stay for menus, dialogs and anything
+      being dragged.</li>
+    <li>The line doing the separating is faint today (about 1.3 to 1 against the paper). If it
+      becomes the main thing marking the edge, it should be darkened enough to stay visible for
+      someone with low vision — worth deciding at the same time.</li>
+    <li>This changes a written decision (ADR 0033 set the current three levels), so it needs its
+      own short decision record before any of it ships.</li>
+  </ul>
+</div>
+
+<script>
+/* One markup string, rendered into both windows, so the two copies can never
+   drift apart — the only difference between them is the class on the frame. */
+const WINDOW_HTML = `
+  <div class="bar menubar"><span>File</span><span>Edit</span><span>Insert</span><span>Markers</span><span>View</span><span>Help</span></div>
+  <div class="bar projectbar">
+    <span class="back">&larr; Library</span>
+    <span class="name">Long video</span>
+    <span class="promise"><b>PROMISE</b> Why the reactor was already unstable</span>
+  </div>
+  <div class="body">
+    <div class="dock">
+      <div class="dock-head">Navigator</div>
+      <div class="dock-body">
+        <div class="row">Long video</div>
+        <div class="row deep">Brief</div>
+        <div class="row deep">Documents</div>
+        <div class="row deeper on">Script</div>
+        <div class="row deeper">Sections</div>
+        <div class="row deeper">Comments</div>
+        <div class="row deeper">Shorts to cut</div>
+        <div class="row deep">Packaging</div>
+        <div class="row deep">Deliverables</div>
+        <div class="row deep">Materials</div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-lenses"><span>Focus</span><span>Skim</span><span>Shorts</span><span>Coverage</span><span>Teleprompter</span><span>Materials</span></div>
+      <div class="page">
+        <h3>Script</h3>
+        <div class="sec">
+          <b>Hook</b>
+          <p>The reactor was already unstable when the test began that night, and nobody in the
+             control room understood what the delay had done to it.</p>
+        </div>
+        <div class="sec">
+          <b>Context</b>
+          <p class="ar">لم يكن المفاعل مستقرا حين بدأ الاختبار في تلك الليلة الطويلة.</p>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="dock-head">Properties</div>
+      <div class="dock-body">
+        <div class="insp-card">
+          <h4>Section</h4>
+          <div class="insp-line"><span>Role</span><span>Hook</span></div>
+          <div class="insp-line"><span>Words</span><span>24</span></div>
+          <div class="insp-line"><span>Runtime</span><span>&asymp; 0 min</span></div>
+        </div>
+        <div class="insp-card">
+          <h4>Keywords</h4>
+          <div class="insp-line"><span>+ keyword</span><span></span></div>
+        </div>
+        <div class="insp-card">
+          <h4>Comments</h4>
+          <div class="insp-line"><span>None in this Section.</span><span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="statusbar"><span>Video script</span><span>Saved 10:00 PM</span><span>Reading &asymp; 3 min</span><span>420 words &middot; 3 min run</span></div>
+`;
+
+for (const win of document.querySelectorAll('[data-win]')) win.innerHTML = WINDOW_HTML;
+
+function press(group, attr, value) {
+  for (const button of group.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset[attr] === value));
+  }
+}
+
+const themeGroup = document.getElementById('theme');
+themeGroup.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  press(themeGroup, 'theme', button.dataset.theme);
+  for (const win of document.querySelectorAll('[data-win]')) {
+    win.classList.toggle('ink', button.dataset.theme === 'ink');
+  }
+});
+
+const toneGroup = document.getElementById('tone');
+toneGroup.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  press(toneGroup, 'tone', button.dataset.tone);
+  document.querySelector('.is-proposed').classList.toggle('deeper-tone', button.dataset.tone === 'deeper');
+});
+</script>
+</body>
+</html>

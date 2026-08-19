@@ -105,28 +105,16 @@
   --w-shadow-tint: 53 38 20;
 
   /*
-   * PANEL — a contact shadow AND an ambient one. One layer alone reads as a sticker;
-   * two read as an object with height (the probe's finding, restated by §B). Tight
-   * and low-blur says "this touches the surface below at this edge"; wide and soft
-   * says "this generally sits above its surroundings". One `box-shadow` value cannot
-   * say both, so it is a comma-separated pair.
-   *
-   * The NEGATIVE SPREAD on both layers is the mockup's own technique (`-18px` and
-   * `-10px` on its window shadow): it pulls the shadow back in so a large blur stays
-   * soft without spilling a wide grey halo across the ground. Without it, a 24px blur
-   * on a 700px-tall dock washes the gap between panels instead of grounding them.
+   * THE RAISED-PANEL PAIR IS GONE (ADR 0045). `--w-shadow-panel` (a contact shadow plus
+   * an ambient one) and `--w-edge-top-light` (a lit top edge on the dock header) existed
+   * to make a persistent dock read as an OBJECT lying on the window. The studio no
+   * longer says that: a dock is part of the window's frame and separates the way the
+   * bars do, with material and a line (`--w-surface-panel` above). Both tokens were
+   * removed rather than left declared and unused — a token that names a treatment
+   * nothing uses is a false lead for whoever reads this file next. `--w-shadow-tint`
+   * below stays, because the overlay and popover shadows are cast in it, and those are
+   * exactly the floating things a shadow now means.
    */
-  --w-shadow-panel:
-    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.22),
-    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.3);
-
-  /*
-   * TOP LIGHT EDGE — the single strongest "this is material" cue, and the thing the
-   * studio had no version of at all: nothing implied a light source, so nothing had
-   * a top edge. Stated ONCE per panel, on the dock header only. Repeating it on
-   * every card inside would be the sprayed-effect mistake again: one light source.
-   */
-  --w-edge-top-light: rgb(255 255 255 / 0.5);
 
   /*
    * THE BAR SURFACE — how a menu bar, a project bar and a status bar are made to read
@@ -154,6 +142,21 @@
    * to agree about where it is.
    */
   --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
+
+  /*
+   * THE PANEL SURFACE — the bar material again, for a surface that is TALL (ADR 0045).
+   *
+   * A dock is not a 28px strip: spread down 700px the bar's own falloff is invisible and
+   * the panel would arrive as one flat tone. So the same two colours are used with the
+   * falloff PINNED to the first 150px — a panel's head and its first rows are lit exactly
+   * as a bar is, and everything below settles at the tone a bar ends on. One light
+   * source, said the same way twice, which is the whole point of ADR 0045: a docked panel
+   * is part of the window's frame, not an object lying on top of it.
+   *
+   * 150px is a distance, not a colour decision: about four rows of the tree, so the
+   * gradient reads as light falling on the top of the panel rather than as a band.
+   */
+  --w-surface-panel: linear-gradient(var(--w-surface-card), var(--w-surface-page) 150px);
 }
 
 /*
@@ -205,13 +208,17 @@
    */
   --w-surface-ground: #0d0e11;
   /* On ink there is no warm paper for a shadow to sit on, so the tint goes to true
-     black and the opacities climb — the same re-tune the generated token file already
-     makes for `--w-shadow-overlay` / `--w-shadow-popover` per theme. */
+     black — the same re-tune the generated token file already makes for
+     `--w-shadow-overlay` / `--w-shadow-popover` per theme. The raised-panel pair that
+     used to sit here went with its paper-theme twin (ADR 0045); the dark theme is the
+     clearest case for the change, since a shadow needs light to fall on and Ink has
+     almost none to give it. */
   --w-shadow-tint: 0 0 0;
-  --w-shadow-panel:
-    0 1px 3px -1px rgb(var(--w-shadow-tint) / 0.5),
-    0 8px 24px -10px rgb(var(--w-shadow-tint) / 0.55);
-  --w-edge-top-light: rgb(255 255 255 / 0.08);
+  /* The panel surface re-declares for the same reason the bar gradient below does: a
+     custom property whose value references others resolves where it is DECLARED, so a
+     value written only at `:root` would keep the paper theme's colours on a dark
+     window (ADR 0045). */
+  --w-surface-panel: linear-gradient(var(--w-surface-card), var(--w-surface-page) 150px);
   /* The bar gradient re-resolves from the ink theme's own card/page tokens, so it
      needs no separate ink value — but it is restated here for the same reason the
      mockup carries a dark block of its own: the direction of the light must not flip

@@ -7,9 +7,10 @@
  * thing rather than three separate inventions.
  *
  * Depth: these are OVERLAYS, so they take `--w-shadow-popover` like the palette and
- * the menus. They never take `--w-shadow-panel`, which ADR 0033 reserves for the three
- * persistent docks — a floating window is not one of the three levels of that
- * hierarchy, it sits over all of them.
+ * the menus — and since ADR 0045 that is the whole of what a shadow means in this
+ * studio. The persistent docks used to carry one too; they now separate the way the
+ * bars do, with material and a line, so a shadow anywhere is a reliable signal that
+ * the thing is floating over the window rather than part of it.
  */
 
 .sw-backdrop {

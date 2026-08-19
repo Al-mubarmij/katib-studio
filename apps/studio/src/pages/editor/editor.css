@@ -527,27 +527,33 @@
 .ed-version-compare-empty { margin: var(--w-space-4) 0 0; }
 
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
-/* DEPTH STEPS 2–4 (N5, §B). The dock was `--w-surface-page` — the IDENTICAL value as
-   the root behind it — divided from the page by a 1px hairline and nothing else, which
-   is why it read as a REGION of a web page rather than as a panel. Three changes, in
-   the order that makes them work:
-   · the surface moves to `--w-surface-card`, the same token the manuscript uses, so
-     the dock and the page it holds read as one material — and it now sits ~7 pts above
-     the new ground instead of 0 pts above the old page;
-   · a two-layer `--w-shadow-panel` (contact + ambient). One layer alone reads as a
-     sticker; two read as an object with height;
-   · the hairlines COME OFF. A hairline is the web convention; desktop tools separate
-     panels with a gap that shows the ground through it, and the inset below is that
-     gap. Keeping both would say the same thing twice, in two idioms. */
+/* THE PANEL IS PART OF THE WINDOW (ADR 0045, revising ADR 0033 §1).
+   N5 made the docks read as objects: card surface, rounded corners, a two-layer shadow
+   and an 8px gap showing the ground through it. That worked — but it left the studio
+   speaking two languages at once, because the bars beside them separate with material
+   and a line and carry no shadow at all. The owner named the mismatch from the running
+   app; the mockup this product's look was signed off against had it right all along
+   (`reference/final-feel-mockup.html` gives its side panels a line and a tone step and
+   saves its only shadows for the two pieces that float); and every desktop system
+   checked agrees — Windows' own guidance outlines an anchored panel with a stroke
+   rather than a shadow, and VS Code separates its side bar from the editor with a tone
+   step alone. So the dock takes the BAR's treatment:
+   · `--w-surface-panel` — the bar's own two colours, lit at the top and settling into
+     the tone a bar ends on (the falloff is pinned in the token; see base.css);
+   · one line at the seam it shares with the writing, and nothing on the other three
+     edges, which meet the window;
+   · no radius, no shadow, no gap. Shadows now mean exactly one thing in this studio:
+     this is floating — a menu, a dialog, a dragged thing.
+   The seam takes `--w-line-strong` rather than the hairline, because it is now the only
+   edge marker and the tone step alone is a gentle one; see the ADR for what that does
+   and does not buy in contrast terms. */
 .ed-dock {
   position: relative;
   min-block-size: 0;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--w-surface-card);
-  border-radius: var(--w-radius-card);
-  box-shadow: var(--w-shadow-panel);
+  background: var(--w-surface-panel);
   overflow: hidden;
 }
 
@@ -558,23 +564,37 @@
    The edges are written one at a time because the grid puts a different neighbour on
    each: whichever of the two panels meets at a seam owns the single 8px between them,
    never both, or the gap doubles. */
+/* ONE SEAM EACH, on the edge that meets the writing (ADR 0045). The other three edges
+   of a dock meet the window frame — the bars above and below it, and the window's own
+   edge — and a line there would be drawing the frame twice. This replaces the 8px inset
+   each dock used to own; the arithmetic about who owns a shared gap goes with it,
+   because there is no gap left to share. */
 .ed-dock--left {
-  /* Spans both grid rows, so it owns all four of its own edges — including the seam
-     to the shelf, which is why the shelf claims no inline-start of its own. */
-  margin: var(--w-space-2);
+  border-inline-end: 1px solid var(--w-line-strong);
 }
 .ed-dock--right {
-  /* Every edge except the one it shares with the shelf. The shelf's block-start runs
-     under the manuscript for most of its width, so the SHELF has to own that seam;
-     the dock adding a second 8px would double the gutter under the dock alone. */
-  margin: var(--w-space-2);
-  margin-block-end: 0;
+  border-inline-start: 1px solid var(--w-line-strong);
 }
-/* With the shelf down there is nothing below to own that edge, so the dock takes it
-   back. `.no-shelf` is set by the same `cn()` that already writes `.no-navigator` and
-   `.no-properties`, rather than inferred, so the rule says what it depends on. */
-.ed-body.no-shelf > .ed-dock--right {
-  margin-block-end: var(--w-space-2);
+/* STACKED, THE SEAM MOVES WITH THE LAYOUT (ADR 0045). Below 48rem the four containers
+   recompose into one column in DOM order — Navigator, manuscript, Properties, Shelf —
+   so the edge each dock shares with the writing is a horizontal one. Left on their
+   inline edges the lines would be drawn against the window frame instead, which is the
+   one place ADR 0045 says never to draw them.
+
+   THIS QUERY SITS HERE, directly after the rules it overrides, and not up in the main
+   `max-width: 48rem` block with the rest of the responsive layout — the same trap the
+   Navigator's space budget and the shelf's old inset both documented in this file: the
+   seams above are declared BELOW that block at equal specificity, so a border set up
+   there is silently overridden and the stacked layout keeps the wrong edge. */
+@media (max-width: 48rem) {
+  .ed-dock--left {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--w-line-strong);
+  }
+  .ed-dock--right {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--w-line-strong);
+  }
 }
 
 
@@ -603,11 +623,12 @@
   }
 }
 /* the conventional panel title bar — panel name + a collapse control */
-/* DEPTH STEP 5 — the top light edge, the single strongest "this is material" cue and
-   the one the studio had no version of at all: nothing implied a light source, so
-   nothing had a top edge. It is stated ONCE per panel, on the header only. Repeating
-   it on every card inside would be the sprayed-effect mistake §B rule 2 names — one
-   light source, said once. */
+/* THE TOP LIGHT EDGE COMES OFF (ADR 0045). N5's white top edge was the cue that said
+   "this object has a lit top edge" — true of a card lying on a surface, and false of a
+   panel that is now part of the window: the light is in the panel's own material, and a
+   white line under the bar above it would read as a drawn stroke rather than as light.
+   The head keeps no background of its own either, so the panel's material runs
+   unbroken from its top edge down through the rows. */
 .ed-dock-head {
   flex: none;
   display: flex;
@@ -615,9 +636,7 @@
   gap: var(--w-space-2);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3) var(--w-space-2);
-  border-block-start: 1px solid var(--w-edge-top-light);
   border-block-end: 1px solid var(--w-line-hairline);
-  background-color: var(--w-surface-card);
 }
 .ed-dock-title {
   flex: 1;
@@ -651,8 +670,12 @@
 }
 
 /* ---- resizable dividers ------------------------------------------------ */
-/* A grab strip on the dock's inner edge; drag to resize (persisted). The centred
-   hairline lights up on hover/drag, the familiar docked-panel divider affordance. */
+/* A grab strip on the dock's inner edge; drag to resize (persisted). The line inside it
+   lights up on hover/drag, the familiar docked-panel divider affordance.
+   ADR 0045 moves that line from the middle of the strip to the strip's inner EDGE,
+   because that edge is now the panel's own seam: with the 8px gap gone, a highlight
+   3px inboard would light a second line beside the one the writer is actually
+   dragging. Now the seam itself lights up, which is what a splitter does everywhere. */
 .ed-resizer {
   position: absolute;
   inset-block: 0;
@@ -671,11 +694,16 @@
   content: '';
   position: absolute;
   inset-block: 0;
-  inset-inline-start: 50%;
   inline-size: 1px;
-  transform: translateX(-50%);
   background-color: transparent;
   transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+/* Each strip lights the edge it actually sits on — the dock's seam with the writing. */
+.ed-resizer--end::after {
+  inset-inline-end: 0;
+}
+.ed-resizer--start::after {
+  inset-inline-start: 0;
 }
 .ed-resizer:hover::after,
 .ed-resizer:active::after,
@@ -700,12 +728,10 @@
   cursor: row-resize;
 }
 .ed-resizer--block-start::after {
-  inset-block: auto;
-  inset-block-start: 50%;
+  inset-block: 0 auto;
   inset-inline: 0;
   inline-size: auto;
   block-size: 1px;
-  transform: translateY(-50%);
 }
 body.ed-resizing {
   cursor: col-resize;
@@ -728,6 +754,9 @@ body.ed-resizing-rows {
    hairline (the gap is what separates it now). Its inline-start seam belongs to the
    left dock, which spans both rows; its block-start seam is its own, because for most
    of its width the thing above it is the flush manuscript. */
+/* The shelf takes the panels' treatment (ADR 0045): the bar material, one seam on the
+   edge it shares with the writing above it, and no radius, shadow or inset. Leaving it
+   as a floating card would have moved the mismatch rather than closed it. */
 .ed-shelf {
   position: relative;
   min-inline-size: 0;
@@ -735,38 +764,18 @@ body.ed-resizing-rows {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--w-surface-card);
-  border-radius: var(--w-radius-card);
-  box-shadow: var(--w-shadow-panel);
-  margin-block: var(--w-space-2);
-  margin-inline: 0 var(--w-space-2);
+  background: var(--w-surface-panel);
+  border-block-start: 1px solid var(--w-line-strong);
 }
-/* No navigator beside it, so the shelf owns its inline-start edge too. */
-.ed-body.no-navigator > .ed-shelf {
-  margin-inline-start: var(--w-space-2);
-}
-/* Stacked at narrow width there is no left dock beside the shelf either, so it owns
-   that edge for the same reason — every panel is then inset 8px from both window
-   edges, and the body scrolls vertically only.
-
-   THIS RULE SITS HERE, after `.ed-shelf`, and not up in the `max-width: 48rem` query
-   with the rest of the responsive layout — the same trap the Navigator's own space
-   budget documents a few hundred lines above. `.ed-shelf`'s `margin-inline` shorthand
-   is declared BELOW that query at equal specificity, so a margin set up there is
-   silently overridden and the shelf touches the window frame. Caught by measuring the
-   gaps at 700px, not by reading the CSS. */
-@media (max-width: 48rem) {
-  .ed-shelf {
-    margin-inline-start: var(--w-space-2);
-  }
-}
+/* The narrow-width margin rule that used to sit here went with the insets (ADR 0045):
+   a panel that is flush at every width has no gap to re-claim when the layout stacks,
+   and the seam it draws is the same one at 700px as at 1440. */
 .ed-shelf-head {
   flex: none;
   display: flex;
   align-items: flex-end;
   gap: var(--w-space-2);
   padding-inline-end: var(--w-space-2);
-  border-block-start: 1px solid var(--w-edge-top-light);
   border-block-end: 1px solid var(--w-line-hairline);
 }
 /* The strip carries the head's hairline for it, so the active tab's -1px overlap
