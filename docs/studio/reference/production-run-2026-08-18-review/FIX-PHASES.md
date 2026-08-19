@@ -151,18 +151,55 @@ reachable control from an unreachable one.
 | finding | verdict | evidence |
 |---|---|---|
 | **C-028** | **partly cleared, NOT closed** | Library open and "← Library" each worked on the FIRST ordinary click on a fresh tab, matching sitting 3 rather than sitting 2. But only 2 of its 4 named controls were exercised — per-document "Open Script" and the crash-banner "Restore" remain untested, so the row stays in triage. |
-| **C-030** | **reproduces** | Clicking the last section in the tree selected the row and switched the Inspector; the manuscript did not move — `scrollTop` 0 with 107px available — and no pulse element existed in the DOM. The tutorial promises "jumps here and pulses"; it does neither. |
-| **C-034** | **reproduces, and is isolated** | Typing into the section Keyword field and pressing Return left the text sitting in the input and committed nothing; clicking away committed it instantly as a chip. So Enter alone is unwired — the field works, and the key path is live. |
+| **C-030** | ~~reproduces~~ → **not a defect** (corrected, see below) | Re-tested with a settle wait: clicking the last section scrolled the manuscript from `scrollTop` 0 to **208** of 487 available, and the pulse rendered visibly. It jumps and it pulses. |
+| **C-034** | **reproduces** (one confirming re-run still owed) | Typing into the section Keyword field and pressing Return left the text sitting in the input and committed nothing; clicking away committed it instantly as a chip. So Enter alone appears unwired while the key path is live. Flagged rather than trusted — see the correction below. |
 | **C-036** | **fixed, close it** | `File ▸ Add document` opens its submenu on a real click, showing all five formats. The **ADR 0044 addendum** (`44aabec`) re-rendered both menu drop sites through `createPortal` and closed this as a side effect: the defect was a CLIPPED menu, not an unwired one, which is also why its "visual twin opens fine" symptom made no sense at the time. |
 | **C-037** | **splits in two** | The keyboard half reproduces: ArrowDown on a focused menu title does nothing at all. The "menu stays open and swallows the next keypress" half does NOT — Escape closes both levels and returns focus to the menu button, also from the ADR 0044 addendum. |
 | **C-041** | **reproduces, and is broader than written** | The File menu alone carries FOUR disabled items with no reason on any of them (no `title`, no description): Save, "Hand off…", "Import older writing (.txt, .md)…" and "Compare selected versions". The row names two instances; the rule is that a disabled command says why. |
 
-**What this does to the phase.** One finding (C-036) is already closed by an earlier pass, one
-(C-037) is half closed by the same pass, one (C-028) shrinks to two untested controls, and one
-(C-041) grows from two instances to a rule. **C-030 and C-034 are confirmed live and are the phase's
-real spine** — and both are the same shape the phase is named for: a control that reports success
-(the row highlights, the Inspector switches, the text sits in the field) while the thing it promises
-does not happen.
+**CORRECTION, same day: this triage got C-030 wrong, and the mistake is the useful part.**
+
+The first pass recorded C-030 as reproducing, on two measurements that were both wrong in the same
+way — measuring the right thing at the wrong moment, and looking for the wrong evidence.
+
+1. **The scroll was measured mid-animation.** `scrollToSection` scrolls with `behavior: 'smooth'`.
+   The check ran in the tool call straight after the click and read `scrollTop` 0, which was true at
+   that instant and false a moment later. Re-run with a two-second settle, the same click moved the
+   manuscript from 0 to **208** of 487 available.
+2. **The pulse was looked for as a CSS class.** The check counted elements matching `.pulse`/`.lit`
+   and found none — but `pulseSection` uses the **Web Animations API on purpose**, and its own
+   comment says why: "A section's element belongs to ProseMirror, which rewrites `class` on its nodes
+   whenever it re-renders — a `.pc-pulse` class is silently stripped before it is ever seen." The
+   code had already written down exactly why that check could not work.
+
+**So C-030 is closed as not-a-defect, and the tree row is not the phase's spine after all.** The
+route was verified in code as well as on screen: the tree's `locate-section` action calls
+`locateSection`, which calls `scrollToSection` (element `scrollIntoView`) and `pulseSection` — and
+every section really is registered, four of four carrying `data-section-id`.
+
+**Two method rules this earns, for the rest of F4 and for anything after it.** (1) **Never measure a
+scroll, a focus move or an animation in the same breath as the click that caused it** — settle
+first. This is the timing cousin of the coordinate drift ADR 0041 already recorded, and of the stale
+attribute read ADR 0044 recorded; that makes three separate synthetic-observation traps in this
+project's history, all of the same family. (2) **Read the implementation before choosing what counts
+as evidence of it.** The pulse check failed against a comment that predicted the failure.
+
+**C-034 is therefore flagged rather than trusted.** Its A/B was clean — focus confirmed in the
+field, Return leaving the value in place with no chip, a click away committing instantly — but a
+confirming re-run is owed before the phase builds on it, and the attempt at one could not be
+completed: the preview pane resized between measuring a control's coordinate and clicking it, so the
+click landed on a different section.
+
+**What this does to the phase, after the correction.** Of the six rows triaged, **two are closed
+outright** — C-036 by the ADR 0044 addendum, C-030 as never having been a defect — **one is half
+closed** (C-037's swallowed-keypress half), **one shrinks** to two untested controls (C-028), **one
+grows** from two instances to a rule (C-041), and **one is reproduced but still owes a confirming
+re-run** (C-034). So the phase is meaningfully smaller than its cut list suggested, and the two
+findings that survive are of different kinds: C-037's missing keyboard path is a real absence, and
+C-041's silent greying is a rule the studio has never stated. Neither was found by the triage's
+first pass — they were found by checking a positive control beside every negative one, which is the
+only reason the C-030 error was caught rather than shipped as a fix for something that already
+worked.
 
 **A control on the control.** Each negative verdict was checked against a positive one on the same
 surface, so "nothing happened" cannot be confused with "the harness did not reach it": Escape works

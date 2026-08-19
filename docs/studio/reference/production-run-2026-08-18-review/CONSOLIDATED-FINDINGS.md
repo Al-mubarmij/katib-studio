@@ -154,7 +154,7 @@ shapes. → **F2**
   Sightings: S2-8, M49, D20, P19, M35. (5) · open · F4
 - **C-030** · friction · Clicking a section in the tree changes the Inspector but does not
   scroll/jump the page, contradicting the app's own tutorial ("jumps here and pulses").
-  Sightings: P6, S2-11, H10. (3) · open — REPRODUCED with a real click 2026-08-20: clicking the last section in the tree selected the row and switched the Inspector, and the manuscript did not move (`scrollTop` 0 of 107 available), with no pulse element in the DOM · F4
+  Sightings: P6, S2-11, H10. (3) · **not a defect** — the 2026-08-20 triage first recorded this as reproduced and was WRONG; re-tested with a settle wait, clicking the last section in the tree scrolled the manuscript from `scrollTop` 0 to 208 of 487 available and the pulse rendered visibly. The first reading was taken during the `behavior: 'smooth'` scroll and looked for a `.pulse` CSS class, which `pulseSection` deliberately does not use (it uses the Web Animations API precisely because ProseMirror rewrites `class`). Two measurement errors, one in each half of the claim · F4
 - **C-031** · friction · Two tree rows are decoration: "Versions" only switches the Properties
   panel tab (appears to do nothing if that panel is closed) and "Shorts to cut" does not change
   the main view. Sightings: M13, S3-16, D55. (3) · open · F5
@@ -166,7 +166,7 @@ shapes. → **F2**
   every ordinary save. Sightings: M9, D31, S3-48, S3-12, D34. (5) · open · F4
 - **C-034** · friction · Enter does not commit: the section Keyword field (only blur commits, a
   second keyword can overwrite the first), the new-project rename field. Sightings: M10, D35,
-  P34, H13. (4) · open — REPRODUCED with real input 2026-08-20, and isolated: typing into the Keyword field and pressing Return left the value in the input and committed nothing, while clicking away immediately committed it as a chip. Enter alone is unwired; the key path itself is live (Escape works on the same surface) · F4
+  P34, H13. (4) · open — reproduced once on 2026-08-20 with a clean A/B (focus confirmed in the field, Return left the value sitting in the input with no chip; clicking away committed it instantly as a chip), so Enter alone appears unwired while the key path is live. **Flagged for ONE confirming re-run before F4 builds on it**: the same triage got C-030 wrong through a timing error, and a second attempt at this test could not be completed because the preview pane resized between measuring a coordinate and clicking it — the automation coordinate drift ADR 0041 already recorded · F4
 - **C-035** · friction · ⌘S and ⌘J are advertised in the menus and do not fire — ⌘S never
   fires while focus is in any text field (Rights, Materials), and did not fire at all in
   sitting 1. Sightings: P7, P13, M38, M55, S2-18, D10, H7, H8. (8) · open · F4
