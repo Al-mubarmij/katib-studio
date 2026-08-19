@@ -30,37 +30,46 @@ export function SearchResults({
   projectNameOf,
 }: SearchResultsProps) {
   if (isSearching) {
-    return <p className="library-status">Searching…</p>
+    return (
+      <p className="library-status" aria-live="polite">
+        Searching…
+      </p>
+    )
   }
 
   if (hits.length === 0) {
     return (
-      <p className="w-empty library-empty">
+      <p className="w-empty library-empty" aria-live="polite">
         No matches for <Bidi>{query}</Bidi>
       </p>
     )
   }
 
   return (
-    <ul className="search-results" aria-label={`Search results for ${query}`}>
-      {hits.map((hit, index) => (
-        <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="search-result">
-          <button type="button" className="search-result__btn" onClick={() => onOpen(hit.docId)}>
-            <span className="w-subject search-result__doc">
-              <Bidi>{hit.docTitle}</Bidi>
-              {projectNameOf?.(hit.docId) && (
-                <span className="w-meta search-result__project">
-                  <Bidi>{projectNameOf(hit.docId)}</Bidi>
-                </span>
-              )}
-            </span>
-            <Bidi className="w-stamp w-stamp--accent search-result__section">{hit.sectionTitle}</Bidi>
-            <span className="w-prose search-result__snippet">
-              <Bidi>{hit.snippet}</Bidi>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div aria-live="polite">
+      <p className="w-meta library-status">
+        {hits.length} {hits.length === 1 ? 'match' : 'matches'} for <Bidi>{query}</Bidi>
+      </p>
+      <ul className="search-results" aria-label={`Search results for ${query}`}>
+        {hits.map((hit, index) => (
+          <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="search-result">
+            <button type="button" className="search-result__btn" onClick={() => onOpen(hit.docId)}>
+              <span className="w-subject search-result__doc">
+                <Bidi>{hit.docTitle}</Bidi>
+                {projectNameOf?.(hit.docId) && (
+                  <span className="w-meta search-result__project">
+                    <Bidi>{projectNameOf(hit.docId)}</Bidi>
+                  </span>
+                )}
+              </span>
+              <Bidi className="w-stamp w-stamp--accent search-result__section">{hit.sectionTitle}</Bidi>
+              <span className="w-prose search-result__snippet">
+                <Bidi>{hit.snippet}</Bidi>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
