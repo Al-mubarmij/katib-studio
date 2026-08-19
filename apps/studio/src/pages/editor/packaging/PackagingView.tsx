@@ -29,6 +29,7 @@ import { CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { TabPanel, TabStrip } from '../TabStrip'
 
 /**
  * The PACKAGING node's view (ADR 0024) — the words a video is met by before anyone
