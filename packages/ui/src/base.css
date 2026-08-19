@@ -165,6 +165,36 @@
   --w-line-control: rgb(255 255 255 / 0.44);
 
   /*
+   * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the terracotta
+   * override above is one colour for both themes, tuned against Paper's cream
+   * surfaces. Unchanged on Ink it fails badly: near-black `--w-ink-on-accent`
+   * (#0B1214) on the unlit terracotta (#a23b24) reads 2.87:1, and the same
+   * terracotta as `--w-focus-ring` reads 2.29–2.82:1 against Ink's four surfaces —
+   * both well under WCAG's 4.5:1 text / 3:1 non-text minimums. Ink gets its own
+   * lightened step instead of a shared one.
+   *
+   * `--w-ink-on-accent` is deliberately NOT touched: verified against the new
+   * accent, near-black reads 7.25:1; a lighter/cream on-accent colour (the choice
+   * that would look "more contrasty" at a glance) actually reads 2.52:1, because it
+   * closes the gap to the now-light accent instead of opening it.
+   * `--w-accent-nile-hover` keeps the terracotta override's own darkening pattern —
+   * `#a23b24` to `#8a3120` is ~14% relative lightness at the same hue/saturation —
+   * applied to the new value.
+   */
+  --w-accent-nile: #E08A72;
+  --w-accent-nile-hover: #D76A4B;
+
+  /*
+   * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the vendored
+   * `--w-ink-faint` (#8A8680) reads 4.17:1 against `--w-surface-overlay` (#232630),
+   * the lightest of Ink's four surfaces and so its hardest case, under the 4.5:1
+   * text minimum. It is live in every menu, the command palette, and Help and
+   * Preferences. #97938C clears all four Ink surfaces (4.94:1 on overlay, the
+   * narrowest).
+   */
+  --w-ink-faint: #97938C;
+
+  /*
    * The depth family is ink-on-paper too, and every part of it inverts. Ground has to
    * go DARKER than the ink sunken token (#121317) to stay the thing panels rise above;
    * an ink-theme shadow needs real black at a much higher opacity to read at all

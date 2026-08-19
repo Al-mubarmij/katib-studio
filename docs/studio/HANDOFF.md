@@ -13,7 +13,9 @@ Read this file, [`NOW.md`](NOW.md), and [`FEATURE-REGISTER.md`](FEATURE-REGISTER
 5. Use honest labeled values, not fake scores or color verdicts (ADR 0004). Craft/AI stay pull-only and post-hoc.
 6. When a live browser is available, verify behavior in a fresh tab and make a functional check before any owner-led visual pass.
 
-## Verified current state — 2026-08-18
+## Verified current state — 2026-08-19
+
+- **The Ink theme earns its contrast (2026-08-19; ADR 0043)** — an N10-shaped fix pass, not a feature phase and not part of the separate F1–F11 production-run fix sequence (whose in-progress F3, ADR 0042, remains untouched by this pass). An accessibility audit found Ink's universal terracotta accent override (`base.css`, tuned for Paper's cream surfaces) failing WCAG contrast — `--w-ink-on-accent` on it at 2.87:1, and the same colour as `--w-focus-ring` at 2.29–2.82:1 against Ink's four surfaces — plus the vendored `--w-ink-faint` failing at 4.17:1 against `--w-surface-overlay`, live in every menu, the command palette, and Help and Preferences. Fixed with Ink-only token overrides: a lightened accent (`#E08A72`, with a matching darker hover step), and a lightened faint ink (`#97938C`); `--w-ink-on-accent` is deliberately untouched — verified as the higher-contrast choice, not assumed. Pinned by `apps/studio/src/shared/colorContrast.test.ts`, which parses the real cascaded token values for both themes and asserts WCAG's 4.5:1 (text) and 3:1 (`--w-focus-ring`) minimums against every real pairing found in actual use.
 
 - The monorepo Studio lives in `apps/studio` over `packages/core`, `packages/ui`, and `packages/packs`; packs/configuration are data-driven. The old Deewan `app/` remains separate.
 - The accepted Lifecycle Foundation Gate is committed at `8d8f036`, and Held Beats is accepted at `ad94e47`. Current files, Git status, and executable tests remain the recovery authority.
