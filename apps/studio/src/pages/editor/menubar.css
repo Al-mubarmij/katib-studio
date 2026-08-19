@@ -23,6 +23,15 @@
   background: var(--w-surface-bar);
   position: relative;
   z-index: var(--w-z-topbar);
+  /* Accessibility audit finding — at a narrow width the bar's own menus (File through
+     Help) need more room than the window gives them, and with no overflow rule the
+     browser draws them past the edge instead: not clipped by any visible box, just
+     unreachable past whatever happens to sit over that space. The `.ed-tabs` fix
+     (properties.css) for the identical shape: the bar itself is the ONLY horizontally
+     scrollable element, never the window, so every menu — Help included — stays
+     reachable and nothing about the frame around it moves. */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .ed-menu {
