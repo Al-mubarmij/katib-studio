@@ -148,13 +148,13 @@ shapes. → **F2**
   "Restore" and "← Library" all ignored ordinary clicks in sitting 2 (reload did not help; raw
   JS clicks worked); in sitting 3, on a fresh tab, Open and Restore worked first click.
   Sightings: S2-1, S2-2, S2-3, S2-25, S2-64, S2-65, D17, D18, M3, M50. (10) · needs triage
-  (state-dependent or automation; must be reproduced with real clicks) · F4
+  (PARTIAL, 2026-08-20: 2 of its 4 named controls cleared with real clicks on a fresh tab — Library open and “← Library” each worked FIRST click. Per-document “Open Script” and the crash-banner “Restore” are still untested, so this row is NOT closed) · F4
 - **C-029** · friction · Clicking a document row in the tree only changes which row LOOKS
   selected; the open document does not switch. Clicking the document's own name does nothing.
   Sightings: S2-8, M49, D20, P19, M35. (5) · open · F4
 - **C-030** · friction · Clicking a section in the tree changes the Inspector but does not
   scroll/jump the page, contradicting the app's own tutorial ("jumps here and pulses").
-  Sightings: P6, S2-11, H10. (3) · open · F4
+  Sightings: P6, S2-11, H10. (3) · open — REPRODUCED with a real click 2026-08-20: clicking the last section in the tree selected the row and switched the Inspector, and the manuscript did not move (`scrollTop` 0 of 107 available), with no pulse element in the DOM · F4
 - **C-031** · friction · Two tree rows are decoration: "Versions" only switches the Properties
   panel tab (appears to do nothing if that panel is closed) and "Shorts to cut" does not change
   the main view. Sightings: M13, S3-16, D55. (3) · open · F5
@@ -166,16 +166,16 @@ shapes. → **F2**
   every ordinary save. Sightings: M9, D31, S3-48, S3-12, D34. (5) · open · F4
 - **C-034** · friction · Enter does not commit: the section Keyword field (only blur commits, a
   second keyword can overwrite the first), the new-project rename field. Sightings: M10, D35,
-  P34, H13. (4) · open · F4
+  P34, H13. (4) · open — REPRODUCED with real input 2026-08-20, and isolated: typing into the Keyword field and pressing Return left the value in the input and committed nothing, while clicking away immediately committed it as a chip. Enter alone is unwired; the key path itself is live (Escape works on the same surface) · F4
 - **C-035** · friction · ⌘S and ⌘J are advertised in the menus and do not fire — ⌘S never
   fires while focus is in any text field (Rights, Materials), and did not fire at all in
   sitting 1. Sightings: P7, P13, M38, M55, S2-18, D10, H7, H8. (8) · open · F4
 - **C-036** · friction · File ▸ Add document has a submenu arrow that opens nothing (four
   tries); its visual twin "New project" opens fine — identical controls wired oppositely, which
-  actively misled the run. Sightings: P8, P15, M29, H4, H5. (5) · open · F4
+  actively misled the run. Sightings: P8, P15, M29, H4, H5. (5) · fixed (ADR 0044 addendum, `44aabec`) — NOT REPRODUCED 2026-08-20: `File ▸ Add document` opens its submenu on a real click, showing all five formats. The addendum re-rendered both menu drop sites through `createPortal`, which closed this as a side effect; the finding was a clipped menu, not an unwired one · F4
 - **C-037** · friction · The menus have no keyboard path at all (Down/Right do nothing); the
   File menu can stay open after a choice and swallow the next keypress; it once reopened by
-  itself after panel toggles. Sightings: P14, M36, S2-24, M58, S3-49. (5) · open · F4
+  itself after panel toggles. Sightings: P14, M36, S2-24, M58, S3-49. (5) · open, and SPLIT by triage 2026-08-20 — the keyboard half REPRODUCES (ArrowDown on a focused menu title does nothing: no menu opens, focus does not move; the control is that Escape on the same element does work, so the keypress reaches it). The “stays open and swallows the next keypress” half did NOT reproduce: Escape closes both levels and returns focus to the menu button, fixed by the ADR 0044 addendum · F4
 - **C-038** · friction · Comment compose: text left in the box is silently discarded on
   navigation; in one case "Add comment" produced no mark, no count, a greyed button and no
   explanation, taking five checks to conclude it hadn't posted. Sightings: D36, S3-7. (2) ·
@@ -191,7 +191,7 @@ shapes. → **F2**
   in F8's C-078)
 - **C-041** · friction · The greyed state explains nothing: Save greys with no reason shown;
   "Restore saved layout" greys with nothing saying what a saved layout is. Sightings: S2-54,
-  S3-30. (2) · open · F4
+  S3-30. (2) · open, and BROADER than reported — measured 2026-08-20: the File menu alone carries FOUR disabled items with no reason anywhere on them (no `title`, no description): Save, “Hand off…”, “Import older writing (.txt, .md)…” and “Compare selected versions”. Fix at the rule — a disabled command states why — not at the two instances this row happens to name · F4
 
 ## E. Navigation and reachability of surfaces — one cause: no obvious, standard way to and from
 

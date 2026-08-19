@@ -139,6 +139,38 @@ reading only one field (C-073) and the stale link status (C-074). C-028's dead-b
 triaged with real clicks first; whatever reproduces gets fixed, whatever does not is closed as
 artifact with the repro evidence written down.
 
+### Triage done first, with real clicks — 2026-08-20 (the phase itself is NOT yet built)
+
+This phase's own method says C-028's dead-button cluster "is triaged with real clicks first;
+whatever reproduces gets fixed, whatever does not is closed as artifact with the repro evidence
+written down." That triage has now run against the live studio, and it changes the phase's shape
+before a line of it is written. **Every verdict below used a REAL pointer click or keypress, never a
+scripted `.click()`** — the ADR 0044 addendum is on record that a scripted click cannot tell a
+reachable control from an unreachable one.
+
+| finding | verdict | evidence |
+|---|---|---|
+| **C-028** | **partly cleared, NOT closed** | Library open and "← Library" each worked on the FIRST ordinary click on a fresh tab, matching sitting 3 rather than sitting 2. But only 2 of its 4 named controls were exercised — per-document "Open Script" and the crash-banner "Restore" remain untested, so the row stays in triage. |
+| **C-030** | **reproduces** | Clicking the last section in the tree selected the row and switched the Inspector; the manuscript did not move — `scrollTop` 0 with 107px available — and no pulse element existed in the DOM. The tutorial promises "jumps here and pulses"; it does neither. |
+| **C-034** | **reproduces, and is isolated** | Typing into the section Keyword field and pressing Return left the text sitting in the input and committed nothing; clicking away committed it instantly as a chip. So Enter alone is unwired — the field works, and the key path is live. |
+| **C-036** | **fixed, close it** | `File ▸ Add document` opens its submenu on a real click, showing all five formats. The **ADR 0044 addendum** (`44aabec`) re-rendered both menu drop sites through `createPortal` and closed this as a side effect: the defect was a CLIPPED menu, not an unwired one, which is also why its "visual twin opens fine" symptom made no sense at the time. |
+| **C-037** | **splits in two** | The keyboard half reproduces: ArrowDown on a focused menu title does nothing at all. The "menu stays open and swallows the next keypress" half does NOT — Escape closes both levels and returns focus to the menu button, also from the ADR 0044 addendum. |
+| **C-041** | **reproduces, and is broader than written** | The File menu alone carries FOUR disabled items with no reason on any of them (no `title`, no description): Save, "Hand off…", "Import older writing (.txt, .md)…" and "Compare selected versions". The row names two instances; the rule is that a disabled command says why. |
+
+**What this does to the phase.** One finding (C-036) is already closed by an earlier pass, one
+(C-037) is half closed by the same pass, one (C-028) shrinks to two untested controls, and one
+(C-041) grows from two instances to a rule. **C-030 and C-034 are confirmed live and are the phase's
+real spine** — and both are the same shape the phase is named for: a control that reports success
+(the row highlights, the Inspector switches, the text sits in the field) while the thing it promises
+does not happen.
+
+**A control on the control.** Each negative verdict was checked against a positive one on the same
+surface, so "nothing happened" cannot be confused with "the harness did not reach it": Escape works
+on the very menu title where ArrowDown does nothing, and blur commits the very field where Enter does
+not. **One harness limitation is recorded rather than worked around:** the preview pane's `scroll`
+action times out here, so scroll positions were read from computed values instead of by scrolling;
+clicks and keypresses were unaffected.
+
 ## F5 — The standard toolbar, and one icon language  *(owner directives #2 and #3)*
 
 **Cuts:** C-053, C-054, C-055, C-076.
