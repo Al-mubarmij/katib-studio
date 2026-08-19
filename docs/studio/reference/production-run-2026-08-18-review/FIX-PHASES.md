@@ -181,6 +181,46 @@ Brief renders as a real surface not an overlay ghost (C-050), and the runtime ta
 findable from where writers hunted for it (C-051: Packaging and Brief point to it; it stays
 Inspector-owned per ADR 0013).
 
+### C-048 is TWO controls, not one — decided 2026-08-20, before F6 is built
+
+C-048 has two halves ("no 'just the page'", and "once hidden there is no visible way back but the
+View menu"), and the owner asked whether the existing **Focus** lens should simply also close the
+panels. **It should not.** Researched before deciding, and the split is clean:
+
+- **Tools that dim prose keep it text-only.** iA Writer's Focus Mode dims everything but the active
+  sentence or paragraph and touches no chrome. Ulysses ships a *separate* control ("Editor Focus")
+  purely to fade the toolbar — the same conclusion reached independently by another product.
+- **Tools that hide panels do it as a broader mode, and none of them dims paragraphs.** Scrivener's
+  Composition Mode ("no visible menus, status bars, Binder, Inspector, docks, or taskbars"), Word's
+  Focus (hides the ribbon and status bar), VS Code's Zen Mode (hides activity bar, status bar,
+  sidebar and panel, configurable per element via `zenMode.hideStatusBar`, `hideActivityBar`, …).
+- **Nothing surveyed combines both under one control.**
+
+**So F6 builds a SECOND control and leaves Focus alone.** Focus keeps meaning exactly what it means
+today — the paragraph dimmer at `focusLens` / `canvas/focus.ts` / `canvas.css`, which touches no
+docks — and its name already matches that usage. The dock-clearing mode is its own thing.
+
+**The name is deliberately still open.** The owner deferred it (2026-08-20) with the reason: harden
+what is already there first. Candidates carried forward with their sources so the choice is not
+made from scratch — *Just the page* (the studio's own plain-English voice, and the words C-048
+itself used), *Composition* (Scrivener's term, the closest tool to this product and the one
+writer-facing precedent), *Full screen* (collides with the OS meaning and would need its own
+reserved-word row to keep the two apart), *Zen* (VS Code's term, well known to developers, less so
+to writers). **Whatever is chosen must be checked against `apps/studio/src/app/vocabulary.test.ts`
+first (ADR 0039)** — the table holds only `reel` and `thread` today, so all four are free, but the
+check is the rule, not a formality.
+
+**The second half — a visible way back — has a recommended shape, also researched.** Tools with a
+rail keep it visible when the panel goes (VS Code's Activity Bar survives hiding the side bar;
+Final Cut's toolbar buttons; Scrivener's View button; Obsidian's edge expand icon; Notion's
+hover-the-edge reveal), while Premiere/After Effects, Word and Figma are menu-only. Nielsen Norman
+(n=179) measured hidden navigation as roughly halving discoverability and costing 39% more time on
+desktop. The studio already has the answer in-house: the status bar's Shelf and Findings toggles
+(`EditorPage.tsx`, ADR 0033's one-slot cluster). **Recommended: give Navigator and Properties
+status-bar toggles in that same cluster, not a new edge rail** — and note ADR 0013 caps the status
+bar at six slots, which is exactly why ADR 0033 made the existing pair ONE slot; the same trick
+applies here or the budget has to be re-argued in the open.
+
 ## F7 — Honest words, honest readouts
 
 **Cuts:** C-058 … C-072, C-079, C-088's missing sentence, C-094.

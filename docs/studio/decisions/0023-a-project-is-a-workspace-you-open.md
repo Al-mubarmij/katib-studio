@@ -152,3 +152,28 @@ This **narrowly revises the zero-state wording** in §1 ("with one project it st
 - **No new tree rows, and no change to what any section contains.** Materials and Cuts open the same panels, unchanged.
 - **No persisted expansion state for the tree's own nodes** — still session state, still deliberately not persisted (this record's standing boundary).
 - **No mirrored disclosure chevron.** A collapsed section's chevron points along the reading direction and rotates down when open, exactly as the tree's row twisty does. Both would need mirroring together if the bilingual-chrome seam (`FR-U216`) is ever decided; neither is mirrored today, and the chrome is LTR.
+
+### Reconsidered 2026-08-20, and left standing
+
+A later session proposed dropping the **"Project"** section header whenever the tree is the only
+section — which it is by default, since Cuts appears only once the writer opens it, so the common
+state is *Navigator ▸ Project ▸ tree*, three nested labels for one list. The proposal carried real
+evidence: VS Code's own UX guidelines say that "if only one View is used, the Sidebar will
+automatically consolidate the UI to use the Sidebar Toolbar to render all of the actions specific to
+that View", and accessibility guidance is clear that a single expand/collapse region is a
+**disclosure**, not an accordion — the APG pattern this addendum cites is for two or more.
+
+**It was not adopted, and the reason is the rule rather than the merits.** The owner's standing
+instruction is not to overturn something already settled on evidence. This addendum is settled on
+evidence: it cites five tools by name and the APG pattern, and the lone-section state was not
+assumed — it was checked in a fresh browser and written down as row 1 of
+[`reference/left-dock-walkthrough-2026-08-17.md`](../reference/left-dock-walkthrough-2026-08-17.md)
+("One section, 'Project', expanded, holding the `role=\"tree\"`"). Three assertions in
+`NavigatorSections.integration.test.tsx` pin it, one of them by the literal string.
+
+Recorded here rather than dropped, so the counter-evidence is not lost by omission (ADR 0008) and a
+future pass does not have to rediscover it. **If it is ever taken up it is a decision, not a tidy-up**,
+and it costs more than it looks: the three test assertions, three rows of the walkthrough evidence
+(including the recorded tab order, which has the Project header as a stop), and — for consistency —
+`MaterialReader.tsx`'s `PaneSection`, which is a hand-copied mirror of `DockSection` rather than a
+shared import, so nothing makes the two move together.
