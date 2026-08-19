@@ -33,6 +33,7 @@
     "studio:test": "pnpm --filter @katib/core test",
     "studio:lint": "pnpm --filter @katib/studio lint",
     "studio:feature-register": "node tools/check-studio-feature-register.mjs",
+    "studio:a11y": "node tools/studio-a11y-check.mjs",
     "studio:verify": "pnpm run studio:feature-register && pnpm run studio:typecheck && pnpm run studio:lint && pnpm run studio:test && pnpm run studio:build",
 
     "fixtures": "python3 -m fixtures.generate --out fixtures/out --seed 20260720 --scale full",

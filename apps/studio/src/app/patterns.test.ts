@@ -1,0 +1,398 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
+
+/**
+ * THE PATTERN GUARD — one interactive pattern, one implementation.
+ *
+ * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────
+ *
+ * ADR 0044 is ten accessibility defects with ONE shape: the studio had already
+ * shipped the correct implementation of an interactive pattern somewhere, and a
+ * later surface solved the same problem again, worse. Packaging hand-rolled a
+ * `role="tablist"` while three docks already shared `TabStrip`. Three surfaces
+ * hand-rolled `role="radio"` BUTTONS — which can never have arrow keys, because
+ * that behaviour belongs to the browser's native radio widget — while Preferences
+ * and Packaging were already using real `<input type="radio">`. Four docks each
+ * hand-rolled an `.ed-resizer` splitter with no `tabIndex`, so no keyboard user
+ * could reach any of them.
+ *
+ * None of that was for want of instruction. `CLAUDE.md` says to reuse; the audit's
+ * own fix comments cite the WCAG criteria; the shipped components carry headers
+ * saying they are the ONE implementation. All of it shipped anyway. Written rules
+ * did not hold here and executable ones did, so this is the executable one.
+ *
+ * ── WHY IT IS A TABLE, AND WHY IT LOOKS LIKE `vocabulary.test.ts` ──────────────
+ *
+ * Deliberately the same shape as the vocabulary guard beside it, for the reason
+ * ADR 0039 records: a guard written for ONE case can only ever catch that case.
+ * The reserved-word guard began life hard-coded to `reel`, did its job perfectly,
+ * and was structurally incapable of noticing the `thread` collision that arrived
+ * next. So the patterns are DATA. Each row names the pattern, the ONE place it may
+ * come from, and the finding that closed the second copy. Guarding a new pattern is
+ * adding a row.
+ *
+ * ── HOW IT LOOKS, AND WHAT IT DELIBERATELY DOES NOT SEE ────────────────────────
+ *
+ * The sources are PARSED, not grepped, and only three node shapes are examined:
+ *
+ *   · a JSX `role=` attribute with a literal value — the role a browser sees
+ *   · a JSX `className=` attribute — tokenised, so one class in a list of three is
+ *     found without every combination being listed
+ *   · a call whose first argument is the literal `'role'` — `setAttribute('role', …)`,
+ *     the one escape hatch that reaches the DOM without going through JSX
+ *
+ * Three honest limits, stated rather than hidden. A computed role (`role={x}`) cannot
+ * be resolved by reading the source and is not seen. A role applied by a stylesheet
+ * attribute selector is not markup and is not seen. And a whole component copied
+ * wholesale under a new name IS seen — it would carry the same roles — but a
+ * component that reimplements the BEHAVIOUR without the roles is not, because there
+ * is nothing left to match on. The guard catches the shape the audit actually found
+ * ten times, which is a second surface writing the same accessible markup by hand.
+ */
+
+interface SharedPattern {
+  /** The pattern's name, for the failure message. */
+  pattern: string
+  /** ARIA roles that mean this pattern. */
+  roles: string[]
+  /** Class names that mean this pattern, matched token by token. */
+  classes: string[]
+  /** The ONE place it may come from — quoted back at whoever writes a second copy. */
+  from: string
+  /** Repo-relative paths that ARE that one place. */
+  homes: RegExp[]
+  /**
+   * Surfaces that carry the pattern WITHOUT being its home, each with the reason.
+   *
+   * An exception is not a shrug. ADR 0044 fixed the surfaces that were BROKEN and
+   * deliberately declined a wider refactor ("no broader radio/tab/resizer refactor"),
+   * so a correct-but-separate implementation that predates this guard is a known
+   * duplicate, not a live defect — and pretending otherwise would mean either failing
+   * the build on working code or quietly widening `homes` until the row guards
+   * nothing. Naming it keeps both facts true at once: the copy is recorded, and the
+   * THIRTEENTH copy still fails.
+   *
+   * Every exception is checked to still carry its pattern, so one cannot outlive the
+   * code it excuses.
+   */
+  exceptions?: { path: RegExp; why: string }[]
+  /**
+   * A file may also carry this pattern when it uses the platform's own control
+   * instead of re-describing it with ARIA. Only the radio row has one: a real
+   * `<input type="radio">` IS the widget, so a wrapper naming the group around real
+   * inputs is correct, not a second copy.
+   */
+  nativeEscape?: (file: ParsedFile) => boolean
+}
+
+const PATTERNS: SharedPattern[] = [
+  {
+    pattern: 'a tab strip',
+    // `tablist` alone would not be enough: PackagingView shipped `role="tab"`
+    // buttons and no tabpanel at all, so the missing role is as much the defect as
+    // the present one. All three are the pattern.
+    roles: ['tablist', 'tab', 'tabpanel'],
+    classes: [],
+    from: 'TabStrip / TabPanel (pages/editor/TabStrip.tsx) — the full WAI-ARIA Tabs pattern, with aria-controls, roving tabIndex and arrow keys (ADR 0044, finding 1)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/TabStrip\.tsx$/],
+    exceptions: [
+      {
+        path: /^apps\/studio\/src\/pages\/preferences\/PreferencesWindow\.tsx$/,
+        why: "the Preferences rail is a VERTICAL tab list with its own arrow-key handler, and TabStrip has no orientation prop — reuse needs that prop added first, which is a change to the shared component and therefore its own piece of work, not a silent widening here. It is a complete and correct implementation meanwhile: aria-orientation, aria-controls, one tab stop, roving tabIndex.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/CraftTab\.tsx$/,
+        why: "CraftTab already uses TabStrip for the strip itself and reuses its exported tabButtonId/tabPanelId helpers, so its hand-written panel div is correctly paired with the shared strip — half-reuse rather than a second implementation. Closing it means swapping one div for TabPanel.",
+      },
+    ],
+  },
+  {
+    pattern: 'a single-choice control',
+    // `role="radio"` on a BUTTON is the defect itself and has no legitimate use
+    // here — a real input needs no role. `radiogroup` is the wrapper, and it is
+    // legitimate around real inputs, which is what nativeEscape allows.
+    roles: ['radio', 'radiogroup'],
+    classes: [],
+    from: 'a real <input type="radio"> — the browser\'s own radio widget, which brings arrow-key navigation no button can have — reached through ChipRadioGroup (pages/editor/ChipRadioGroup.tsx) for a chip row, or written directly beside its own inputs (ADR 0044, finding 2)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/ChipRadioGroup\.tsx$/],
+    // The honest limit of this row, stated rather than discovered later: it asks
+    // "is this the real control?", not "is this the only copy of it?". Four surfaces
+    // build a native-radio group — ChipRadioGroup plus a vertical-list shape written
+    // three times over (Preferences, Packaging, the quote-card chooser) — and all four
+    // pass, because all four use a real <input type="radio">. That is exactly what
+    // ADR 0044 decided when it fixed the three role="radio" BUTTON groups and left
+    // those three alone. A fifth vertical list would pass too. Sharing that shape is
+    // a refactor an ADR should call for; using a div where an input belongs is the
+    // accessibility defect, and that is what this row stops.
+    nativeEscape: (file) => file.hasNativeRadio,
+  },
+  {
+    pattern: 'a dock splitter',
+    // The class is the reliable half. `role="separator"` is NOT guarded: it is also
+    // the menu-divider role, a different and correct use of the same word, and
+    // banning it would make this guard fail on code that has nothing wrong with it.
+    roles: [],
+    classes: ['ed-resizer'],
+    from: 'Resizer (pages/editor/Resizer.tsx) — the WAI-ARIA Window Splitter pattern, keyboard-operable and stating its own size (ADR 0044, finding 8)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/Resizer\.tsx$/],
+  },
+]
+
+/** Is this file the ONE place this pattern may come from? */
+function isHome(pattern: SharedPattern, relativePath: string): boolean {
+  const posix = relativePath.split('\\').join('/')
+  return pattern.homes.some((home) => home.test(posix))
+}
+
+/** Is this file a named, reasoned exception to this pattern? */
+function isException(pattern: SharedPattern, relativePath: string): boolean {
+  const posix = relativePath.split('\\').join('/')
+  return (pattern.exceptions ?? []).some((e) => e.path.test(posix))
+}
+
+/** The trees this guard covers — every tree that can put markup on a writer's screen. */
+const ROOTS = ['apps/studio/src', 'packages/ui/src']
+
+function repoRoot(): string {
+  // Vitest runs with `apps/studio` as its root; the repo is two levels up.
+  return resolve(process.cwd(), '../..')
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      out.push(...sourceFiles(full))
+      continue
+    }
+    if (!/\.tsx?$/.test(entry)) continue
+    // A test's own fixtures are not the product's markup, and they legitimately
+    // build the very shapes this guard bans in order to assert against them.
+    if (/\.(test|spec)\.tsx?$/.test(entry)) continue
+    out.push(full)
+  }
+  return out
+}
+
+interface Use {
+  /** 'role' or 'class' — what was found. */
+  kind: 'role' | 'class'
+  /** The role or class name itself. */
+  value: string
+  line: number
+}
+
+interface ParsedFile {
+  relativePath: string
+  uses: Use[]
+  /** Does this file contain a real `<input type="radio">`? */
+  hasNativeRadio: boolean
+}
+
+/** The literal text of a JSX attribute value, or null when it is computed. */
+function literalValue(attribute: ts.JsxAttribute): string | null {
+  const init = attribute.initializer
+  if (!init) return null
+  if (ts.isStringLiteral(init)) return init.text
+  if (ts.isJsxExpression(init) && init.expression) {
+    const inner = init.expression
+    if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return inner.text
+  }
+  return null
+}
+
+function parseFile(file: string, relativePath: string): ParsedFile {
+  const text = readFileSync(file, 'utf8')
+  // The script kind must follow the EXTENSION — parsing a `.ts` file as TSX reads
+  // its generic arrow functions as JSX tags and mis-parses everything after the
+  // first one. The vocabulary guard beside this one learned that the hard way.
+  const source = ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
+  const uses: Use[] = []
+  let hasNativeRadio = false
+
+  const lineOf = (node: ts.Node): number =>
+    source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
+
+  const walk = (node: ts.Node): void => {
+    if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
+      const name = node.name.text
+      const value = literalValue(node)
+      if (value !== null) {
+        if (name === 'role') uses.push({ kind: 'role', value: value.trim(), line: lineOf(node) })
+        if (name === 'className') {
+          for (const token of value.split(/\s+/).filter(Boolean)) {
+            uses.push({ kind: 'class', value: token, line: lineOf(node) })
+          }
+        }
+        // A native radio is the platform's own widget, not a hand-rolled copy of it.
+        if (name === 'type' && value === 'radio') hasNativeRadio = true
+      }
+    }
+    // The one escape hatch out of JSX: `element.setAttribute('role', 'tab')`.
+    if (ts.isCallExpression(node) && node.arguments.length >= 2) {
+      const [first, second] = node.arguments
+      if (
+        first && second &&
+        ts.isStringLiteral(first) && first.text === 'role' &&
+        ts.isStringLiteral(second)
+      ) {
+        uses.push({ kind: 'role', value: second.text.trim(), line: lineOf(node) })
+      }
+    }
+    // A string carrying a guarded class outside a `className=` attribute —
+    // `classList.add('ed-resizer')`, a `cn()` argument, a className built by hand.
+    // Template CHUNKS count too, because `` `ed-resizer--${edge}` `` is how a copy of
+    // the splitter would most naturally be spelled.
+    const chunks: string[] =
+      ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
+        ? [node.text]
+        : ts.isTemplateExpression(node)
+          ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]
+          : []
+    for (const chunk of chunks) {
+      for (const token of chunk.trim().split(/\s+/).filter(Boolean)) {
+        if (isGuardedClass(token)) uses.push({ kind: 'class', value: token, line: lineOf(node) })
+      }
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(source)
+  return { relativePath, uses, hasNativeRadio }
+}
+
+/** Every class any row guards — so the string sweep knows what to look for. */
+const GUARDED_CLASSES = PATTERNS.flatMap((p) => p.classes)
+
+/**
+ * A class token belongs to a guarded pattern when it IS the base class or one of its
+ * BEM modifiers. The modifier half matters more than the base: a second splitter would
+ * be written `ed-resizer--start`, not a bare `ed-resizer`.
+ */
+function isGuardedClass(token: string): boolean {
+  return GUARDED_CLASSES.some((base) => token === base || token.startsWith(`${base}--`))
+}
+
+/**
+ * Does this use belong to this pattern? A class matches its own modifiers too
+ * (`ed-resizer--start` is an `ed-resizer`), because a second copy would spell the
+ * modifier, not the base.
+ */
+function matches(pattern: SharedPattern, use: Use): boolean {
+  if (use.kind === 'role') return pattern.roles.includes(use.value)
+  return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
+}
+
+interface Offence {
+  relativePath: string
+  line: number
+  found: string
+  pattern: SharedPattern
+}
+
+function offencesIn(file: ParsedFile): Offence[] {
+  const found: Offence[] = []
+  for (const pattern of PATTERNS) {
+    if (isHome(pattern, file.relativePath)) continue
+    if (isException(pattern, file.relativePath)) continue
+    if (pattern.nativeEscape?.(file)) continue
+    for (const use of file.uses) {
+      if (!matches(pattern, use)) continue
+      found.push({
+        relativePath: file.relativePath,
+        line: use.line,
+        found: use.kind === 'role' ? `role="${use.value}"` : `.${use.value}`,
+        pattern,
+      })
+    }
+  }
+  return found
+}
+
+function everyFile(): ParsedFile[] {
+  const root = repoRoot()
+  const files: ParsedFile[] = []
+  for (const relativeRoot of ROOTS) {
+    for (const file of sourceFiles(join(root, relativeRoot))) {
+      files.push(parseFile(file, relative(root, file)))
+    }
+  }
+  return files
+}
+
+describe('one pattern, one implementation (ADR 0044)', () => {
+  it('no surface hand-rolls a pattern the studio already ships', () => {
+    const offences = everyFile().flatMap(offencesIn)
+    // The failure names the file, the line, what it found AND where that pattern is
+    // supposed to come from — so whoever trips it reads the answer rather than
+    // re-deriving it from the ADR.
+    // De-duplicated: a hand-written `className="ed-resizer"` is seen twice, once as
+    // the JSX attribute and once by the string sweep that catches `classList.add`.
+    // Two routes to the same defect is the coverage working; printing it twice is not.
+    expect([
+      ...new Set(
+        offences.map(
+          (o) => `${o.relativePath}:${o.line} — ${o.found} · ${o.pattern.pattern} comes from ${o.pattern.from}`,
+        ),
+      ),
+    ]).toEqual([])
+  })
+
+  it('names every pattern exactly once, so the table cannot itself hold a collision', () => {
+    // The guard that guards the guard, the same one the vocabulary table carries:
+    // two rows claiming one role would make the failure message a coin toss.
+    const names = PATTERNS.map((p) => p.pattern)
+    expect(names).toEqual([...new Set(names)])
+    const roles = PATTERNS.flatMap((p) => p.roles)
+    expect(roles).toEqual([...new Set(roles)])
+    for (const pattern of PATTERNS) {
+      expect(pattern.from.length).toBeGreaterThan(0)
+      expect(pattern.homes.length).toBeGreaterThan(0)
+      expect(pattern.roles.length + pattern.classes.length).toBeGreaterThan(0)
+      for (const exception of pattern.exceptions ?? []) {
+        // An excuse with no reason is just a hole with better manners.
+        expect(exception.why.length).toBeGreaterThan(40)
+      }
+    }
+  })
+
+  it('every exception still carries the pattern it was written for', () => {
+    // This is what stops an exception becoming a permanent hole. The moment
+    // PreferencesWindow reaches for a TabStrip that grew an orientation prop, or
+    // CraftTab swaps its div for TabPanel, the excuse below stops being true and THIS
+    // test fails — telling whoever did the work to delete the row, rather than leaving
+    // a licence behind that would wave a fresh hand-rolled copy straight through.
+    const files = everyFile()
+    for (const pattern of PATTERNS) {
+      for (const exception of pattern.exceptions ?? []) {
+        const excused = files.filter((f) => exception.path.test(f.relativePath))
+        expect(excused.length, `${pattern.pattern}: exception names a file that is gone`).toBeGreaterThan(0)
+        const stillCarries = excused.some((f) => f.uses.some((use) => matches(pattern, use)))
+        expect(
+          stillCarries,
+          `${pattern.pattern}: the exception for ${exception.path.source} is stale — that surface no longer hand-rolls the pattern, so DELETE the row instead of leaving a standing licence. It was excused because: ${exception.why}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('every home this table names is a real file that really ships the pattern', () => {
+    // A row pointing at a moved or renamed file would pass forever while guarding
+    // nothing — the table would still be green and the studio unprotected.
+    const files = everyFile()
+    for (const pattern of PATTERNS) {
+      const homes = files.filter((f) => isHome(pattern, f.relativePath))
+      expect(homes.length, `${pattern.pattern}: no file matches its declared home`).toBeGreaterThan(0)
+      const carries = homes.some((f) => f.uses.some((use) => matches(pattern, use)))
+      expect(carries, `${pattern.pattern}: its home no longer carries the pattern`).toBe(true)
+    }
+  })
+})

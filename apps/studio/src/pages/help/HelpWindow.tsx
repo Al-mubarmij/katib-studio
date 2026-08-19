@@ -159,7 +159,15 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
           </nav>
         </div>
 
-        <div className="hw-pane" ref={paneRef} tabIndex={0}>
+        {/*
+          A scrollable pane that takes the keyboard so it can be scrolled without a
+          mouse — which means it needs a NAME, or a screen-reader user lands on an
+          anonymous focus stop. `role="region"` + a label is the studio's own answer
+          for this (NavigatorDock, MaterialReader). The label is static rather than
+          the current article's title, because there is no title to point at before
+          one is chosen and a dangling `aria-labelledby` is worse than a plain name.
+        */}
+        <div className="hw-pane" ref={paneRef} tabIndex={0} role="region" aria-label="Help article">
           {current ? (
             <article className="hw-article" aria-labelledby={`hw-title-${current.id}`}>
               <h3 className="w-page-title hw-title" id={`hw-title-${current.id}`}>

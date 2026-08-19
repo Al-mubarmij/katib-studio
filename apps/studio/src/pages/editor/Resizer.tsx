@@ -50,6 +50,11 @@ export function Resizer({ edge, label, value, min, max, onChange, onResizeStart 
   }
 
   return (
+    // This IS the WAI-ARIA Window Splitter that ADR 0044's finding 8 shipped as the one
+    // implementation the four docks share. `separator` sits in the rule's
+    // non-interactive table, but a splitter is operable by definition — which is what
+    // the tabIndex and arrow keys below exist for.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       className={cn('ed-resizer', `ed-resizer--${edge}`)}
       role="separator"

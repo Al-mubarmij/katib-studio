@@ -272,6 +272,9 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
   }
 
   return (
+    // In the APG Menu pattern focus lives on the menu ITEMS, never on the container;
+    // the container owns the roving tabindex rather than being a tab stop itself.
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus
     <div
       ref={rootRef}
       className="ed-menu-drop ed-context-menu"

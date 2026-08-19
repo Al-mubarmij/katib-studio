@@ -101,6 +101,9 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
   if (!open) return null
 
   return (
+    // The modal scrim, same as the palette's: dead space, dismissed by Escape from
+    // inside the trapped panel. Naming it would announce a button that is not one.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="sw-backdrop"
       onMouseDown={(event) => {
@@ -109,6 +112,9 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
         if (event.target === event.currentTarget) close()
       }}
     >
+      {/* The dialog's own focus trap (Tab wrap, Escape to close), which the APG
+          requires OF a modal dialog and which has nowhere else to live. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={panelRef}
         className={`sw-panel sw-panel--${variant}`}

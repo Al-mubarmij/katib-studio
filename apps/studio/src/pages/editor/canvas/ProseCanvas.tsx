@@ -561,6 +561,10 @@ export function ProseCanvas({
   return (
     <main className="ed-manuscript">
       {findBar}
+      {/* Not a control: this places the caret when the writer clicks the page's empty
+          margin, resolved by ProseMirror itself (ADR 0028's smooth-page contract). The
+          keyboard equivalent is the caret, already inside the editable region. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="ed-ms-scroll" ref={scrollRef} onMouseDown={handlePageMouseDown}>
         <div className={cn('ed-column pc-column', prompter && 'is-prompter')}>
           <ManuscriptMasthead

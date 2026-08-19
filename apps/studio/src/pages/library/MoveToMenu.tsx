@@ -57,6 +57,9 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
   }
 
   return (
+    // A wrapper that exists only to catch Escape on its way up from the button or the
+    // menu and hand focus back. It is not the control; the button inside it is.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div className="doc-move" ref={containerRef} onKeyDown={handleKeyDown}>
       <button
         ref={buttonRef}

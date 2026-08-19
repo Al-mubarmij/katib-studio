@@ -179,6 +179,10 @@ export function ScreenNotesView({
         <div className="dl-notes-split">
         <ul className="dl-notes" ref={listRef}>
           {notes.map((note) => (
+            // Same shape as the shorts row: working on an entry is what previews it,
+            // so the keyboard route is onFocusCapture and Tab, not an activation this
+            // row owns.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <li
               className={cn('dl-note-card', note.id === shownId && 'is-shown')}
               key={note.id}

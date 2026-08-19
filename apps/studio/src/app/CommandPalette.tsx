@@ -197,6 +197,11 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
   const activeRow = rows[highlighted]
 
   return (
+    // A modal scrim is not a control; it is the dead space around one. Its keyboard
+    // route is Escape, handled on the input that already holds focus, so there is
+    // nothing here for a reader to reach and a role would announce a button that
+    // is not one.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="cmdk-backdrop"
       onMouseDown={(event) => {
@@ -230,6 +235,11 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
                 {group.rows.map((row) => {
                   const isActive = activeRow?.command.id === row.command.id
                   return (
+                    // A listbox option is deliberately NOT focusable: focus stays in
+                    // the input and the active row is named by aria-activedescendant,
+                    // which is the APG combobox pattern. The keyboard route is the
+                    // input's own onKeyDown; a tabIndex per row would break it.
+                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
                     <div
                       key={row.command.id}
                       id={optionId(row.command.id)}

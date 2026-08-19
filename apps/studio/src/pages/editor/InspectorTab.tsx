@@ -341,6 +341,10 @@ export function CommentsGroup({
       {selection && selection.sectionId === section?.id && (
         <form className="ed-comment-compose" onSubmit={commit}>
           <Bidi className="w-prose ed-comment-quote">“{selection.quote}”</Bidi>
+          {/* The composer only mounts because the writer just asked for it, and the
+              field IS what they asked for. Not focusing it drops a keyboard user onto
+              <body> — the exact defect ADR 0044's finding 6 fixed in useInlineConfirm. */}
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <textarea className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
@@ -810,6 +814,9 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
   }
 
   return (
+    // A form-wide Escape-to-cancel, not an activation. It belongs on the form because
+    // it must fire from any field inside it; no single control could carry it.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <form className="ed-held-form" onSubmit={submit} onKeyDown={(event) => {
       if (event.key === 'Escape') {
         event.preventDefault()

@@ -582,6 +582,10 @@ function Shorts({
         <div className="dl-shorts-layout">
           <ul className="dl-shorts">
             {rows.map((row) => (
+              // A preview follower, not a command: focusing anything inside the row
+              // previews it, which is what onFocusCapture does, so the keyboard route
+              // is Tab itself. The click handler only saves a mouse user the trip.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
               <li
                 className="dl-short"
                 key={row.sectionId}
