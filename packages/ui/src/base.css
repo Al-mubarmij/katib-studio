@@ -50,6 +50,22 @@
   --w-line-control: rgb(28 27 26 / 0.42);
 
   /*
+   * THE SEAM — the boundary stroke between a docked panel and the canvas beside it
+   * (owner review, 2026-08-19, following the tone-step fix on --w-surface-panel below).
+   * Ten published systems each publish this as its own named role rather than reusing a
+   * general-purpose line: Fluent's `NeutralStroke1`, Carbon's `border-subtle-01`,
+   * Primer's `borderColor.default`. This token is that role here, distinct from
+   * --w-line-control (a control's own clickable edge, above) and from
+   * --w-line-hairline (a separator inside one surface).
+   *
+   * Renders #D0CECA, 1.52:1 against the canvas — inside the published band of
+   * 1.26–1.66:1 (Fluent's own #D1D1D1 reads 1.53:1 against white, Zed 1.59:1, Spectrum
+   * #DADADA 1.4:1). The token this replaces at the seam, --w-line-strong, read 1.83:1 —
+   * heavier than every reference checked.
+   */
+  --w-line-seam: rgb(28 27 26 / 0.20);
+
+  /*
    * The missing half-step in the Warraq space scale (0, 4, 8, 12, 16…) — a few
    * tight spots (tab-strip gaps, label-over-field stacks) sit between 0 and 4px.
    */
@@ -144,19 +160,25 @@
   --w-surface-bar: linear-gradient(var(--w-surface-card), var(--w-surface-page));
 
   /*
-   * THE PANEL SURFACE — the bar material again, for a surface that is TALL (ADR 0045).
+   * THE PANEL SURFACE — a flat tone step, not a gradient (owner review, 2026-08-19).
    *
-   * A dock is not a 28px strip: spread down 700px the bar's own falloff is invisible and
-   * the panel would arrive as one flat tone. So the same two colours are used with the
-   * falloff PINNED to the first 150px — a panel's head and its first rows are lit exactly
-   * as a bar is, and everything below settles at the tone a bar ends on. One light
-   * source, said the same way twice, which is the whole point of ADR 0045: a docked panel
-   * is part of the window's frame, not an object lying on top of it.
+   * ADR 0045 got the shape right (a docked panel is part of the window's frame, with
+   * material and a seam, not a shadowed object) but the material itself was still a
+   * gradient borrowed from the 28px top bar, stretched down a 700px panel. The owner
+   * read that as "a divider line and a different colour" rather than as one frame. Ten
+   * published systems were checked to settle what a docked panel's material actually is
+   * — VS Code, IntelliJ, GitHub Primer, Zed themes; Fluent 2, Material 3, Adobe
+   * Spectrum, IBM Carbon, Atlassian — and every one draws it as a FLAT tone step plus a
+   * thin stroke: no gradient, no bevel, no inner shading. Atlassian's own guidance is
+   * explicit that the boundary is made with whitespace or borders, not shading.
    *
-   * 150px is a distance, not a colour decision: about four rows of the tree, so the
-   * gradient reads as light falling on the top of the panel rather than as a band.
+   * The step size is measured, not eyeballed. Published panel-vs-content tone steps in
+   * light themes run 1.7–5.2 L* (median 3.2); ours had been 2.75. #F3EFE6 sits 4.12 L*
+   * below the canvas (--w-surface-card #FDFBF6 is L* 98.64, #F3EFE6 is L* 94.53) —
+   * matching Material 3's surfaceContainer (4), IBM Carbon's layer-01 (3.8), and VS Code
+   * Light+ (4.16).
    */
-  --w-surface-panel: linear-gradient(var(--w-surface-card), var(--w-surface-page) 150px);
+  --w-surface-panel: #F3EFE6;
 }
 
 /*
@@ -166,6 +188,13 @@
  */
 :root[data-theme='ink'] {
   --w-line-control: rgb(255 255 255 / 0.44);
+
+  /*
+   * The seam line is ink-on-paper too, and flips to white-based here for the same
+   * reason --w-line-control does immediately above. Renders at 1.72:1 against the ink
+   * canvas — inside the measured dark-app range of 1.16–1.92:1.
+   */
+  --w-line-seam: rgb(255 255 255 / 0.14);
 
   /*
    * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the terracotta
@@ -214,11 +243,15 @@
      clearest case for the change, since a shadow needs light to fall on and Ink has
      almost none to give it. */
   --w-shadow-tint: 0 0 0;
-  /* The panel surface re-declares for the same reason the bar gradient below does: a
-     custom property whose value references others resolves where it is DECLARED, so a
-     value written only at `:root` would keep the paper theme's colours on a dark
-     window (ADR 0045). */
-  --w-surface-panel: linear-gradient(var(--w-surface-card), var(--w-surface-page) 150px);
+  /* The panel surface re-declares because Ink needs its OWN flat colour, not Paper's —
+     a value written only at `:root` would keep the paper theme's tone on a dark window.
+     Ink steps LIGHTER than its canvas, not darker: the minority direction across the
+     ten systems checked, but the one every one of them takes in a dark theme (Fluent
+     dark +4.8, Spectrum dark +4.7, Material 3 dark +6), because the content surface
+     sits at the extreme of the ramp and the frame steps back toward mid-grey instead.
+     #232630 sits +3.96 L* above the ink canvas (#1C1E24 is L* 11.30, #232630 is L*
+     15.26) — the writing is darker than the frame around it, on purpose. */
+  --w-surface-panel: #232630;
   /* The bar gradient re-resolves from the ink theme's own card/page tokens, so it
      needs no separate ink value — but it is restated here for the same reason the
      mockup carries a dark block of its own: the direction of the light must not flip

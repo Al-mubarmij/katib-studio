@@ -527,33 +527,32 @@
 .ed-version-compare-empty { margin: var(--w-space-4) 0 0; }
 
 /* ---- dock frame (shared by the Sections + Properties docks) ------------ */
-/* THE PANEL IS PART OF THE WINDOW (ADR 0045, revising ADR 0033 §1).
+/* THE PANEL IS PART OF THE WINDOW (ADR 0045, revising ADR 0033 §1; tone/stroke measured
+   against ten published systems, owner review 2026-08-19).
    N5 made the docks read as objects: card surface, rounded corners, a two-layer shadow
-   and an 8px gap showing the ground through it. That worked — but it left the studio
-   speaking two languages at once, because the bars beside them separate with material
-   and a line and carry no shadow at all. The owner named the mismatch from the running
-   app; the mockup this product's look was signed off against had it right all along
-   (`reference/final-feel-mockup.html` gives its side panels a line and a tone step and
-   saves its only shadows for the two pieces that float); and every desktop system
-   checked agrees — Windows' own guidance outlines an anchored panel with a stroke
-   rather than a shadow, and VS Code separates its side bar from the editor with a tone
-   step alone. So the dock takes the BAR's treatment:
-   · `--w-surface-panel` — the bar's own two colours, lit at the top and settling into
-     the tone a bar ends on (the falloff is pinned in the token; see base.css);
+   and an 8px gap showing the ground through it. ADR 0045 fixed the SHAPE of that — no
+   shadow, no radius, no gap, one seam — but the material was still a gradient borrowed
+   from the 28px top bar and stretched down a 700px panel, and the owner read the result
+   as "a divider line and a different colour" rather than as one frame. So the dock now
+   takes a FLAT material and a measured stroke, the pattern every one of VS Code,
+   IntelliJ, GitHub Primer, Zed, Fluent 2, Material 3, Adobe Spectrum, IBM Carbon and
+   Atlassian draws for a docked panel:
+   · `--w-surface-panel` — a flat tone step of ~4 L* against the canvas, matching the
+     published median (base.css carries the sources and the exact numbers);
    · one line at the seam it shares with the writing, and nothing on the other three
      edges, which meet the window;
-   · no radius, no shadow, no gap. Shadows now mean exactly one thing in this studio:
+   · no radius, no shadow, no gap. Shadows still mean exactly one thing in this studio:
      this is floating — a menu, a dialog, a dragged thing.
-   The seam takes `--w-line-strong` rather than the hairline, because it is now the only
-   edge marker and the tone step alone is a gentle one; see the ADR for what that does
-   and does not buy in contrast terms. */
+   The seam now takes `--w-line-seam`, a dedicated boundary-stroke token sized to the
+   published 1.26–1.66:1 band (base.css again); the old `--w-line-strong` measured
+   1.83:1 here, heavier than every reference checked. */
 .ed-dock {
   position: relative;
   min-block-size: 0;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  background: var(--w-surface-panel);
+  background-color: var(--w-surface-panel);
   overflow: hidden;
 }
 
@@ -570,10 +569,10 @@
    each dock used to own; the arithmetic about who owns a shared gap goes with it,
    because there is no gap left to share. */
 .ed-dock--left {
-  border-inline-end: 1px solid var(--w-line-strong);
+  border-inline-end: 1px solid var(--w-line-seam);
 }
 .ed-dock--right {
-  border-inline-start: 1px solid var(--w-line-strong);
+  border-inline-start: 1px solid var(--w-line-seam);
 }
 /* STACKED, THE SEAM MOVES WITH THE LAYOUT (ADR 0045). Below 48rem the four containers
    recompose into one column in DOM order — Navigator, manuscript, Properties, Shelf —
@@ -589,11 +588,11 @@
 @media (max-width: 48rem) {
   .ed-dock--left {
     border-inline-end: 0;
-    border-block-end: 1px solid var(--w-line-strong);
+    border-block-end: 1px solid var(--w-line-seam);
   }
   .ed-dock--right {
     border-inline-start: 0;
-    border-block-start: 1px solid var(--w-line-strong);
+    border-block-start: 1px solid var(--w-line-seam);
   }
 }
 
@@ -754,7 +753,8 @@ body.ed-resizing-rows {
    hairline (the gap is what separates it now). Its inline-start seam belongs to the
    left dock, which spans both rows; its block-start seam is its own, because for most
    of its width the thing above it is the flush manuscript. */
-/* The shelf takes the panels' treatment (ADR 0045): the bar material, one seam on the
+/* The shelf takes the docks' own treatment (ADR 0045, tone/stroke measured against ten
+   published systems, owner review 2026-08-19): a flat panel material, one seam on the
    edge it shares with the writing above it, and no radius, shadow or inset. Leaving it
    as a floating card would have moved the mismatch rather than closed it. */
 .ed-shelf {
@@ -764,8 +764,8 @@ body.ed-resizing-rows {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--w-surface-panel);
-  border-block-start: 1px solid var(--w-line-strong);
+  background-color: var(--w-surface-panel);
+  border-block-start: 1px solid var(--w-line-seam);
 }
 /* The narrow-width margin rule that used to sit here went with the insets (ADR 0045):
    a panel that is flush at every width has no gap to re-claim when the layout stacks,

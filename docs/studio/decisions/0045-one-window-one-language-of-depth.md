@@ -148,3 +148,126 @@ exactly one seam, on the edge that meets the writing, and moves it when the layo
 panel surface is declared for both themes with a pinned falloff; **every cast shadow in every
 stylesheet the app ships is an overlay or a popover**; and neither removed token survives
 anywhere. A future panel that reaches for a shadow fails the build rather than a walkthrough.
+
+## Second pass: the panel is flat, and the numbers came from somewhere
+
+**Date:** 2026-08-19, the same day as the pass above. **This section revises HOW the panel
+states the decision the first pass made; it does not revise the decision.** A shadow still means
+exactly one thing in this studio — this is floating — and a docked panel is still part of the
+window, not an object on it. Everything in the first pass stands: no radius, no shadow, no gap,
+one seam. What changes below is only what material the panel is made of and what draws its seam.
+
+### The finding
+
+The owner looked at the studio running with the first pass's change in and said the panels still
+read as "a divider line and a different colour," not as one frame — the same complaint the first
+pass was written to answer, still standing. The owner then told the session, plainly, to stop
+improvising a look by trying things in the browser and go find how this is actually solved,
+because people have solved this exact problem a million times before.
+
+### The false start, recorded rather than hidden
+
+Before the research below was done, one attempt answered the owner's complaint directly: an
+inset shading at the seam, described at the time as "the paper's raised edge shades the panel
+beside it," with a 40px falloff and a new token, all chosen by trying variants in the browser and
+picking the one that looked right. It was reverted before any of it was committed. It is
+recorded here rather than erased, because this project's discipline is that a wrong turn gets
+written down. The ten systems measured afterward, below, confirm it was invented rather than
+found: an inset shade at a panel's seam is in none of them, and Atlassian's own guidance says the
+opposite — this boundary is made with whitespace or a border, not shading. It was dropped for
+that reason, not tuned.
+
+### What ten published systems actually do
+
+Two groups of sources were measured, not estimated, and they agree.
+
+**Shipped application themes**, read from their own theme files, panel tone against content tone
+in CIE L\*, plus the boundary stroke's own contrast:
+
+| Source | Content vs panel | Step (L\*) | Border | Contrast |
+|---|---|---|---|---|
+| VS Code Light Modern (`light_modern.json`) | #FFFFFF vs #F8F8F8 | 2.42 | #E5E5E5 | 1.26:1 |
+| VS Code Light+ (`theme.ts` registry defaults) | #FFFFFF vs #F3F3F3 | 4.16 | `sideBar.border` | null — no border drawn |
+| IntelliJ Light (`intellijlaf.theme.json`) | #FFFFFF vs #F2F2F2 | 4.51 | #D1D1D1 | 1.53:1 |
+| GitHub Primer light (`bgColor.json5`/`borderColor.json5`) | #FFFFFF vs #F6F8FA | 2.52 | #D1D9E0 | 1.43:1 |
+| Zed One Light (`one.json`) | #FAFAFA vs #EBEBEC | 5.20 | #C9C9CA | 1.59:1 |
+
+The five dark theme pairs measured (VS Code `dark_modern.json`, JetBrains Darcula, Primer, Zed)
+ran 3.45–8.91 L\* in magnitude, and in four of the five the panel is LIGHTER than the content —
+VS Code Dark Modern is the one exception.
+
+**Design systems**, read from their own token files — Fluent 2 (`colors.ts` and the Web Alias
+tokens), Material 3 (`color_spec_2021.ts`), Adobe Spectrum (the tokens-studio data), IBM Carbon
+(the DTCG white/g100 sets plus `colors.ts`), Atlassian (its elevation tokens):
+
+| Source | Light step (L\*) | Dark step (L\*) | Named boundary role / rule |
+|---|---|---|---|
+| Fluent 2 | 100.0 → 98.3 = 1.7 | 16.6 → 11.8 = 4.8 | `NeutralStroke1` #D1D1D1 |
+| Material 3 | tone 98 → surfaceContainer 94 = 4 | tone 6 → 12 = 6 | tone IS L\* by HCT definition |
+| Adobe Spectrum | 100.0 → 97.6 = 2.4 | 5.1 → 9.8 = 4.7 | — |
+| IBM Carbon | 100.0 → layer-01 96.2 = 3.8 | 7.3 → 15.2 = 7.9 | `border-subtle-01` #C6C6C6; "alternate White/Gray-10" in light, "one step lighter per layer" in dark |
+| Atlassian | 100.0 → sunken 97.5 = 2.5 | 12.5 → 20.8 = 8.3 | "Only use sunken surfaces on the default surface level… use whitespace or borders instead" |
+
+Together, the two groups gave three conclusions and a fourth, negative one, and these are what
+decided the change:
+
+1. A docked panel is a FLAT tone step plus a thin stroke, in all ten. No gradient, no bevel, no
+   inner shading, anywhere.
+2. The combined published light-theme band for the tone step is 1.7–5.2 L\* (median 3.2). The
+   studio's own step, from the first pass, was 2.75 — inside the band, but low in it — while its
+   seam stroke measured 1.83:1, heavier than every one of the ten references, whose published
+   band is 1.26–1.66:1. The studio had the two backwards: a strong line carrying a weak tone
+   step, which is exactly what "a divider line and a different colour" describes.
+3. Dark-mode panels step LIGHTER than the content across all five design systems measured,
+   because the content surface sits at the extreme of the ramp and the frame steps back toward
+   mid-grey. The studio's ink theme had been stepping darker — the minority direction, and, by
+   this evidence, the wrong one.
+4. **An inset shade at this boundary is explicitly not found in any of the ten.** That is what
+   confirmed the reverted attempt above was an invention, and it is why it was dropped rather
+   than tuned.
+
+### What shipped
+
+`--w-surface-panel` is now a FLAT colour, not a gradient. On paper it is `#F3EFE6`, L\* 94.53, a
+4.12 step below the canvas `#FDFBF6` at L\* 98.64 — inside the published band, close to Material
+3's surfaceContainer (4), IBM Carbon's layer-01 (3.8) and VS Code Light+ (4.16). On ink it is
+`#232630`, L\* 15.26, +3.96 ABOVE the ink canvas `#1C1E24` at L\* 11.30 — the direction flipped
+from the first pass, to match the convention every dark system measured takes.
+
+A new token, `--w-line-seam`, carries the boundary stroke, one value per theme: `rgb(28 27 26 /
+0.20)` on paper, rendering `#D0CECA` at 1.52:1 against the canvas (Fluent's own `#D1D1D1` reads
+1.53:1 against white), and `rgb(255 255 255 / 0.14)` on ink, reading 1.72:1, inside the measured
+dark range of 1.16–1.92:1. Every one of the ten systems publishes this boundary as its own named
+role rather than reusing a general-purpose line — Fluent's `NeutralStroke1`, Carbon's
+`border-subtle-01`, Primer's `borderColor.default` — so `--w-line-seam` is that same kind of
+named role here, not a new idea, and it replaces the heavier `--w-line-strong` the first pass
+had used at the seam.
+
+The dock and the shelf take `background-color: var(--w-surface-panel)`, and all five seams — the
+Navigator's, the Properties dock's, the Shelf's, and the two stacked-layout overrides inside the
+48rem media query — take `--w-line-seam`.
+
+The bars are untouched and keep their own gradient. It comes from this studio's own signed-off
+feel mockup, and that same mockup gives its right-hand craft panel a flat, deeper tone — 5.09
+L\* below its manuscript, near the top of the published band — so the mockup itself already
+draws a bar as a gradient and a panel as flat. This pass brings the panel into line with what the
+mockup always said about panels, not only with what it said about bars.
+
+Nothing else changed: no inset shading, no bevel, no lit edge, no layout change.
+
+### One consequence named, not fixed
+
+At a 4-point step, the Inspector's cards (`--w-surface-sunken`, `#EFEAE0`) now sit only 1.7 L\*
+below the panel on paper, and read mushy against it. Carbon's own layering rule says a card
+nested inside a panel should step back TOWARD the content tone (White → Gray-10 → White, not
+White → Gray-10 → Gray-20), which would fix this. That is a separate change, with its own
+citation, and it is left here for the owner to take or refuse — named so it cannot be lost by
+omission.
+
+### Gate
+
+`pnpm -r typecheck` clean; 870 core tests; 1088 Studio tests; ESLint and Stylelint clean;
+production build; the Feature Register guard; `git diff --check` clean. Verified fresh-browser in
+both themes: paper panels `#F3EFE6` against a `#FDFBF6` canvas with a 0.20 seam; ink panels
+`#232630` lighter than a `#1C1E24` canvas with a 0.14 seam; no horizontal overflow; zero console
+errors.
