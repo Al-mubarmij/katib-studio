@@ -2,11 +2,18 @@
  * THE LEFT DOCK, FINISHED (N2) — the Navigator as a stack of sections.
  *
  * The defect this pins is not a rendering bug but a missing WAY OUT: once a writer
- * opened Materials or Cuts, nothing anywhere in the dock could put it away again (QA 2 —
- * the code had no path back to `null` outside restoring a saved layout), and only one of
- * the two could show at a time even though a writer plainly wants the tree open WHILE
- * Materials is open. So the checks below are about acts, not pixels: open, collapse,
- * re-open, close, both at once — and the one thing that must never be losable, the tree.
+ * opened a panel, nothing anywhere in the dock could put it away again (QA 2 — the code
+ * had no path back to `null` outside restoring a saved layout). So the checks below are
+ * about acts, not pixels: open, collapse, re-open, close — and the one thing that must
+ * never be losable, the tree.
+ *
+ * Cuts was one of two panels this stack held when N2 shipped; Materials was the other.
+ * ADR 0040's second addendum removed the Materials PANEL outright (not just its edit
+ * form, which the first Addendum had already done) — the tree's own Materials branch is
+ * the one list now, and clicking it opens the Centre's companion pane, never a dock
+ * section. Cuts is what remains to exercise the stack's open/collapse/close machinery
+ * against; a dedicated describe block below pins that Materials genuinely never grows a
+ * section here again, and that an older saved layout naming it reads forward as absent.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -181,52 +188,38 @@ describe('the dock is a stack of sections', () => {
     expect(regionFor(tree).querySelector('[role="tree"]')).not.toBeNull()
   })
 
-  it('opens Materials from the tree, with its own header and its own controls', async () => {
+  it('opens Cuts from the tree, with its own header and its own controls', async () => {
     await openAScript()
-    clickTreeRow('Materials')
-    expect(sectionNames()).toEqual(['Project', 'Materials'])
-    const materials = headerFor('Materials')
-    expect(materials.getAttribute('aria-expanded')).toBe('true')
-    expect(regionFor(materials).hidden).toBe(false)
-    // The two acts the old panel had neither of.
-    expect(dock().querySelector('[aria-label="Close Materials"]')).not.toBeNull()
-  })
-
-  it('holds the tree, Materials and Cuts open at once, in the dock’s own order', async () => {
-    await openAScript()
-    // Opened in the other order on purpose: these are complements, so the dock keeps
-    // its declared order rather than stacking them in click order.
     clickTreeRow('Cuts')
-    clickTreeRow('Materials')
-    expect(sectionNames()).toEqual(['Project', 'Materials', 'Cuts'])
-    // Before N2 the second click REPLACED the first panel — one slot, one list.
-    expect(dock().querySelectorAll('.ed-nav-section')).toHaveLength(3)
+    expect(sectionNames()).toEqual(['Project', 'Cuts'])
+    const cuts = headerFor('Cuts')
+    expect(cuts.getAttribute('aria-expanded')).toBe('true')
+    expect(regionFor(cuts).hidden).toBe(false)
+    // The two acts the old panel had neither of.
+    expect(dock().querySelector('[aria-label="Close Cuts"]')).not.toBeNull()
   })
 })
 
 describe('collapsing and closing are two different acts', () => {
   it('folds a section to its header and back, leaving it in the dock', async () => {
     await openAScript()
-    clickTreeRow('Materials')
-    const materials = headerFor('Materials')
+    clickTreeRow('Cuts')
+    const cuts = headerFor('Cuts')
 
-    click(materials)
-    expect(headerFor('Materials').getAttribute('aria-expanded')).toBe('false')
+    click(cuts)
+    expect(headerFor('Cuts').getAttribute('aria-expanded')).toBe('false')
     // Hidden, not merely unstyled: it leaves the tab order and the reader's view too.
-    expect(regionFor(headerFor('Materials')).hidden).toBe(true)
-    expect(sectionNames()).toContain('Materials')
+    expect(regionFor(headerFor('Cuts')).hidden).toBe(true)
+    expect(sectionNames()).toContain('Cuts')
 
-    click(headerFor('Materials'))
-    expect(headerFor('Materials').getAttribute('aria-expanded')).toBe('true')
-    expect(regionFor(headerFor('Materials')).hidden).toBe(false)
+    click(headerFor('Cuts'))
+    expect(headerFor('Cuts').getAttribute('aria-expanded')).toBe('true')
+    expect(regionFor(headerFor('Cuts')).hidden).toBe(false)
   })
 
   it('closes a section out of the dock — the fix for “no way to close it”', async () => {
     await openAScript()
-    clickTreeRow('Materials')
     clickTreeRow('Cuts')
-
-    click(dock().querySelector<HTMLElement>('[aria-label="Close Materials"]')!)
     expect(sectionNames()).toEqual(['Project', 'Cuts'])
 
     click(dock().querySelector<HTMLElement>('[aria-label="Close Cuts"]')!)
@@ -235,21 +228,21 @@ describe('collapsing and closing are two different acts', () => {
 
   it('re-opens a closed section from the same tree row', async () => {
     await openAScript()
-    clickTreeRow('Materials')
-    click(dock().querySelector<HTMLElement>('[aria-label="Close Materials"]')!)
-    clickTreeRow('Materials')
-    expect(sectionNames()).toEqual(['Project', 'Materials'])
+    clickTreeRow('Cuts')
+    click(dock().querySelector<HTMLElement>('[aria-label="Close Cuts"]')!)
+    clickTreeRow('Cuts')
+    expect(sectionNames()).toEqual(['Project', 'Cuts'])
   })
 
   it('unfolds a collapsed section when the tree asks for it again', async () => {
     await openAScript()
-    clickTreeRow('Materials')
-    click(headerFor('Materials'))
-    expect(headerFor('Materials').getAttribute('aria-expanded')).toBe('false')
-    // Asking for Materials must always end with Materials in front of you — never with
-    // a header that was quietly there already.
-    clickTreeRow('Materials')
-    expect(headerFor('Materials').getAttribute('aria-expanded')).toBe('true')
+    clickTreeRow('Cuts')
+    click(headerFor('Cuts'))
+    expect(headerFor('Cuts').getAttribute('aria-expanded')).toBe('false')
+    // Asking for Cuts must always end with Cuts in front of you — never with a header
+    // that was quietly there already.
+    clickTreeRow('Cuts')
+    expect(headerFor('Cuts').getAttribute('aria-expanded')).toBe('true')
   })
 
   it('never offers a way to close the tree', async () => {
@@ -260,5 +253,26 @@ describe('collapsing and closing are two different acts', () => {
     click(headerFor('Project'))
     expect(headerFor('Project').getAttribute('aria-expanded')).toBe('false')
     expect(sectionNames()).toContain('Project')
+  })
+})
+
+describe('the dock\'s Materials section is gone (ADR 0040 second addendum)', () => {
+  it('never grows a "Materials" dock section — clicking the tree row opens the pane instead', async () => {
+    await openAScript()
+    clickTreeRow('Materials')
+    expect(sectionNames()).toEqual(['Project'])
+    expect(document.querySelector('.mr-pane')).not.toBeNull()
+  })
+
+  it('the tree\'s Materials branch still expands via its own chevron, independent of the pane', async () => {
+    await openAScript()
+    act(() => studio().addMaterial())
+    const materialsRow = [...dock().querySelectorAll<HTMLElement>('.pt-row')].find(
+      (el) => el.querySelector('.pt-label')?.textContent?.trim() === 'Materials',
+    )!
+    click(materialsRow.querySelector<HTMLElement>('.pt-twisty-hit')!)
+    // The chevron only expands/collapses — it never opens the pane.
+    expect(document.querySelector('.mr-pane')).toBeNull()
+    expect(materialsRow.getAttribute('aria-expanded')).toBe('true')
   })
 })

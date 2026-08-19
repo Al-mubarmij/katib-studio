@@ -45,6 +45,8 @@ export type ContextMenuKind =
   | 'manuscript'
   | 'tree-document'
   | 'tree-section'
+  /** A material child row (ADR 0040 second addendum): Open · Read beside · Remove. */
+  | 'tree-material'
   | 'panel'
   | 'deliverable'
 
@@ -70,6 +72,9 @@ export interface ContextMenuSeam {
    * The page holds the menu back until these agree.
    */
   selectedSectionId: string | null
+  /** The same fact, for a MATERIAL row (ADR 0040 second addendum) — `tree-material`'s
+   *  own hold-back gate reads this instead of `selectedSectionId`. */
+  selectedMaterialId: string | null
 }
 
 export interface ContextMenuProps {

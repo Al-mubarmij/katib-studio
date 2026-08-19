@@ -384,18 +384,68 @@
    undo history alive across a switch. */
 .ed-centre {
   grid-area: stage;
-  display: flex;
   min-inline-size: 0;
   min-block-size: 0;
+  /* A query container for the pane's own `@container` breakpoint (`materials.css`), so
+     the stacked treatment fires when the DOCKS leave the stage narrow, not only when the
+     whole window does — a plain `@media` cannot see the difference. Kept a SEPARATE
+     element from `.ed-stage` below on purpose (found live fixing F1 of ADR 0040): a
+     container query only ever matches a container's DESCENDANTS, never the container
+     itself — a self-targeting `@container` rule was verified to silently never match —
+     so the element this breakpoint QUERIES (`.ed-centre`) and the element whose
+     `flex-wrap` it TOGGLES (`.ed-stage`) have to be two different elements. */
+  container-type: inline-size;
 }
 /* REQUIRED: the wrapper sets its own `display`, which would otherwise beat the UA
    `[hidden]` rule and leave the manuscript on screen behind the project view. */
 .ed-centre[hidden] {
   display: none;
 }
-.ed-centre > .ed-manuscript {
-  flex: 1;
+/* `.ed-centre`'s OWN flex row — the manuscript beside the pane.
+ *
+ * THE FLEX-WRAP TRAP (found live verifying F1 of ADR 0040, a second face of the trap
+ * already documented below on `.ed-ms-scroll`'s side): `flex-wrap: wrap` decides
+ * whether two items fit on ONE line using their HYPOTHETICAL sizes — each item's own
+ * flex-basis, clamped to its min/max — never the smaller size `flex-shrink` would
+ * actually resolve them to. The pane's flex-basis is its PERSISTED width
+ * (`var(--ed-beside-w)`, `materials.css`), not its 18rem floor, so with `wrap` sitting
+ * here permanently, the pane was wrapping onto its own line — LOOKING stacked, but
+ * without the stacked styling that lives in the breakpoint below — the moment the
+ * manuscript's 34rem floor plus the pane's CURRENT width stopped fitting, which for
+ * the studied 26rem default is 60rem: the exact width a writer meets at 1440×900 with
+ * both docks at their own defaults, the ordinary case F1 exists to fix. `nowrap` here
+ * removes that hidden trigger entirely, so `flex-shrink` (and each child's own
+ * `min-inline-size`) is the ONLY thing deciding how narrow the pane gets, all the way
+ * down to the two floors' true 52rem minimum — where the breakpoint below turns
+ * `flex-wrap` back to `wrap` ON PURPOSE, the one place an actual second line is wanted.
+ */
+.ed-stage {
+  display: flex;
+  flex-wrap: nowrap;
   min-inline-size: 0;
+  min-block-size: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ed-stage > .ed-manuscript {
+  flex: 1;
+  /* The floor a three-word Arabic heading needs so it can never wrap to three lines
+     while the materials pane is open (ADR 0040 §3, C-004). `min(100%, 34rem)` is a real
+     floor on a wide stage and simply the container's own width on a narrow one, so it
+     never forces horizontal overflow at any width. */
+  min-inline-size: min(100%, 34rem);
+  /* THE FLEX-WRAP TRAP (found live while verifying ADR 0040 §3): with `flex-wrap: wrap`
+     — which `.ed-stage` above still carries once the narrow breakpoint restores it —
+     cross-axis sizing moves from plain `align-items: stretch` (which always fills the
+     container, and is what governs it in the ordinary `nowrap` case above) to
+     `align-content`'s PER-LINE distribution, and a line whose content is already taller
+     than the container is never SHRUNK back down, only grown. One long document was
+     enough to trip it, with no materials pane involved at all: the manuscript measured
+     taller than the stage and neither it nor `.ed-ms-scroll` inside it ever saw a
+     bounded height to scroll within, so the page silently grew past the window instead
+     of scrolling. `max-block-size: 100%` is the cap `align-content` will not supply on
+     its own; `.ed-ms-scroll`'s own `overflow-y` does the rest. */
+  max-block-size: 100%;
 }
 
 .ed-manuscript {

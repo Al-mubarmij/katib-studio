@@ -158,6 +158,13 @@ export interface CommandContext {
   materials: readonly { id: string; title: string }[]
   /** Say that a section rests on a material. Linking the same pair twice does nothing. */
   linkMaterial: (materialId: string, sectionId: string) => void
+  /**
+   * Remove a material outright (ADR 0040 second addendum's `edit.removeMaterial`, the
+   * tree's own context-menu route now that the dock's row icon is gone). A top-level
+   * provider action, exactly the shape `removeSection` above already has — the guard
+   * against removing a still-linked material lives in the provider, unchanged here.
+   */
+  removeMaterial: (id: string) => void
   undo: () => void
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
@@ -630,6 +637,48 @@ const REGISTRY: CommandEntry[] = [
       },
     ]
   },
+  /**
+   * OPEN and REMOVE a material (ADR 0040 second addendum). The dock's own list is
+   * gone, so these two rows — and the tree's right-click menu, which resolves to the
+   * same registry commands (`contextMenus.ts`'s own parity rule) — are what makes a
+   * material's own actions reachable from the menu bar and the palette too, exactly
+   * like `edit.addSection`/`edit.removeSection` already do for a section. Both act on
+   * `editor.selectedMaterial` — the material a right-click in the tree just picked —
+   * which is null until then, so both sit greyed on an ordinary click through the menu.
+   */
+  {
+    id: 'edit.openMaterial',
+    label: (c) => {
+      const name = c.editor?.selectedMaterial?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Open "${shown}"` : 'Open material'
+    },
+    menu: ['Edit'],
+    group: 'materials',
+    enabled: (c) => c.editor?.selectedMaterial != null,
+    run: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      if (id) c.editor?.openMaterial?.(id)
+    },
+  },
+  {
+    id: 'edit.removeMaterial',
+    label: (c) => {
+      const name = c.editor?.selectedMaterial?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Remove "${shown}"` : 'Remove material'
+    },
+    menu: ['Edit'],
+    group: 'materials',
+    enabled: (c) => c.editor?.selectedMaterial != null,
+    // The provider itself refuses to remove a still-linked material (unchanged by this
+    // phase); this row does not duplicate that check, the same way `removeSection`
+    // does not duplicate any of ITS own provider-side rules.
+    run: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      if (id) c.removeMaterial(id)
+    },
+  },
   {
     id: 'edit.saveLine',
     // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
@@ -1085,7 +1134,22 @@ const REGISTRY: CommandEntry[] = [
   },
 
   /**
-   * VIEW ▸ READ BESIDE — the Centre's one companion pane (ADR 0031, N4).
+   * VIEW ▸ MATERIALS BESIDE THE SCRIPT — the Centre's one companion pane, wholesale
+   * (ADR 0031, reworked as an accordion of every material by ADR 0040). The masthead's
+   * Materials chip drives the exact same switch; this is its View-menu handle.
+   */
+  {
+    id: 'view.materialsBeside',
+    label: 'Materials beside the script',
+    menu: ['View'],
+    enabled: inEditor,
+    checked: (c) => c.editor?.besidePaneOpen ?? false,
+    run: (c) => c.editor?.toggleBesidePane?.(),
+  },
+
+  /**
+   * VIEW ▸ READ BESIDE — one material's OWN row in that pane (ADR 0031, N4; ADR 0040
+   * changes what asking for a row DOES, not the row itself).
    *
    * Scrivener's `View ▸ Editor Layout ▸ Split`, Ulysses' Split View / Second Editor and
    * Word's `View ▸ View Side by Side` are the same command in three tools, and the
@@ -1093,8 +1157,9 @@ const REGISTRY: CommandEntry[] = [
    * document's materials — exactly as `Edit ▸ Link to source` does, so adding a source
    * adds a row with no code change.
    *
-   * `checked` rather than a separate close row: the pane holds ONE material, so asking
-   * for the one already there is what closes it, and a tick is how a menu says which.
+   * `checked` is now "open AND this one expanded" — the pane holds every material at
+   * once, so a tick says which are actually showing their text right now, not which one
+   * swapped in.
    */
   (ctx) => {
     const rows: Command[] = ctx.materials.map((material) => ({
@@ -1102,7 +1167,8 @@ const REGISTRY: CommandEntry[] = [
       label: material.title.trim() || 'Untitled material',
       menu: ['View', 'Read beside'],
       enabled: inEditor,
-      checked: (c: CommandContext) => c.editor?.besideMaterialId === material.id,
+      checked: (c: CommandContext) =>
+        (c.editor?.besidePaneOpen ?? false) && (c.editor?.isBesideExpanded?.(material.id) ?? false),
       run: (c: CommandContext) => c.editor?.readBeside?.(material.id),
     }))
     if (rows.length > 0) return rows
@@ -1116,6 +1182,35 @@ const REGISTRY: CommandEntry[] = [
         run: () => {},
       },
     ]
+  },
+
+  /**
+   * READ BESIDE — the generic, single-target version (ADR 0040 second addendum), for
+   * the material a right-click just picked in the tree rather than every material at
+   * once. The `Read beside` submenu above is still the DATA-driven list ("adding a
+   * source adds a row"); this is what the tree's own context menu resolves to, so that
+   * menu carries a real menu-bar-reachable command the way `contextMenus.ts` requires,
+   * without a submenu row of its own to reach for by id (its id is fixed; the
+   * submenu's are not).
+   */
+  {
+    id: 'view.readBesideMaterial',
+    label: (c) => {
+      const name = c.editor?.selectedMaterial?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Read "${shown}" beside the script` : 'Read beside the script'
+    },
+    menu: ['View'],
+    enabled: (c) => c.editor?.selectedMaterial != null,
+    checked: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      if (!id) return false
+      return (c.editor?.besidePaneOpen ?? false) && (c.editor?.isBesideExpanded?.(id) ?? false)
+    },
+    run: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      if (id) c.editor?.readBeside?.(id)
+    },
   },
 
   {

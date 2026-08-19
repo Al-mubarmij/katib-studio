@@ -16,7 +16,7 @@
  *
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
-import { type RangeComment, type Section } from '@katib/core'
+import { type DocumentMaterialUsage, type RangeComment, type Section } from '@katib/core'
 import { type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 
@@ -43,7 +43,7 @@ export type TreeAction =
    * root views are.
    */
   | { kind: 'open-deliverable'; deliverable: string; documentId: string }
-  /** Show a list in the Navigator's own panel (Materials · Cuts keep their rich UI). */
+  /** Show a list in the Navigator's own panel (Cuts keeps its own tray). */
   | { kind: 'open-panel'; panel: NavigatorPanelId }
   /**
    * Swap the middle to one Material's own reading surface (ADR 0031). Separate from
@@ -51,6 +51,13 @@ export type TreeAction =
    * writer made, so its id can never be a closed union.
    */
   | { kind: 'open-material'; materialId: string }
+  /**
+   * The Materials branch row's own primary action (ADR 0040 second addendum): open the
+   * Centre's companion pane, beside the script — never the dock, which no longer has a
+   * Materials section to open. Its chevron still only expands/collapses the branch; this
+   * is a SEPARATE action, the same way a section's twisty and its own click are.
+   */
+  | { kind: 'open-materials-beside' }
   /** Reveal a list in the container that already owns it (Versions → Properties ▸ History). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
@@ -79,15 +86,21 @@ export type ProjectViewId =
   /** The as-recorded and translated transcripts (`FR-U267`, ADR 0036 §3). */
   | 'transcript'
 
-/** The two lists that keep a rich Navigator section of their own. */
-export type NavigatorPanelId = 'materials' | 'cuts'
+/**
+ * The one list that still keeps a rich Navigator section of its own. Materials left this
+ * union in ADR 0040's second addendum: the tree's own Materials branch is the one list
+ * now, and a saved layout naming `'materials'` here simply reads forward as absent (see
+ * `isNavigatorPanel` in `EditorPage.tsx`) — nothing crashes, the dock just never grows a
+ * section for a panel that no longer exists.
+ */
+export type NavigatorPanelId = 'cuts'
 
 /**
- * The dock's own display order for those sections (ADR 0023 addendum, N2). They stack
- * under the tree in THIS order however the writer opened them, the way VS Code's views
- * keep their place in the Explorer rather than piling up in click order.
+ * The dock's own display order for those sections (ADR 0023 addendum, N2). Only one
+ * remains after ADR 0040's second addendum; the type stays an array (not a bare
+ * constant) so a later panel can rejoin it with no shape change here.
  */
-export const NAVIGATOR_PANELS: readonly NavigatorPanelId[] = ['materials', 'cuts']
+export const NAVIGATOR_PANELS: readonly NavigatorPanelId[] = ['cuts']
 
 /**
  * Every collapsible section of the Navigator: the project tree, plus the panels. The
@@ -126,6 +139,13 @@ export interface TreeRow {
    * (ADR 0008: a capability leaves the plan by ADR, never by omission).
    */
   reorder?: { group: string; id: string }
+  /**
+   * A row-level "+" action, beside its primary click (ADR 0040 second addendum) — VS
+   * Code's section-action convention, adapted to this tree's own idiom. Data, not a
+   * callback: `ProjectTree` reads it to decide whether to render the button at all, and
+   * `EditorPage` supplies the ONE handler for the kind named (today, only `'material'`).
+   */
+  addAction?: 'material'
 }
 
 /** A material as the tree needs to see it — its identity and the name it shows under. */
@@ -174,6 +194,12 @@ export interface ProjectTreeInput {
   materials: readonly TreeMaterial[]
   /** Which Material's reading view is showing, when `activeView` is `material`. */
   activeMaterialId: string | null
+  /**
+   * Which sources have made it into the writing (ADR 0026) — read the same way the
+   * dock's own list used to; each material child row now states its own mark (ADR 0040
+   * second addendum: it left the dock's rows when the dock's Materials section did).
+   */
+  materialUsage: DocumentMaterialUsage
   /** Which node ids are expanded. A node not listed is collapsed. */
   expanded: ReadonlySet<string>
   /** The middle view showing now, so the matching row can read as current. */
@@ -358,13 +384,17 @@ function pushDocumentNodes(
 }
 
 /**
- * Materials, and one row per source (ADR 0031).
+ * Materials, and one row per source (ADR 0031, ADR 0040).
  *
- * The parent row is unchanged: it still OPENS THE DOCK SECTION, which is where the list,
- * the usage marks and the link machinery live (ADR 0023 — a primary row goes somewhere,
- * and this one still goes there). What is new is that it now expands, and each child is
- * a primary row onto that Material's own reading surface — the full view sized for a
- * 10,000-word document rather than a card field in a 232px column.
+ * The parent row's primary click OPENS THE PANE beside the script (ADR 0040 second
+ * addendum: the dock's Materials section is gone, so there is no panel left to open
+ * there) — its own `addAction` also puts an "Add material" affordance on this exact row,
+ * VS Code's section-action convention. The chevron is a SEPARATE act, same as ever: it
+ * only expands the branch to show the child rows below. Each child is a primary row onto
+ * that Material's own reading surface, and now states its used/unused mark (ADR 0026) —
+ * relocated from the dock's own list rows to the ONE list left (ADR 0040 second
+ * addendum: the tree/dock duplication the first addendum deferred to F6 is resolved by
+ * removing the dock's copy outright, not by consolidating two lists into one elsewhere).
  */
 function pushMaterials(
   input: ProjectTreeInput,
@@ -373,13 +403,17 @@ function pushMaterials(
 ): void {
   const id = rootNodeId('materials')
   const materials = input.materials
+  const usedIds = new Set(
+    input.materialUsage.materials.filter((entry) => entry.used).map((entry) => entry.materialId),
+  )
   push({
     id,
     label: ROOT_LABELS.materials,
     depth: 1,
-    action: { kind: 'open-panel', panel: 'materials' },
+    action: { kind: 'open-materials-beside' },
     expandable: materials.length > 0,
     count: countOf(materials.length),
+    addAction: 'material',
   })
   if (materials.length === 0 || !isOpen(id)) return
   for (const material of materials) {
@@ -389,6 +423,7 @@ function pushMaterials(
       depth: 2,
       action: { kind: 'open-material', materialId: material.id },
       current: input.activeView === 'material' && input.activeMaterialId === material.id,
+      note: usedIds.has(material.id) ? 'Used' : 'Unused',
     })
   }
 }

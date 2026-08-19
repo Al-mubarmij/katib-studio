@@ -71,6 +71,13 @@ interface ProjectTreeProps {
   onActivate: (row: TreeRow, moveFocus: boolean) => void
   /** Move one reorderable row to another's place — the binder's drag, kept (ADR 0008). */
   onReorder: (fromId: string, toId: string) => void
+  /**
+   * The tree's one row-level "+" (ADR 0040 second addendum) — today only the Materials
+   * branch carries `addAction: 'material'`, so this is the one handler for it. A plain
+   * callback rather than a per-row one: there is exactly one kind of add action in the
+   * tree right now, and a second would get its own field the same way `addAction` did.
+   */
+  onAddMaterial: () => void
 }
 
 function ChevronUp() {
@@ -85,6 +92,15 @@ function ChevronDown() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M6 9l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** The tree's own "+" (ADR 0040 second addendum) — VS Code's section-action glyph. */
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </svg>
   )
 }
@@ -137,6 +153,7 @@ export function ProjectTree({
   onToggle,
   onActivate,
   onReorder,
+  onAddMaterial,
 }: ProjectTreeProps) {
   // Drag-reorder state, scoped to one reorderable group at a time.
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -328,6 +345,11 @@ export function ProjectTree({
             data-tree-document-id={
               row.action.kind === 'open-document' ? row.action.documentId : undefined
             }
+            // The same handle for a MATERIAL child row (ADR 0040 second addendum), so a
+            // right-click can offer Open · Read beside the script · Remove.
+            data-tree-material-id={
+              row.action.kind === 'open-material' ? row.action.materialId : undefined
+            }
             tabIndex={row.id === tabStopId ? 0 : -1}
             className={cn(
               'pt-row',
@@ -407,6 +429,27 @@ export function ProjectTree({
                   }}
                 >
                   <ChevronDown />
+                </button>
+              </span>
+            )}
+
+            {/* The row's own "+" (ADR 0040 second addendum) — quiet until hovered or
+                focused, the same hover-reveal shape the reorder pair above already
+                uses, so it stays keyboard-reachable (WCAG 2.1.1) without competing with
+                the row's own label for permanent width. `stopPropagation` keeps a click
+                here from also firing the row's own primary action. */}
+            {row.addAction === 'material' && (
+              <span className="pt-add">
+                <button
+                  type="button"
+                  className="pt-add-btn"
+                  aria-label="Add material"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onAddMaterial()
+                  }}
+                >
+                  <PlusIcon />
                 </button>
               </span>
             )}

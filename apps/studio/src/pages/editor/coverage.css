@@ -1,7 +1,14 @@
 /*
- * Source→line links + the Coverage lens — one instrument, one sheet, three homes: the
- * small "N sources" mark in the manuscript's section hover-tools row, the "Linked to:"
- * line on a material's card in the Navigator, and the Coverage lens itself.
+ * Source→line links + the Coverage lens — one instrument, one sheet, two homes now: the
+ * small "N sources" mark in the manuscript's section hover-tools row, and the Coverage
+ * lens itself. The "Linked to:" line used to be a third home, on a material's card in
+ * the Navigator — ADR 0040's Addendum removed the card itself, and its second addendum
+ * removed the dock's whole Materials section (the tree's own branch is the one list
+ * now, `ProjectTree.tsx`) — and moved that line onto the material's own full page
+ * (`.mr-section-links` in `materials/materials.css`), the one surface left that still
+ * inspects a Material closely enough to need it. The totals-and-filter block that used
+ * to sit here too (the dock's own usage summary) left with the rest of that section; the
+ * SAME filter now lives on the read-beside pane's own header (`materials/materials.css`).
  *
  * Kept out of editor.css for the same reason takes.css and clips.css are: the whole
  * instrument can be lifted or retired in one piece.
@@ -17,97 +24,6 @@
 /* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the marks beside it. */
 .ed-source-chip {
   flex: none;
-}
-
-/* ---- used and unused research ------------------------------------------- */
-/* The totals and the filter above the list — Final Cut's browser filter, in its own
-   words ("Unused"). The count is a fact; the note says what "used" means and what it
-   does not imply. Nothing here carries meaning by colour (ADR 0004). */
-.ed-materials-usage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-  padding-block-end: var(--w-space-3);
-  border-block-end: 1px solid var(--w-line-hairline);
-  margin-block-end: var(--w-space-3);
-}
-.ed-materials-usage-count {
-  margin: 0;
-}
-.ed-materials-usage-note {
-  margin: 0;
-}
-/* The per-card mark — the other half of the pair (Final Cut ships the filter AND the
-   line on the row). A word, never a dot or a hue. */
-/* "USED" / "UNUSED" — a kind stamped on the card (`.w-stamp`), which is what Final
-   Cut's row mark is. Never a dot and never a hue (ADR 0004). */
-.ed-material-usage {
-  margin: var(--w-space-2) 0 0;
-}
-
-/* The two ways from a list row to the real reading surface (ADR 0031). Laid out as a
-   row with a gap, because two bare text actions with no space between them read as one
-   run-on word ("OpenRead beside the script" — found in the walkthrough). */
-.ed-material-open {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--w-space-3);
-  margin: var(--w-space-2) 0 0;
-}
-
-/* ---- "Linked to:" on a material card ------------------------------------ */
-/* A plain sentence, then the sections as small chips: the section name jumps to it,
-   the × takes the link off. Same chip grammar as the manuscript's threads. */
-.ed-material-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--w-space-1);
-}
-.ed-material-links.is-bare {
-  font-style: italic;
-}
-.ed-material-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  padding-inline: var(--w-space-1);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-}
-.ed-material-link-open {
-  font-family: inherit;
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  max-inline-size: 14ch;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ed-material-link-open:hover {
-  color: var(--w-ink-primary);
-}
-.ed-material-link-remove {
-  font-family: inherit;
-  line-height: 1;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.ed-material-link-remove:hover {
-  color: var(--w-ink-primary);
-}
-.ed-material-link-open:focus-visible,
-.ed-material-link-remove:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
 }
 
 /* ---- the Coverage lens --------------------------------------------------- */

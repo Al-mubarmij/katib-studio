@@ -339,6 +339,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     markPromisePayoff: () => {},
     materials: [],
     linkMaterial: () => {},
+    removeMaterial: () => {},
     undo: () => {},
     redo: () => {},
     openPalette: () => {},

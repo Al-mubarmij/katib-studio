@@ -13,7 +13,9 @@ describe('saved workspace compatibility', () => {
       rightWidth: 340,
       shelfHeight: 220,
       // The Navigator's four tabs became one tree plus two panels (ADR 0023). A layout
-      // saved by an older build still names a TAB, and it must be read forward.
+      // saved by an older build still names a TAB, and it must be read forward — even
+      // one naming 'materials', which ADR 0040's second addendum retired outright (the
+      // dock has no Materials panel to restore any more, so it reads forward as none).
       navigatorTab: 'materials',
       propertiesTab: 'history',
       shelfTab: 'rhythm',
@@ -27,7 +29,7 @@ describe('saved workspace compatibility', () => {
       leftWidth: 250,
       rightWidth: 340,
       shelfHeight: 220,
-      navigatorPanels: ['materials'],
+      navigatorPanels: [],
       navigatorCollapsed: [],
       propertiesTab: 'history',
       shelfTab: 'rhythm',
@@ -35,8 +37,28 @@ describe('saved workspace compatibility', () => {
       // it reads as the studied default rather than being thrown away (N1) — the same
       // read-forward rule the shelf and the tabs already had.
       editorWidth: 'standard',
+      // A layout saved before the materials pane's own width existed (ADR 0040) reads
+      // forward the same way.
+      besideWidth: 416,
     })
     expect(restored).not.toHaveProperty('previewCanvas')
+  })
+
+  it('carries the writer\'s chosen materials-pane width, and reads an older layout forward to the default (ADR 0040)', () => {
+    const base = {
+      showProperties: true,
+      leftWidth: 250,
+      rightWidth: 340,
+      shelfHeight: 220,
+      propertiesTab: 'inspector',
+      shelfTab: 'findings',
+    }
+    expect(parseSavedLayout({ ...base, besideWidth: 500 })?.besideWidth).toBe(500)
+    // A layout saved before this field existed simply has no width in it.
+    expect(parseSavedLayout(base)?.besideWidth).toBe(416)
+    // Clamped to the same bounds the drag itself is clamped to.
+    expect(parseSavedLayout({ ...base, besideWidth: 10 })?.besideWidth).toBe(288)
+    expect(parseSavedLayout({ ...base, besideWidth: 5000 })?.besideWidth).toBe(640)
   })
 
   it('carries the writer\'s chosen editor width, and refuses one it does not have', () => {
@@ -70,12 +92,26 @@ describe('pending passage target validity', () => {
   })
 })
 
-describe('the Navigator tabs read forward into the stack (ADR 0023 and its addendum)', () => {
+describe('the Navigator tabs read forward into the stack (ADR 0023 and its addenda)', () => {
   const base = { showProperties: true, leftWidth: 250, rightWidth: 340 }
 
-  it('keeps the two tabs that kept a panel, now as a stack of one', () => {
-    expect(parseSavedLayout({ ...base, navigatorTab: 'materials' })?.navigatorPanels).toEqual(['materials'])
+  it('keeps the one tab that still keeps a panel, as a stack of one', () => {
     expect(parseSavedLayout({ ...base, navigatorTab: 'cuts' })?.navigatorPanels).toEqual(['cuts'])
+  })
+
+  it('reads a layout naming the dock\'s own retired Materials panel forward as absent (ADR 0040 second addendum)', () => {
+    // Materials stopped being a dock panel outright — not merely an edit-form (the
+    // first Addendum's own move) — so a build that still names it opens with the tree
+    // alone, the same as any panel this dock never had, rather than crashing or
+    // reviving a section that no longer exists.
+    expect(parseSavedLayout({ ...base, navigatorTab: 'materials' })?.navigatorPanels).toEqual([])
+    expect(parseSavedLayout({ ...base, navigatorPanel: 'materials' })?.navigatorPanels).toEqual([])
+    expect(parseSavedLayout({ ...base, navigatorPanels: ['materials'] })?.navigatorPanels).toEqual([])
+    // Mixed with a panel that DOES still exist: only the real one survives, in the
+    // dock's own order, exactly as an unknown/misspelled entry always has.
+    expect(
+      parseSavedLayout({ ...base, navigatorPanels: ['materials', 'cuts'] })?.navigatorPanels,
+    ).toEqual(['cuts'])
   })
 
   it('opens with the tree alone for the two the tree absorbed', () => {
@@ -97,15 +133,13 @@ describe('the Navigator tabs read forward into the stack (ADR 0023 and its adden
     expect(parseSavedLayout({ ...base, navigatorPanel: 'nonsense' })?.navigatorPanels).toEqual([])
   })
 
-  it('restores several open sections, in the dock\'s own order', () => {
-    // Saved in the other order on purpose: the dock reads the same however the writer
-    // opened them, which is what makes the stack a place rather than a pile.
+  it('restores an open section, and drops a duplicated or unknown one', () => {
     expect(
-      parseSavedLayout({ ...base, navigatorPanels: ['cuts', 'materials'] })?.navigatorPanels,
-    ).toEqual(['materials', 'cuts'])
+      parseSavedLayout({ ...base, navigatorPanels: ['cuts', 'nonsense'] })?.navigatorPanels,
+    ).toEqual(['cuts'])
     expect(
-      parseSavedLayout({ ...base, navigatorPanels: ['materials', 'nonsense', 'materials'] })?.navigatorPanels,
-    ).toEqual(['materials'])
+      parseSavedLayout({ ...base, navigatorPanels: ['cuts', 'cuts'] })?.navigatorPanels,
+    ).toEqual(['cuts'])
   })
 
   it('restores which sections were folded, and refuses a section it does not have', () => {

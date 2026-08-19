@@ -57,6 +57,7 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     versionCount: 0,
     materials: [],
     activeMaterialId: null,
+    materialUsage: { materials: [], used: 0, unused: 0 },
     expanded: defaultExpanded(DOC_ID),
     activeView: null,
     deliverableNodes: [
@@ -114,7 +115,9 @@ describe('the project tree model', () => {
 
   it('routes each node to the container that already owns its fact', () => {
     const rows = buildProjectTree(input())
-    expect(find(rows, 'Materials')?.action).toEqual({ kind: 'open-panel', panel: 'materials' })
+    // ADR 0040 second addendum: the dock's Materials section is gone, so the row's
+    // primary click goes to the Centre's companion pane instead of a dock panel.
+    expect(find(rows, 'Materials')?.action).toEqual({ kind: 'open-materials-beside' })
     expect(find(rows, 'Cuts')?.action).toEqual({ kind: 'open-panel', panel: 'cuts' })
     // Versions live in Properties ▸ History (ADR 0013) — the tree reveals that home
     // rather than growing a second copy of the version graph.
@@ -373,7 +376,7 @@ describe('Packaging and Deliverables hang under the document they act on', () =>
   })
 })
 
-/* ---- Materials, and one row per source (ADR 0031, N4) ------------------------ */
+/* ---- Materials, and one row per source (ADR 0031, N4, ADR 0040) --------------- */
 
 describe('the Materials node lists the sources you can go and read', () => {
   const SOURCES = [
@@ -396,11 +399,18 @@ describe('the Materials node lists the sources you can go and read', () => {
     expect(node?.count).toBe(2)
   })
 
-  it('keeps opening the dock panel itself — a primary row still goes where it went', () => {
-    expect(find(withSources(), 'Materials')?.action).toEqual({
-      kind: 'open-panel',
-      panel: 'materials',
-    })
+  it('opens the Centre\'s companion pane on a primary click (ADR 0040 second addendum)', () => {
+    // The dock's Materials section is gone, so the branch row's own click can no
+    // longer open a dock panel — it goes to the pane beside the script instead. The
+    // chevron (tested via `expandable`/`expanded` above) is a separate act.
+    expect(find(withSources(), 'Materials')?.action).toEqual({ kind: 'open-materials-beside' })
+  })
+
+  it('carries its own "+" action, regardless of whether it has any sources yet', () => {
+    expect(find(buildProjectTree(input()), 'Materials')?.addAction).toBe('material')
+    expect(find(withSources(), 'Materials')?.addAction).toBe('material')
+    // No other row claims it — this is a per-row action, not a global one.
+    expect(find(withSources(), 'Cuts')?.addAction).toBeUndefined()
   })
 
   it('gives each source a row that opens its own reading surface', () => {
@@ -411,6 +421,26 @@ describe('the Materials node lists the sources you can go and read', () => {
     ])
     // Never an id, and never blank: an untitled source is named in the writer's words.
     expect(rows.map((row) => row.label)).toEqual(['INSAG-7 report', 'Untitled material'])
+  })
+
+  it('states each source\'s used/unused mark (ADR 0026), relocated from the dock\'s own rows', () => {
+    const rows = withSources({
+      materialUsage: {
+        materials: [
+          { materialId: 'm1', title: 'INSAG-7 report', sectionIds: ['s1'], used: true },
+          { materialId: 'm2', title: 'Untitled material', sectionIds: [], used: false },
+        ],
+        used: 1,
+        unused: 1,
+      },
+    })
+    expect(find(rows, 'INSAG-7 report')?.note).toBe('Used')
+    expect(find(rows, 'Untitled material')?.note).toBe('Unused')
+  })
+
+  it('marks a source unused by default, when the usage record says nothing about it', () => {
+    const rows = withSources()
+    expect(find(rows, 'INSAG-7 report')?.note).toBe('Unused')
   })
 
   it('marks exactly the source whose surface is showing, and only then', () => {

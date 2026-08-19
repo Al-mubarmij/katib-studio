@@ -1,0 +1,448 @@
+/**
+ * THE MATERIALS PANE, END TO END (ADR 0040, both addenda) — `toggleReadBeside`,
+ * `toggleBesidePane`, the masthead chip, the empty state, and — since the second
+ * addendum — the pane's own editable fields, its usage filter and its "Add material"
+ * action, driven the way a writer actually reaches them: through the project tree, a
+ * material's own full page and the manuscript's chip row, against the real `EditorPage`
+ * mounted over a real `StudioProvider`. `NavigatorSections.integration.test.tsx` is the
+ * harness this borrows — the same reason: acts, not pixels.
+ *
+ * The dock's own per-material button is gone (the second addendum removed the dock's
+ * Materials section outright), so a specific material's read-beside state is now
+ * reached the way the pane's own accordion IS the per-material toggle surface once it
+ * is open — its own chevron already calls `toggleReadBeside`, the very function the old
+ * dock button called — or, for the FIRST material (opening the pane from closed), the
+ * material's own full page carries the same "Read beside the script" button it always
+ * has (ADR 0031 §4).
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listFormats } from '@katib/packs'
+import {
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type StudioDocument,
+} from '@katib/core'
+import { EditorPage } from './EditorPage'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+class Documents implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  readonly save = vi.fn((document: StudioDocument) => {
+    this.docs.set(document.id, structuredClone(document))
+    return Promise.resolve()
+  })
+  readonly delete = vi.fn((id: string) => {
+    this.docs.delete(id)
+    return Promise.resolve()
+  })
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve(
+      [...this.docs.values()].map((document) => ({
+        id: document.id,
+        title: document.title,
+        formatId: document.formatId,
+        status: document.status,
+        updatedAt: document.updatedAt,
+        wordCount: 0,
+      })),
+    )
+  }
+  get(id: string): Promise<StudioDocument | undefined> {
+    return Promise.resolve(this.docs.get(id))
+  }
+}
+
+const noProjects: ProjectRepository = {
+  list: () => Promise.resolve([] as Project[]),
+  save: () => Promise.resolve(),
+  delete: () => Promise.resolve(),
+}
+
+let root: Root | null = null
+let host: HTMLElement | null = null
+let latest: StudioValue | null = null
+// A plain variable, not a live `HTMLElement.prototype.scrollIntoView` property read, so
+// asserting on it never trips `@typescript-eslint/unbound-method` — the stub still sits
+// on the prototype for every element created below.
+let scrollIntoViewSpy: ReturnType<typeof vi.fn>
+
+function studio(): StudioValue {
+  if (!latest) throw new Error('Studio was not mounted')
+  return latest
+}
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  scrollIntoViewSpy = vi.fn()
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: scrollIntoViewSpy,
+  })
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } })
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  latest = null
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  vi.unstubAllGlobals()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+async function openAScript(): Promise<void> {
+  function Probe() {
+    latest = useStudio()
+    return null
+  }
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  act(() => {
+    root?.render(
+      <StudioProvider repository={new Documents()} projectRepository={noProjects}>
+        <Probe />
+        <EditorPage />
+      </StudioProvider>,
+    )
+  })
+  const format = listFormats()[0]
+  if (!format) throw new Error('A format is required')
+  await act(async () => {
+    await studio().createDocument(format.id)
+  })
+}
+
+function click(element: HTMLElement): void {
+  act(() => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+}
+
+/** The tree's Materials branch row's own chevron — expands it to reveal the child rows,
+ *  without triggering the row's OWN click (which opens the pane, ADR 0040 second
+ *  addendum), the same distinction `ProjectTree`'s twisty hit target exists to make. */
+function expandMaterialsBranch(): void {
+  const row = [...document.querySelectorAll<HTMLElement>('.pt-row')].find(
+    (element) => element.querySelector('.pt-label')?.textContent?.trim() === 'Materials',
+  )
+  if (!row) throw new Error('No "Materials" row in the tree')
+  click(row.querySelector<HTMLElement>('.pt-twisty-hit')!)
+}
+
+function clickTreeRow(label: string): void {
+  const row = [...document.querySelectorAll<HTMLElement>('.pt-row')].find(
+    (element) => element.querySelector('.pt-label')?.textContent?.trim() === label,
+  )
+  if (!row) throw new Error(`No "${label}" row in the tree`)
+  click(row)
+}
+
+function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const proto = Object.getPrototypeOf(el) as object
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')!
+  descriptor.set!.call(el, value)
+  act(() => {
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+/** The masthead's Materials chip — the manuscript's own way in (ADR 0040 §4). */
+function materialsChip(): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('.ed-skim-toggle')].find(
+    (button) => button.querySelector('span')?.textContent === 'Materials',
+  )
+  if (!found) throw new Error('No Materials chip in the masthead')
+  return found
+}
+
+/**
+ * Create a material through the tree's own "+" (ADR 0040 second addendum: the dock's
+ * Materials section is gone, so this is the tree's own row-level add action now — the
+ * `addSectionAndReveal` precedent, applied to a material). This lands on the new
+ * material's OWN full page, Title focused (C-011, the 2026-08-18 run's own finding),
+ * which is also the simplest way for a test to find the fresh id and name it.
+ */
+function addMaterialViaTree(title: string): string {
+  const addButton = document.querySelector<HTMLButtonElement>('.pt-add-btn')!
+  click(addButton)
+  const active = document.activeElement
+  if (!(active instanceof HTMLInputElement) || !/^mv-.+-title$/.test(active.id)) {
+    throw new Error("Add material did not open the new material's own page and focus its Title (C-011)")
+  }
+  setNativeValue(active, title)
+  return active.id.replace(/^mv-/, '').replace(/-title$/, '')
+}
+
+/** The current full page's own "Read beside the script" toggle — unambiguous, since
+ *  only one material's full page is ever showing at once. */
+function besidePageButton(): HTMLButtonElement {
+  const found = document.querySelector<HTMLButtonElement>('.mr-head__beside')
+  if (!found) throw new Error('No "Read beside the script" button on the open page')
+  return found
+}
+
+const pane = (): HTMLElement | null => document.querySelector<HTMLElement>('.mr-pane')
+const paneToggleFor = (title: string): HTMLButtonElement | undefined =>
+  [...document.querySelectorAll<HTMLButtonElement>('.mr-pane-section__toggle')].find(
+    (b) => b.textContent === title,
+  )
+
+describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () => {
+  it('opens the pane WITH that material expanded and revealed, from closed', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    expect(pane()).toBeNull()
+
+    click(besidePageButton())
+
+    expect(pane()).not.toBeNull()
+    const toggle = paneToggleFor('INSAG-7 report')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    // The reveal — a real scrollIntoView call on the section, not a timer.
+    expect(scrollIntoViewSpy).toHaveBeenCalled()
+  })
+
+  it('expands (and reveals) a second material, leaving the first exactly as it was', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    click(besidePageButton())
+    addMaterialViaTree('Interview transcript')
+
+    click(besidePageButton())
+
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
+    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('collapses one material without closing the pane, through the pane\'s own accordion toggle', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    click(besidePageButton())
+    addMaterialViaTree('Interview transcript')
+    click(besidePageButton())
+
+    // The pane's own chevron IS `toggleReadBeside` for that row — the exact function
+    // the old dock button called, now reached the way the pane itself already offers.
+    click(paneToggleFor('INSAG-7 report')!)
+
+    expect(pane()).not.toBeNull()
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
+    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('marks the full page\'s own button pressed only while that material is expanded in an open pane', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    expect(besidePageButton().getAttribute('aria-pressed')).toBe('false')
+    expect(besidePageButton().textContent).toBe('Read beside the script')
+
+    // Expanding it returns the Centre to the manuscript (the pane is beside the
+    // SCRIPT), so the full page itself closes — the same "no visible change otherwise"
+    // fix the reborn D42/D43 test above covers from the other material's side.
+    click(besidePageButton())
+    expect(document.querySelector('.mr-view')).toBeNull()
+
+    // Reopening the SAME material's page shows its own button already pressed.
+    expandMaterialsBranch()
+    clickTreeRow('INSAG-7 report')
+    expect(besidePageButton().getAttribute('aria-pressed')).toBe('true')
+    expect(besidePageButton().textContent).toBe('Stop reading beside the script')
+
+    // Collapsing, unlike expanding, does NOT navigate away — folding a row shut is not
+    // a request to go anywhere, so the writer stays exactly where they were reading.
+    click(besidePageButton())
+    expect(document.querySelector('.mr-view')).not.toBeNull()
+    expect(besidePageButton().getAttribute('aria-pressed')).toBe('false')
+    expect(besidePageButton().textContent).toBe('Read beside the script')
+  })
+
+  it('returns the Centre to the manuscript when a project view was showing (the reborn D42/D43 complaint)', async () => {
+    // The walkthrough: pressing a material's read-beside button while a DIFFERENT
+    // material's full page fills the Centre updated the hidden pane and visibly did
+    // nothing, because the pane is a child of `.ed-centre`, which stays `hidden` for as
+    // long as a project view is open — the same shape as the original production-run
+    // complaint ("the screen did not visibly change"). `.ed-centre`'s own `hidden`
+    // attribute IS `projectView !== null`, so it doubles as the assertion.
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    click(besidePageButton()) // first is now expanded, pane open
+    addMaterialViaTree('Interview transcript')
+    expect(document.querySelector('.mr-view')).not.toBeNull() // the full page is showing
+    expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(true)
+
+    click(besidePageButton()) // toggles the SECOND material's own row
+
+    expect(document.querySelector('.mr-view')).toBeNull() // the full page is gone
+    expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(false)
+    expect(pane()).not.toBeNull()
+    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
+  })
+})
+
+describe('the Materials chip and View ▸ Materials beside the script (ADR 0040 §4)', () => {
+  it('opens and closes the pane wholesale, and its aria-pressed follows the pane', async () => {
+    await openAScript()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+    expect(pane()).toBeNull()
+
+    click(materialsChip())
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('true')
+    expect(pane()).not.toBeNull()
+
+    click(materialsChip())
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+    expect(pane()).toBeNull()
+  })
+
+  it('opens with the first material expanded when nothing was expanded before', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    addMaterialViaTree('Interview transcript')
+
+    click(materialsChip())
+
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('restores whatever was expanded before, on re-opening', async () => {
+    await openAScript()
+    addMaterialViaTree('INSAG-7 report')
+    addMaterialViaTree('Interview transcript')
+    click(besidePageButton()) // expands "Interview transcript" — its own page is open
+    click(materialsChip()) // close
+    expect(pane()).toBeNull()
+
+    click(materialsChip()) // re-open
+
+    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+describe('the tree\'s Materials branch row: click opens the pane, chevron only expands (ADR 0040 second addendum)', () => {
+  it('opens the pane on a plain click, never a dock section — there is none any more', async () => {
+    await openAScript()
+    clickTreeRow('Materials')
+    expect(pane()).not.toBeNull()
+    expect(
+      [...document.querySelectorAll('.ed-nav-section__toggle')].some(
+        (el) => el.textContent?.trim() === 'Materials',
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('the empty pane (ADR 0040 §5, its Add action from the second addendum)', () => {
+  it('says so, with an Add material action, never "Open Materials"', async () => {
+    await openAScript()
+
+    click(materialsChip())
+
+    expect(pane()).not.toBeNull()
+    expect(pane()!.textContent).toContain(
+      'No materials yet — research you add appears here to read beside the script.',
+    )
+    expect([...pane()!.querySelectorAll('button')].some((b) => b.textContent === 'Open Materials')).toBe(
+      false,
+    )
+    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Add material',
+    )!
+    expect(addButton).toBeTruthy()
+  })
+
+  it('creates a material, expands it IN the pane and focuses the pane\'s own Title field', async () => {
+    await openAScript()
+    click(materialsChip())
+    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Add material',
+    )!
+
+    click(addButton)
+
+    const active = document.activeElement
+    if (!(active instanceof HTMLInputElement) || !/^mr-pane-.+-title$/.test(active.id)) {
+      throw new Error("Add material from the pane did not focus the pane's OWN Title field")
+    }
+    // The pane never left — the full page never opened.
+    expect(document.querySelector('.mr-view')).toBeNull()
+    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-title$/, '')
+    expect(paneToggleFor('Untitled material')?.getAttribute('aria-controls')).toBe(
+      `mr-pane-${materialId}-region`,
+    )
+  })
+})
+
+describe('the pane\'s own fields are editable (ADR 0040 second addendum)', () => {
+  it('typing in the pane\'s body reaches the real provider, the same as the full page would', async () => {
+    await openAScript()
+    click(materialsChip())
+    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Add material',
+    )!
+    click(addButton)
+    const id = studio().activeDocument!.materials![0]!.id
+
+    const body = document.querySelector<HTMLTextAreaElement>('.mr-pane .mr-text')!
+    setNativeValue(body, 'What the source actually said.')
+
+    expect(studio().activeDocument!.materials!.find((m) => m.id === id)?.body).toBe(
+      'What the source actually said.',
+    )
+  })
+})
+
+describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock\'s own rows)', () => {
+  it('filters the accordion All · Used · Unused, against the real linked-section state', async () => {
+    await openAScript()
+    const firstId = addMaterialViaTree('INSAG-7 report')
+    const secondId = addMaterialViaTree('Interview transcript')
+    click(materialsChip())
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().linkMaterial(firstId, sectionId))
+    void secondId
+
+    const radios = [...document.querySelectorAll<HTMLButtonElement>('.mr-pane [role="radio"]')]
+    click(radios.find((b) => b.textContent === 'Used')!)
+    expect(
+      [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+    ).toEqual(['INSAG-7 report'])
+
+    click(radios.find((b) => b.textContent === 'Unused')!)
+    expect(
+      [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+    ).toEqual(['Interview transcript'])
+  })
+})

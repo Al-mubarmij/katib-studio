@@ -155,6 +155,20 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   },
 
   /**
+   * A MATERIAL CHILD ROW IN THE TREE (ADR 0040 second addendum). The dock's own
+   * Materials section is gone, so this is the material's own accelerator menu now —
+   * Open its full page, read it beside the script, or remove it outright. All three
+   * resolve to the SAME generic "acts on the row a right-click just picked" commands
+   * `tree-section`'s own rows use (`edit.openMaterial`, `view.readBesideMaterial`,
+   * `edit.removeMaterial`), never a per-material dynamic id: the row under the pointer
+   * IS the target, the same way `EditorPage` picks it before opening this menu.
+   */
+  'tree-material': {
+    label: 'Material',
+    rows: ['edit.openMaterial', 'view.readBesideMaterial', SEPARATOR, 'edit.removeMaterial'],
+  },
+
+  /**
    * A PANEL HEADER. The container toggles and the two layout resets — VS Code puts
    * exactly this menu on its own panel headers, and it is the answer to the question a
    * writer actually has with the pointer on a title bar: what else can be open, and

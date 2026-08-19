@@ -162,7 +162,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
   it('is a fifth chip beside the four that were there', async () => {
     await withScript()
     const chips = all<HTMLElement>('.ed-ms-lenses .ed-skim-toggle').map((el) => el.textContent)
-    expect(chips).toEqual(['Focus', 'Skim', 'Shorts', 'Coverage', 'Teleprompter'])
+    // A sixth chip, Materials, joined after this one shipped (ADR 0040 §4) — placed
+    // last because it is not a read lens (it does not replace the page).
+    expect(chips).toEqual(['Focus', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Materials'])
   })
 
   it('reads the script one complete sentence to a line, under its bracketed cue', async () => {

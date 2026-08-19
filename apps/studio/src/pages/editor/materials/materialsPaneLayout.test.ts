@@ -1,0 +1,233 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * THE PANE'S LAYOUT CONTRACT — a regression guard for the 0px root (ADR 0040 §2).
+ *
+ * The 2026-08-18 production run measured the read-beside pane rendering its own
+ * 28,235-character body at 0px computed height, with no scrollbar and no error (C-001).
+ * The cause was pure flex arithmetic: `.mr-pane .mr-body` carried `flex: 1;
+ * min-block-size: 0` while every sibling around it (the header, the source line, the
+ * quotation, the links) kept `min-block-size: auto` — so the moment they outgrew the
+ * pane, the flexbox took the WHOLE shortfall out of the one shrinkable child, which was
+ * the document the pane exists to show.
+ *
+ * jsdom has no layout engine (every box it reports is 0×0 whether the CSS is right or
+ * wrong), so this cannot be caught by rendering — the same reason
+ * `projectTreeLayout.test.ts` reads its stylesheet as text rather than measuring a
+ * mounted tree. This does the same for `materials.css`: it pins the declarations the
+ * arithmetic rests on, so the exact pairing that produced the 0px body can never come
+ * back in silence. The visible result (a 28k-character material actually showing, full
+ * height, in a real browser) is the fresh-browser walkthrough's job; this is what stops
+ * it regressing between walkthroughs.
+ */
+const CSS = readFileSync(
+  resolve(process.cwd(), 'src/pages/editor/materials/materials.css'),
+  'utf8',
+  // Comments carry the reasoning (including the very words "flex: 1" while explaining
+  // why it must never come back) and would otherwise match as declarations.
+).replace(/\/\*[\s\S]*?\*\//g, '')
+
+/** Every declaration under one exact selector, merged in source order, from `source`. */
+function declarationsIn(source: string, selector: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [, selectors = '', body = ''] of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors.split(',').some((one) => one.trim() === selector)) continue
+    for (const declaration of body.split(';')) {
+      const colon = declaration.indexOf(':')
+      if (colon === -1) continue
+      out[declaration.slice(0, colon).trim()] = declaration.slice(colon + 1).trim()
+    }
+  }
+  return out
+}
+
+const declarationsFor = (selector: string): Record<string, string> => declarationsIn(CSS, selector)
+
+/**
+ * `CSS` with the narrow-stage `@media`/`@container` blocks removed entirely (however
+ * many rules each one holds), so a base-rule check (the side-by-side layout) cannot be
+ * satisfied by the STACKED override instead — the two intentionally disagree on
+ * `max-block-size` (`100%` beside the manuscript, `60vh` stacked beneath it), and
+ * `declarationsFor`'s plain source-order merge would otherwise silently read the later,
+ * narrower one back as if it were the base rule.
+ */
+const BASE_CSS = CSS.replace(/@(?:media|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+const baseDeclarationsFor = (selector: string): Record<string, string> => declarationsIn(BASE_CSS, selector)
+
+describe('the pane never re-competes for its own body\'s height (ADR 0040 §2)', () => {
+  it('declares no `.mr-pane .mr-body` rule at all — the exact selector the 0px bug lived on', () => {
+    // The fix is not a smaller shrink; it is that nothing in the pane shrinks the body.
+    // The selector that used to carry `flex: 1; min-block-size: 0` is gone outright.
+    expect(CSS).not.toMatch(/\.mr-pane\s+\.mr-body\s*\{/)
+  })
+
+  it('never pairs `flex: 1` with `min-block-size: 0` on the pane body or its text, under any selector', () => {
+    // A future rewrite could reintroduce the pairing under a different selector than the
+    // one named above (a nested class, a combinator). Catch the PAIRING itself, wherever
+    // it lands, on the two elements the run's finding was about.
+    for (const selector of ['.mr-pane .mr-body', '.mr-body', '.mr-pane .mr-text', '.mr-pane-section__body']) {
+      const decl = declarationsFor(selector)
+      const isCompeting = decl.flex === '1' && decl['min-block-size'] === '0'
+      expect(isCompeting, `${selector} must not pair flex: 1 with min-block-size: 0`).toBe(false)
+    }
+  })
+
+  it('grows the pane\'s text to its real content height, not a fraction of one', () => {
+    const text = declarationsFor('.mr-pane .mr-text')
+    expect(text['block-size']).toBe('auto')
+    expect(text['min-block-size']).toBe('0')
+    // No inner scrollbar and no resize handle competing with the pane's own scroll.
+    expect(text.overflow).toBe('hidden')
+    expect(text.resize).toBe('none')
+  })
+
+  it('makes the pane itself the one scroll container', () => {
+    const pane = declarationsFor('.mr-pane')
+    expect(pane['overflow-y']).toBe('auto')
+  })
+
+  it('gives no accordion section its own scroll or shrink floor', () => {
+    // A `DockSection` body scrolls itself because several bounded sections share ONE
+    // fixed-height dock column (`projectTree.css`). A pane section shares no such
+    // budget — the pane is the only thing with a fixed height — so its body must carry
+    // none of `DockSection`'s flex/overflow declarations, or the same competition would
+    // just move one level down.
+    const body = declarationsFor('.mr-pane-section__body')
+    expect(body.flex).toBeUndefined()
+    expect(body.overflow).toBeUndefined()
+  })
+})
+
+describe('the pane\'s width is a draggable, persisted split (ADR 0040 §3)', () => {
+  it('reads its width from the saved-layout custom property, with the studied 26rem fallback', () => {
+    const pane = declarationsFor('.mr-pane')
+    expect(pane.flex).toBe('0 1 var(--ed-beside-w, 26rem)')
+  })
+
+  it('keeps a real floor and a ceiling so it can never eat the manuscript\'s whole measure', () => {
+    const pane = declarationsFor('.mr-pane')
+    expect(pane['min-inline-size']).toBe('18rem')
+    expect(pane['max-inline-size']).toBe('50%')
+  })
+})
+
+describe('the flex-wrap trap (found live verifying ADR 0040 §3, not in any spec sentence)', () => {
+  // `.ed-stage { flex-wrap: wrap }` — restored only inside the narrow breakpoint below,
+  // F1's own fix — is what lets the pane drop below the manuscript when their two floors
+  // no longer fit side by side. That rule has a cost jsdom cannot see (it has no layout
+  // engine at all): `flex-wrap: wrap` hands cross-axis sizing to `align-content`, which
+  // GROWS a line to fill spare room but never SHRINKS one that is already taller than
+  // the stage. A single long document was enough to trip it with no materials pane
+  // involved — the manuscript measured taller than the stage and neither it nor
+  // `.ed-ms-scroll` inside it ever received a bounded height to scroll within, so the
+  // page grew past the window instead of scrolling, silently. Verified live: adding one
+  // 5,000-character material and expanding it reproduced the exact same escape for the
+  // pane. `max-block-size: 100%` is the cap `align-content` does not supply on its own,
+  // on BOTH flex children of `.ed-stage`.
+  const EDITOR_CSS = readFileSync(
+    resolve(process.cwd(), 'src/pages/editor/editor.css'),
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('caps the manuscript to the stage\'s own height, not just its content', () => {
+    const manuscript = declarationsIn(EDITOR_CSS, '.ed-stage > .ed-manuscript')
+    expect(manuscript['max-block-size']).toBe('100%')
+  })
+
+  it('caps the pane the same way (its base rule, not the narrower stacked override)', () => {
+    // The stacked `@media`/`@container` overrides deliberately disagree (`60vh`) — this
+    // pins the SIDE-BY-SIDE rule specifically, so a source-order merge across both never
+    // reads the narrower one back as if it were satisfying the base case.
+    const pane = baseDeclarationsFor('.mr-pane')
+    expect(pane['max-block-size']).toBe('100%')
+  })
+
+  it('still narrows to 60vh once stacked — the two intentionally disagree', () => {
+    const pane = declarationsFor('.mr-pane')
+    expect(pane['max-block-size']).toBe('60vh')
+  })
+})
+
+describe('the pane stacks only when two real columns cannot fit (fixed at the root)', () => {
+  // A fresh-browser walkthrough found the stacking breakpoint pinned at `60rem` — the
+  // manuscript's `34rem` floor (`.ed-stage > .ed-manuscript`, `editor.css`) PLUS the
+  // pane's DEFAULT width (`26rem`, the `var(--ed-beside-w, 26rem)` fallback), not its
+  // floor. At 1440×900 with both docks open the stage measures ~55.4rem — narrower than
+  // 60rem — so that constant fired in the ordinary DEFAULT layout and a writer in the
+  // phase's own headline configuration never saw the pane beside the script at all. The
+  // true two-column minimum is the manuscript's floor PLUS the pane's own floor, not its
+  // default width: `34rem + 18rem = 52rem`. Below 52rem the two floors together no longer
+  // fit; between 52rem and 60rem there is still room for both floors, and the pane simply
+  // shrinks from 26rem toward its 18rem floor rather than stacking.
+  const MANUSCRIPT_FLOOR_REM = 34
+  const PANE_FLOOR_REM = 18
+  const STACK_BREAKPOINT_REM = MANUSCRIPT_FLOOR_REM + PANE_FLOOR_REM
+
+  it('derives the stacking breakpoint from the two floors, not the pane\'s default width', () => {
+    expect(STACK_BREAKPOINT_REM).toBe(52)
+  })
+
+  it('stacks at 52rem in both the viewport and the container query', () => {
+    expect(CSS).toMatch(new RegExp(`@media \\(max-width:\\s*${STACK_BREAKPOINT_REM}rem\\)`))
+    expect(CSS).toMatch(new RegExp(`@container \\(max-width:\\s*${STACK_BREAKPOINT_REM}rem\\)`))
+  })
+
+  it('never reintroduces the old floor-plus-default-width constant', () => {
+    expect(CSS).not.toMatch(/max-width:\s*60rem/)
+  })
+})
+
+describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (found verifying F1 live)', () => {
+  // Changing the breakpoint's NUMBER alone was not enough — confirmed live in a real
+  // browser, not from a spec reading. `flex-wrap: wrap` decides whether two items fit
+  // ONE line using their HYPOTHETICAL sizes (each item's own flex-basis, clamped to its
+  // min/max), never the smaller size `flex-shrink` would actually resolve them to. The
+  // pane's flex-basis is its PERSISTED width, not its 18rem floor, so with `.ed-stage`
+  // permanently `wrap` (as `.ed-centre` used to be), the pane kept wrapping onto its own
+  // line the moment the manuscript's 34rem floor plus the pane's CURRENT width — 60rem
+  // for the studied 26rem default — stopped fitting: the exact 1440×900-both-docks
+  // scenario this whole fix exists for, reproducing the defect one rule short of the
+  // real fix. `editor.css`'s `.ed-stage` carries `flex-wrap: nowrap` as its base rule for
+  // exactly this reason, so shrinking is the only thing that can happen until the two
+  // TRUE floors stop fitting — this file's own 52rem.
+  const EDITOR_CSS = readFileSync(
+    resolve(process.cwd(), 'src/pages/editor/editor.css'),
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//g, '')
+  const editorBaseDeclarationsFor = (selector: string): Record<string, string> =>
+    declarationsIn(EDITOR_CSS.replace(/@(?:media|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''), selector)
+
+  it('never wraps by default — shrinking, not a hidden second-line trigger, owns the 52–60rem zone', () => {
+    expect(editorBaseDeclarationsFor('.ed-stage')['flex-wrap']).toBe('nowrap')
+  })
+
+  it('restores flex-wrap only inside the stacking breakpoint, on the same element the query can legally target', () => {
+    // `.ed-centre` cannot query itself (verified live: a container query never matches
+    // the container element it is declared on) — `.ed-stage`, a DESCENDANT of the
+    // `.ed-centre` container, is what the breakpoint has to toggle instead.
+    expect(CSS).toMatch(/@media \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
+    expect(CSS).toMatch(/@container \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
+  })
+
+  it('outranks the base rule by SPECIFICITY, not by which file\'s <style> tag lands second', () => {
+    // Found live: `editor.css` and `materials.css` are two separate `<style>` tags in
+    // dev mode, and Vite does not promise `editor.css` (the base `nowrap` rule) loads
+    // before `materials.css` (this override) — when it landed second, the bare
+    // `.ed-stage { flex-wrap: wrap }` LOST to the bare `.ed-stage { flex-wrap: nowrap }`
+    // on source order alone, and the pane silently overflowed instead of stacking. The
+    // override has to outrank the base rule on specificity so the result never depends
+    // on load order — `.ed-centre .ed-stage` (two classes) beats the base rule's bare
+    // `.ed-stage` (one class) regardless of which file's tag the browser inserted last.
+    expect(CSS).not.toMatch(/@(?:media|container) \(max-width:\s*52rem\)\s*\{\s*\.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
+  })
+
+  it('never asks `.ed-centre` to query its own size', () => {
+    // The container a `@container` rule can match is always a DESCENDANT of the element
+    // declaring `container-type` — never that element itself. A rule written directly
+    // against `.ed-centre` inside `.ed-centre`'s own `@container` block would silently
+    // never match anything, reproducing this exact defect under a different name.
+    expect(EDITOR_CSS).not.toMatch(/@container[^{]*\{[^{}]*\.ed-centre\s*\{/)
+  })
+})

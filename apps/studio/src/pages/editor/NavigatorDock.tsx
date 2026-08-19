@@ -1,13 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import {
-  type DocumentMaterialUsage,
-  type Lineage,
-  type MaterialItem,
-  type MaterialPassageLink,
-  type Section,
-} from '@katib/core'
 import { type Cut } from '@/shared/persistence/cutsStore'
-import { MaterialsTab } from './MaterialsTab'
 import { CutsTab } from './CutsTab'
 import { ProjectTree } from './ProjectTree'
 import {
@@ -21,31 +13,36 @@ import {
  * The left dock — the NAVIGATOR (ADR 0013, container 1): the browsable lists you jump
  * to, or later drag FROM. Analog: the Scrivener binder / the Premiere project panel.
  *
- * ADR 0023 replaced this dock's four tabs with ONE project tree. The four things the
- * tabs held are all still here, and none of them moved container:
+ * ADR 0023 replaced this dock's four tabs with ONE project tree. Of the four things the
+ * tabs held, three are still here:
  *
  *   Sections  → the outline, as the tree's own rows under each document
  *   Clips     → "Shorts to cut" rows (the code id stays `reel`; only the word changed)
  *   Cuts      → still its own section — the tray also holds removed TAKES, which are
  *               not sections and have no row shape in a tree
- *   Materials → still its own section — its rows are editable and are the drag source
- *               for source links, which is exactly why ADR 0013 put them on this side
  *
- * N2 (ADR 0023 addendum, 2026-08-17) finishes the shape this file's own comment used to
- * claim. It said "the VS Code sidebar shape (a tree plus a view beneath it)", and VS
- * Code's sidebar is not a tree plus ONE view slot: it is a view CONTAINER holding
+ * Materials is the fourth, and ADR 0040's second addendum removed it from this dock
+ * outright — not just its edit form (the first Addendum's own move), the SECTION
+ * itself. No surveyed tool keeps a second sidebar research list beside its tree
+ * (Scrivener has the Binder, VS Code the Explorer — one list each), so the tree's own
+ * Materials branch (`ProjectTree.tsx`) is now the one list: it carries the used/unused
+ * mark on each source row, and an "Add material" action on its own branch header. A
+ * saved layout still naming `'materials'` in `navigatorPanels` reads forward as absent
+ * (`isNavigatorPanel`, `EditorPage.tsx`) rather than crashing or reviving the section.
+ *
+ * N2 (ADR 0023 addendum, 2026-08-17) gave this dock the shape its own comment used to
+ * only claim. It said "the VS Code sidebar shape (a tree plus a view beneath it)", and
+ * VS Code's sidebar is not a tree plus ONE view slot: it is a view CONTAINER holding
  * several stacked Views, each with its own header, its own chevron and its own state.
- * So the dock is now a STACK of sections — the tree on top (primary, default open),
- * then Materials and Cuts as real sections — and any number of them can be open at
- * once. That is the right family here because these are COMPLEMENTS, not substitutes:
- * a writer wants the tree open (to see where they are) WHILE Materials is open (to
- * link a source). Tabs, which Scrivener's Collections and Final Cut's three sidebar
- * panes use, are for substitutes, and are deliberately not resurrected here.
+ * So the dock is a STACK of sections — the tree on top (primary, default open), then
+ * whatever panels are open, and any number of them can be open at once. Only Cuts
+ * remains a panel after ADR 0040's second addendum; the stack shape stays regardless,
+ * since a panel could rejoin it with no change here.
  *
- * Two controls, two different acts, both of which the old single panel lacked entirely:
- * the chevron COLLAPSES a section to its header (it stays in the dock), and the × CLOSES
- * it (it leaves the dock, and the tree row that opened it opens it again). The tree has
- * a chevron but no ×: navigation is never something you can lose from in here.
+ * Two controls, two different acts: the chevron COLLAPSES a section to its header (it
+ * stays in the dock), and the × CLOSES it (it leaves the dock, and the tree row that
+ * opened it opens it again). The tree has a chevron but no ×: navigation is never
+ * something you can lose from in here.
  *
  * Semantics are the WAI-ARIA APG Accordion — a heading holding one button that carries
  * `aria-expanded` and `aria-controls`, over a region labelled by that button — which is
@@ -82,38 +79,13 @@ interface NavigatorDockProps {
   onToggleSection: (section: NavigatorSectionId) => void
   /** The ×: take a section out of the dock. Its tree row brings it back. */
   onClosePanel: (panel: NavigatorPanelId) => void
-
-  // Materials (research kept as a linked sibling of the draft)
-  sections: Section[]
-  onNavigate: (id: string) => void
-  materials: MaterialItem[]
-  /** Which sources have made it into the writing, derived from the existing links. */
-  materialUsage: DocumentMaterialUsage
+  /**
+   * The tree's own Materials-branch "+" (ADR 0040 second addendum) — creates a
+   * material and opens its full page, the `addSectionAndReveal` precedent. Threaded
+   * straight through to `ProjectTree`, which is the only thing here that knows which
+   * row carries `addAction`.
+   */
   onAddMaterial: () => void
-  onEditMaterial: (
-    id: string,
-    patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
-  ) => void
-  onRemoveMaterial: (id: string) => void
-  /** Which material feeds which section — so a material card can say where it is used. */
-  links: Lineage[]
-  /** Take one Material↔Section link off. */
-  onUnlinkMaterial: (linkId: string) => void
-  passageLinks?: MaterialPassageLink[]
-  passageTarget?: { sectionId: string; start: number; end: number; quote: string } | null
-  onCancelPassageTarget?: () => void
-  onLinkPassage?: (materialId: string, start: number, end: number) => string | null
-  onJumpPassage?: (link: MaterialPassageLink) => void
-  onUnlinkPassage?: (linkId: string) => void
-  onRepinMaterialPassage?: (linkId: string, materialId: string, start: number, end: number) => void
-  sourceJumpLinkId?: string | null
-  onSourceJumpHandled?: () => void
-  /** Open a Material's own reading surface in the middle (ADR 0031). */
-  onOpenMaterial?: (materialId: string) => void
-  /** Put a Material in the Centre's companion pane, or take it out (ADR 0031). */
-  onReadBeside?: (materialId: string) => void
-  /** Which Material is in that pane now, so its row can show a pressed state. */
-  besideMaterialId?: string | null
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -155,7 +127,6 @@ function CloseIcon() {
 /** The plain heading over each section, so it always says what it is showing. */
 const SECTION_LABELS: Record<NavigatorSectionId, string> = {
   tree: 'Project',
-  materials: 'Materials',
   cuts: 'Cuts',
 }
 
@@ -246,27 +217,7 @@ export function NavigatorDock({
   collapsedSections,
   onToggleSection,
   onClosePanel,
-  sections,
-  onNavigate,
-  materials,
-  materialUsage,
   onAddMaterial,
-  onEditMaterial,
-  onRemoveMaterial,
-  links,
-  onUnlinkMaterial,
-  passageLinks,
-  passageTarget,
-  onCancelPassageTarget,
-  onLinkPassage,
-  onJumpPassage,
-  onOpenMaterial,
-  onReadBeside,
-  besideMaterialId = null,
-  onUnlinkPassage,
-  onRepinMaterialPassage,
-  sourceJumpLinkId,
-  onSourceJumpHandled,
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
@@ -303,6 +254,7 @@ export function NavigatorDock({
             onToggle={onToggleNode}
             onActivate={onActivateNode}
             onReorder={onReorderNode}
+            onAddMaterial={onAddMaterial}
           />
         </DockSection>
 
@@ -315,35 +267,7 @@ export function NavigatorDock({
             onToggle={() => onToggleSection(panel)}
             onClose={() => onClosePanel(panel)}
           >
-            {panel === 'materials' ? (
-              /* Materials reuses the tree's own jump (`onNavigate`) — a linked section
-                 is one click from the page it lives on. */
-              <MaterialsTab
-                materials={materials}
-                usage={materialUsage}
-                onAdd={onAddMaterial}
-                onEdit={onEditMaterial}
-                onRemove={onRemoveMaterial}
-                links={links}
-                sections={sections}
-                onJump={onNavigate}
-                onUnlink={onUnlinkMaterial}
-                passageLinks={passageLinks}
-                passageTarget={passageTarget}
-                onCancelPassageTarget={onCancelPassageTarget}
-                onLinkPassage={onLinkPassage}
-                onJumpPassage={onJumpPassage}
-                onUnlinkPassage={onUnlinkPassage}
-                onRepinMaterialPassage={onRepinMaterialPassage}
-                sourceJumpLinkId={sourceJumpLinkId}
-                onSourceJumpHandled={onSourceJumpHandled}
-                onOpenMaterial={onOpenMaterial}
-                onReadBeside={onReadBeside}
-                besideMaterialId={besideMaterialId}
-              />
-            ) : (
-              <CutsTab cuts={cuts} onRestore={onRestoreCut} />
-            )}
+            <CutsTab cuts={cuts} onRestore={onRestoreCut} />
           </DockSection>
         ))}
       </div>

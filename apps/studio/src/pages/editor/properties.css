@@ -242,140 +242,6 @@
   gap: var(--w-space-1);
 }
 
-/* ---- Materials tab ----------------------------------------------------- */
-/* Research/reference kept as a linked sibling of the draft — a vertical list of
-   items. Each item is a grouping CARD (a card border is fine); the fields inside
-   are FLAT/transparent, mirroring the manuscript — the in-house flat-field
-   pattern puts borders on cards, never on individual inputs. */
-.ed-materials {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-3);
-}
-.ed-materials-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-3);
-}
-.ed-material {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-3);
-  background-color: var(--w-surface-page);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-card);
-}
-.ed-material-head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--w-space-2);
-}
-/* A labelled flat field: a quiet, persistent label stacked over a borderless input.
-   The label carries the field's meaning so the placeholder is free to show an
-   example instead of restating the field (the placeholder-as-label anti-pattern). */
-.ed-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-0-5);
-}
-.ed-field--title {
-  flex: 1;
-  min-inline-size: 0;
-}
-.ed-material-title {
-  inline-size: 100%;
-  min-inline-size: 0;
-  font-family: var(--w-font-reading);
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-.ed-material-title:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-.ed-material-remove {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
-.ed-material-remove:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-material-remove:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-.ed-material-remove svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
-}
-.ed-material-source {
-  inline-size: 100%;
-  font-family: inherit;
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-.ed-material-source:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-/* A research NOTE grows to fit — up to a point (N1).
-   It had no ceiling at all: a real 522-word source excerpt made this textarea 3,024px
-   tall, and because the card is inside the Navigator it pushed the project tree, the
-   other materials and the "Add material" button thousands of pixels below the fold, and
-   followed the writer from view to view (QA 16, the worst finding of the pass). Small
-   notes still show whole, which is what the auto-grow is for; a long one stops at
-   roughly a screenful of the dock and scrolls inside itself, which is what every note
-   field in every research tool does. The cap is in `rem` so it follows the text size
-   rather than the pixel grid. */
-.ed-material-body {
-  inline-size: 100%;
-  max-block-size: 18rem;
-  margin: 0;
-  padding: 0;
-  font-family: var(--w-font-reading);
-  background: transparent;
-  border: none;
-  resize: none;
-  overflow-y: auto;
-}
-.ed-material-body:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-.ed-material-title::placeholder,
-.ed-material-source::placeholder,
-.ed-material-body::placeholder {
-  color: var(--w-ink-faint);
-}
-.ed-materials-empty {
-  margin: 0;
-}
-/* Shape, size, hover and focus come from `.ed-control` (see editor.css). */
-.ed-materials-add {
-  align-self: flex-start;
-}
-
 /* ---- Rhythm (shelf tab) ------------------------------------------------ */
 /* The sentence rhythm strip, laid out ALONG the shelf: one small bar per sentence,
    its HEIGHT proportional to that sentence's word count, sections running left to
@@ -565,7 +431,8 @@
 }
 
 /* Lock draft — a non-modal inline field + button to name the current state as a
-   milestone. Same affordance weight as .ed-materials-add; the field stays flat. */
+   milestone. Same affordance weight as any other flat `.ed-control` action; the field
+   stays flat. */
 .ed-versions-lockbar {
   display: flex;
   align-items: center;

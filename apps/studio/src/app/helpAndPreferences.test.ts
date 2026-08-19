@@ -70,6 +70,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     markPromisePayoff: noop,
     materials: [],
     linkMaterial: noop,
+    removeMaterial: noop,
     undo: noop,
     redo: noop,
     openPalette: noop,

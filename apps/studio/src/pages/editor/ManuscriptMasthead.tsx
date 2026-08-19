@@ -36,6 +36,14 @@ interface ManuscriptMastheadProps {
   prompter: boolean
   onPrompterChange: (on: boolean) => void
   /**
+   * The Centre's materials pane (ADR 0040) — not a read LENS like the five above (it
+   * does not replace the page; it sits beside it), but the same icon-plus-label chip
+   * grammar and the same one-switch-three-handles idea: the chip, `View ▸ Materials
+   * beside the script` and the per-material rows all drive one piece of state.
+   */
+  materialsBeside: boolean
+  onMaterialsBesideChange: () => void
+  /**
    * An optional title line. The document editor keeps its title inside the document.
    */
   children?: ReactNode
@@ -118,6 +126,22 @@ function PrompterIcon() {
   )
 }
 
+// An open-book glyph for the Materials chip — the plain picture of "research to read",
+// clearly a different idea from the Skim eye, the Focus viewfinder, the Shorts strip,
+// the Coverage link and the Prompter screen.
+function BookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M12 6c-1.5-1.3-3.5-2-6-2v14c2.5 0 4.5.7 6 2 1.5-1.3 3.5-2 6-2V4c-2.5 0-4.5.7-6 2Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M12 6v14" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -140,6 +164,8 @@ export function ManuscriptMasthead({
   onCoverageChange,
   prompter,
   onPrompterChange,
+  materialsBeside,
+  onMaterialsBesideChange,
   children,
   bare,
 }: ManuscriptMastheadProps) {
@@ -279,6 +305,18 @@ export function ManuscriptMasthead({
           >
             <PrompterIcon />
             <span>Teleprompter</span>
+          </button>
+          {/* Materials: the one obvious way in to the Centre's companion pane (ADR 0040
+              §4) — the same chip grammar as the five lenses before it, placed last
+              because it is not a read lens (it does not replace the page). */}
+          <button
+            type="button"
+            className="ed-skim-toggle"
+            aria-pressed={materialsBeside}
+            onClick={onMaterialsBesideChange}
+          >
+            <BookIcon />
+            <span>Materials</span>
           </button>
         </div>
       </div>

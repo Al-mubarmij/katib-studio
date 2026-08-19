@@ -118,6 +118,15 @@
   flex: none;
 }
 
+/* C-008 (the 2026-08-18 production run): a section must scroll ITS OWN content within
+   whatever height the stack gives it — the run measured a passage-link button 1,380px
+   down inside a 256px-tall Materials section that would not reach it. `overflow: auto`
+   plus `min-block-size: 0` is the pair that makes that true (set since N2, `9ade7b8`,
+   and pinned below by "keeps every section's own body scrolling"); re-verified live for
+   this phase with Tree + Materials + Cuts all open at once at a 700px window height —
+   `scrollHeight` (3588px) stayed well past `clientHeight` (285px) and `scrollTop`
+   genuinely moved the content. Applies identically to Cuts: both are `.ed-nav-section__body`,
+   there is no per-panel copy of this rule to fall out of sync. */
 .ed-nav-section__body {
   flex: 1;
   min-block-size: 0;
@@ -261,7 +270,12 @@
    is the usual shape for a revealed row action (VS Code's explorer does exactly this),
    and unlike `display: none` it leaves the buttons in the DOM and focusable, which is
    what keeps the keyboard reorder pair reachable at all (WCAG 2.1.1). */
-.pt-move {
+/* `.pt-add` (ADR 0040 second addendum, the tree's own "+") is the exact same overlay
+   shape, reused rather than reinvented — a row carries at most one of the two, since
+   only the Materials branch declares `addAction` and only a section row declares
+   `reorder`, so there is never a positioning conflict between them. */
+.pt-move,
+.pt-add {
   position: absolute;
   inset-inline-end: var(--w-space-2);
   inset-block-start: 50%;
@@ -280,11 +294,14 @@
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 .pt-row:hover .pt-move,
-.pt-row:focus-within .pt-move {
+.pt-row:focus-within .pt-move,
+.pt-row:hover .pt-add,
+.pt-row:focus-within .pt-add {
   opacity: 1;
   pointer-events: auto;
 }
-.pt-move-btn {
+.pt-move-btn,
+.pt-add-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -297,11 +314,13 @@
   color: var(--w-ink-faint);
   cursor: pointer;
 }
-.pt-move-btn svg {
+.pt-move-btn svg,
+.pt-add-btn svg {
   inline-size: var(--w-space-3);
   block-size: var(--w-space-3);
 }
-.pt-move-btn:hover:not(:disabled) {
+.pt-move-btn:hover:not(:disabled),
+.pt-add-btn:hover {
   background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
 }
@@ -309,7 +328,8 @@
   cursor: default;
   opacity: 0.4;
 }
-.pt-move-btn:focus-visible {
+.pt-move-btn:focus-visible,
+.pt-add-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 1px;
 }

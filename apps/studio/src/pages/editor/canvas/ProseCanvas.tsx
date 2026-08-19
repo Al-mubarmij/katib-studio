@@ -146,6 +146,10 @@ interface ProseCanvasProps {
   /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
   prompter: boolean
   onPrompterChange: (on: boolean) => void
+  /** Is the Centre's materials pane open (ADR 0040)? Drives the masthead's Materials chip. */
+  materialsBesideOpen: boolean
+  /** Toggle that pane wholesale — the chip's own click. */
+  onToggleMaterialsBeside: () => void
   comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
@@ -198,6 +202,8 @@ export function ProseCanvas({
   onCoverageChange,
   prompter,
   onPrompterChange,
+  materialsBesideOpen,
+  onToggleMaterialsBeside,
   comparisonLens,
   findBar,
   lineage,
@@ -572,6 +578,8 @@ export function ProseCanvas({
             onCoverageChange={onCoverageChange}
             prompter={prompter}
             onPrompterChange={onPrompterChange}
+            materialsBeside={materialsBesideOpen}
+            onMaterialsBesideChange={onToggleMaterialsBeside}
           />
 
           {/* Above the writing and inside the column, so it is read on arrival and then

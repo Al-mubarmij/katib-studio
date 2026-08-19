@@ -252,6 +252,10 @@ export function AppShell() {
       markPromisePayoff: studio.markPromisePayoff,
       materials: materialRows,
       linkMaterial: studio.linkMaterial,
+      // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`
+      // — the tree row a right-click just picked — but the removal itself is a plain
+      // provider action, exactly the shape `removeSection` above already has.
+      removeMaterial: studio.removeMaterial,
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
@@ -289,13 +293,15 @@ export function AppShell() {
   // here, because `ctx` is the shell's. That is what makes a context-menu row and its
   // menu-bar row the same row rather than two that have to be kept in step by hand.
   //
-  // `selectedSectionId` rides along so the page can hold a tree-row menu back for the
-  // one commit it takes this context to catch up with a section the click just picked —
-  // see the seam's own comment.
+  // `selectedSectionId`/`selectedMaterialId` ride along so the page can hold a tree-row
+  // menu back for the one commit it takes this context to catch up with a section (or
+  // material, ADR 0040 second addendum) the click just picked — see the seam's own
+  // comment.
   const contextMenuSeam = useMemo<ContextMenuSeam>(
     () => ({
       build: (kind) => buildContextMenu(kind, ctx),
       selectedSectionId: ctx.editor?.selectedSection?.id ?? null,
+      selectedMaterialId: ctx.editor?.selectedMaterial?.id ?? null,
     }),
     [ctx],
   )
