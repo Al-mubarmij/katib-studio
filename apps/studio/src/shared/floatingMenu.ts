@@ -1,0 +1,83 @@
+/**
+ * Positions a small, end-aligned dropdown BELOW its trigger, escaping any clipping
+ * ancestor via a portal onto `document.body` — `SelectionCommentBar`'s and
+ * `MenuBar`'s own answer to "a floating thing that must escape its container",
+ * shared here for the studio's other below-anchored menus of the same shape: the
+ * Keywords lane picker (`ManuscriptMasthead`) and the library's Move-to menu
+ * (`MoveToMenu`). Both used to sit inside `.ed-ms-scroll` / `.app-shell__view`
+ * (both scroll containers) as a plain `position: absolute` child aligned with
+ * `inset-inline-end: 0` — reachable only because the row happened to have enough
+ * room below it inside the scroller; a row near the bottom of a long list did not.
+ *
+ * The measured position still goes through `inset-inline-start` / `inset-block-start`
+ * — never raw `left`/`top` — via two custom properties this hook sets, `ContextMenu`'s
+ * own technique (`pages/editor/ContextMenu.tsx`) for staying logical while the
+ * position itself has to be physical.
+ */
+import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
+
+const FLOAT_MARGIN = 8
+/** Matches the gap both menus' own former `calc(100% + var(--w-space-1))` used. */
+const GAP = 4
+
+/**
+ * Measures `anchorEl` and the rendered `dropRef` element, then returns the CSS
+ * custom properties `--fm-inline-start` / `--fm-block-start` a `position: fixed`
+ * rule can consume — `null` until the first measurement, so the caller can render
+ * `visibility: hidden` for that one frame (`ContextMenu`'s own pattern) rather than
+ * flash at the wrong spot.
+ */
+export function useFloatingMenuStyle<T extends HTMLElement>(
+  anchorEl: HTMLElement | null,
+  dropRef: RefObject<T | null>,
+): CSSProperties | null {
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+
+  useLayoutEffect(() => {
+    const el = dropRef.current
+    if (!anchorEl || !el) return
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const anchor = anchorEl.getBoundingClientRect()
+    const { width, height } = el.getBoundingClientRect()
+
+    // The PHYSICAL left edge that keeps the drop's own INLINE-END edge aligned with
+    // the anchor's inline-end edge — the old `inset-inline-end: 0` read physically.
+    const physicalLeft = rtl ? anchor.left : anchor.right - width
+
+    // Converted to "distance from the viewport's OWN inline-start edge" — the value
+    // `inset-inline-start` expects — so RTL still opens from the correct edge.
+    const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
+    const rawBlockStart = anchor.bottom + GAP
+
+    const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
+
+    setPlaced({
+      '--fm-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+      '--fm-block-start': `${clamp(rawBlockStart, window.innerHeight - height - FLOAT_MARGIN)}px`,
+    } as CSSProperties)
+  }, [anchorEl, dropRef])
+
+  return placed
+}
+
+/**
+ * True while `target` sits inside `containerEl` (the trigger's own wrapper) OR
+ * inside a currently-rendered floating drop carrying `floatClass` — both count as
+ * "still in the menu" for click-outside. The drop is no longer a DOM descendant of
+ * the wrapper (that is the whole point of the portal), so a plain
+ * `containerEl.contains(target)` would say a click INSIDE an open menu was outside
+ * it, closing the menu on its own row.
+ */
+export function isWithinFloatingMenu(
+  containerEl: HTMLElement | null,
+  target: Node | null,
+  floatClass: string,
+): boolean {
+  if (!target) return false
+  if (containerEl?.contains(target)) return true
+  const drops = document.querySelectorAll(`.${floatClass}`)
+  for (const drop of drops) {
+    if (drop.contains(target)) return true
+  }
+  return false
+}

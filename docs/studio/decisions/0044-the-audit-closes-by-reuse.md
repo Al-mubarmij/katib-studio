@@ -194,3 +194,115 @@ harder to see, not easier.
 - **No change to the F1–F11 production-run fix sequence**, including the in-progress F3
   (ADR 0042), which this pass's two file-overlapping edits (`InspectorTab.tsx`,
   `PackagingView.tsx`) were kept spatially clear of on purpose.
+
+## Addendum — 2026-08-20: finding 9's own fix broke every menu it opened
+
+**The regression.** Finding 9 above made the menu bar horizontally scrollable so its own
+titles (File…Help) could not be drawn past the window edge at a narrow width —
+`.ed-menubar { overflow-x: auto; overflow-y: hidden }`, shipped in commit `e4f883d`. At
+that point the dropdown panels were rendered as CHILDREN of that bar. A scroll container
+clips its descendants, and the dropdown is far taller than the 41px bar, so every open
+menu was clipped to invisibility the moment that rule landed. Measured live before the
+fix: the File dropdown rendered 773px tall starting at `y=40`, entirely inside
+`.ed-menubar`'s own 41px box. The menu still opened and its items were still in the DOM —
+they were simply invisible and unhittable by a real pointer. That is exactly why every
+automated check kept passing: the existing tests asserted the items were PRESENT, never
+that they were reachable, and a scripted `.click()` fires on a clipped element the same
+as on a visible one. The fix meant to keep one menu TITLE reachable made every menu ITEM
+unreachable.
+
+**Why this ADR's own walkthrough did not catch it.** That session's browser check
+confirmed the bar scrolled horizontally and that "Help" could be scrolled into view. It
+never checked that a menu still opened and rendered visibly once the bar could scroll —
+scrolling was verified, opening a menu afterward was not.
+
+**The rule finding 9 broke without meaning to, and the rule that fixes it.** A popup may
+not live inside an ancestor that clips. Removing finding 9's overflow rule was never an
+option, because that would restore the exact bug it fixed — the menu bar's own titles
+running off the window with no way to reach them. Both problems are real, and the only
+way to keep both fixes is for the popup to leave the clipping container rather than for
+the container to stop clipping.
+
+**The fix.** Both drop sites in `MenuBar.tsx` — the top-level dropdown and the submenu
+flyout — now render through `createPortal` onto `document.body`, positioned from their
+own trigger's measured `getBoundingClientRect()`. This is the same escape
+`SelectionCommentBar.tsx` already uses for "a floating thing that must escape its
+container," and the same measure-after-mount technique `ContextMenu.tsx` uses to place
+itself correctly near a screen edge. A new shared module,
+`apps/studio/src/shared/floatingMenu.ts`, holds the measuring hook
+(`useFloatingMenuStyle`) and the click-outside helper (`isWithinFloatingMenu`) so the
+technique has one home rather than being reinvented per caller. The measured position is
+written to two custom properties and consumed through `inset-inline-start` /
+`inset-block-start` — never physical `left`/`top` — exactly the way `ContextMenu`'s own
+`--ctx-*` variables already stay logical while the position itself has to be physical.
+`.ed-menubar` keeps its `overflow-x: auto` unchanged; that part of finding 9 stands.
+Because the drops left the bar's own DOM subtree, the click-outside and blur-out checks
+had to widen from a plain `rootRef.contains(target)` to an `isWithinMenuBar()` test that
+also checks the portalled drops — otherwise a click inside an open menu would have read
+as a click OUTSIDE it and closed the menu on its own row.
+
+**The sweep, because this is a rule and not one instance.** Two more popups in the studio
+had the identical defect and are fixed the same way: the Keywords lane menu in
+`ManuscriptMasthead` (clipped by `.ed-ms-scroll`, the manuscript's own scroller) and the
+library's "Move to" menu (clipped by `.app-shell__view`). Every other popup-shaped
+control in the studio was checked and found SAFE, with the reason recorded rather than
+assumed: `ContextMenu` (already `position: fixed`, and nothing in its own ancestor chain
+sets a transform, filter or perspective that would trap a fixed-position box inside a new
+containing block); `.ed-tabs` (a tab strip, not a popup — its tabpanel is a sibling in the
+DOM, never a child of the scrolling strip); the docks and the shelf (`overflow: hidden`,
+but nothing that floats lives inside them — their `aria-expanded` controls are WAI-ARIA
+APG accordion and tree disclosures that grow in place rather than popping over anything);
+`CommandPalette` and `NoticeToast` (both already `position: fixed` and mounted outside any
+scroller); `SelectionCommentBar`'s own swatch popover (already inside the portal
+`SelectionCommentBar` itself creates); and native `<select>` popups (rendered by the
+browser outside CSS overflow clipping entirely, which is not this studio's code to fix).
+
+**A second defect, found live rather than by any test.** The first attempt at the fix
+above left the submenu flyout landing at `x=1154` on a 1154px-wide viewport — entirely
+off-screen. The measuring code itself was correct: it computed `238.95px`, the right spot
+beside the parent row. The OLD `.ed-menu-flyout` rule was winning instead. Both selectors
+— `.ed-menu-drop--float` and `.ed-menu-flyout` — are single classes, an exact specificity
+tie at (0,1,0), and `.ed-menu-flyout` was declared LATER in `menubar.css`, so its
+`inset-inline-start: 100%` and `inset-block-start: calc(-1 * var(--w-space-1))` won the
+tie and overrode the float rule's measured values. Once the element became
+`position: fixed`, that stale `100%` resolved against the VIEWPORT rather than the row it
+used to sit beside. The fix was source order alone: the float rule moved to after every
+in-flow rule that sets those same two properties, with no `!important` and no added class
+to out-specify anything, because order was the actual cause, not specificity. The
+top-level dropdown never showed this second bug, because it never wears both classes at
+once — the collision only exists between the float rule and the flyout's own in-flow
+rule. This is the same shape as the first defect one level down: a rule written correctly
+for one context silently changed meaning when the context around it changed.
+
+**The tests, and their honest limits.** `MenuBar.reachability.test.tsx` asserts
+REACHABILITY rather than presence: it injects the real `.ed-menubar` rule read directly
+out of `menubar.css`, then walks up from an open menu item's ancestor chain asserting that
+nothing between it and the document root has a clipping computed `overflow` — for both
+the top-level drop and the flyout, plus a sanity case that proves a plain, non-portalled
+child really is flagged by the same check, so the two real cases cannot start passing for
+a reason unrelated to the fix. It was run against the pre-fix `MenuBar.tsx` and fails
+there. A source-order guard was added to `menubar.test.ts` asserting the float rule
+carries no literal offset (only the measured custom properties) and is declared after
+every in-flow rule that sets `inset-block-start` / `inset-inline-start`; it too was
+verified to fail against the old rule order. Stated plainly, because it matters for
+anything positional that follows: **jsdom has no layout engine, so no DOM test in this
+repository can prove where a menu actually lands on screen** — the off-screen flyout above
+was found by measuring the running app in a real browser, not by any test, and a test can
+only pin a fix once the real defect has already been found that way.
+
+**The lesson, stated as a rule rather than as this one incident.** A fix that changes a
+container's `overflow` must be checked against everything that renders inside that
+container — every popup, dropdown, tooltip and flyout with a DOM path through it — not
+only against the one title or row the fix was written for. And presence in the DOM is not
+evidence that a control is usable: a scripted `.click()` succeeding proves an element
+exists and is clickable in the DOM sense, never that a person could see it or reach it
+with a real pointer. Any test that only asserts an element is present, when that element
+is meant to be visible, is not proof the feature works.
+
+**Gate:** `pnpm -r typecheck` clean; 870 core tests; 1093 Studio tests; ESLint and
+Stylelint clean; the production build; the Feature Register guard; `git diff --check`
+clean. Verified in a fresh browser tab with real clicks, not scripted ones — the whole
+lesson of this addendum — rather than the harness's own `.click()`: the File menu renders
+in full and every item is hittable; `File ▸ New project` opens flush beside its row with
+both items visible; and Escape closes both levels in turn and returns focus to the File
+button.

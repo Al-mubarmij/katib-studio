@@ -1,11 +1,16 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
+  type ReactNode,
+  type RefObject,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
 import './menubar.css'
 
@@ -72,6 +77,124 @@ interface MenuBarProps {
    * aside while a menu has the keyboard (menus run their own key handling).
    */
   onOpenChange?: (open: boolean) => void
+}
+
+/**
+ * THE ESCAPE HATCH for the two dropdown panels below (fix-up after ADR 0044).
+ *
+ * `.ed-menubar` became a horizontal scroll container so a narrow window keeps every
+ * menu title reachable (its own `overflow-x: auto` in menubar.css) — but a scroll
+ * container clips ANY descendant that overflows its box, dropdown included, and the
+ * dropdown is far taller than the bar. `SelectionCommentBar` already solves exactly
+ * this shape ("a floating thing that must escape its container") with a portal onto
+ * `document.body`; both panels here do the same, measured from their own trigger's
+ * `getBoundingClientRect()` the way `ContextMenu` measures from a pointer.
+ *
+ * The measured position still goes through `inset-inline-start` / `inset-block-start`
+ * — never raw `left`/`top` — via two custom properties JS sets, `ContextMenu`'s own
+ * technique for staying logical while the position itself has to be physical.
+ */
+const FLOAT_MARGIN = 8
+/** Matches the drop's own former `calc(100% + 4px)` (menubar.css). */
+const DROP_GAP = 4
+/** Matches the flyout's own former `margin-inline-start: var(--w-space-1)`. */
+const FLYOUT_GAP = 4
+/** Matches the flyout's own former `inset-block-start: calc(-1 * var(--w-space-1))`. */
+const FLYOUT_BLOCK_OFFSET = 4
+
+type FloatMode = 'below' | 'beside'
+
+function useFloatStyle(
+  anchorEl: HTMLElement | null,
+  mode: FloatMode,
+  dropRef: RefObject<HTMLDivElement | null>,
+): CSSProperties | null {
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+
+  // Placed AFTER mount, because placing correctly needs the RENDERED size — a menu
+  // near the trailing or bottom edge has to come back inside the viewport, and no
+  // arithmetic on the trigger's rect alone can know how tall the rows came out.
+  // The caller remounts this on every open (conditionally rendered), so `[]`-shaped
+  // behaviour is exactly what a fresh `[anchorEl, mode]` dependency list gives.
+  useLayoutEffect(() => {
+    const el = dropRef.current
+    if (!anchorEl || !el) return
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const anchor = anchorEl.getBoundingClientRect()
+    const { width, height } = el.getBoundingClientRect()
+
+    // The PHYSICAL left edge the box would take read left-to-right: `below` mirrors
+    // the old `inset-inline-start: 0` (start edges aligned to the trigger); `beside`
+    // mirrors the old `inset-inline-start: 100%` plus the flyout's own gap (opens
+    // after the row).
+    const physicalLeft =
+      mode === 'below'
+        ? rtl
+          ? anchor.right - width
+          : anchor.left
+        : rtl
+          ? anchor.left - FLYOUT_GAP - width
+          : anchor.right + FLYOUT_GAP
+
+    // Converted to "distance from the viewport's OWN inline-start edge" — the value
+    // `inset-inline-start` expects — so RTL still opens from the right edge inward.
+    const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
+    const rawBlockStart =
+      mode === 'below' ? anchor.bottom + DROP_GAP : anchor.top - FLYOUT_BLOCK_OFFSET
+
+    const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
+
+    setPlaced({
+      '--mb-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+      '--mb-block-start': `${clamp(rawBlockStart, window.innerHeight - height - FLOAT_MARGIN)}px`,
+    } as CSSProperties)
+  }, [anchorEl, mode, dropRef])
+
+  return placed
+}
+
+interface MenuDropPortalProps {
+  anchorEl: HTMLElement | null
+  mode: FloatMode
+  className: string
+  label: string
+  children: ReactNode
+}
+
+/** The portal itself — hidden for one frame until `useFloatStyle` has measured it,
+ *  exactly like `ContextMenu`'s own `style={placed ?? { visibility: 'hidden' }}`. */
+function MenuDropPortal({ anchorEl, mode, className, label, children }: MenuDropPortalProps) {
+  const dropRef = useRef<HTMLDivElement>(null)
+  const placed = useFloatStyle(anchorEl, mode, dropRef)
+  return createPortal(
+    <div
+      ref={dropRef}
+      className={className}
+      role="menu"
+      aria-label={label}
+      style={placed ?? { visibility: 'hidden' }}
+    >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+/**
+ * True while `target` sits inside the bar itself OR inside one of its portalled
+ * drops — both count as "still in the menu" for click-outside and blur-out. The
+ * drops are no longer DOM descendants of the bar (that is the whole fix above), so a
+ * plain `rootEl.contains(target)` would say a click INSIDE an open menu was outside
+ * it, closing the menu on its own row.
+ */
+function isWithinMenuBar(rootEl: HTMLElement | null, target: Node | null): boolean {
+  if (!target) return false
+  if (rootEl?.contains(target)) return true
+  const drops = document.querySelectorAll('.ed-menu-drop--float')
+  for (const drop of drops) {
+    if (drop.contains(target)) return true
+  }
+  return false
 }
 
 export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
@@ -266,10 +389,12 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
   }
 
   // Click-outside closes (the familiar dismissal). Only listens while open.
+  // The drops now render through a portal, so "outside" has to mean outside the BAR
+  // AND outside whichever drop is open — see `isWithinMenuBar`.
   useEffect(() => {
     if (openTop === null) return
     const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      if (!isWithinMenuBar(rootRef.current, e.target as Node)) {
         setOpenTop(null)
         setOpenSub(null)
       }
@@ -278,9 +403,12 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     return () => document.removeEventListener('mousedown', onDown)
   }, [openTop])
 
-  // Tabbing out of the whole menu bar closes it too.
+  // Tabbing out of the whole menu bar closes it too. Moving focus INTO a portalled
+  // drop (e.g. the arrow-key-driven `requestFocus`) fires this same blur — through
+  // the React tree, portals bubble to their component ancestors regardless of where
+  // they sit in the DOM — so the relatedTarget check has to recognise the drop too.
   const onRootBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
-    if (rootRef.current && !rootRef.current.contains(e.relatedTarget)) close()
+    if (!isWithinMenuBar(rootRef.current, e.relatedTarget)) close()
   }
 
   const renderAction = (topId: string, subId: string | undefined, item: MenuBarAction) => {
@@ -353,9 +481,14 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
           </span>
         </button>
         {isOpen ? (
-          <div className="ed-menu-drop ed-menu-flyout" role="menu" aria-label={item.label}>
+          <MenuDropPortal
+            anchorEl={itemRefs.current.get(key) ?? null}
+            mode="beside"
+            className="ed-menu-drop ed-menu-flyout ed-menu-drop--float"
+            label={item.label}
+          >
             {item.items.map((sub) => renderAction(topId, item.id, sub))}
-          </div>
+          </MenuDropPortal>
         ) : null}
       </div>
     )
@@ -422,9 +555,14 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
               {menu.label}
             </button>
             {isOpen ? (
-              <div className="ed-menu-drop" role="menu" aria-label={menu.label}>
+              <MenuDropPortal
+                anchorEl={topRefs.current.get(menu.id) ?? null}
+                mode="below"
+                className="ed-menu-drop ed-menu-drop--float"
+                label={menu.label}
+              >
                 {menu.items.map((item) => renderItem(menu.id, item))}
-              </div>
+              </MenuDropPortal>
             ) : null}
           </div>
         )

@@ -1786,6 +1786,18 @@ button.ed-chip--outline:hover:not(:disabled) {
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
 }
+/* `.ed-ms-scroll` (the manuscript's own scroller, below) clips this menu exactly the
+   way `.ed-menubar` clips its dropdown — a scroll container clips ANY descendant
+   that overflows its box. `ManuscriptMasthead` renders it through a portal onto
+   `document.body` and adds this class when it does; it overrides the `position` /
+   `inset-*` above with a `fixed` box placed from the two custom properties
+   `useFloatingMenuStyle` (`shared/floatingMenu.ts`) measures off the real trigger. */
+.ed-lanes-menu--float {
+  position: fixed;
+  inset-block-start: var(--fm-block-start, 0);
+  inset-inline-start: var(--fm-inline-start, 0);
+  inset-inline-end: auto;
+}
 /* Type and disabled ink from `.ed-menuitem` — this menu reads like every other. */
 .ed-lanes-item {
   display: flex;

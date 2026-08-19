@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 
 interface MoveToMenuProps {
   /** Named in the button's accessible label, so a screen reader hears which row it is. */
@@ -32,10 +34,15 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
 
   // Click anywhere else and the menu goes away — the ordinary pull-down manners.
   // `pointerdown` (not click) so it closes on the way down, before the click lands.
+  // The menu itself now renders through a portal (below), no longer a DOM
+  // descendant of `containerRef` — `isWithinFloatingMenu` also recognises a click
+  // inside it.
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+      if (!isWithinFloatingMenu(containerRef.current, event.target as Node, 'doc-move__menu--float')) {
+        setOpen(false)
+      }
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
@@ -67,7 +74,7 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
       </button>
 
       {open && (
-        <ul className="doc-move__menu" role="menu">
+        <MoveToMenuDrop anchorEl={buttonRef.current}>
           {projects.map((project) => {
             const isCurrent = project.id === currentProjectId
             return (
@@ -87,8 +94,38 @@ export function MoveToMenu({ docTitle, currentProjectId, projects, onMove }: Mov
               </li>
             )
           })}
-        </ul>
+        </MoveToMenuDrop>
       )}
     </div>
+  )
+}
+
+/**
+ * The menu itself, through a portal onto `document.body`: `.app-shell__view` (the
+ * whole page's own scroller) clips a plain absolutely-positioned child exactly the
+ * way `.ed-menubar` clips its dropdown — a scroll container clips ANY descendant
+ * that overflows its box, and a "Move to" row near the bottom of a long library was
+ * exactly that case. Hidden for one frame until placed, so it is never seen at the
+ * wrong point (`ContextMenu`'s own pattern).
+ */
+function MoveToMenuDrop({
+  anchorEl,
+  children,
+}: {
+  anchorEl: HTMLButtonElement | null
+  children: ReactNode
+}) {
+  const dropRef = useRef<HTMLUListElement>(null)
+  const placed = useFloatingMenuStyle(anchorEl, dropRef)
+  return createPortal(
+    <ul
+      ref={dropRef}
+      className="doc-move__menu doc-move__menu--float"
+      role="menu"
+      style={placed ?? { visibility: 'hidden' }}
+    >
+      {children}
+    </ul>,
+    document.body,
   )
 }

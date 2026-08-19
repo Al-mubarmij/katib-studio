@@ -164,3 +164,40 @@
   inset-inline-start: 100%;
   margin-inline-start: var(--w-space-1);
 }
+
+/*
+ * `.ed-menubar`'s own `overflow-x: auto` (ADR 0044) makes it a SCROLL CONTAINER,
+ * which clips any descendant that overflows its 41px box — both drops above included.
+ * `MenuBar.tsx` renders each of them (the top-level drop AND the flyout) through a
+ * portal onto `document.body` for exactly that reason, and adds this class when it
+ * does; it overrides the in-flow `position` / `inset-*` with a `fixed` box placed
+ * from the two custom properties the component measures off the real trigger — the
+ * same technique `.ed-context-menu` above already uses for a pointer-anchored menu.
+ *
+ * THIS RULE MUST STAY LAST among the selectors that set `.ed-menu-drop`'s
+ * `inset-block-start` / `inset-inline-start` (a bug found live, 2026-08-20:
+ * `.ed-menu-drop--float` used to sit right after `.ed-menu-drop` above, and on a
+ * flyout the browser measured `inset-inline-start: 100%` / `inset-block-start:
+ * calc(-1 * var(--w-space-1))` as the USED values instead of this rule's fixed
+ * coordinates. That was a plain source-order bug, not a specificity one: `.ed-menu-
+ * drop--float` and `.ed-menu-flyout` are both single-class selectors — equal
+ * specificity — and `.ed-menu-flyout` was declared BELOW `.ed-menu-drop--float`, so
+ * for a flyout wearing both classes it won the tie and the portal's fixed coordinates
+ * never took effect; `position: fixed` then resolved that stale `100%` against the
+ * VIEWPORT rather than the row it used to sit beside. The float variant is declared
+ * here, after every in-flow rule that touches these two properties, so it always
+ * wins on order alone — no `!important`, no added class to out-specify the rule it
+ * beats). A new in-flow menu rule that sets either inset property MUST be declared
+ * above this one, never below it.
+ */
+.ed-menu-drop--float {
+  position: fixed;
+  inset-block-start: var(--mb-block-start, 0);
+  inset-inline-start: var(--mb-inline-start, 0);
+}
+/* Floated: the physical offset MenuBar.tsx measures already carries the flyout's own
+   gap (see `.ed-menu-flyout` above), so the margin that used to provide it would
+   double it. */
+.ed-menu-flyout.ed-menu-drop--float {
+  margin-inline-start: 0;
+}

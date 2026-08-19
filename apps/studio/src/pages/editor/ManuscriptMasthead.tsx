@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
+import { isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 
 /**
  * The top of the manuscript: the lens chips (Lanes · Focus · Skim · Reels) and, under
@@ -150,6 +152,37 @@ function CheckIcon() {
   )
 }
 
+/**
+ * The Keywords menu itself, through a portal onto `document.body`: `.ed-ms-scroll`
+ * (the manuscript's own scroller) clips a plain absolutely-positioned child exactly
+ * the way `.ed-menubar` did for `MenuBar`'s dropdown, and for the identical reason —
+ * see `useFloatingMenuStyle` (`shared/floatingMenu.ts`) for the shared fix. Hidden
+ * for one frame until placed, so it is never seen at the wrong point (`ContextMenu`'s
+ * own pattern).
+ */
+function LanesMenuDrop({
+  anchorEl,
+  children,
+}: {
+  anchorEl: HTMLButtonElement | null
+  children: ReactNode
+}) {
+  const dropRef = useRef<HTMLDivElement>(null)
+  const placed = useFloatingMenuStyle(anchorEl, dropRef)
+  return createPortal(
+    <div
+      ref={dropRef}
+      className="ed-lanes-menu ed-lanes-menu--float"
+      role="menu"
+      aria-label="Keywords"
+      style={placed ?? { visibility: 'hidden' }}
+    >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
 export function ManuscriptMasthead({
   threads,
   solo,
@@ -171,12 +204,17 @@ export function ManuscriptMasthead({
 }: ManuscriptMastheadProps) {
   const [lanesOpen, setLanesOpen] = useState(false)
   const lanesRef = useRef<HTMLDivElement>(null)
+  const lanesToggleRef = useRef<HTMLButtonElement>(null)
 
-  // Close the Lanes menu on outside click or Escape (the familiar dismissal).
+  // Close the Lanes menu on outside click or Escape (the familiar dismissal). The
+  // menu itself now renders through a portal (below), no longer a DOM descendant of
+  // `lanesRef` — `isWithinFloatingMenu` also recognises a click inside it.
   useEffect(() => {
     if (!lanesOpen) return
     const onDown = (e: MouseEvent) => {
-      if (lanesRef.current && !lanesRef.current.contains(e.target as Node)) setLanesOpen(false)
+      if (!isWithinFloatingMenu(lanesRef.current, e.target as Node, 'ed-lanes-menu--float')) {
+        setLanesOpen(false)
+      }
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLanesOpen(false)
@@ -202,6 +240,7 @@ export function ManuscriptMasthead({
           {threads.length > 0 && (
             <div className="ed-lanes" ref={lanesRef}>
               <button
+                ref={lanesToggleRef}
                 type="button"
                 className="ed-skim-toggle ed-lanes-toggle"
                 aria-haspopup="menu"
@@ -213,7 +252,7 @@ export function ManuscriptMasthead({
                 <span>{solo ?? 'Keywords'}</span>
               </button>
               {lanesOpen && (
-                <div className="ed-lanes-menu" role="menu" aria-label="Keywords">
+                <LanesMenuDrop anchorEl={lanesToggleRef.current}>
                   <button
                     type="button"
                     role="menuitemradio"
@@ -249,7 +288,7 @@ export function ManuscriptMasthead({
                       </span>
                     </button>
                   ))}
-                </div>
+                </LanesMenuDrop>
               )}
             </div>
           )}
