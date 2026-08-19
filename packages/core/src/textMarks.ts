@@ -398,3 +398,17 @@ export function textRuns(text: string, marks: readonly TextMark[]): TextRun[] {
 export function markClassName(mark: TextMark): string {
   return mark.value ? `w-mark-${mark.kind}-${mark.value}` : `w-mark-${mark.kind}`
 }
+
+/**
+ * Which three kinds get a semantic HTML element instead of a styled span, and which
+ * element (ADR 0035 §6). ONE place for this decision: the HTML exporters
+ * (`runsToHtml`) and the studio's own read-only `MarkedText` component both read it,
+ * so bold reads as `<strong>` — not a `<span>` with a bold-looking class — everywhere
+ * the writer's formatting is drawn, in the file a recipient opens and in the app.
+ */
+export function markSemanticTag(kind: TextMarkKind): 'strong' | 'em' | 'u' | null {
+  if (kind === 'bold') return 'strong'
+  if (kind === 'italic') return 'em'
+  if (kind === 'underline') return 'u'
+  return null
+}

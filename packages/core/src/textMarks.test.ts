@@ -3,6 +3,7 @@ import {
   activeMarksIn,
   coversWholly,
   markClassName,
+  markSemanticTag,
   marksOf,
   normaliseTextMarks,
   readTextMarks,
@@ -181,6 +182,20 @@ describe('cutting text into runs for a renderer', () => {
     expect(markClassName({ kind: 'highlight', start: 0, end: 1, value: 'green' })).toBe(
       'w-mark-highlight-green',
     )
+  })
+
+  /**
+   * The one place `runsToHtml` (core) and `MarkedText` (the studio's read-only
+   * component) both read which kind gets a semantic element — an accessibility-audit
+   * finding: `MarkedText` used to wrap every kind in a `<span>`, so bold and italic
+   * text was silent to a screen reader in the prompter and every read-only preview.
+   */
+  it('gives bold, italic and underline a semantic element; highlight and colour none', () => {
+    expect(markSemanticTag('bold')).toBe('strong')
+    expect(markSemanticTag('italic')).toBe('em')
+    expect(markSemanticTag('underline')).toBe('u')
+    expect(markSemanticTag('highlight')).toBeNull()
+    expect(markSemanticTag('color')).toBeNull()
   })
 })
 

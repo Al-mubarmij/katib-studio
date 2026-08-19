@@ -21,7 +21,7 @@ import {
   type StudioDocument,
 } from './document'
 import { splitSentences } from './sentences'
-import { markClassName, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
+import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
 import { type Format } from './types'
 
 /**
@@ -373,10 +373,8 @@ export function runsToHtml(runs: readonly TextRun[], markStyle?: (mark: TextMark
       for (const mark of [...run.marks].reverse()) {
         const style = markStyle?.(mark)
         const attr = style ? ` style="${style}"` : ''
-        if (mark.kind === 'bold') html = `<strong${attr}>${html}</strong>`
-        else if (mark.kind === 'italic') html = `<em${attr}>${html}</em>`
-        else if (mark.kind === 'underline') html = `<u${attr}>${html}</u>`
-        else html = `<span class="${markClassName(mark)}"${attr}>${html}</span>`
+        const tag = markSemanticTag(mark.kind)
+        html = tag ? `<${tag}${attr}>${html}</${tag}>` : `<span class="${markClassName(mark)}"${attr}>${html}</span>`
       }
       return html
     })

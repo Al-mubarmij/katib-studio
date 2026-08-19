@@ -1,5 +1,5 @@
-import { Fragment } from 'react'
-import { markClassName, textRuns, type TextMark } from '@katib/core'
+import { Fragment, type ReactNode } from 'react'
+import { markClassName, markSemanticTag, textRuns, type TextMark } from '@katib/core'
 
 /**
  * A stored string, drawn with the writer's own formatting over it (ADR 0035).
@@ -10,9 +10,13 @@ import { markClassName, textRuns, type TextMark } from '@katib/core'
  * `editor-handoff.html` — the very file it previews — rendered the bold. A preview that
  * disagrees with what it previews is worse than no preview.
  *
- * The class names come from core's own `markClassName`, which is also what the exported
- * HTML writes, so "Blue" is one thing in the canvas, in the prompter, in this preview and
- * in the file somebody else opens.
+ * Which kind gets a semantic element (`<strong>`, `<em>`, `<u>`) rather than a styled
+ * `<span>` is `markSemanticTag` — the SAME decision `runsToHtml` makes for the file a
+ * recipient opens (an accessibility-audit fix: this component used to wrap every kind
+ * in a `<span>`, so bold and italic text was silent to a screen reader everywhere this
+ * component is used — the prompter and every read-only preview). The class names still
+ * come from core's own `markClassName`, so "Blue" is one thing in the canvas, in the
+ * prompter, in this preview and in the file somebody else opens.
  */
 export function MarkedText({ text, marks }: { text: string; marks: readonly TextMark[] }) {
   const runs = textRuns(text, marks)
@@ -20,14 +24,19 @@ export function MarkedText({ text, marks }: { text: string; marks: readonly Text
   return (
     <>
       {runs.map((run, index) => (
-        <Fragment key={index}>
-          {run.marks.length === 0 ? (
-            run.text
-          ) : (
-            <span className={run.marks.map(markClassName).join(' ')}>{run.text}</span>
-          )}
-        </Fragment>
+        <Fragment key={index}>{markedRun(run.text, run.marks)}</Fragment>
       ))}
     </>
   )
+}
+
+/** Innermost first, matching `runsToHtml`: the declaration order reads outermost-last. */
+function markedRun(text: string, marks: readonly TextMark[]): ReactNode {
+  return [...marks].reverse().reduce<ReactNode>((node, mark) => {
+    const tag = markSemanticTag(mark.kind)
+    if (tag === 'strong') return <strong>{node}</strong>
+    if (tag === 'em') return <em>{node}</em>
+    if (tag === 'u') return <u>{node}</u>
+    return <span className={markClassName(mark)}>{node}</span>
+  }, text)
 }
