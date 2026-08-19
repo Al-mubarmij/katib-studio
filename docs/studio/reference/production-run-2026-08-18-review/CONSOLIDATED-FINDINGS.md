@@ -16,6 +16,27 @@ automation artifact — must be reproduced with a real browser before it may be 
 The fix plan that consumes this list is [`FIX-PHASES.md`](FIX-PHASES.md). Phase assignments are
 marked `F1`–`F11`.
 
+**Ledger reconciled 2026-08-20 for F1, F2 and F3.** This file is the ledger, and for a day and a
+half it was not being kept: F1 shipped as ADR 0040 (`d62161d`) and F2 as ADR 0041 (`3e8b7e3`), and
+**not one of their 28 rows was moved off `open`** — only F3's C-056 and C-057 had ever been closed.
+Each F1 and F2 row has now been read against its ADR's own text and, in nearly every case, against
+a source comment or test that cites the C-number by name, and given the disposition that is
+actually true rather than a blanket "the phase shipped, so it is fixed":
+
+- **20 fixed** — 10 in F1 (C-001…C-009, C-011), 10 in F2 (C-012…C-016, C-018, C-021, C-025…C-027).
+- **1 deliberately not fixed** — C-010, an owner decision ADR 0040 states in its "Refused" section.
+- **4 not a defect** — C-017, C-022, C-023, C-024, each with the reason ADR 0041 recorded and, for
+  three of them, real-click evidence that they did not reproduce.
+- **1 triage resolved** — C-025 was `needs triage`; it reproduced, was traced, and is fixed.
+- **1 needs a live check** — C-075, which no ADR names: F1 plausibly closed its reachability half
+  and F4 owns its link-model half, and only running the app settles the rest.
+- **2 still open, and this is the part worth acting on: C-019 and C-020.** Both sit inside the
+  C-012…C-027 block ADR 0041 took as its evidence, and neither is fixed, refused, or explained
+  anywhere in it — F2 simply shipped without them. They are left `open` rather than quietly
+  swept up with their neighbours, but their phase has already closed, **so nothing will pick them
+  up unless the owner gives them a home.** Flagged rather than reassigned: reordering an adopted
+  sequence is not this pass's call.
+
 ---
 
 ## A. The materials / reading system — one cause: there is no real reading surface
@@ -27,44 +48,44 @@ script. This is the owner's named top priority. → **F1**
 - **C-001** · friction/broken · The read-beside pane renders the full material body at **0px
   computed height** — title, source, one quotation and links show; the 28,235-character body is
   in the DOM and invisible; no scrollbar, no error, no empty state. Sightings: M2, D45, D46,
-  S3-46. (4) · open · F1
+  S3-46. (4) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-002** · friction · Three separate, differently incomplete research views — the dock card's
   fixed box, the read-beside summary pane, and "Open in full" which replaces the script — and no
-  way to read research and the script at once. Sightings: S3-4, D41, D48. (3) · open · F1
+  way to read research and the script at once. Sightings: S3-4, D41, D48. (3) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-003** · friction · One material at a time is a hard budget (ADR 0031), so several sources
   cannot be consulted side by side at all. Owner directive 2026-08-19: one pane, materials
   stacked as an accordion, each collapsible to its title row. Sightings: owner directive; implied
-  by S3-4. (1+) · open · F1
+  by S3-4. (1+) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-004** · cosmetic/friction · With the pane open the manuscript column collapses to 358px
   against the pane's 288px; a three-word Arabic heading wraps to three lines (81px tall). The
   pane is a hard-coded `flex: 0 0 40%` with no divider and no floor on the script's measure.
-  Sightings: M18, S3-45, D47. (3) · open · F1
+  Sightings: M18, S3-45, D47. (3) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-005** · friction · Discoverability chain: nothing near the manuscript points to reading
   research beside it; the writer found it only via the View menu after being told to keep
   looking; clicking "Read beside" while on the material's own page shows no visible change until
   you separately navigate back to the Script. Sightings: M19, D40, D42, D43, D44, D52, S2-50. (7)
-  · open · F1
+  · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-006** · friction · "Open" and "Read beside the script" sit as two adjacent look-alike
   controls with opposite behaviours (replace the script vs. split beside it). Sightings: S3-5,
-  D41. (2) · open · F1
+  D41. (2) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-007** · friction · The Materials dock card's Notes box is a fixed ~288px box with resize
   disabled, holding text that needs ~94× that height; the title and source inputs clip long
   Arabic; the narrowness is itself what made correct RTL text "look reversed". (The bounded EDIT
   box is right per N1; what is missing is the READING surface — fixing C-001/C-003 resolves the
-  complaint at the root.) Sightings: M16, S2-10, D6, D9, P20, S2-36, S2-37, P36, P22. (9) · open
-  · F1
+  complaint at the root.) Sightings: M16, S2-10, D6, D9, P20, S2-36, S2-37, P36, P22. (9) ·
+  fixed (F1 — ADR 0040, `d62161d`) (the dock edit-form is gone; a material is EDITED in its own page, READ in the pane, LISTED in the tree) · F1
 - **C-008** · friction · The Materials section of the left dock does not scroll its own content
   proportionally: the passage-link button sat 1,380px down inside a 256px-tall panel that would
-  not scroll to it. Sightings: S3-14. (1) · open · F1
+  not scroll to it. Sightings: S3-14. (1) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-009** · friction · Tree row "Materials" opens a cramped strip in the dock, and the full
-  view needs a second, separate "Open" click inside it. Sightings: S3-23. (1) · open · F1
+  view needs a second, separate "Open" click inside it. Sightings: S3-23. (1) · fixed (F1 — ADR 0040, `d62161d`) · F1
 - **C-010** · friction · No file/document attachment exists on a material, so a whole source
   document must live in the Notes field. (Product scope — the pack's own posture; the reading
-  surface must handle it regardless.) Sightings: P21. (1) · needs owner decision (attachment is
-  new scope; reading long Notes is F1) · F1 notes it
+  surface must handle it regardless.) Sightings: P21. (1) · deliberately not fixed (owner decision, ADR 0040 “Refused”: attachment is
+  new scope, its own owner decision, not smuggled into F1 — the reading surface it was a workaround for did ship) · F1 declined it
 - **C-011** · friction · Adding a material scrolls the form's Title/Source off-screen above the
   visible panel; a freshly added empty material immediately marks the project dirty. Sightings:
-  S2-51, S2-52. (2) · open · F1
+  S2-51, S2-52. (2) · fixed (F1 — ADR 0040, `d62161d`) · F1
 
 ## B. Where typed text lands — one cause family: caret placement and selection scope
 
@@ -74,52 +95,52 @@ shapes. → **F2**
 - **C-012** · data-loss · A click that visibly targets a section body places the caret at the end
   of the PREVIOUS section or inside the heading; typed paragraphs fuse into the heading or the
   neighbour with no space; in one case two of three typed paragraphs were silently discarded and
-  the count read 0. Sightings: P4, S2-4, S2-39, D5, D13, M4. (6) · open · F2
+  the count read 0. Sightings: P4, S2-4, S2-39, D5, D13, M4. (6) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-013** · data-loss · Select-all while renaming a heading escapes the heading and selects up
   to the document title; typing then overwrites the title. Triple-click is the only safe rename
-  and nothing says so. Sightings: M5, S2-5, D11, M53, S2-60, S3-extra-11. (6) · open · F2
+  and nothing says so. Sightings: M5, S2-5, D11, M53, S2-60, S3-extra-11. (6) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-014** · friction · End then Down from a heading does not reliably enter the body; Tab from
-  a heading jumps focus to the top of the document. Sightings: S2-13, S2-14, D14. (3) · open · F2
+  a heading jumps focus to the top of the document. Sightings: S2-13, S2-14, D14. (3) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-015** · friction · An empty section shows no caret and no focus change on its "Write…"
   placeholder — nothing confirms where typing will land, which after C-012 forced a
   check-the-caret-before-every-keystroke ritual. Sightings: S2-16, M57, S2-61, P-extra-3, H16.
-  (5) · open · F2
+  (5) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-016** · friction · A new section reveals itself pinned to the bottom edge with its body
-  below the fold, on nearly every add. Sightings: S2-15, S2-40, M56, S2-63. (4) · open · F2
+  below the fold, on nearly every add. Sightings: S2-15, S2-40, M56, S2-63. (4) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-017** · cosmetic · A ghost "Write…" placeholder line can appear between two finished
   paragraphs; Backspace does nothing; the count never moves. Sightings: S2-17, M52, D12. (3) ·
-  open · F2
+  not a defect (ADR 0041: a mid-section empty paragraph was always removable — the guard only protects the heading boundary; now pinned by byte-round-trip tests. The reported immortality is consistent with the synthetic-input caret drift the run itself suspected) · F2
 - **C-018** · data-loss risk · Deleting a selected paragraph silently deletes the quote card
-  anchored in it, with no warning. Sightings: S3-19. (1) · open · F2
+  anchored in it, with no warning. Sightings: S3-19. (1) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-019** · friction · Clicking a heading always enters rename mode; there is no way to
-  "select" a section by its heading. Sightings: S3-29. (1) · open · F2
+  "select" a section by its heading. Sightings: S3-29. (1) · open (F2 SHIPPED WITHOUT IT — ADR 0041 does not cover this row and no later phase has claimed it; left open deliberately rather than swept up with its neighbours) · F2
 - **C-020** · friction · Off-screen paragraphs are unmounted from the DOM, so whole-document
   reads (search tools, screen readers) see only the visible portion. Sightings: S3-28, S3-47
-  (its inverse: a hidden surface stays mounted and confuses page-wide reads). (2) · open · F2
+  (its inverse: a hidden surface stays mounted and confuses page-wide reads). (2) · open (F2 SHIPPED WITHOUT IT — ADR 0041 does not cover this row and no later phase has claimed it; left open deliberately rather than swept up with its neighbours) · F2
 
 ## C. The page moves under the writer's hands — one cause: chrome layout is not stable
 
 - **C-021** · data-loss · The unsaved-changes banner inserts above and shifts the whole page
   including the open File menu by one row, so a click aimed at Save landed on the adjacent
   "Duplicate", silently creating a full second document. Sightings: S2-6, S2-28, M46, D19. (4) ·
-  open · F2
+  fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-022** · friction · Tree rows shift position as counts change and the tree scrolls, causing
   repeated wrong clicks (opened Packaging, hit "← Library" and got ejected). Sightings: S2-12.
-  (1) · open · F2
+  (1) · not a defect (ADR 0041: did not reproduce with a real Short-marker toggle — three rows below the changed group held their exact positions — and the “← Library” ejection is structurally unexplained, since that is not a tree row. Insert-a-row-while-expanded is ordinary list behaviour every surveyed tool shares) · F2
 - **C-023** · friction · The page reflows while typing, so a click aimed at the next heading
-  lands mid-paragraph in the section above. Sightings: S2-35. (1) · open · F2
+  lands mid-paragraph in the section above. Sightings: S2-35. (1) · not a defect (ADR 0041: inherent to live text; the stable-chrome rules of F2 remove the compounding causes) · F2
 - **C-024** · friction · The writing area's clickable boundary ends higher than it visually
-  appears; a click below a heading lands on the status bar. Sightings: S2-34. (1) · open · F2
+  appears; a click below a heading lands on the status bar. Sightings: S2-34. (1) · not a defect (ADR 0041: not reproduced with real clicks in two independent live sessions — the measured 651/867 gap was the OPEN Shelf’s own grid row working as designed, now pinned by `stageStretch.test.ts`. The genuine residual it did expose — the Shelf’s and docks’ 8px margin insets are dead to clicks — was recorded as a NEW finding for the chrome-polish phases rather than folded in silently) · F2
 - **C-025** · data-loss consequence · The accidental duplicate then split the work: a save
   appeared to hold at 1,277 words but the ORIGINAL document later showed the pre-edit 1,218 with
   an unsaved-backup banner, the copy holding the newer text. Sightings: S2-7, M45, S2-30, S2-67.
-  (4) · needs triage (entangled with the duplicate incident; must be reproduced) · F2
+  (4) · fixed (F2 — ADR 0041, `3e8b7e3`) — triage resolved: reproduced and traced to Duplicate not clearing the original’s now-redundant crash backup, fixed by rule 10 and pinned by a test naming C-025 · F2
 - **C-026** · friction · Destructive actions ask nothing: one-click project delete, document
   delete, version Restore with no preview/confirm — the agent refused to test Restore for fear
-  of overwriting the draft. Sightings: P16, M33, S3-10, D32, H12, S3-extra-1. (6) · open · F2
+  of overwriting the draft. Sightings: P16, M33, S3-10, D32, H12, S3-extra-1. (6) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-027** · friction · A "Moved to Trash — Undo ✕" toast never fades, its ✕ ignores clicks,
   it survives navigation and covers controls; only a reload clears it. Sightings: P11, S2-20,
-  M17, D4, D21, H11, S3-extra-4. (7) · open · F2
+  M17, D4, D21, H11, S3-extra-4. (7) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 
 ## D. Controls that do not do what they say — one cause family: unwired or half-wired controls
 
@@ -308,7 +329,7 @@ Deliverables are not. → **F6**
 - **C-074** · wrong-fact · After a link succeeds the panel still reads "Not linked to a section
   yet" under a header that just flipped to USED. Sightings: M12, D27. (2) · open · F4
 - **C-075** · friction · The link-completing button was unreachable (C-008's scroll) and the
-  Coverage-implied linking control was never found in sitting 1. Sightings: P39. (1) · open ·
+  Coverage-implied linking control was never found in sitting 1. Sightings: P39. (1) · **needs a live check** — F1’s dock-scroll and pane rework plausibly closes the reachability half (C-008 is fixed), but neither ADR names C-075, and the Coverage-implied linking control looks untouched; the link-model half is F4’s (C-073, C-074) ·
   F1/F4
 
 ## J. Accessibility — one cause: the control does not carry its own name

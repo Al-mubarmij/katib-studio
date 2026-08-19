@@ -48,10 +48,18 @@ and one line on the edge it shares with the writing.
 
 The revised table — the Bars and Canvas rows are ADR 0033's, unchanged:
 
+> **⚠ The Panels row below is the FIRST pass and is superseded in part.** The second pass, the same day
+> (["Second pass: the panel is flat, and the numbers came from somewhere"](#second-pass-the-panel-is-flat-and-the-numbers-came-from-somewhere)),
+> replaced its seam token: **`--w-line-strong` → `--w-line-seam`**, a new dedicated token, because ten
+> measured systems put the seam in a 1.26–1.66:1 band and `--w-line-strong` drew it at 1.83:1 — heavier than
+> every reference. Everything else in the row still stands, and `--w-surface-panel` shipped with the flat
+> per-theme values the second pass measured. The row is left as written rather than quietly rewritten, so the
+> record shows what was decided first and what changed it.
+
 | | background | corners | shadow | gap | line |
 |---|---|---|---|---|---|
 | **Bars** — menu, project, status | `--w-surface-bar` | none | none | none | hairline, at the frame edge |
-| **Panels** — Navigator, Properties, Shelf | **`--w-surface-panel`** | **none** | **none** | **none** | **`--w-line-strong`, on the seam with the writing only** |
+| **Panels** — Navigator, Properties, Shelf | **`--w-surface-panel`** | **none** | **none** | **none** | **~~`--w-line-strong`~~ → `--w-line-seam`** (second pass), on the seam with the writing only |
 | **Canvas** — the manuscript | `--w-surface-card` | none | none | none | none |
 
 ### `--w-surface-panel`, and why it is not just `--w-surface-bar`
@@ -69,6 +77,13 @@ it: a custom property whose value references other properties resolves where it 
 so a value written only at `:root` would keep the paper theme's colours on a dark window.
 
 ### The seam is `--w-line-strong`, and what that does and does not buy
+
+> **⚠ Superseded in part by the second pass.** The token named throughout this section is now
+> **`--w-line-seam`**, not `--w-line-strong` — see ["What shipped"](#what-shipped) below for the values that
+> actually ship. The reasoning here is kept because the second pass did not overturn it: the argument that the
+> line deliberately does NOT meet WCAG 1.4.11's 3:1, and why, is still the studio's position. Only the number
+> moved, and it moved DOWN — the measured band said 1.83:1 was heavier than any surveyed tool draws, so the
+> shipped seam is lighter still (1.52:1 paper, 1.72:1 ink), which makes the paragraph below more true, not less.
 
 With the shadow and the gap gone, the line is the only edge marker, and the tone step behind it
 is a gentle one (~2.75 L\*). It therefore takes `--w-line-strong` (0.28–0.30 alpha) rather than
