@@ -160,6 +160,47 @@ the icon suffices; every icon control carries `aria-label` = tooltip name), and 
 name rule with a guard test that walks menus/tree/toolbars and fails on any nameless control
 (C-076 fixed at the rule). ADR records the toolbar decision and the icon system.
 
+### The lens chip row belongs in this phase — measured 2026-08-20, not yet built
+
+Not a C-number: found by an owner-led look at the running studio, and handed to F5 because it cannot
+be done correctly before this phase's icon language exists.
+
+**The defect.** `.ed-ms-lenses` (Focus · Skim · Shorts · Coverage · Teleprompter · Materials) is
+right-aligned *inside the writing column*. Measured live at a 1280px window: the manuscript text
+spans **x=286 → 894**; the chip row spans **x=328 → 894**. It ends flush with the text's right edge
+and starts **42px inside** its left one — so it does not read as aligned to anything. It nearly lines
+up, and misses. The rule that produces it (`margin-inline-start: auto`, `editor.css`) carries a
+comment describing "the two lens toggles (Focus + Skim)", written when there were two; there are now
+six.
+
+**Where it should go, with citations.** Every comparable tool puts a view switcher at WINDOW level,
+never aligned to a text measure: Scrivener's Group View Mode in the toolbar, Google Docs' switcher
+top-right of the toolbar, Obsidian's in the tab title bar, and **Word's view buttons in the STATUS
+BAR — where Word also puts its Focus toggle**. Apple HIG describes toolbar alignment as
+leading/center/trailing relative to the *toolbar*. No surveyed tool aligns a control row to a text
+column's margins, so "just left-align it instead" would be a tidier invention, not a fix. The
+studio's own in-house answer agrees: the Shelf and Findings toggles already live in the status bar.
+
+**Why it is F5's and not a standalone change.** Two hard reasons, both measured rather than assumed.
+
+1. **It does not fit with labels.** At a 1280px window the status bar's free gap between its last
+   left-hand item (ends x=819) and the toggle cluster (starts x=1123) is **303px**. The lens row
+   with its text labels is **566px** — a **263px shortfall**, before the conditional runtime-target
+   slot appears and worse at any narrower window. It fits only as icon-only controls, which is
+   exactly **this phase's owner directive #3** ("icon-only where an icon is enough") and this phase's
+   "single shared icon component set". Building an icon language ahead of F5 would invent the thing
+   F5 exists to decide.
+2. **F5 rebuilds this exact region anyway.** A persistent formatting toolbar above the manuscript
+   (Scrivener's Format Bar position) lands in the masthead area the chips currently sit in. Moving
+   the chips first means designing that region twice.
+
+**The budget question, answered in advance.** ADR 0013 caps the status bar at six slots. It holds
+five today — format · saved · clocks · length · the toggle cluster — so the lens chips must join
+**the existing cluster** as view controls rather than arrive as a seventh slot, which is exactly the
+move ADR 0033 already made when it counted Shelf + Findings as one. On that route no budget is
+broken and **no ADR against ADR 0013 is needed**; if instead a separate slot is ever wanted, the
+budget has to be re-argued in the open the way ADR 0033 re-argued the "No buttons" rule.
+
 ## F6 — One obvious way to every surface, and one way back  *(owner directive #4)*
 
 **Cuts:** C-031, C-042 … C-052.
