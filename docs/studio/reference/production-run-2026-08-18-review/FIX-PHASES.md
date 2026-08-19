@@ -208,6 +208,83 @@ not. **One harness limitation is recorded rather than worked around:** the previ
 action times out here, so scroll positions were read from computed values instead of by scrolling;
 clicks and keypresses were unaffected.
 
+### The environment finding, which outranks everything else here
+
+**The preview pane this project verifies in is a hidden tab with no animation clock, and that
+invalidates every duration ever measured through it — including two measurements made earlier in
+this same triage.** Established directly, not inferred:
+
+```
+document.visibilityState → "hidden"      document.hidden → true
+requestAnimationFrame    → 0 frames in 500ms
+setTimeout(600ms)        → returned after 1028ms
+```
+
+It stays hidden even after the tab is explicitly fronted. Painting still works — a screenshot taken
+during the pulse showed it rendering — but **rAF callbacks never run and timers run long**.
+
+Three consequences, and they are not small:
+
+1. **`scrollIntoView({ behavior: 'smooth' })` cannot animate here.** That is what produced the
+   triage's first, wrong reading of C-030, and it is why the end state (the correct scroll position)
+   was right while every intermediate reading was meaningless.
+2. **The "~1.5–2s silent delay" behind the proposed C-029 + C-030 shared root is most likely an
+   artifact of this pane, not a product defect.** It was measured in exactly this throttled
+   environment. That proposed root is therefore NOT adopted, and F4 must not build a pending-state
+   feature on it. What survives is the code fact underneath it: `openDocument` is genuinely async
+   over IndexedDB with no pending affordance anywhere on the path. Whether a writer can perceive
+   that needs a real browser to answer.
+3. **Any finding whose evidence is "it took too long" or "nothing happened yet" is unsafe to judge
+   here.** Evidence that survives is of a different kind: a value still sitting in an input, an
+   attribute that is absent, a handler that reports `defaultPrevented === false`, a string that does
+   not exist in the source.
+
+**This joins the project's other recorded observation traps and is the widest of them.** ADR 0041
+recorded automation coordinate drift; ADR 0044's addendum recorded that jsdom has no layout engine,
+so no DOM test can prove where a menu lands; and the walkthroughs record that synthetic keydowns do
+not reach ProseMirror. To those add: **the browser pane has no animation clock.** Together they say
+the same thing — this project's verification surfaces are each blind in a specific, knowable way,
+and a claim is only as good as the surface that was asked.
+
+### The code map for F4, with seams
+
+Timing-free findings, safe to act on. Every one of these is a code fact or a state check.
+
+| finding | verdict | seam |
+|---|---|---|
+| C-029 | wiring correct, not a dead control; async with no pending affordance | `StudioProvider.openDocument` |
+| C-030 | scrolls and pulses, but **never calls the shared bridge** — caret and focus do not move, unlike the other three reveal paths | `locateSection` in `EditorPage.tsx` should call `rangeActions.current?.focusSection(id)` |
+| C-032 | **not reproduced** — the diff renders correctly; path whole and untouched by F1–F3 | none; confirm in a real browser and close |
+| C-033 | real, and three defects not one | `StudioProvider.lockDraft` has no `setNotice` at all |
+| C-034 | **splits** — Keyword field real (handler never runs; `defaultPrevented === false`), new-project rename NOT a defect (uses the shared hook) | `InspectorTab`'s `onDraftKeyDown` → adopt `useInlineRename` |
+| C-035 | real, isolated to the shortcut path (menu Save worked seconds later) | `AppShell`'s window keydown listener / `commandForEvent` |
+| C-036 | **fixed** by the ADR 0044 addendum | — |
+| C-037 | **splits** — arrow-key traversal genuinely absent; swallowed-keypress half fixed | `MenuBar.tsx` has no APG menu key handling at all |
+| C-038 | real | compose draft is local `useState` with no guard, in `InspectorTab` |
+| C-039 / C-040 | real, one shared root | `shared/download.ts`'s `save()` returns `void` synchronously — no caller can know |
+| C-041 | real, and **structural** | `Command`/`MenuBarAction` have nowhere for a reason to live |
+| C-073 | real, and structural in the small | the Direct quotation textarea has **no `onSelect`**, so it can never arm "Link selection" |
+| C-074 | **likely fixed by F1** — the reported string exists nowhere in the source | confirm live, then close |
+
+**Four shared roots worth fixing once.**
+
+1. **Enter-commits is hand-rolled four times.** `useInlineRename` exists, is correct, and is used by
+   project/document rename — while the Keyword field, the version rename and `LockDraftBar` each
+   carry their own local copy. This is precisely the "one pattern, one implementation" shape ADR
+   0046's `patterns.test.ts` exists to catch, **and that table does not cover this shape yet.** The
+   honest fix is the shared hook plus a new row in the patterns table, so the fifth copy fails the
+   build.
+2. **Nothing can report a download honestly** while `save()` returns `void` (C-039, C-040's "Saved").
+3. **A disabled control has nowhere to carry its reason** (C-041) — a data-shape fix, not per-item.
+4. **C-040's count mismatch is two measurement systems, not one wrong number**: the pre-flight line
+   counts logical ITEMS and estimates CONTENT bytes (its own comment says it ignores zip overhead),
+   while the post-run line counts physical FILES and real bytes. "25 items · about 270 KB" versus
+   "43 files, 298 KB" is not an error to correct but two different questions being shown as if
+   comparable.
+
+**Not yet triaged at all:** C-028's two remaining controls ("Open Script", the crash-banner
+"Restore"). Everything else in the cut list now has a verdict or a named seam.
+
 ## F5 — The standard toolbar, and one icon language  *(owner directives #2 and #3)*
 
 **Cuts:** C-053, C-054, C-055, C-076.
