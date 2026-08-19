@@ -188,6 +188,11 @@ export function ProjectTree({
   )
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number) => {
+    // Only the row itself navigates — a row carries its own nested buttons (the twisty,
+    // the Move-up/Move-down pair), and without this guard their own Enter/Space bubbles
+    // up here and both activates the ROW and calls preventDefault on the button's own
+    // native activation. The same guard the binder already uses for the identical shape.
+    if (event.target !== event.currentTarget) return
     const row = rows[index]
     if (!row) return
     const isOpen = expanded.has(row.id)
