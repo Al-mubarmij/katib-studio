@@ -122,10 +122,11 @@ function all<T extends Element>(selector: string): T[] {
   return [...(host?.querySelectorAll<T>(selector) ?? [])]
 }
 
-function button(label: string): HTMLButtonElement {
-  const found = all<HTMLButtonElement>('button').find((el) => el.textContent?.trim() === label)
-  if (!found) throw new Error(`no button "${label}"`)
-  return found
+/** The usage filter's chip is a real `<input type="radio">` wrapped in its `<label>`. */
+function radio(label: string): HTMLInputElement {
+  const found = all<HTMLLabelElement>('label').find((el) => el.textContent?.trim() === label)
+  if (!found) throw new Error(`no radio "${label}"`)
+  return found.querySelector<HTMLInputElement>('input[type="radio"]')!
 }
 
 async function openScript() {
@@ -170,20 +171,20 @@ describe('the tree\'s Materials branch row opens the pane now (ADR 0040 second a
     const material = studio().activeDocument!.materials![0]!
     act(() => studio().linkMaterial(material.id, studio().activeDocument!.sections[0]!.id))
 
-    act(() => button('Unused').click())
+    act(() => radio('Unused').click())
     expect(all('.mr-pane-section')).toHaveLength(1)
     expect(all('.mr-pane-section__usage').map((el) => el.textContent)).toEqual(['Unused'])
 
-    act(() => button('Used').click())
+    act(() => radio('Used').click())
     expect(all('.mr-pane-section__usage').map((el) => el.textContent)).toEqual(['Used'])
 
-    act(() => button('All').click())
+    act(() => radio('All').click())
     expect(all('.mr-pane-section')).toHaveLength(2)
   })
 
   it('says so plainly when the filter has nothing to show', async () => {
     await openMaterialsBeside()
-    act(() => button('Used').click())
+    act(() => radio('Used').click())
     expect(q('.mr-pane__filter-empty').textContent).toBe('No sources are used yet.')
   })
 })

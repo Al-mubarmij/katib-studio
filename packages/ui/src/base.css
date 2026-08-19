@@ -265,3 +265,21 @@
 .isolate-auto {
   unicode-bidi: isolate;
 }
+
+/*
+ * Visually hidden, never removed from the accessibility tree or the tab order — for
+ * a native control (a radio, a checkbox) a page styles entirely through a sibling
+ * element rather than through the control's own default appearance. `display: none`
+ * or `visibility: hidden` would also drop the control from keyboard focus and from
+ * every assistive technology; this keeps both while painting nothing.
+ */
+.w-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

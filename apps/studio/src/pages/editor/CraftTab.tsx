@@ -17,9 +17,10 @@ import {
   type CraftTemplateId,
   type Section,
 } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
+import { ChipRadioGroup } from './ChipRadioGroup'
 import { tabButtonId, tabPanelId, TabStrip, type TabSpec } from './TabStrip'
 import './craft.css'
 
@@ -165,20 +166,15 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
 
   return (
     <>
-      <div className="ed-craft-seg" role="radiogroup" aria-label="Acts">
-        {ACT_CHOICES.map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={n === acts}
-            className={cn('ed-craft-seg-btn', n === acts && 'is-active')}
-            onClick={() => onActs(n)}
-          >
-            {n} acts
-          </button>
-        ))}
-      </div>
+      <ChipRadioGroup
+        legend="Acts"
+        name="craft-acts"
+        className="ed-craft-seg"
+        optionClassName="ed-craft-seg-btn"
+        options={ACT_CHOICES.map((n) => ({ id: String(n), label: `${n} acts` }))}
+        value={String(acts)}
+        onChange={(id) => onActs(Number(id))}
+      />
 
       {view.totalWords === 0 ? (
         <p className="w-empty ed-insp-empty">

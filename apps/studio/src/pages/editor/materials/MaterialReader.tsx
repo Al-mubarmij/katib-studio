@@ -102,6 +102,7 @@ import {
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
+import { ChipRadioGroup } from '../ChipRadioGroup'
 import './materials.css'
 
 export interface MaterialReaderProps {
@@ -867,20 +868,13 @@ export function ReadBesidePane({
             0040 second addendum) — this is the survey surface now, which is where
             Final Cut keeps its own used/unused filter. */}
         {materials.length > 0 && (
-          <div className="ed-status" role="radiogroup" aria-label="Show sources">
-            {USAGE_FILTERS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                className={cn('ed-status-btn', option.id === filter && 'is-active')}
-                aria-checked={option.id === filter}
-                onClick={() => setFilter(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <ChipRadioGroup
+            legend="Show sources"
+            name="materials-filter"
+            options={USAGE_FILTERS}
+            value={filter}
+            onChange={setFilter}
+          />
         )}
         <button type="button" className="ed-control mr-pane__add" onClick={onAddMaterial}>
           Add material

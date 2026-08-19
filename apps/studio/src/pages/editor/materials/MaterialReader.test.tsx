@@ -475,21 +475,23 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
 
   it('filters which sections render, All · Used · Unused, with radio semantics', () => {
     renderPane({ usage })
-    const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
-    expect(radios.map((b) => b.textContent)).toEqual(['All', 'Used', 'Unused'])
-    expect(radios.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false'])
+    // A REAL native radio per option (accessibility audit fix) — `role="radio"` no
+    // longer exists to select on; `type="radio"` and its own `checked` state do.
+    const radios = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+    expect(radios.map((r) => r.value)).toEqual(['all', 'used', 'unused'])
+    expect(radios.map((r) => r.checked)).toEqual([true, false, false])
 
-    act(() => radios.find((b) => b.textContent === 'Used')!.click())
+    act(() => radios.find((r) => r.value === 'used')!.click())
     expect(
       [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report'])
 
-    act(() => radios.find((b) => b.textContent === 'Unused')!.click())
+    act(() => radios.find((r) => r.value === 'unused')!.click())
     expect(
       [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['Interview transcript'])
 
-    act(() => radios.find((b) => b.textContent === 'All')!.click())
+    act(() => radios.find((r) => r.value === 'all')!.click())
     expect(
       [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report', 'Interview transcript'])
@@ -506,8 +508,8 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
       },
     })
     act(() => {
-      ;[...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
-        .find((b) => b.textContent === 'Unused')!
+      ;[...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+        .find((r) => r.value === 'unused')!
         .click()
     })
     expect(host.querySelector('.mr-pane__filter-empty')?.textContent).toBe('Every source is used.')

@@ -148,7 +148,9 @@
   background-color: var(--w-surface-card);
   font-weight: var(--w-weight-medium);
 }
-.ed-craft-seg-btn:focus-visible {
+/* The segment is a <label> wrapping a visually-hidden native radio input
+   (accessibility audit fix); focus lands on the input, not the label. */
+.ed-craft-seg-btn:has(:focus-visible) {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }

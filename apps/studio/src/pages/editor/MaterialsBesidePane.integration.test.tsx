@@ -434,13 +434,13 @@ describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock
     act(() => studio().linkMaterial(firstId, sectionId))
     void secondId
 
-    const radios = [...document.querySelectorAll<HTMLButtonElement>('.mr-pane [role="radio"]')]
-    click(radios.find((b) => b.textContent === 'Used')!)
+    const radios = [...document.querySelectorAll<HTMLInputElement>('.mr-pane input[type="radio"]')]
+    click(radios.find((r) => r.value === 'used')!)
     expect(
       [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report'])
 
-    click(radios.find((b) => b.textContent === 'Unused')!)
+    click(radios.find((r) => r.value === 'unused')!)
     expect(
       [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['Interview transcript'])

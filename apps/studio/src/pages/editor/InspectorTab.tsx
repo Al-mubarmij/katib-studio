@@ -45,8 +45,9 @@ import {
   type StudioDocument,
   type Take,
 } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { ChipRadioGroup } from './ChipRadioGroup'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
 import './clips.css'
@@ -1271,20 +1272,13 @@ export function InspectorTab({
         <Row label="Format">{format?.label ?? 'Document'}</Row>
         <div className="ed-insp-row">
           <span className="w-label ed-insp-key">Status</span>
-          <div className="ed-status" role="radiogroup" aria-label="Status">
-            {statuses.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                className={cn('ed-status-btn', s === status && 'is-active')}
-                aria-checked={s === status}
-                onClick={() => onSetStatus(s)}
-              >
-                {capitalize(s)}
-              </button>
-            ))}
-          </div>
+          <ChipRadioGroup
+            legend="Status"
+            name="doc-status"
+            options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
+            value={status}
+            onChange={onSetStatus}
+          />
         </div>
         <Row label="Length">{readout}</Row>
         <ImportFactRow />

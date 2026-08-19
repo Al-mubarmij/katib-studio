@@ -193,7 +193,10 @@
   color: var(--w-ink-primary);
   font-weight: var(--w-weight-medium);
 }
-.ed-status-btn:focus-visible {
+/* The chip is a <label> wrapping a visually-hidden native radio input (accessibility
+   audit fix — a real radio gives arrow-key navigation for free); focus lands on the
+   input, so the ring is keyed off that rather than off the label itself. */
+.ed-status-btn:has(:focus-visible) {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
