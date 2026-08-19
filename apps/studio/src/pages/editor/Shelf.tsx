@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type Section, type StudioDocument } from '@katib/core'
+import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
@@ -56,6 +56,9 @@ interface ShelfProps {
   onJumpComment: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
+  /** Detached quote cards and on-screen text, caller-filtered (C-018). */
+  screenNotes?: ScreenNote[]
+  onJumpScreenNote?: (note: ScreenNote) => void
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -91,6 +94,8 @@ export function Shelf({
   comments,
   sourceLinks,
   onJumpSourceLink,
+  screenNotes,
+  onJumpScreenNote,
   onJumpComment,
   sections,
   format,
@@ -129,6 +134,8 @@ export function Shelf({
             comments={comments}
             sourceLinks={sourceLinks}
             onJumpSourceLink={onJumpSourceLink}
+            screenNotes={screenNotes}
+            onJumpScreenNote={onJumpScreenNote}
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}

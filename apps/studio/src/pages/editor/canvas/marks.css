@@ -148,6 +148,7 @@
 .pc-section:hover .ed-section-tools,
 .pc-section.is-caret .ed-section-tools {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* ---- rung 6 — the writer's own formatting (ADR 0035) ---------------------- */

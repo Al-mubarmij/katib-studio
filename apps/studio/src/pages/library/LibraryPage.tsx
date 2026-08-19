@@ -10,6 +10,7 @@ import {
 import { formatFor, listFormats } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { NoticeToast } from '@/shared/NoticeToast'
 import { DocumentCard } from './DocumentCard'
 import { newTileCaption } from './library-format'
 import { ProjectHeader } from './ProjectHeader'
@@ -25,9 +26,6 @@ import {
   type LibraryView,
 } from './sortFilter'
 import './library.css'
-
-/** How long a passing (non-sticky) status line stays on screen before it clears. */
-const NOTICE_WINDOW_MS = 6000
 
 /** Wait for a pause in typing before hitting the search index. */
 const SEARCH_DEBOUNCE_MS = 250
@@ -142,15 +140,9 @@ export function LibraryPage() {
 
   // The studio's one status line, shown here too — the menu bar now works from the
   // library (File ▸ Import project, Export project, Delete…), so its results must be
-  // visible on this screen and not only in the editor. A plain status line is a
-  // passing remark and clears itself; anything that went WRONG, or that offers a way
-  // back (an Undo), stays until it is dismissed.
-  const noticeIsSticky = notice ? notice.kind === 'error' || notice.sticky === true : false
-  useEffect(() => {
-    if (!notice || noticeIsSticky) return
-    const t = window.setTimeout(() => dismissNotice(), NOTICE_WINDOW_MS)
-    return () => window.clearTimeout(t)
-  }, [notice, noticeIsSticky, dismissNotice])
+  // visible on this screen and not only in the editor. `NoticeToast` (shared with
+  // EditorPage) owns the sticky rule and the auto-dismiss timer now (C-027) — this page
+  // no longer keeps its own copy of either.
 
   // The provider already excludes documents inside an undo window; here it's just
   // the sort + format filter (search results are handled separately, unfiltered).
@@ -484,29 +476,7 @@ export function LibraryPage() {
         </>
       )}
 
-      {notice && (
-        <div className="toast-stack" role="status" aria-live="polite">
-          <div className={cn('toast', notice.kind === 'error' && 'is-error')}>
-            <span className="toast__text">{notice.text}</span>
-            {/* The way back out, when the message carries one (Undo, Retry). The
-                notice's owner decides what it does — and when it goes away. */}
-            {notice.action && (
-              <button type="button" className="toast__undo" onClick={notice.action.run}>
-                {notice.action.label}
-              </button>
-            )}
-            <button
-              type="button"
-              className="toast__dismiss"
-              aria-label="Dismiss"
-              title="Dismiss"
-              onClick={dismissNotice}
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+      <NoticeToast notice={notice} onDismiss={dismissNotice} />
     </main>
   )
 }

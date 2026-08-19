@@ -37,7 +37,7 @@
 import { baseKeymap } from 'prosemirror-commands'
 import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
+import { AllSelection, Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { chromePlugin, type ChromeBox } from './chrome'
 import { canvasSchema } from './schema'
@@ -49,6 +49,22 @@ export const PLACEHOLDER = 'Write…'
 const EMPTY_PARAGRAPH_SIZE = 2
 
 /**
+ * The one destination every "leave this name and walk into the writing" move shares:
+ * the node right after the one the caret is in — the first heading after the title, or
+ * the first body paragraph after a heading (a section is `heading paragraph+`, so that
+ * is always what comes next). `enterMovesOn`, the ArrowDown and Tab moves below all
+ * dispatch through here, so the destination can only ever be defined once.
+ */
+const walkIntoBody: Command = (state, dispatch) => {
+  const { $from } = state.selection
+  if (dispatch) {
+    const after = Math.min($from.after($from.depth), state.doc.content.size)
+    dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(after), 1)).scrollIntoView())
+  }
+  return true
+}
+
+/**
  * Enter in the title or a heading walks DOWN into the writing instead of starting a new
  * one — the familiar "Enter from the title takes me to the body". Making a heading (and
  * therefore a section) inside the canvas is stage 2.
@@ -58,9 +74,68 @@ export const enterMovesOn: Command = (state, dispatch) => {
   if (!empty) return false
   const here = $from.parent.type.name
   if (here !== 'title' && here !== 'heading') return false
+  return walkIntoBody(state, dispatch)
+}
+
+/**
+ * ArrowDown from a heading walks into that section's first body paragraph — a heading
+ * has no exit otherwise (C-014). `Enter` already goes there (`enterMovesOn`, above); this
+ * is the same move for a writer who reaches the end of the title with the arrow key
+ * instead. It only fires once going down would actually LEAVE the heading —
+ * `view.endOfTextblock('down')` is ProseMirror's own answer to that, measured against the
+ * heading's real (possibly wrapped) layout — so a caret on an early line of a heading
+ * that happens to wrap keeps moving within it exactly as native ArrowDown would. Left to
+ * itself, native ArrowDown across the heading's flex row (the role marker sitting beside
+ * the text) is unreliable; this makes the move deterministic instead of hoping the
+ * browser's line math agrees with the layout.
+ */
+export const headingArrowDownMovesOn: Command = (state, dispatch, view) => {
+  const { $from, empty } = state.selection
+  if (!empty || $from.parent.type.name !== 'heading') return false
+  if (!view || !view.endOfTextblock('down')) return false
+  return walkIntoBody(state, dispatch)
+}
+
+/**
+ * Tab in a heading walks into that section's first body paragraph, the same destination
+ * ArrowDown and Enter reach — rather than doing what Tab does everywhere else in the
+ * canvas and carrying DOM focus out of the manuscript entirely (C-014). Body paragraphs
+ * keep Tab's ordinary meaning untouched: it is still the keyboard's way OUT of the
+ * editor there, the accessibility escape a rich-text surface has to keep (WCAG 2.1.1).
+ */
+export const headingTabMovesOn: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection
+  if (!empty || $from.parent.type.name !== 'heading') return false
+  return walkIntoBody(state, dispatch)
+}
+
+/**
+ * ⌘A, SCOPED PROGRESSIVELY (C-013) — the shape every structured editor gives select-all
+ * once there is more than one kind of textblock to protect: Notion widens block → all,
+ * Word widens cell → table → document. Nothing bound `Mod-a` here before, so the base
+ * keymap's own `selectAll` ran first and unconditionally — an `AllSelection` over the
+ * WHOLE document, title included, which is how ⌘A then typing in a heading used to
+ * overwrite the document's title.
+ *
+ * First press selects exactly the current textblock's own text — the heading, the title,
+ * or the one paragraph the caret is in, never its neighbours. Second press, only once the
+ * selection already spans exactly that textblock, widens to the whole document; from any
+ * other selection (including one that already crosses several blocks) the next ⌘A steps
+ * back down to "just the current textblock" rather than skipping straight to "everything".
+ */
+export const progressiveSelectAll: Command = (state, dispatch) => {
+  const { $from, $to } = state.selection
+  if (!$from.parent.isTextblock) return false
+  const depth = $from.depth
+  const blockStart = $from.start(depth)
+  const blockEnd = $from.end(depth)
+  const wholeBlockSelected =
+    $from.sameParent($to) && $from.pos === blockStart && $to.pos === blockEnd
   if (dispatch) {
-    const after = Math.min($from.after($from.depth), state.doc.content.size)
-    dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(after), 1)).scrollIntoView())
+    const selection = wholeBlockSelected
+      ? new AllSelection(state.doc)
+      : TextSelection.create(state.doc, blockStart, blockEnd)
+    dispatch(state.tr.setSelection(selection))
   }
   return true
 }
@@ -109,25 +184,48 @@ export const keepSectionsWholeForward: Command = (state) => {
 /** Claim a key and do nothing with it — for the base keymap's structural moves. */
 export const refuse: Command = () => true
 
+/** The empty paragraph HOLDING THE CARET, among possibly several blank sections (C-015). */
+export const PLACEHOLDER_HERE_CLASS = 'pc-para--here'
+
 /**
- * "Write…" on the FIRST empty paragraph and nowhere else. A page of blank sections
- * should read as a quiet page, not a column of the same nudge repeated.
+ * "Write…" on every SECTION that is entirely blank — not just the document's first,
+ * which is all this used to mark (C-015). A page of several untouched sections used to
+ * read as one quiet invitation and then a column of silent voids; now each one says the
+ * same thing, because each one is equally nothing to read yet.
+ *
+ * It stops at a section whose body is a SINGLE empty paragraph — the whole section has
+ * nothing in it. An empty paragraph sitting between two written ones (C-017's honest
+ * blank line) is a different thing entirely and gets no invitation: "Write…" beside real
+ * prose would read as a note about the writing, not an invitation to start it.
+ *
+ * SELECTION-AWARE, the other half of C-015: on a page with more than one blank section,
+ * whichever one is actually holding the caret carries `PLACEHOLDER_HERE_CLASS` as well,
+ * so the writer can see — before typing a single character — which blank section the
+ * next keystroke lands in. The native caret already blinks there; the class is what lets
+ * the stylesheet make that ONE placeholder read differently from its quiet neighbours.
  */
 export const placeholderPlugin = new Plugin({
   props: {
     decorations(state) {
-      const found: number[] = []
-      state.doc.descendants((node, pos) => {
-        if (found.length > 0) return false
-        if (node.type.name !== 'paragraph') return true
-        if (node.content.size === 0) found.push(pos)
-        return false
+      const { doc, selection } = state
+      const decorations: Decoration[] = []
+      doc.forEach((section, sectionOffset) => {
+        if (section.type.name !== 'section' || section.childCount !== 2) return
+        const body = section.child(1)
+        if (body.type.name !== 'paragraph' || body.content.size !== 0) return
+        const at = sectionOffset + 1 + section.child(0).nodeSize
+        const here = selection.empty && selection.from === at + 1
+        const attrs: Record<string, string> = { 'data-placeholder': PLACEHOLDER }
+        if (here) attrs.class = PLACEHOLDER_HERE_CLASS
+        // The `here` tag rides in the decoration's spec too (the same idiom `chrome.ts`
+        // uses for the Focus lens's lit block), so which paragraph is "here" can be
+        // proved from the plugin's own output without rendering a real view.
+        decorations.push(
+          Decoration.node(at, at + EMPTY_PARAGRAPH_SIZE, attrs, here ? { here: true } : undefined),
+        )
       })
-      const at = found[0]
-      if (at === undefined) return null
-      return DecorationSet.create(state.doc, [
-        Decoration.node(at, at + EMPTY_PARAGRAPH_SIZE, { 'data-placeholder': PLACEHOLDER }),
-      ])
+      if (decorations.length === 0) return null
+      return DecorationSet.create(doc, decorations)
     },
   },
 })
@@ -156,6 +254,11 @@ export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
       // base map binds Shift-Enter to the same split Enter does, which inside an
       // `isolating` section would either do nothing or cut a heading in two.
       'Shift-Enter': insertSoftBreak,
+      // A heading's two other exits (C-014) — same destination as Enter, above.
+      ArrowDown: headingArrowDownMovesOn,
+      Tab: headingTabMovesOn,
+      // Scoped before the base keymap's unconditional whole-document one (C-013).
+      'Mod-a': progressiveSelectAll,
       Backspace: keepSectionsWhole,
       Delete: keepSectionsWholeForward,
       // The base keymap's join/lift moves are structural — stage 2 owns those.

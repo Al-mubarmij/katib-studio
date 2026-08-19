@@ -971,6 +971,45 @@ describe('nothing else moved', () => {
     expect(harness.repository.docs.get(source.id)).toEqual(source)
   })
 
+  it('clears the original\'s crash backup once its dirty text is safely saved in the copy, and announces the switch (C-025)', async () => {
+    const source = createDocument(listFormats()[0]!, { id: 'source-c025', now: '2026-08-13T00:00:00.000Z', title: 'Original' })
+    harness = mountStudio(new MemoryDocuments())
+    harness.repository.docs.set(source.id, source)
+    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
+    const sectionId = source.sections[0]!.id
+    act(() => { harness?.studio().editSection(sectionId, { body: 'dirty text not yet saved' }) })
+    // `protectVisibleWork` writes the ORIGINAL's crash backup synchronously as the first
+    // thing `duplicateDocument` does (it is dirty and visible) — so it exists, however
+    // briefly, before the switch clears it below.
+    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
+    const copy = harness.studio().activeDocument!
+    // The dirty text travelled into the copy and was saved there...
+    expect(copy.sections[0]?.body).toBe('dirty text not yet saved')
+    expect(harness.repository.docs.get(copy.id)?.sections[0]?.body).toBe('dirty text not yet saved')
+    // ...so the ORIGINAL's now-redundant backup must be gone, or reopening it later
+    // would raise a false "unsaved changes from a previous session" banner.
+    expect(readBackup(source.id)).toBeNull()
+    expect(harness.studio().notice).toEqual({
+      kind: 'info',
+      text: `Now editing "${copy.title}". "Original" keeps its last save.`,
+    })
+  })
+
+  it('announces the switch and writes no backup at all when there was nothing dirty to protect', async () => {
+    const source = createDocument(listFormats()[0]!, { id: 'source-clean', now: '2026-08-13T00:00:00.000Z', title: 'Clean source' })
+    harness = mountStudio(new MemoryDocuments())
+    harness.repository.docs.set(source.id, source)
+    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
+    expect(readBackup(source.id)).toBeNull()
+    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
+    expect(readBackup(source.id)).toBeNull()
+    const copy = harness.studio().activeDocument!
+    expect(harness.studio().notice).toEqual({
+      kind: 'info',
+      text: `Now editing "${copy.title}". "Clean source" keeps its last save.`,
+    })
+  })
+
   it('moves ordinary Delete to durable Trash, then restores after a reload-shaped refresh', async () => {
     harness = mountStudio()
     await openDocument(harness)
@@ -978,6 +1017,10 @@ describe('nothing else moved', () => {
     await act(async () => { await harness?.studio().deleteDocument(id) })
     expect(harness.repository.docs.has(id)).toBe(false)
     expect(harness.studio().trashedDocuments.map((document) => document.id)).toContain(id)
+    // NOT sticky (C-027): the toast fades on its own now — the Undo it offers stays
+    // permanently available from the Trash view, so nothing is lost by it fading.
+    expect(harness.studio().notice?.sticky).not.toBe(true)
+    expect(harness.studio().notice?.action?.label).toBe('Undo')
     await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().restoreDocument(id) })
     expect(harness.repository.docs.has(id)).toBe(true)
     expect(harness.studio().trashedDocuments).toEqual([])
@@ -1230,5 +1273,44 @@ describe('nothing else moved', () => {
     const section = harness.studio().activeDocument?.sections.find((s) => s.id === sectionId)
     expect(section?.body).toBe('')
     expect(harness.studio().canUndo).toBe(false)
+  })
+})
+
+describe('editSection speaks up when it silently detaches an anchored record (C-018)', () => {
+  it('detaches a quote card rather than deleting it, and announces the loss once', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().editSection(sectionId, { body: 'Hello brave new world' }))
+    act(() => { harness?.studio().addScreenNote(sectionId, 12, 21, 'quote-card') })
+    const before = harness.studio().activeDocument!
+    expect(before.deliverables?.screenNotes?.[0]?.anchor.state).toBe('attached')
+
+    act(() => harness?.studio().editSection(sectionId, { body: 'Totally rewritten line' }))
+
+    const after = harness.studio().activeDocument!
+    // Never deleted — the record persists, just marked detached (ADR 0019).
+    expect(after.deliverables?.screenNotes).toHaveLength(1)
+    expect(after.deliverables?.screenNotes?.[0]?.anchor.state).toBe('detached')
+    expect(harness.studio().notice).toEqual({
+      kind: 'info',
+      text: '1 quote card lost its place — see Findings',
+    })
+  })
+
+  it('stays silent on an ordinary edit that detaches nothing', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness?.studio().editSection(sectionId, { body: 'Hello brave new world' }))
+    act(() => harness?.studio().addRangeComment(sectionId, 6, 11, 'nice word'))
+    // The confirmation from adding the comment itself — proves the slot is not simply
+    // empty going into the edit under test.
+    expect(harness.studio().notice?.text).toBe('Comment added to the selected words.')
+
+    // Keeps every captured phrase intact.
+    act(() => harness?.studio().editSection(sectionId, { body: 'Hello brave new world!' }))
+
+    expect(harness.studio().activeDocument?.comments?.[0]?.anchor.state).toBe('attached')
+    // Unchanged: an edit that detaches nothing never touches the notice.
+    expect(harness.studio().notice?.text).toBe('Comment added to the selected words.')
   })
 })

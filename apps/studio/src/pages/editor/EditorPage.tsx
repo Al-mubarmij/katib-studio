@@ -62,6 +62,7 @@ import {
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { NoticeToast } from '@/shared/NoticeToast'
 import {
   EDITOR_WIDTHS,
   isEditorWidth,
@@ -123,9 +124,6 @@ function readToken(name: string): string {
   if (typeof window === 'undefined') return 'transparent'
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'transparent'
 }
-
-/** How long a passing (non-sticky) status line stays on screen before it clears. */
-const NOTICE_WINDOW_MS = 6000
 
 /**
  * How many undo toasts are shown at once. Removing a run of sections must not bury
@@ -1926,16 +1924,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
   }, [])
 
-  // A plain status line ("Imported 3 documents") is a passing remark — it clears
-  // itself after a few seconds. Anything that went WRONG, or that offers a way back
-  // (an Undo), stays put until the writer dismisses it: a message you might act on
-  // must never vanish while you are reading it.
-  const noticeIsSticky = notice ? notice.kind === 'error' || notice.sticky === true : false
-  useEffect(() => {
-    if (!notice || noticeIsSticky) return
-    const t = window.setTimeout(() => dismissNotice(), NOTICE_WINDOW_MS)
-    return () => window.clearTimeout(t)
-  }, [notice, noticeIsSticky, dismissNotice])
+  // The auto-dismiss timer and the sticky rule (a plain status line fades on its own;
+  // anything that went WRONG, or that offers a way back, stays until dismissed) now
+  // live ONCE, in `NoticeToast` — both pages render it rather than each keeping its own
+  // copy of this effect (C-027).
 
   // Resolve the selection against the LIVE document, so an id left over from a section
   // that has since gone simply reads as "nothing selected" — the commands grey out
@@ -2998,6 +2990,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 requestAnimationFrame(() => rangeActions.current?.focusSection(link.manuscript.sectionId))
               }
             }}
+            screenNotes={(deliverables?.screenNotes ?? []).filter(
+              (note) => note.anchor.state === 'detached',
+            )}
+            onJumpScreenNote={(note) => locateSection(note.anchor.sectionId)}
             sections={activeDocument.sections}
             format={activeFormat}
             document={activeDocument}
@@ -3006,51 +3002,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         )}
       </div>
 
-      {(notice || removals.length > 0) && (
-        <div className="ed-toast-stack" role="status" aria-live="polite">
-          {notice && (
-            <div className={cn('ed-toast', notice.kind === 'error' && 'is-error')}>
-              <span className="ed-toast-text">{notice.text}</span>
-              {/* The way back out, when the message carries one (Undo, Retry). The
-                  notice's owner decides what it does — and when it goes away. */}
-              {notice.action && (
-                <button type="button" className="ed-toast-undo" onClick={notice.action.run}>
-                  {notice.action.label}
-                </button>
-              )}
-              <button
-                type="button"
-                className="ed-toast-dismiss"
-                aria-label="Dismiss"
-                title="Dismiss"
-                onClick={dismissNotice}
-              >
-                ✕
-              </button>
-            </div>
-          )}
-          {/* Remove a run of sections and the toasts must not become the page. The
-              older ones collapse to one line; every one of them is still in the Cuts
-              tray, so nothing is lost by not showing it here. */}
-          {hiddenRemovals > 0 && (
-            <div className="ed-toast ed-toast-more">
-              {hiddenRemovals} more section{hiddenRemovals === 1 ? '' : 's'} removed
-            </div>
-          )}
-          {shownRemovals.map((removal) => (
-            <div key={removal.key} className="ed-toast">
-              <span className="ed-toast-text">Section removed</span>
-              <button
-                type="button"
-                className="ed-toast-undo"
-                onClick={() => handleUndoRemoval(removal.key)}
-              >
-                Undo
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* The studio's one toast (C-027) — the same component the library renders, so
+          there is exactly one JSX tree and one auto-dismiss timer for `notice` however
+          many screens can show one. The per-removal Undo rows ride its `children` slot:
+          they are this page's own local state (`removals`), never the shared notice. */}
+      <NoticeToast notice={notice} onDismiss={dismissNotice}>
+        {/* Remove a run of sections and the toasts must not become the page. The
+            older ones collapse to one line; every one of them is still in the Cuts
+            tray, so nothing is lost by not showing it here. */}
+        {hiddenRemovals > 0 && (
+          <div className="toast toast-more">
+            {hiddenRemovals} more section{hiddenRemovals === 1 ? '' : 's'} removed
+          </div>
+        )}
+        {shownRemovals.map((removal) => (
+          <div key={removal.key} className="toast">
+            <span className="toast__text">Section removed</span>
+            <button
+              type="button"
+              className="toast__undo"
+              onClick={() => handleUndoRemoval(removal.key)}
+            >
+              Undo
+            </button>
+          </div>
+        ))}
+      </NoticeToast>
 
       {/* The right-click menu (N5). It is `position: fixed` and anchored to the
           pointer, so it renders here — last, once — rather than inside whichever

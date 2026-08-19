@@ -4,8 +4,10 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from 'react'
 import { buildVersionTree, type DocumentVersion, type VersionNode } from '@katib/core'
+import { useInlineConfirm } from '@/shared/useInlineConfirm'
 
 /**
  * The Versions tab — "restore a past save" (as in Google Docs), shown as the version
@@ -77,6 +79,12 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(v.label)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  // Restore fires immediately but is not itself undoable in the ordinary sense — it IS
+  // one more entry in the session undo stack (`commitSnapshot`'s default `record: true`,
+  // verified against `restoreDocumentWithCuts`), so the same two-step inline confirm as
+  // the library's project delete applies here, PLUS the one true sentence that names the
+  // way back (C-026).
+  const restoreConfirm = useInlineConfirm(() => onRestore(v.id))
   // Enter commits and then blurs the field, which would otherwise commit a second
   // time; this flag makes commit/cancel a run-once pair per rename (mirrors the
   // library's DocumentCard inline rename).
@@ -121,7 +129,7 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
   const style = { '--ed-v-depth': depth } as CSSProperties
 
   return (
-    <li className="ed-versions-item" style={style}>
+    <li className="ed-versions-item" style={style} ref={restoreConfirm.ref as RefObject<HTMLLIElement>}>
       <label className="w-label ed-versions-compare-choice">
         <input
           type="checkbox"
@@ -158,9 +166,27 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
         ))}
       <div className="w-value ed-versions-when">{new Date(v.createdAt).toLocaleString()}</div>
       <div className="w-meta ed-versions-meta">{v.wordCount.toLocaleString()} words</div>
-      <button type="button" className="ed-control ed-versions-restore" onClick={() => onRestore(v.id)}>
-        Restore this version
-      </button>
+      {restoreConfirm.isConfirming ? (
+        <div className="ed-versions-restore-confirm">
+          <p className="w-note ed-versions-restore-note">
+            Restore this version? Your current draft stays one Undo (⌘Z) away.
+          </p>
+          <button type="button" className="ed-control ed-control--accent" onClick={restoreConfirm.confirm}>
+            Restore
+          </button>
+          <button type="button" className="ed-control" onClick={restoreConfirm.cancel}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="ed-control ed-versions-restore"
+          onClick={restoreConfirm.request}
+        >
+          Restore this version
+        </button>
+      )}
     </li>
   )
 }

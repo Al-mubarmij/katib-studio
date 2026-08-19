@@ -164,6 +164,7 @@ import {
   projectTypeFor,
 } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
@@ -1640,10 +1641,14 @@ export function StudioProvider({
         }
         await moveToTrash(document, repository, nowIso())
         if (activeDocRef.current?.id === id) closeActive()
+        // NOT sticky (C-027): a toast that never auto-dismisses without an explicit ✕
+        // is a toast that can outlive its own relevance, and reports of a dead ✕ trace
+        // to exactly this notice piling up behind others. The Undo it offers is not
+        // lost when it fades — it stays PERMANENTLY available from the Trash view
+        // itself, so nothing here is a one-shot chance the writer could miss.
         const moved: Notice = {
           kind: 'info',
           text: `Moved "${document.title}" to Trash`,
-          sticky: true,
           action: { label: 'Undo', run: () => void restoreDocumentRef.current(id) },
         }
         setNotice(moved)
@@ -1870,7 +1875,18 @@ export function StudioProvider({
         setLastSavedAt(copy.updatedAt)
         setDirty(false)
         setBackup(null)
+        // `protectVisibleWork` above may have written a crash backup of the ORIGINAL's
+        // dirty state before copying it — that text now lives, SAVED, in the copy, so
+        // the original's backup is redundant. Left in place it is a landmine: reopening
+        // the original later would read it as newer than the (untouched) save and raise
+        // a false "unsaved changes from a previous session" restore banner (C-025).
+        // Clear exactly that key; a harmless no-op if the original was never dirty.
+        clearBackup(src.id)
         setView('editor')
+        // The switch itself is silent otherwise — say it out loud, so the writer knows
+        // which document their next keystroke lands in and that the original kept its
+        // own last save untouched.
+        setNotice(infoNotice(`Now editing "${copy.title}". "${src.title}" keeps its last save.`))
       } catch {
         if (copyId) {
           try { await repository.delete(copyId) } catch { /* fresh copy remains recoverable if cleanup fails */ }
@@ -2332,11 +2348,21 @@ export function StudioProvider({
           coalesceKey = `section:${sectionId}:title`
         }
       }
+      // Only a BODY edit can move a range out from under an anchored record — a title,
+      // threads or marks-only patch never re-anchors anything (`updateSection`'s own
+      // rule). Snapshot what is attached now so it can be compared with what is attached
+      // after the funnel runs, and a silent detach (C-018) can speak up exactly once.
+      const before = patch.body !== undefined ? activeDocRef.current : null
       applyEdit((cur) => updateSection(cur, sectionId, patch), {
         coalesceKey,
         record: options?.record,
         historyNavigation: options?.historyNavigation,
       })
+      const after = before ? activeDocRef.current : null
+      const message = before && after ? newlyDetachedMessage(before, after) : null
+      // No notice on an edit that detaches nothing (an ordinary edit stays silent) — and
+      // this never overwrites an unrelated notice already on screen for the same reason.
+      if (message) setNotice(infoNotice(message))
     },
     [applyEdit],
   )

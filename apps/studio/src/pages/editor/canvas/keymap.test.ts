@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { splitBlock } from 'prosemirror-commands'
 import { type Node as PMNode } from 'prosemirror-model'
-import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { DecorationSet } from 'prosemirror-view'
 import { attrString } from './schema'
 import {
@@ -19,6 +19,8 @@ import {
   keepSectionsWholeForward,
   placeholderPlugin,
   PLACEHOLDER,
+  PLACEHOLDER_HERE_CLASS,
+  progressiveSelectAll,
 } from './keymap'
 import { docToProse } from './sync'
 
@@ -162,11 +164,11 @@ describe('Delete', () => {
   })
 })
 
-describe('the "Write…" placeholder', () => {
+describe('the "Write…" placeholder (C-015)', () => {
   const decorationsFor = (state: EditorState) =>
     placeholderPlugin.props.decorations?.call(placeholderPlugin, state)
 
-  it('marks the first empty paragraph and no other', () => {
+  it('marks every section that is entirely blank, not just the first', () => {
     const pmDoc = docToProse({
       title: 'T',
       sections: [
@@ -180,10 +182,10 @@ describe('the "Write…" placeholder', () => {
     expect(set).toBeInstanceOf(DecorationSet)
     if (!(set instanceof DecorationSet)) return
     const found = set.find()
-    expect(found).toHaveLength(1)
-    // The one it marked is the SECOND section's empty paragraph.
+    // Both blank sections carry the invitation now — not only the document's first.
+    expect(found).toHaveLength(2)
     const emptyParas = blocks(pmDoc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
-    expect(found[0]?.from).toBe(emptyParas[0]?.pos)
+    expect(found.map((d) => d.from).sort()).toEqual(emptyParas.map((b) => b.pos).sort())
   })
 
   it('says nothing at all once every paragraph has words', () => {
@@ -191,7 +193,114 @@ describe('the "Write…" placeholder', () => {
     expect(decorationsFor(state)).toBeNull()
   })
 
+  it('leaves an empty paragraph BETWEEN two written ones unmarked — that section is not blank (C-017)', () => {
+    const pmDoc = docToProse({
+      title: 'T',
+      sections: [
+        { id: 'a', title: 'Hook', body: 'first\n\nsecond' },
+        { id: 'b', title: 'Blank', body: '' },
+      ],
+    })
+    let state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
+    // Split section a's second paragraph at its very start: it now holds an empty
+    // paragraph between two written ones — an honest blank line, not an empty section.
+    const secondPara = blocks(state.doc).find((b) => b.node.textContent === 'second')
+    if (!secondPara) throw new Error('no second paragraph')
+    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, secondPara.pos + 1)))
+    const { handled, next } = run(splitBlock, state)
+    expect(handled).toBe(true)
+
+    const emptyParas = blocks(next.doc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
+    // Section a's own mid-section gap, plus section b's one empty paragraph.
+    expect(emptyParas).toHaveLength(2)
+
+    const set = decorationsFor(next)
+    expect(set).toBeInstanceOf(DecorationSet)
+    if (!(set instanceof DecorationSet)) return
+    const found = set.find()
+    // Only section b — a whole blank section — carries the invitation.
+    expect(found).toHaveLength(1)
+    const sectionB = next.doc.child(2) // title · section a · section b
+    expect(attrString(sectionB, 'id')).toBe('b')
+  })
+
+  it('tags the ONE blank section holding the caret as "here", and no other', () => {
+    const pmDoc = docToProse({
+      title: 'T',
+      sections: [
+        { id: 'a', title: 'Blank one', body: '' },
+        { id: 'b', title: 'Blank two', body: '' },
+      ],
+    })
+    const emptyParas = blocks(pmDoc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
+    const secondBlank = emptyParas[1]
+    if (!secondBlank) throw new Error('expected two blank paragraphs')
+    let state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
+    state = state.apply(state.tr.setSelection(TextSelection.create(pmDoc, secondBlank.pos + 1)))
+
+    const set = decorationsFor(state)
+    expect(set).toBeInstanceOf(DecorationSet)
+    if (!(set instanceof DecorationSet)) return
+    const found = set.find()
+    expect(found).toHaveLength(2)
+    const here = found.filter((d) => (d.spec as { here?: boolean }).here)
+    expect(here).toHaveLength(1)
+    expect(here[0]?.from).toBe(secondBlank.pos)
+  })
+
+  it('carries no "here" tag at all while the caret is nowhere near an empty paragraph', () => {
+    const state = EditorState.create({
+      doc: docToProse({
+        title: 'T',
+        sections: [
+          { id: 'a', title: 'Hook', body: 'words' },
+          { id: 'b', title: 'Blank', body: '' },
+        ],
+      }),
+      plugins: canvasPlugins(),
+    })
+    const set = decorationsFor(state)
+    expect(set).toBeInstanceOf(DecorationSet)
+    if (!(set instanceof DecorationSet)) return
+    expect(set.find().some((d) => (d.spec as { here?: boolean }).here)).toBe(false)
+  })
+
   it('carries the wording in the code, not hidden in a stylesheet', () => {
     expect(PLACEHOLDER).toBe('Write…')
+    expect(PLACEHOLDER_HERE_CLASS).toBe('pc-para--here')
+  })
+})
+
+describe('⌘A, scoped progressively (C-013)', () => {
+  it('first press in a heading selects only that heading’s own text', () => {
+    const { handled, next } = run(progressiveSelectAll, caretIn(FIRST_HEADING, 'middle'))
+    expect(handled).toBe(true)
+    expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Hook')
+    // Not the whole document — the title and the rest of the piece are untouched.
+    expect(next.selection).not.toBeInstanceOf(AllSelection)
+  })
+
+  it('first press in the title selects only the title’s own text', () => {
+    const { handled, next } = run(progressiveSelectAll, caretIn(TITLE, 'middle'))
+    expect(handled).toBe(true)
+    expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Essay')
+  })
+
+  it('first press in a body paragraph selects only that paragraph, never its neighbour', () => {
+    const { handled, next } = run(progressiveSelectAll, caretIn(FIRST_PARA, 'middle'))
+    expect(handled).toBe(true)
+    expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('first')
+  })
+
+  it('a second press, once the WHOLE textblock is already selected, widens to the whole document', () => {
+    const first = run(progressiveSelectAll, caretIn(FIRST_HEADING, 'middle')).next
+    const { handled, next } = run(progressiveSelectAll, first)
+    expect(handled).toBe(true)
+    expect(next.selection).toBeInstanceOf(AllSelection)
+  })
+
+  it('a press from an ordinary caret (not a whole-block selection) never jumps straight to "everything"', () => {
+    const { next } = run(progressiveSelectAll, caretIn(SECOND_PARA, 'middle'))
+    expect(next.selection).not.toBeInstanceOf(AllSelection)
   })
 })

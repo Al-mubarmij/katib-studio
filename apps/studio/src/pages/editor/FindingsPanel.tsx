@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { type CheckFinding, type CheckId, type MaterialPassageLink, type RangeComment } from '@katib/core'
+import { type CheckFinding, type CheckId, type MaterialPassageLink, type RangeComment, type ScreenNote } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 
 /**
@@ -35,9 +35,10 @@ export interface OpenPromiseRow {
 const PROMISES = 'promises' as const
 const COMMENTS = 'comments' as const
 const SOURCE_LINKS = 'source-links' as const
+const SCREEN_NOTES = 'screen-notes' as const
 
 /** What the filter chips select: one check, the promises, or everything. */
-type FindingCategory = CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS
+type FindingCategory = CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -52,10 +53,22 @@ const CHECK_LABELS: Record<CheckId, string> = {
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
-const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER]
+const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SOURCE_LINKS, PROMISES, ...CHECK_ORDER]
 
 const categoryLabel = (category: FindingCategory): string =>
-  category === PROMISES ? 'Promises' : category === COMMENTS ? 'Comments' : category === SOURCE_LINKS ? 'Source links' : CHECK_LABELS[category]
+  category === PROMISES
+    ? 'Promises'
+    : category === COMMENTS
+      ? 'Comments'
+      : category === SCREEN_NOTES
+        ? 'Screen notes'
+        : category === SOURCE_LINKS
+          ? 'Source links'
+          : CHECK_LABELS[category]
+
+/** The writer's own word for a screen note kind — "quote card" never renders as "lower-third". */
+const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
+  kind === 'quote-card' ? 'Quote card' : 'On-screen text'
 
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */
@@ -71,9 +84,16 @@ interface FindingsPanelProps {
   onJumpComment?: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
+  /**
+   * Detached quote cards and on-screen text (ADR 0019) — the caller filters to
+   * detached-only, the same convention `sourceLinks` already uses, so a card still
+   * showing where it was marked never crowds this list (C-018).
+   */
+  screenNotes?: ScreenNote[]
+  onJumpScreenNote?: (note: ScreenNote) => void
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], onRun, onJump, onJumpComment, onJumpSourceLink }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -81,9 +101,10 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
     if (promises.length > 0) tally.set(PROMISES, promises.length)
     if (comments.length > 0) tally.set(COMMENTS, comments.length)
     if (sourceLinks.length > 0) tally.set(SOURCE_LINKS, sourceLinks.length)
+    if (screenNotes.length > 0) tally.set(SCREEN_NOTES, screenNotes.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
     return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
-  }, [findings, promises, comments, sourceLinks])
+  }, [findings, promises, comments, sourceLinks, screenNotes])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
@@ -98,21 +119,24 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             ? []
           : active === SOURCE_LINKS
             ? []
+          : active === SCREEN_NOTES
+            ? []
           : (findings ?? []).filter((f) => f.check === active),
     [findings, active],
   )
   const shownPromises = active === 'all' || active === PROMISES ? promises : []
   const shownComments = active === 'all' || active === COMMENTS ? comments : []
   const shownSourceLinks = active === 'all' || active === SOURCE_LINKS ? sourceLinks : []
+  const shownScreenNotes = active === 'all' || active === SCREEN_NOTES ? screenNotes : []
 
-  const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length
-  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length
+  const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length + screenNotes.length
+  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length
 
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="w-meta ed-findings-count">
-          {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0
+          {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0 && screenNotes.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
@@ -183,6 +207,16 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
               </li>
             )
           })}
+          {shownScreenNotes.map((note) => (
+            <li key={`screen-note-${note.id}`}>
+              <button type="button" className="ed-findings-row" onClick={() => onJumpScreenNote?.(note)}>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">Screen notes</span>
+                <Bidi className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Bidi>
+                <Bidi className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Bidi>
+                <span className="w-meta ed-findings-where">These words are no longer in the script</span>
+              </button>
+            </li>
+          ))}
           {shownPromises.map((promise) => (
             <li key={`promise-${promise.id}`}>
               <button

@@ -8,9 +8,9 @@
  * page. If any of those silently stopped rendering, every unit test above would still
  * pass, which is exactly why this exists.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { redo, undo } from 'prosemirror-history'
-import { EditorState, TextSelection } from 'prosemirror-state'
+import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { routeUndo } from '@/features/session/undoRoute'
 import { chromeSignature, type CanvasChrome } from './chrome'
@@ -20,11 +20,12 @@ import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
 import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse } from './sync'
-import { firstBodyPos } from './caret'
+import { firstBodyPos, nearestWritingPos, placeCaretNear } from './caret'
 import {
   bodySelectionRect,
   canvasChangeMeta,
   createCanvasHistoryHandle,
+  focusSectionOn,
   handleCanvasPaste,
   readCanvasBodySelection,
   readCanvasSelectionSpan,
@@ -59,6 +60,22 @@ function stubLayoutGeometry(): () => void {
       entry.proto.getBoundingClientRect = entry.getBoundingClientRect
     }
   }
+}
+
+/**
+ * A REAL, differentiated rect on one element — for the click-resolution tests, which
+ * need `.pc-section` and `.pc-para` boxes to sit at genuinely different vertical
+ * positions rather than the flat zero `stubLayoutGeometry` hands out. Patches only the
+ * one element, so it never leaks into another test's geometry.
+ */
+function stubRect(el: Element, rect: { top: number; bottom: number; left?: number; right?: number }): void {
+  const left = rect.left ?? 0
+  const right = rect.right ?? 300
+  const full = {
+    x: left, y: rect.top, top: rect.top, left, right, bottom: rect.bottom,
+    width: right - left, height: rect.bottom - rect.top, toJSON: () => ({}),
+  } as DOMRect
+  Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => full })
 }
 
 const PAGE = {
@@ -845,5 +862,346 @@ describe('landing in the writing', () => {
     // Reading it again answers the same place: it is a fact about the document, not
     // about where the writer happens to be standing.
     expect(firstBodyPos(editor.state.doc)).toBe(first)
+  })
+})
+
+/**
+ * CLICKS RESOLVE INTO THE SECTION THEY LAND IN (C-012).
+ *
+ * `nearestWritingPos` used to scan every `.pc-para` in the WHOLE document by raw
+ * vertical distance, with no section boundary at all — so a click that visually landed
+ * inside one section's box (its heading gutter, say) could resolve into the PREVIOUS
+ * section's last paragraph if that happened to be the closer paragraph by the numbers.
+ * These rects are hand-placed so that exact case is reproduced: section b's own box
+ * starts well above its own paragraph, and section a's last paragraph sits closer to the
+ * click by raw distance alone — the fix has to notice the click is inside section b's
+ * box and stop there.
+ */
+describe('clicking the page resolves into the section it lands in (C-012)', () => {
+  function stubTwoSectionLayout(editor: EditorView): { sectionA: Element; sectionB: Element } {
+    const sectionA = editor.dom.querySelector('[data-section-id="a"]')
+    const sectionB = editor.dom.querySelector('[data-section-id="b"]')
+    if (!sectionA || !sectionB) throw new Error('sections not found')
+    const [paraA1, paraA2] = sectionA.querySelectorAll('.pc-para')
+    const [paraB1] = sectionB.querySelectorAll('.pc-para')
+    if (!paraA1 || !paraA2 || !paraB1) throw new Error('paragraphs not found')
+    stubRect(sectionA, { top: 0, bottom: 100 })
+    stubRect(paraA1, { top: 20, bottom: 50 })
+    stubRect(paraA2, { top: 60, bottom: 90 })
+    stubRect(sectionB, { top: 120, bottom: 250 })
+    stubRect(paraB1, { top: 200, bottom: 240 })
+    return { sectionA, sectionB }
+  }
+
+  function caretSectionId(editor: EditorView): string | null {
+    return editor.dom.querySelector('.pc-section.is-caret')?.getAttribute('data-section-id') ?? null
+  }
+
+  it('a click inside section b’s own box lands in section b, even though section a’s last paragraph is numerically closer', () => {
+    const { view: editor } = mount(chromeWith())
+    stubTwoSectionLayout(editor)
+    // y=130: inside section b's box [120,250], but only 40px past section a's last
+    // paragraph (bottom 90) against 70px short of section b's own paragraph (top 200) —
+    // the un-scoped algorithm would have picked section a here.
+    expect(placeCaretNear(editor, 50, 130)).toBe(true)
+    expect(caretSectionId(editor)).toBe('b')
+    expect(editor.state.selection.$from.parent.textContent).toBe('third para')
+  })
+
+  it('a click in the true gap between two sections goes to the nearer edge', () => {
+    const { view: editor } = mount(chromeWith())
+    stubTwoSectionLayout(editor)
+    // The gap runs from section a's bottom (100) to section b's top (120).
+    expect(placeCaretNear(editor, 50, 105)).toBe(true) // 5px from a, 15px from b
+    expect(caretSectionId(editor)).toBe('a')
+
+    expect(placeCaretNear(editor, 50, 115)).toBe(true) // 5px from b, 15px from a
+    expect(caretSectionId(editor)).toBe('b')
+  })
+
+  it('a click well above every section still resolves inside the nearest one', () => {
+    const { view: editor } = mount(chromeWith())
+    stubTwoSectionLayout(editor)
+    expect(nearestWritingPos(editor, 50, -500)).not.toBeNull()
+    expect(placeCaretNear(editor, 50, -500)).toBe(true)
+    expect(caretSectionId(editor)).toBe('a')
+  })
+})
+
+/**
+ * ⌘A, SCOPED PROGRESSIVELY, END TO END (C-013).
+ *
+ * `navigator.platform` is empty under jsdom, so ProseMirror's `Mod-` resolves to
+ * `Ctrl-`, not `Cmd-` — verified directly against this repo's own jsdom before writing
+ * these (`typeof navigator != "undefined" && /Mac|iP(hone|[oa]d)/.test(navigator.platform)`
+ * in prosemirror-keymap is false here). `ctrlKey: true` is therefore the real keystroke
+ * these tests must send, mirroring the ⌘Z test above which deliberately does NOT rely on
+ * this (it proves the canvas does not claim that chord at all).
+ */
+describe('⌘A in the manuscript, end to end (C-013)', () => {
+  function headingCaret(editor: EditorView, id: string, offset: number): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        at = pos + 1 + 1 + offset
+      }
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  function pressModA(editor: EditorView): void {
+    editor.focus()
+    editor.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }),
+    )
+  }
+
+  it('selects only the heading’s own text, and typing then replaces only the heading', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingCaret(editor, 'a', 2))),
+    )
+    pressModA(editor)
+    expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to)).toBe('Hook')
+
+    editor.dispatch(editor.state.tr.insertText('X'))
+    const after = proseToSections(editor.state.doc)
+    expect(after.title).toBe(PAGE.title) // the title was never touched
+    expect(after.sections.find((s) => s.id === 'a')?.title).toBe('X')
+    expect(after.sections.find((s) => s.id === 'a')?.body).toBe(PAGE.sections[0]?.body) // the body untouched
+    expect(after.sections.find((s) => s.id === 'b')).toEqual({
+      id: 'b', title: 'Turn', body: PAGE.sections[1]?.body, marks: [],
+    })
+  })
+
+  it('a second ⌘A, once the heading is already wholly selected, widens to the whole document', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingCaret(editor, 'a', 2))),
+    )
+    pressModA(editor)
+    expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to)).toBe('Hook')
+
+    pressModA(editor)
+    expect(editor.state.selection).toBeInstanceOf(AllSelection)
+    expect(editor.state.selection.from).toBe(0)
+    expect(editor.state.selection.to).toBe(editor.state.doc.content.size)
+  })
+})
+
+/**
+ * A HEADING HAS EXITS (C-014). Enter already walks from a heading into its section's
+ * first body paragraph (`enterMovesOn`); this is the same destination reached by
+ * ArrowDown and Tab, which used to leave a heading only by luck (native movement across
+ * the heading's flex row) or not at all (Tab carried focus out of the whole manuscript).
+ */
+describe('a heading has exits (C-014)', () => {
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  function headingCaret(editor: EditorView, id: string, offset: number): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        at = pos + 1 + 1 + offset
+      }
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  function press(editor: EditorView, key: string): KeyboardEvent {
+    editor.focus()
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    editor.dom.dispatchEvent(event)
+    return event
+  }
+
+  it('ArrowDown from a heading lands at the start of that section’s first body paragraph', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingCaret(editor, 'a', 2))),
+    )
+    const event = press(editor, 'ArrowDown')
+    expect(event.defaultPrevented).toBe(true)
+    expect(editor.state.selection.$from.parent.type.name).toBe('paragraph')
+    expect(attrString(editor.state.selection.$from.node(1), 'id')).toBe('a')
+    expect(editor.state.selection.$from.parent.textContent).toBe('a hook line')
+  })
+
+  it('Tab from a heading reaches the same body paragraph, instead of leaving the manuscript', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingCaret(editor, 'b', 1))),
+    )
+    const event = press(editor, 'Tab')
+    expect(event.defaultPrevented).toBe(true)
+    expect(editor.state.selection.$from.parent.type.name).toBe('paragraph')
+    expect(attrString(editor.state.selection.$from.node(1), 'id')).toBe('b')
+    expect(editor.state.selection.$from.parent.textContent).toBe('third para')
+  })
+
+  it('leaves Tab unclaimed in a body paragraph — the keyboard’s way out of the manuscript stays', () => {
+    const { view: editor } = mount(chromeWith())
+    const at = firstBodyPos(editor.state.doc)
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at)))
+    const event = press(editor, 'Tab')
+    expect(event.defaultPrevented).toBe(false)
+  })
+})
+
+/**
+ * ONE REVEAL MECHANISM (C-016). `focusSectionOn` is what `focusSection` (the hook) and
+ * the add-section reveal effect both call; exported standalone so the reveal can be
+ * asserted on a real `EditorView` without React. `HTMLElement.prototype.scrollIntoView`
+ * does not exist in jsdom at all, so it is stubbed as a spy here (the same idiom
+ * `MaterialsBesidePane.integration.test.tsx` uses) rather than left to throw.
+ */
+describe('one reveal mechanism (C-016)', () => {
+  let scrollIntoViewSpy: ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    scrollIntoViewSpy = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoViewSpy,
+    })
+  })
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('scrolls the section ELEMENT to the top of the view — the locator rows’ own mechanism — and puts the caret in its heading', () => {
+    const { view: editor } = mount(chromeWith())
+    focusSectionOn(editor, 'b')
+    // The same call `scrollToSection` (EditorPage.tsx) makes on a real `.pc-section`.
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(editor.state.selection.$from.parent.type.name).toBe('heading')
+    expect(attrString(editor.state.selection.$from.node(1), 'id')).toBe('b')
+  })
+
+  it('does nothing for a section id that is not on the page', () => {
+    const { view: editor } = mount(chromeWith())
+    const before = editor.state.selection.from
+    focusSectionOn(editor, 'not-a-real-id')
+    expect(editor.state.selection.from).toBe(before)
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * AN EMPTY PARAGRAPH CAN BE REMOVED (C-017).
+ *
+ * An empty paragraph sitting between two written ones is an honest representation of the
+ * stored body string (byte-identity — `splitBody`/`bodyParagraphs` are untouched by this
+ * phase). The open question was whether Backspace and Delete can actually clear it away;
+ * `keepSectionsWhole` / `keepSectionsWholeForward` already narrow their refusal to
+ * exactly the heading boundary (section child index ≤ 1 / the section's last child), so
+ * these prove — on a real `EditorView`, with real keydowns — that a MID-section empty
+ * paragraph (index ≥ 2) was never actually caught by the guard, and only the heading
+ * boundary itself still refuses.
+ */
+describe('an empty paragraph can be removed (C-017)', () => {
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  /** The position at a character offset inside a section's Nth child counting from the heading (0). */
+  function paraCaret(editor: EditorView, id: string, childIndex: number, offset: number): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at >= 0 || node.type.name !== 'section' || attrString(node, 'id') !== id) return
+      let cursor = pos + 1
+      for (let i = 0; i < childIndex; i += 1) cursor += node.child(i).nodeSize
+      at = cursor + 1 + offset
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
+  function paragraphsIn(editor: EditorView, id: string): number {
+    let count = -1
+    editor.state.doc.forEach((node) => {
+      if (count < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        count = 0
+        node.forEach((block) => {
+          if (block.type.name === 'paragraph') count += 1
+        })
+      }
+    })
+    return count
+  }
+
+  const bodyOf = (editor: EditorView, id: string): string =>
+    proseToSections(editor.state.doc).sections.find((s) => s.id === id)?.body ?? ''
+
+  function press(editor: EditorView, key: string): void {
+    editor.focus()
+    editor.dom.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  }
+
+  /** Open a mid-section gap: Enter at the very start of section a's SECOND paragraph. */
+  function makeMidSectionGap(editor: EditorView): void {
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, paraCaret(editor, 'a', 2, 0))),
+    )
+    press(editor, 'Enter')
+  }
+
+  it('Backspace at the start of an empty MID-SECTION paragraph joins it away, byte-identical minus one blank line', () => {
+    const { view: editor } = mount(chromeWith())
+    makeMidSectionGap(editor)
+    const before = bodyOf(editor, 'a')
+    expect(before).toBe('a hook line\n\n\n\nand a hook echo')
+    expect(paragraphsIn(editor, 'a')).toBe(3)
+
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, paraCaret(editor, 'a', 2, 0))),
+    )
+    press(editor, 'Backspace')
+
+    expect(paragraphsIn(editor, 'a')).toBe(2)
+    const after = bodyOf(editor, 'a')
+    expect(after).toBe('a hook line\n\nand a hook echo')
+    // Byte round trip: exactly one blank line ("\n\n") gone, nothing else touched.
+    expect(before.length - after.length).toBe(2)
+    expect(before).toBe(after.replace('\n\n', '\n\n\n\n'))
+  })
+
+  it('Delete at the end of the paragraph ABOVE an empty mid-section one does the same', () => {
+    const { view: editor } = mount(chromeWith())
+    makeMidSectionGap(editor)
+    expect(paragraphsIn(editor, 'a')).toBe(3)
+
+    editor.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, paraCaret(editor, 'a', 1, 'a hook line'.length)),
+      ),
+    )
+    press(editor, 'Delete')
+
+    expect(paragraphsIn(editor, 'a')).toBe(2)
+    expect(bodyOf(editor, 'a')).toBe('a hook line\n\nand a hook echo')
+  })
+
+  it('still refuses Backspace at the boundary INTO the heading — the guard narrows, it does not vanish', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, paraCaret(editor, 'a', 1, 0))),
+    )
+    press(editor, 'Backspace')
+    expect(paragraphsIn(editor, 'a')).toBe(2)
+    expect(bodyOf(editor, 'a')).toBe(PAGE.sections[0]?.body)
   })
 })

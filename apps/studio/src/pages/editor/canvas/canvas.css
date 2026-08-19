@@ -177,8 +177,8 @@
   margin-block-start: calc(1em * var(--w-reading-leading));
 }
 
-/* One "Write…" invitation per page, on the first place there is nothing. It is a
-   decoration, not text: the caret sits at the start of a genuinely empty paragraph. */
+/* "Write…" on every section that is entirely blank (C-015) — a decoration, not text:
+   the caret sits at the start of a genuinely empty paragraph. */
 .pc-para[data-placeholder]::before {
   content: attr(data-placeholder);
   position: absolute;
@@ -186,6 +186,12 @@
   inset-inline-start: 0;
   pointer-events: none;
   color: var(--w-ink-faint);
+}
+/* Which blank section the caret is actually IN, when there is more than one on the
+   page — a token step up from `--w-ink-faint` to `--w-ink-secondary`, not a new colour,
+   so the writer's own placeholder reads slightly clearer than its quiet neighbours'. */
+.pc-para--here[data-placeholder]::before {
+  color: var(--w-ink-secondary);
 }
 
 /* ---- the masthead above the canvas -------------------------------------- */

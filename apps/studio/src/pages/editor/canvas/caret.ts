@@ -36,6 +36,25 @@ export function firstBodyPos(doc: PMNode): number {
 }
 
 /**
+ * The nearest whole SECTION to a point, by vertical position alone — sections stack in
+ * one column, so y is the only axis that means anything here. A point inside a
+ * section's own box (top ≤ y ≤ bottom) belongs to that section outright, heading gutter
+ * and all; a point in the true gap BETWEEN two sections belongs to whichever edge is
+ * closer (C-012).
+ */
+function nearestSectionEl(view: EditorView, y: number): HTMLElement | null {
+  let best: { el: HTMLElement; distance: number } | null = null
+  for (const el of view.dom.querySelectorAll<HTMLElement>('.pc-section')) {
+    const box = el.getBoundingClientRect()
+    const distance = y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0
+    if (distance === 0) return el // inside this section's own box — nothing else can be closer.
+    if (best && distance >= best.distance) continue
+    best = { el, distance }
+  }
+  return best?.el ?? null
+}
+
+/**
  * The nearest place in the writing to a point on the screen.
  *
  * It answers with a BODY paragraph, never a heading: this is only asked for clicks that
@@ -45,17 +64,31 @@ export function firstBodyPos(doc: PMNode): number {
  * the gap to the heading just below it, which is how a stray click used to land in a
  * section title.)
  *
- * Two cases, and the difference matters for Arabic. When the click is BESIDE a line
- * (level with it, but out past the measure) the engine answers, with the point pulled
- * inside that paragraph first: it knows about lines, direction and grapheme edges, so
- * clicking left of an RTL line lands where an Arabic writer expects rather than where a
- * left-to-right assumption would put it. When the click is genuinely ABOVE or BELOW the
- * writing, geometry answers: the start of the nearest paragraph, or its end when the
- * click was under it — which is the "click below and carry on typing" every editor has.
+ * SECTION-SCOPED FIRST (C-012). The search used to run over every `.pc-para` in the
+ * whole document, picking whichever was vertically closest — no section boundary at
+ * all. A section's heading carries a standing gutter reserved for its tool row
+ * (`padding-inline-end: 10rem`, canvas.css), and a click landing there hits the heading
+ * element itself rather than its text, which sent it straight into this function; on a
+ * short section, or one whose neighbour ran long, the closest paragraph by raw vertical
+ * distance could belong to the PREVIOUS section instead of the one the click visually
+ * landed in. So the point is resolved to its SECTION first — the section whose own box
+ * contains it, or the nearer edge across a true gap — and only THEN to the nearest body
+ * paragraph within that one section. A click anywhere inside a section's box, gutter
+ * included, now always lands in that section's own writing.
+ *
+ * Two cases within the chosen section, and the difference matters for Arabic. When the
+ * click is BESIDE a line (level with it, but out past the measure) the engine answers,
+ * with the point pulled inside that paragraph first: it knows about lines, direction and
+ * grapheme edges, so clicking left of an RTL line lands where an Arabic writer expects
+ * rather than where a left-to-right assumption would put it. When the click is genuinely
+ * ABOVE or BELOW the writing, geometry answers: the start of the nearest paragraph, or
+ * its end when the click was under it — which is the "click below and carry on typing"
+ * every editor has.
  */
 export function nearestWritingPos(view: EditorView, x: number, y: number): number | null {
+  const scope: ParentNode = nearestSectionEl(view, y) ?? view.dom
   let best: { el: HTMLElement; box: DOMRect; distance: number } | null = null
-  for (const el of view.dom.querySelectorAll<HTMLElement>('.pc-para')) {
+  for (const el of scope.querySelectorAll<HTMLElement>('.pc-para')) {
     const box = el.getBoundingClientRect()
     const distance = y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0
     if (best && distance >= best.distance) continue

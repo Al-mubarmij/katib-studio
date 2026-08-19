@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FindingsPanel } from './FindingsPanel'
 import { type RangeComment } from '@katib/core'
 import { type MaterialPassageLink } from '@katib/core'
+import { type ScreenNote } from '@katib/core'
 
 const comment: RangeComment = {
   id: 'c', body: 'راجع هذا', state: 'open', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
@@ -48,6 +49,26 @@ describe('open comments in Findings', () => {
     expect(host.textContent).toContain('source not checked')
     act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
     expect(jump).toHaveBeenCalledWith(link)
+    act(() => root.unmount())
+  })
+
+  it('lists a detached quote card as a factual jumpable row (C-018 — Findings is where the notice sends you)', () => {
+    const note: ScreenNote = {
+      id: 'sn', kind: 'quote-card', primary: 'Speaker', secondary: '', createdAt: '2026-08-13T00:00:00.000Z',
+      anchor: { id: 'a', sectionId: 's', start: 0, end: 6, quote: 'مرحبًا', prefix: '', suffix: '', state: 'detached' },
+    }
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const jump = vi.fn()
+    act(() => root.render(<FindingsPanel findings={null} screenNotes={[note]} onRun={() => undefined} onJump={() => undefined} onJumpScreenNote={jump} />))
+    expect(host.textContent).not.toContain('Not run yet')
+    expect(host.textContent).toContain('1 to look at')
+    expect(host.textContent).toContain('Screen notes')
+    expect(host.textContent).toContain('Quote card detached')
+    expect(host.textContent).toContain('مرحبًا')
+    act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
+    expect(jump).toHaveBeenCalledWith(note)
     act(() => root.unmount())
   })
 })

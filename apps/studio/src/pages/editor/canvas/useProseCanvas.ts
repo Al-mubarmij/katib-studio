@@ -397,6 +397,37 @@ export function bodySelectionRect(view: EditorView, source: CanvasSource): Selec
 }
 
 /**
+ * Put the caret at the start of one section's heading, and bring that section into view
+ * — ONE reveal mechanism, the same one EditorPage's own locator rows use on a real
+ * `.pc-section` element (`scrollToSection`, ADR 0028), not the transaction's own minimal
+ * scroll (C-016). `tr.scrollIntoView()` only nudges the page the smallest distance that
+ * makes the SELECTION itself visible, which for a freshly added section pins the heading
+ * to the very bottom of the viewport with the whole body left below the fold — the
+ * production run hit this on nearly every added section. So the transaction here carries
+ * no scroll of its own, and the section's DOM element is scrolled to the top of the view
+ * instead, exactly as a binder jump or a Findings pick already does.
+ *
+ * Exported standalone (the hook's `focusSection` below is a thin ref wrapper around it)
+ * so the reveal can be asserted on a real `EditorView` without going through React.
+ */
+export function focusSectionOn(view: EditorView, id: string): void {
+  let at = -1
+  view.state.doc.forEach((node, offset) => {
+    if (at >= 0) return
+    if (node.type.name === 'section' && attrString(node, 'id') === id) at = offset
+  })
+  if (at < 0) return
+  const selection = TextSelection.near(view.state.doc.resolve(at + 1), 1)
+  view.dispatch(view.state.tr.setSelection(selection))
+  view.focus()
+  for (const el of view.dom.querySelectorAll<HTMLElement>('[data-section-id]')) {
+    if (el.getAttribute('data-section-id') !== id) continue
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    break
+  }
+}
+
+/**
  * Mount the canvas and keep it in step with the studio.
  */
 export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
@@ -638,15 +669,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   const focusSection = useCallback((id: string) => {
     const view = viewRef.current
     if (!view) return
-    let at = -1
-    view.state.doc.forEach((node, offset) => {
-      if (at >= 0) return
-      if (node.type.name === 'section' && attrString(node, 'id') === id) at = offset
-    })
-    if (at < 0) return
-    const selection = TextSelection.near(view.state.doc.resolve(at + 1), 1)
-    view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
-    view.focus()
+    focusSectionOn(view, id)
   }, [])
 
   // File ▸ Rename… — the whole title selected, so the next keystroke replaces it. The
