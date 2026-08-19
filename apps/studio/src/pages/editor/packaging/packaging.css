@@ -294,14 +294,10 @@
   margin: 0;
 }
 
-/* The surface picker: the shared chip, outlined because the preview card it sits on
-   is already a tinted panel. Which one is current comes from `.ed-chip` too, so
-   picking a surface no longer re-weights its label and shifts the row. */
-.pk-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-1);
-}
+/* The surface picker is the shared `TabStrip` (accessibility audit fix — the shape
+   every other tabbed container in the workspace already uses, with roving-tabindex
+   arrow-key navigation and a real `role="tabpanel"`); its own `.ed-tabs`/`.ed-tab`
+   rules live in properties.css, not here. */
 
 /* ---- the mock frames ----------------------------------------------------- */
 

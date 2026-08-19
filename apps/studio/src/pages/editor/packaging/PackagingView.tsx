@@ -438,63 +438,54 @@ export function PackagingView({
             A drawing, not the real thing — and never a file.
           </p>
 
-          <div className="pk-tabs" role="tablist" aria-label="Preview surface">
-            {profile.surfaces.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="tab"
-                className={
-                  option.id === surface?.id
-                    ? 'ed-chip ed-chip--outline pk-tab is-current'
-                    : 'ed-chip ed-chip--outline pk-tab'
-                }
-                aria-selected={option.id === surface?.id}
-                onClick={() => setSurfaceId(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {surface && <p className="w-note pk-preview__blurb">{surface.blurb}</p>}
+          <TabStrip
+            container="Preview surface"
+            tabs={profile.surfaces.map((option) => ({ id: option.id, label: option.label }))}
+            active={surfaceId}
+            onChange={setSurfaceId}
+          />
+          {/* Flush: `.pk-preview` already brings its own padding, background and
+              sticky positioning — the same "some bodies bring their own padding"
+              exception the binder's own tab panel uses. */}
+          <TabPanel container="Preview surface" active={surfaceId} flush>
+            {surface && <p className="w-note pk-preview__blurb">{surface.blurb}</p>}
 
-          {surface && (
-            <PackagingPreview
-              surface={surface}
-              title={titleOption(previewTitleId, 'title')}
-              thumbnailText={titleOption(previewThumbnailId, 'thumbnailText')}
-              description={packaging.description}
-              duration={runtime}
-              emptyTitleHint="No title yet"
+            {surface && (
+              <PackagingPreview
+                surface={surface}
+                title={titleOption(previewTitleId, 'title')}
+                thumbnailText={titleOption(previewThumbnailId, 'thumbnailText')}
+                description={packaging.description}
+                duration={runtime}
+                emptyTitleHint="No title yet"
+              />
+            )}
+
+            {/* Flipping a candidate here shows it in the frame WITHOUT changing which one
+                is chosen — the choice is made in the field list, deliberately. */}
+            <OptionFlipper
+              label="Show title"
+              options={packaging.titles.map((option, index) => ({
+                id: option.id,
+                label: `${index + 1}`,
+                disabled: option.text.trim() === '',
+              }))}
+              currentId={previewTitleId ?? primaryOptionId(packaging, 'title') ?? null}
+              primaryId={primaryOptionId(packaging, 'title') ?? null}
+              onPick={setPreviewTitleId}
             />
-          )}
-
-
-
-          {/* Flipping a candidate here shows it in the frame WITHOUT changing which one
-              is chosen — the choice is made in the field list, deliberately. */}
-          <OptionFlipper
-            label="Show title"
-            options={packaging.titles.map((option, index) => ({
-              id: option.id,
-              label: `${index + 1}`,
-              disabled: option.text.trim() === '',
-            }))}
-            currentId={previewTitleId ?? primaryOptionId(packaging, 'title') ?? null}
-            primaryId={primaryOptionId(packaging, 'title') ?? null}
-            onPick={setPreviewTitleId}
-          />
-          <OptionFlipper
-            label="Show thumbnail text"
-            options={packaging.thumbnailTexts.map((option, index) => ({
-              id: option.id,
-              label: `${index + 1}`,
-              disabled: option.text.trim() === '',
-            }))}
-            currentId={previewThumbnailId ?? primaryOptionId(packaging, 'thumbnailText') ?? null}
-            primaryId={primaryOptionId(packaging, 'thumbnailText') ?? null}
-            onPick={setPreviewThumbnailId}
-          />
+            <OptionFlipper
+              label="Show thumbnail text"
+              options={packaging.thumbnailTexts.map((option, index) => ({
+                id: option.id,
+                label: `${index + 1}`,
+                disabled: option.text.trim() === '',
+              }))}
+              currentId={previewThumbnailId ?? primaryOptionId(packaging, 'thumbnailText') ?? null}
+              primaryId={primaryOptionId(packaging, 'thumbnailText') ?? null}
+              onPick={setPreviewThumbnailId}
+            />
+          </TabPanel>
         </aside>
       </div>
     </div>

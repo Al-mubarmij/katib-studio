@@ -347,16 +347,37 @@ describe('the Packaging node (ADR 0024)', () => {
 describe('the preview', () => {
   it('draws one frame per surface, and switches between them', async () => {
     await openPackaging()
-    const tabs = all<HTMLButtonElement>('.pk-tab').map((el) => el.textContent)
+    const tabs = all<HTMLButtonElement>('.pk-preview .ed-tab').map((el) => el.textContent)
     // Home feed joined the four in N5 — ADR 0024's deferral of it, revisited.
     expect(tabs).toEqual(['Search', 'Suggested', 'Mobile', 'Thumbnail only', 'Home feed'])
     expect(q('.pk-frame').className).toContain('pk-frame--search')
 
-    act(() => all<HTMLButtonElement>('.pk-tab')[3]!.click())
+    act(() => all<HTMLButtonElement>('.pk-preview .ed-tab')[3]!.click())
     expect(q('.pk-frame').className).toContain('pk-frame--thumbnail')
 
-    act(() => all<HTMLButtonElement>('.pk-tab')[4]!.click())
+    act(() => all<HTMLButtonElement>('.pk-preview .ed-tab')[4]!.click())
     expect(q('.pk-frame').className).toContain('pk-frame--home')
+  })
+
+  /**
+   * Accessibility audit finding — the surface picker hand-rolled `role="tab"` buttons
+   * with no `role="tabpanel"` anywhere in the file and no arrow-key navigation. Fixed
+   * by reusing the shared `TabStrip`/`TabPanel` every other tabbed container already
+   * uses (Properties, Shelf, the Navigator).
+   */
+  it('wires the surface picker as a real tablist over a real tabpanel', async () => {
+    await openPackaging()
+    const strip = q('.pk-preview [role="tablist"]')
+    expect(strip.getAttribute('aria-label')).toBe('Preview surface')
+    const tabs = all<HTMLButtonElement>('.pk-preview [role="tab"]')
+    expect(tabs).toHaveLength(5)
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true')
+    expect(tabs[0]!.tabIndex).toBe(0)
+    expect(tabs[1]!.tabIndex).toBe(-1)
+
+    const panel = q('.pk-preview [role="tabpanel"]')
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0]!.id)
+    expect(panel.getAttribute('id')).toBe(tabs[0]!.getAttribute('aria-controls'))
   })
 
   /**
@@ -366,7 +387,7 @@ describe('the preview', () => {
    */
   it('draws neighbours as empty tiles — no invented title, channel or count', async () => {
     await openPackaging()
-    act(() => all<HTMLButtonElement>('.pk-tab')[4]!.click())
+    act(() => all<HTMLButtonElement>('.pk-preview .ed-tab')[4]!.click())
 
     const neighbours = all('.pk-neighbour')
     expect(neighbours).toHaveLength(2)
