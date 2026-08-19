@@ -279,6 +279,51 @@ White → Gray-10 → Gray-20), which would fix this. That is a separate change,
 citation, and it is left here for the owner to take or refuse — named so it cannot be lost by
 omission.
 
+
+### Correction (2026-08-20): the consequence above was measured wrongly, and the cards are fine
+
+**The paragraph above is not true, and it is left standing with this correction under it rather than
+deleted, because the mistake it records is worth keeping.** It compares `--w-surface-panel` against
+`--w-surface-sunken` — two tokens that **never touch**. The Inspector's cards do not sit on the
+panel. The real paint stack, read off the running app rather than off the stylesheets, is:
+
+`.ed-dock--right` `--w-surface-panel` → **`.ed-tabpanel` `--w-surface-card`, opaque** → `.ed-insp`
+(transparent) → `.ed-insp-card` `--w-surface-sunken`
+
+`.ed-tabpanel` fully covers every card (verified by rect containment), and no ancestor carries an
+`opacity`, `filter`, `mix-blend-mode` or `backdrop-filter` that could let the panel through
+(verified by walking the whole chain). So the separation a reader actually sees is card against
+**canvas** tone, not against panel tone:
+
+| theme | card | its REAL ground | separation | what the paragraph above claimed |
+|---|---|---|---|---|
+| paper | `#EFEAE0` (92.83 L\*) | `#FDFBF6` (98.64 L\*) | **5.81 L\*** | 1.70 L\* |
+| ink | `#121317` (5.93 L\*) | `#1C1E24` (11.30 L\*) | **5.37 L\*** | 9.33 L\* |
+
+Both themes land within 0.44 L\* of each other on the number that matters, and both sit at the top
+of the 1.7–5.2 L\* band this ADR measured across ten published systems for one layer step. **The
+cards are not mushy, and they need no change.** Applying Carbon's "step back toward the content
+tone" as the paragraph above proposed would have set the paper card to `#FDFBF6` — which is its own
+ground — and erased it.
+
+### What IS wrong here, named and not fixed
+
+The measurement did find something, and it is a bigger thing than the cards. **The Properties dock
+does not wear the panel material this ADR gave it.** `.ed-tabpanel` paints `--w-surface-card` over
+**161,079 px² of the dock's 189,852 px² — about 85%** — so below its tab strip the right dock reads
+as canvas, not as a panel. The Navigator dock, measured the same way, paints `--w-surface-panel` and
+has **no** large opaque child at all. Two docks, two materials, in a window whose stated law is that
+a docked panel wears its own.
+
+**Deliberately not fixed here**, for three reasons worth writing down. (1) It changes a container's
+material, which is this ADR's own subject and the owner's call, not a passing tidy-up. (2) It is
+**coupled to the correction above**: the moment `.ed-tabpanel` becomes panel-toned, the cards really
+do land on the panel at 1.7 L\* and the mushiness this ADR predicted becomes real — so the two must
+be decided together, and the card fix is only correct *after* the tabpanel one, never before it.
+(3) This ADR's own Gate recorded a fresh-browser check of "paper panels `#F3EFE6` against a
+`#FDFBF6` canvas", which is consistent with what is on screen, so the shipped result was looked at
+and not objected to. Named here so it cannot be lost by omission (ADR 0008).
+
 ### Gate
 
 `pnpm -r typecheck` clean; 870 core tests; 1088 Studio tests; ESLint and Stylelint clean;
