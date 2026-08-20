@@ -2,7 +2,7 @@
 
 Katib Studio is a local-first, multi-format writing studio for English and Arabic. The separate Deewan show/analytics product is later and remains out of scope (ADR 0001).
 
-Read this file, [`NOW.md`](NOW.md), and [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) first. The Charter and ADRs own product and decisions; the Register owns recovered-capability identity/disposition; the roadmap owns sequence; NOW owns the active stop boundary. `reference/` is supporting provenance/history, not a second plan.
+Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) and [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) first. The Charter and ADRs own product and decisions; the Register owns recovered-capability identity/disposition; the roadmap owns sequence; NOW owns the active stop boundary; OPEN-QUESTIONS owns what is waiting on the owner and what was left open on purpose. `reference/` is supporting provenance/history, not a second plan.
 
 ## Non-negotiable working constraints
 

@@ -5,7 +5,7 @@ _Single resume pointer. Last reconciled: **2026-08-20**, after **F4 — Every co
 ## Cold-start check
 
 1. **Product:** Katib Studio is a general local-first writing studio. The Deewan show/analytics product is separate and later (ADR 0001).
-2. **Authority:** `docs/README.md` → `docs/studio/` → Charter and ADRs for decisions, [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) for recovered capability identity/disposition, roadmap for sequence, NOW for the active stop boundary. `reference/` is evidence/history, not authority.
+2. **Authority:** `docs/README.md` → `docs/studio/` → Charter and ADRs for decisions, [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) for recovered capability identity/disposition, roadmap for sequence, NOW for the active stop boundary, [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) for what is waiting on the owner and what was left open on purpose. `reference/` is evidence/history, not authority.
 3. **Build law:** follow ADR 0005’s sequence and ADR 0013’s workspace/container rules; research familiar patterns first and do not hardcode configuration.
 4. **Interaction law:** one continuous editable page, non-modal tools, direct reversible action, and honest labeled values (ADRs 0003 and 0004).
 

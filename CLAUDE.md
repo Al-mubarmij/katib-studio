@@ -5,6 +5,7 @@
 1. [`docs/studio/HANDOFF.md`](docs/studio/HANDOFF.md) — orientation, constraints, and run commands.
 2. [`docs/studio/NOW.md`](docs/studio/NOW.md) — current verified state and the next planned work.
 3. [`docs/studio/FEATURE-REGISTER.md`](docs/studio/FEATURE-REGISTER.md) — permanent IDs and dispositions for recovered capabilities; use it before selecting or changing any recovered feature.
+4. [`docs/studio/OPEN-QUESTIONS.md`](docs/studio/OPEN-QUESTIONS.md) — what is waiting on the owner, and what a phase left open ON PURPOSE with the reason. It schedules nothing; raise its §A items early rather than at the end of a session, and add a row whenever you leave something unfixed deliberately.
 
 Then read only the authority relevant to the decision at hand: [`product/CHARTER.md`](docs/studio/product/CHARTER.md), [`decisions/`](docs/studio/decisions/), [`roadmap.md`](docs/studio/roadmap.md), and [`docs/README.md`](docs/README.md). `docs/studio/reference/` is useful evidence and history, not authority.
 
