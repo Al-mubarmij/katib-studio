@@ -66,14 +66,14 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
+import { HANDOFF_NO_RECIPE_WHY, NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
 import { BookIcon, ClipIcon, EyeIcon, FocusIcon, LinkIcon, PrompterIcon } from '@/shared/icons'
 import {
   EDITOR_WIDTHS,
   isEditorWidth,
   type EditorWidthId,
 } from '@/features/preferences/preferences'
-import { ProjectBar } from './ProjectBar'
+import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { NavigatorDock } from './NavigatorDock'
 import {
   buildProjectTree,
@@ -87,7 +87,7 @@ import {
   type ProjectViewId,
   type TreeRow,
 } from './projectTreeModel'
-import { ProjectNodeView } from './ProjectNodeView'
+import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { PublishView } from './publish/PublishView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
@@ -410,6 +410,16 @@ export interface EditorCommandBridge {
    * not unmounted, so every lens over it and the pane beside it have nothing to switch.
    */
   manuscriptOnScreen: boolean
+  /**
+   * ONE LEVEL UP, AND WHAT IT IS CALLED (F6, C-045) — the exact action the project bar's
+   * leading control runs, so `View ▸ Back to …`, the command palette and the button can
+   * never mean three different things (ADR 0013: the registry is the one wiring seam).
+   *
+   * It is on the bridge rather than being a second implementation in `commands.ts`
+   * because only this page knows what is showing in the middle. `accessibleName` is the
+   * whole sentence — the menu row's label, and the button's `aria-label`.
+   */
+  back: { label: string; accessibleName: string; go: () => void }
   toggleFocusLens: () => void
   /** Turning Skim on turns Reels off — they both replace the page. */
   toggleSkimLens: () => void
@@ -546,6 +556,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     restoreCut,
     notice,
     dismissNotice,
+    showNotice,
     addRangeComment,
     editPackaging,
     editDeliverables,
@@ -1166,10 +1177,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   // The strong default arrangement: both side docks open at their default sizes, the
   // shelf down — the arrangement a writer should land in.
+  //
+  // THE COMPANION PANE IS PART OF THE LAYOUT (F6). Both of these commands used to reset
+  // the pane's WIDTH and leave the pane itself open, which is the half-move: after
+  // "Default layout" a writer still had a pane they never asked for, now at its default
+  // width, and after "Hide panels" it kept about a third of the stage while every other
+  // container went away. The pane is a container in the middle exactly as the docks are
+  // containers at the sides, so a command that arranges the containers has to include
+  // it. `besideOpen` stays the ONE piece of state saying whether it is up — these two
+  // set it, they do not keep a second copy.
   const applyDefaultLayout = useCallback(() => {
     setShowNavigator(true)
     setShowProperties(true)
     setShowShelf(false)
+    setBesideOpen(false)
     setLeftWidth(LEFT_DEFAULT)
     setRightWidth(RIGHT_DEFAULT)
     setShelfHeight(SHELF_DEFAULT)
@@ -1178,11 +1199,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [setEditorWidth])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
-  // are so returning to them keeps the writer's chosen arrangement.
+  // are so returning to them keeps the writer's chosen arrangement. Which is why this
+  // one closes the pane WITHOUT touching `besideWidth`: reopening it later restores the
+  // writer's own split, the same promise the two docks already make.
   const applyFocusLayout = useCallback(() => {
     setShowNavigator(false)
     setShowProperties(false)
     setShowShelf(false)
+    setBesideOpen(false)
   }, [])
 
   const saveCurrentLayout = useCallback(() => {
@@ -1632,6 +1656,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       const action = row.action
       switch (action.kind) {
         case 'branch':
+          // A branch only ever expands, and the TREE owns that: `ProjectTree`'s own click
+          // and Space handlers call `onToggle` for a branch and never reach this at all.
+          // The case stays so the switch is exhaustive over `TreeAction` — selecting the
+          // row above is the whole of what activating a container means here.
+          break
+        case 'empty':
+          // Unreachable by construction (F6, C-031c): an empty-state row is rendered
+          // `aria-disabled` and `ProjectTree` returns before calling `onActivate` for it.
+          // It is a sentence the writer reads, not a place they can go.
           break
         case 'open-document':
           if (action.documentId !== activeDocId) void openDocument(action.documentId)
@@ -1813,6 +1846,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     el.focus()
     el.select()
   }, [lockFocusBump])
+
+  /**
+   * The runtime target's pointers, from Packaging and the Brief (F6, C-051; ADR 0050
+   * §6b). The number stays where ADR 0013 put it — the Inspector's Document card — and
+   * the two surfaces a writer actually hunted on get a control that OPENS that home
+   * rather than a second copy of the field.
+   *
+   * Same reveal as `openLockDraft` directly above and as `editSectionRole`'s marker:
+   * show the dock, pick the tab, then reach the field by its own DOM id once the tab
+   * has rendered. The bump counter is what makes a second press re-focus a field that
+   * is already on screen. Nothing greys it — the Properties dock renders beside every
+   * project view, and both pointer surfaces only exist with a document open.
+   */
+  const [targetFocusBump, setTargetFocusBump] = useState(0)
+  const showRuntimeTarget = useCallback(() => {
+    setShowProperties(true)
+    setPropertiesTab('inspector')
+    setTargetFocusBump((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    if (targetFocusBump === 0) return
+    const el = document.getElementById('ed-insp-target-minutes')
+    if (!(el instanceof HTMLInputElement)) return
+    el.focus()
+    // The row is the last of the last card in a panel that scrolls (~1300px down at
+    // 720p, which is the whole of C-051), so the reveal is the point — `focus()` alone
+    // relies on the browser's own scrolling.
+    el.scrollIntoView({ block: 'nearest' })
+  }, [targetFocusBump])
 
   // ---- Find and replace (Edit ▸ Find and replace / ⌘F) -------------------
   // The familiar find bar: a query over the whole document, walked match-by-match,
@@ -2019,12 +2081,51 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesTab('inspector')
   }, [addRangeComment])
   /**
+   * Open one deliverable's own view, with a freshly made card revealed in it.
+   *
+   * Everything the marking route used to do the instant a note was made — swap the
+   * middle, aim it at the right output, open the tree branch that holds it, and hand the
+   * new card's id down so it reveals itself and takes the caret in its first control
+   * (ADR 0028's rule for a new section, applied to a card; it matters most for a quote
+   * card, whose D6 chooser is a choice the writer has never been shown, ADR 0032). It is
+   * ALL still here and unchanged — what moved is WHEN it runs (see `startScreenNote`).
+   */
+  const openScreenNote = useCallback(
+    (noteId: string, deliverable: string) => {
+      setNewScreenNoteId(noteId)
+      setProjectView('deliverables')
+      setActiveDeliverableId(deliverable)
+      setExpandedNodes((current) =>
+        activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+      )
+    },
+    [activeDocId],
+  )
+  /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
    * Deliberately the same route as a comment: read the same body selection through the
    * same substrate, and let the provider refuse an invalid one with a plain notice.
-   * After it is made it opens that deliverable's own view, so the writer lands where
-   * they can fill in its two fields rather than being left wondering where it went.
+   *
+   * **THE MARK LANDS AND THE WRITER STAYS PUT (F6, C-046).** This used to navigate to the
+   * deliverable's own view the moment the note was made, which took a writer out of the
+   * script mid-sentence every time they marked a line — and, before C-045 was closed,
+   * dropped them somewhere with no way back. The mark itself is untouched: the same
+   * `addScreenNote` call, the same range, the same one undoable step.
+   *
+   * Three things say it landed, and none of them moves the writer:
+   *  1. **the words themselves** — the marked range takes the manuscript's own screen-note
+   *     decoration (`.pc-screen-note`) the same render, right under the caret;
+   *  2. **one notice**, naming the output the card went into so it can be found again,
+   *     with **the way to it** as its action — `promoteShort`'s exact shape (`StudioProvider`),
+   *     which is this studio's already-shipped answer to "an act that reads the document
+   *     you are looking at must not throw you into what it made", and its exact wording
+   *     for the button ("Open it"), so there is one wording and not two;
+   *  3. the notice is the shared toast, which is a live region — so it is announced,
+   *     which a dotted underline never is.
+   *
+   * The capability the old navigation existed for is not dropped, only made a choice: the
+   * card's fields are one press away instead of unavoidable (ADR 0008).
    */
   const startScreenNote = useCallback(
     (kind: ScreenNoteKind) => {
@@ -2033,19 +2134,40 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         addScreenNote('', 0, 0, kind)
         return
       }
-      // The new card reveals itself and takes the caret in its first control, the way a
-      // new section does (ADR 0028). It matters most for a quote card, whose D6 chooser
-      // is a choice the writer has never been shown before (ADR 0032).
-      setNewScreenNoteId(addScreenNote(selection.sectionId, selection.start, selection.end, kind))
-      setProjectView('deliverables')
-      setActiveDeliverableId(
-        kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text',
-      )
-      setExpandedNodes((current) =>
-        activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
-      )
+      const noteId = addScreenNote(selection.sectionId, selection.start, selection.end, kind)
+      // Null means the provider refused this selection and has already said so in its own
+      // sentence. Nothing to announce and nowhere to go.
+      if (noteId === null) return
+      const deliverable =
+        kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text'
+      // The DESTINATION's own name, from the pack (ADR 0002) — the words the tree row and
+      // the view's own heading use, so "where did it go" has one answer everywhere.
+      const where = deliverablesProfile
+        ? (deliverableNodeFor(deliverablesProfile, deliverable)?.label ?? 'Deliverables')
+        : 'Deliverables'
+      showNotice({
+        kind: 'info',
+        text: `Added under Deliverables ▸ ${where}. You are still where you were in the script.`,
+        action: {
+          label: 'Open it',
+          // Taking the offer ends it: the notice's owner decides when it goes away
+          // (`NoticeToast`), and a sticky one left standing over the very view it just
+          // opened is a thing to close rather than a thing to read.
+          run: () => {
+            dismissNotice()
+            openScreenNote(noteId, deliverable)
+          },
+        },
+        // STICKY, and the fix depends on it. `NoticeToast`'s own rule is that a plain
+        // status line fades and "anything that offers a way back stays until dismissed";
+        // a passing notice clears in ten seconds, which is less than a sentence. The
+        // whole point of not navigating is that the writer carries on writing, so an
+        // offer that expires while they do is the same defect wearing a toast. Found in
+        // the browser, not in a test: every jsdom run presses the button instantly.
+        sticky: true,
+      })
     },
-    [addScreenNote, activeDocId],
+    [addScreenNote, deliverablesProfile, openScreenNote, showNotice, dismissNotice],
   )
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
@@ -2275,6 +2397,94 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const manuscriptOnScreen = projectView === null
 
+  /**
+   * THE WAY BACK, FROM WHEREVER YOU ARE (F6, C-045).
+   *
+   * The defect: opening any node view — Brief, Packaging, Deliverables and its children,
+   * a source's page, Transcripts, Hand off — swaps the manuscript for that surface, and
+   * the only back-shaped control in the whole studio was the project bar's fixed
+   * "← Library", which leaves the entire project. While the Navigator is up the tree is
+   * the way back (Resolve's page bar, Premiere's Edit tab: where a persistent rail drives
+   * the swap, the rail IS the exit, and neither tool ships a separate back control). But
+   * the tree can be hidden — `View ▸ Hide panels`, or the dock's own collapse — and at
+   * that moment a rail swap silently becomes a drill-down with no exit at all.
+   *
+   * The rule is written HERE, at the one seam that owns the swap, and not per view:
+   * **back goes up exactly one level, and the control says where that is.** The studio's
+   * hierarchy is the tree's own —
+   *
+   *   Library  ›  the open document (the manuscript)  ›  a swapped surface
+   *                                                   ›  Deliverables  ›  one deliverable
+   *
+   * — so there are exactly three answers, and every `ProjectViewId` is covered by the
+   * last of them by construction rather than by a list that a seventh view could be left
+   * off. A deliverable's own page is the one genuine fourth level: its parent is the
+   * Deliverables overview, which is a real destination with its own tree row, and which
+   * a writer who came from the tree's child row could otherwise only reach through the
+   * tree they may have hidden.
+   *
+   * It is never greyed and never hidden: every level has a parent, so the "nothing in the
+   * backstack" case Microsoft's disable-don't-remove rule is written for cannot arise.
+   * Sources and verdicts: `docs/studio/research/sub-surfaces-and-the-way-back.md`.
+   */
+  const backTarget = useMemo<ProjectBarBack>(() => {
+    if (projectView === null) {
+      return { label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }
+    }
+    if (projectView === 'deliverables' && activeDeliverableId !== null) {
+      return {
+        label: 'Deliverables',
+        accessibleName: 'Back to Deliverables',
+        onBack: () => setActiveDeliverableId(null),
+      }
+    }
+    // The open document's own title, which is what the tree row you came from says too —
+    // "Script" in a plain video job, whatever the writer renamed it to otherwise. Apple's
+    // back button carries the previous screen's title; this is that, with this studio's
+    // words.
+    const title = activeDocument?.title.trim() || 'Untitled'
+    return {
+      label: title,
+      accessibleName: `Back to “${title}”`,
+      onBack: () => {
+        setProjectView(null)
+        setActiveDeliverableId(null)
+      },
+    }
+  }, [projectView, activeDeliverableId, activeDocument?.title, closeDocument])
+
+  /**
+   * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
+   *
+   * Step 2 above gave every swapped surface a way OUT. This is what that sharpened: the
+   * studio then had a way out of everything and still no way IN to Hand off except the
+   * File menu and a tree row that does not exist for it — nothing in the standing chrome
+   * named the export step at all, which is the whole of C-044.
+   *
+   * ONE OBJECT, THREE SURFACES, exactly as `backTarget` above does it: the project bar's
+   * trailing control renders from it, and the `file.publish` registry row runs the very
+   * same `onOpen` through the bridge below. That is ADR 0013's law made structural rather
+   * than remembered — the menu row and the bar control cannot disagree about whether Hand
+   * off is available or about what pressing it does, because there is only one of each.
+   * The design and its sources are in `ProjectBar`'s own `ProjectBarHandoff` comment.
+   */
+  const openHandoff = useCallback(() => {
+    setProjectView('publish')
+    setActiveDeliverableId(null)
+  }, [])
+
+  const handoff = useMemo<ProjectBarHandoff>(
+    () => ({
+      // The condition is the project TYPE's recipe and nothing else (ADR 0027) — see
+      // `HANDOFF_NO_RECIPE_WHY` for why the sentence had to stop saying "write
+      // something first", which named an act that would never have helped.
+      available: { enabled: publishRecipe !== undefined, whyDisabled: HANDOFF_NO_RECIPE_WHY },
+      current: projectView === 'publish',
+      onOpen: openHandoff,
+    }),
+    [publishRecipe, projectView, openHandoff],
+  )
+
   // ---- right-click (N5, option C) -----------------------------------------
   /**
    * ONE delegated handler for the whole editor, rather than an `onContextMenu` threaded
@@ -2372,7 +2582,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
        * and an indent, not containment — so this and the section test below can never both
        * match one click, and their order is only reading order.
        *
-       * It does not pick the row first, unlike a section row below: `New from Script`
+       * It does not pick the row first, unlike a section row below: `Add document from Script`
        * reads the OPEN document, and opening a closed document just to fill a menu would be
        * a navigation the writer did not ask for and would carry them out of their words. So
        * the menu is offered on the open document's row, and a closed one keeps the
@@ -2486,6 +2696,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
       manuscriptOnScreen,
+      // The SAME object the project bar's leading control renders from — one way back,
+      // one destination, three surfaces reading it (button, menu row, palette).
+      back: {
+        label: backTarget.label,
+        accessibleName: backTarget.accessibleName,
+        go: backTarget.onBack,
+      },
       toggleFocusLens: () => setFocusLens((v) => !v),
       // Every lens toggle goes through the exclusive setters above, so a menu row and a
       // header chip can never disagree about which lens is up.
@@ -2531,14 +2748,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // deliverables at all — a project with none must not grow a menu row that leads
       // to a view it does not have.
       canAddScreenNote: canAddComment && deliverablesProfile !== null,
-      // File ▸ Publish opens the Publish view. It is an ACTION on the project, so it
-      // lives in the File menu and has no tree row — but what it opens is an ordinary
-      // project view, so the manuscript is hidden rather than unmounted (ADR 0027).
-      canPublish: publishRecipe !== undefined,
-      publish: () => {
-        setProjectView('publish')
-        setActiveDeliverableId(null)
-      },
+      // File ▸ Hand off opens the Hand off view. What it opens is an ordinary project
+      // view, so the manuscript is hidden rather than unmounted (ADR 0027).
+      //
+      // Both halves come from the SAME object the project bar's trailing control renders
+      // from (see `handoff` above): the menu row and the bar button cannot disagree about
+      // whether it is available, or about what pressing it does. It no longer has "no
+      // tree row and therefore no home" — the bar is its home now (F6, C-044).
+      canPublish: handoff.available.enabled,
+      publish: handoff.onOpen,
     }),
     [
       selectedId,
@@ -2581,6 +2799,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canAddComment,
       canFormatSelection,
       manuscriptOnScreen,
+      backTarget,
       openPassageTarget,
       toggleReadBeside,
       toggleBesidePane,
@@ -2591,7 +2810,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openOnScreenText,
       openQuoteCard,
       deliverablesProfile,
-      publishRecipe,
+      handoff,
     ],
   )
   useEffect(() => {
@@ -2710,7 +2929,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       <ProjectBar
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
-        onBackToLibrary={closeDocument}
+        back={backTarget}
+        handoff={handoff}
         askForName={askForProjectName}
         onNameChosen={chooseProjectName}
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
@@ -2890,13 +3110,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {/* A project node's own view, mounted on demand. Each one shows only when the
             project's TYPE declares the DATA behind it — a destination to publish to
             (ADR 0024), a set of outputs (ADR 0025), a set of brief fields (ADR 0026) —
-            so a node never opens onto something that does not exist for this project. */}
+            so a node never opens onto something that does not exist for this project.
+
+            THE VISIBLE SURFACE OWNS THE `main` LANDMARK (F6, C-050). Every view below
+            used to be a plain `<div>` while the one real `<main>` (the manuscript) sat
+            inside `.ed-centre[hidden]` — so with Packaging or the Brief on screen the
+            page had NO main landmark at all, and anything that reads `<main>` read the
+            hidden script instead of what the writer was looking at. Whichever half of
+            the swap is SHOWING is the landmark, and it says which one it is.
+
+            `role="main"` here rather than a second `<main>` ELEMENT, and the reason is
+            the spec's own wording: "A document mustn't have more than one `main` element
+            that doesn't have the `hidden` attribute specified" (MDN, `<main>`, checked
+            2026-08-20). The manuscript's `<main>` is not itself `hidden` — its WRAPPER
+            is, which is what keeps the caret, the lens and the undo history alive across
+            a switch — so a second `<main>` element would break that rule on a technicality
+            while a `role` does not. Only one of the two is ever EXPOSED, because a hidden
+            subtree is out of the accessibility tree entirely, so the one-main-landmark
+            rule holds where it actually matters. One wrapper, not a `role` per view, so
+            the rule lives at the seam that owns the swap and a seventh view cannot be
+            added without one. */}
+        {projectView !== null && (
+        <div className="ed-project-stage" role="main" aria-label={projectViewTitle(projectView)}>
         {projectView === 'brief' && briefProfile ? (
           <BriefView
             projectTitle={activeProjectTitle}
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}
+            onShowRuntimeTarget={showRuntimeTarget}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
@@ -2905,6 +3147,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             profile={packagingProfile}
             packaging={packaging}
             onEdit={editPackaging}
+            onShowRuntimeTarget={showRuntimeTarget}
           />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView
@@ -2973,7 +3216,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             dirty={dirty}
           />
         ) : (
-          projectView !== null && <ProjectNodeView view={projectView} />
+          <ProjectNodeView view={projectView} />
+        )}
+        </div>
         )}
 
         {showProperties && (

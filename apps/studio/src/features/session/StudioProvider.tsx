@@ -359,7 +359,7 @@ export interface StudioValue {
   /**
    * The Formats the OPEN document declares it turns into — its Format's own
    * `repurposeTargets`, resolved against the registry (ADR 0038). Empty for a document
-   * whose Format declares none, which is what greys the whole `File ▸ New from Script`
+   * whose Format declares none, which is what greys the whole `File ▸ Add document from Script`
    * group rather than hiding it.
    */
   repurposeTargets: Format[]
@@ -452,6 +452,21 @@ export interface StudioValue {
   // writer must see). Null when clear. See `notice.ts` for what each field means.
   notice: Notice | null
   dismissNotice: () => void
+  /**
+   * Put a notice up from a SCREEN rather than from an act in here (F6, C-046).
+   *
+   * The provider already posts its own for everything it does, and that stays the normal
+   * case. This exists for the shape `promoteShort` above is the model of: an act that
+   * deliberately leaves the writer exactly where they are and offers the way to what it
+   * made — where the *way to it* is a piece of screen state (which view fills the middle)
+   * that only the screen can know. Without it a screen's only route was to let the
+   * provider post one sentence and then immediately overwrite it, which is two writes to
+   * one slot in one tick.
+   *
+   * It is not a second toast: it is the same `notice` slot, the same one timer, the same
+   * one `NoticeToast` (C-027).
+   */
+  showNotice: (notice: Notice) => void
 
   // Navigation (non-modal: this is which screen is shown, not a capability gate)
   view: StudioView
@@ -1470,7 +1485,20 @@ export function StudioProvider({
         setNotice({
           kind: 'info',
           text: `“${filed.title}” is now its own document in this project. The short stays marked in the script.`,
-          action: { label: 'Open it', run: () => void openDocumentRef.current(filed.id) },
+          action: {
+            label: 'Open it',
+            // Taking the offer ends it — see the marking notice in `EditorPage`.
+            run: () => {
+              setNotice(null)
+              void openDocumentRef.current(filed.id)
+            },
+          },
+          // Sticky, for the same reason F6 made the marking notice sticky: this notice
+          // exists BECAUSE the act deliberately leaves the writer where they were, and
+          // `NoticeToast`'s own rule is that anything offering a way somewhere stays
+          // until dismissed. At ten seconds the offer expired while the writer carried
+          // on writing — the state the act was designed to protect.
+          sticky: true,
         })
       } catch {
         setNotice(errorNotice('Sorry, that Short could not be made into a document.'))
@@ -2025,11 +2053,11 @@ export function StudioProvider({
       const project = projectsRef.current.find((candidate) => candidate.id === selectedId)
       if (!project) {
         // The menu row is greyed unless a project is open (ADR 0047), and the front
-        // door's own "Save a copy" always passes an id, so this is the last-resort
+        // door's own "Copy to a file" always passes an id, so this is the last-resort
         // branch — and it must not name a gesture the studio no longer has. It used to
         // say "Choose a Project in the Library", which was the old document-first home's
         // project header, gone since ADR 0049 §3.
-        setNotice(errorNotice('Open a project first, or use "Save a copy" on its row in the Library.'))
+        setNotice(errorNotice('Open a project first, or use "Copy to a file" on its row in the Library.'))
         return
       }
       const bundle = await exportProjectToKtb(repository, {
@@ -3008,7 +3036,13 @@ export function StudioProvider({
         return null
       }
       commitEdit(cur, { ...next, updatedAt: nowIso() })
-      setNotice(infoNotice(kind === 'quote-card' ? 'Quote card added.' : 'On-screen text added.'))
+      // No success notice HERE any more (F6, C-046). It used to say "Quote card added."
+      // while the page was swapping to the Deliverables view underneath it, so the
+      // sentence was true and useless. Marking now leaves the writer in the script, and
+      // the caller posts the one notice that can name where the card went AND carry the
+      // way to it — knowledge this provider does not have, since "which view fills the
+      // middle" is the page's. The REFUSAL above stays here, because a refusal is this
+      // function's own answer and no caller can improve on it.
       return noteId
     },
     [commitEdit],
@@ -3785,6 +3819,7 @@ export function StudioProvider({
       clearJustCreatedProject,
       notice,
       dismissNotice,
+      showNotice: setNotice,
       view,
       closeDocument,
       activeDocument,

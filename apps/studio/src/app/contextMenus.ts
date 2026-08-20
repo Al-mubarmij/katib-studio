@@ -76,7 +76,7 @@ const SEPARATOR = 'separator'
  * A row: one registry command id, `SEPARATOR`, or a whole MENU PATH.
  *
  * The path form exists for one honest reason: a menu group whose rows come from pack
- * DATA cannot be listed here. `File ▸ New from Script` is one row per Format the open
+ * DATA cannot be listed here. `File ▸ Add document from Script` is one row per Format the open
  * document declares it turns into (ADR 0038), which is known at render time and nowhere
  * else. Naming the PATH keeps every rule this file is built on: the rows are still
  * commands resolved out of the one registry, they still carry the same labels and greyed
@@ -130,7 +130,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    * Script it comes from, which is also the only place the act is unambiguous with two
    * documents in the job.
    *
-   * The rows are the File menu's own `New from Script` submenu, resolved live, so a Format
+   * The rows are the File menu's own `Add document from Script` submenu, resolved live, so a Format
    * that turns into nothing shows the same single greyed row here that it shows there.
    * Duplicate joins it because it is the neighbouring act on the same object — the other
    * way one document becomes two — and it makes the difference between the two visible in
@@ -150,7 +150,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    */
   'tree-document': {
     label: 'Document',
-    rows: [{ menuPath: ['File', 'New from Script'] }, SEPARATOR, 'file.duplicate'],
+    rows: [{ menuPath: ['File', 'Add document from Script'] }, SEPARATOR, 'file.duplicate'],
   },
 
   /**

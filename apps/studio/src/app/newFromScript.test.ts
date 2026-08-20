@@ -79,9 +79,9 @@ function rowsUnder(context: CommandContext, path: readonly string[]) {
   )
 }
 
-const NEW_FROM_SCRIPT = ['File', 'New from Script'] as const
+const NEW_FROM_SCRIPT = ['File', 'Add document from Script'] as const
 
-describe('File ▸ New from Script — the rows are pack data', () => {
+describe('File ▸ Add document from Script — the rows are pack data', () => {
   it('is one row per Format the open document’s Format declares it turns into', () => {
     const rows = rowsUnder(scriptCtx(), NEW_FROM_SCRIPT)
     expect(rows.map((row) => commandLabel(row, scriptCtx()))).toEqual([
@@ -167,6 +167,6 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     const spec = CONTEXT_MENUS['tree-document']
     const paths = spec.rows.filter((row) => typeof row !== 'string')
     expect(paths).toHaveLength(1)
-    expect(paths[0]).toEqual({ menuPath: ['File', 'New from Script'] })
+    expect(paths[0]).toEqual({ menuPath: ['File', 'Add document from Script'] })
   })
 })

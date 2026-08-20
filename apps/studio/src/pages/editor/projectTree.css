@@ -132,7 +132,11 @@
   min-block-size: 0;
   overflow: auto;
   padding-inline: var(--w-space-3);
-  padding-block-end: var(--w-space-3);
+  /* The 12px that used to sit here has moved onto the CONTENT's last child, four times
+     larger, by `app/scrollport.css` (F6, C-047). A scrollport that reserves its own
+     block-end padding hides the peek behind a blank strip and makes the true bottom
+     look exactly like a mid-scroll fold — measured in the tree at 1280×720: 8px of
+     blank at the true end, 0px between rows, and seven rows below the fold. */
 }
 /* REQUIRED: the body sets its own `display`, which would otherwise beat the UA
    `[hidden]` rule and leave a collapsed section fully on screen. */
@@ -142,11 +146,13 @@
 /* The tree draws its own inset, and its rows run the full width of the dock. */
 .ed-nav-section--tree .ed-nav-section__body {
   padding-inline: 0;
-  padding-block-end: 0;
 }
 
 .pt-tree {
-  padding-block: var(--w-space-2);
+  /* Start only. The end of the tree is `app/scrollport.css`'s trailing space, which is
+     larger than a whole 32px row — so blank under the last row can only mean the tree
+     has ended, never that a row is peeking. */
+  padding-block-start: var(--w-space-2);
 }
 
 .pt-row {
@@ -196,6 +202,28 @@
 .pt-row.is-locator:hover,
 .pt-row.is-locator.is-selected {
   color: var(--w-ink-secondary);
+}
+
+/* THE ONE LINE AN EMPTY BRANCH OPENS ONTO (F6, C-031c). It is a row so the arrow keys
+   and a screen reader reach it in place, but it is not a control: no pointer cursor, no
+   hover lift, and it wraps instead of truncating, because the whole point of it is the
+   sentence — a sentence cut off at "No sections yet — “Add sec…" would tell the writer
+   nothing about what to do next. `.w-empty` on its label (`type.css`) gives it the same
+   quiet face every other empty state in the studio already wears. */
+.pt-row.is-empty {
+  cursor: default;
+  white-space: normal;
+  /* A wrapped sentence needs the row's own indent to hold it, so it does not run under
+     the twisty column its parent row uses. */
+  padding-inline-end: var(--w-space-3);
+}
+.pt-row.is-empty:hover {
+  background-color: transparent;
+  color: var(--w-ink-secondary);
+}
+.pt-row.is-empty .pt-label {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* The twisty is its own hit target, carved out of the row so expanding and opening

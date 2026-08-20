@@ -420,7 +420,7 @@
 /* The row-action family — quiet, revealed on hover, icon or word. It states its own
    size once, here: Tailwind's preflight gives a form control `font: inherit`, so a
    button that never sets one renders its LABEL at the page's 16px, which is what
-   "Open", "Save a copy", "Restore" and "Erase permanently" were doing. */
+   "Open", "Copy to a file", "Restore" and "Erase permanently" were doing. */
 .icon-btn {
   display: inline-flex;
   align-items: center;

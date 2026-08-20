@@ -12,9 +12,20 @@
   min-block-size: 0;
   overflow: auto;
   padding: var(--w-space-6);
+  /* The action bar at the foot of this page is `position: sticky` and owns the block-end
+     edge (see `.pb-run`), so the page's own bottom padding would leave it hanging a gap
+     above the surface and then drop into it at the end of the scroll. The bar carries
+     that space itself instead. */
+  padding-block-end: 0;
   background-color: var(--w-surface-page);
   /* This pane's width, not the window's — both docks can be open (ADR 0024's lesson). */
   container-type: inline-size;
+  /* Nothing the keyboard reaches may land underneath the pinned bar. A browser scrolls a
+     newly focused control just inside the scrollport, and the scrollport's bottom is
+     behind the bar — so the container reserves the bar's own height. A number rather
+     than a measurement because CSS cannot read one; it is the bar's idle height (one row
+     of `.w-value` plus its padding and rule) with a little over. */
+  scroll-padding-block-end: 5rem;
 }
 
 .pb-head {
@@ -29,22 +40,21 @@
   margin: var(--w-space-1) 0 0;
 }
 .pb-head__blurb,
+.pb-head__names,
 .pb-head__note {
   margin: var(--w-space-3) 0 0;
   max-inline-size: 46rem;
 }
 
 .pb-preflight,
-.pb-list,
-.pb-run {
+.pb-list {
   max-inline-size: var(--w-max-content);
 }
 /* The two parts of this page — the same level as a field group in Packaging or a part
    of the handoff page, so the same heading (`.w-view-title`). They were a step smaller
    than the rows they head. */
 .pb-preflight__title,
-.pb-list__title,
-.pb-run__title {
+.pb-list__title {
   margin: 0 0 var(--w-space-3);
 }
 
@@ -106,17 +116,70 @@
   padding-inline-start: var(--w-space-6);
 }
 
+/* ---- the page's one action, pinned to the foot of it (F6, C-052) -----------
+ *
+ * MEASURED BEFORE THE FIX: the button was 4.28 screens below the fold of its own page at
+ * 720p. The writer who came here to hand the job over had to scroll past every checkbox
+ * in the recipe to reach the one control the page exists for.
+ *
+ * `position: sticky` at the block-end — the SAME mechanism `deliverables.css` already
+ * ships for the shorts preview column (`.dl-preview`, stuck to the block-start), turned
+ * to the other edge. One pattern, one implementation (ADR 0046).
+ *
+ * STICKY, NOT FIXED, and that is what keeps the promise not to cover anything: the bar is
+ * still the last thing in the flow, so it comes to rest at its natural place at the
+ * bottom of the scroll and nothing is permanently underneath it. It has to be a DIRECT
+ * child of the scrolling `.pb-view` for that — a sticky element is held inside its own
+ * parent's box, so nested one section deeper it would only appear once the writer had
+ * already scrolled to the very thing it exists to save them scrolling to.
+ *
+ * It full-bleeds the page's own padding and takes it back as its own, so the rule reaches
+ * both edges of the surface like every other bar in this studio. It states itself with a
+ * hairline and an opaque ground and NEVER a shadow: a shadow means "floating" here and
+ * nothing else (ADR 0045, pinned by `panelDepth.test.ts`). Opaque is not decoration —
+ * the list scrolls underneath it.
+ *
+ * `--w-surface-bar` rather than the page tone: this IS the studio's bar material, the
+ * same gradient over a hairline `.ed-topbar` wears, which is what says the strip is the
+ * frame of the surface rather than more of the surface. The `z-index` is not decoration
+ * either: a sticky element only outranks the content it slides over while that content
+ * is UNpositioned, and one `position: relative` added to a row above would otherwise
+ * paint straight through the bar.
+ *
+ * NOT un-stuck at any breakpoint, unlike `.dl-preview`'s `@container` fallback. Theirs
+ * answers a WIDTH problem (a preview column that stops being a column). A one-row action
+ * bar has no width problem, and the block-size case — a stage short enough that a ~64px
+ * bar is a real tax — cannot be asked here honestly: `.pb-view` is a container for
+ * INLINE size only, and `vh` is the window rather than this stage, which is the exact
+ * mistake ADR 0050 already had to undo once for the beside pane. Stated rather than
+ * guarded, because a guard written against the wrong measurement is worse than none.
+ */
 .pb-run {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
   margin-block-start: var(--w-space-6);
-  padding-block-start: var(--w-space-6);
+  margin-inline: calc(-1 * var(--w-space-6));
+  padding: var(--w-space-3) var(--w-space-6);
   border-block-start: 1px solid var(--w-line-hairline);
+  background: var(--w-surface-bar);
+}
+/* The row itself: what the folder will be, and the press that makes it. It wraps rather
+   than truncating, because at a narrow stage the facts line is the thing a writer is
+   checking before they commit — and the button keeps its place at the trailing end. */
+.pb-run__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  max-inline-size: var(--w-max-content);
 }
 .pb-run__facts {
+  flex: 1 1 20rem;
   margin: 0;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-.pb-run__note {
-  margin: var(--w-space-2) 0 var(--w-space-4);
 }
 /* Shape, size, hover, disabled and focus from `.ed-control --accent` (editor.css):
    making the archive is the one thing this page is for, which is exactly what the
@@ -124,11 +187,24 @@
 /* Scoped so it out-ranks `.ed-control`'s own padding: this sheet is not guaranteed to
    load after editor.css, and the page's one action earns the extra width. */
 .pb-run .pb-run__go {
+  flex: none;
   padding-inline: var(--w-space-4);
 }
+/* Greyed by `aria-disabled` rather than the attribute, so its reason stays readable
+   (ADR 0047 §2) — which means `.ed-control:disabled` can never match it and the face has
+   to be declared here. Scoped through `.pb-run` for the same load-order reason as above. */
+.pb-run .pb-run__go[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+  border-color: var(--w-line-control);
+  background-color: transparent;
+}
 
-.pb-outcome {
-  margin-block-start: var(--w-space-4);
+/* What happened, in the bar with the button that did it — not four screens up the page
+   where the writer would never see it (F4's "silent outcome" family). */
+.pb-outcome:not(:empty) {
+  max-inline-size: var(--w-max-content);
+  margin-block-start: var(--w-space-3);
 }
 .pb-outcome__line {
   margin: 0;
@@ -136,9 +212,14 @@
 .pb-outcome__line--refused {
   color: var(--w-ink-secondary);
 }
+/* One folder can hold dozens of files, and this list sits inside a bar that is pinned to
+   the foot of the surface — so it scrolls in its own right rather than growing the bar
+   over the page it belongs to. */
 .pb-outcome__paths {
   margin: var(--w-space-2) 0 0;
   padding-inline-start: var(--w-space-6);
+  max-block-size: 9rem;
+  overflow: auto;
   overflow-wrap: anywhere;
 }
 

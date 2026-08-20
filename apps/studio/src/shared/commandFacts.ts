@@ -35,6 +35,41 @@ export interface ControlAvailability {
  */
 export const NEEDS_MANUSCRIPT_WHY = 'Go back to the script first.'
 
+/**
+ * THE EXPORT STEP'S ONE NAME, AND WHY IT CAN BE GREYED (F6, C-044).
+ *
+ * "Hand off" is the owner's settled word for this act (ADR 0027) and it now has two
+ * standing surfaces — the File menu's row and the project bar's trailing control — so
+ * the word itself lives here rather than being spelled out twice. The menu adds the
+ * "…" every menu row that opens something adds; the bar control does not, because a
+ * toolbar button is not a menu row.
+ */
+export const HANDOFF_LABEL = 'Hand off'
+
+/**
+ * What the bar control's tooltip says while it is live. The visible word is the whole
+ * accessible NAME (WCAG 2.5.3 is satisfied by the button's own text), so the tooltip is
+ * free to be the description: what pressing it will show.
+ */
+export const HANDOFF_TOOLTIP = 'Hand off — the finished work as one folder to hand over'
+
+/**
+ * Why `file.publish` is greyed, once a project is open.
+ *
+ * IT USED TO SAY "Write something first — a hand-off needs a script.", AND THAT WAS
+ * NOT TRUE. The condition is `canPublish`, which is `publishRecipe !== undefined` — the
+ * project's TYPE either declares a hand-off recipe (ADR 0027) or it does not. A writer
+ * who took that sentence at its word could write a whole script and watch the row stay
+ * grey, because writing was never what was missing. It is the exact family the corpus
+ * flagged in `research/sub-surfaces-and-the-way-back.md`: an imperative greyed reason is
+ * a promise that the named act exists and will work, and this one promised neither.
+ *
+ * The honest sentence names the project type, which is also what the Hand off view's own
+ * honestly-empty card says when a type with no recipe opens it (`ProjectNodeView`).
+ * Nothing here is the writer's to fix, so it does not instruct them to fix it.
+ */
+export const HANDOFF_NO_RECIPE_WHY = 'This kind of project has no hand-off folder to make.'
+
 /** Why `edit.linkSourcePassage` (ADR 0020) is disabled, once a project is open. */
 export const LINK_SOURCE_PASSAGE_WHY =
   // Named precisely, because the run found a writer selecting words in the Direct

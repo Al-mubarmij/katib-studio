@@ -423,6 +423,11 @@ function withSection(marked: boolean, title: string): CommandContext {
       selectedSection: { id: 's1', title, reel: marked },
       // View ▸ Marks reads this without optional chaining, and the menu is built here.
       marks: { comments: true, sourceLinks: true, screenNotes: true },
+      // …and so does `view.back`, whose label IS its destination sentence (F6, C-045).
+      // It belongs in this fixture for its own sake as well: that sentence carries the
+      // open document's TITLE, which is writer-supplied, so it is one of the few labels
+      // that could put a reserved word in front of a reader by accident.
+      back: { label: 'Script', accessibleName: 'Back to “Script”', go: () => {} },
     } as unknown as EditorCommandBridge,
   })
 }

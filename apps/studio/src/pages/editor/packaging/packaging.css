@@ -16,7 +16,9 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
-  padding: var(--w-space-6);
+  /* Block-end padding belongs to `app/scrollport.css`, which states none (F6, C-047). */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
   background-color: var(--w-surface-page);
   /* The breakpoint below is about THIS pane's width, not the window's: the writer can
      have both side docks open, which leaves the middle far narrower than the viewport.

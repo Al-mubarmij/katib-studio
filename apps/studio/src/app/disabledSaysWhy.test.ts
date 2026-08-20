@@ -103,6 +103,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleProperties: () => {},
     toggleShelf: () => {},
     manuscriptOnScreen: true,
+    back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},
@@ -157,7 +158,7 @@ interface Row {
  * missed three of them (F4). A submenu's disabled state is COMPUTED in `buildMenus`
  * from its children rather than declared on a `Command`, so the type-level pair on
  * `CommandAvailability` cannot reach it, and a fresh-tab check found "Add document ▸",
- * "New from Script ▸" and "Export ▸" greyed with nothing on them while every action
+ * "Add document from Script ▸" and "Export ▸" greyed with nothing on them while every action
  * row already said why. A guard that only looks where the type already looks is not
  * guarding anything.
  */
@@ -239,14 +240,14 @@ describe('every greyed row says why (F4, C-041)', () => {
 /**
  * A COPY OF WHICH PROJECT? (acceptance walkthrough, 2026-08-20)
  *
- * `File ▸ Save a Project Copy (.ktb)…` was the one row in its group with no availability
+ * `File ▸ Copy this project to a file (.ktb)…` was the one row in its group with no availability
  * pair at all. From the front door it looked live, ran, found no project to export and
  * refused with a runtime notice — and that notice named "Choose a Project in the
  * Library", a gesture that went with the document-first home (ADR 0049 §3). Two defects
  * in one row: a control that lies about being usable, and an instruction pointing at
  * something that no longer exists.
  */
-describe('Save a Project Copy asks for a project up front, not after the click', () => {
+describe('Copy this project to a file asks for a project up front, not after the click', () => {
   it('is greyed in the Library, with the standing reason', () => {
     const ctx = CONTEXTS[0]!.ctx
     const row = buildMenus(ctx)

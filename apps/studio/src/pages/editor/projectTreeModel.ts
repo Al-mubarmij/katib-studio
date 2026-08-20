@@ -37,6 +37,26 @@ import { type Cut } from '@/shared/persistence/cutsStore'
 export type TreeAction =
   /** Pure container ("Documents", a document's own groups). Expands, goes nowhere. */
   | { kind: 'branch' }
+  /**
+   * THE ONE ROW A BRANCH SHOWS WHEN IT HOLDS NOTHING (F6, C-031c).
+   *
+   * A `branch` row's only act is to expand, so a branch that cannot expand is a control
+   * that does nothing — which is exactly what "Shorts to cut" was in a project with no
+   * short marked: a real row, a real click, and nothing observable at either end of it.
+   * The rule this closes is not about that row. It is that **a row whose only action is
+   * to expand must always have something to expand to**, so every branch is expandable
+   * and an empty one opens onto one line saying what would be here and how to put it
+   * there — the studio's own `.w-empty` answer, already used on about twenty surfaces
+   * (the Timeline lanes, the Inspector's cards, the beside pane, the command palette),
+   * now reaching the one list that never had it.
+   *
+   * The line is a real `treeitem` rather than a stray paragraph inside `role="tree"`,
+   * so arrow keys reach it and a screen reader reads it in place. It is `aria-disabled`
+   * and goes nowhere, which is the honest declaration for a row that is a sentence: it
+   * does not claim to be a destination and then fail to be one, and its own words are
+   * the reason a greyed control owes the reader (ADR 0047 §2).
+   */
+  | { kind: 'empty' }
   /** Open this document in the editor — the centre becomes its manuscript. */
   | { kind: 'open-document'; documentId: string }
   /**
@@ -287,6 +307,27 @@ function countOf(n: number): number | undefined {
 }
 
 /**
+ * What each branch says when it is open and holds nothing (F6, C-031c — see the `empty`
+ * action above for the rule these serve).
+ *
+ * One sentence each, in the studio's own empty-state grammar: what would be here, then
+ * the way to put it there, naming the control the writer can actually reach. "Shorts to
+ * cut" reuses the Shorts lens's own words verbatim (`ClipsTab.tsx`) rather than writing
+ * a second sentence for the same fact.
+ */
+const EMPTY_NOTES = {
+  documents: 'No documents yet — File ▸ Add document starts one.',
+  sections: 'No sections yet — “Add section” at the end of the page starts one.',
+  comments: 'No comments yet — select some writing and add one.',
+  reels: 'Nothing marked as a Short yet — mark a moment from the Inspector.',
+} as const
+
+/** That sentence as a row: a child of the branch, disabled, going nowhere. */
+function emptyRow(parentId: string, depth: number, note: string): TreeRow {
+  return { id: `${parentId}/--empty`, label: note, depth, action: { kind: 'empty' } }
+}
+
+/**
  * Flatten the project into the visible rows, parents before children, skipping the
  * subtree of anything collapsed. A flat list is what the renderer wants (one element
  * per row, `aria-level` carrying the depth) and what keyboard roving needs.
@@ -451,6 +492,7 @@ function pushDocuments(
     count: countOf(input.documents.length),
   })
   if (!isOpen(DOCUMENTS_ID)) return
+  if (input.documents.length === 0) push(emptyRow(DOCUMENTS_ID, 1, EMPTY_NOTES.documents))
 
   for (const doc of input.documents) {
     const active = doc.id === input.activeDocumentId
@@ -491,10 +533,11 @@ function pushDocumentGroups(
     label: GROUP_LABELS.sections,
     depth: 2,
     action: { kind: 'branch' },
-    expandable: input.sections.length > 0,
+    expandable: true,
     count: countOf(input.sections.length),
   })
   if (isOpen(sectionsId)) {
+    if (input.sections.length === 0) push(emptyRow(sectionsId, 3, EMPTY_NOTES.sections))
     for (const section of input.sections) {
       // What the beat IS, beside what it is called — the Outliner's own "one small
       // metadata column beside the title" (Scrivener shows Label and Status that way,
@@ -526,10 +569,11 @@ function pushDocumentGroups(
     label: GROUP_LABELS.comments,
     depth: 2,
     action: { kind: 'branch' },
-    expandable: input.comments.length > 0,
+    expandable: true,
     count: countOf(input.comments.length),
   })
   if (isOpen(commentsId)) {
+    if (input.comments.length === 0) push(emptyRow(commentsId, 3, EMPTY_NOTES.comments))
     for (const comment of input.comments) {
       const detached = comment.anchor.state !== 'attached'
       const resolved = comment.state === 'resolved'
@@ -554,10 +598,11 @@ function pushDocumentGroups(
     label: GROUP_LABELS.reels,
     depth: 2,
     action: { kind: 'branch' },
-    expandable: reelSections.length > 0,
+    expandable: true,
     count: countOf(reelSections.length),
   })
   if (isOpen(reelsId)) {
+    if (reelSections.length === 0) push(emptyRow(reelsId, 3, EMPTY_NOTES.reels))
     for (const section of reelSections) {
       push({
         id: `${reelsId}/${section.id}`,

@@ -49,9 +49,9 @@ const declarationsFor = (selector: string): Record<string, string> => declaratio
  * `CSS` with the narrow-stage `@media`/`@container` blocks removed entirely (however
  * many rules each one holds), so a base-rule check (the side-by-side layout) cannot be
  * satisfied by the STACKED override instead — the two intentionally disagree on
- * `max-block-size` (`100%` beside the manuscript, `60vh` stacked beneath it), and
- * `declarationsFor`'s plain source-order merge would otherwise silently read the later,
- * narrower one back as if it were the base rule.
+ * `max-block-size` (`100%` beside the manuscript, `60%` of the stage stacked beneath
+ * it), and `declarationsFor`'s plain source-order merge would otherwise silently read
+ * the later, narrower one back as if it were the base rule.
  */
 const BASE_CSS = CSS.replace(/@(?:media|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
 const baseDeclarationsFor = (selector: string): Record<string, string> => declarationsIn(BASE_CSS, selector)
@@ -102,14 +102,23 @@ describe('the pane never re-competes for its own body\'s height (ADR 0040 §2)',
 
 describe('the pane\'s width is a draggable, persisted split (ADR 0040 §3)', () => {
   it('reads its width from the saved-layout custom property, with the studied 26rem fallback', () => {
-    const pane = declarationsFor('.mr-pane')
+    const pane = baseDeclarationsFor('.mr-pane')
     expect(pane.flex).toBe('0 1 var(--ed-beside-w, 26rem)')
   })
 
   it('keeps a real floor and a ceiling so it can never eat the manuscript\'s whole measure', () => {
-    const pane = declarationsFor('.mr-pane')
+    const pane = baseDeclarationsFor('.mr-pane')
     expect(pane['min-inline-size']).toBe('18rem')
     expect(pane['max-inline-size']).toBe('50%')
+  })
+
+  it('drops that ceiling once stacked, so a full-width row really is full width (C-051)', () => {
+    // Measured live before the fix: the stacked rule set `flex-basis: 100%` and the base
+    // rule's `max-inline-size: 50%` clamped it anyway, so the "full-width row under the
+    // manuscript" the comment described rendered 363px wide in a 726px stage. A width
+    // ceiling means nothing in a stack, and leaving it in place made the rule a lie.
+    const pane = declarationsFor('.mr-pane')
+    expect(pane['max-inline-size']).toBe('none')
   })
 })
 
@@ -137,16 +146,21 @@ describe('the flex-wrap trap (found live verifying ADR 0040 §3, not in any spec
   })
 
   it('caps the pane the same way (its base rule, not the narrower stacked override)', () => {
-    // The stacked `@media`/`@container` overrides deliberately disagree (`60vh`) — this
+    // The stacked `@media`/`@container` overrides deliberately disagree (`60%`) — this
     // pins the SIDE-BY-SIDE rule specifically, so a source-order merge across both never
     // reads the narrower one back as if it were satisfying the base case.
     const pane = baseDeclarationsFor('.mr-pane')
     expect(pane['max-block-size']).toBe('100%')
   })
 
-  it('still narrows to 60vh once stacked — the two intentionally disagree', () => {
+  it('narrows to 60% of the STAGE once stacked, never 60% of the window (C-051)', () => {
+    // `60vh` was the wrong box to measure by: with both docks and the shelf in play the
+    // stage and the window differ by hundreds of pixels, and the pane has to fit inside
+    // the stage. As a share of the stage it also guarantees the manuscript the other
+    // 40%, which no viewport unit can.
     const pane = declarationsFor('.mr-pane')
-    expect(pane['max-block-size']).toBe('60vh')
+    expect(pane['max-block-size']).toBe('60%')
+    expect(CSS).not.toMatch(/max-block-size:\s*60vh/)
   })
 })
 
@@ -203,24 +217,42 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     expect(editorBaseDeclarationsFor('.ed-stage')['flex-wrap']).toBe('nowrap')
   })
 
-  it('restores flex-wrap only inside the stacking breakpoint, on the same element the query can legally target', () => {
-    // `.ed-centre` cannot query itself (verified live: a container query never matches
-    // the container element it is declared on) — `.ed-stage`, a DESCENDANT of the
-    // `.ed-centre` container, is what the breakpoint has to toggle instead.
-    expect(CSS).toMatch(/@media \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
-    expect(CSS).toMatch(/@container \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
+  it('never restores `wrap` at any width — the stack is a COLUMN (C-051)', () => {
+    // Measured live at 1280×720 with both docks open, the ordinary default layout: the
+    // stacking breakpoint used to put `flex-wrap` back to `wrap`, and `align-content`
+    // sizes each wrapped line from its own content and never shrinks one already taller
+    // than its container. The manuscript's line therefore took the fixed-height stage
+    // whole (97–687) and the pane was laid out at y=687 — open, `aria-pressed="true"`,
+    // and entirely below the visible window. A column has no line-sizing step to get
+    // this wrong: the manuscript's `flex: 1` takes what the pane does not, at any
+    // stage height.
+    // Scoped to the STAGE's own rules: `flex-wrap: wrap` is right and wanted elsewhere
+    // in this file (a pane header's chip row, a link list), and a blanket ban would fail
+    // the build on code with nothing wrong with it.
+    expect(declarationsFor('.ed-centre .ed-stage')['flex-wrap']).toBeUndefined()
+    expect(declarationsFor('.ed-centre .ed-stage')['flex-direction']).toBe('column')
+    expect(CSS).toMatch(/@media \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
+    expect(CSS).toMatch(/@container \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
+  })
+
+  it('stacks the pane at its own content height, never at a flex-basis meant for a row', () => {
+    // `flex: 0 1 var(--ed-beside-w)` is a WIDTH in the base row; left in place under
+    // `flex-direction: column` that same basis would become a HEIGHT. The stacked rule
+    // replaces the whole shorthand rather than overriding `flex-basis` alone.
+    const pane = declarationsFor('.mr-pane')
+    expect(pane.flex).toBe('0 0 auto')
   })
 
   it('outranks the base rule by SPECIFICITY, not by which file\'s <style> tag lands second', () => {
     // Found live: `editor.css` and `materials.css` are two separate `<style>` tags in
-    // dev mode, and Vite does not promise `editor.css` (the base `nowrap` rule) loads
-    // before `materials.css` (this override) — when it landed second, the bare
-    // `.ed-stage { flex-wrap: wrap }` LOST to the bare `.ed-stage { flex-wrap: nowrap }`
-    // on source order alone, and the pane silently overflowed instead of stacking. The
-    // override has to outrank the base rule on specificity so the result never depends
-    // on load order — `.ed-centre .ed-stage` (two classes) beats the base rule's bare
-    // `.ed-stage` (one class) regardless of which file's tag the browser inserted last.
-    expect(CSS).not.toMatch(/@(?:media|container) \(max-width:\s*52rem\)\s*\{\s*\.ed-stage\s*\{\s*flex-wrap:\s*wrap;/)
+    // dev mode, and Vite does not promise `editor.css` (the base `.ed-stage` rule) loads
+    // before `materials.css` (this override) — when it landed second, a bare-class
+    // override LOST to the bare base rule on source order alone and the pane silently
+    // overflowed instead of stacking. The override has to outrank the base rule on
+    // specificity so the result never depends on load order — `.ed-centre .ed-stage`
+    // (two classes) beats the base rule's bare `.ed-stage` (one class) regardless of
+    // which file's tag the browser inserted last.
+    expect(CSS).not.toMatch(/@(?:media|container) \(max-width:\s*52rem\)\s*\{\s*\.ed-stage\s*\{/)
   })
 
   it('never asks `.ed-centre` to query its own size', () => {

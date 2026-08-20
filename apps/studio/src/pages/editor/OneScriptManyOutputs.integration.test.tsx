@@ -188,7 +188,7 @@ async function writtenScript(
 
 /* ---- the act itself ----------------------------------------------------------- */
 
-describe('New from Script (ADR 0038)', () => {
+describe('Add document from Script (ADR 0038)', () => {
   it('offers exactly what the Script’s own Format declares', async () => {
     await writtenScript()
     expect(studio().repurposeTargets.map((format) => format.label)).toEqual([

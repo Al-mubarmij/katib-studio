@@ -64,6 +64,17 @@
   background-color: var(--w-surface-sunken);
   color: var(--w-ink-primary);
 }
+/* The destination's own name (F6, C-045) — "Library" from the writing, the open
+   document's title from a swapped surface. A writer's title can be any length, so it
+   truncates here rather than pushing the project name and the promise strip along the
+   row; the whole sentence stays reachable in the button's `aria-label`/`title`. */
+.ed-back__label {
+  min-inline-size: 0;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 .ed-sep {
   flex: none;
@@ -427,8 +438,16 @@
  * both docks at their own defaults, the ordinary case F1 exists to fix. `nowrap` here
  * removes that hidden trigger entirely, so `flex-shrink` (and each child's own
  * `min-inline-size`) is the ONLY thing deciding how narrow the pane gets, all the way
- * down to the two floors' true 52rem minimum — where the breakpoint below turns
- * `flex-wrap` back to `wrap` ON PURPOSE, the one place an actual second line is wanted.
+ * down to the two floors' true 52rem minimum.
+ *
+ * `nowrap` NOW MEANS EVERYWHERE (F6, C-051). The narrow breakpoint used to restore
+ * `wrap` to do its stacking, and a wrapped second line is unreachable inside a stage
+ * whose height is fixed by the grid: `align-content` sizes each line from its own
+ * content and never shrinks one already taller than the container, so the manuscript's
+ * line took the whole stage and the pane was laid out starting at the stage's bottom
+ * edge, off the screen. The breakpoint stacks with `flex-direction: column` instead
+ * (`materials.css`, which carries the measurements) and nothing anywhere turns `wrap`
+ * back on, so this trap is retired rather than fenced off.
  */
 .ed-stage {
   display: flex;
@@ -446,21 +465,44 @@
      never forces horizontal overflow at any width. */
   min-inline-size: min(100%, 34rem);
   /* THE FLEX-WRAP TRAP (found live while verifying ADR 0040 §3): with `flex-wrap: wrap`
-     — which `.ed-stage` above still carries once the narrow breakpoint restores it —
      cross-axis sizing moves from plain `align-items: stretch` (which always fills the
-     container, and is what governs it in the ordinary `nowrap` case above) to
+     container, and is what governs it in the `nowrap` case this stage now always is) to
      `align-content`'s PER-LINE distribution, and a line whose content is already taller
      than the container is never SHRUNK back down, only grown. One long document was
      enough to trip it, with no materials pane involved at all: the manuscript measured
      taller than the stage and neither it nor `.ed-ms-scroll` inside it ever saw a
      bounded height to scroll within, so the page silently grew past the window instead
      of scrolling. `max-block-size: 100%` is the cap `align-content` will not supply on
-     its own; `.ed-ms-scroll`'s own `overflow-y` does the rest. */
+     its own; `.ed-ms-scroll`'s own `overflow-y` does the rest. The stage no longer wraps
+     at any width (F6, C-051 — see `.ed-stage` above), so this cap is now belt to that
+     braces rather than the only thing holding a long page inside the window. */
   max-block-size: 100%;
 }
 
 .ed-manuscript {
   grid-area: stage;
+}
+
+/* THE PROJECT-VIEW HALF OF THE CENTRE (F6, C-050) — the element that carries
+   `role="main"` and the view's name while a project view is what the middle is showing
+   (`EditorPage.tsx` says why the landmark lives here and not on each view).
+
+   It takes the `stage` slot the views used to take one by one, and is a FLEX parent
+   rather than a grid one on purpose: `grid-area: stage` on a view's own root is inert
+   inside a flex container, whereas inside a grid container an unmatched line name
+   `stage` would place the view in an IMPLICIT track instead of the cell it was meant
+   for. The single rule below hands the view the whole slot, which is exactly the size
+   it had as a direct grid item of `.ed-body`. */
+.ed-project-stage {
+  grid-area: stage;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.ed-project-stage > * {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 /* A project node whose view a later phase builds — honestly empty, and reachable. */
@@ -800,7 +842,10 @@ body.ed-resizing-rows {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding-block: var(--w-space-2);
+  /* Block-end padding is the scrollport's to state, and it states none
+     (`app/scrollport.css`, F6 C-047): the end of the list wears a trailing space no
+     2px row gap can imitate, so the fold and the true bottom stop looking alike. */
+  padding-block-start: var(--w-space-2);
   padding-inline: var(--w-space-2);
   display: flex;
   flex-direction: column;
@@ -1330,6 +1375,48 @@ body.ed-resizing-rows {
 .ed-held-actions button:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* ---- the project bar's one action: the way in to the export step (F6, C-044) --
+ * It sits at the TRAILING end of `.ed-topbar`, opposite the way back, with the project's
+ * name and its promise between them — Premiere's own header layout (navigation leading,
+ * identity and status centre, primary action trailing), which the research pass found to
+ * be the closest published match to this bar
+ * (`docs/studio/research/export-destinations-and-primary-actions.md`).
+ *
+ * It takes its whole shape from `.ed-control` above, so only three things belong here:
+ * where it sits, how it says "you are looking at it", and the greyed face. Deliberately
+ * NOT `.ed-control--accent` — the accent means a surface's own commit, and this is
+ * navigation to the surface that has one ("Make the folder", which stays there).
+ *
+ * DECLARED AFTER `.ed-control`, AND THAT IS LOAD-BEARING. `.ed-handoff[aria-disabled]:hover`
+ * and `.ed-control:hover:not(:disabled)` are an exact specificity tie at (0,3,0), so
+ * whichever is written last wins — the same source-order trap this stylesheet has now
+ * recorded three times. Written above the control rule, a greyed Hand off would light up
+ * under the pointer exactly like a live one.
+ */
+.ed-handoff {
+  flex: none;
+  margin-inline-start: var(--w-space-2);
+}
+/* You are looking at it. A quiet edge over the control's own hover ground — the pair
+   `.dl-short[aria-current]` already uses for the row a preview belongs to, and never a
+   colour that could read as a verdict (ADR 0004). */
+.ed-handoff[aria-current='page'] {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-sunken);
+}
+/* Greyed the honest way: `aria-disabled`, never the attribute, so the reason living in
+   `title` stays reachable by pointer (ADR 0047 §2 — a natively disabled button takes no
+   pointer events, so its tooltip can never appear). Which means `:disabled` will never
+   match here, and the attribute selector has to carry the greyed face itself. */
+.ed-handoff[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-handoff[aria-disabled='true']:hover {
+  border-color: var(--w-line-control);
+  background-color: transparent;
 }
 
 /* ---- one inline text action --------------------------------------------

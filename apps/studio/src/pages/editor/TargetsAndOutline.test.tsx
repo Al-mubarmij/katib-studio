@@ -11,6 +11,11 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { EditorPage } from './EditorPage'
+import {
+  RUNTIME_TARGET_HOME,
+  RUNTIME_TARGET_LABEL,
+  RUNTIME_TARGET_SHOW,
+} from './RuntimeTargetPointer'
 
 /**
  * The runtime TARGET, the section ROLE (and with it the sponsor read), and the outline
@@ -163,7 +168,23 @@ describe('the runtime target (ADR 0026)', () => {
     await openScript()
     expect(studio().activeDocument?.target).toBeUndefined()
     expect(all('.ed-statusbar-target')).toHaveLength(0)
-    expect(q('.ed-insp .ed-insp-note:last-of-type').textContent).toContain('No target set')
+    expect(q('.ed-insp .ed-insp-note:last-of-type').textContent).toContain('No runtime target yet')
+  })
+
+  /**
+   * F6, C-051. The row said "Target" on a page where nothing else said "runtime" —
+   * and a writer hunting for how long the video should be searched two other surfaces
+   * and gave up. The word is label-only: the field id below is the SAME id the two
+   * pointers reveal, and nothing stored moved.
+   */
+  it('names itself "Runtime target", the word both pointers use', async () => {
+    await openScript()
+    const label = q<HTMLLabelElement>('label[for="ed-insp-target-minutes"]')
+    expect(label.textContent?.trim()).toBe(RUNTIME_TARGET_LABEL)
+    // The pointer's control must name this exact row, or a rename would leave two
+    // surfaces sending writers to something that no longer exists.
+    expect(RUNTIME_TARGET_SHOW.toLowerCase()).toContain(RUNTIME_TARGET_LABEL.toLowerCase())
+    expect(RUNTIME_TARGET_HOME).toContain('Properties ▸ Inspector')
   })
 
   it('turns a runtime goal into a word budget, and states it in the status bar', async () => {

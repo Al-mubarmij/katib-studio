@@ -80,7 +80,7 @@ describe('what a project row says about itself', () => {
   it('offers the way IN as the row\'s primary action (ADR 0023)', () => {
     renderRow(() => undefined)
     expect(host.querySelector('[aria-label="Open Empty Series"]')).not.toBeNull()
-    expect(host.querySelector('[aria-label="Save a copy of Empty Series"]')).not.toBeNull()
+    expect(host.querySelector('[aria-label="Copy Empty Series to a file"]')).not.toBeNull()
     expect(host.querySelector('[aria-label="Rename Empty Series"]')).not.toBeNull()
   })
 

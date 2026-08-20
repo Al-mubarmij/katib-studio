@@ -68,11 +68,46 @@ beside it, and a NEW key for Close is a File-menu decision the owner should make
 research entry holds the candidates). Until then the menu row overstates what the key
 can do.
 
+### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — owner-raised, 2026-08-20
+
+Looking at the Navigator in a YouTube video project, the owner asked why the tree says
+`Documents ▸ Script  Video script` when the project type already implies all of it —
+"these things act as differentiators and there is nothing to differentiate them from."
+By the studio's own rules the point stands: the format note is a qualifier, and a
+qualifier with no siblings differentiates nothing (ADR 0013); it exists for the
+multi-document case (ADR 0037/0038 — Shorts, Newsletter/Thread/Article), and nobody ever
+decided whether it should hide until that case arrives. The "Documents" GROUP is the same
+question one step up, with a wrinkle: it is a container beside Brief/Materials/Packaging,
+and the Script row under it is a real destination (the way back to the manuscript). ADR
+0049's root-row removal used exactly this test — a row is earned by being a destination
+or by telling siblings apart — but only for the project-name row; the level below was
+never examined. **Owner's instruction: do not improvise a fix — decide from established
+practice.** **To close it:** a small research pass (Scrivener always shows its Draft
+group; Obsidian/Ulysses/Resolve treatments of single-child groups and format badges),
+then the owner's decision, then an ADR.
+
+### A2f. `File ▸ Duplicate` breaches the one-Script rule (ADR 0029) — CONFIRMED, 2026-08-20
+
+The owner showed the proof from the live tree: ONE project holding three `Video script`
+documents — `Script`, `Script (copy)`, and a renamed duplicate — created by the F6
+acceptance walkthrough pressing Duplicate. N3 enforced "exactly one Script" at
+`Add document` (format row greys at its limit) and `Move to` (a destination with its own
+Script greys), but **Duplicate was never put behind the same limit**, so it mints a
+second script-format document freely. Nothing here needs a new decision — ADR 0029
+already made it. **To close it:** grey `file.duplicate` when the open document's format
+is at its project's document limit, with the same sentence the Add-document row uses
+(`formatsAtDocumentLimit` is the existing seam), plus a test proving Duplicate refuses
+where Add refuses. The stray documents in the owner's store are the owner's to delete.
+
 ### A3. The dock-clearing mode still has no name
 
-Four candidates with their sources are in
-`reference/production-run-2026-08-18-review/FIX-PHASES.md`, in the **F6** section. The
-owner deferred the choice.
+The survey of what real tools call this now lives in the corpus at
+`research/focus-and-distraction-free-modes.md` (moved and re-verified from FIX-PHASES'
+F6 section on 2026-08-20, with two corrections: Ulysses' current controls are named
+**Hide Toolbar** and **Highlight**, and Scrivener ships *both* kinds — a Focus dimmer
+nested inside Composition Mode — though still as two separately named controls). It
+holds **five** candidates now, the fifth being **Minimal** — Ulysses' own shipped name
+for exactly this job. The owner deferred the choice.
 
 **Whatever is chosen must clear `apps/studio/src/app/vocabulary.test.ts` first** — ADR
 0039's rule is one word, one meaning, and that table has already caught a collision
@@ -159,18 +194,6 @@ reuse it) and CraftTab's hand-written panel div (already half-reusing `TabStrip`
 are checked to STILL carry the pattern, so neither excuse can outlive the code it
 excuses.
 
-### B7b. The Materials pane can wrap below the fold at 1280px with both docks open — found by F5's walkthrough, pre-existing
-
-`.ed-stage` is `flex-wrap: wrap`; the manuscript's 544px floor plus the pane's 288px floor
-exceed the 726px stage that remains at a 1280px window with both docks open, so the pane
-wraps under the manuscript and its top lands below a 720px-tall viewport. Closing one dock
-puts it beside the script again. Not F5's defect — the floors and the wrap shipped with F1
-— but F5 added a live route into it (the status-bar Materials toggle works under a read
-lens, where the old masthead chip vanished with the masthead). **To close it:** a layout
-decision for the narrow stage — stack with the pane's own reveal scrolled into view, or
-refuse the pane below a stated width with the registry's own sentence. Needs its own pass;
-not patched in F5.
-
 ### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
 
 `.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
@@ -190,6 +213,59 @@ it exceeds the screen; this one needs that behaviour, which is a `MenuBar`/porta
 with its own keyboard implications (scroll-into-view for the roving focus), so it is not
 patched in passing. **To close it:** give the portalled drop a viewport-bounded
 `max-block-size` and overflow scrolling with focused-row reveal, in its own pass.
+**Re-measured by F6's acceptance walkthrough (2026-08-20), and F6 made it slightly
+worse, honestly recorded:** the File menu is now **791px** (+18px from step 7's two new
+separators; `Close` and `Preferences…` both entirely below a 720px fold), and the View
+menu is **785px** — F6's own `view.back` row plus its separator (47px) is what pushed
+"Save current layout" off-screen at 720p. Keyboard consequence measured: `End` focuses a
+row no pointer can reach and no scroll exists. The urgency of this row went up.
+
+### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
+
+`research/pointing-at-a-fact-that-lives-elsewhere.md`: three vendors specify **`>` spaced
+and unbolded** as the separator for a written UI path; `▸` and `»` have zero published
+support, and Google ships an accessible form (`<span aria-label="and then">`) the studio
+has nowhere. The studio already uses `▸` in Preferences, Help, greyed reasons and the
+palette's computed paths — so this is a **studio-wide sourced debt**, not one label's.
+**To close it:** one label-only pass over every path string plus the accessible-form
+decision, in its own unit; not patched per-surface.
+
+### B7f. Three copies of "reveal the Properties dock and focus a row" — F6 step 8
+
+`editSectionRole`, `openLockDraft` and `showRuntimeTarget` in `EditorPage.tsx` are the
+same bump-counter reveal written three times; the third deliberately copied the second
+rather than refactoring mid-phase, because the first two sit on F4-tested paths.
+**To close it:** one extraction, its own unit; a `patterns.test.ts` row is owed the
+moment a fourth copy appears.
+
+### B7g. Should the runtime target get a third pointer? — F6 step 8, deliberately not decided
+
+The status bar still reads `Target 8 min · …` (its slot measured 303px in F5 — "Runtime
+target" costs 8 more characters), and Preferences' Speaking-pace note names the runtime
+target without saying where it lives. Both are candidate pointer sites; a third pointer
+is a product decision, not a tidy-up, so step 8 shipped two and stopped.
+
+### B7h. Two small "which surface is showing" disagreements — found by F6's acceptance walkthrough, deliberately not fixed in F6
+
+Both are stated in ADR 0050's Consequences as known limits. **(1)** A deliverable's own
+page exposes the landmark name of its PARENT ("Deliverables") while its heading says
+"On-screen text" — `projectViewTitle()` has one entry per `ProjectViewId` and the child
+page is not a `ProjectViewId`; the back control already tells the two levels apart, the
+landmark does not. **To close it:** append the child's own name at the landmark seam.
+**(2)** With the Hand off surface up, the Navigator still shows the PREVIOUS row (e.g.
+Packaging) as selected, because Hand off has no tree row to take the selection — two
+homes for "where am I" that can now disagree routinely, since step 4's button made Hand
+off a standing route (ADR 0013 tension). **To close it:** clear the tree selection when
+the shown surface has no row, or give Hand off a row — a small design decision, not a
+patch.
+
+### B7i. "Open" on a zero-document project is a silent no-op — ADR 0049's family, found by F6's walkthrough
+
+In the Library, `Open` on a blank project with no documents does nothing and says
+nothing (positive control: the identical click on a one-document project opened it).
+Exactly the control-does-nothing family F4/F6 exist to close, but it lives in ADR
+0049's front-door code, not F6's scope. **To close it:** open the project to its empty
+state (or grey the button with the reason), decided against the front-door research.
 
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
@@ -217,6 +293,11 @@ an Arabic UI locale, and record the answer in the corpus entry.
   and Google's rule wants the adjective. Shipped as **"YouTube video"** (ADR 0049 §4), with
   the `youtube` vocabulary row enforcing the split. If the owner still wants the bare word,
   the collision has to be resolved first — that is the table doing its job.
+- **B7b — the Materials pane below the fold at a narrow stage** — closed by F6 (ADR 0050,
+  2026-08-20) by the first of its own two named options: the narrow stage now **stacks as a
+  column** (pane capped at 60% of the stage, `flex-wrap` retired), so the pane can no longer
+  land below the viewport. The bug was wider than the row said — every project at a narrow
+  stage, not just the 1280px two-docks case.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.

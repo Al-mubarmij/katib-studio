@@ -50,6 +50,7 @@ import {
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChipRadioGroup } from './ChipRadioGroup'
+import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
 import './clips.css'
@@ -1211,8 +1212,16 @@ function TargetGroup() {
   return (
     <>
       <div className="ed-insp-row">
+        {/* "Runtime target", not the bare "Target" it said until F6 (C-051). A writer
+            hunting for how long the video should be searched two other surfaces and
+            gave up, on a page whose own word for the fact was one that could mean a
+            word count, an audience or a deadline. The word is label-only — the field
+            id, the record and every stored byte are untouched — and it now matches what
+            Help, Preferences and both pointers already call this number. The Section
+            card's "Runtime" above is the same word doing the same job one row down: what
+            plays, measured there and aimed at here. */}
         <label className="w-label ed-insp-key" htmlFor="ed-insp-target-minutes">
-          Target
+          {RUNTIME_TARGET_LABEL}
         </label>
         <span className="w-value ed-insp-val ed-insp-target">
           <input
@@ -1283,8 +1292,8 @@ function TargetGroup() {
         </>
       ) : (
         <p className="w-note ed-insp-note">
-          No target set. Enter the runtime you are aiming at and this says how many words
-          that is — a guide, never a limit.
+          No runtime target yet. Enter the runtime you are aiming at and this says how
+          many words that is — a guide, never a limit.
         </p>
       )}
     </>

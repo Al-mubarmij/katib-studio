@@ -2,6 +2,7 @@ import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 
 /**
  * The BRIEF node's view (ADR 0026) — the few plain lines this video is decided by,
@@ -37,9 +38,23 @@ interface BriefViewProps {
   profile: BriefProfile
   brief: Brief
   onEdit: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /**
+   * Reveal the runtime target where it lives (F6, C-051). The Brief was the FIRST place
+   * a writer looked for how long the video should be, and it is the wrong place by
+   * design: a brief is the whole job's, and how long one script runs is that script's
+   * own (ADR 0013, ADR 0037 §1). So the header says where the fact is instead of the
+   * pack growing a fifth field — ADR 0026's fields stay exactly what the pack declares.
+   */
+  onShowRuntimeTarget: () => void
 }
 
-export function BriefView({ projectTitle, profile, brief, onEdit }: BriefViewProps) {
+export function BriefView({
+  projectTitle,
+  profile,
+  brief,
+  onEdit,
+  onShowRuntimeTarget,
+}: BriefViewProps) {
   return (
     <div className="br-view">
       <header className="br-head">
@@ -53,6 +68,10 @@ export function BriefView({ projectTitle, profile, brief, onEdit }: BriefViewPro
         <p className="w-note br-head__blurb">
           Every document in this project shares it — the script, and anything cut from it.
         </p>
+        {/* The one fact writers came here for and never found (C-051). It sits with the
+            other two header notes because that is where this page already explains
+            itself, and because a note in the field list would read as a field. */}
+        <RuntimeTargetPointer className="br-head__blurb" onShow={onShowRuntimeTarget} />
       </header>
 
       <div className="br-fields">

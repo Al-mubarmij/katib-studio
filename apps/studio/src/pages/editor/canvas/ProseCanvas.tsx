@@ -619,8 +619,15 @@ export function ProseCanvas({
     [onSkimChange, onReelsChange, onCoverageChange, onPrompterChange, focusSection],
   )
 
+  // THE MIDDLE IS THE `main` LANDMARK, AND IT IS NAMED (F6, C-050). A landmark with no
+  // accessible name is announced as "main" and nothing else, which is fine while a page
+  // has exactly one — but this middle SWAPS (a project view fills it and the manuscript
+  // is hidden behind it, `EditorPage`), so both halves of the swap carry a name and a
+  // reader can always tell which one they are in. "Manuscript" is this studio's own word
+  // for this surface and is already the editable's own name (`useProseCanvas.ts`), so the
+  // landmark and the text it holds agree rather than inventing a second word for it.
   return (
-    <main className="ed-manuscript">
+    <main className="ed-manuscript" aria-label="Manuscript">
       {/* THE PERSISTENT FORMATTING TOOLBAR (F5; C-053) — Scrivener's Format Bar
           position, above the manuscript and spanning the PANE rather than the
           reading column, on the same citation that moved the lens chips out of the

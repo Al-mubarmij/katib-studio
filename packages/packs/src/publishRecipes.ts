@@ -222,7 +222,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Versions',
       reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File ▸ Save a Project Copy) is what carries them.',
+        'Saved versions are the document’s own history. A copy of the whole project (File ▸ Copy this project to a file) is what carries them.',
     },
   ],
 }

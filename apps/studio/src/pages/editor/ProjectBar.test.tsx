@@ -38,7 +38,16 @@ function render(props: Partial<Parameters<typeof ProjectBar>[0]> = {}) {
       <ProjectBar
         projectTitle="YouTube video"
         typeLabel="YouTube video"
-        onBackToLibrary={() => undefined}
+        back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: () => undefined }}
+        // The way IN to the export step (F6, C-044). What this control does is pinned
+        // through the real shell in `app/handoffHasAHome.integration.test.tsx`, where the
+        // point — that the bar and the File menu run the ONE registry action — can
+        // actually be shown; here it is only present so the bar renders.
+        handoff={{
+          available: { enabled: true, whyDisabled: 'unused' },
+          current: false,
+          onOpen: () => undefined,
+        }}
         promise={null}
         {...props}
       />,

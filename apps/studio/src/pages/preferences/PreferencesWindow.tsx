@@ -485,7 +485,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                   No autosave, no backup folder and no backup frequency. Scrivener has all
                   three; this studio deliberately does not, because an interval to set is
                   the first half of saving behind your back. To keep a copy somewhere else,
-                  use File ▸ Save a Project Copy, which writes one <code>.ktb</code> file holding
+                  use File ▸ Copy this project to a file, which writes one <code>.ktb</code> file holding
                   the whole project.
                 </dd>
               </dl>

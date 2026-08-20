@@ -342,6 +342,28 @@ export function PublishView(props: PublishViewProps) {
   const archiveName = publishArchiveFilename(projectTitle)
   const rootFolder = publishFolderName(projectTitle)
 
+  /**
+   * WHEN THE ONE BUTTON CANNOT RUN, AND WHAT IT SAYS ABOUT IT (F6, C-052; ADR 0047 §2).
+   *
+   * The condition is the old one, unchanged: nothing would be written. What is new is
+   * that it now has to SAY so. The button used to grey with the native attribute and no
+   * sentence at all, which nobody had to notice while it sat four screens below the fold
+   * — and which is on screen the whole time now that the bar is pinned there.
+   *
+   * Two branches because they are two different missing things, and telling a writer to
+   * tick an item when what is unticked is the document would send them to the wrong list.
+   * "Making it…" needs no sentence: the label is already the answer.
+   */
+  const blocked = chosenFileCount === 0 || outcome.kind === 'working'
+  const blockedWhy =
+    outcome.kind === 'working'
+      ? 'The folder is being written.'
+      : chosenDocuments.length === 0
+        ? 'Tick at least one document first.'
+        : chosenFileCount === 0
+          ? 'Tick at least one thing to put in the folder first.'
+          : undefined
+
   const run = useCallback(async () => {
     setOutcome({ kind: 'working' })
     const generatedAt = (nowFn ?? (() => new Date().toISOString()))()
@@ -400,6 +422,17 @@ export function PublishView(props: PublishViewProps) {
         <p className="w-note pb-head__blurb">
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
           else. Nothing is uploaded anywhere. <HelpLink topic="handoff" />
+        </p>
+        {/* What the names in that folder will look like. It sat beside the button at the
+            very bottom of the page until F6 (C-052) pinned the button to the foot of the
+            surface; three lines of prose is not what belongs in a bar you can never
+            scroll away from, and this is the same kind of statement as the sentence
+            above it — what this page will produce, said before you choose anything. */}
+        <p className="w-note pb-head__names">
+          Every file inside starts with the project's name, so it still says where it came
+          from once somebody forwards it on its own. The names are plain ASCII so every
+          unzipping tool agrees about them; your own words — Arabic included — are in the
+          files and in the name of the zip itself.
         </p>
         {props.dirty ? (
           <p className="w-note pb-head__note">
@@ -559,32 +592,52 @@ export function PublishView(props: PublishViewProps) {
         </div>
       </section>
 
-      <section className="pb-run" aria-labelledby="pb-run-title">
-        <h3 className="w-view-title pb-run__title" id="pb-run-title">
-          Make the folder
-        </h3>
-        <p className="w-value pb-run__facts">
-          {chosenDocuments.length}{' '}
-          {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
-          {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
-          <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
-        </p>
-        <p className="w-note pb-run__note">
-          Every file inside starts with the project's name, so it still says where it came
-          from once somebody forwards it on its own. The names are plain ASCII so every
-          unzipping tool agrees about them; your own words — Arabic included — are in the
-          files and in the name of the zip itself.
-        </p>
-        <button
-          type="button"
-          className="ed-control ed-control--accent pb-run__go"
-          disabled={chosenFileCount === 0 || outcome.kind === 'working'}
-          onClick={() => {
-            void run()
-          }}
-        >
-          {outcome.kind === 'working' ? 'Making it…' : 'Make the folder'}
-        </button>
+      {/* THE PAGE'S ONE ACTION, PINNED TO THE FOOT OF ITS OWN SURFACE (F6, C-052).
+       *
+       * Measured before the fix: this button sat 4.28 screens below the fold of its own
+       * page at 720p — a writer who came here to hand the job over had to scroll past
+       * every checkbox in the recipe to find the one control the page exists for.
+       *
+       * It is `position: sticky` at the block-end of `.pb-view`, which is the same
+       * mechanism `deliverables.css` already ships for its preview column (one pattern,
+       * one implementation), turned to the other edge. Sticky rather than fixed on
+       * purpose: the bar is still the last thing in the flow, so at the bottom of the
+       * scroll it comes to rest at its natural place and covers nothing permanently.
+       *
+       * The OUTCOME lives in here with it, not in the flow above, and that is the whole
+       * reason this is a section rather than a bare row: an action pinned where the
+       * writer is looking whose result appears four screens away is F4's "silent
+       * outcome" defect wearing a different hat. The heading this section used to carry
+       * is gone — it said "Make the folder" a centimetre from a button that says "Make
+       * the folder", which is repetition once the two are side by side — and the
+       * section's name is now the region's own label, so a screen reader can still jump
+       * straight here. */}
+      <section className="pb-run" aria-label="Make the folder">
+        <div className="pb-run__bar">
+          <p className="w-value pb-run__facts">
+            {chosenDocuments.length}{' '}
+            {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
+            {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
+            <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
+          </p>
+          {/* `aria-disabled`, not the attribute (ADR 0047 §2). This button used to grey
+              natively and say NOTHING about why — which nobody had to notice while it was
+              buried at the bottom of the page, and which is on screen the whole time now
+              that the bar is pinned. A natively disabled button takes no pointer events,
+              so the reason in `title` could never be read. */}
+          <button
+            type="button"
+            className="ed-control ed-control--accent pb-run__go"
+            aria-disabled={blocked ? true : undefined}
+            title={blockedWhy}
+            onClick={() => {
+              if (blocked) return
+              void run()
+            }}
+          >
+            {outcome.kind === 'working' ? 'Making it…' : 'Make the folder'}
+          </button>
+        </div>
 
         <div className="pb-outcome" role="status" aria-live="polite">
           {outcome.kind === 'done' ? (

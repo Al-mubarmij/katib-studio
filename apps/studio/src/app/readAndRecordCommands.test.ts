@@ -89,6 +89,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleProperties: () => {},
     toggleShelf: () => {},
     manuscriptOnScreen: true,
+    back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},

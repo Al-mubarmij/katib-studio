@@ -18,7 +18,9 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
-  padding: var(--w-space-6);
+  /* Block-end padding belongs to `app/scrollport.css`, which states none (F6, C-047). */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
   background-color: var(--w-surface-page);
   /* This pane's width, not the window's: both side docks can be open, which leaves the
      middle far narrower than the viewport (the container-query lesson from ADR 0024). */

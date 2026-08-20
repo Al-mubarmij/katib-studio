@@ -372,7 +372,16 @@ describe('the Hand off view', () => {
         })
     }
     const button = host?.querySelector<HTMLButtonElement>('.pb-run__go')
-    expect(button?.disabled).toBe(true)
+    // `aria-disabled`, not the attribute (F6, C-052; ADR 0047 §2). It used to grey
+    // natively and say nothing at all, which nobody had to notice while it sat four
+    // screens below the fold — and which is on screen the whole time now that the bar is
+    // pinned to the foot of the page. A natively disabled button takes no pointer
+    // events, so the reason could never have been read off its tooltip.
+    expect(button?.getAttribute('aria-disabled')).toBe('true')
+    expect(button?.getAttribute('title')).toBe('Tick at least one thing to put in the folder first.')
+    // And it really refuses: greyed by ARIA alone still receives the click.
+    act(() => button?.click())
+    expect(saved).toHaveLength(0)
   })
 })
 
@@ -427,7 +436,11 @@ describe('choosing what to hand off', () => {
       boxes[0]?.click()
       boxes[1]?.click()
     })
-    expect(host?.querySelector<HTMLButtonElement>('.pb-run__go')?.disabled).toBe(true)
+    const button = host?.querySelector<HTMLButtonElement>('.pb-run__go')
+    expect(button?.getAttribute('aria-disabled')).toBe('true')
+    // The sentence names the list that is empty. Telling a writer to tick an ITEM when
+    // what they unticked is the DOCUMENT would send them to the wrong half of the page.
+    expect(button?.getAttribute('title')).toBe('Tick at least one document first.')
   })
 
   it('says the item choice applies to every document it hands off', async () => {

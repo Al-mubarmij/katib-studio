@@ -13,6 +13,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { EditorPage } from '../EditorPage'
+import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
 
 /**
  * Packaging, driven the way the writer drives it (ADR 0024): mount the real editor
@@ -68,6 +69,13 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   })
+  // jsdom implements no `scrollIntoView` at all, and the runtime-target pointer reveals
+  // a row that really is below the fold of a scrolling panel. The same stub the other
+  // reveal tests use (`MaterialsUsage`, `paceRoute`).
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: () => {},
+  })
 })
 
 afterEach(() => {
@@ -77,6 +85,7 @@ afterEach(() => {
   host = null
   latest = null
   vi.unstubAllGlobals()
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
@@ -253,6 +262,47 @@ describe('the Packaging node (ADR 0024)', () => {
     expect(length?.className).not.toContain('is-met')
     expect(length?.textContent).toContain('Aside')
     expect(length?.querySelector('.pk-finding__mark')?.textContent).toBe('Not yet')
+  })
+
+  /* ---- the runtime target's pointer (F6, C-051; ADR 0050 §6b) ---------------- */
+
+  /**
+   * Packaging is where the run's writer looked SECOND for how long the video should be,
+   * and the reason is on this page: everything here that states a duration is DERIVED
+   * from words already written. The goal is the one number they set themselves, and it
+   * stays in the Inspector (ADR 0013).
+   */
+  it('says where the runtime target lives, beside the line that states the runtime', async () => {
+    await openPackaging()
+    const notes = all<HTMLElement>('.pk-field__note').map((el) => el.textContent ?? '')
+    expect(notes.some((text) => text.includes(RUNTIME_TARGET_HOME))).toBe(true)
+    // In the Chapters field, next to the pace sentence — not somewhere else on the page.
+    const chapters = q('[aria-labelledby="pk-chapters-label"]')
+    expect(chapters.textContent).toContain(RUNTIME_TARGET_HOME)
+    // The pace and the target are two different numbers with two different homes, and
+    // the pointer does not pretend to be a second copy of the field.
+    expect(all('#pk-chapters-label ~ input')).toHaveLength(0)
+  })
+
+  it('TAKES the writer to the row — it opens the dock and puts the keyboard in the field', async () => {
+    await openPackaging()
+    // The defect's own state: the fact's home not on screen at all. The absence is the
+    // positive control — jsdom focuses happily inside a hidden container, so asserting
+    // "focus landed" on its own would prove nothing (HANDOFF constraint 7).
+    act(() => q<HTMLButtonElement>('[aria-label="Hide properties"]').click())
+    expect(all('#ed-insp-target-minutes')).toHaveLength(0)
+
+    act(() => button(RUNTIME_TARGET_SHOW).click())
+
+    const field = q<HTMLInputElement>('#ed-insp-target-minutes')
+    expect(window.document.activeElement).toBe(field)
+    // The PROPERTIES tablist specifically — the preview has a tab strip of its own.
+    expect(
+      q('[role="tablist"][aria-label="Properties"] [role="tab"][aria-selected="true"]').textContent,
+    ).toBe('Inspector')
+    // Packaging is still what the writer is looking at: a pointer reveals, it does not
+    // navigate away.
+    expect(all('.pk-view')).toHaveLength(1)
   })
 
   it('a chapter label is an override — blanking it goes back to the section title', async () => {

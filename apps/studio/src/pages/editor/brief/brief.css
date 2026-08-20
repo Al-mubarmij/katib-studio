@@ -14,7 +14,12 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
-  padding: var(--w-space-6);
+  /* Start and sides only — the block-end belongs to `app/scrollport.css` (F6, C-047).
+     With `padding: 24px` here the blank below the last field at the true end was 24px
+     and the gap between fields was also 24px, so the writer could not tell the bottom
+     of the Brief from a fold with a field still under it. */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
   background-color: var(--w-surface-page);
   /* This pane's width, not the window's — both docks can be open (ADR 0024's lesson). */
   container-type: inline-size;

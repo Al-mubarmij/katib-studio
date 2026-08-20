@@ -27,7 +27,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import { EditorPage } from './EditorPage'
+import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -70,6 +70,8 @@ const noProjects: ProjectRepository = {
 let root: Root | null = null
 let host: HTMLElement | null = null
 let latest: StudioValue | null = null
+/** What the View menu's own rows call — the real registry runs exactly these (F6). */
+let bridge: EditorCommandBridge | null = null
 // A plain variable, not a live `HTMLElement.prototype.scrollIntoView` property read, so
 // asserting on it never trips `@typescript-eslint/unbound-method` — the stub still sits
 // on the prototype for every element created below.
@@ -134,7 +136,7 @@ async function openAScript(): Promise<void> {
     root?.render(
       <StudioProvider repository={new Documents()} projectRepository={noProjects}>
         <Probe />
-        <EditorPage />
+        <EditorPage onCommandBridge={(next) => { bridge = next }} />
       </StudioProvider>,
     )
   })
@@ -449,5 +451,60 @@ describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock
     expect(
       [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
     ).toEqual(['Interview transcript'])
+  })
+})
+
+/**
+ * THE PANE IS PART OF THE LAYOUT (F6, C-052).
+ *
+ * `View ▸ Hide panels` and `View ▸ Default layout` both arrange the containers around
+ * the writing, and both used to walk straight past the one container in the MIDDLE:
+ * after "Hide panels" — the distraction-free row — the pane kept about a third of the
+ * stage while every other container went away, and "Default layout" reset the pane's
+ * WIDTH while leaving a pane the writer had not asked for open at its default size.
+ *
+ * Driven through the real command bridge, which is what the View menu, the palette and
+ * the shortcut all call — there is one implementation, not three.
+ */
+describe('the layout commands include the companion pane (F6)', () => {
+  function editor(): EditorCommandBridge {
+    if (!bridge) throw new Error('EditorPage did not publish its command bridge')
+    return bridge
+  }
+
+  it('closes the pane on Hide panels, along with every other container', async () => {
+    await openAScript()
+    click(materialsChip())
+    expect(pane()).not.toBeNull()
+
+    act(() => editor().hidePanels())
+
+    expect(pane()).toBeNull()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.ed-dock--left')).toBeNull()
+    expect(document.querySelector('.ed-dock--right')).toBeNull()
+  })
+
+  it('leaves the writer\'s own split alone, so re-opening restores it', async () => {
+    await openAScript()
+    click(materialsChip())
+    act(() => editor().hidePanels())
+    // The same promise the two docks make: hidden, not resized.
+    click(materialsChip())
+    expect(pane()).not.toBeNull()
+  })
+
+  it('closes the pane on Default layout too — the arrangement a writer should land in', async () => {
+    await openAScript()
+    click(materialsChip())
+    expect(pane()).not.toBeNull()
+
+    act(() => editor().defaultLayout())
+
+    expect(pane()).toBeNull()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+    // And the rest of the default arrangement really is applied around it.
+    expect(document.querySelector('.ed-dock--left')).not.toBeNull()
+    expect(document.querySelector('.ed-dock--right')).not.toBeNull()
   })
 })

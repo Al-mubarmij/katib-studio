@@ -2,6 +2,11 @@ import { useEffect } from 'react'
 import { Bidi } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { useInlineRename } from '@/shared/useInlineRename'
+import {
+  HANDOFF_LABEL,
+  HANDOFF_TOOLTIP,
+  type ControlAvailability,
+} from '@/shared/commandFacts'
 import { PromiseStrip } from './PromiseStrip'
 
 /**
@@ -12,12 +17,19 @@ import { PromiseStrip } from './PromiseStrip'
  * desktop app does it (ledger §0); the save state is a quiet, honest readout in the
  * bottom status bar, which already owns it. So this bar carries exactly three things:
  *
- *  - the way back to the Library (navigation, not an action — and visible rather than
- *    menu-only, because the only route out must never need to be hunted for);
+ *  - the way BACK, one level, whatever level you are on (navigation, not an action — and
+ *    visible rather than menu-only, because the only route out must never need to be
+ *    hunted for). See `back` below: this slot used to be a fixed "← Library" link, which
+ *    was the only back-shaped control in the whole studio and left every swapped surface
+ *    with no exit at all once the Navigator was hidden (F6, C-045);
  *  - the PROJECT's name and its type, which is the one fact that says where you are.
  *    The open DOCUMENT's name is not repeated here: it is the first line of the
  *    manuscript and the current row of the project tree (one fact, one home);
- *  - the pinned promise strip, filled from Packaging (ADR 0024).
+ *  - the pinned promise strip, filled from Packaging (ADR 0024);
+ *  - and, at the trailing end, ONE action: the way IN to the export step (see
+ *    `ProjectBarHandoff` below). The paragraph above is F6's own correction of itself —
+ *    "it holds no actions of its own beyond the way back" was written when the tree was
+ *    the only route to anything, and C-044 is what that cost.
  *
  * The name renders inside a bidi isolate, so an Arabic project name stays RTL inside
  * the LTR English chrome without dragging the row around it.
@@ -33,11 +45,89 @@ import { PromiseStrip } from './PromiseStrip'
  * Non-modal, because everything here is (ADR 0003): the save already happened, the
  * field is a field, and ignoring it costs nothing.
  */
+/**
+ * WHERE THE LEADING SLOT GOES, AND WHAT IT IS CALLED (F6, C-045).
+ *
+ * One control, one job: **go up exactly one level, and say where that is.** The studio's
+ * hierarchy is three deep — Library › the open document's manuscript › a swapped surface
+ * (Brief, Packaging, Deliverables, Transcripts, a source's page, Hand off) — and the
+ * back control names its destination rather than showing a bare arrow, which is Apple's
+ * own back-button convention (the button carries the previous screen's title).
+ *
+ * It lives HERE, in the project bar, rather than being repeated at the top of every
+ * swapped surface, on two published rules read together: Microsoft's "if you customize
+ * the title bar, place the back button in the title bar" (the project bar IS this
+ * studio's customized title bar), and Apple's cap of title + back + one control on a
+ * navigation bar — this bar already carries back · name · type · promise strip, so the
+ * fix had to be to make the EXISTING slot do the right job, never to add a fifth thing.
+ * Sources and verdicts: `docs/studio/research/sub-surfaces-and-the-way-back.md`.
+ *
+ * It is never greyed and never hidden, because there is never nothing above you: every
+ * level in that hierarchy has a parent. That is the one case Microsoft's disable-don't-
+ * remove rule does not arise in, rather than an exception to it.
+ */
+export interface ProjectBarBack {
+  /** What the button SHOWS — the destination's own name ("Library", "Script"). */
+  label: string
+  /**
+   * The whole sentence a screen reader hears, and the tooltip ("Back to the Library").
+   * It contains `label` verbatim, so the visible text is a substring of the accessible
+   * name (WCAG 2.5.3, Label in Name).
+   */
+  accessibleName: string
+  /** Go up one level. */
+  onBack: () => void
+}
+
+/**
+ * THE WAY IN TO THE EXPORT STEP, AND WHY IT IS A ROUTE RATHER THAN A BUTTON (F6, C-044).
+ *
+ * Until F6 the export step was reachable only through `File ▸ Hand off` and a tree the
+ * writer can hide, so nothing in the standing chrome named it at all. Step 2 sharpened
+ * that into a plain asymmetry: with the panels hidden there was now a way OUT of every
+ * surface and still no way IN to this one except a menu.
+ *
+ * WHAT THE FIELD DOES (`research/export-destinations-and-primary-actions.md`). The export
+ * step gets a permanent, named home in every workflow-shaped tool — and it comes in two
+ * families, a destination RAIL (Resolve's Deliver page on its page bar; Premiere's
+ * Import · Edit · Export header tabs; YouTube Studio's named left sections) or a fixed
+ * primary ACTION (Final Cut's Share button; Descript, Docs, Figma and Canva all top-
+ * right, one word). Premiere ships both at once, so "rail or button" is a false choice.
+ * The bar this control joins is the closest published match to Premiere's own header:
+ * navigation leading, the project's name and status in the middle, the action trailing.
+ *
+ * IT IS A ROUTE, NOT A PANEL BUTTON, and that is a deliberate divergence from the
+ * sharpest single finding of that pass — every surveyed primary action opens a panel IN
+ * PLACE and not one of them navigates away. Katib's Hand off is a full swapped surface
+ * (ADR 0027), and rebuilding it as a popover would be a phase of its own, not a step of
+ * this one. So this control is the YouTube-Studio half of the evidence rather than the
+ * Final-Cut half: a named destination you go to, which is what a surface-swap studio
+ * actually has. It says so by carrying `aria-current="page"` while that surface is up —
+ * the same currency the project tree's own rows use — instead of pretending to be a
+ * commit. The commit lives on the surface itself, and stays there.
+ *
+ * IT GREYS, IT NEVER VANISHES (ADR 0047). A project type that declares no hand-off
+ * recipe has no folder to make, and the control says exactly that rather than
+ * disappearing — with `aria-disabled` rather than the native attribute, because a
+ * natively disabled button takes no pointer events and its `title` could never be read.
+ */
+export interface ProjectBarHandoff {
+  /** Live or greyed, with the sentence a greyed control owes — ADR 0047's pair. */
+  available: ControlAvailability
+  /** Is the Hand off surface what the middle is showing right now? */
+  current: boolean
+  /** Open it. The SAME callback the `file.publish` registry row runs (ADR 0013). */
+  onOpen: () => void
+}
+
 interface ProjectBarProps {
   projectTitle: string
   /** The project type's plain label ("YouTube video"), or null for a plain project. */
   typeLabel: string | null
-  onBackToLibrary: () => void
+  /** The way up one level, and what it is called — see `ProjectBarBack` above. */
+  back: ProjectBarBack
+  /** The way in to the export step — see `ProjectBarHandoff` above. */
+  handoff: ProjectBarHandoff
   /** The video's live promise — its chosen title and the script's hook (ADR 0024). */
   promise: VideoPromise | null
   /** Open the name for editing now — the writer just saved and it is still unnamed. */
@@ -53,11 +143,13 @@ interface ProjectBarProps {
 export function ProjectBar({
   projectTitle,
   typeLabel,
-  onBackToLibrary,
+  back,
+  handoff,
   promise,
   askForName = false,
   onNameChosen,
 }: ProjectBarProps) {
+  const handoffGreyed = !handoff.available.enabled
   /**
    * ONE rename behaviour, key handling included (F4). This used to take the hook's
    * state and then write its own Enter/Escape handler beside it, purely to learn that
@@ -88,8 +180,19 @@ export function ProjectBar({
 
   return (
     <header className="ed-topbar">
-      <button type="button" className="ed-back" onClick={onBackToLibrary}>
-        ← Library
+      {/* The arrow is `aria-hidden` and the whole sentence rides in `aria-label`: a bare
+          "←" in a button's text is read out as "leftwards arrow" beside the destination,
+          and the destination's name alone ("Script") does not say what pressing it does.
+          The label is also the tooltip, so the sentence is reachable by pointer too. */}
+      <button
+        type="button"
+        className="ed-back"
+        onClick={back.onBack}
+        aria-label={back.accessibleName}
+        title={back.accessibleName}
+      >
+        <span aria-hidden="true">←</span>
+        <Bidi className="ed-back__label">{back.label}</Bidi>
       </button>
       <span className="ed-sep" aria-hidden="true" />
 
@@ -116,6 +219,30 @@ export function ProjectBar({
       )}
 
       <PromiseStrip promise={promise} />
+
+      {/* The bar's one ACTION, at the trailing end opposite the way back — Premiere's
+          own header layout, and the reason the whole control is documented above. It
+          takes the studio's shared `.ed-control` shape and NOT the accent variant: the
+          accent means "this card's own commit", and this is navigation. The commit is
+          "Make the folder", and it stays on the surface this opens. */}
+      <button
+        type="button"
+        className="ed-control ed-handoff"
+        // `aria-current` rather than `aria-pressed`: this is a place you are at, not a
+        // switch that is on (`ProjectTree` marks its own current row the same way).
+        aria-current={handoff.current ? 'page' : undefined}
+        // The visible word IS the accessible name (WCAG 2.5.3 needs nothing more), so
+        // the tooltip is free to describe rather than repeat — and to carry the greyed
+        // reason, which is the whole point of `aria-disabled` over the real attribute.
+        title={handoffGreyed ? handoff.available.whyDisabled : HANDOFF_TOOLTIP}
+        aria-disabled={handoffGreyed || undefined}
+        onClick={() => {
+          if (handoffGreyed) return
+          handoff.onOpen()
+        }}
+      >
+        {HANDOFF_LABEL}
+      </button>
     </header>
   )
 }

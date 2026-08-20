@@ -14,6 +14,7 @@ import {
 import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { EditorPage } from '../EditorPage'
+import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
 
 /**
  * The Brief node (ADR 0026, re-homed to the PROJECT by ADR 0037 §1), driven the way a
@@ -65,6 +66,13 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   })
+  // jsdom implements no `scrollIntoView` at all, and the runtime-target pointer reveals
+  // a row that really is below the fold of a scrolling panel. The same stub the other
+  // reveal tests use (`MaterialsUsage`, `paceRoute`).
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: () => {},
+  })
 })
 
 afterEach(() => {
@@ -74,6 +82,7 @@ afterEach(() => {
   host = null
   latest = null
   vi.unstubAllGlobals()
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
@@ -220,6 +229,48 @@ describe('the Brief node (ADR 0026)', () => {
     expect(q('.promise-strip__idea').textContent).toContain('Nuclear power is boring.')
     // It says where it comes from, in the field, rather than leaving it to be found.
     expect(q('#br-key-message-help').textContent).toContain('promise strip')
+  })
+
+  /* ---- the runtime target's pointer (F6, C-051; ADR 0050 §6b) ---------------- */
+
+  /**
+   * The Brief is where the run's writer looked FIRST for how long the video should be,
+   * and it is deliberately not there: a brief belongs to the whole job, a runtime goal
+   * to one script (ADR 0013, ADR 0037 §1). So the page says where it is.
+   */
+  it('says where the runtime target lives, in the header rather than as a field', async () => {
+    await openBrief()
+    const notes = all<HTMLElement>('.br-head__blurb').map((el) => el.textContent ?? '')
+    expect(notes.some((text) => text.includes(RUNTIME_TARGET_HOME))).toBe(true)
+    // Chrome, not content: it is in the header, and the pack's field list is untouched
+    // — ADR 0026's fields are pack DATA and this adds none.
+    expect(all('.br-fields .ed-link')).toHaveLength(0)
+    expect(all('.br-field')).toHaveLength(LONG_VIDEO_BRIEF_PROFILE.fields.length)
+  })
+
+  it('TAKES the writer to the row — it opens the dock and puts the keyboard in the field', async () => {
+    await openBrief()
+    // Put the studio in the exact state the defect describes: the fact's home not on
+    // screen at all. That absence is the positive control — jsdom will happily focus an
+    // element inside a hidden container, so "focus landed" alone would prove nothing.
+    act(() => q<HTMLButtonElement>('[aria-label="Hide properties"]').click())
+    expect(all('#ed-insp-target-minutes')).toHaveLength(0)
+
+    const pointer = all<HTMLButtonElement>('.br-head__blurb .ed-link').find(
+      (button) => button.textContent?.trim() === RUNTIME_TARGET_SHOW,
+    )
+    if (!pointer) throw new Error('no runtime-target pointer on the Brief')
+    act(() => pointer.click())
+
+    const field = q<HTMLInputElement>('#ed-insp-target-minutes')
+    expect(window.document.activeElement).toBe(field)
+    // On the Inspector tab, which is where that row lives — not merely "the dock is open".
+    expect(
+      q('[role="tablist"][aria-label="Properties"] [role="tab"][aria-selected="true"]').textContent,
+    ).toBe('Inspector')
+    // And the writer is still on the Brief: a pointer reveals a fact, it does not
+    // navigate away (ADR 0050 §2's rule, applied here).
+    expect(all('.br-view')).toHaveLength(1)
   })
 
   it('never travels into a content export — a brief is not the manuscript', async () => {

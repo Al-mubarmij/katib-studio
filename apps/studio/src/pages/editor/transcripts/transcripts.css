@@ -6,10 +6,46 @@
  * view, never the canvas, and they never take the manuscript's serif reading face.
  */
 
+/*
+ * THE VIEW IS A PROJECT VIEW LIKE THE OTHERS (F6, C-047's fourth member).
+ *
+ * It was the only one that was not. Measured on the running studio at 1280×720, with
+ * BOTH transcripts empty: `scrollHeight` 1293px inside a 590px stage, `overflow:
+ * visible`, no padding, no page background — and not one ancestor scrollable either
+ * (`.ed-project-stage` and `.ed-body` are `visible`, `.ed-root` is `hidden`). So 703px
+ * of this view — the translated panel's download button, the orphan-language note and
+ * the whole "these travel in File ▸ Hand off" footer — was simply unreachable, by
+ * keyboard as well as by mouse, before a single word had been pasted.
+ *
+ * The fix is not a new design: it is the shape `.br-view`, `.pk-view` and `.dl-view`
+ * have carried since their own phases — bounded, scrolling, padded, on the page
+ * surface, a query container for its own width — applied here as well. The one thing
+ * kept from before is the reading measure, which moves onto the CHILDREN so the
+ * scrollport itself is full-bleed (the `.mr-view > *` precedent); a scrollport capped
+ * at 56rem would leave the rest of the stage as bare unclickable background.
+ *
+ * `grid-area: stage` is deliberately NOT copied from the siblings: `editor.css` records
+ * that it is inert inside `.ed-project-stage`, which is a flex parent, and the views
+ * that still declare it only do so from before that wrapper existed.
+ *
+ * Block-end padding is absent on purpose — `app/scrollport.css` owns it.
+ */
 .tr-view {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  /* This pane's width, not the window's — both docks can be open (ADR 0024's lesson). */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--w-space-6);
+}
+/* The measure the view used to carry on itself. Reading width is a property of the
+   words, not of the pane they scroll in. */
+.tr-view > * {
   max-inline-size: 56rem;
 }
 

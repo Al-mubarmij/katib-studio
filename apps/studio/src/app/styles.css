@@ -4,6 +4,10 @@
    declared once here rather than repeated in each scoped stylesheet. */
 @import './scrollbars.css';
 
+/* And what the bottom edge of a scrolling panel MEANS — the same argument for the same
+   reason, one file over (F6, C-047). */
+@import './scrollport.css';
+
 /* The two studio windows (Preferences and Help) belong to neither screen — they open
    over the library and over the editor alike — so their sheet is imported here beside
    the palette's rather than into a screen's own stylesheet. */

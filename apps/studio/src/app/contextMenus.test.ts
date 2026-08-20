@@ -61,6 +61,7 @@ function contextWithEditor(): CommandContext {
       toggleProperties: noop,
       toggleShelf: noop,
       manuscriptOnScreen: true,
+      back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
       toggleFocusLens: noop,
       toggleSkimLens: noop,
       toggleReelsLens: noop,

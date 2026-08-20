@@ -215,13 +215,18 @@ export function ProjectTree({
         break
       }
       case 'Enter': {
+        // An empty-state row is a sentence, not a destination (F6, C-031c) — it is
+        // `aria-disabled` below and activating it would be inventing an action for it.
+        if (row.action.kind === 'empty') break
         onActivate(row, true)
         break
       }
       case ' ': {
         // Peek: do the thing, stay in the tree. On a branch it is just a toggle, which
-        // is the only sensible "activation" a pure container has.
-        if (row.action.kind === 'branch' && row.expandable) {
+        // is the only sensible "activation" a pure container has — and EVERY branch
+        // toggles now, because every branch has something to open onto (C-031c).
+        if (row.action.kind === 'empty') break
+        if (row.action.kind === 'branch') {
           onToggle(row.id)
           break
         }
@@ -250,6 +255,11 @@ export function ProjectTree({
           row.action.kind === 'locate-section' ||
           row.action.kind === 'locate-comment' ||
           row.action.kind === 'restore-cut'
+        // The one line an empty branch opens onto (F6, C-031c). It is a row so the
+        // arrow keys and a screen reader reach it in place, and `aria-disabled` so it
+        // never pretends to be a destination — the sentence it carries IS the reason a
+        // greyed control owes the reader (ADR 0047 §2), so it needs no second one.
+        const empty = row.action.kind === 'empty'
         const position = positions[index]
         const labelId = `${row.id}--label`
 
@@ -301,6 +311,7 @@ export function ProjectTree({
             // Only a parent row carries `aria-expanded`; on an end node the APG says to
             // leave it off entirely rather than announce a state it does not have.
             aria-expanded={row.expandable ? isOpen : undefined}
+            aria-disabled={empty || undefined}
             aria-selected={row.id === selectedId}
             // Currency is "whose view is on screen", and only a primary row can own it —
             // a locator jumps WITHIN the current view, so it never takes it.
@@ -333,6 +344,7 @@ export function ProjectTree({
               row.current && 'is-current',
               row.id === selectedId && 'is-selected',
               locator && 'is-locator',
+              empty && 'is-empty',
               draggingId === row.id && 'is-dragging',
               before && 'drop-before',
               after && 'drop-after',
@@ -344,9 +356,16 @@ export function ProjectTree({
             onFocus={() => onFocusedIdChange(row.id)}
             // Single click activates — the writing-app convention (Scrivener's binder
             // loads what you click; VS Code's `openMode` defaults to single click).
-            // A branch row has nothing to open, so its click is the toggle.
+            // A branch row has nothing to open, so its click is the toggle — and that
+            // is now true of EVERY branch row, not only the ones with children. It used
+            // to read `&& row.expandable`, which silently ate the click on a branch with
+            // nothing under it ("Shorts to cut" in a project with no short marked): a
+            // real row, a real click, nothing at either end. The model now guarantees a
+            // branch always has something to open onto, so the guard is gone rather than
+            // patched (F6, C-031c).
             onClick={() => {
-              if (row.action.kind === 'branch' && row.expandable) onToggle(row.id)
+              if (row.action.kind === 'empty') return
+              if (row.action.kind === 'branch') onToggle(row.id)
               else onActivate(row, true)
             }}
           >
@@ -370,7 +389,10 @@ export function ProjectTree({
             {/* The label is CONTENT — a document title or a quoted comment may be
                 Arabic inside this LTR chrome, so it renders in a bidi isolate and
                 cannot reorder the row's own punctuation or truncation. */}
-            <span className="pt-label" id={labelId}>
+            {/* An empty-state row takes the studio's one empty-state face (`.w-empty`,
+                `type.css`), so the tree says "nothing here" in the same voice as the
+                Timeline lanes, the Inspector cards and the beside pane. */}
+            <span className={cn('pt-label', empty && 'w-empty')} id={labelId}>
               <Bidi>{row.label}</Bidi>
             </span>
 

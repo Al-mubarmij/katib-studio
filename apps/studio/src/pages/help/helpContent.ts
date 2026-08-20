@@ -240,7 +240,11 @@ const WRITING: HelpPage = {
         },
         {
           term: 'A runtime target',
-          note: 'Say how many minutes you are aiming at and the studio says how many words that is: minutes × your speaking pace × 0.85. The 15% is a labelled allowance for pauses and breaths. Going over is a sentence, never a block.',
+          // Where it lives, said here too (F6, C-051): a writer hunting for how long the
+          // video should be checked the Brief, then Packaging, then gave up. Both pages
+          // now point at this home, and so does the entry above it, which had said where
+          // a role lives since N6 while this one did not.
+          note: 'Say how many minutes you are aiming at and the studio says how many words that is: minutes × your speaking pace × 0.85. The 15% is a labelled allowance for pauses and breaths. Going over is a sentence, never a block. Set it in Properties ▸ Inspector, under Document — it belongs to the script, not to the brief.',
         },
         {
           term: 'Two clocks',
@@ -701,7 +705,7 @@ function handoffPage(): HelpPage {
       {
         kind: 'facts',
         items: [
-          { term: 'Project copy (.ktb)', note: 'File ▸ Save a Project Copy (.ktb). Everything, re-importable into this studio with File ▸ Add a Project Copy. For you.' },
+          { term: 'Project copy (.ktb)', note: 'File ▸ Copy this project to a file (.ktb). Everything, re-importable into this studio with File ▸ Add a Project Copy. For you.' },
           { term: 'Export', note: 'File ▸ Export. One document as one file, in one shape.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
         ],
@@ -738,7 +742,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'A copy of the whole project',
-          note: 'File ▸ Save a Project Copy writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. File ▸ Add a Project Copy reads it back, validating the whole thing before it writes anything.',
+          note: 'File ▸ Copy this project to a file writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File ▸ Add a Project Copy reads it back, validating the whole thing before it writes anything.',
         },
       ],
     },
@@ -840,7 +844,7 @@ function repurposingPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File ▸ New from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
+        text: 'File ▸ Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
       },
       {
         kind: 'facts',

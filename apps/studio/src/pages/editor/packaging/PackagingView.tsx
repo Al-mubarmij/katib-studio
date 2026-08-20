@@ -30,6 +30,7 @@ import { CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { TabPanel, TabStrip } from '../TabStrip'
 
 /**
@@ -67,6 +68,14 @@ interface PackagingViewProps {
   profile: PackagingProfile
   packaging: Packaging
   onEdit: (updater: (packaging: Packaging) => Packaging, coalesceKey?: string) => void
+  /**
+   * Reveal the runtime target where it lives (F6, C-051). This page states how long the
+   * video runs — the chapter times, the pace they are counted at, the duration badge in
+   * the frame — which is exactly why a writer hunting for the GOAL looked here second.
+   * Every one of those numbers is derived from words already written; the goal is a
+   * thing the writer sets, and it belongs with the script (ADR 0013).
+   */
+  onShowRuntimeTarget: () => void
 }
 
 /** The two candidate lists, as the labels and rules that make them differ. */
@@ -84,6 +93,7 @@ export function PackagingView({
   profile,
   packaging,
   onEdit,
+  onShowRuntimeTarget,
 }: PackagingViewProps) {
   // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
   // they agree with the status bar and with a marked Short's own estimate.
@@ -353,6 +363,14 @@ export function PackagingView({
                 </>
               ) : null}
             </p>
+            {/* Beside the runtime line, because this is the line writers read while
+                hunting for the goal (C-051). A pace and a target are two different
+                numbers and the note above owns the pace, so this is its own sentence
+                rather than a second clause in that one. */}
+            <RuntimeTargetPointer
+              className="pk-field__note"
+              onShow={onShowRuntimeTarget}
+            />
 
             {chapters.length === 0 ? (
               <p className="w-empty pk-empty">

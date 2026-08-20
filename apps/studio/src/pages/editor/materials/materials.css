@@ -30,7 +30,9 @@
   grid-area: stage;
   min-inline-size: 0;
   overflow: auto;
-  padding: var(--w-space-8);
+  /* Block-end padding belongs to `app/scrollport.css`, which states none (F6, C-047). */
+  padding-block-start: var(--w-space-8);
+  padding-inline: var(--w-space-8);
   background-color: var(--w-surface-page);
   display: flex;
   flex-direction: column;
@@ -274,16 +276,11 @@
   flex: 0 1 var(--ed-beside-w, 26rem);
   min-inline-size: 18rem;
   max-inline-size: 50%;
-  /* `.ed-stage`'s `flex-wrap: wrap` — which only applies once the narrow breakpoint
-     below restores it (F1's fix: `.ed-stage` is `nowrap` otherwise) — moves cross-axis
-     sizing onto `align-content`, which GROWS a line to fill spare room but never SHRINKS
-     one that is already taller than the stage — found live verifying this phase: the
-     pane's own `overflow-y: auto` below never fired because the pane was never actually
-     confined to the stage's height in the first place, so its 1,500+px accordion just
-     pushed past the window instead of scrolling. `max-block-size: 100%` is the cap
-     `align-content` does not supply; see the matching note on `.ed-stage >
-     .ed-manuscript` (`editor.css`). The narrower `60vh` cap below (stacked/narrow)
-     overrides this. */
+  /* The pane is confined to the stage's own height, so its `overflow-y: auto` below has
+     something to scroll WITHIN — found live verifying ADR 0040 §3, where a 1,500+px
+     accordion pushed past the window instead of scrolling because nothing ever bounded
+     it. See the matching note on `.ed-stage > .ed-manuscript` (`editor.css`). The
+     narrower `60%` cap below (stacked/narrow) overrides this. */
   max-block-size: 100%;
   display: flex;
   flex-direction: column;
@@ -474,33 +471,59 @@
    A plain viewport `@media` catches a narrow window; the `@container` alongside it
    catches the SAME squeeze when it is the docks, not the window, that leave the stage
    too narrow for two columns (`.ed-centre` declares the container in `editor.css`).
-   Both put `.ed-stage`'s `flex-wrap` back to `wrap` ON PURPOSE — the one place an actual
-   second line is wanted — which is what sends the pane below the manuscript and makes
-   the wrapped copy stack rather than sit half-height beside it. (`.ed-stage`, not
-   `.ed-centre`, carries `flex-wrap` for a reason with no shorter fix: a container query
-   can only ever match a container's DESCENDANTS, never the container element itself —
-   verified live, a rule written directly against `.ed-centre` inside its OWN
-   `@container` block silently never matched — so the query and the flex row it toggles
-   have to live on two different elements.)
+   (`.ed-stage`, not `.ed-centre`, is what these two blocks restyle, for a reason with
+   no shorter fix: a container query can only ever match a container's DESCENDANTS,
+   never the container element itself — verified live, a rule written directly against
+   `.ed-centre` inside its OWN `@container` block silently never matched — so the query
+   and the flex row it changes have to live on two different elements.)
 
-   `.ed-centre .ed-stage`, not the bare `.ed-stage` — found live, the SAME way as the
-   self-query dead end above: this file's `<style>` tag and `editor.css`'s are two
-   separate ones, and dev-mode Vite does not promise `editor.css` loads first, so the
-   plain `.ed-stage { flex-wrap: nowrap }` base rule (`editor.css`) sometimes landed
-   LATER in the cascade than this override and won on source order alone, leaving the
-   pane silently overflowing instead of stacking. Specificity, not load order, is the
-   fix a cross-file override can actually depend on — `.ed-centre .ed-stage` outranks
-   the bare class regardless of which `<style>` tag the browser happened to insert
-   second, and reads true either way: `.ed-stage` really is always inside `.ed-centre`. */
+   THE STACK IS A COLUMN, NOT A WRAPPED SECOND LINE (F6, C-051 — measured live at
+   1280×720, both docks open, and again at a 700px window). Both blocks used to stack by
+   putting `flex-wrap` back to `wrap`, and a wrapped line is the wrong tool for a stage
+   whose HEIGHT is fixed. Two things went wrong at once and neither was visible from the
+   markup. `flex-basis: 100%` never took effect, because the base rule's
+   `max-inline-size: 50%` still clamped it — the "full-width row under the manuscript"
+   this comment described was in fact a HALF-width one. And `align-content` sizes wrapped
+   lines from their own content and never shrinks a line already taller than the
+   container, so line 1 (the manuscript, whose content is always taller than the stage)
+   took the stage's whole height and line 2 — the pane — was laid out starting at the
+   stage's bottom edge, entirely below the visible window: measured at exactly
+   `y = 687` in a 97–687 stage, 363px wide instead of 726. The pane was open,
+   `aria-pressed` said so, and there was nothing on screen. A writer met it in the
+   ORDINARY default layout, because a 1280px window with both docks leaves the stage at
+   45.4rem, under this rule's own 52rem.
+
+   `flex-direction: column` stacks the two with no line-sizing arithmetic in between:
+   the manuscript keeps `flex: 1` and takes what the pane does not, the pane takes its
+   own content height up to the cap, and both are inside the stage by construction at
+   any stage height. `flex-wrap` is then `nowrap` EVERYWHERE — nothing turns it back on —
+   which retires the whole family of traps this file and `editor.css` record.
+
+   `max-block-size: 60%`, not the old `60vh`: the box the pane has to fit inside is the
+   STAGE, and the stage is not the window — with both docks and the shelf in play they
+   differ by hundreds of pixels, and 60vh was simply the wrong measurement to cap by. As
+   a share of the stage it also guarantees the manuscript the other 40%, which a viewport
+   unit could not. `max-inline-size: none` is what lets the pane finally be as wide as the
+   stack it is in.
+
+   `.ed-centre .ed-stage`, not the bare `.ed-stage` — found live: this file's `<style>`
+   tag and `editor.css`'s are two separate ones, and dev-mode Vite does not promise
+   `editor.css` loads first, so a bare-class override sometimes landed LATER in the
+   cascade than the base rule and won or lost on source order alone. Specificity, not
+   load order, is the fix a cross-file override can actually depend on — `.ed-centre
+   .ed-stage` (two classes) outranks the base rule's bare `.ed-stage` regardless of which
+   `<style>` tag the browser inserted second, and reads true either way: `.ed-stage`
+   really is always inside `.ed-centre`. */
 @media (max-width: 52rem) {
   .ed-centre .ed-stage {
-    flex-wrap: wrap;
+    flex-direction: column;
   }
   .mr-pane {
-    flex-basis: 100%;
+    flex: 0 0 auto;
+    max-inline-size: none;
     border-inline-start: 0;
     border-block-start: 1px solid var(--w-line-hairline);
-    max-block-size: 60vh;
+    max-block-size: 60%;
   }
   /* A width drag means nothing once the pane is a full-width row under the manuscript —
      the same reason the docks hide theirs at their own narrow breakpoint
@@ -511,13 +534,14 @@
 }
 @container (max-width: 52rem) {
   .ed-centre .ed-stage {
-    flex-wrap: wrap;
+    flex-direction: column;
   }
   .mr-pane {
-    flex-basis: 100%;
+    flex: 0 0 auto;
+    max-inline-size: none;
     border-inline-start: 0;
     border-block-start: 1px solid var(--w-line-hairline);
-    max-block-size: 60vh;
+    max-block-size: 60%;
   }
   .mr-pane .ed-resizer {
     display: none;

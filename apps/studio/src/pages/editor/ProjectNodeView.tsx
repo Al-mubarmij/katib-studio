@@ -18,6 +18,14 @@ interface ProjectNodeViewProps {
   view: ProjectViewId
 }
 
+/**
+ * The writer-facing NAME of each middle-pane view, in one place.
+ *
+ * It was already here — this map has carried the name of every `ProjectViewId` since
+ * the honestly-empty card was written — so F6 exported it rather than writing a second
+ * list. Its one other reader is `EditorPage`, which names the `main` landmark with it
+ * when a project view is what the middle is showing (ADR 0013: one fact, one home).
+ */
 const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string }> = {
   brief: {
     title: 'Brief',
@@ -59,6 +67,23 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
     note: 'This kind of project declares no handoff recipe, so there is no folder to make.',
   },
 }
+
+/** What this view is CALLED — see `VIEWS` above. */
+export function projectViewTitle(view: ProjectViewId): string {
+  return VIEWS[view].title
+}
+
+/**
+ * EVERY view that can fill the middle, as a runtime list.
+ *
+ * `ProjectViewId` is a TypeScript union, so nothing can walk it at run time — and F6's
+ * way-back rule (C-045) has to hold for every one of them, not for the five somebody
+ * remembered. This is `VIEWS`' own key list, and `VIEWS` is a `Record<ProjectViewId, …>`,
+ * so a seventh view cannot be added to the union without appearing here, and the guard
+ * that walks it (`app/wayBackAndMarking.integration.test.tsx`) fails until that view has a
+ * way to be opened and a way back out.
+ */
+export const PROJECT_VIEW_IDS = Object.keys(VIEWS) as ProjectViewId[]
 
 export function ProjectNodeView({ view }: ProjectNodeViewProps) {
   const content = VIEWS[view]

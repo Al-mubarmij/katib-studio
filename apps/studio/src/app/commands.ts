@@ -35,6 +35,8 @@ import {
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
+  HANDOFF_LABEL,
+  HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
   NEEDS_MANUSCRIPT_WHY,
   SINGLE_SECTION_SELECTION_WHY,
@@ -129,7 +131,7 @@ export interface CommandContext {
   addDocument: (formatId: string) => void
   /**
    * What the OPEN document turns into — its Format's own `repurposeTargets`, resolved
-   * (ADR 0038). DATA, exactly like `formats` above, so `File ▸ New from Script` is one
+   * (ADR 0038). DATA, exactly like `formats` above, so `File ▸ Add document from Script` is one
    * row per declared target with no code change when a pack declares another. Empty in
    * the library and for a Format that declares none.
    */
@@ -466,17 +468,42 @@ const REGISTRY: CommandEntry[] = [
       run: (c: CommandContext) => c.addDocument(format.id),
     })),
   /**
-   * NEW FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
+   * ADD DOCUMENT FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
    *
    * One row per Format the OPEN document's Format declares it turns into. The list is
    * pack DATA read through `repurposeTargets`, the field ADR 0007 declared and nothing
    * ever read; adding a target is adding an id to a pack, exactly as File ▸ Add document
    * already works.
    *
+   * **It was labelled "New from Script ▸" until F6 (C-049's naming half).** Three creation
+   * submenus stood in one group under two leading verbs for one idea — New project ▸ ·
+   * Add document ▸ · New from Script ▸ — so "New" meant a PROJECT in one row and a
+   * DOCUMENT in the next, and the two rows that make a document did not look related at
+   * all. The corpus entry
+   * (`docs/studio/research/menu-ordering-and-command-names.md`) carries the published
+   * rule: Microsoft's "Use modifiers as necessary to distinguish between similar
+   * commands", whose own example is `Insert row above` / `Insert row below` — one stem,
+   * the distinguishing word IN the label. So the two document-making rows now share the
+   * stem and differ by the modifier, and each leading verb keeps exactly one meaning:
+   * **New** brings a new PROJECT into being; **Add** puts a document into the project you
+   * are already inside. That is Microsoft's fourth naming rule (one name, one command,
+   * across the menu bar) applied to the verb, which is ADR 0039's law one level down.
+   *
+   * The guide's own remedy for three commands sharing a leading word — make that word a
+   * submenu label — is **structurally unavailable here**: `Command.menu` is two levels
+   * (`['File', 'Add document from Script']`), so `File ▸ Add ▸ document from Script ▸`
+   * would need a third. Recorded rather than silently skipped; rule 1 is the remedy that
+   * fits the model we have.
+   *
+   * **LABEL-ONLY.** Every id still says `file.newFromScript.*` (ADR 0039: ids, fields and
+   * classes never move with a rename), which is why `contextMenus.ts` names the menu PATH
+   * and had to follow, while nothing in the provider changed.
+   *
    * It is NOT "Add document" with a copy step. Add document makes a BLANK document of any
    * Format; this one copies the words, records where they came from, and is offered only
    * where the pack says the two Formats are related. Keeping them apart is what lets the
-   * blank route stay blank.
+   * blank route stay blank — and it is why the modifier says "from Script" rather than
+   * the two rows being merged into one.
    *
    * GREYED, NEVER HIDDEN, in both off states. A submenu whose rows all vanished is a
    * submenu that vanished, so when a document turns into nothing the group still shows —
@@ -491,7 +518,7 @@ const REGISTRY: CommandEntry[] = [
         {
           id: 'file.newFromScript.none',
           label: from ? `A ${from} is not made into anything else` : 'Open a document first',
-          menu: ['File', 'New from Script'],
+          menu: ['File', 'Add document from Script'],
           group: 'new',
           ...NOT_BUILT_YET(
             from ? 'Only a script is made into other documents.' : 'Open a document first.',
@@ -503,13 +530,29 @@ const REGISTRY: CommandEntry[] = [
     return ctx.repurposeTargets.map((target) => ({
       id: `file.newFromScript.${target.id}`,
       label: target.label,
-      menu: ['File', 'New from Script'],
+      menu: ['File', 'Add document from Script'],
       group: 'new',
       ...NEEDS_EDITOR_VIEW,
       run: (c: CommandContext) => c.newFromScript(target.id),
     }))
   },
   // PROMISE 1 — "keep it here, in the studio."
+  //
+  // SAVE IS ALONE IN ITS GROUP, and that is the C-049 fix, not a tidy-up. Until F6 this
+  // row shared a separator group with Rename…, Duplicate and Move to ▸ — Save sat one
+  // (usually greyed) row from Duplicate, which is the single best-documented mis-pick
+  // hazard in desktop software: OS X 10.7 Lion removed `Save As…` from the File menu and
+  // put `Duplicate` in the slot it had occupied, and the conflation was bad enough that
+  // 10.8 partly reversed it (`docs/studio/research/menu-ordering-and-command-names.md`).
+  // The corpus's verdict is explicit about which lesson to take — Apple's own eventual
+  // fix, one slot toggled by holding Option, is the WRONG one to copy; **separate them,
+  // do not stack them.** Microsoft's Win32 guide supplies the mechanism ("Put separators
+  // between the groups within a menu") and the reason the two were never one group in the
+  // first place: its published standard File menu contains no Duplicate at all.
+  //
+  // F2 traced a live instance of this same mis-pick — a Save click landing on Duplicate —
+  // to appearing chrome displacing rows under the pointer (ADR 0041). That fixed the
+  // movement; this fixes the adjacency the movement exploited.
   {
     id: 'file.save',
     label: 'Save',
@@ -522,11 +565,14 @@ const REGISTRY: CommandEntry[] = [
     whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
     run: (c) => c.save(),
   },
+  // THE DOCUMENT AS AN OBJECT — rename it, copy it, move it to another job. Three acts on
+  // the document rather than on its words, and their own group since F6: nothing in here
+  // saves anything, which is exactly what the separator above now says.
   {
     id: 'file.rename',
     label: 'Rename…',
     menu: ['File'],
-    group: 'save',
+    group: 'document',
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.rename(),
   },
@@ -534,7 +580,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'file.duplicate',
     label: 'Duplicate',
     menu: ['File'],
-    group: 'save',
+    group: 'document',
     shortcut: 'Mod+D',
     ...NEEDS_DOCUMENT,
     run: (c) => c.duplicate(),
@@ -553,14 +599,15 @@ const REGISTRY: CommandEntry[] = [
    * on the document as an object rather than on its words. Being a registry command is
    * what gives it three routes at once: the menu bar, the palette, and the project tree's
    * right-click on the document row, which names this menu PATH (`contextMenus.ts`) and
-   * so cannot drift from it. That path form is the same one `File ▸ New from Script` uses
+   * so cannot drift from it. That path form is the same one `File ▸ Add document from Script`
+   * uses
    * and it exists precisely for a group whose rows are DATA — which is why this did not
    * need a submenu inside the context menu, a thing that file deliberately does not have.
    *
    * One row per destination, from `moveTargets`. GREYED, NEVER HIDDEN when there is
    * nowhere to go: a writer with one project is told that moving needs a second one
-   * rather than finding an empty flyout (ADR 0013's rule, the shape `New from Script`
-   * and `Link to source` already take).
+   * rather than finding an empty flyout (ADR 0013's rule, the shape
+   * `Add document from Script` and `Link to source` already take).
    */
   (ctx): Command[] => {
     if (ctx.moveTargets.length === 0) {
@@ -569,7 +616,7 @@ const REGISTRY: CommandEntry[] = [
           id: 'file.moveTo.none',
           label: inEditor(ctx) ? 'No other project to move it to' : 'Open a project first',
           menu: ['File', 'Move to'],
-          group: 'save',
+          group: 'document',
           ...NOT_BUILT_YET(
             inEditor(ctx)
               ? 'Make another project first — File ▸ New project.'
@@ -583,7 +630,7 @@ const REGISTRY: CommandEntry[] = [
       id: `file.moveTo.${target.id}`,
       label: target.title.trim() || 'Untitled project',
       menu: ['File', 'Move to'],
-      group: 'save',
+      group: 'document',
       // ONE PROJECT, ONE SCRIPT — ON THE WAY IN TOO (ADR 0029). `File ▸ Add document`
       // has greyed the Script row on a project that already has one since N3; Move to
       // shipped without the same check and would happily carry a second Script into a
@@ -617,7 +664,7 @@ const REGISTRY: CommandEntry[] = [
     })),
   {
     // A folder to hand to somebody else. It sits between Export (one document, one
-    // file) and Save a Project Copy (everything, so the studio can read it back).
+    // file) and the Project Copy pair (everything, so the studio can read it back).
     //
     // The ledger called this "Publish" and the owner renamed it (2026-08-16), for two
     // reasons that between them ruled out every borrowed word:
@@ -636,7 +683,11 @@ const REGISTRY: CommandEntry[] = [
     // changed — the command id, the recipe ids and every module name still say
     // `publish`, the same label-only rename ADR 0023 made for the Video script Format.
     id: 'file.publish',
-    label: 'Hand off…',
+    // The word itself lives in `shared/commandFacts.ts` now, because F6 gave the export
+    // step a second standing surface — the project bar's trailing control (C-044) — and
+    // the two must not be able to drift into two spellings. The "…" is the menu's own
+    // convention for a row that opens something and stays this row's business.
+    label: `${HANDOFF_LABEL}…`,
     // PROMISE 3, and its own group. Export above makes ONE file for another program;
     // this makes a FOLDER for another person. The two read alike in a flat list — that
     // is precisely the confusion the naming fight below was about — so the separator
@@ -644,8 +695,11 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'handoff',
     enabled: (c) => c.editor?.canPublish === true,
-    whyDisabled: (c) =>
-      inEditor(c) ? 'Write something first — a hand-off needs a script.' : 'Open a project first.',
+    // Not "Write something first" any more (F6): `canPublish` is the project TYPE's
+    // recipe and has never been about the words on the page — see the sentence's own
+    // note in `commandFacts.ts` for why an imperative reason nobody can act on is worse
+    // than a plain one.
+    whyDisabled: (c) => (inEditor(c) ? HANDOFF_NO_RECIPE_WHY : 'Open a project first.'),
     run: (c) => c.editor?.publish?.(),
   },
   // PROMISE 4 — "the WHOLE project, out and back in." Neither of these is a document
@@ -653,7 +707,36 @@ const REGISTRY: CommandEntry[] = [
   // are the only two rows here that act on the project rather than on the writing.
   {
     id: 'file.exportProject',
-    label: 'Save a Project Copy (.ktb)…',
+    /**
+     * IT WAS "Save a Project Copy (.ktb)…" UNTIL F6, and the word that had to go is
+     * **Save** (C-049's naming half). Two reasons, and the second is the decisive one.
+     *
+     *  · A writer scanning this menu met "Save" three times in three different senses —
+     *    `Save`, `Save a Project Copy`, and the front door's own per-project button — with
+     *    only the modifier telling them apart. Microsoft's fourth naming rule is one name,
+     *    one command across the whole menu bar, which is ADR 0039's law stated for menus
+     *    (`docs/studio/research/menu-ordering-and-command-names.md`).
+     *  · **This row does not save.** It writes a file — including work you have not saved
+     *    — and leaves the document exactly as dirty as it found it. A row wearing the word
+     *    Save while the studio still says "unsaved" fails ADR 0047's whole test, and it is
+     *    the shape of the corpus's best-documented mis-pick: OS X Lion's Duplicate in the
+     *    Save As slot, whose lesson is *separate them, do not stack them*.
+     *
+     * The label now says the act and its destination, which is Microsoft's rule 1 (carry
+     * the distinguishing modifier IN the label, as `Insert row above` does) — and it reads
+     * nothing like its partner one row down, which was the defect.
+     *
+     * **Export/Import was considered for the pair and refused**, though it is the textbook
+     * complementary naming: `Export ▸` two groups above already means one document → one
+     * file for another PROGRAM, and giving the word a second scope here would blur exactly
+     * the three-promise distinction the 2026-08-17 menu survey established and this menu's
+     * separators now draw. "Open a Project Copy" was refused as untrue: the import is
+     * additive — it mints fresh ids and adds to the Library — and opens nothing.
+     *
+     * LABEL-ONLY: the id, the `.ktb` writer and every record's `exportProject` are
+     * untouched.
+     */
+    label: 'Copy this project to a file (.ktb)…',
     menu: ['File'],
     group: 'project-copy',
     // A COPY OF WHICH PROJECT? This row was live from the front door, where the answer
@@ -661,13 +744,17 @@ const REGISTRY: CommandEntry[] = [
     // gesture that no longer exists ("Choose a Project in the Library…", the old
     // document-first home's project header). Its neighbours were already gated; this one
     // was simply missed. Greyed with the standing sentence now, exactly like them —
-    // and the front door still offers a per-project "Save a copy" on every row, which is
-    // the surface that CAN name one (ADR 0047: a greyed control carries its reason).
+    // and the front door still offers a per-project "Copy to a file" on every row, which
+    // is the surface that CAN name one (ADR 0047: a greyed control carries its reason).
     ...NEEDS_PROJECT,
     run: (c) => c.exportProject(),
   },
   {
     id: 'file.importProject',
+    // KEPT VERBATIM, deliberately. "Add" already means "bring one in" everywhere in this
+    // menu, the act really is additive (fresh ids, nothing overwritten), and the front
+    // door ships a button of the same name — one act, one name, on both surfaces. With
+    // the row above renamed, the two no longer read as one sentence with a word swapped.
     label: 'Add a Project Copy (.ktb)…',
     menu: ['File'],
     group: 'project-copy',
@@ -718,10 +805,23 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'file.delete',
     // Says which document — and it is undoable (a sticky Undo notice), so it needs no
-    // "are you sure?" gate in front of it.
+    // "are you sure?" gate in front of it (and so it correctly takes no "…", which is
+    // the ellipsis rule: a row that will ask something first says so).
     label: (c) => (c.documentTitle ? `Delete "${shortenForLabel(c.documentTitle)}"` : 'Delete'),
     menu: ['File'],
-    group: 'close',
+    // FENCED ON BOTH SIDES, the same C-049 rule as the Save/Duplicate split above, applied
+    // where the corpus found the other instance: Delete shared this group with Close, one
+    // destructive row beside one that is not. Microsoft's published standard menu bar
+    // fences Delete on both sides with separators (in Edit: Select all ⁄ Delete ⁄ Find…),
+    // and Apple asks for destructive rows in a group of their own, marked
+    // (`docs/studio/research/menu-ordering-and-command-names.md`).
+    //
+    // Apple's stronger form — destructive LAST in the menu — is not available and the
+    // reason is written down rather than left to be re-derived: Preferences owns the tail
+    // of this menu by an earlier decision (N6, the `File ▸ Preferences` convention), and
+    // it acts on the studio rather than on this document. Fencing is the half of the rule
+    // this menu can keep.
+    group: 'delete',
     ...NEEDS_DOCUMENT,
     run: (c) => c.deleteDocument(),
   },
@@ -1151,6 +1251,44 @@ const REGISTRY: CommandEntry[] = [
     },
   },
   // ---- View --------------------------------------------------------------
+  /**
+   * THE WAY BACK, IN THE MENU BAR TOO (F6, C-045).
+   *
+   * The visible control is the project bar's leading slot; this is the same action, from
+   * the registry, so the button, this row and the command palette cannot mean three
+   * different things (ADR 0013 — one wiring seam). It matters most in the exact state the
+   * defect is about: with `View ▸ Hide panels` used, the tree that was the way back is
+   * gone, and the menu bar is still there.
+   *
+   * It also gives the studio's own greyed reason somewhere to point. Five lens rows and
+   * the status bar's toggles have been telling writers "Go back to the script first."
+   * (`NEEDS_MANUSCRIPT_WHY`) since F5, in a studio where no control did that.
+   *
+   * The label IS the destination sentence, from the page (`editor.back`), because only
+   * the page knows what is showing — so this row reads "Back to the Library" over the
+   * writing and "Back to “Script”" over Packaging, and never states a destination it
+   * would not actually go to.
+   *
+   * **NO KEYBOARD SHORTCUT, deliberately, and neither of the two candidates is a
+   * near miss.** Escape is dismissal, not navigation: the APG gives it to menus and
+   * popovers, macOS gives it to Cancel, this studio already gives it to `useInlineRename`
+   * and `useInlineConfirm` — and every project view is a FORM full of fields those
+   * hooks' meaning applies inside. No source found extends Escape to a swapped surface
+   * (`research/sub-surfaces-and-the-way-back.md`), and VS Code's Zen mode needs a DOUBLE
+   * press for exactly this collision. ⌘[ is macOS's real Back key (Finder, Safari) but
+   * it is punctuation, which the ARIA authoring practices single out as unsafe across
+   * keyboard layouts — the same reason recorded in the F5 note above this section, in a
+   * studio used in Arabic.
+   */
+  {
+    id: 'view.back',
+    label: (c) => c.editor?.back.accessibleName ?? 'Back',
+    menu: ['View'],
+    group: 'back',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.back.go(),
+  },
+
   // The three container toggles. Each row is named for the panel it shows, so the menu
   // and the panel's own title bar always say the same word (ADR 0013's containers:
   // Navigator · Properties · Shelf).
@@ -1744,7 +1882,7 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
    * ITS REASON COMES FROM ITS CHILDREN, and is set in the same statement that greys
    * it so the two cannot separate (F4, C-041). The type guard on `Command` cannot
    * reach here: a submenu's disabled state is COMPUTED, not declared, which is why a
-   * fresh-tab check found "Add document ▸", "New from Script ▸" and "Export ▸" greyed
+   * fresh-tab check found "Add document ▸", "Add document from Script ▸" and "Export ▸" greyed
    * with nothing on them after the rest of C-041 was already fixed. Every child is
    * unavailable by definition here, so when they all give the same reason that reason
    * is the submenu's; when they disagree, no single child's sentence is the whole

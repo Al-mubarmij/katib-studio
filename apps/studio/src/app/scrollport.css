@@ -1,0 +1,168 @@
+/*
+ * THE SCROLLPORT — what the bottom edge of a scrolling panel is allowed to mean.
+ *
+ * Sibling to `scrollbars.css`, and here for the same reason: this is one thing that
+ * crosses every screen, so it is declared ONCE rather than settled again in each
+ * scoped stylesheet. That file owns how a scrollbar is PAINTED; this one owns what the
+ * fold SAYS.
+ *
+ * ── THE DEFECT (F6, C-047 and its three siblings) ────────────────────────────
+ *
+ * Content continued below the visible area of the Inspector, of the Navigator's tree
+ * and of the Brief with nothing on screen saying so. Measured on the running studio at
+ * 1280×720 (the "Long video" project), before this rule:
+ *
+ *   Inspector  `.ed-tabpanel`   blank below the last card at the TRUE end = 16px
+ *                               gap BETWEEN cards                        = 16px
+ *   Brief      `.br-view`       blank at the true end                    = 24px
+ *                               gap between fields                       = 24px
+ *   Tree       `.pt-tree`       blank at the true end                    =  8px
+ *                               gap between rows = 0px, row height       = 32px
+ *
+ * So in all three the true bottom of the content and a mid-scroll fold that happened
+ * to land in a gap were PIXEL-IDENTICAL — the panels' own even padding manufactured a
+ * false bottom. (The Inspector at 720p also drew a full-width row hairline at y=686
+ * with the port's edge at y=687: a rule flush against the fold, which is one of the
+ * named causes below.) Below that fold sat the runtime Target row, seven tree rows —
+ * two of them this phase's own new destinations — and the Brief's last field.
+ *
+ * ── WHAT THE RESEARCH SAYS, AND WHAT IT REFUSES ──────────────────────────────
+ *
+ * `docs/studio/research/the-fold-and-scroll-cues.md`, checked 2026-08-20:
+ *
+ *  · The problem has a name — the ILLUSION OF COMPLETENESS (Tognazzini 1998; NN/g) —
+ *    and one of its four named causes is "distinct horizontal lines spanning page
+ *    width", which is what this studio's own seam convention (ADR 0045) can draw.
+ *  · The cue with research behind it is PEEKING, CUT-OFF CONTENT — "ensure that
+ *    additional content peeks", "show additional content bleeding off screen" — not a
+ *    gradient. The scroll-shadow/fade technique is real and old (Komarov; Verou's
+ *    `background-attachment: local`), but NO design system found in that pass publishes
+ *    it as a rule, so adding one here would be inventing. Nothing in this file paints.
+ *  · THE SCROLLBAR CANNOT BE THE CUE. macOS's default "Show scroll bars: Automatically
+ *    based on mouse or trackpad" hides it outright on a laptop trackpad, which is the
+ *    machine this product is written on. The cue has to come from the content.
+ *
+ * ── THE RULE ─────────────────────────────────────────────────────────────────
+ *
+ * CSS cannot GUARANTEE a peek: a container's height and an item's height are
+ * independent, so no declaration makes every fold cut through something. What it can
+ * do is make sure nothing ever FAKES a bottom. Two halves, and they only work together:
+ *
+ *   1. A scrollport reserves NO block-end padding. All the trailing space in a panel is
+ *      then ONE declared thing in ONE place instead of an incidental by-product of the
+ *      port's own symmetric padding — which is what made the true end and a mid-scroll
+ *      fold measure the same in the first place.
+ *
+ *   2. The content's own END carries a trailing space no mid-list gap can imitate. It
+ *      goes on the LAST CHILD, not on the port, so it scrolls WITH the content and is
+ *      only ever seen by a writer who has actually reached the bottom.
+ *
+ * Blank against the bottom edge now means "this is the end"; content against it means
+ * "there is more". One reading, in every panel.
+ *
+ * ── WHAT THIS COSTS, STATED ──────────────────────────────────────────────────
+ *
+ * Space at the end of a scroller is scrollable, so a panel whose content lands WITHIN
+ * 48px of its port's height now scrolls a little and reveals nothing but that space.
+ * Measured: at 1440×1000 the Navigator's tree went from fitting exactly to 29px of
+ * scroll range, all of it the trailing margin. That is a real (small) overstatement of
+ * how much is below, and it is the same kind of thing the 8–32px of block-end padding
+ * these panels used to carry was already doing — the difference is that the space now
+ * buys a cue instead of nothing. It only bites in that narrow band; wherever there is
+ * genuine overflow (the Inspector's 1013px inside 502px, the Brief's 831 inside 590)
+ * it is a rounding error.
+ *
+ * CSS CAN express "only when it actually overflows" — scroll-state container queries,
+ * `@container scroll-state(scrollable: block-end)`, which MDN documents with exactly
+ * that value — and it would remove this cost outright. Not used here: its support was
+ * NOT established in this pass (MDN's own scroll-state page carries no compatibility
+ * table and its examples ship an `@supports not (container-type: scroll-state)`
+ * warning), and nothing in this runtime has been measured against it. Recorded in the
+ * corpus entry, with the feature-detection idiom, as the thing to check next time.
+ *
+ * ── WHY 48px, HONESTLY ───────────────────────────────────────────────────────
+ *
+ * `--w-space-12` is the smallest step on the scale that clears every one of these
+ * panels' own top-level gaps. Against the surfaces the defect named it is 2× or more
+ * (16px Inspector, 24px Brief and Transcripts, 0px between tree rows — and more than a
+ * whole 32px tree row of blank). Against Packaging's 32px field gap it is only 1.5×,
+ * which is the weakest case and is written down rather than glossed: a spacing-only cue
+ * is a COMPARATIVE one, and 1.5× is the least of it. The alternative, 64px, is a third
+ * of a Navigator section's whole body — too much blank in the smallest scrollport to
+ * pay for a better ratio in the largest. `theFoldHasACue.test.ts` pins the comparison
+ * so a later widening of any of those gaps fails the build rather than quietly erasing
+ * the difference.
+ *
+ * ── WHO IS IN, AND WHO IS OUT ────────────────────────────────────────────────
+ *
+ * In: the panels and project views that scroll a COLUMN OF CONTENT vertically.
+ *
+ * Out, with reasons (the guard test carries this list as data, so an exception has to
+ * be written down rather than simply omitted):
+ *
+ *  · `.pb-view` — File ▸ Hand off. Its action bar is `position: sticky` and owns the
+ *    block-end edge (ADR 0050); it already sets `padding-block-end: 0` and reserves
+ *    `scroll-padding-block-end` for itself. A trailing space here would open a gap
+ *    UNDER a pinned bar.
+ *  · `.ed-ms-scroll` — the manuscript. It is ProseMirror's document, not a column of
+ *    panel items, and its end is the writer's own last line with the caret in it.
+ *  · The horizontal scrollers (`.ed-tabs`, `.ed-menubar`, `.ed-timeline-track`,
+ *    `.ed-tension-row`, `.dl-table-scroll`) — there is no fold below them.
+ *  · The text controls (`.mr-text`, `.tr-text`) — a `<textarea>`'s content box belongs
+ *    to the browser, and its own resize handle already says it is bounded.
+ *  · The menus and pickers (`.cmdk-list`, `.ed-lanes-menu`, `.doc-move__menu`) — a
+ *    popover is dismissed and re-opened, not read to the end, and its own edge is
+ *    already drawn against the page rather than against a dock.
+ *  · `.ed-node-view`, `.mr-pane`, `.ed-material-body`, `.ed-rhythm` — see the exception
+ *    table in `theFoldHasACue.test.ts`, which carries the reason for each.
+ *
+ * `.ed-tabpanel` is listed as `:not(.is-flush)` because the flush variant is NOT a
+ * scrollport: it sets `overflow: hidden` and hands the scrolling to the binder inside
+ * it, which is why `.ed-binder-list` is on the list in its own right. Two nested
+ * scrollers is the bug that variant exists to prevent, and a trailing space on the
+ * outer one would push against a boundary that never moves.
+ */
+
+/*
+ * The list is explicit rather than a wildcard for the same reason `scrollbars.css`
+ * gives: a blanket rule would reach scrollers whose block-end edge belongs to
+ * something else (a sticky bar, a textarea's resize corner). Adding a scrolling panel
+ * to the studio means adding it here — or writing its exception into
+ * `theFoldHasACue.test.ts`, which fails the build on a project view that is in neither.
+ */
+:is(
+    .ed-tabpanel:not(.is-flush),
+    .ed-binder-list,
+    .ed-nav-section__body,
+    .br-view,
+    .pk-view,
+    .dl-view,
+    .tr-view,
+    .mr-view
+  ) {
+  /* Half one: nothing but real content ever meets the bottom edge. Each of these
+     sheets states its own `padding-block-start` and `padding-inline` and deliberately
+     states no block-end — the test asserts that none of them takes it back, which is
+     also what keeps this declaration from having to win a cascade fight it would lose
+     (this file is imported from `app/styles.css`, i.e. BEFORE every scoped sheet). */
+  padding-block-end: 0;
+}
+
+/*
+ * Half two: the end of the content, and only the end, wears a space nothing mid-list
+ * has. `> :last-child` is (0,2,0), so it beats the `margin: 0` that every one of these
+ * sheets sets on its own last element, whichever order the bundler emits them in.
+ */
+:is(
+    .ed-tabpanel:not(.is-flush),
+    .ed-binder-list,
+    .ed-nav-section__body,
+    .br-view,
+    .pk-view,
+    .dl-view,
+    .tr-view,
+    .mr-view
+  )
+  > :last-child {
+  margin-block-end: var(--w-space-12);
+}

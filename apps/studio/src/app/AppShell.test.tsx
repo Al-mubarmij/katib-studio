@@ -132,7 +132,13 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     // An unfiled document belongs to the default project, so there is always a real
     // project name in the chrome rather than a blank.
     expect(host?.querySelector('.ed-project-name')?.textContent).toBe('Writing')
-    expect(host?.querySelector('.ed-back')?.textContent).toBe('← Library')
+    // The leading slot goes up ONE level and names where that is (F6, C-045). From the
+    // writing, one level up is the Library — so this is the same promise it always made,
+    // now stated by a control that says the whole sentence to a screen reader and shows
+    // the destination's own name beside an `aria-hidden` arrow.
+    const back = host?.querySelector('.ed-back')
+    expect(back?.querySelector('.ed-back__label')?.textContent).toBe('Library')
+    expect(back?.getAttribute('aria-label')).toBe('Back to the Library')
     // Save/Publish/Export are File-menu items now — no action buttons in the chrome.
     expect(host?.querySelector('.ed-save')).toBeNull()
   })

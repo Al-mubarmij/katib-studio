@@ -241,7 +241,9 @@ describe('the project tree model', () => {
     const empty = buildProjectTree(input({ sections: [], comments: [], cuts: [] }))
     // An empty group reads as empty, not as a scored zero (ADR 0004).
     expect(find(empty, 'Comments')?.count).toBeUndefined()
-    expect(find(empty, 'Comments')?.expandable).toBe(false)
+    // It stays EXPANDABLE though (F6, C-031c): the count is what says "nothing here",
+    // and the row still opens — onto the one line that says how to put something in it.
+    expect(find(empty, 'Comments')?.expandable).toBe(true)
 
     const withCuts = buildProjectTree(input({ cuts: [{ id: 'cut-1' } as Cut] }))
     expect(find(withCuts, 'Cuts')?.count).toBe(1)
