@@ -15,7 +15,6 @@ import {
 } from './ContextMenu'
 import {
   DEFAULT_PROJECT_TITLE,
-  DEFAULT_WPM,
   DOC_STATUSES,
   documentThreads,
   findMatches,
@@ -726,19 +725,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // `spokenWpm` rather than the bare Format clock (ADR 0042 §3) — a document with its
   // own runtime-target pace override was the one place the packet, the chapters and a
   // marked Short's estimate could disagree with each other before this.
+  // The ONE resolved, pace-aware spoken tempo for this document (ADR 0042 §3): the
+  // document's own runtime target, else the writer's studio-wide pace, else the Format
+  // clock. Resolved ONCE and threaded to every duration surface — the status/Inspector
+  // readout and the Shelf's Timeline cards — so no surface re-derives it from the bare
+  // Format clock and drifts. That drift was the bug F3 left behind: the Timeline and the
+  // Inspector's per-section Runtime counted at the Format's 150 while the status bar
+  // already honoured the writer's pace (ADR 0042 swept the other surfaces and missed
+  // these two, because it re-derived pace at each call site instead of threading one).
+  const spokenTempo = activeDocument
+    ? spokenWpm(activeDocument, activeFormat, pace)
+    : clockTempos(activeFormat, pace).speakingWpm
   const chapterClock = useMemo(() => {
     const declaresBeats = activeFormat?.timelineLanes.includes('held-beats') === true
     const beats = declaresBeats && activeDocument ? validHeldBeats(activeDocument) : []
     return {
-      speakingWpm: activeDocument
-        ? spokenWpm(activeDocument, activeFormat, pace)
-        : clockTempos(activeFormat, pace).speakingWpm,
+      speakingWpm: spokenTempo,
       heldSecondsForSection: (sectionId: string) =>
         beats
           .filter((beat) => beat.sectionId === sectionId)
           .reduce((total, beat) => total + beat.durationSeconds, 0),
     }
-  }, [activeDocument, activeFormat, pace])
+  }, [activeDocument, activeFormat, spokenTempo])
   // Which research has made it into the writing and which has not — the other half of
   // Coverage, read from the SAME links from the other end (ADR 0008: a complementary
   // pair ships together). Derived, never ticked.
@@ -2865,7 +2873,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ? `Saved ${savedAt}`
         : ''
   const backedUpAt = crashRestore.backedUpAt
-  const tempo = activeFormat?.tempoWpm ?? DEFAULT_WPM
+  // The per-section Runtime readout counts at the SAME resolved pace as everything else
+  // (ADR 0042 §3), not the bare Format clock — one of the two surfaces F3's sweep missed.
+  const tempo = spokenTempo
 
   // The runtime goal, if the writer set one (`targets.ts`). It rides in the status bar
   // beside the length for the same reason the length is there: it is a passive readout
@@ -3333,6 +3343,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             format={activeFormat}
             document={activeDocument}
             takes={takes}
+            timelineTempoWpm={spokenTempo}
           />
         )}
       </div>

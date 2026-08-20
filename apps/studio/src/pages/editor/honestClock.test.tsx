@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -363,5 +363,32 @@ describe('no surface resolves a pace of its own (ADR 0042 §1)', () => {
     for (const path of ['TeleprompterLens.tsx', 'ReelsLens.tsx']) {
       expect(source(path)).toContain('paceBasis(activeDocument, activeFormat, pace)')
     }
+  })
+
+  // The it.each above names the surfaces F3 SWEPT — which is exactly why it could not
+  // catch the two it MISSED: the Shelf's Timeline cards and the Inspector's per-section
+  // Runtime row, both left counting at the bare Format clock while every other surface
+  // honoured the writer's pace (ADR 0042 addendum, 2026-08-20). A guard written for the
+  // surfaces that happened to be broken can only ever catch those surfaces — ADR 0039's
+  // lesson, the same one theFoldHasACue.test.ts states. So this is the ROOT rule instead:
+  // NO editor surface may reach for the raw `DEFAULT_WPM` default at all. Every spoken
+  // duration on screen resolves through the pace-aware ladder (`spokenWpm` /
+  // `formatClockWpm` / `clockTempos`), which is the one place the fallback belongs.
+  // This walks the whole tree, so a THIRD surface that drifts fails the build unasked.
+  it('NO editor surface reaches for the raw DEFAULT_WPM — the ladder owns the fallback', () => {
+    const offenders: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+          if (readFileSync(full, 'utf8').includes('DEFAULT_WPM')) {
+            offenders.push(relative(__dirname, full))
+          }
+        }
+      }
+    }
+    walk(__dirname)
+    expect(offenders).toEqual([])
   })
 })

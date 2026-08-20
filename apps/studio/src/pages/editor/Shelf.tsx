@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -79,6 +79,14 @@ interface ShelfProps {
    * does not carry.
    */
   takes: DocTakes
+  /**
+   * The ONE resolved, pace-aware spoken tempo (ADR 0042 §3), threaded from EditorPage.
+   * A Timeline card's width IS its duration, so it must count at the same pace the rest
+   * of the studio does — the writer's own, if they set one. The Shelf never re-derives it
+   * from the bare Format clock, which is exactly the drift that made the cards count at
+   * 150 while the status bar already honoured the writer.
+   */
+  timelineTempoWpm: number
 }
 
 export function Shelf({
@@ -104,6 +112,7 @@ export function Shelf({
   format,
   document,
   takes,
+  timelineTempoWpm,
 }: ShelfProps) {
   return (
     <section className="ed-shelf" aria-label="Shelf">
@@ -155,12 +164,12 @@ export function Shelf({
               onJump={onJump}
               renderCurve={() => <TensionStrip />}
               takes={takes}
-              // A card's width is its duration, so the lanes need the Format's own
-              // spoken tempo — the same number the status bar's speaking clock uses.
-              // A document with no Format falls back to the studio default rather than
-              // drawing every card the same, which would silently say "these are all
-              // the same length".
-              tempoWpm={format?.tempoWpm ?? DEFAULT_WPM}
+              // A card's width IS its duration, so it counts at the ONE resolved,
+              // pace-aware tempo threaded from EditorPage (ADR 0042 §3) — the same number
+              // the status bar, prompter, Reels, Packaging and Deliverables all use,
+              // including the writer's own pace. Re-deriving it here from the bare Format
+              // clock was the drift that made these cards count at 150 alone.
+              tempoWpm={timelineTempoWpm}
             />
           </div>
         )}

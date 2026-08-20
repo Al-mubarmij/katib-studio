@@ -71,3 +71,37 @@ It is killing the silence.
   different fact about a different act — it stays, labelled as it already is).
 - **No new rate anywhere in code** — every number a writer sees keeps coming from pack data
   or the writer's own settings through the one ladder.
+
+## Addendum — two surfaces the sweep missed (2026-08-20)
+
+§1 swept the surfaces it could see and listed them by name — status bar, Inspector Two
+Clocks, prompter, Shorts lens, Packaging chapters, captions, shorts export, help, handed-off
+files — and its guard in `honestClock.test.tsx` checked exactly that list. Two display
+surfaces were not on it, and so counted every duration at the bare Format clock while the
+rest of the studio honoured the writer's pace:
+
+- the **Shelf's Timeline cards** (`Shelf.tsx`), whose width IS a duration, and
+- the **Inspector's per-section Runtime row** (`EditorPage.tsx`).
+
+Both carried `activeFormat?.tempoWpm ?? DEFAULT_WPM` — the exact expression §1's own
+status-bar comment records as the fixed bug — so a writer who set a 130-wpm pace saw the
+status bar and the Two Clocks move while the Timeline and the per-section Runtime stayed at
+150. (Found by the de-personalization audit the owner directed on 2026-08-20; the "WPM is
+hardcoded" hypothesis was mostly refuted — the pace ladder is real, settable and dynamic —
+and this was the genuine residue.)
+
+**The root was re-derivation, not the two instances.** §1 recomputed the pace at each call
+site, which is what let a site be missed and drift. So the fix resolves the pace-aware spoken
+tempo ONCE at the top of `EditorPage` (`spokenTempo` — the same `spokenWpm(doc, format, pace)`
+value the chapter clock already used) and THREADS that single value to both surfaces (a new
+`timelineTempoWpm` prop on the Shelf; `spokenTempo` for the Inspector readout). No surface
+re-derives it.
+
+**The guard is now the ROOT rule, not the instance list.** The old `it.each` could only ever
+catch the surfaces already named in it — ADR 0039's lesson, and the reason it missed these
+two. It is replaced with a walk of the whole `pages/editor` tree asserting **no** display file
+references `DEFAULT_WPM` at all: every spoken duration must resolve through the ladder
+(`spokenWpm`/`formatClockWpm`/`clockTempos`), where the fallback belongs. Proved by breaking
+it — a `DEFAULT_WPM` probe in `Shelf.tsx` failed the build; removing it passed. Gate green:
+870 core + 1,308 Studio tests, typecheck, ESLint + Stylelint, build, Feature Register (no row
+moved), `studio:a11y`, `git diff --check`. **No `FR-U###` row moved.**
