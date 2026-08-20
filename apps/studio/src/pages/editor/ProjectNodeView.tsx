@@ -42,7 +42,7 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
   deliverables: {
     title: 'Deliverables',
     blurb:
-      'What the edit needs, derived from the script you already wrote: shot list, on-screen text, quote cards, untimed captions, pronunciation, and the shorts to cut.',
+      'What the edit needs, derived from the script you already wrote: shot list, on-screen text, quote cards, untimed captions, translations, pronunciation, and the shorts to cut.',
     note: 'This kind of project declares no outputs, so there is nothing to derive.',
   },
   // A Material's reading surface has no pack record behind it — it has a RECORD, and
@@ -53,12 +53,6 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
     blurb:
       'One source at the size it really is — the document you pasted in, with what it said word for word, and what may be done with it.',
     note: 'That source is no longer in this project. Open another from Materials in the tree.',
-  },
-  transcript: {
-    title: 'Transcripts',
-    blurb:
-      'What was actually said, and the same piece in another language — each pasted in by you, and each kept apart from the script.',
-    note: 'This kind of project has no document open to keep a transcript against.',
   },
   publish: {
     title: 'Hand off',

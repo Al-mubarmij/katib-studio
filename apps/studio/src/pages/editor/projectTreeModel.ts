@@ -116,8 +116,6 @@ export type ProjectViewId =
   | 'deliverables'
   | 'publish'
   | 'material'
-  /** The as-recorded and translated transcripts (`FR-U267`, ADR 0036 §3). */
-  | 'transcript'
 
 /**
  * The one list that still keeps a rich Navigator section of its own. Materials left this
@@ -296,9 +294,6 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   brief: 'Brief',
   documents: 'Documents',
   materials: 'Materials',
-  // "Transcripts", plural: the node holds two of them, and the plural is what stops it
-  // reading as a second name for the script.
-  transcript: 'Transcripts',
 }
 
 /** A count worth showing: absent at zero, so an empty group reads as empty. */

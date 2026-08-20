@@ -256,7 +256,13 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       id: 'deliverable.captions',
       label: 'Captions',
       blurb:
-        'The script as caption-sized lines, with no timings. Real WebVTT or SRT needs the recorded audio.',
+        'The script as caption-sized lines, with no timings. Real WebVTT or SRT needs the recorded audio. Pick a language to see its captions once you have added a translation.',
+    },
+    {
+      id: 'deliverable.translations',
+      label: 'Translations',
+      blurb:
+        'The script in other languages, aligned section by section. Type or paste each one — the studio never translates. Captions for each language fall out on the Captions page.',
     },
     {
       id: 'deliverable.pronunciation',

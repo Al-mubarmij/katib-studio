@@ -39,7 +39,7 @@ import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
-import { isTranscriptsEmpty, transcriptsOf } from './transcripts'
+import { isTranslationsEmpty, translationsOf } from './translations'
 
 /** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
 export const KTB_FORMAT_VERSION = 1
@@ -856,11 +856,11 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     const brief = briefOf({ brief: value.brief })
     if (!isBriefEmpty(brief)) snapshot.brief = brief
   }
-  // The two transcripts (ADR 0036), through their own tolerant reader for the same
-  // reason as the brief above. An empty record writes no key.
-  if (value.transcripts !== undefined) {
-    const transcripts = transcriptsOf({ transcripts: value.transcripts })
-    if (!isTranscriptsEmpty(transcripts)) snapshot.transcripts = transcripts
+  // The translations (de-personalization #6), through their own tolerant reader for the
+  // same reason as the brief above. An empty list writes no key.
+  if (value.translations !== undefined) {
+    const translations = translationsOf({ translations: value.translations })
+    if (!isTranslationsEmpty(translations)) snapshot.translations = translations
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`

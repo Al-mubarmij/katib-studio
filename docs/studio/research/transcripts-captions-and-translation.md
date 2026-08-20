@@ -172,3 +172,30 @@ over.
 - [Rev — Rev vs. 3Play Media: Service Comparison](https://www.rev.com/blog/rev-vs-3play-media)
 - [POEditor — What is translation memory alignment?](https://poeditor.com/blog/what-is-translation-memory-alignment/)
 - Already in the corpus/repo, re-used not re-bought: ADR 0025 (captions are derived, untimed, no fabricated timecodes), ADR 0036 §3 (the two-transcript decision and its R5 evidence), `docs/studio/reference/video-script-workflow-research-2026-08-17.md` R5 (the Descript/YouTube/Netflix survey ADR 0036 was built from — this entry extends it with the alignment/starting-point question R5 did not ask), `packages/core/src/captions.ts` (the studio's own sentence-then-linewrap two-stage chunker).
+
+## As shipped (2026-08-21, de-personalization #6 — ADR 0053)
+
+The confirmed halves were built; the mixed half was decided by a principle above the audit.
+
+- **Captions per language, N translations, section-level alignment — all built as the
+  audit confirmed.** A new `translations.ts` holds `Translation = { id, language, sections:
+  Record<sectionId,string> }`, N languages, aligned by SECTION (the studio's own anchor, as
+  the entry argued). `captionsFromSections` became the one caption deriver, and each
+  language's captions are that same chunker over its per-section text — so the words differ
+  and nothing else. A language switcher on the Captions deliverable, a `deliverable.translations`
+  view to author them.
+- **The "seed the transcript from the script" recommendation was NOT taken — overruled by
+  the pre-production principle.** This entry's most specific finding was that the real,
+  fixable gap was seeding the as-recorded transcript from the script (Descript/3Play
+  precedent) rather than starting it blank. The owner cut the transcript ENTIRELY instead,
+  on the higher-level principle that this studio ends at Hand off, before the shoot: a record
+  of what was *actually said* needs the finished video, which a pre-production tool never has.
+  The audit's seeding idea presumed keeping a transcript; the principle removed the premise.
+  This is recorded honestly — the audit was not wrong about the trade, it was answering a
+  question the pre-production boundary had already closed.
+- **Deferred, named:** per-language caption FILES in the Hand off packet (the recipe is
+  static; dynamic per-language files are a packet-revision pass — OPEN-QUESTIONS B10), and
+  sentence-level alignment (the CAT-tool ideal, a bigger feature than section-level).
+
+_No new web research was needed for #6 — this entry held the answers. The corpus rule
+working as intended._

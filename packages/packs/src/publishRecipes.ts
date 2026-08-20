@@ -53,7 +53,6 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     { name: '02-packaging', label: 'The words the video is met by' },
     { name: '03-deliverables', label: 'What the edit needs' },
     { name: '04-working-notes', label: 'The writer’s own material — only here if they chose to send it' },
-    { name: '05-transcripts', label: 'What was actually said, and it in another language — only here if they chose to send it' },
   ],
   items: [
     {
@@ -190,28 +189,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
     },
-    // ---- the two transcripts (`FR-U267`, ADR 0036 §3) --------------------------
-    //
-    // OFF by default and in their own folder, for two separate reasons. They are the
-    // writer's own record rather than the work being handed over, so ADR 0027's promise
-    // puts them with the internal group; and they must never be mistaken for the script,
-    // which a file sitting in `01-script/` beside `master.md` certainly would be.
-    {
-      id: 'transcript-recorded',
-      label: 'As-recorded transcript',
-      note: 'What was actually said, as you pasted it. Not the script, and never merged into it — nothing here reconciles the two for you.',
-      folder: '05-transcripts',
-      nature: 'internal',
-      files: [{ artifactId: 'publish.transcript.recorded', filename: 'as-recorded.txt' }],
-    },
-    {
-      id: 'transcript-translated',
-      label: 'Translated transcript',
-      note: 'The same piece in another language, as you pasted it. The studio translated nothing and checked nothing.',
-      folder: '05-transcripts',
-      nature: 'internal',
-      files: [{ artifactId: 'publish.transcript.translated', filename: 'translated.txt' }],
-    },
+    // The as-recorded and translated TRANSCRIPT items that used to sit in a
+    // `05-transcripts/` folder are CUT (de-personalization #6): what was actually said is
+    // a post-production record, out of place in a pre-production hand off. Per-language
+    // caption files in the packet are a named, deferred packet-revision pass (ADR 0008).
   ],
   neverIncluded: [
     {

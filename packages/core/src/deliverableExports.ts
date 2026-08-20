@@ -20,7 +20,8 @@
  * manuscript exports use, so an Arabic title yields a safe filename rather than one
  * the operating system or a ZIP reader will argue about.
  */
-import { derivedCaptions, captionTranscript, type CaptionRules } from './captions'
+import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
+import { translationSectionBodies, type Translation } from './translations'
 import { CSV_MIME, toCsv } from './csv'
 import {
   sectionPlayableRuntimeMinutes,
@@ -382,24 +383,49 @@ export function quoteCardsHtml(
  * boundaries simply treats it as the first caption and the writer removes it — rather
  * than the header silently corrupting the timing of a real caption.
  */
-export function captionsText(
+function captionFile(
   doc: StudioDocument,
+  cues: readonly CaptionCue[],
   labels: DeliverableExportLabels,
+  language: string | null,
 ): ExportedFile {
-  const cues = derivedCaptions(doc, labels.captions)
-  const transcript = captionTranscript(cues)
+  const draft = captionTranscript(cues)
+  const suffix = language ? ` (${language})` : ''
   const header = [
-    `${doc.title} — UNTIMED CAPTION DRAFT`,
+    `${doc.title}${suffix} — UNTIMED CAPTION DRAFT`,
     labels.captions.untimedNote,
     labels.captions.handoffNote,
     'Delete these first lines before uploading.',
   ].join('\n')
-  const content = transcript ? `${header}\n\n${transcript}` : ''
+  const content = draft ? `${header}\n\n${draft}` : ''
+  const langSlug = language ? `-${slugify(language)}` : ''
   return {
-    filename: `${slugify(doc.title)}-captions-untimed.txt`,
+    filename: `${slugify(doc.title)}-captions${langSlug}-untimed.txt`,
     mime: 'text/plain',
     content,
   }
+}
+
+export function captionsText(
+  doc: StudioDocument,
+  labels: DeliverableExportLabels,
+): ExportedFile {
+  return captionFile(doc, derivedCaptions(doc, labels.captions), labels, null)
+}
+
+/**
+ * One translation's caption draft — the same chunker over that language's per-section
+ * text, so the two files split identically and only the words differ (de-personalization
+ * #6). Named by the writer's own language name, in the filename and the header.
+ */
+export function translationCaptionsText(
+  doc: StudioDocument,
+  translation: Translation,
+  labels: DeliverableExportLabels,
+): ExportedFile {
+  const cues = captionsFromSections(translationSectionBodies(doc.sections, translation), labels.captions)
+  const language = translation.language.trim() || 'translation'
+  return captionFile(doc, cues, labels, language)
 }
 
 /* ---- pronunciation ---------------------------------------------------------- */

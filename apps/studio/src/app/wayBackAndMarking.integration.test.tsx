@@ -1,7 +1,7 @@
 /**
  * ONE WAY BACK FROM EVERY SURFACE, AND MARKING THAT STAYS PUT (F6; C-045, C-046).
  *
- * One job, not two. Opening a node view — Brief, Packaging, Deliverables, Transcripts, a
+ * One job, not two. Opening a node view — Brief, Packaging, Deliverables, a
  * source's page, Hand off — swaps the manuscript for that surface, and the only
  * back-shaped control in the studio was the project bar's fixed "← Library", which leaves
  * the whole project. While the Navigator is up the tree is the way back; hide it and the
@@ -212,7 +212,6 @@ const OPEN_VIEW: Record<ProjectViewId, () => void> = {
   brief: () => click(treeRow('Brief')),
   packaging: () => click(treeRow('Packaging')),
   deliverables: () => click(treeRow('Deliverables')),
-  transcript: () => click(treeRow('Transcripts')),
   // A source has to exist before its page can be a place. The tree's own "+" makes one
   // and lands on that page — the C-011 behaviour, unchanged by this phase.
   material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),

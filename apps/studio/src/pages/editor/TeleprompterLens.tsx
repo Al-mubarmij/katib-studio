@@ -28,7 +28,7 @@ import './teleprompter.css'
  * `.txt` export is that structure flattened. There is no second text-generation path, so
  * the file the presenter is emailed and the view the writer judges it in cannot disagree.
  * It also means every existing exclusion comes for free: Materials, comments, delivery
- * marks and the two transcripts are not in it because they are not in the script.
+ * marks and the translations are not in it because they are not in the script.
  *
  * WHAT IT REFUSES, both from R10's own ground rules:
  *  · NO MIRROR MODE. Mirroring exists for beam-splitter glass. Drawing it would imply

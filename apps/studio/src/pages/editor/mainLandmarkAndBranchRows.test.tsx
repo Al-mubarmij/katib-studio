@@ -195,7 +195,6 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
       ['Brief', 'Brief'],
       ['Packaging', 'Packaging'],
       ['Deliverables', 'Deliverables'],
-      ['Transcripts', 'Transcripts'],
     ] as const) {
       act(() => treeRow(row).click())
       const exposed = exposedMainLandmarks()

@@ -4,28 +4,30 @@ import {
   collapseWhitespace,
   countWords,
   createDocument,
+  addTranslation,
+  captionsFromSections,
   deliverablesOf,
   documentRuntimeMinutes,
   editorHandoffHtml,
   derivedCaptions,
   findMatches,
-  hasOrphanTranscriptLanguage,
-  isTranscriptsEmpty,
+  isTranslationsEmpty,
   marksOf,
   createShotRow,
   removeSection,
   replaceAll,
   setSectionDeliveryMark,
-  setTranscriptField,
+  setTranslationSection,
   shotListCsv,
   splitSentences,
   toAutocue,
   toEmailHtml,
   toMarkdown,
   toPlainText,
-  transcriptsOf,
+  translationSectionBodies,
+  translationsOf,
   updateSection,
-  withTranscripts,
+  withTranslations,
   type DeliverableExportLabels,
   publishPreflight,
   type Format,
@@ -335,38 +337,49 @@ describe('a delivery mark never reaches anything spoken', () => {
   })
 })
 
-/* ---- item 3: the two transcripts (ADR 0036 §3) ---------------------------- */
+/* ---- item 3: translations of the script, by section (de-personalization #6) --- */
 
-describe('the two transcripts are not the script', () => {
-  it('is residue-free: blanking a field deletes it, and an empty record keeps no key', () => {
-    const d = withTranscripts(doc(''), setTranscriptField({}, 'recorded', 'what was said'))
-    expect(transcriptsOf(d).recorded).toBe('what was said')
-    const cleared = withTranscripts(d, setTranscriptField(transcriptsOf(d), 'recorded', ''))
-    expect(cleared.transcripts).toBeUndefined()
-    expect(isTranscriptsEmpty(transcriptsOf(cleared))).toBe(true)
+describe('translations are not the script', () => {
+  // Give a document one language holding text for its one section.
+  const withOneLanguage = (script: string, sectionText: string) => {
+    const base = doc(script)
+    const sectionId = base.sections[0]!.id
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', sectionId, sectionText)
+    return { document: withTranslations(base, list), sectionId }
+  }
+
+  it('is residue-free: blanking a section deletes its key, and an empty list keeps no key', () => {
+    const { document, sectionId } = withOneLanguage('The script.', 'النص.')
+    expect(translationsOf(document)[0]?.sections[sectionId]).toBe('النص.')
+    const blanked = withTranslations(document, setTranslationSection(translationsOf(document), 't1', sectionId, ''))
+    expect(translationsOf(blanked)[0]?.sections).toEqual({})
+    const removed = withTranslations(document, [])
+    expect(removed.translations).toBeUndefined()
+    expect(isTranslationsEmpty(translationsOf(removed))).toBe(true)
   })
 
-  it('is counted in nothing: not the words, not the clock, not the captions, not the prompter', () => {
+  it('is counted in nothing: not the words, not the clock, not the SCRIPT captions, not the prompter', () => {
     const plain = doc('Only this is the script.')
-    const d = withTranscripts(plain, {
-      recorded: 'This is a completely different and much much longer thing that was said.',
-      translated: 'وهذا نص آخر تمامًا.',
-      translatedLanguage: 'Arabic',
-    })
-    expect(documentRuntimeMinutes(d, 150)).toBe(
-      documentRuntimeMinutes(plain, 150),
+    const { document: d } = withOneLanguage(
+      'Only this is the script.',
+      'وهذا نص آخر تمامًا مختلف وأطول بكثير.',
     )
+    expect(documentRuntimeMinutes(d, 150)).toBe(documentRuntimeMinutes(plain, 150))
     expect(toAutocue(d)).toBe(toAutocue(plain))
     expect(toPlainText(d)).toBe(toPlainText(plain))
     expect(toMarkdown(d)).toBe(toMarkdown(plain))
+    // The SCRIPT's captions are the script's — a translation does not touch them.
     expect(derivedCaptions(d, LABELS.captions)).toEqual(derivedCaptions(plain, LABELS.captions))
   })
 
-  it('states the fact that a language was named with nothing in it, and fixes nothing', () => {
-    expect(hasOrphanTranscriptLanguage({ translatedLanguage: 'Arabic' })).toBe(true)
-    expect(hasOrphanTranscriptLanguage({ translatedLanguage: 'Arabic', translated: 'x' })).toBe(
-      false,
-    )
+  it('captions fall out of a language: the same chunker over that language’s section text', () => {
+    const { document, sectionId } = withOneLanguage('The reactor was tested.', 'اختُبر المفاعل.')
+    const translation = translationsOf(document)[0]!
+    const cues = captionsFromSections(translationSectionBodies(document.sections, translation), LABELS.captions)
+    expect(cues.length).toBeGreaterThan(0)
+    expect(cues[0]?.sectionId).toBe(sectionId)
+    expect(cues.map((cue) => cue.lines.join(' ')).join(' ')).toContain('اختُبر المفاعل')
   })
 })
 

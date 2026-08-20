@@ -91,10 +91,13 @@ import {
   projectTypeIdOf,
   reconcileProjectDocumentOrder,
   reanchorTakes,
-  transcriptsOf,
-  withTranscripts,
+  translationsOf,
+  withTranslations,
+  addTranslation as addTranslationPure,
+  removeTranslation as removeTranslationPure,
+  setTranslationLanguage as setTranslationLanguagePure,
+  setTranslationSection as setTranslationSectionPure,
   type TextMark,
-  type Transcripts,
   heldBeatIntegrity,
   heldBeatsForSection,
   rangeCommentsForSection,
@@ -585,8 +588,11 @@ export interface StudioValue {
    * `undefined` rather than throwing.
    */
   readDocument: (id: string) => Promise<StudioDocument | undefined>
-  /** The one door for the as-recorded and translated transcripts (ADR 0036 §3). */
-  editTranscripts: (updater: (current: Transcripts) => Transcripts, coalesceKey?: string) => void
+  /** The script's per-section translations (de-personalization #6). */
+  addTranslation: (language: string) => string
+  removeTranslation: (id: string) => void
+  setTranslationLanguage: (id: string, language: string) => void
+  setTranslationSection: (id: string, sectionId: string, text: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (
     sectionId: string,
@@ -3002,17 +3008,33 @@ export function StudioProvider({
   )
 
   /**
-   * The one door for the two transcripts (`FR-U267`, ADR 0036 §3) — the same shape for
-   * the fifth time, and deliberately not a new mechanism. `withTranscripts` keeps it
-   * residue-free, so a transcript pasted in and then cleared leaves a document
-   * byte-identical to one that never had one.
+   * The translations of the script, aligned by section (de-personalization #6). Four
+   * plain operations over `withTranslations`, which keeps the list residue-free — a
+   * language added and then removed leaves a document byte-identical to one that never
+   * had one. `addTranslation` mints the id here and returns it, so the view can reveal
+   * the new language and focus its name field.
    */
-  const editTranscripts = useCallback(
-    (updater: (current: Transcripts) => Transcripts, coalesceKey?: string) => {
-      applyEdit((cur) => withTranscripts(cur, updater(transcriptsOf(cur))), { coalesceKey })
-    },
-    [applyEdit],
-  )
+  const addTranslation = useCallback((language: string): string => {
+    const id = crypto.randomUUID()
+    applyEdit((cur) => withTranslations(cur, addTranslationPure(translationsOf(cur), { id, language, sections: {} })))
+    return id
+  }, [applyEdit])
+
+  const removeTranslation = useCallback((id: string) => {
+    applyEdit((cur) => withTranslations(cur, removeTranslationPure(translationsOf(cur), id)))
+  }, [applyEdit])
+
+  const setTranslationLanguage = useCallback((id: string, language: string) => {
+    applyEdit((cur) => withTranslations(cur, setTranslationLanguagePure(translationsOf(cur), id, language)), {
+      coalesceKey: `translation:lang:${id}`,
+    })
+  }, [applyEdit])
+
+  const setTranslationSection = useCallback((id: string, sectionId: string, text: string) => {
+    applyEdit((cur) => withTranslations(cur, setTranslationSectionPure(translationsOf(cur), id, sectionId, text)), {
+      coalesceKey: `translation:${id}:${sectionId}`,
+    })
+  }, [applyEdit])
 
   const editTarget = useCallback(
     (
@@ -3911,7 +3933,10 @@ export function StudioProvider({
       editProjectBrief,
       projectBrief,
       readDocument,
-      editTranscripts,
+      addTranslation,
+      removeTranslation,
+      setTranslationLanguage,
+      setTranslationSection,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,
@@ -4039,7 +4064,10 @@ export function StudioProvider({
       editProjectBrief,
       projectBrief,
       readDocument,
-      editTranscripts,
+      addTranslation,
+      removeTranslation,
+      setTranslationLanguage,
+      setTranslationSection,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,

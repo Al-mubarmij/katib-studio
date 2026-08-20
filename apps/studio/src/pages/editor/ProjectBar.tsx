@@ -50,7 +50,7 @@ import { PromiseStrip } from './PromiseStrip'
  *
  * One control, one job: **go up exactly one level, and say where that is.** The studio's
  * hierarchy is three deep — Library › the open document's manuscript › a swapped surface
- * (Brief, Packaging, Deliverables, Transcripts, a source's page, Hand off) — and the
+ * (Brief, Packaging, Deliverables, a source's page, Hand off) — and the
  * back control names its destination rather than showing a bare arrow, which is Apple's
  * own back-button convention (the button carries the previous screen's title).
  *

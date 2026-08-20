@@ -947,7 +947,7 @@ const TELEPROMPTER: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'It shows exactly the text the Teleprompter script (.txt) export writes, so what you judge here is what the presenter gets. Your research, your comments, your delivery marks and your transcripts are not in it, because none of them is the script.',
+      text: 'It shows exactly the text the Teleprompter script (.txt) export writes, so what you judge here is what the presenter gets. Your research, your comments, your delivery marks and your translations are not in it, because none of them is the script.',
     },
     {
       kind: 'facts',
@@ -973,36 +973,36 @@ const TELEPROMPTER: HelpPage = {
   ],
 }
 
-/** THE TWO TRANSCRIPTS (`FR-U267`, ADR 0036 §3). */
-const TRANSCRIPTS: HelpPage = {
-  id: 'transcripts',
-  title: 'Transcripts',
-  summary: 'What was actually said, and it in another language — pasted by you, kept apart from the script.',
+/** TRANSLATIONS of the script, aligned by section (de-personalization #6). */
+const TRANSLATIONS: HelpPage = {
+  id: 'deliverable.translations',
+  title: 'Translations',
+  summary: 'The script in other languages, aligned section by section — written by you, never machine-translated.',
   section: 'The pipeline',
-  keywords: ['transcript', 'recorded', 'translation', 'translated', 'language', 'dubbing'],
+  keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual'],
   blocks: [
     {
       kind: 'para',
-      text: 'Transcripts holds two plain texts: what was actually said once it was recorded, and the same piece in another language. You paste both in. The studio does not record, does not transcribe and does not translate.',
+      text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one section by section — the sections line up with the script’s. The studio never translates for you; you type or paste each language yourself.',
     },
     {
       kind: 'para',
-      text: 'Neither is the script, and they are never merged into it. There is no “apply to the script” button and no comparison — reconciling what you wrote with what was said is a judgement, and it is yours. That is how the tools that do this for a living work too: the written script and the recorded transcript stay two texts with a person in between.',
+      text: 'Captions fall out of each language automatically: open Captions, pick a language, and you get that language’s caption draft, split by the same rules as the original. A language you have not written anything in yet simply has no captions.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Not counted, not timed',
-          note: 'Neither transcript is in the word count, the reading or speaking clock, the captions, the autocue or the teleprompter. They are beside the script, not part of it.',
+          note: 'A translation is not in the word count, the reading or speaking clock, the autocue or the teleprompter. It is beside the script, not part of it.',
         },
         {
-          term: 'They travel if you say so',
-          note: 'File ▸ Hand off offers them in their own 05-transcripts/ folder, unticked by default — like the brief, the research and your comments, they are your record rather than the work you are handing over.',
+          term: 'Aligned by section',
+          note: 'Each language’s text is kept per section, the same peg comments, materials and captions already use — so the translation and the script stay lined up as you edit either one.',
         },
         {
-          term: 'Translation, later',
-          note: 'A full translated version kept as its own document is a separate, later piece of work. This field holds a translation you already have.',
+          term: 'No transcript here',
+          note: 'What was actually said once the video is shot is a post-production record; this studio ends at Hand off, before the shoot, so there is no as-recorded transcript to keep.',
         },
       ],
     },
@@ -1023,7 +1023,7 @@ export function buildHelpPages(): HelpPage[] {
     packagingPage(),
     deliverablesOverviewPage(),
     handoffPage(),
-    TRANSCRIPTS,
+    TRANSLATIONS,
     shotListPage(),
     ...screenNotePages(),
     captionsPage(),

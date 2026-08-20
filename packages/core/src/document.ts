@@ -70,8 +70,8 @@ import {
   remapTextMarks,
   type TextMark,
 } from './textMarks'
-// TYPE plus two pure readers; `transcripts.ts` imports nothing from here, so no cycle.
-import { isTranscriptsEmpty, type Transcripts } from './transcripts'
+// TYPE plus a pure reader; `translations.ts` imports nothing from here, so no cycle.
+import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 import { type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -453,16 +453,16 @@ export interface StudioDocument {
    */
   brief?: Brief
   /**
-   * What was actually SAID, and the same piece in another language (`transcripts.ts`,
-   * `FR-U267`, ADR 0036). Two plain texts pasted by hand, each clearly not the script.
+   * The script's words in other languages, aligned by section (`translations.ts`,
+   * de-personalization #6, superseding ADR 0036 §3's transcripts). N languages, the
+   * writer's own, typed or pasted — never generated, never machine-translated.
    *
-   * Document-owned for the fifth time and for the same one reason as `packaging`,
-   * `deliverables`, `target` and `brief`: the writer types into these fields, so ⌘Z in
-   * one has to undo THAT. Optional, residue-free, read through `transcriptsOf`, never
-   * counted, never timed, never merged back into the manuscript, and never part of an
-   * ordinary content export.
+   * Document-owned for the same one reason as `packaging`, `deliverables`, `target` and
+   * `brief`: the writer types into these, so ⌘Z in one has to undo THAT. Optional,
+   * residue-free, read through `translationsOf`, never counted, never timed, never
+   * merged back into the manuscript, and never part of an ordinary content export.
    */
-  transcripts?: Transcripts
+  translations?: Translation[]
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -1156,18 +1156,23 @@ export function withRuntimeTarget(
 }
 
 /**
- * Write the transcript record back onto a document, residue-free — the
- * `withDeliverables` contract applied again (ADR 0036 §3). An empty record removes the
- * key, and a no-op returns the SAME document reference so callers can skip a write.
+ * Write the translations back onto a document, residue-free — the `withDeliverables`
+ * contract applied again (de-personalization #6). An empty list removes the key, and a
+ * no-op returns the SAME document reference so callers can skip a write.
  */
-export function withTranscripts(doc: StudioDocument, next: Transcripts): StudioDocument {
-  const empty = isTranscriptsEmpty(next)
-  if (empty && doc.transcripts === undefined) return doc
-  if (doc.transcripts === next) return doc
+export function withTranslations(doc: StudioDocument, next: Translation[]): StudioDocument {
+  const empty = isTranslationsEmpty(next)
+  if (empty && doc.translations === undefined) return doc
+  if (doc.translations === next) return doc
   const copy: StudioDocument = { ...doc }
-  if (empty) delete copy.transcripts
-  else copy.transcripts = next
+  if (empty) delete copy.translations
+  else copy.translations = next
   return copy
+}
+
+/** The document's translations, read tolerantly — the sibling of `deliverablesOf`. */
+export function documentTranslations(doc: StudioDocument): Translation[] {
+  return translationsOf(doc)
 }
 
 /** Re-anchor every screen note in one Section against its new body. */

@@ -742,3 +742,67 @@
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
+
+/* ---- captions: the language switcher (de-personalization #6) ------------------ */
+.dl-lang {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin-block-end: var(--w-space-4);
+}
+.dl-lang__select {
+  inline-size: auto;
+  min-inline-size: 12rem;
+}
+
+/* ---- translations: the language list beside the per-section editor ------------ */
+.dl-tr {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  gap: var(--w-space-6);
+  align-items: start;
+}
+/* One column once the two would squeeze the section editor — the same posture the
+   notes split takes, threshold set from the fields, not copied. */
+@container (max-width: 44rem) {
+  .dl-tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dl-tr-langs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.dl-tr-lang {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  padding: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+}
+/* The language whose sections are being edited — the quiet inline-start rule the note
+   cards use, not a fill, because nothing here is "selected" in the ADR 0016 sense. */
+.dl-tr-lang.is-shown {
+  border-inline-start: 3px solid var(--w-line-strong, var(--w-ink-faint));
+}
+.dl-tr-name {
+  flex: 1;
+  min-inline-size: 0;
+}
+.dl-tr-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+  max-inline-size: var(--w-max-content);
+  min-inline-size: 0;
+}
+.dl-tr-field {
+  inline-size: 100%;
+  font-family: var(--w-font-reading);
+}

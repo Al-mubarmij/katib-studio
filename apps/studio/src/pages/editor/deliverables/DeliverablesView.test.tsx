@@ -12,6 +12,7 @@ import {
   type Deliverables,
   type Format,
   type StudioDocument,
+  type Translation,
 } from '@katib/core'
 import { LONG_VIDEO_DELIVERABLES_PROFILE } from '@katib/packs'
 import { DeliverablesView } from './DeliverablesView'
@@ -57,6 +58,10 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
         onLocateSection={() => {}}
         onLinkSourcePassage={() => {}}
         onOpenMaterial={() => {}}
+        onAddTranslation={() => 't-new'}
+        onRemoveTranslation={() => {}}
+        onSetTranslationLanguage={() => {}}
+        onSetTranslationSection={() => {}}
         onOpen={() => {}}
         {...over}
       />,
@@ -484,5 +489,47 @@ describe('a quote card carries an outside voice, with a source pull', () => {
     expect(host.querySelector('.dl-frame__quote')?.textContent).toContain('The reactor was untested.')
     expect(host.querySelector('.dl-frame__slot')).not.toBeNull()
     expect(host.querySelectorAll('.dl-frame img')).toHaveLength(0)
+  })
+})
+
+/* ---- translations, and captions per language (de-personalization #6) --------- */
+
+describe('translations of the script, aligned by section', () => {
+  const arabic: Translation = {
+    id: 't1',
+    language: 'Arabic',
+    sections: { s1: 'كان المفاعل غير مستقر.' },
+  }
+
+  it('empty state offers a language and says what goes here', () => {
+    render(doc(), 'deliverable.translations')
+    expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toContain('Add a language')
+    expect(host.querySelector('.dl-empty')?.textContent).toContain('Add a language')
+    expect(host.querySelector('.dl-tr')).toBeNull()
+  })
+
+  it('lists a language and gives one editor per section, aligned to the script', () => {
+    render(doc({ translations: [arabic] }), 'deliverable.translations')
+    const name = host.querySelector<HTMLInputElement>('.dl-tr-name')
+    expect(name?.value).toBe('Arabic')
+    // One textarea per script section, in section order, holding this language's text.
+    const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
+    expect(fields).toHaveLength(2)
+    expect(fields[0]?.value).toBe('كان المفاعل غير مستقر.')
+    expect(fields[1]?.value).toBe('')
+    // The section titles name each editor.
+    expect(host.querySelector('.dl-tr-sections')?.textContent).toContain('Hook')
+    expect(host.querySelector('.dl-tr-sections')?.textContent).toContain('Context')
+  })
+
+  it('captions gain a language switcher only once a translation exists', () => {
+    render(doc(), 'deliverable.captions')
+    expect(host.querySelector('.dl-lang')).toBeNull()
+
+    render(doc({ translations: [arabic] }), 'deliverable.captions')
+    const select = host.querySelector<HTMLSelectElement>('.dl-lang__select')
+    expect(select).not.toBeNull()
+    const options = [...(select?.options ?? [])].map((o) => o.textContent)
+    expect(options).toEqual(['Original (the script)', 'Arabic'])
   })
 })

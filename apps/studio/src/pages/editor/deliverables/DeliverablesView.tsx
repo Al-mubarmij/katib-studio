@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   addPronunciationTerm,
+  captionsFromSections,
   captionsText,
   derivedCaptions,
   documentPlayableRuntimeMinutes,
   formatSeconds,
   longestCaptionLine,
   pronunciationCsv,
+  translationCaptionsText,
+  translationSectionBodies,
+  translationsOf,
   removePronunciationTerm,
   sectionDelivery,
   setPronunciationField,
@@ -24,9 +28,10 @@ import {
   type Format,
   type ScreenNote,
   type StudioDocument,
+  type Translation,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, cn } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
@@ -91,6 +96,12 @@ export interface DeliverablesViewProps {
    */
   newScreenNoteId?: string | null
   onNewScreenNoteRevealed?: () => void
+  /** The script's per-section translations (de-personalization #6). `onAddTranslation`
+   *  returns the new language's id so the view can reveal and focus it. */
+  onAddTranslation: (language: string) => string
+  onRemoveTranslation: (id: string) => void
+  onSetTranslationLanguage: (id: string, language: string) => void
+  onSetTranslationSection: (id: string, sectionId: string, text: string) => void
   /** Open a child node by id, from the overview's own list. */
   onOpen: (id: string) => void
 }
@@ -151,6 +162,8 @@ export function DeliverablesView(props: DeliverablesViewProps) {
       return <ScreenNotesView {...props} node={node} kind="quote-card" />
     case 'deliverable.captions':
       return <Captions {...props} node={node} />
+    case 'deliverable.translations':
+      return <Translations {...props} node={node} />
     case 'deliverable.pronunciation':
       return <Pronunciation {...props} node={node} />
     case 'deliverable.shorts':
@@ -417,13 +430,25 @@ function ShotList({
 function Captions({ document: doc, format, profile, node }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions
+  const rules = useMemo(
+    () => ({
+      charactersPerLine: norms.charactersPerLine.value,
+      linesPerCaption: norms.linesPerCaption.value,
+    }),
+    [norms.charactersPerLine.value, norms.linesPerCaption.value],
+  )
+  // Captions fall out per language (de-personalization #6). `null` is the script's own —
+  // the original — and each translation is one language's per-section text run through the
+  // SAME chunker, so only the words differ. Authored over on the Translations page.
+  const translations = useMemo(() => translationsOf(doc), [doc])
+  const [languageId, setLanguageId] = useState<string | null>(null)
+  const shown = translations.find((item) => item.id === languageId) ?? null
   const cues = useMemo(
     () =>
-      derivedCaptions(doc, {
-        charactersPerLine: norms.charactersPerLine.value,
-        linesPerCaption: norms.linesPerCaption.value,
-      }),
-    [doc, norms.charactersPerLine.value, norms.linesPerCaption.value],
+      shown
+        ? captionsFromSections(translationSectionBodies(doc.sections, shown), rules)
+        : derivedCaptions(doc, rules),
+    [doc, shown, rules],
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   // `spokenWpm` (ADR 0042 §3), not the bare Format clock — this document's own runtime
@@ -456,8 +481,32 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
           breaking, are explanation — they are in Help now (N6). */}
       <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
 
+      {/* Captions per language (de-personalization #6): the original, plus any language
+          the writer has translated on the Translations page. The switcher only appears
+          once there IS a translation, so an untranslated script reads exactly as before. */}
+      {translations.length > 0 && (
+        <label className="dl-lang">
+          <span className="w-label">Language</span>
+          <select
+            className="ed-input dl-lang__select"
+            value={languageId ?? ''}
+            onChange={(event) => setLanguageId(event.target.value || null)}
+          >
+            <option value="">Original (the script)</option>
+            {translations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.language.trim() || 'Untitled language'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <div className="dl-actions">
-        <DownloadButton label="Download the untimed draft" file={() => captionsText(doc, labels)} />
+        <DownloadButton
+          label="Download the untimed draft"
+          file={() => (shown ? translationCaptionsText(doc, shown, labels) : captionsText(doc, labels))}
+        />
       </div>
 
       <dl className="dl-facts">
@@ -493,7 +542,11 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
       </dl>
 
       {cues.length === 0 ? (
-        <p className="w-empty dl-empty">There is no prose in the script yet, so there is nothing to caption.</p>
+        <p className="w-empty dl-empty">
+          {shown
+            ? 'This language has no translated prose yet — add it on the Translations page.'
+            : 'There is no prose in the script yet, so there is nothing to caption.'}
+        </p>
       ) : (
         <ol className="dl-cues">
           {cues.map((cue) => (
@@ -511,6 +564,114 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
             </li>
           ))}
         </ol>
+      )}
+    </div>
+  )
+}
+
+/* ---- translations (de-personalization #6) ----------------------------------- */
+
+/**
+ * The script's words in other languages, aligned by SECTION — the writer's own, typed or
+ * pasted, never machine-translated (ADR 0004). N languages, because YouTube and Netflix
+ * both carry unbounded language tracks. This is where a translation is AUTHORED; the
+ * captions for each language fall out on the Captions page (its language switcher).
+ *
+ * The shape is the studio's own list-then-editor: a list of languages on one side, the
+ * section-by-section editor for the one you are on beside it — the same shape the shorts
+ * and screen-note views use, so a third editing surface is not a fourth invention.
+ */
+function Translations({
+  document: doc,
+  node,
+  onAddTranslation,
+  onRemoveTranslation,
+  onSetTranslationLanguage,
+  onSetTranslationSection,
+}: NodeProps) {
+  const translations = useMemo(() => translationsOf(doc), [doc])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [newId, setNewId] = useState<string | null>(null)
+  const selected: Translation | null =
+    translations.find((item) => item.id === selectedId) ?? translations[0] ?? null
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // A just-added language reveals itself and takes the caret in its name field — the same
+  // reveal rule a new section, short and screen note follow.
+  useEffect(() => {
+    if (!newId) return
+    listRef.current?.querySelector<HTMLInputElement>(`[data-lang-id="${newId}"] input`)?.focus()
+    setSelectedId(newId)
+    setNewId(null)
+  }, [newId, translations])
+
+  return (
+    <div className="dl-view">
+      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.translations" />
+
+      <div className="dl-actions">
+        <button type="button" className="ed-control dl-btn" onClick={() => setNewId(onAddTranslation(''))}>
+          Add a language
+        </button>
+      </div>
+
+      {translations.length === 0 ? (
+        <p className="w-empty dl-empty">
+          Nothing here yet. Add a language, then write the script in it, section by section.
+        </p>
+      ) : (
+        <div className="dl-tr">
+          <ul className="dl-tr-langs" ref={listRef}>
+            {translations.map((item) => (
+              // Working on a language is what selects it — the same posture as the shorts
+              // and screen-note rows, so the caret never leaves the field to pick one.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+              <li
+                className={cn('dl-tr-lang', item.id === selected?.id && 'is-shown')}
+                key={item.id}
+                data-lang-id={item.id}
+                onFocusCapture={() => setSelectedId(item.id)}
+                onMouseDown={() => setSelectedId(item.id)}
+              >
+                <input
+                  className="ed-input ed-input--well dl-input dl-tr-name"
+                  aria-label="Language"
+                  dir="auto"
+                  placeholder="Language, e.g. Arabic"
+                  value={item.language}
+                  onChange={(event) => onSetTranslationLanguage(item.id, event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="ed-control dl-btn dl-btn--quiet"
+                  onClick={() => onRemoveTranslation(item.id)}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {selected && (
+            <div className="dl-tr-sections">
+              {doc.sections.map((section) => (
+                <label className="dl-labelled" key={section.id}>
+                  <span className="w-label">
+                    <Bidi>{section.title || 'Untitled section'}</Bidi>
+                  </span>
+                  <textarea
+                    className="ed-input ed-input--well dl-input dl-tr-field"
+                    dir="auto"
+                    rows={3}
+                    placeholder="This section, in this language"
+                    value={selected.sections[section.id] ?? ''}
+                    onChange={(event) => onSetTranslationSection(selected.id, section.id, event.target.value)}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

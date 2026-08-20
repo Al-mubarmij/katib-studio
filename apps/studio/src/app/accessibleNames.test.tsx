@@ -333,6 +333,10 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         onLocateSection={() => undefined}
         onLinkSourcePassage={() => undefined}
         onOpenMaterial={() => undefined}
+        onAddTranslation={() => 't-new'}
+        onRemoveTranslation={() => undefined}
+        onSetTranslationLanguage={() => undefined}
+        onSetTranslationSection={() => undefined}
         onOpen={() => undefined}
       />,
     )

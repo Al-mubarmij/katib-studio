@@ -140,18 +140,23 @@ function balancePair(lines: string[], max: number): string[] {
 }
 
 /**
- * The caption draft this script currently makes: every section's prose, sentence by
- * sentence, wrapped to caption size.
+ * The caption cues for a set of section bodies, IN THE ORDER GIVEN — the one deriver, so
+ * the script's captions and a translation's captions (de-personalization #6) are split
+ * by identical rules and can never diverge.
  *
  * Section TITLES are not captions — they are the writer's outline, not words anybody
  * says — so only bodies are read. A section with no prose contributes nothing rather
- * than an empty caption.
+ * than an empty caption, which is also how an untranslated section drops out of a
+ * translation's caption draft.
  */
-export function derivedCaptions(doc: StudioDocument, rules: CaptionRules): CaptionCue[] {
+export function captionsFromSections(
+  sections: readonly { id: string; body: string }[],
+  rules: CaptionRules,
+): CaptionCue[] {
   const max = Math.max(1, Math.floor(rules.charactersPerLine))
   const perCue = Math.max(1, Math.floor(rules.linesPerCaption))
   const cues: CaptionCue[] = []
-  for (const section of doc.sections) {
+  for (const section of sections) {
     for (const sentence of splitSentences(section.body)) {
       const lines = wrapWords(words(sentence), max)
       for (let index = 0; index < lines.length; index += perCue) {
@@ -162,6 +167,11 @@ export function derivedCaptions(doc: StudioDocument, rules: CaptionRules): Capti
     }
   }
   return cues
+}
+
+/** The caption draft for the script itself: every section's prose, wrapped to size. */
+export function derivedCaptions(doc: StudioDocument, rules: CaptionRules): CaptionCue[] {
+  return captionsFromSections(doc.sections, rules)
 }
 
 /**

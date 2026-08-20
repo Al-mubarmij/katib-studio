@@ -65,7 +65,6 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { type StudioDocument } from './document'
-import { transcriptsOf } from './transcripts'
 import { type Format } from './types'
 import { escapeHtml, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -227,25 +226,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
   },
 
-  // ---- the two transcripts (ADR 0036 §3) -------------------------------------
-  //
-  // Verbatim, with one header line naming what the file is so a recipient cannot mistake
-  // it for the script. Nothing is tidied: what was said is what was said, and a
-  // translation the writer pasted is theirs.
-  'publish.transcript.recorded': ({ document }) => {
-    const text = (transcriptsOf(document).recorded ?? '').trim()
-    return text ? `AS-RECORDED TRANSCRIPT — not the script.\n\n${text}\n` : ''
-  },
-  'publish.transcript.translated': ({ document }) => {
-    const record = transcriptsOf(document)
-    const text = (record.translated ?? '').trim()
-    if (!text) return ''
-    const language = (record.translatedLanguage ?? '').trim()
-    const header = language
-      ? `TRANSLATED TRANSCRIPT (${language}) — not the script, and not translated by the studio.`
-      : 'TRANSLATED TRANSCRIPT — not the script, and not translated by the studio.'
-    return `${header}\n\n${text}\n`
-  },
+  // The as-recorded and translated TRANSCRIPTS that used to live here are CUT
+  // (de-personalization #6): what was actually said is a post-production record, out of
+  // place in a pre-production tool. Translations of the script now live per-section and
+  // reach a recipient as the script's own caption draft in each language (the Captions
+  // deliverable) — a packet folder of per-language caption files is a named, deferred
+  // packet-revision pass (ADR 0008), not smuggled into this cut.
 
   // ---- packaging (ADR 0024's own records and derivations) ---------------------
   'publish.packaging.titles': ({ document }) => {

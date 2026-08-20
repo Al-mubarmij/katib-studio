@@ -201,7 +201,6 @@ const OPEN_VIEW: Record<ProjectViewId, () => void> = {
   brief: () => click(treeRow('Brief')),
   packaging: () => click(treeRow('Packaging')),
   deliverables: () => click(treeRow('Deliverables')),
-  transcript: () => click(treeRow('Transcripts')),
   material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),
   publish: () => click(menuRow('File', 'Hand off')),
 }

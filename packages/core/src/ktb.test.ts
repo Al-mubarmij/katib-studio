@@ -36,7 +36,7 @@ import {
 } from './packaging'
 import { briefOf } from './brief'
 import { marksOf } from './textMarks'
-import { transcriptsOf } from './transcripts'
+import { translationsOf } from './translations'
 import { runtimeTargetOf } from './targets'
 import {
   createProject,
@@ -691,20 +691,20 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
 })
 
 /**
- * N7's two new records, through the portable file (ADR 0035, ADR 0036). Formatting is a
- * SPAN over the plain string and the transcripts are two texts beside it, so the archive
+ * Two records through the portable file (ADR 0035; de-personalization #6). Formatting is
+ * a SPAN over the plain string and the translations are texts beside it, so the archive
  * has to validate both — and read a hand-edited one back into range rather than trusting
  * it.
  */
-describe('formatting marks and transcripts survive a .ktb round trip (N7)', () => {
+describe('formatting marks and translations survive a .ktb round trip', () => {
   // Deliberately loosely typed: these cases hand the parser values a TypeScript caller
   // could not produce, which is exactly what a hand-edited archive is.
-  const bundle = (marks: unknown, transcripts?: unknown): KtbBundle => {
+  const bundle = (marks: unknown, translations?: unknown): KtbBundle => {
     const document = createDocument(FORMAT, { now: NOW, id: 'document', title: 'Script' })
     const first = document.sections[0]!
     const section = { ...first, id: 'section', title: 'Hook', body: 'The reactor was running.', marks }
     const doc: Record<string, unknown> = { ...document, sections: [section] }
-    if (transcripts !== undefined) doc.transcripts = transcripts
+    if (translations !== undefined) doc.translations = translations
     return {
       ktbFormatVersion: 1,
       app: 'katib-studio',
@@ -751,19 +751,18 @@ describe('formatting marks and transcripts survive a .ktb round trip (N7)', () =
     expect(parsed.documents[0]!.sections[0]!.marks).toBeUndefined()
   })
 
-  it('carries the two transcripts, and keeps no key for an empty record', () => {
+  it('carries the translations, and keeps no key for an empty list', () => {
     const parsed = validateKtbAggregate(
       parseKtb(
         serializeKtb(
-          bundle(undefined, { recorded: 'what was said', translatedLanguage: 'Arabic' }),
+          bundle(undefined, [{ id: 't1', language: 'Arabic', sections: { section: 'النص' } }]),
         ),
       ),
     )
-    expect(transcriptsOf(parsed.documents[0]!)).toEqual({
-      recorded: 'what was said',
-      translatedLanguage: 'Arabic',
-    })
-    const empty = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined, {}))))
-    expect(empty.documents[0]!.transcripts).toBeUndefined()
+    expect(translationsOf(parsed.documents[0]!)).toEqual([
+      { id: 't1', language: 'Arabic', sections: { section: 'النص' } },
+    ])
+    const empty = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined, []))))
+    expect(empty.documents[0]!.translations).toBeUndefined()
   })
 })

@@ -1,11 +1,13 @@
 # Launcher prompt — current Studio cold start
 
-_Rewritten 2026-08-21 after **#5, a quote card is an outside voice pinned by position, shipped**
-(ADR 0052, superseding ADR 0032, revising ADR 0025): the 3-way "Card shows" chooser cut for one
-editable field + a copy-on-pull (the owner chose copy over ADR 0032's live link), a picture slot
-on the static frame, browser-verified. The same commit restored the launcher's guard phrase that
-a prior docs commit had dropped (the Feature Register check was red at HEAD). **Rewrite this file
-whenever a phase ships** — a launcher that describes last week's studio is worse than none._
+_Rewritten 2026-08-21 after **#6, captions per language / the transcript cut, shipped**
+(ADR 0053, superseding ADR 0036 §3): the transcript feature is gone (model, view, root tree node,
+.ktb persistence, packet folder — FR-U267 retired), a new `translations.ts` holds N per-section
+translations, captions derive per language through one deriver, authored in a `deliverable.translations`
+view beside Captions; browser-verified. **This completes the six audit items of the de-personalization
+pass.** A separate shot-list UI audit also landed this session (`research/shot-lists-av-scripts-and-
+paper-edits.md`, committed) — its empty-groups finding folds into #7. **Rewrite this file whenever a
+phase ships** — a launcher that describes last week's studio is worse than none._
 
 Paste everything inside the fence.
 
@@ -50,14 +52,23 @@ items, their direction and build order live in roadmap.md under "The de-personal
     picture slot ("Photo of {speaker}", never a file). Existing cards fold forward by tolerant
     reading (only writer-authored quoteText carries; no migration machinery). Lower third
     untouched. Browser-verified. Do not re-add the chooser or a live-link mode on spec.
+  - #6 Captions per language / the transcript cut (ADR 0053, supersedes ADR 0036 §3) — the
+    transcript feature is GONE (Transcripts record, transcripts.ts, the `transcript` root tree
+    node + TranscriptView, its .ktb persistence, the `05-transcripts/` packet folder + serializers;
+    FR-U267 retired) because "what was actually said" is post-production and this studio ends at
+    Hand off. A new translations.ts holds N per-language translations aligned BY SECTION
+    (Translation = { id, language, sections }); captions.ts gained `captionsFromSections` (the one
+    deriver; derivedCaptions is a thin wrapper); the Captions deliverable gained a language switcher
+    + `translationCaptionsText`; translations are authored in a new `deliverable.translations` view
+    beside Captions (list-of-languages + per-section editor). No machine translation, section-level
+    not sentence-level. Browser-verified. DEFERRED (named): per-language caption FILES in the Hand
+    off packet (OPEN-QUESTIONS B10 — a packet-revision pass; the 05-transcripts folder is gone, not
+    replaced). Do not re-add a transcript or seed one from the script on spec.
 
-Next, in order — each its own ADR + gate-green commit. #6 is the last reframe; #7 and #8 were
-adopted 2026-08-21 from this session's research and MUST be built to the FAMILIAR STANDARD the
-research found (they are NOT owner-taste choices — the studio follows the standard, and
+Next, in order — each its own ADR + gate-green commit. #7 and #8 were adopted 2026-08-21 from this
+session's research (now recorded in roadmap.md too, not just here) and MUST be built to the FAMILIAR
+STANDARD the research found (they are NOT owner-taste choices — the studio follows the standard, and
 "personalize it / keep as-is" is never on the menu):
-
-  - #6 Captions + translation — REFRAMED: CUT the transcript feature; captions derive from
-    the script; add translations aligned by section. Supersedes ADR 0036 §3.
 
   - #7 Seed structure, don't impose it. Research: docs/studio/research/seeded-section-
     templates-and-roles.md (verdict: no surveyed tool stamps a fixed section skeleton on every
@@ -92,8 +103,8 @@ research found (they are NOT owner-taste choices — the studio follows the stan
   - Roadmap-later — planning only, not standing implementation authorization; needs owner adoption:
     project-type expansion; the fiction runtime multipliers.
 
-#5 is done; #6 (the last reframe) was verified consistent with HEAD, its structure intact.
-#6–#8 above ARE authorized (owner-directed); the roadmap-later bucket is not.
+#5 and #6 are done — the six audit items are complete. #7 and #8 above ARE authorized
+(owner-directed, in roadmap.md); the roadmap-later bucket is not. #7 is next.
 
 ## Five rules that override everything (the owner should not have to repeat these)
 

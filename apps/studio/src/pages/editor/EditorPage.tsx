@@ -92,7 +92,6 @@ import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { PublishView } from './publish/PublishView'
 import { DeliverablesView } from './deliverables/DeliverablesView'
 import { BriefView } from './brief/BriefView'
-import { TranscriptView } from './transcripts/TranscriptView'
 import { PackagingView } from './packaging/PackagingView'
 import { roleLabel } from './InspectorTab'
 import './projectTree.css'
@@ -566,7 +565,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectBrief,
     projectBrief,
     readDocument,
-    editTranscripts,
+    addTranslation,
+    removeTranslation,
+    setTranslationLanguage,
+    setTranslationSection,
     addScreenNote,
     editScreenNote,
     pullScreenNoteSourceQuote,
@@ -3247,6 +3249,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onOpenMaterial={openMaterial}
             newScreenNoteId={newScreenNoteId}
             onNewScreenNoteRevealed={() => setNewScreenNoteId(null)}
+            onAddTranslation={addTranslation}
+            onRemoveTranslation={removeTranslation}
+            onSetTranslationLanguage={setTranslationLanguage}
+            onSetTranslationSection={setTranslationSection}
             onOpen={(id) => {
               setActiveDeliverableId(id)
               // Opening a child from the overview reveals its row in the tree too, so
@@ -3276,11 +3282,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             sourceJumpLinkId={sourceJumpLinkId}
             onSourceJumpHandled={() => setSourceJumpLinkId(null)}
           />
-        ) : projectView === 'transcript' ? (
-          /* The two transcripts (`FR-U267`, ADR 0036 §3). Like Packaging and
-             Deliverables it acts on the OPEN document and names it, until N8 re-homes
-             all three under each document in the tree. */
-          <TranscriptView document={activeDocument} onEdit={editTranscripts} />
         ) : projectView === 'publish' && publishRecipe && deliverablesProfile && activeFormat ? (
           <PublishView
             document={activeDocument}

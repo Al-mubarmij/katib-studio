@@ -113,8 +113,6 @@
        comment, on purpose — `menubar.test.ts` and `theFoldHasACue.test.ts` both read
        these two lists with a non-greedy match that ends at the first closing bracket
        after `.ed-ms-scroll,`, so one here would silently truncate what they check. */
-    .tr-view,
-    .tr-text,
     .cmdk-list,
     .doc-move__menu
   ) {
@@ -157,8 +155,6 @@
        comment, on purpose — `menubar.test.ts` and `theFoldHasACue.test.ts` both read
        these two lists with a non-greedy match that ends at the first closing bracket
        after `.ed-ms-scroll,`, so one here would silently truncate what they check. */
-    .tr-view,
-    .tr-text,
     .cmdk-list,
     .doc-move__menu
   ):is(:hover, :has(:focus-visible), .is-scrolling) {

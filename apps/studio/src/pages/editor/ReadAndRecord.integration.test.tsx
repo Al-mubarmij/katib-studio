@@ -15,9 +15,10 @@ import { EditorPage, type EditorCommandBridge } from './EditorPage'
  * N7 — THE READ AND THE RECORD, driven the way a writer drives it: mount the real editor
  * page, make a YouTube video project, and then only touch the DOM.
  *
- * Four surfaces are under test here: the teleprompter lens (ADR 0036 §1), the delivery
- * mark's two homes (§2), the two transcripts (§3), and the Hand off preflight report
- * (§5). The canvas half of the phase — the marks and the soft break — is proved at the
+ * Three surfaces are under test here: the teleprompter lens (ADR 0036 §1), the delivery
+ * mark's two homes (§2), and the Hand off preflight report (§5). The transcripts (§3) were
+ * cut in de-personalization #6; translations are covered in DeliverablesView.test.tsx.
+ * The canvas half of the phase — the marks and the soft break — is proved at the
  * round-trip level in `canvas/readAndRecord.canvas.test.ts`, which is where it lives.
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
@@ -94,17 +95,6 @@ afterEach(() => {
 function studio(): StudioValue {
   if (!latest) throw new Error('Studio did not mount')
   return latest
-}
-
-function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  const proto =
-    field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
-  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')
-  if (!descriptor?.set) throw new Error('value setter is unavailable')
-  act(() => {
-    descriptor.set?.call(field, value)
-    field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
-  })
 }
 
 function treeRow(label: string): HTMLElement {
@@ -280,56 +270,6 @@ describe('a delivery mark, beside the prose (FR-U264, ADR 0036 §2)', () => {
     expect(studio().activeDocument!.sections.find((s) => s.id === sectionId)!.body).not.toContain(
       'camera',
     )
-  })
-})
-
-describe('the two transcripts (FR-U267, ADR 0036 §3)', () => {
-  async function openTranscripts() {
-    await withScript()
-    act(() => treeRow('Transcripts').click())
-  }
-
-  it('has its own tree row and its own view, named so it cannot be read as the script', async () => {
-    await openTranscripts()
-    expect(q('.tr-head__title').textContent).toBe('Transcripts')
-    expect(all('.tr-panel__title').map((el) => el.textContent)).toEqual([
-      'As-recorded transcript',
-      'Translated transcript',
-    ])
-  })
-
-  it('says in words that it records nothing, translates nothing and merges nothing back', async () => {
-    await openTranscripts()
-    const blurb = q('.tr-head__blurb').textContent ?? ''
-    expect(blurb).toContain('records nothing')
-    expect(blurb).toContain('translates nothing')
-    expect(blurb).toContain('merged back')
-    // And there is no button that would do any of those things.
-    expect(all<HTMLButtonElement>('button').map((el) => el.textContent?.trim())).not.toContain(
-      'Apply to the script',
-    )
-  })
-
-  it('keeps what is pasted, counts it separately, and never adds it to the script', async () => {
-    await openTranscripts()
-    const before = studio().activeDocument!.sections[0]!.body
-    setValue(q<HTMLTextAreaElement>('#tr-recorded'), 'So we started the test at two in the morning.')
-    expect(q('.tr-count').textContent).toContain('10 words')
-    expect(q('.tr-count').textContent).toContain('not counted in the script')
-    expect(studio().activeDocument!.sections[0]!.body).toBe(before)
-    expect(studio().activeDocument!.transcripts?.recorded).toContain('two in the morning')
-  })
-
-  it('states, without fixing it, that a language was named with nothing in it', async () => {
-    await openTranscripts()
-    setValue(q<HTMLInputElement>('#tr-language'), 'Arabic')
-    expect(q('.tr-note').textContent).toContain('not pasted a translation')
-  })
-
-  it('holds Arabic exactly as pasted', async () => {
-    await openTranscripts()
-    setValue(q<HTMLTextAreaElement>('#tr-translated'), 'كان المفاعل يعمل في تجربة.')
-    expect(studio().activeDocument!.transcripts?.translated).toBe('كان المفاعل يعمل في تجربة.')
   })
 })
 

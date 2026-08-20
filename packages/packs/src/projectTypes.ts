@@ -33,12 +33,9 @@ export type ProjectRootNodeId =
   | 'brief'
   | 'documents'
   | 'materials'
-  /**
-   * The as-recorded transcript and the translated one (`FR-U267`, ADR 0036 §3). Declared
-   * by a type that expects a piece to be PERFORMED and then transcribed; a project that
-   * is only ever read on a page never grows the node.
-   */
-  | 'transcript'
+  // The as-recorded/translated TRANSCRIPT root node was CUT (de-personalization #6):
+  // what was actually said is a post-production record. Translations of the script now
+  // live per-document under Deliverables (`deliverable.translations`), not at the project.
 
 /**
  * The nodes that hang under EACH DOCUMENT rather than under the project (ADR 0037).
@@ -244,7 +241,7 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   singleDocumentFormatIds: ['format.long-video'],
   // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
   // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
-  rootNodes: ['brief', 'documents', 'materials', 'transcript'],
+  rootNodes: ['brief', 'documents', 'materials'],
   documentNodes: ['packaging', 'deliverables'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.

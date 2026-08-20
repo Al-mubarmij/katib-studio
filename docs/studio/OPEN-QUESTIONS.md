@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after the de-personalization pass's #5 quote card → an outside voice pinned by position shipped (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -286,6 +286,20 @@ nothing is wrong yet.
 
 **To close it:** check a real Arabic build of Word or Docs before the studio ever ships
 an Arabic UI locale, and record the answer in the corpus entry.
+
+### B10. The Hand off packet has no per-language caption files yet — ADR 0053
+
+Captions per language (de-personalization #6) ship on the Captions deliverable, with a
+language switcher and a per-language download. The **Hand off packet** does not carry them:
+its recipe is a static registry of serializers keyed by artifact id, so a folder of N
+per-language caption files needs dynamic per-translation file generation — a
+`PUBLISH_BUILDER_REVISION` change, exactly the packet-revision shape #3's deferred
+shorts-CSV column has. The old `05-transcripts/` folder was removed, not replaced, so a
+translation reaches a recipient today only through the in-app per-language caption download.
+
+**To close it:** a packet-revision pass that adds a per-language caption folder to the
+recipe (dynamic files), bumps the builder revision, and updates the packet tests — its own
+small piece of work, named here so it is not lost by omission (ADR 0008).
 
 ---
 

@@ -108,7 +108,7 @@
  *    panel items, and its end is the writer's own last line with the caret in it.
  *  · The horizontal scrollers (`.ed-tabs`, `.ed-menubar`, `.ed-timeline-track`,
  *    `.ed-tension-row`, `.dl-table-scroll`) — there is no fold below them.
- *  · The text controls (`.mr-text`, `.tr-text`) — a `<textarea>`'s content box belongs
+ *  · The text controls (`.mr-text`) — a `<textarea>`'s content box belongs
  *    to the browser, and its own resize handle already says it is bounded.
  *  · The menus and pickers (`.cmdk-list`, `.ed-lanes-menu`, `.doc-move__menu`) — a
  *    popover is dismissed and re-opened, not read to the end, and its own edge is
@@ -137,7 +137,6 @@
     .br-view,
     .pk-view,
     .dl-view,
-    .tr-view,
     .mr-view
   ) {
   /* Half one: nothing but real content ever meets the bottom edge. Each of these
@@ -160,7 +159,6 @@
     .br-view,
     .pk-view,
     .dl-view,
-    .tr-view,
     .mr-view
   )
   > :last-child {

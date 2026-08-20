@@ -8,10 +8,8 @@ import { describe, expect, it } from 'vitest'
  * ── THE DEFECT ────────────────────────────────────────────────────────────────
  *
  * Content continued below the visible area of the Inspector, of the Navigator's tree
- * and of the Brief with nothing on screen saying so, and the Transcripts view could not
- * scroll AT ALL — 703px of it unreachable at 1280×720 with both transcripts empty,
- * because `.tr-view` was the one project view with no `overflow`, no padding and no page
- * background, and no ancestor of it scrolls either.
+ * and of the Brief with nothing on screen saying so. (The Transcripts view — once the
+ * worst case here, unable to scroll at all — was cut in de-personalization #6.)
  *
  * The signalling half of that has a name — the ILLUSION OF COMPLETENESS (Tognazzini
  * 1998; NN/g) — and `docs/studio/research/the-fold-and-scroll-cues.md` carries what the
@@ -41,7 +39,6 @@ const read = (path: string): string => readFileSync(resolve(process.cwd(), path)
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 const SCROLLPORT = strip(read('src/app/scrollport.css'))
-const SCROLLBARS = read('src/app/scrollbars.css')
 
 /** Every declaration under one EXACT selector, merged in source order. */
 function declarationsIn(css: string, selector: string): Record<string, string> {
@@ -137,12 +134,6 @@ const SCROLLPORTS: Scrollport[] = [
       'Deliverables is a page of unlike sections rather than one rhythmic list, so it ' +
       'has no single top-level gap to compare against; what it shares with the family ' +
       'is the padding rule, which is asserted for it like every other member.',
-  },
-  {
-    listed: '.tr-view',
-    own: '.tr-view',
-    sheet: 'src/pages/editor/transcripts/transcripts.css',
-    gapRule: '.tr-view',
   },
   {
     listed: '.mr-view',
@@ -299,55 +290,6 @@ describe('nothing scrolls in this studio without an answer to the fold', () => {
   it('each exception still says why, in words', () => {
     for (const [selector, reason] of Object.entries(EXCEPTIONS)) {
       expect(reason.length, `${selector} needs a reason, not a blank`).toBeGreaterThan(40)
-    }
-  })
-})
-
-/* ── the Transcripts view, made a citizen ─────────────────────────────────────── */
-
-describe('the Transcripts view scrolls like every other project view (C-047, member 4)', () => {
-  const TRANSCRIPTS = strip(read('src/pages/editor/transcripts/transcripts.css'))
-  const view = declarationsIn(TRANSCRIPTS, '.tr-view')
-
-  it('scrolls at all — the defect was that it did not, and nothing above it does either', () => {
-    // Measured before the fix at 1280×720 with both transcripts EMPTY: scrollHeight
-    // 1293px inside a 590px stage, `overflow: visible`, and `.ed-project-stage`,
-    // `.ed-body` visible with `.ed-root` hidden above them. 703px unreachable.
-    expect(view['overflow']).toBe('auto')
-    expect(view['min-block-size']).toBe('0')
-    expect(view['min-inline-size']).toBe('0')
-  })
-
-  it('wears the same page surface, padding and query container as its siblings', () => {
-    for (const sibling of [
-      'src/pages/editor/brief/brief.css',
-      'src/pages/editor/packaging/packaging.css',
-      'src/pages/editor/deliverables/deliverables.css',
-    ]) {
-      const selector = /\.(?:br|pk|dl)-view/.exec(read(sibling))?.[0] as string
-      const rule = declarationsIn(strip(read(sibling)), selector)
-      expect(view['background-color']).toBe(rule['background-color'])
-      expect(view['container-type']).toBe(rule['container-type'])
-    }
-    expect(view['padding-block-start']).toBeDefined()
-    expect(view['padding-inline']).toBeDefined()
-  })
-
-  it('caps the reading measure on its CONTENT, never on the scrollport', () => {
-    // A scrollport capped at 56rem leaves the rest of the stage as bare, unclickable
-    // background — the `.mr-view > *` precedent puts the measure on the children.
-    expect(view['max-inline-size']).toBeUndefined()
-    expect(declarationsIn(TRANSCRIPTS, '.tr-view > *')['max-inline-size']).toBe('56rem')
-  })
-
-  it('joins the app-wide quiet-scrollbar lists, both of them, now that it is a scroller', () => {
-    // Same check `menubar.test.ts` makes for `.ed-menubar`, and for the same reason: a
-    // name in only one of the two lists is either permanently invisible or never revealed.
-    const blocks = [...SCROLLBARS.matchAll(/\.ed-ms-scroll,[\s\S]*?\)/g)].map((m) => m[0])
-    expect(blocks).toHaveLength(2)
-    for (const block of blocks) {
-      expect(block).toMatch(/\.tr-view\b/)
-      expect(block).toMatch(/\.tr-text\b/)
     }
   })
 })

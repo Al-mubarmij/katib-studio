@@ -92,13 +92,11 @@ describe('the project tree model', () => {
       'Documents',
       'Materials',
       // Packaging and Deliverables are NOT here: they hang under each document now
-      // (ADR 0037 §2), because the records were always the document's.
-      // The two transcripts (`FR-U267`, ADR 0036 §3). Declared by the type, so a
-      // project whose work is never performed never grows the node.
-      'Transcripts',
+      // (ADR 0037 §2), because the records were always the document's. The Transcripts
+      // root node was CUT (de-personalization #6); translations live under Deliverables.
     ])
-    // All four are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
-    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0, 0])
+    // All three are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
+    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0])
   })
 
   it('never states the project"s name or its type — that fact"s one home is the bar', () => {
