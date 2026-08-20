@@ -24,7 +24,7 @@ import {
 import { type BriefProfile, type DeliverablesProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
-import { downloadBytes } from '@/shared/download'
+import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
@@ -100,15 +100,8 @@ export interface PublishViewProps {
 type Outcome =
   | { kind: 'idle' }
   | { kind: 'working' }
-  | { kind: 'done'; filename: string; paths: readonly string[] }
+  | { kind: 'done'; handoff: Handoff; paths: readonly string[] }
   | { kind: 'refused'; reasons: readonly string[] }
-
-/** How big the folder will be, in the units a person thinks in. */
-function humanSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} bytes`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export function PublishView(props: PublishViewProps) {
   const {
@@ -326,12 +319,22 @@ export function PublishView(props: PublishViewProps) {
     [chosenDocuments, bytesFor],
   )
 
-  /** How many files the whole folder will hold — job items once, the rest per document. */
+  /**
+   * How many FILES the whole folder will hold — job items once, the rest per document.
+   *
+   * Files, not items, and that is the fix rather than a detail (F4, C-040). This line
+   * used to count logical ITEMS while the line after the run counted physical FILES,
+   * so "25 items" was answered by "43 files" and read as a wrong number when it was
+   * two different questions shown as if comparable. One item can write several files —
+   * the same `item.files` loop `bytesFor` walks for the size — so counting them here
+   * makes the before and the after answer the same question.
+   */
   const chosenFileCount = useMemo(
     () =>
       chosenDocuments.reduce((total, target, index) => {
         const items = selectedPublishItems({ recipe, context: contextFor(target), selection })
-        return total + (index === 0 ? items : items.filter((item) => !isJobScoped(item))).length
+        const counted = index === 0 ? items : items.filter((item) => !isJobScoped(item))
+        return total + counted.reduce((files, item) => files + item.files.length, 0)
       }, 0),
     [chosenDocuments, recipe, contextFor, selection],
   )
@@ -383,8 +386,8 @@ export function PublishView(props: PublishViewProps) {
       generatedAt,
       sha256,
     })
-    downloadBytes(archive)
-    setOutcome({ kind: 'done', filename: archive.filename, paths: archive.paths })
+    const handoff = downloadBytes(archive)
+    setOutcome({ kind: 'done', handoff, paths: archive.paths })
   }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf, pace])
 
   return (
@@ -472,7 +475,7 @@ export function PublishView(props: PublishViewProps) {
                     <p className="w-note pb-item__note" id={`${id}-note`}>
                       {target === null
                         ? 'Still reading this one.'
-                        : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanSize(
+                        : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(
                             bytesFor(target),
                           )}`}
                     </p>
@@ -563,7 +566,7 @@ export function PublishView(props: PublishViewProps) {
         <p className="w-value pb-run__facts">
           {chosenDocuments.length}{' '}
           {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
-          {chosenFileCount === 1 ? 'item' : 'items'} · about {humanSize(estimatedBytes)} ·{' '}
+          {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
           <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
         </p>
         <p className="w-note pb-run__note">
@@ -586,8 +589,13 @@ export function PublishView(props: PublishViewProps) {
         <div className="pb-outcome" role="status" aria-live="polite">
           {outcome.kind === 'done' ? (
             <>
+              {/* NOT "Saved" (F4, C-040). Nothing here saved anything: the file was
+                  handed to the browser, which decides on its own whether and where it
+                  lands. `handoffMessage` is that sentence, shared by every download in
+                  the studio so none of them can quietly claim more. */}
               <p className="w-value pb-outcome__line">
-                Saved <Bidi>{outcome.filename}</Bidi> — {outcome.paths.length} files.
+                <Bidi>{outcome.handoff.filename}</Bidi>{' '}
+                {handoffMessage(outcome.handoff, outcome.paths.length)}
               </p>
               <ul className="w-meta pb-outcome__paths">
                 {outcome.paths.map((path) => (

@@ -1356,12 +1356,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
   }, [])
 
-  /** Jump to a section AND pulse it — what a locator row in the project tree does. */
+  /**
+   * Jump to a section AND pulse it — what a locator row in the project tree does.
+   *
+   * The caret goes with the page. ADR 0041 rule 5 says every reveal shares ONE
+   * mechanism ("adding a section, jumping from a comment, a locator row"), and this
+   * path was the lone exception: it scrolled and pulsed but never called the canvas
+   * bridge, so a tree row moved the view while leaving the keyboard wherever it had
+   * been — the section looked chosen and was not (C-030's real half; the reported
+   * "does not jump at all" was a mis-measurement, corrected 2026-08-20). The three
+   * lines below are now the same three, in the same order, that the comment jump and
+   * the link jump already use.
+   */
   const locateSection = useCallback(
     (id: string) => {
       transitionReadLens('manuscript')
       setProjectView(null)
       scrollToSection(id)
+      rangeActions.current?.focusSection(id)
       pulseSection(id)
     },
     [scrollToSection, pulseSection, transitionReadLens],
@@ -1694,13 +1706,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     ],
   )
 
-  // Only an identity-set change invalidates an A/B choice. The graph can be re-laid
-  // out or its labels changed without silently clearing the writer's selection.
   const historyVersionIdentity = [...new Set(historyVersions.map((version) => version.id))].sort().join('\u0000')
+
+  // A different document is a clean slate: different sections, different history.
   useEffect(() => {
     setComparisonSelection([])
     transitionReadLens('manuscript')
-  }, [activeDocId, historyVersionIdentity, transitionReadLens])
+  }, [activeDocId, transitionReadLens])
+
+  /**
+   * AN A/B PICK SURVIVES AS LONG AS THE VERSION IT NAMES DOES (F4, C-033).
+   *
+   * This used to clear BOTH picks whenever the identity set changed — and adding a
+   * version changes the identity set, so every ordinary save, and every "Lock draft",
+   * silently threw away a comparison the writer had set up. The production run caught
+   * it at Lock draft ("an unrelated control lost its state because a neighbour was
+   * used") but it was never about Lock draft: it was the guard being the wrong shape.
+   * The question is not "did the set change" but "is what I picked still there".
+   */
+  useEffect(() => {
+    const live = new Set(historyVersions.map((version) => version.id))
+    const kept = comparisonSelection.filter((id) => live.has(id))
+    if (kept.length === comparisonSelection.length) return
+    setComparisonSelection(kept)
+    // A comparison of something that is gone cannot stay on screen.
+    transitionReadLens('manuscript')
+  }, [historyVersionIdentity, historyVersions, comparisonSelection, transitionReadLens])
   const selectedComparisonVersions = useMemo(
     () =>
       comparisonSelection

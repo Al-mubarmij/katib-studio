@@ -181,7 +181,34 @@ export interface CommandContext {
   openTutorial: () => void
 }
 
-export interface Command {
+/**
+ * WHETHER A COMMAND APPLIES, AND WHY NOT — one fact, never two (F4, C-041).
+ *
+ * The production run found the File menu greying four rows with nothing anywhere
+ * saying why: no `title`, no description, no text. The instances were not the
+ * problem. The SHAPE was: `enabled` answered "can this run?" and there was nowhere
+ * at all for "why not", so every greyed row in the studio was silent by
+ * construction and each one would have had to be fixed by hand, forever.
+ *
+ * So the two are now ONE declaration and TypeScript enforces it: a command either
+ * says nothing about availability, or it says both. Writing `enabled` on its own is
+ * a type error, which is a guard nobody has to remember to run — the same reasoning
+ * ADR 0046 applies to the vocabulary and pattern tables, one level earlier.
+ *
+ * `whyDisabled` is only ever read when `enabled` is false, and it is written the way
+ * Apple's HIG asks for: say what would make it available, in the writer's words, not
+ * what is wrong ("Open a project first", never "No editor context").
+ */
+export type CommandAvailability =
+  | { enabled?: undefined; whyDisabled?: undefined }
+  | {
+      /** A command that doesn't apply is GREYED, never hidden. */
+      enabled: (ctx: CommandContext) => boolean
+      /** What would make it available — shown on the greyed row itself. */
+      whyDisabled: (ctx: CommandContext) => string
+    }
+
+export type Command = CommandAvailability & {
   /** Stable identity, e.g. 'file.save'. Also the menu row's key. */
   id: string
   /** Plain user language. A function when the label names what it acts on. */
@@ -192,14 +219,52 @@ export interface Command {
   shortcut?: string
   /** Rows sharing a group sit together; a separator is drawn where the group changes. */
   group?: string
-  /** Default true. A command that doesn't apply is GREYED, never hidden. */
-  enabled?: (ctx: CommandContext) => boolean
   /** Default true. Use sparingly — prefer disabled over hidden. */
   visible?: (ctx: CommandContext) => boolean
   /** When set, the row renders as a checkable toggle (a ✓ when true). */
   checked?: (ctx: CommandContext) => boolean
   run: (ctx: CommandContext) => void
 }
+
+/**
+ * The studio's standing preconditions, each declared ONCE with the sentence that says
+ * how to meet it. Spread into a command (`...NEEDS_PROJECT,`) so the test and its
+ * reason can never drift apart, and so forty rows do not carry forty spellings of the
+ * same sentence.
+ */
+const NEEDS_PROJECT = {
+  enabled: (c: CommandContext) => inEditor(c),
+  whyDisabled: () => 'Open a project first.',
+} as const
+
+const NEEDS_DOCUMENT = {
+  enabled: (c: CommandContext) => c.hasDocument,
+  whyDisabled: () => 'Open a document first.',
+} as const
+
+const NEEDS_EDITOR_VIEW = {
+  enabled: (c: CommandContext) => c.view === 'editor',
+  whyDisabled: () => 'Open a project first.',
+} as const
+
+const NEEDS_LIBRARY_VIEW = {
+  enabled: (c: CommandContext) => c.view === 'library',
+  whyDisabled: () => 'Go back to the Library first.',
+} as const
+
+const NEEDS_SECTION = {
+  enabled: (c: CommandContext) => c.editor?.selectedSection != null,
+  whyDisabled: () => 'Put the cursor in a section first.',
+} as const
+
+const NEEDS_MATERIAL = {
+  enabled: (c: CommandContext) => c.editor?.selectedMaterial != null,
+  whyDisabled: () => 'Choose a material in the Navigator first.',
+} as const
+
+/** A row that exists to name a capability the studio does not have yet. */
+const NOT_BUILT_YET = (what: string) =>
+  ({ enabled: () => false, whyDisabled: () => what }) as const
 
 /**
  * A registry entry: one command, or a contributor that builds commands from the live
@@ -293,8 +358,10 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
     group: 'formatting',
     // A caret is not a selection: formatting is something you do to words you have in
     // hand, which is the same rule that keeps the bar from existing over a bare caret.
-    enabled: (ctx) => inEditor(ctx) && ctx.editor?.canFormat === true,
-    run: (ctx) => ctx.editor?.toggleFormatMark?.(kind),
+    enabled: (ctx: CommandContext) => inEditor(ctx) && ctx.editor?.canFormat === true,
+    whyDisabled: (ctx: CommandContext) =>
+      inEditor(ctx) ? 'Select some words first.' : 'Open a project first.',
+    run: (ctx: CommandContext) => ctx.editor?.toggleFormatMark?.(kind),
   }
   return shortcut === undefined ? command : { ...command, shortcut }
 })
@@ -371,7 +438,9 @@ const REGISTRY: CommandEntry[] = [
           label: from ? `A ${from} is not made into anything else` : 'Open a document first',
           menu: ['File', 'New from Script'],
           group: 'new',
-          enabled: () => false,
+          ...NOT_BUILT_YET(
+            from ? 'Only a script is made into other documents.' : 'Open a document first.',
+          ),
           run: () => {},
         },
       ]
@@ -381,7 +450,7 @@ const REGISTRY: CommandEntry[] = [
       label: target.label,
       menu: ['File', 'New from Script'],
       group: 'new',
-      enabled: (c: CommandContext) => c.view === 'editor',
+      ...NEEDS_EDITOR_VIEW,
       run: (c: CommandContext) => c.newFromScript(target.id),
     }))
   },
@@ -395,6 +464,7 @@ const REGISTRY: CommandEntry[] = [
     // The key and the menu tell the same story: nothing to save, nothing happens
     // (and never a second save on top of one still in flight).
     enabled: (c) => c.dirty && !c.saving,
+    whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
     run: (c) => c.save(),
   },
   {
@@ -402,7 +472,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Rename…',
     menu: ['File'],
     group: 'save',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.rename(),
   },
   {
@@ -411,7 +481,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'save',
     shortcut: 'Mod+D',
-    enabled: (c) => c.hasDocument,
+    ...NEEDS_DOCUMENT,
     run: (c) => c.duplicate(),
   },
   // PROMISE 2 — "one document, one file, for another program to read."
@@ -426,6 +496,10 @@ const REGISTRY: CommandEntry[] = [
       menu: ['File', 'Export'],
       group: 'export',
       enabled: (c: CommandContext) => c.hasDocument && !entry.disabled && entry.preset !== undefined,
+      whyDisabled: (c: CommandContext) =>
+        c.hasDocument
+          ? `This document has nothing to put in a ${entry.label} yet.`
+          : 'Open a document first.',
       run: (c: CommandContext) => {
         if (entry.preset) c.exportFile(entry.preset)
       },
@@ -459,6 +533,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'handoff',
     enabled: (c) => c.editor?.canPublish === true,
+    whyDisabled: (c) =>
+      inEditor(c) ? 'Write something first — a hand-off needs a script.' : 'Open a project first.',
     run: (c) => c.editor?.publish?.(),
   },
   // PROMISE 4 — "the WHOLE project, out and back in." Neither of these is a document
@@ -483,7 +559,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Import older writing (.txt, .md)…',
     menu: ['File'],
     group: 'import',
-    enabled: (c) => c.view === 'library',
+    ...NEEDS_LIBRARY_VIEW,
     run: (c) => c.openBackCatalogueImport(),
   },
   // The occasional actions on THIS document's history. Task 1 also recommended nesting
@@ -497,7 +573,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Version history',
     menu: ['File'],
     group: 'history',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.versionHistory(),
   },
   {
@@ -506,6 +582,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'history',
     enabled: (c) => c.editor?.canCompareVersions === true,
+    whyDisabled: (c) =>
+      inEditor(c) ? 'Tick two saved versions in History first.' : 'Open a project first.',
     run: (c) => c.editor?.compareVersions?.(),
   },
   {
@@ -515,7 +593,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Lock draft…',
     menu: ['File'],
     group: 'history',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.lockDraft(),
   },
   {
@@ -525,7 +603,7 @@ const REGISTRY: CommandEntry[] = [
     label: (c) => (c.documentTitle ? `Delete "${shortenForLabel(c.documentTitle)}"` : 'Delete'),
     menu: ['File'],
     group: 'close',
-    enabled: (c) => c.hasDocument,
+    ...NEEDS_DOCUMENT,
     run: (c) => c.deleteDocument(),
   },
   {
@@ -534,7 +612,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'close',
     shortcut: 'Mod+W',
-    enabled: (c) => c.view === 'editor',
+    ...NEEDS_EDITOR_VIEW,
     run: (c) => c.close(),
   },
   {
@@ -569,6 +647,7 @@ const REGISTRY: CommandEntry[] = [
     group: 'undo',
     shortcut: 'Mod+Z',
     enabled: (c) => c.canUndo,
+    whyDisabled: () => 'Nothing to undo yet.',
     run: (c) => c.undo(),
   },
   {
@@ -578,6 +657,7 @@ const REGISTRY: CommandEntry[] = [
     group: 'undo',
     shortcut: 'Mod+Shift+Z',
     enabled: (c) => c.canRedo,
+    whyDisabled: () => 'Nothing to redo — you are at your latest change.',
     run: (c) => c.redo(),
   },
   ...FORMAT_COMMANDS,
@@ -587,7 +667,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Edit'],
     group: 'find',
     shortcut: 'Mod+F',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.findReplace(),
   },
   {
@@ -604,6 +684,16 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Edit'],
     group: 'links',
     enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? // Named precisely, because the run found a writer selecting words in the
+          // Direct quotation field and finding nothing armed (F4, C-073). A passage
+          // link is anchored in the source's OWN text by construction —
+          // `MaterialRangeAnchor` carries offsets into `material.body` and has no
+          // field saying which of a material's strings it means — so the quotation
+          // field cannot arm this, and saying which text to select is the fix.
+          'Select the words in the source’s own text first — a link points there, not at the Direct quotation.'
+        : 'Open a project first.',
     run: (c) => c.editor?.linkSourcePassage?.(),
   },
   // Link the section you are working in to one of your own sources. Rows come from the
@@ -617,7 +707,7 @@ const REGISTRY: CommandEntry[] = [
       label: material.title.trim() || 'Untitled material',
       menu: ['Edit', 'Link to source'],
       group: 'links',
-      enabled: (c: CommandContext) => c.editor?.selectedSection != null,
+      ...NEEDS_SECTION,
       run: (c: CommandContext) => {
         const sectionId = c.editor?.selectedSection?.id
         if (sectionId) c.linkMaterial(material.id, sectionId)
@@ -630,9 +720,9 @@ const REGISTRY: CommandEntry[] = [
       {
         id: 'edit.link.none',
         label: 'No materials yet',
+        ...NOT_BUILT_YET('Add a material in the Navigator first.'),
         menu: ['Edit', 'Link to source'],
         group: 'links',
-        enabled: () => false,
         run: () => {},
       },
     ]
@@ -655,7 +745,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Edit'],
     group: 'materials',
-    enabled: (c) => c.editor?.selectedMaterial != null,
+    ...NEEDS_MATERIAL,
     run: (c) => {
       const id = c.editor?.selectedMaterial?.id
       if (id) c.editor?.openMaterial?.(id)
@@ -670,7 +760,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Edit'],
     group: 'materials',
-    enabled: (c) => c.editor?.selectedMaterial != null,
+    ...NEEDS_MATERIAL,
     // The provider itself refuses to remove a still-linked material (unchanged by this
     // phase); this row does not duplicate that check, the same way `removeSection`
     // does not duplicate any of ITS own provider-side rules.
@@ -694,7 +784,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Save this line',
     menu: ['Edit'],
     group: 'memory',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.saveLine(),
   },
 
@@ -727,7 +817,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'sections',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.addSection(c.editor?.selectedSection?.id),
   },
   {
@@ -739,7 +829,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'sections',
-    enabled: (c) => c.editor?.selectedSection != null,
+    ...NEEDS_SECTION,
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.removeSection(id)
@@ -758,6 +848,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Insert'],
     group: 'alternates',
     enabled: (c) => (c.editor?.selectedSection?.body ?? '').trim().length > 0,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'Write something in this section first — a take is an alternative to it.',
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.addTake(id)
@@ -774,6 +868,10 @@ const REGISTRY: CommandEntry[] = [
     group: 'alternates',
     enabled: (c) =>
       c.editor?.selectedSection != null && c.editor.heldBeatsDeclared,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This format does not use Held Beats.',
     run: (c) => c.editor?.addHeldBeat(),
   },
   {
@@ -783,6 +881,10 @@ const REGISTRY: CommandEntry[] = [
     group: 'notes',
     shortcut: 'Mod+Alt+M',
     enabled: (c) => inEditor(c) && c.editor?.canAddComment === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select some words inside one section first.'
+        : 'Open a project first.',
     run: (c) => c.editor?.addComment?.(),
   },
   {
@@ -794,6 +896,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Insert'],
     group: 'notes',
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select the line of script this belongs to first.'
+        : 'Open a project first.',
     run: (c) => c.editor?.addOnScreenText?.(),
   },
   {
@@ -802,6 +908,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Insert'],
     group: 'notes',
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select the line of script this belongs to first.'
+        : 'Open a project first.',
     run: (c) => c.editor?.addQuoteCard?.(),
   },
 
@@ -839,7 +949,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'shorts',
-    enabled: (c) => c.editor?.selectedSection != null,
+    ...NEEDS_SECTION,
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.toggleReel(id)
@@ -876,6 +986,15 @@ const REGISTRY: CommandEntry[] = [
       if (!c.shortPromotion) return false
       return !c.shortPromotion.alreadyPromoted(selected.id)
     },
+    whyDisabled: (c) => {
+      const selected = c.editor?.selectedSection
+      if (!selected) return 'Put the cursor in a section first.'
+      if (selected.reel !== true) return 'Mark this section as a Short first.'
+      if (c.shortPromotion?.alreadyPromoted(selected.id) === true) {
+        return 'This Short already has its own document.'
+      }
+      return 'Open a project first.'
+    },
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.promoteShort(id)
@@ -893,7 +1012,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'promises',
-    enabled: (c) => c.editor?.selectedSection != null,
+    ...NEEDS_SECTION,
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.markPromiseSetup(id)
@@ -914,6 +1033,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Markers'],
     group: 'promises',
     enabled: (c) => c.editor?.selectedSection != null && c.openPromises.length > 0,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'Mark a section as a Setup first — a payoff answers one.',
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)
@@ -929,7 +1052,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Show navigator',
     menu: ['View'],
     shortcut: 'Mod+B',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.showSections ?? false,
     run: (c) => c.editor?.toggleSections(),
   },
@@ -938,7 +1061,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Show properties',
     menu: ['View'],
     shortcut: 'Mod+Alt+B',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.showProperties ?? false,
     run: (c) => c.editor?.toggleProperties(),
   },
@@ -949,7 +1072,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Show shelf',
     menu: ['View'],
     shortcut: 'Mod+J',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.showShelf ?? false,
     run: (c) => c.editor?.toggleShelf(),
   },
@@ -970,7 +1093,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Review writing',
     menu: ['View'],
     group: 'review',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.review(),
   },
   {
@@ -981,7 +1104,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+F',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.focusLens ?? false,
     run: (c) => c.editor?.toggleFocusLens(),
   },
@@ -991,7 +1114,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+K',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.skimLens ?? false,
     run: (c) => c.editor?.toggleSkimLens(),
   },
@@ -1005,7 +1128,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Shorts',
     menu: ['View'],
     group: 'lenses',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.reelsLens ?? false,
     run: (c) => c.editor?.toggleReelsLens(),
   },
@@ -1019,7 +1142,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Coverage',
     menu: ['View'],
     group: 'lenses',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.coverageLens ?? false,
     run: (c) => c.editor?.toggleCoverageLens(),
   },
@@ -1035,7 +1158,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Teleprompter',
     menu: ['View'],
     group: 'lenses',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.prompterLens ?? false,
     run: (c) => c.editor?.togglePrompterLens(),
   },
@@ -1061,21 +1184,21 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.marks.all',
     label: 'All',
     menu: ['View', 'Marks'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.setAllMarks(true),
   },
   {
     id: 'view.marks.none',
     label: 'None',
     menu: ['View', 'Marks'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.setAllMarks(false),
   },
   {
     id: 'view.marks.comments',
     label: 'Comments',
     menu: ['View', 'Marks'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.comments ?? true,
     run: (c) => c.editor?.toggleMark('comments'),
   },
@@ -1085,7 +1208,7 @@ const REGISTRY: CommandEntry[] = [
     // the exact Material-passage pointer (ADR 0020) — never "lineage" or "provenance".
     label: 'Source links',
     menu: ['View', 'Marks'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.sourceLinks ?? true,
     run: (c) => c.editor?.toggleMark('sourceLinks'),
   },
@@ -1095,7 +1218,7 @@ const REGISTRY: CommandEntry[] = [
     // anchored family with two kinds (ADR 0025), and they mark the writing identically.
     label: 'Screen-note anchors',
     menu: ['View', 'Marks'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.screenNotes ?? true,
     run: (c) => c.editor?.toggleMark('screenNotes'),
   },
@@ -1112,7 +1235,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.width.standard',
     label: 'Standard',
     menu: ['View', 'Editor width'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => (c.editor?.editorWidth ?? 'standard') === 'standard',
     run: (c) => c.editor?.setEditorWidth('standard'),
   },
@@ -1120,7 +1243,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.width.wide',
     label: 'Wide',
     menu: ['View', 'Editor width'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.editorWidth === 'wide',
     run: (c) => c.editor?.setEditorWidth('wide'),
   },
@@ -1128,7 +1251,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.width.full',
     label: 'Full',
     menu: ['View', 'Editor width'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.editorWidth === 'full',
     run: (c) => c.editor?.setEditorWidth('full'),
   },
@@ -1142,7 +1265,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.materialsBeside',
     label: 'Materials beside the script',
     menu: ['View'],
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     checked: (c) => c.editor?.besidePaneOpen ?? false,
     run: (c) => c.editor?.toggleBesidePane?.(),
   },
@@ -1166,7 +1289,7 @@ const REGISTRY: CommandEntry[] = [
       id: `view.readBeside.${material.id}`,
       label: material.title.trim() || 'Untitled material',
       menu: ['View', 'Read beside'],
-      enabled: inEditor,
+      ...NEEDS_PROJECT,
       checked: (c: CommandContext) =>
         (c.editor?.besidePaneOpen ?? false) && (c.editor?.isBesideExpanded?.(material.id) ?? false),
       run: (c: CommandContext) => c.editor?.readBeside?.(material.id),
@@ -1177,8 +1300,8 @@ const REGISTRY: CommandEntry[] = [
       {
         id: 'view.readBeside.none',
         label: 'No materials yet',
+        ...NOT_BUILT_YET('Add a material in the Navigator first.'),
         menu: ['View', 'Read beside'],
-        enabled: () => false,
         run: () => {},
       },
     ]
@@ -1201,7 +1324,7 @@ const REGISTRY: CommandEntry[] = [
       return shown ? `Read "${shown}" beside the script` : 'Read beside the script'
     },
     menu: ['View'],
-    enabled: (c) => c.editor?.selectedMaterial != null,
+    ...NEEDS_MATERIAL,
     checked: (c) => {
       const id = c.editor?.selectedMaterial?.id
       if (!id) return false
@@ -1218,7 +1341,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Default layout',
     menu: ['View'],
     group: 'layout',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.defaultLayout(),
   },
   {
@@ -1228,7 +1351,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Hide panels',
     menu: ['View'],
     group: 'layout',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.hidePanels(),
   },
   {
@@ -1236,7 +1359,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Save current layout',
     menu: ['View'],
     group: 'layout',
-    enabled: inEditor,
+    ...NEEDS_PROJECT,
     run: (c) => c.editor?.saveLayout(),
   },
   {
@@ -1245,6 +1368,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'layout',
     enabled: (c) => c.editor !== null && c.editor.hasSavedLayout,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Use “Save this layout” first — then this puts the panels back where they were.'
+        : 'Open a project first.',
     run: (c) => c.editor?.restoreLayout(),
   },
 
@@ -1350,6 +1477,16 @@ export function commandLabel(command: Command, ctx: CommandContext): string {
 
 export function commandEnabled(command: Command, ctx: CommandContext): boolean {
   return command.enabled?.(ctx) ?? true
+}
+
+/**
+ * Why this command is greyed, or null when it is not (F4, C-041). Every command that
+ * can be disabled declares this — `CommandAvailability` makes the pair a type error to
+ * separate — so this can never be the reason a greyed row says nothing.
+ */
+export function commandUnavailableReason(command: Command, ctx: CommandContext): string | null {
+  if (commandEnabled(command, ctx)) return null
+  return command.whyDisabled?.(ctx) ?? null
 }
 
 // ---- keyboard shortcuts ---------------------------------------------------
@@ -1467,6 +1604,7 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
       label: commandLabel(command, ctx),
       shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
       disabled: !enabled,
+      disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
       checked: command.checked ? command.checked(ctx) : undefined,
       run: () => {
         if (commandEnabled(command, ctx)) command.run(ctx)

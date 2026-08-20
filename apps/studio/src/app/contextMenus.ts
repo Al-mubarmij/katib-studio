@@ -48,6 +48,7 @@ import {
 import {
   commandEnabled,
   commandLabel,
+  commandUnavailableReason,
   formatShortcut,
   resolveCommands,
   type CommandContext,
@@ -228,6 +229,7 @@ function toAction(
     label: commandLabel(command, ctx),
     shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
     disabled: !commandEnabled(command, ctx),
+    disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
     checked: command.checked ? command.checked(ctx) : undefined,
     run: () => {
       if (commandEnabled(command, ctx)) command.run(ctx)

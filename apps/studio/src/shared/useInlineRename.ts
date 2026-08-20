@@ -38,6 +38,20 @@ export function useInlineRename(
   onCommit: (next: string) => void,
   /** Open for editing the moment it appears — used by a just-created project. */
   startOpen = false,
+  /**
+   * Told once per rename that the writer ANSWERED, whichever way — `kept` is true for
+   * Enter or a click away, false for Escape, and `typed` is the trimmed draft.
+   *
+   * It exists so a caller that needs to know the rename ended does not have to write
+   * its own Enter/Escape handler to find out. `ProjectBar` did exactly that: it used
+   * this hook for its state and then hand-rolled the key handling beside it, because
+   * "the writer settled on a name" was the one thing the hook did not report. That
+   * made it one of four hand-rolled copies of Enter-commits in the studio (F4).
+   *
+   * It fires even when the name did not change — keeping a name IS an answer, which is
+   * what stops the project bar asking again on the next save.
+   */
+  onSettle?: (kept: boolean, typed: string) => void,
 ): InlineRename {
   const [isEditing, setIsEditing] = useState(startOpen)
   const [draft, setDraft] = useState(value)
@@ -63,6 +77,7 @@ export function useInlineRename(
     const next = draft.trim()
     setIsEditing(false)
     if (next && next !== value) onCommit(next)
+    onSettle?.(true, next)
   }
 
   function cancel() {
@@ -70,6 +85,7 @@ export function useInlineRename(
     settledRef.current = true
     setIsEditing(false)
     setDraft(value)
+    onSettle?.(false, draft.trim())
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {

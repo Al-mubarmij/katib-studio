@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
-import { isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
+import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 
 /**
  * The top of the manuscript: the lens chips (Lanes · Focus · Skim · Reels) and, under
@@ -175,7 +175,7 @@ function LanesMenuDrop({
       className="ed-lanes-menu ed-lanes-menu--float"
       role="menu"
       aria-label="Keywords"
-      style={placed ?? { visibility: 'hidden' }}
+      style={floatingMenuStyle(placed)}
     >
       {children}
     </div>,

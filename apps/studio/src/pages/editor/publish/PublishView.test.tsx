@@ -8,6 +8,7 @@ import {
   LONG_VIDEO_PUBLISH_RECIPE,
   deliverablesProfileFor,
 } from '@katib/packs'
+import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { PublishView } from './PublishView'
 
@@ -23,6 +24,8 @@ import { PublishView } from './PublishView'
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
 }
+
+type DownloadModule = typeof DownloadModuleNamespace
 
 const NOW = '2026-08-16T09:30:00.000Z'
 
@@ -74,12 +77,20 @@ let host: HTMLElement | null = null
 /** Every file the view actually handed to the browser, so the bytes can be read back. */
 let saved: { filename: string; bytes: Uint8Array }[] = []
 
-vi.mock('@/shared/download', () => ({
-  downloadFile: () => {},
-  downloadBytes: (file: { filename: string; mime: string; bytes: Uint8Array }) => {
-    saved.push({ filename: file.filename, bytes: file.bytes })
-  },
-}))
+// Only `save()` is stubbed out — the honest-message and byte-formatting helpers are
+// the REAL ones, so a change to what a download claims is caught here rather than
+// asserted against a fake (F4, C-039/C-040).
+vi.mock('@/shared/download', async (importOriginal) => {
+  const real = await importOriginal<DownloadModule>()
+  return {
+    ...real,
+    downloadFile: () => ({ filename: '', bytes: 0 }),
+    downloadBytes: (file: { filename: string; mime: string; bytes: Uint8Array }) => {
+      saved.push({ filename: file.filename, bytes: file.bytes })
+      return { filename: file.filename, bytes: file.bytes.length }
+    },
+  }
+})
 
 /**
  * The chosen scope (ADR 0037 §3). `render` hands the view a job of ONE document, which
@@ -311,6 +322,36 @@ describe('the Hand off view', () => {
     // Every inner name carries the project's slug (ADR 0030 / R8).
     expect(outcome).toContain('01-script/why-chernobyl-exploded-teleprompter.txt')
     expect(outcome).not.toContain('04-working-notes')
+  })
+
+  /**
+   * TWO MEASUREMENTS, ONE QUESTION (F4, C-040).
+   *
+   * The production run read "4 documents · 25 items · about 270 KB" before the run and
+   * "43 files, 298 KB" after it, and reported the second number as wrong. Neither was:
+   * the first line counted logical ITEMS and estimated CONTENT bytes, the second counted
+   * physical FILES and real archive bytes. Two different questions, shown as if they
+   * were the same one. Both lines now count files.
+   */
+  it('counts FILES before the run, so the two lines answer the same question', async () => {
+    render()
+    const before = host?.querySelector('.pb-run__facts')?.textContent ?? ''
+    const promised = Number(/·\s*(\d+)\s*files?\s*·/.exec(before)?.[1] ?? '-1')
+    expect(promised, `the pre-flight line should count files: ${before}`).toBeGreaterThan(0)
+    await makeTheFolder()
+    const paths = host?.querySelectorAll('.pb-outcome__paths li').length ?? 0
+    expect(paths).toBe(promised)
+  })
+
+  it('never says "Saved" — the browser has the file, a disk may not (F4, C-040)', async () => {
+    render()
+    await makeTheFolder()
+    const outcome = host?.querySelector('.pb-outcome__line')?.textContent ?? ''
+    expect(outcome).not.toMatch(/\bSaved\b/i)
+    expect(outcome).toContain('Your browser has it')
+    // And it still names the file and states a real size, so it is not merely vaguer.
+    expect(outcome).toContain('.zip')
+    expect(outcome).toMatch(/\d+ (bytes|KB|MB)/)
   })
 
   it('will not run with everything unticked', () => {

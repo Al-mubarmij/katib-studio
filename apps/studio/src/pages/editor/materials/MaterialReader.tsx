@@ -497,7 +497,8 @@ function MaterialFieldStack({
         />
         <p className="w-note mr-field__note">
           A quote card can be set to show these exact words while your script paraphrases.
-          Nothing compares the two.
+          Nothing compares the two. To link a passage to your script, select it in the
+          source’s own text above — a link points there, not here.
         </p>
       </div>
 

@@ -124,7 +124,28 @@ carrying the basis in its own tooltip. C-056 and C-057 are closed.
 
 ---
 
-## F4 — Every control does what it says
+## F4 — Every control does what it says  *(SHIPPED 2026-08-20 — ADR 0047)*
+
+> **SHIPPED.** Built as re-scoped on the owner's word, with C-019 and C-020 folded in.
+> **Read ADR 0047 before trusting anything below it:** the triage and code map on this
+> page were written before the phase ran, and the phase overturned several of them.
+> **Six of F4's fifteen rows were not product defects at all** — they were the
+> verification surface, and each was closed only against a positive control. The largest:
+> **automation coordinates are scaled wrong after a viewport resize** (a click reported at
+> `(1005, 494)` arrived at `(1072, 527)`, ×1.0667 = 1536/1440, and missed; at the native
+> viewport it landed exactly and worked), which closes C-028's whole cluster. Also: the
+> tool maps `"Return"` to `key: ""` (C-034 is not a defect) and every synthetic key carries
+> `event.code: ""` while letters are matched by physical key on purpose (C-035 is not a
+> defect). **The code map below is wrong about C-037** — `MenuBar.tsx` has had complete APG
+> handling all along; the defect was that a hidden-until-measured drop cannot take focus.
+> **And about C-073** — a passage link is anchored in the material's BODY by construction,
+> so wiring the quotation field would produce silently wrong offsets. **And the "four
+> hand-rolled Enter copies" was three plus one misdiagnosis**: the keyword field has a
+> suggestion list, which makes it a combobox, and APG gives Enter to the popup.
+> **Left open on purpose:** C-029 (no pending-state feature on an unmeasured lag — this
+> page's own rule), C-073's model gap, and the Enter key on "Lock draft", which this
+> harness cannot verify because it cannot perform implicit form submission at all.
+
 
 **Cuts:** C-028 … C-041, C-073, C-074.
 

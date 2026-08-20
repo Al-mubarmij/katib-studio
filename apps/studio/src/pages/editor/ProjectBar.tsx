@@ -58,7 +58,23 @@ export function ProjectBar({
   askForName = false,
   onNameChosen,
 }: ProjectBarProps) {
-  const rename = useInlineRename(projectTitle, () => undefined)
+  /**
+   * ONE rename behaviour, key handling included (F4). This used to take the hook's
+   * state and then write its own Enter/Escape handler beside it, purely to learn that
+   * the writer had answered — so the studio carried a fourth hand-rolled copy of
+   * "Enter commits this field". The hook reports the answer itself now (`onSettle`),
+   * and the field below wires straight onto `rename.onKeyDown` like every other.
+   */
+  const rename = useInlineRename(
+    projectTitle,
+    () => undefined,
+    false,
+    (kept, typed) => {
+      // Escape is an answer too — the writer looked at the name and kept it. Asking
+      // again on the next save would be a nag, and this studio does not nag.
+      onNameChosen?.(kept && typed ? typed : projectTitle)
+    },
+  )
   const { start, isEditing } = rename
 
   // The ask itself: open the field and select what is in it, so the first keystroke
@@ -69,15 +85,6 @@ export function ProjectBar({
     // just closed would trap them in it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askForName])
-
-  const settle = (keep: boolean) => {
-    const typed = rename.draft.trim()
-    if (keep) rename.commit()
-    else rename.cancel()
-    // Escape is an answer too — the writer looked at the name and kept it. Asking
-    // again on the next save would be a nag, and this studio does not nag.
-    onNameChosen?.(keep && typed ? typed : projectTitle)
-  }
 
   return (
     <header className="ed-topbar">
@@ -94,16 +101,8 @@ export function ProjectBar({
           value={rename.draft}
           aria-label="Project name"
           onChange={(event) => rename.setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              settle(true)
-            } else if (event.key === 'Escape') {
-              event.preventDefault()
-              settle(false)
-            }
-          }}
-          onBlur={() => settle(true)}
+          onKeyDown={rename.onKeyDown}
+          onBlur={rename.commit}
         />
       ) : (
         <span className="ed-project-name" title={projectTitle} onDoubleClick={rename.start}>

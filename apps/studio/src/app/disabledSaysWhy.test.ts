@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest'
+import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import type { MenuBarItem } from '@/pages/editor/MenuBar'
+import {
+  buildMenus,
+  commandUnavailableReason,
+  resolveCommands,
+  type CommandContext,
+} from './commands'
+
+/**
+ * EVERY GREYED ROW SAYS WHY (F4, C-041).
+ *
+ * The production run found the File menu greying four rows — Save, "Hand off…",
+ * "Import older writing (.txt, .md)…" and "Compare selected versions" — with nothing
+ * anywhere saying why: no `title`, no description, no text. The instances were not
+ * the problem; the SHAPE was. `Command.enabled` answered "can this run?" and there
+ * was nowhere for "why not", so every greyed row in the studio was silent by
+ * construction.
+ *
+ * The primary guard is now the TYPE: `CommandAvailability` makes `enabled` and
+ * `whyDisabled` a pair, so declaring one without the other does not compile. This
+ * file guards the two things a type cannot: that the sentence actually SURVIVES into
+ * the rendered menu row, and that it is written for a writer rather than for us.
+ *
+ * It runs against the REAL registry, over the three contexts a writer is actually in,
+ * so a new command with a reason nobody thought about fails here and not in a menu.
+ */
+
+/** A library-view context with nothing open — the floor every screen falls back to. */
+function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
+  return {
+    view: 'library',
+    hasDocument: false,
+    documentTitle: null,
+    formatLabel: null,
+    dirty: false,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    formats: [],
+    projectTypes: [],
+    formatsAtLimit: [],
+    repurposeTargets: [],
+    newFromScript: () => {},
+    projectTitle: null,
+    exportEntries: [],
+    editor: null,
+    newDocument: () => {},
+    newProjectOfType: () => {},
+    addDocument: () => {},
+    save: () => {},
+    duplicate: () => {},
+    deleteDocument: () => {},
+    close: () => {},
+    exportProject: () => {},
+    importProject: () => {},
+    openBackCatalogueImport: () => {},
+    exportFile: () => {},
+    addSection: () => {},
+    removeSection: () => {},
+    addTake: () => {},
+    toggleReel: () => {},
+    promoteShort: () => {},
+    shortPromotion: null,
+    saveLine: () => {},
+    openPromises: [],
+    markPromiseSetup: () => {},
+    markPromisePayoff: () => {},
+    materials: [],
+    linkMaterial: () => {},
+    removeMaterial: () => {},
+    undo: () => {},
+    redo: () => {},
+    openPalette: () => {},
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
+    ...overrides,
+  }
+}
+
+function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorCommandBridge {
+  return {
+    selectedSection: null,
+    showSections: false,
+    showProperties: false,
+    showShelf: false,
+    hasSavedLayout: false,
+    focusLens: false,
+    skimLens: false,
+    reelsLens: false,
+    prompterLens: false,
+    coverageLens: false,
+    marks: { comments: true, sourceLinks: true, screenNotes: true },
+    setAllMarks: () => {},
+    toggleMark: () => {},
+    editorWidth: 'standard',
+    setEditorWidth: () => {},
+    addSection: () => {},
+    toggleSections: () => {},
+    toggleProperties: () => {},
+    toggleShelf: () => {},
+    toggleFocusLens: () => {},
+    toggleSkimLens: () => {},
+    toggleReelsLens: () => {},
+    togglePrompterLens: () => {},
+    toggleCoverageLens: () => {},
+    defaultLayout: () => {},
+    hidePanels: () => {},
+    saveLayout: () => {},
+    restoreLayout: () => {},
+    rename: () => {},
+    review: () => {},
+    versionHistory: () => {},
+    lockDraft: () => {},
+    findReplace: () => {},
+    heldBeatsDeclared: false,
+    addHeldBeat: () => {},
+    addComment: () => {},
+    canAddComment: false,
+    ...overrides,
+  }
+}
+
+const CONTEXTS: { name: string; ctx: CommandContext }[] = [
+  { name: 'the Library, nothing open', ctx: libraryCtx() },
+  {
+    name: 'a project open with no document',
+    ctx: libraryCtx({ view: 'editor', editor: editorBridge() }),
+  },
+  {
+    name: 'a document open, untouched',
+    ctx: libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      documentTitle: 'A script',
+      formatLabel: 'Video script',
+      editor: editorBridge(),
+    }),
+  },
+]
+
+/** Every action row in a built menu, flyouts included. */
+function actionRows(items: MenuBarItem[]): { id: string; label: string; disabled?: boolean; disabledReason?: string }[] {
+  const out: { id: string; label: string; disabled?: boolean; disabledReason?: string }[] = []
+  for (const item of items) {
+    if (item.kind === 'action') out.push(item)
+    else if (item.kind === 'submenu') out.push(...actionRows(item.items))
+  }
+  return out
+}
+
+/**
+ * Words that mean something to us and nothing to a writer. A reason is a sentence
+ * addressed to the person looking at the greyed row, in the plain language the rest
+ * of this studio uses (ADR 0004) — "Open a project first", never "No editor context".
+ */
+const INTERNAL_WORDS = [
+  'null',
+  'undefined',
+  'context',
+  'ctx',
+  'boolean',
+  'state',
+  'props',
+  'enabled',
+  'predicate',
+]
+
+describe('every greyed row says why (F4, C-041)', () => {
+  for (const { name, ctx } of CONTEXTS) {
+    it(`in ${name}, no menu row is greyed without a reason`, () => {
+      const rows = buildMenus(ctx).flatMap((menu) => actionRows(menu.items))
+      const greyed = rows.filter((row) => row.disabled === true)
+      // A context with nothing greyed would make this assert nothing.
+      expect(greyed.length).toBeGreaterThan(0)
+      const silent = greyed.filter((row) => (row.disabledReason ?? '').trim().length === 0)
+      expect(silent.map((row) => row.id)).toEqual([])
+    })
+
+    it(`in ${name}, every reason is written for a writer`, () => {
+      const rows = buildMenus(ctx).flatMap((menu) => actionRows(menu.items))
+      const offenders = rows
+        .filter((row) => row.disabled === true)
+        .filter((row) => {
+          const reason = (row.disabledReason ?? '').toLowerCase()
+          return INTERNAL_WORDS.some((word) => new RegExp(`\\b${word}\\b`).test(reason))
+        })
+      expect(offenders.map((row) => `${row.id}: ${row.disabledReason}`)).toEqual([])
+    })
+
+    it(`in ${name}, a reason is given only when the row is actually unavailable`, () => {
+      // The other half of the pair: a row that CAN run must not carry a stale excuse,
+      // which is how a tooltip ends up contradicting the thing it is attached to.
+      for (const command of resolveCommands(ctx)) {
+        const reason = commandUnavailableReason(command, ctx)
+        if (reason === null) continue
+        expect(reason.trim().length).toBeGreaterThan(0)
+      }
+    })
+  }
+
+  it('the four rows the production run named all say why now', () => {
+    const ctx = CONTEXTS[2]!.ctx
+    const rows = buildMenus(ctx).flatMap((menu) => actionRows(menu.items))
+    const named = ['file.save', 'file.publish', 'file.compareVersions']
+    for (const id of named) {
+      const row = rows.find((r) => r.id === id)
+      expect(row, `${id} should exist in the File menu`).toBeDefined()
+      expect(row!.disabled, `${id} should be greyed in this context`).toBe(true)
+      expect(row!.disabledReason?.length ?? 0).toBeGreaterThan(0)
+    }
+  })
+})

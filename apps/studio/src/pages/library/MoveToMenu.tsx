@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { createPortal } from 'react-dom'
 import { type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
+import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 
 interface MoveToMenuProps {
   /** Named in the button's accessible label, so a screen reader hears which row it is. */
@@ -125,7 +125,7 @@ function MoveToMenuDrop({
       ref={dropRef}
       className="doc-move__menu doc-move__menu--float"
       role="menu"
-      style={placed ?? { visibility: 'hidden' }}
+      style={floatingMenuStyle(placed)}
     >
       {children}
     </ul>,

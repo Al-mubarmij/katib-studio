@@ -10,6 +10,7 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
+import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { CommentsGroup, HeldBeatsGroup, SourcesGroup, ThreadsCard } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
@@ -141,6 +142,46 @@ function mountComments() {
     return latest
   }
   return { studio, host: container }
+}
+
+/**
+ * The same card, but with the SELECTION controllable from outside — which is what the
+ * compose-draft behaviour is about (F4, C-038).
+ */
+function mountComposer() {
+  let latest: StudioValue | null = null
+  let setSelection: ((next: CanvasBodySelection | null) => void) | null = null
+
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    const [selection, setSel] = useState<CanvasBodySelection | null>(null)
+    setSelection = setSel
+    return (
+      <CommentsGroup
+        section={studio.activeDocument?.sections[0] ?? null}
+        selection={selection}
+        onSelectionChange={setSel}
+      />
+    )
+  }
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  const select = (next: CanvasBodySelection | null): void => {
+    act(() => setSelection?.(next))
+  }
+  return { studio, host: container, select }
 }
 
 function mountSources() {
@@ -414,6 +455,12 @@ describe('the selected section’s Keywords card', () => {
     act(() => {
       typeInto(input(), 'Arc')
     })
+    /**
+     * Enter is handled ON THE INPUT here, on purpose — this is a tag input with a
+     * suggestion list, so Enter belongs to the combobox pattern rather than to a form
+     * (WAI-ARIA APG combobox; the same rule every chip input follows). F4 tried making
+     * it a form and that was the wrong pattern; see `ThreadsCard`'s own comment.
+     */
     act(() => {
       const field = input()
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
@@ -437,6 +484,80 @@ describe('the selected section’s Keywords card', () => {
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(mountEl.querySelector('.ed-thread-input')).toBeNull()
+
     expect(mountEl.textContent).not.toContain('Cancelled')
+  })
+})
+
+/**
+ * A COMMENT DRAFT IS NOT LOST, AND NEVER MOVES (F4, C-038).
+ *
+ * The production run typed a comment, was interrupted, and found the text gone with no
+ * warning — "five checks to conclude it hadn't posted". The draft was one `useState` on
+ * the card, so it neither belonged to the words it was about nor survived being
+ * interrupted in any useful way: it vanished from the screen while still sitting in
+ * state, ready to reappear over a DIFFERENT selection.
+ */
+describe('a comment draft belongs to the words it is about (F4, C-038)', () => {
+  const composer = () => container?.querySelector<HTMLTextAreaElement>('.ed-comment-compose textarea') ?? null
+
+  async function withSelection() {
+    const mounted = mountComposer()
+    await act(async () => { await mounted.studio().createDocument(listFormats()[0]!.id) })
+    const sectionId = mounted.studio().activeDocument!.sections[0]!.id
+    act(() => { mounted.studio().editSection(sectionId, { body: 'alpha beta gamma' }) })
+    return { ...mounted, sectionId }
+  }
+
+  it('keeps what was typed when the selection goes away and comes back', async () => {
+    const { select, sectionId } = await withSelection()
+    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
+    select(words)
+    act(() => setTextareaValue(composer()!, 'half a thought'))
+    expect(composer()!.value).toBe('half a thought')
+
+    // Interrupted — not Cancel, not Add. This is the route that used to lose it.
+    select(null)
+    expect(composer()).toBeNull()
+    select(words)
+    expect(composer()!.value).toBe('half a thought')
+  })
+
+  it('never shows one selection’s draft over another’s', async () => {
+    const { select, sectionId } = await withSelection()
+    select({ sectionId, start: 0, end: 5, quote: 'alpha' })
+    act(() => setTextareaValue(composer()!, 'about alpha'))
+    select({ sectionId, start: 6, end: 10, quote: 'beta' })
+    // The defect this guards: the old single draft followed the writer to other words,
+    // so a note about one line could be posted against another.
+    expect(composer()!.value).toBe('')
+    act(() => setTextareaValue(composer()!, 'about beta'))
+    select({ sectionId, start: 0, end: 5, quote: 'alpha' })
+    expect(composer()!.value).toBe('about alpha')
+  })
+
+  it('Cancel really does throw it away — that is the writer saying so', async () => {
+    const { select, sectionId } = await withSelection()
+    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
+    select(words)
+    act(() => setTextareaValue(composer()!, 'never mind'))
+    const cancel = [...(container?.querySelectorAll<HTMLButtonElement>('.ed-comment-actions button') ?? [])]
+      .find((button) => button.textContent === 'Cancel')!
+    act(() => cancel.click())
+    select(words)
+    expect(composer()!.value).toBe('')
+  })
+
+  it('a posted comment leaves no draft behind on the same words', async () => {
+    const { studio, select, sectionId } = await withSelection()
+    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
+    select(words)
+    act(() => setTextareaValue(composer()!, 'a real note'))
+    const add = [...(container?.querySelectorAll<HTMLButtonElement>('.ed-comment-actions button') ?? [])]
+      .find((button) => button.textContent === 'Add comment')!
+    act(() => add.click())
+    expect(studio().activeDocument?.comments?.[0]?.body).toBe('a real note')
+    select(words)
+    expect(composer()!.value).toBe('')
   })
 })

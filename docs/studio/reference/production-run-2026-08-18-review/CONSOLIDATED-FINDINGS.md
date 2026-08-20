@@ -16,7 +16,13 @@ automation artifact — must be reproduced with a real browser before it may be 
 The fix plan that consumes this list is [`FIX-PHASES.md`](FIX-PHASES.md). Phase assignments are
 marked `F1`–`F11`.
 
-**Ledger reconciled 2026-08-20 for F1, F2 and F3.** This file is the ledger, and for a day and a
+**Ledger reconciled 2026-08-20 for F4** (ADR 0047), which closed or re-dispositioned eighteen rows —
+and found that **six of the fifteen it was handed were never product defects**, each closed only
+against a positive control on the same screen. The mechanism for each is recorded on its own row and
+in `HANDOFF.md` working constraint 7, which grew from four recorded blindnesses to seven. The single
+most useful one: **automation coordinates are scaled wrong after a viewport resize**, which explains
+the whole "controls ignore ordinary clicks" family (C-028) at once. Earlier: **reconciled 2026-08-20
+for F1, F2 and F3.** This file is the ledger, and for a day and a
 half it was not being kept: F1 shipped as ADR 0040 (`d62161d`) and F2 as ADR 0041 (`3e8b7e3`), and
 **not one of their 28 rows was moved off `open`** — only F3's C-056 and C-057 had ever been closed.
 Each F1 and F2 row has now been read against its ADR's own text and, in nearly every case, against
@@ -28,14 +34,14 @@ actually true rather than a blanket "the phase shipped, so it is fixed":
 - **4 not a defect** — C-017, C-022, C-023, C-024, each with the reason ADR 0041 recorded and, for
   three of them, real-click evidence that they did not reproduce.
 - **1 triage resolved** — C-025 was `needs triage`; it reproduced, was traced, and is fixed.
-- **1 needs a live check** — C-075, which no ADR names: F1 plausibly closed its reachability half
-  and F4 owns its link-model half, and only running the app settles the rest.
-- **2 still open, and this is the part worth acting on: C-019 and C-020.** Both sit inside the
-  C-012…C-027 block ADR 0041 took as its evidence, and neither is fixed, refused, or explained
-  anywhere in it — F2 simply shipped without them. They are left `open` rather than quietly
-  swept up with their neighbours, but their phase has already closed, **so nothing will pick them
-  up unless the owner gives them a home.** Flagged rather than reassigned: reordering an adopted
-  sequence is not this pass's call.
+- **C-075 is closed by F4** (ADR 0047): the reachability half was F1's, and the link-model half is
+  answered — C-074 is fixed, and C-073's gap is named as a data-model change needing its own ADR.
+- **C-019 and C-020 were given a home in F4 by the owner on 2026-08-20, and both closed as
+  not-a-defect** (ADR 0047). Clicking a heading places the caret AND selects the section — the
+  Inspector was watched following it live. Neither half of C-020 reproduces: `.ed-centre[hidden]`
+  computes `display: none` (shipped `0969ee0`, two days BEFORE the run), and nothing in the studio
+  virtualises. Both original sightings were reading artifacts, and the same artifact was made and
+  caught again inside F4 itself — see the F4 rows below.
 
 ---
 
@@ -113,11 +119,10 @@ shapes. → **F2**
 - **C-018** · data-loss risk · Deleting a selected paragraph silently deletes the quote card
   anchored in it, with no warning. Sightings: S3-19. (1) · fixed (F2 — ADR 0041, `3e8b7e3`) · F2
 - **C-019** · friction · Clicking a heading always enters rename mode; there is no way to
-  "select" a section by its heading. Sightings: S3-29. (1) · open (F2 SHIPPED WITHOUT IT — ADR 0041 does not cover this row and no later phase has claimed it; left open deliberately rather than swept up with its neighbours) · F2
+  "select" a section by its heading. Sightings: S3-29. (1) · **not a defect (F4 — ADR 0047)**: clicking a heading places the caret, which is what Word, Google Docs and Notion all do, AND selects that section — verified live with a real click, the Inspector switching from "Hook" to "Payoff beat" and its Keywords card following. "There is no way to select a section by its heading" is false: clicking the heading IS how. Given a home in F4 by the owner on 2026-08-20 · F4
 - **C-020** · friction · Off-screen paragraphs are unmounted from the DOM, so whole-document
   reads (search tools, screen readers) see only the visible portion. Sightings: S3-28, S3-47
-  (its inverse: a hidden surface stays mounted and confuses page-wide reads). (2) · open (F2 SHIPPED WITHOUT IT — ADR 0041 does not cover this row and no later phase has claimed it; left open deliberately rather than swept up with its neighbours) · F2
-
+  (its inverse: a hidden surface stays mounted and confuses page-wide reads). (2) · **not a defect (F4 — ADR 0047)**, both halves, and one half was mis-confirmed inside F4 itself before being caught. S3-47 ("Packaging and the whole script both loaded"): `.ed-centre` carries `hidden` AND `.ed-centre[hidden] { display: none }` — shipped `0969ee0`, 2026-08-16, two days BEFORE the run — so the editor has zero client rects and a manuscript-ONLY control string is absent from `document.body.innerText`. The earlier "confirmed" reading was `element.innerText` falling back to `textContent` on a non-rendered element, plus a control word ("Hook") that also appears in the tree and the Inspector. S3-28 ("off-screen paragraphs unmounted"): there is no virtualisation anywhere — no `content-visibility`, no windowing, and the one `IntersectionObserver` drives the scroll-spy only; ProseMirror renders the whole document, and a page-reading tool that truncates is what "probably not currently mounted" was. Given a home in F4 by the owner on 2026-08-20 · F4
 ## C. The page moves under the writer's hands — one cause: chrome layout is not stable
 
 - **C-021** · data-loss · The unsaved-changes banner inserts above and shifts the whole page
@@ -147,51 +152,47 @@ shapes. → **F2**
 - **C-028** · crash-grade friction · Library "Open", per-document "Open Script", crash-banner
   "Restore" and "← Library" all ignored ordinary clicks in sitting 2 (reload did not help; raw
   JS clicks worked); in sitting 3, on a fresh tab, Open and Restore worked first click.
-  Sightings: S2-1, S2-2, S2-3, S2-25, S2-64, S2-65, D17, D18, M3, M50. (10) · needs triage
-  (PARTIAL, 2026-08-20: 2 of its 4 named controls cleared with real clicks on a fresh tab — Library open and “← Library” each worked FIRST click. Per-document “Open Script” and the crash-banner “Restore” are still untested, so this row is NOT closed) · F4
+  Sightings: S2-1, S2-2, S2-3, S2-25, S2-64, S2-65, D17, D18, M3, M50. (10) · **not a defect (F4 — ADR 0047)** — ROOT FOUND, and it explains this whole family: **automation coordinates are scaled wrong after a viewport resize.** A click the tool reported at `(1005, 494)` arrived at the page as `(1072, 527)` — ×1.0667, exactly 1536/1440 — and landed on the wrong element; at the NATIVE viewport the identical click arrived exactly where asked and worked. The `ref` route is not immune (the tool resolves a ref to a coordinate first). All four named controls verified working on a FIRST ordinary click: Library "Open", "← Library", per-document "Open Script", and the crash-banner "Restore". This is also why "raw JS clicks worked" · F4
 - **C-029** · friction · Clicking a document row in the tree only changes which row LOOKS
   selected; the open document does not switch. Clicking the document's own name does nothing.
-  Sightings: S2-8, M49, D20, P19, M35. (5) · open, NARROWED — the wiring is correct and code-confirmed (`ProjectTree.tsx:376` → `activateTreeRow` case `open-document` → `StudioProvider.openDocument`, genuinely async over IndexedDB), so this is not a dead control. What is real is that the path has **no pending state anywhere** — no spinner, no disabled row — so any lag reads as "did nothing". **How perceptible that lag is could NOT be measured here**: the preview pane is a hidden tab whose `requestAnimationFrame` never fires and whose timers run long, so every duration taken through it is invalid. Needs a real browser to size · F4
+  Sightings: S2-8, M49, D20, P19, M35. (5) · **open, deliberately NOT fixed in F4 (ADR 0047 §7)**: the wiring is correct and code-confirmed, and the path is genuinely async over IndexedDB with no pending affordance — but whether that is PERCEPTIBLE still cannot be sized here, because the preview pane has no animation clock. F4’s own environment finding says in terms that this phase must not build a pending-state feature on an unmeasured lag, and it did not. Needs a real browser with a running clock · F4
 - **C-030** · friction · Clicking a section in the tree changes the Inspector but does not
   scroll/jump the page, contradicting the app's own tutorial ("jumps here and pulses").
-  Sightings: P6, S2-11, H10. (3) · open, but NOT for the reason written — corrected twice on 2026-08-20 and this is the settled reading. **The literal claim is false**: the page DOES go there. Re-tested with a settle, the click scrolled the manuscript from `scrollTop` 0 to 208 of 487 and the pulse rendered visibly in a screenshot. (The first triage called it reproduced on two bad measurements: reading `scrollTop` in the same breath as the click, and hunting a `.pulse` CSS class that `pulseSection` deliberately does not use — its own comment says ProseMirror strips `class` on re-render, which is why it uses the Web Animations API.) **What IS real is a code-confirmed gap**: `locateSection` (`EditorPage.tsx`) calls the page-local `scrollToSection` + `pulseSection` and NEVER the canvas bridge `focusSection`/`focusSectionOn`, so the caret and focus do not move. Three of the four reveal paths — add-a-section, locate-comment, locate-link — do call it. The tree section row is the lone exception, against ADR 0041 rule 5's own stated "one jump for every reveal" · F4
+  Sightings: P6, S2-11, H10. (3) · **fixed (F4 — ADR 0047 §4)**: the literal claim was false (corrected 2026-08-19 — the page DOES go there and pulse). The real, code-confirmed half is fixed: `locateSection` now calls the canvas bridge, so the caret goes with the page — which is what ADR 0041 rule 5 already required of every reveal, naming "a locator row" among them · F4
 - **C-031** · friction · Two tree rows are decoration: "Versions" only switches the Properties
   panel tab (appears to do nothing if that panel is closed) and "Shorts to cut" does not change
   the main view. Sightings: M13, S3-16, D55. (3) · open · F5
 - **C-032** · friction · History "Compare A and B" — under a heading promising to compare exact
-  text — does nothing when pressed: no panel, no error. Sightings: M8, S3-10, D30. (3) · not reproduced (2026-08-20 diagnosis) — with two saved versions selected as A and B, “Compare A and B” rendered a correct read-only diff: the A→B heading, both dates, the changed section and the inline highlighted text. The path is whole (`VersionsTab` → `openComparison` → `transitionReadLens('comparison')` → the comparison lens rendered in `ProseCanvas`) and untouched by F1/F2/F3, so there was no fix that could have closed it — it reads as the same artifact class the ledger already accepted for C-022/C-023/C-024. **Closing it needs one confirmation in a REAL browser**, because the rendering was watched through the preview pane · F4
+  text — does nothing when pressed: no panel, no error. Sightings: M8, S3-10, D30. (3) · **not a defect (F4 — ADR 0047 §6)** — confirmed live with a real click: with two versions ticked as A and B, "Compare A and B" opened the read-only comparison lens showing the A→B heading, both labels and dates, with the manuscript hidden behind it · F4
 - **C-033** · friction · "Lock draft" gives zero confirmation, silently clears its field, resets
   the A/B pickers, and the named version is buried at the bottom of an oldest-first list of
-  every ordinary save. Sightings: M9, D31, S3-48, S3-12, D34. (5) · open, CONFIRMED IN CODE (2026-08-20 diagnosis) and three separate defects, not one: `StudioProvider.lockDraft` contains **no `setNotice` call at all**, so nothing is said; `VersionsTab`'s `LockDraftBar` clears its own field with no confirmation; and the A/B reset is deliberate (any change to `historyVersionIdentity` clears `comparisonSelection`) but silent. The oldest-first order is `flatten(buildVersionTree(versions))`, parent-before-child, so a new milestone genuinely lands at the bottom · F4
+  every ordinary save. Sightings: M9, D31, S3-48, S3-12, D34. (5) · **fixed (F4 — ADR 0047 §4)**, and its third defect was broader than reported: `lockDraft` now says what it locked and where it went; and the A/B picks were being wiped by EVERY save, not by Lock draft — the guard cleared both whenever the version identity SET changed, and adding a version changes the set. The rule is now "a pick survives as long as the version it names does". An existing test was pinning the old behaviour and was rewritten to say so · F4
 - **C-034** · friction · Enter does not commit: the section Keyword field (only blur commits, a
   second keyword can overwrite the first), the new-project rename field. Sightings: M10, D35,
-  P34, H13. (4) · open, and it SPLITS (2026-08-20). **The Keyword field is real and now confirmed twice, independently**: a real Return left the text in the field, and a raw `KeyboardEvent` dispatched straight at the focused input came back with `defaultPrevented === false` — the handler never ran at all. That second check is not a timing measurement, which is why it survives the environment problem recorded below. Odder still, the code LOOKS right (`InspectorTab`'s `onDraftKeyDown` tests for Enter, calls `preventDefault()` and commits), so the seam is why that handler is not reached. **The new-project rename field does NOT reproduce** — it uses the shared `useInlineRename`, which commits on Enter correctly. So this row is one defect and one non-defect, and the fix is to make the Keyword field use the shared hook the other field already uses · F4
+  P34, H13. (4) · **not a defect (F4 — ADR 0047 §6)**: the Keyword field commits on a real `Enter` — `defaultPrevented === true`, the field closed and the chip appeared — with Escape on the SAME field as the positive control. Both earlier "independent" confirmations were the same artifact: this harness maps the key name `"Return"` to `key: ""`, an event that reaches the page and matches nothing. The field keeps its own Enter handler on purpose (it carries a suggestion list, so it is a combobox and APG gives Enter to the popup); an F4 attempt to make it a `<form>` was the wrong pattern and was reverted · F4
 - **C-035** · friction · ⌘S and ⌘J are advertised in the menus and do not fire — ⌘S never
   fires while focus is in any text field (Rights, Materials), and did not fire at all in
-  sitting 1. Sightings: P7, P13, M38, M55, S2-18, D10, H7, H8. (8) · open, and ISOLATED (2026-08-20 diagnosis): with the document dirty and focus in a plain Materials `<input>` (not ProseMirror, so outside the recorded synthetic-keydown gotcha), a real ⌘S chord did not save, and `File ▸ Save` from the menu saved immediately afterwards — proving the document was dirty and savable and the failure is the shortcut path alone. The code's stated intent is that chords SHOULD work while typing (`commandForEvent` only skips unchorded shortcuts when `typing`), so intent and behaviour disagree. Start at the single `window` keydown listener in `AppShell.tsx` and `commandForEvent` · F4
+  sitting 1. Sightings: P7, P13, M38, M55, S2-18, D10, H7, H8. (8) · **not a defect (F4 — ADR 0047 §6)**: every synthetic key from this harness carries `event.code: ""`, and `commands.ts` matches single-letter shortcuts by PHYSICAL key on purpose so ⌥⌘B still reads as B. Proved with two dispatches differing ONLY in `code`: `""` left `defaultPrevented === false` (the app never claimed it) and `"KeyS"` came back `true` and saved. `AppShell.tsx` already documented this exact trap for ⌘K. No lettered shortcut can EVER fire through this harness · F4
 - **C-036** · friction · File ▸ Add document has a submenu arrow that opens nothing (four
   tries); its visual twin "New project" opens fine — identical controls wired oppositely, which
   actively misled the run. Sightings: P8, P15, M29, H4, H5. (5) · fixed (ADR 0044 addendum, `44aabec`) — NOT REPRODUCED 2026-08-20: `File ▸ Add document` opens its submenu on a real click, showing all five formats. The addendum re-rendered both menu drop sites through `createPortal`, which closed this as a side effect; the finding was a clipped menu, not an unwired one · F4
 - **C-037** · friction · The menus have no keyboard path at all (Down/Right do nothing); the
   File menu can stay open after a choice and swallow the next keypress; it once reopened by
-  itself after panel toggles. Sightings: P14, M36, S2-24, M58, S3-49. (5) · open, and SPLIT by triage 2026-08-20 — the keyboard half REPRODUCES (ArrowDown on a focused menu title does nothing: no menu opens, focus does not move; the control is that Escape on the same element does work, so the keypress reaches it). The “stays open and swallows the next keypress” half did NOT reproduce: Escape closes both levels and returns focus to the menu button, fixed by the ADR 0044 addendum · F4
+  itself after panel toggles. Sightings: P14, M36, S2-24, M58, S3-49. (5) · **fixed (F4 — ADR 0047 §1)**, and the diagnosis in the cut list AND in F4’s own code map was wrong: `MenuBar.tsx` has had complete WAI-ARIA APG handling all along. The real defect is that a freshly-portalled drop is `visibility: hidden` for one frame and **a hidden subtree cannot take focus**, so the focus call was a silent no-op — ArrowDown opened the File menu and left the keyboard on the title, ArrowRight opened a flyout the arrows could never enter. `ContextMenu.tsx` had already found, fixed and documented this exact hazard; it was hand-rolled in four files and the warning lived in one. Both halves now live in `shared/floatingMenu.ts`, and `patterns.test.ts` gains its first non-markup row so a fifth copy fails the build. A second defect found in the same pass: walking the parent menu by keyboard left an open flyout hanging beside it · F4
 - **C-038** · friction · Comment compose: text left in the box is silently discarded on
   navigation; in one case "Add comment" produced no mark, no count, a greyed button and no
   explanation, taking five checks to conclude it hadn't posted. Sightings: D36, S3-7. (2) ·
-  open, CONFIRMED IN CODE (2026-08-20 diagnosis): the compose draft lives in a local `useState` in `InspectorTab`'s `CommentsGroup` with no persistence, no navigation guard and no restore. If the selection is cleared by any route other than commit or cancel, the form simply stops rendering and the typed text is orphaned and unreachable · F4
+  **fixed (F4 — ADR 0047 §4)**: the draft is keyed to the SELECTION it was typed about rather than held on the panel — so an interrupted note survives coming back to the same words, and can never reappear over a different selection (which is how a note about one line could be posted against another). Explicit Cancel still discards, because that is the writer saying so. NOT COVERED: it does not survive closing the document · F4
 - **C-039** · friction · Downloads give no confirmation the press produced a file; the CSV
   export could not be confirmed landing on disk even with a real click. Sightings: S3-21, M1
-  (narrowed by QA1), D59, D60. (4) · needs triage (browser save-prompt explains the zip — QA1;
-  the missing app-side feedback is real) — ROOT FOUND (2026-08-20 diagnosis): `shared/download.ts`'s `save()` creates an object URL, synthesises an `<a download>` click and returns **`void`, synchronously**. There is no completion signal for any caller to read, so no download anywhere in the studio can honestly report success. One shared choke point, shared with C-040 · F4
+  (narrowed by QA1), D59, D60. (4) · **fixed (F4 — ADR 0047 §3)**: `save()` returns a `Handoff` — the real filename and `blob.size` — instead of `void`, and one shared sentence says what a page can honestly know. NOT COVERED and named: the File System Access API would allow a truthful "Saved" and needs its own ADR · F4
 - **C-040** · wrong-fact · The Hand off screen says "Saved" at a moment it only handed the file
   to the browser, and its pre-download summary ("4 documents · 25 items · about 270 KB")
   disagrees with what comes out (43 files, 298 KB); the success toast prints the Arabic name
-  as "zip.حتمية الحرب". Sightings: QA3, QA4, QA84, S3-1, S3-2, QA5. (6) · open · F4 (bidi root
-  in F8's C-078)
+  as "zip.حتمية الحرب". Sightings: QA3, QA4, QA84, S3-1, S3-2, QA5. (6) · **fixed (F4 — ADR 0047 §3)**: "Saved" is gone, replaced by the one shared sentence; and the count mismatch was **two measurement systems rather than a wrong number** — the pre-flight counted logical ITEMS and estimated CONTENT bytes while the outcome counted physical FILES and real bytes. Both count files now, pinned by a test. (The Arabic bidi root remains F8’s C-078) · F4
 - **C-041** · friction · The greyed state explains nothing: Save greys with no reason shown;
   "Restore saved layout" greys with nothing saying what a saved layout is. Sightings: S2-54,
-  S3-30. (2) · open, BROADER than reported and STRUCTURAL — measured 2026-08-20: the File menu alone carries FOUR disabled items with no reason anywhere on them (no `title`, no description): Save, “Hand off…”, “Import older writing (.txt, .md)…” and “Compare selected versions”. The root is the data shape, not the instances: a `Command` carries `enabled` as a predicate and `MenuBarAction` carries `disabled: boolean` — **there is nowhere for a reason to live**, and `MenuBar.tsx` renders no `title`/`aria-describedby` at all. Fix the shape · F4
-
+  S3-30. (2) · **fixed (F4 — ADR 0047 §2)** at the DATA SHAPE, as diagnosed: `enabled` and `whyDisabled` are now a discriminated pair on `Command`, so declaring one without the other **does not compile** — a guard one level earlier than a test. Six standing preconditions carry their sentence once and are spread into the ~40 commands sharing them. Rows state `aria-disabled` rather than the `disabled` attribute, because a natively disabled button takes no pointer events and so can never show its own reason, and disabled rows entered the arrow-key order per APG’s Menu pattern · F4
 ## E. Navigation and reachability of surfaces — one cause: no obvious, standard way to and from
 
 Owner directive: a standard, known solution; the prompter is easy to reach, Hand off and
@@ -324,13 +325,11 @@ Deliverables are not. → **F6**
 
 - **C-073** · friction · Linking a quotation works only when the words are selected in Notes;
   the same selection in "Direct quotation" does nothing silently. Sightings: M11, D26. (2) ·
-  open, EXACT SEAM FOUND (2026-08-20 diagnosis): `MaterialReader`'s body textarea is the ONLY field carrying an `onSelect` that feeds the `selection` state which arms “Link selection”. The **Direct quotation** textarea has `onChange` and no `onSelect` at all, so selecting there can never arm the control — it is structurally incapable, not intermittently broken · F4
+  **made honest in F4, model gap left open (ADR 0047 §7)**: the diagnosis was right about the missing `onSelect` and wrong about the fix. A passage link is anchored in the material’s BODY by construction — `MaterialRangeAnchor` carries offsets into `material.body` and has no field naming which of a material’s strings it means — so wiring an `onSelect` on the Direct quotation field would produce a link pointing into the body at the quotation’s offsets: silently wrong. The greyed command now names which text to select, and the field says so beside itself. Letting a link point at a quotation is a data-model change and needs its own ADR · F4
 - **C-074** · wrong-fact · After a link succeeds the panel still reads "Not linked to a section
-  yet" under a header that just flipped to USED. Sightings: M12, D27. (2) · likely already fixed by F1 (ADR 0040) — NEEDS ONE LIVE CONFIRMATION. The string “Not linked to a section yet” does not exist anywhere in the codebase, and the buggy panel the diary describes (a dock card with “Go to manuscript”/“Unlink passage”) no longer exists: F1 rebuilt this surface, and its replacements render a single reactive status line each. Inferred from code, not yet watched working · F4
+  yet" under a header that just flipped to USED. Sightings: M12, D27. (2) · **not a defect / already fixed by F1 (F4 — ADR 0047 §6)**: the reported string "Not linked to a section yet" exists nowhere in the codebase, and the panel that carried it no longer exists — F1 rebuilt the surface · F4
 - **C-075** · friction · The link-completing button was unreachable (C-008's scroll) and the
-  Coverage-implied linking control was never found in sitting 1. Sightings: P39. (1) · **needs a live check** — F1’s dock-scroll and pane rework plausibly closes the reachability half (C-008 is fixed), but neither ADR names C-075, and the Coverage-implied linking control looks untouched; the link-model half is F4’s (C-073, C-074) ·
-  F1/F4
-
+  Coverage-implied linking control was never found in sitting 1. Sightings: P39. (1) · **closed by F4 (ADR 0047 §6, §7)**: the reachability half was F1’s and is closed; the link-model half is answered — C-074 is fixed and C-073’s gap is named as a data-model change needing its own ADR · F1/F4
 ## J. Accessibility — one cause: the control does not carry its own name
 
 - **C-076** · friction · Menu items, tree rows, home-screen buttons and all twelve Shorts

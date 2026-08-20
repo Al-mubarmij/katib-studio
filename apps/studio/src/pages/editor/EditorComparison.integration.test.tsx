@@ -143,11 +143,23 @@ describe('History comparison acceptance', () => {
     expect(studio().dirty).toBe(dirtyBefore)
     expect(repository.save).toHaveBeenCalledTimes(saveCallsBefore)
 
-    // This version write is intentional test setup: identity changes invalidate A/B.
+    /**
+     * A NEW VERSION LEAVES THE A/B PICKS ALONE (F4, C-033) — this used to assert the
+     * opposite, and the opposite was the defect. Adding a version changed the identity
+     * set, and the guard cleared BOTH picks on any identity change, so every ordinary
+     * save and every "Lock draft" silently threw away a comparison the writer had set
+     * up. The production run reported it at Lock draft ("an unrelated control lost its
+     * state because a neighbour was used"); it was never about Lock draft. The rule is
+     * now "a pick survives as long as the version it names does", and neither picked
+     * version goes anywhere when a third one is added.
+     */
     act(() => bridge?.versionHistory())
     act(() => studio().lockDraft('A new History node'))
-    expect(host?.textContent).toContain('A: not chosen')
-    expect(host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')?.disabled).toBe(true)
+    expect(host?.textContent).not.toContain('A: not chosen')
+    expect(host?.textContent).not.toContain('B: not chosen')
+    expect(host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')?.disabled).toBe(false)
+    // And it says it happened, which is the other half of C-033.
+    expect(host?.textContent).toContain('It is in History, at the end.')
   })
 
   it('leaves Skim and focuses the owning Section when a detached comment is opened', async () => {

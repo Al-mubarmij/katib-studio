@@ -153,6 +153,27 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
     onSetThreads(section.id, toggleSectionThread(section, value).threads ?? [])
   }
 
+  /**
+   * THIS ONE KEEPS ITS OWN ENTER, AND THAT IS THE RESEARCHED ANSWER (F4).
+   *
+   * F4 set out to remove four hand-rolled "Enter commits this field" handlers. Three
+   * of them were genuine copies and are gone — the version rename now uses
+   * `useInlineRename`, the project bar uses the hook's own key handler, and "Lock
+   * draft" is a real `<form>`, which is what HTML has always done for a field plus a
+   * button. This one is NOT the same shape, and a first attempt that made it a form
+   * too was wrong.
+   *
+   * A field with a suggestion list is a COMBOBOX, and in that pattern Enter belongs to
+   * the list: WAI-ARIA's APG combobox pattern gives Enter the job of accepting the
+   * highlighted suggestion, and every tag/chip input works the same way — Semrush's
+   * `InputTags` spec, for one, states plainly that typed text becomes a tag on Enter,
+   * Tab, Shift+Tab, blur or a punctuation separator. This field has a `<datalist>` of
+   * the document's existing keywords, so it IS that control. Implicit form submission
+   * would be competing with the suggestion popup for the same key.
+   *
+   * So Enter and Escape are handled here on purpose, and the reason is written down so
+   * the next pass does not "tidy" it into a form again.
+   */
   const onDraftKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -305,7 +326,47 @@ export function CommentsGroup({
   onSelectionChange: (selection: CanvasBodySelection | null) => void
 }) {
   const { activeDocument, addRangeComment, removeRangeComment } = useStudio()
-  const [draft, setDraft] = useState('')
+  /**
+   * THE DRAFT BELONGS TO THE WORDS, NOT TO THE PANEL (F4, C-038).
+   *
+   * It used to be one `useState('')` on this card. The composer only renders while a
+   * selection is live, so anything typed and then interrupted — clicking into the
+   * page, opening another section, any route out that is not Add or Cancel — simply
+   * stopped being rendered. Worse, the text SURVIVED in this card's state and would
+   * reappear over a different selection, so a comment typed about one line could be
+   * posted against another.
+   *
+   * Keyed by the selection it was typed about, both problems go: the composer can only
+   * ever show the text meant for the words in hand, and coming back to those same
+   * words brings the typing back. This is the per-thread draft every messaging and
+   * review tool keeps (Gmail, GitHub's review comments, Slack).
+   *
+   * Explicit Cancel still discards, and should: that is the writer saying so. Only the
+   * accidental routes are protected. NOT COVERED, and named rather than implied: the
+   * map lives in this component, so it does not survive closing the document — that
+   * would need real storage and is a bigger question than this fix.
+   */
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, string>>(() => new Map())
+  const draftKey = selection ? `${selection.sectionId}:${selection.start}:${selection.end}` : null
+  const draft = draftKey === null ? '' : (drafts.get(draftKey) ?? '')
+  const setDraft = (text: string): void => {
+    if (draftKey === null) return
+    setDrafts((previous) => {
+      const next = new Map(previous)
+      if (text) next.set(draftKey, text)
+      else next.delete(draftKey)
+      return next
+    })
+  }
+  const forgetDraft = (): void => {
+    if (draftKey === null) return
+    setDrafts((previous) => {
+      if (!previous.has(draftKey)) return previous
+      const next = new Map(previous)
+      next.delete(draftKey)
+      return next
+    })
+  }
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
@@ -317,7 +378,7 @@ export function CommentsGroup({
     event.preventDefault()
     if (!selection || !draft.trim()) return
     addRangeComment(selection.sectionId, selection.start, selection.end, draft)
-    setDraft('')
+    forgetDraft()
     onSelectionChange(null)
   }
   useEffect(() => {
@@ -348,7 +409,17 @@ export function CommentsGroup({
           <textarea className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
-            <button type="button" onClick={() => onSelectionChange(null)}>Cancel</button>
+            {/* Cancel is the writer saying "throw this away", so it does. The routes
+                that are NOT the writer saying so keep the typing (see `drafts`). */}
+            <button
+              type="button"
+              onClick={() => {
+                forgetDraft()
+                onSelectionChange(null)
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </form>
       )}

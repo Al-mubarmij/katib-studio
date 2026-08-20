@@ -3474,6 +3474,17 @@ export function StudioProvider({
   // Lock draft — snapshot the current state as a NAMED milestone in the graph, without
   // changing dirty/save state. It chains from the current node and becomes current, so
   // the next save continues from the milestone.
+  /**
+   * Lock a named milestone into the version history.
+   *
+   * IT SAYS SO (F4, C-033). This did the work and then said nothing at all — no
+   * notice, no sound, and the bar it was typed into simply emptied itself, which is
+   * indistinguishable from the field having been cleared by mistake. The version also
+   * lands at the BOTTOM of the History list, because that list is the version tree in
+   * parent-before-child order and a new save is a child of the last one — so "did that
+   * work?" had no answer anywhere on screen. Naming the draft back is the answer, and
+   * it is the studio's ordinary one-line notice, not a new mechanism.
+   */
   const lockDraft = useCallback(
     (label: string) => {
       const doc = activeDocRef.current
@@ -3482,6 +3493,9 @@ export function StudioProvider({
       appendVersion(version)
       currentVersionIdRef.current = version.id
       bumpVersions()
+      // Isolated, because a writer's Arabic draft name inside an English sentence
+            // must not drag the punctuation around it (the studio's own rule for notices).
+            setNotice(infoNotice(`Locked ${isolateNoticeText(label)}. It is in History, at the end.`))
     },
     [bumpVersions],
   )

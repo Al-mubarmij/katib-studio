@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,6 +13,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
+import { floatingMenuStyle, isPlacedForFocus } from '@/shared/floatingMenu'
 import './menubar.css'
 
 /**
@@ -42,6 +44,12 @@ export interface MenuBarAction {
   label: string
   shortcut?: string
   disabled?: boolean
+  /**
+   * Why it is greyed, in the writer's own words — "Open a project first", never "No
+   * editor context" (F4, C-041). Built from the command's own `whyDisabled`, which
+   * `commands.ts` makes impossible to omit.
+   */
+  disabledReason?: string
   /** When defined the row renders as a checkable toggle (a ✓ when true). */
   checked?: boolean
   run: () => void
@@ -94,6 +102,13 @@ interface MenuBarProps {
  * — never raw `left`/`top` — via two custom properties JS sets, `ContextMenu`'s own
  * technique for staying logical while the position itself has to be physical.
  */
+/**
+ * The class both portalled drops carry. Named ONCE because three separate places ask
+ * "is this a floating drop?" — the click-outside test, the focus gate and the drops
+ * themselves — and a fourth spelling of it would fail silently in all three.
+ */
+const FLOAT_DROP_CLASS = 'ed-menu-drop--float'
+
 const FLOAT_MARGIN = 8
 /** Matches the drop's own former `calc(100% + 4px)` (menubar.css). */
 const DROP_GAP = 4
@@ -158,21 +173,38 @@ interface MenuDropPortalProps {
   mode: FloatMode
   className: string
   label: string
+  /**
+   * Called once this drop has been measured and is no longer `visibility: hidden`.
+   *
+   * This exists because the hiding below has a cost nobody noticed when the portal
+   * landed: a `visibility: hidden` subtree cannot take focus, and the bar asks for
+   * focus in a passive effect that runs BEFORE `useFloatStyle`'s layout-effect
+   * placement has been committed. So every keyboard entry into a freshly opened menu
+   * silently focused nothing. The drop now says when it is ready, and the bar's
+   * standing focus request is made again at that moment (F4).
+   */
+  onPlaced?: () => void
   children: ReactNode
 }
 
 /** The portal itself — hidden for one frame until `useFloatStyle` has measured it,
- *  exactly like `ContextMenu`'s own `style={placed ?? { visibility: 'hidden' }}`. */
-function MenuDropPortal({ anchorEl, mode, className, label, children }: MenuDropPortalProps) {
+ *  exactly like `ContextMenu`'s own `style={floatingMenuStyle(placed)}`. */
+function MenuDropPortal({ anchorEl, mode, className, label, onPlaced, children }: MenuDropPortalProps) {
   const dropRef = useRef<HTMLDivElement>(null)
   const placed = useFloatStyle(anchorEl, mode, dropRef)
+  // A ref, so a new inline callback each render cannot re-fire this.
+  const onPlacedRef = useRef(onPlaced)
+  onPlacedRef.current = onPlaced
+  useEffect(() => {
+    if (placed) onPlacedRef.current?.()
+  }, [placed])
   return createPortal(
     <div
       ref={dropRef}
       className={className}
       role="menu"
       aria-label={label}
-      style={placed ?? { visibility: 'hidden' }}
+      style={floatingMenuStyle(placed)}
     >
       {children}
     </div>,
@@ -190,7 +222,7 @@ function MenuDropPortal({ anchorEl, mode, className, label, children }: MenuDrop
 function isWithinMenuBar(rootEl: HTMLElement | null, target: Node | null): boolean {
   if (!target) return false
   if (rootEl?.contains(target)) return true
-  const drops = document.querySelectorAll('.ed-menu-drop--float')
+  const drops = document.querySelectorAll(`.${FLOAT_DROP_CLASS}`)
   for (const drop of drops) {
     if (drop.contains(target)) return true
   }
@@ -210,16 +242,38 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
   // Focus-after-render: opening a menu/submenu changes the DOM, so we record the
   // item key to focus and apply it in an effect once the new items have rendered.
   // A bump counter guarantees the effect re-fires even when the same key repeats.
+  //
+  // The request STANDS until it is actually honoured. Rendering an item is not the
+  // same as that item being able to take focus: a drop that has just mounted is still
+  // `visibility: hidden` while `useFloatStyle` measures it, and a hidden element
+  // ignores `focus()` in silence. That is why ArrowDown on a closed menu title opened
+  // the menu and left the keyboard behind on the title, and why ArrowRight opened a
+  // submenu the arrow keys could then never reach (F4). `document.activeElement` is
+  // the one answer that does not depend on guessing which styles make an element
+  // focusable — if the call did not take, the request is left standing for the drop's
+  // own `onPlaced` to make again.
   const focusKeyRef = useRef<string | null>(null)
   const [focusBump, setFocusBump] = useState(0)
   const requestFocus = (key: string | null) => {
     focusKeyRef.current = key
     setFocusBump((n) => n + 1)
   }
-  useEffect(() => {
+  const applyPendingFocus = useCallback(() => {
     const key = focusKeyRef.current
-    if (key) itemRefs.current.get(key)?.focus()
-  }, [focusBump])
+    if (!key) return
+    const el = itemRefs.current.get(key)
+    if (!el) return
+    // An unplaced drop is `visibility: hidden` and cannot take focus at all, so leave
+    // the request standing and let `onPlaced` make it again a moment later. The
+    // question is asked through `shared/floatingMenu`, which owns both halves of this
+    // hazard — the style that creates it and the test that avoids it.
+    if (!isPlacedForFocus(el, FLOAT_DROP_CLASS)) return
+    focusKeyRef.current = null
+    el.focus()
+  }, [])
+  useEffect(() => {
+    applyPendingFocus()
+  }, [focusBump, applyPendingFocus])
 
   useEffect(() => {
     onOpenChange?.(openTop !== null)
@@ -232,7 +286,15 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     return menus[n]?.id ?? id
   }
 
-  // The ordered keys of the focusable (non-separator, enabled) items at a level.
+  /**
+   * The ordered keys of the focusable items at a level — DISABLED ROWS INCLUDED.
+   *
+   * They used to be filtered out, which meant the keyboard could not reach a greyed
+   * row at all and therefore could never read the reason it is greyed (F4, C-041).
+   * WAI-ARIA's Menu pattern says a disabled item is focusable and simply cannot be
+   * activated, which is what `activate` and the two open-a-submenu paths now enforce.
+   * Separators are still skipped: they are not items.
+   */
   const levelKeys = (topId: string, subId?: string): string[] => {
     const menu = menuById(topId)
     if (!menu) return []
@@ -241,10 +303,10 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
         (it): it is MenuBarSubmenu => it.kind === 'submenu' && it.id === subId,
       )
       if (!sub) return []
-      return sub.items.filter((it) => !it.disabled).map((it) => `${topId}/${subId}/${it.id}`)
+      return sub.items.map((it) => `${topId}/${subId}/${it.id}`)
     }
     return menu.items
-      .filter((it) => it.kind !== 'separator' && !it.disabled)
+      .filter((it) => it.kind !== 'separator')
       .map((it) => `${topId}/${it.id}`)
   }
 
@@ -275,6 +337,17 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     item.run()
   }
 
+  /**
+   * Walking the PARENT menu closes any open flyout — the same rule the pointer already
+   * follows (`onMouseEnter` on a plain row does exactly this). Without it the keyboard
+   * could leave two levels open at once, with focus in one and a stray flyout hanging
+   * beside the other (WAI-ARIA APG's Menubar pattern: moving to another item in the
+   * parent closes the submenu).
+   */
+  const leaveSubmenuLevel = (subId: string | undefined) => {
+    if (!subId) setOpenSub(null)
+  }
+
   const moveWithin = (
     topId: string,
     subId: string | undefined,
@@ -286,13 +359,17 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     const i = keys.indexOf(currentKey)
     const n = i === -1 ? 0 : (i + dir + keys.length) % keys.length
     const key = keys[n]
-    if (key) itemRefs.current.get(key)?.focus()
+    if (!key) return
+    leaveSubmenuLevel(subId)
+    itemRefs.current.get(key)?.focus()
   }
 
   const moveEdge = (topId: string, subId: string | undefined, edge: 'first' | 'last') => {
     const keys = levelKeys(topId, subId)
     const key = edge === 'first' ? keys[0] : keys[keys.length - 1]
-    if (key) itemRefs.current.get(key)?.focus()
+    if (!key) return
+    leaveSubmenuLevel(subId)
+    itemRefs.current.get(key)?.focus()
   }
 
   const onTopKeyDown = (topId: string, e: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -356,6 +433,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
       case 'Enter':
       case ' ':
         e.preventDefault()
+        if (item.disabled) break
         if (item.kind === 'submenu') openSubmenu(topId, item.id)
         else activate(topId, item)
         break
@@ -371,8 +449,11 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
         break
       case 'ArrowRight':
         e.preventDefault()
-        if (!subId && item.kind === 'submenu') openSubmenu(topId, item.id)
-        else openTopMenu(adjacentTop(topId, 1))
+        if (!subId && item.kind === 'submenu') {
+          if (!item.disabled) openSubmenu(topId, item.id)
+        } else {
+          openTopMenu(adjacentTop(topId, 1))
+        }
         break
       case 'ArrowLeft':
         e.preventDefault()
@@ -423,7 +504,14 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
         aria-keyshortcuts={item.shortcut}
         className="ed-menuitem ed-menu-item"
         tabIndex={-1}
-        disabled={item.disabled}
+        // `aria-disabled`, NOT the `disabled` attribute (F4, C-041). A natively
+        // disabled button takes no pointer events at all, so its `title` never
+        // appears and a screen reader skips past it — the reason would be present
+        // and unreadable, which is the defect over again. WAI-ARIA's Menu pattern
+        // asks for exactly this: a disabled item stays focusable and discoverable,
+        // and cannot be activated (`activate` already refuses).
+        aria-disabled={item.disabled || undefined}
+        title={item.disabled ? item.disabledReason : undefined}
         ref={(el) => {
           itemRefs.current.set(key, el)
         }}
@@ -468,11 +556,13 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
           aria-expanded={isOpen}
           className={cn('ed-menuitem', 'ed-menu-item', 'has-sub', isOpen && 'is-open')}
           tabIndex={-1}
-          disabled={item.disabled}
+          aria-disabled={item.disabled || undefined}
           ref={(el) => {
             itemRefs.current.set(key, el)
           }}
-          onClick={() => openSubmenu(topId, item.id)}
+          onClick={() => {
+            if (!item.disabled) openSubmenu(topId, item.id)
+          }}
           onKeyDown={(e) => onItemKeyDown({ topId, item }, e)}
         >
           <span className="ed-menu-label">{item.label}</span>
@@ -484,8 +574,9 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
           <MenuDropPortal
             anchorEl={itemRefs.current.get(key) ?? null}
             mode="beside"
-            className="ed-menu-drop ed-menu-flyout ed-menu-drop--float"
+            className={`ed-menu-drop ed-menu-flyout ${FLOAT_DROP_CLASS}`}
             label={item.label}
+            onPlaced={applyPendingFocus}
           >
             {item.items.map((sub) => renderAction(topId, item.id, sub))}
           </MenuDropPortal>
@@ -558,8 +649,9 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
               <MenuDropPortal
                 anchorEl={topRefs.current.get(menu.id) ?? null}
                 mode="below"
-                className="ed-menu-drop ed-menu-drop--float"
+                className={`ed-menu-drop ${FLOAT_DROP_CLASS}`}
                 label={menu.label}
+                onPlaced={applyPendingFocus}
               >
                 {menu.items.map((item) => renderItem(menu.id, item))}
               </MenuDropPortal>

@@ -59,6 +59,13 @@ interface SharedPattern {
   roles: string[]
   /** Class names that mean this pattern, matched token by token. */
   classes: string[]
+  /**
+   * Object-literal properties that mean this pattern, spelled `prop:value` — for a
+   * pattern that is a STYLE rather than markup. Added by F4 for the one hazard whose
+   * whole danger is invisible in the source: `visibility: 'hidden'`, which hides a
+   * floating menu for a frame AND silently makes it unfocusable.
+   */
+  styles?: string[]
   /** The ONE place it may come from — quoted back at whoever writes a second copy. */
   from: string
   /** Repo-relative paths that ARE that one place. */
@@ -129,6 +136,23 @@ const PATTERNS: SharedPattern[] = [
     nativeEscape: (file) => file.hasNativeRadio,
   },
   {
+    pattern: 'a floating menu hidden until it is measured',
+    // Not markup — a STYLE, and that is exactly why it needed a guard. A menu that
+    // measures itself after mounting is `visibility: hidden` for one frame so it is
+    // never seen at the wrong place. The cost is invisible in the source: a
+    // `visibility: hidden` subtree CANNOT TAKE FOCUS, and `focus()` on one is a
+    // silent no-op. `ContextMenu` discovered that and wrote it down; `MenuBar` then
+    // shipped the identical defect anyway (F4, C-037 — ArrowDown opened the File menu
+    // and left the keyboard behind on the title, measured live). Four files had
+    // hand-rolled the same `placed ?? { visibility: 'hidden' }`, and the warning lived
+    // in one of them. Now the hazard and its remedy sit together in one module.
+    roles: [],
+    classes: [],
+    styles: ["visibility:hidden"],
+    from: "floatingMenuStyle / isPlacedForFocus (shared/floatingMenu.ts) — the style AND the question to ask before focusing anything inside such a menu (F4, C-037)",
+    homes: [/^apps\/studio\/src\/shared\/floatingMenu\.ts$/],
+  },
+  {
     pattern: 'a dock splitter',
     // The class is the reliable half. `role="separator"` is NOT guarded: it is also
     // the menu-divider role, a different and correct use of the same word, and
@@ -178,9 +202,9 @@ function sourceFiles(dir: string): string[] {
 }
 
 interface Use {
-  /** 'role' or 'class' — what was found. */
-  kind: 'role' | 'class'
-  /** The role or class name itself. */
+  /** What kind of thing was found. */
+  kind: 'role' | 'class' | 'style'
+  /** The role or class name, or a `prop:value` style pair. */
   value: string
   line: number
 }
@@ -248,6 +272,18 @@ function parseFile(file: string, relativePath: string): ParsedFile {
         uses.push({ kind: 'role', value: second.text.trim(), line: lineOf(node) })
       }
     }
+    // An object-literal property, for the style rows: `{ visibility: 'hidden' }`.
+    // Matched wherever it is written — a JSX `style=`, a `const`, a returned object —
+    // because the hazard is the VALUE, not the place it is spelled.
+    if (
+      ts.isPropertyAssignment(node) &&
+      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      (ts.isStringLiteral(node.initializer) ||
+        ts.isNoSubstitutionTemplateLiteral(node.initializer))
+    ) {
+      const pair = `${node.name.text}:${node.initializer.text}`
+      if (GUARDED_STYLES.includes(pair)) uses.push({ kind: 'style', value: pair, line: lineOf(node) })
+    }
     // A string carrying a guarded class outside a `className=` attribute —
     // `classList.add('ed-resizer')`, a `cn()` argument, a className built by hand.
     // Template CHUNKS count too, because `` `ed-resizer--${edge}` `` is how a copy of
@@ -272,6 +308,9 @@ function parseFile(file: string, relativePath: string): ParsedFile {
 /** Every class any row guards — so the string sweep knows what to look for. */
 const GUARDED_CLASSES = PATTERNS.flatMap((p) => p.classes)
 
+/** Every `prop:value` any row guards, for the style sweep. */
+const GUARDED_STYLES = PATTERNS.flatMap((p) => p.styles ?? [])
+
 /**
  * A class token belongs to a guarded pattern when it IS the base class or one of its
  * BEM modifiers. The modifier half matters more than the base: a second splitter would
@@ -288,6 +327,7 @@ function isGuardedClass(token: string): boolean {
  */
 function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'role') return pattern.roles.includes(use.value)
+  if (use.kind === 'style') return (pattern.styles ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -309,7 +349,12 @@ function offencesIn(file: ParsedFile): Offence[] {
       found.push({
         relativePath: file.relativePath,
         line: use.line,
-        found: use.kind === 'role' ? `role="${use.value}"` : `.${use.value}`,
+        found:
+          use.kind === 'role'
+            ? `role="${use.value}"`
+            : use.kind === 'style'
+              ? `{ ${use.value.replace(':', ": '")}' }`
+              : `.${use.value}`,
         pattern,
       })
     }
@@ -353,10 +398,12 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     expect(names).toEqual([...new Set(names)])
     const roles = PATTERNS.flatMap((p) => p.roles)
     expect(roles).toEqual([...new Set(roles)])
+    const styles = PATTERNS.flatMap((p) => p.styles ?? [])
+    expect(styles).toEqual([...new Set(styles)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
-      expect(pattern.roles.length + pattern.classes.length).toBeGreaterThan(0)
+      expect(pattern.roles.length + pattern.classes.length + (pattern.styles ?? []).length).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.
         expect(exception.why.length).toBeGreaterThan(40)

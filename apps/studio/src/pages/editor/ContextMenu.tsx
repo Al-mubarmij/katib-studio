@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { floatingMenuStyle } from '@/shared/floatingMenu'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import './menubar.css'
 
@@ -95,9 +96,11 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
   const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
 
-  const keys = items
-    .filter((it): it is MenuBarAction => it.kind === 'action' && !it.disabled)
-    .map((it) => it.id)
+  // DISABLED ROWS INCLUDED (F4, C-041). They used to be filtered out, so the keyboard
+  // could not reach a greyed row and therefore could never read why it is greyed —
+  // WAI-ARIA's Menu pattern says a disabled item stays focusable and simply cannot be
+  // activated, which `activate` already enforces.
+  const keys = items.filter((it): it is MenuBarAction => it.kind === 'action').map((it) => it.id)
 
   /**
    * Place AFTER mount, because placing correctly needs the RENDERED size: a menu opened
@@ -284,7 +287,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
       // about the menu. Swallow it and leave this one standing.
       onContextMenu={(event) => event.preventDefault()}
       // Hidden until placed, so it is never seen at the wrong point for one frame.
-      style={placed ?? { visibility: 'hidden' }}
+      style={floatingMenuStyle(placed)}
     >
       {items.map((item) => {
         if (item.kind === 'separator') {
@@ -301,7 +304,12 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
             aria-keyshortcuts={item.shortcut}
             className="ed-menuitem ed-menu-item"
             tabIndex={-1}
-            disabled={item.disabled}
+            // `aria-disabled`, not the `disabled` attribute: a natively disabled
+            // button takes no pointer events, so its `title` never appears and the
+            // reason would be present and unreadable (F4, C-041). Same rule as the
+            // menu bar, and one stylesheet rule greys both.
+            aria-disabled={item.disabled || undefined}
+            title={item.disabled ? item.disabledReason : undefined}
             ref={(el) => {
               itemRefs.current.set(item.id, el)
             }}

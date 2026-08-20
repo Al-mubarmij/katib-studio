@@ -1521,7 +1521,13 @@ button.ed-chip--outline:hover:not(:disabled) {
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);
 }
-.ed-menuitem:disabled {
+/* A greyed menu row, in BOTH of its spellings. The menu bar states it as
+   `aria-disabled` rather than the `disabled` attribute, because a natively disabled
+   button takes no pointer events and so can never show the reason it is greyed
+   (F4, C-041); the context menu still uses the attribute. One rule covers both, so
+   the two can never grey differently. */
+.ed-menuitem:disabled,
+.ed-menuitem[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
 }

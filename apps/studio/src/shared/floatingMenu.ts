@@ -61,6 +61,45 @@ export function useFloatingMenuStyle<T extends HTMLElement>(
 }
 
 /**
+ * THE STYLE A FLOATING MENU WEARS BEFORE IT HAS BEEN MEASURED — and the reason it
+ * has one home rather than four (F4, C-037).
+ *
+ * A menu that measures itself after mounting has one frame in which it exists at the
+ * wrong place, so it is hidden for that frame. `visibility: hidden` is the right
+ * answer and every floating surface here uses it — but it carries a cost that is
+ * invisible in the source: **a `visibility: hidden` subtree cannot take focus**, and
+ * `focus()` on one is a no-op that reports nothing. `ContextMenu` found that out and
+ * wrote it down; `MenuBar` then shipped the identical defect anyway, because the
+ * hazard was hand-rolled in each file and the warning lived in only one of them
+ * (measured live: ArrowDown opened the File menu and left the keyboard on the title).
+ *
+ * So the hazard and its remedy now sit together, in the ONE place a caller has to go
+ * through. `floatingMenuStyle` is the style; `isPlacedForFocus` is the question to
+ * ask before focusing anything inside such a menu. `app/patterns.test.ts` fails the
+ * build on a fifth hand-rolled copy.
+ */
+const UNPLACED: CSSProperties = { visibility: 'hidden' }
+
+/** The measured style, or the hidden-for-one-frame style until there is one. */
+export function floatingMenuStyle(placed: CSSProperties | null): CSSProperties {
+  return placed ?? UNPLACED
+}
+
+/**
+ * Can `el` actually take focus yet — that is, has the floating menu it sits in been
+ * measured? Read off the exact inline style `floatingMenuStyle` writes, rather than
+ * a guess at which computed styles make an element focusable, so it answers the same
+ * way in a browser and in jsdom (which has no focusability rules at all and would
+ * otherwise report every hidden element as focusable).
+ *
+ * An element that is not inside a floating menu is simply focusable.
+ */
+export function isPlacedForFocus(el: Element, floatClass: string): boolean {
+  const drop = el.closest<HTMLElement>(`.${floatClass}`)
+  return drop === null || drop.style.visibility !== 'hidden'
+}
+
+/**
  * True while `target` sits inside `containerEl` (the trigger's own wrapper) OR
  * inside a currently-rendered floating drop carrying `floatClass` — both count as
  * "still in the menu" for click-outside. The drop is no longer a DOM descendant of

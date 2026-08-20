@@ -1,13 +1,7 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
-} from 'react'
+import { useState, type CSSProperties, type RefObject } from 'react'
 import { buildVersionTree, type DocumentVersion, type VersionNode } from '@katib/core'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import { useInlineRename } from '@/shared/useInlineRename'
 
 /**
  * The Versions tab — "restore a past save" (as in Google Docs), shown as the version
@@ -76,54 +70,21 @@ interface VersionRowProps {
 function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRename }: VersionRowProps) {
   const v = node.version
   const milestone = isMilestone(v)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(v.label)
-  const inputRef = useRef<HTMLInputElement | null>(null)
   // Restore fires immediately but is not itself undoable in the ordinary sense — it IS
   // one more entry in the session undo stack (`commitSnapshot`'s default `record: true`,
   // verified against `restoreDocumentWithCuts`), so the same two-step inline confirm as
   // the library's project delete applies here, PLUS the one true sentence that names the
   // way back (C-026).
   const restoreConfirm = useInlineConfirm(() => onRestore(v.id))
-  // Enter commits and then blurs the field, which would otherwise commit a second
-  // time; this flag makes commit/cancel a run-once pair per rename (mirrors the
-  // library's DocumentCard inline rename).
-  const settledRef = useRef(false)
-
-  useEffect(() => {
-    if (editing) {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
-  }, [editing])
-
-  function startEdit() {
-    settledRef.current = false
-    setDraft(v.label)
-    setEditing(true)
-  }
-  function commit() {
-    if (settledRef.current) return
-    settledRef.current = true
-    const next = draft.trim()
-    setEditing(false)
-    if (next && next !== v.label) onRename(v.id, next)
-  }
-  function cancel() {
-    if (settledRef.current) return
-    settledRef.current = true
-    setEditing(false)
-    setDraft(v.label)
-  }
-  function onKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      commit()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      cancel()
-    }
-  }
+  /**
+   * The studio's ONE inline rename (F4). This row used to carry a line-for-line copy of
+   * `useInlineRename` — its own `editing`/`draft`/`inputRef`, its own `settledRef`
+   * run-once pair, its own Enter/Escape handler — with a comment saying it mirrored the
+   * library's card. A comment saying "this is a copy" is not reuse, and the copy is how
+   * a rename here quietly drifts from a rename anywhere else. The shared hook is the
+   * same behaviour, and `app/patterns.test.ts` now fails the build on a fourth copy.
+   */
+  const rename = useInlineRename(v.label, (next) => onRename(v.id, next))
 
   const depth = Math.min(node.depth, MAX_INDENT_DEPTH)
   const style = { '--ed-v-depth': depth } as CSSProperties
@@ -140,23 +101,23 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
         <span>{comparisonIndex === 0 ? 'A' : comparisonIndex === 1 ? 'B' : 'Select'}</span>
       </label>
       {milestone &&
-        (editing ? (
+        (rename.isEditing ? (
           <input
-            ref={inputRef}
+            ref={rename.inputRef}
             className="w-row-title ed-versions-name-input"
-            value={draft}
+            value={rename.draft}
             aria-label="Version name"
             dir="auto"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={onKeyDown}
-            onBlur={commit}
+            onChange={(e) => rename.setDraft(e.target.value)}
+            onKeyDown={rename.onKeyDown}
+            onBlur={rename.commit}
           />
         ) : (
           <button
             type="button"
             className="w-row-title ed-versions-name"
             title="Rename this milestone"
-            onClick={startEdit}
+            onClick={rename.start}
           >
             <LockGlyph />
             <span className="ed-versions-name-text" dir="auto">
@@ -191,22 +152,28 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
   )
 }
 
+/**
+ * Type a name, press Enter or the button — A REAL FORM (F4).
+ *
+ * This is not a rename (there is no old value to put back), it is a one-line submit,
+ * and HTML has done that since forms existed: a text field plus a submit button
+ * submits on Enter with no key handler at all. It used to hand-roll one, which made it
+ * the third of four copies of "Enter commits this field" in the studio — and a copy is
+ * a thing that can quietly stop working while its neighbours keep going. The comment
+ * composer in the Inspector already uses exactly this shape.
+ */
 function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
   const [name, setName] = useState('')
 
-  function lock() {
-    onLock(name.trim() || DEFAULT_LOCK_NAME)
-    setName('')
-  }
-  function onKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      lock()
-    }
-  }
-
   return (
-    <div className="ed-versions-lockbar">
+    <form
+      className="ed-versions-lockbar"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onLock(name.trim() || DEFAULT_LOCK_NAME)
+        setName('')
+      }}
+    >
       <input
         className="ed-input ed-versions-lock-input"
         value={name}
@@ -214,12 +181,11 @@ function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
         placeholder="Name this draft"
         dir="auto"
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={onKeyDown}
       />
-      <button type="button" className="ed-control ed-control--accent ed-versions-lock-btn" onClick={lock}>
+      <button type="submit" className="ed-control ed-control--accent ed-versions-lock-btn">
         Lock draft
       </button>
-    </div>
+    </form>
   )
 }
 

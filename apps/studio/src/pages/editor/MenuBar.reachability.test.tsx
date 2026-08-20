@@ -153,3 +153,125 @@ describe('an open menu stays reachable, not just present (the bug e4f883d shippe
     expect(clippingAncestors(item)).toEqual([])
   })
 })
+
+
+/**
+ * THE SECOND WAY A MENU CAN BE PRESENT AND STILL UNREACHABLE — found live on
+ * 2026-08-20 (F4), and caused by the portal fix above rather than closed by it.
+ *
+ * `MenuDropPortal` hides itself for one frame while `useFloatStyle` measures it
+ * (`style={placed ?? { visibility: 'hidden' }}`, `ContextMenu`'s own technique). A
+ * `visibility: hidden` subtree cannot take focus, and the bar asked for focus in a
+ * passive effect that runs BEFORE that placement is committed — so `focus()` was
+ * called on a hidden button, did nothing, and said nothing. ArrowDown on a closed
+ * menu title opened the menu and left the keyboard on the title; ArrowRight opened a
+ * flyout the arrow keys could then never enter. Reported as "the menus have no
+ * keyboard path at all" (C-037); the key handling was in fact complete and correct.
+ *
+ * **jsdom cannot catch this by asserting focus landed**: it has no focusability
+ * rules, so `el.focus()` on a `visibility: hidden` element SUCCEEDS here and the
+ * broken code would pass (measured, not assumed — the same class of limit ADR 0044's
+ * addendum recorded for layout). What jsdom can see is WHEN the call was made. So the
+ * assertion is the invariant: at least one focus call must land at a moment the drop
+ * is placed. Before the fix there was exactly one call and it was made while hidden.
+ */
+describe('the keyboard can actually enter a menu it just opened (F4, C-037)', () => {
+  /** Every `focus()` call on a menu item, with the drop's placement state at the time. */
+  function recordFocusCalls(): { calls: { label: string; hidden: boolean }[]; restore: () => void } {
+    const calls: { label: string; hidden: boolean }[] = []
+    const original = function focus(this: HTMLElement, options?: FocusOptions): void {
+      HTMLElement.prototype.focus.call(this, options)
+    }
+    const real = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus')!
+    HTMLElement.prototype.focus = function patched(this: HTMLElement, options?: FocusOptions) {
+      const drop = this.closest<HTMLElement>('.ed-menu-drop--float')
+      if (drop) {
+        calls.push({ label: this.textContent ?? '', hidden: drop.style.visibility === 'hidden' })
+      }
+      ;(real.value as (this: HTMLElement, options?: FocusOptions) => void).call(this, options)
+    }
+    void original
+    return {
+      calls,
+      restore: () => {
+        Object.defineProperty(HTMLElement.prototype, 'focus', real)
+      },
+    }
+  }
+
+  it('positive control: the recorder really can see a focus call made on a hidden drop', () => {
+    // Without this, "no call was made while hidden" below could be true merely because
+    // the recorder never notices the hidden case — and would then assert nothing.
+    const { calls, restore } = recordFocusCalls()
+    try {
+      const drop = document.createElement('div')
+      drop.className = 'ed-menu-drop ed-menu-drop--float'
+      drop.style.visibility = 'hidden'
+      const item = document.createElement('button')
+      item.textContent = 'Save'
+      drop.append(item)
+      document.body.append(drop)
+      item.focus()
+      drop.remove()
+      expect(calls).toEqual([{ label: 'Save', hidden: true }])
+    } finally {
+      restore()
+    }
+  })
+
+  it('ArrowDown on a closed menu title focuses its first item, and never while hidden', () => {
+    const { calls, restore } = recordFocusCalls()
+    try {
+      mount(MENUS)
+      const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+      act(() => {
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      })
+      expect(calls.length).toBeGreaterThan(0)
+      // THE REGRESSION GUARD. Before the fix there was exactly one call and it was made
+      // while the freshly mounted drop was still `visibility: hidden` — a call a real
+      // browser ignores in silence, which is the whole defect.
+      expect(calls.filter((call) => call.hidden)).toEqual([])
+      expect(calls[0]!.label).toContain('Save')
+      expect(document.activeElement?.textContent).toContain('Save')
+    } finally {
+      restore()
+    }
+  })
+
+  it('ArrowRight on a submenu row focuses inside the flyout, and never while hidden', () => {
+    const { calls, restore } = recordFocusCalls()
+    try {
+      mount(MENUS)
+      const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+      act(() => trigger.click())
+      calls.length = 0
+      const submenuTrigger = document.querySelector<HTMLButtonElement>('.has-sub')!
+      act(() => {
+        submenuTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      })
+      expect(calls.filter((call) => call.hidden)).toEqual([])
+      expect(calls.some((call) => call.label.includes('Document'))).toBe(true)
+      expect(document.querySelector('.ed-menu-flyout')!.contains(document.activeElement)).toBe(true)
+    } finally {
+      restore()
+    }
+  })
+
+  it('walking the parent menu with the keyboard closes an open flyout', () => {
+    // The pointer already does this (`onMouseEnter` on a plain row clears `openSub`);
+    // the keyboard did not, so ArrowDown could leave two levels showing at once —
+    // measured live, with focus on one and a stray flyout hanging beside the other.
+    mount(MENUS)
+    const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+    act(() => trigger.click())
+    const submenuTrigger = document.querySelector<HTMLButtonElement>('.has-sub')!
+    act(() => submenuTrigger.click())
+    expect(document.querySelector('.ed-menu-flyout')).not.toBeNull()
+
+    act(() => {
+      submenuTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    })
+    expect(document.querySelector('.ed-menu-flyout')).toBeNull()
+  })
+})
