@@ -5,15 +5,12 @@ _Single resume pointer. Last reconciled: **2026-08-20**, after **Every duration 
 ## Active program — the de-personalization pass (2026-08-20)
 
 The owner directed a re-grounding of six studio features that had drifted toward one
-person's workflow. Its **permanent resume point** is
-[`reference/de-personalization-pass-2026-08-20.md`](reference/de-personalization-pass-2026-08-20.md)
-— the governing principles (read these before designing anything), the settled decision per
-area, and the live build status. It carries two REFRAMES the owner corrected in session and
-that must not be re-argued: the **quote card** (a citation of an outside voice, pinned by a
-highlighted position, its own words — the script-quoting-itself chooser is cut) and **cutting
-the transcript** for **captions + translation** (the studio is pre-production; "what was
-actually said" is out of its place). **#1 (timing pace) shipped (`b324939`); #2 (colour
-picker) is in progress.**
+person's workflow. Its **governing principles** are CLAUDE.md's working rule "Design for the
+audience and the standard, not for one user"; its **six items, their settled direction (the
+two REFRAMES included — the quote card, and cutting the transcript for captions + translation)
+and build order** live in [`roadmap.md`](roadmap.md) under "The de-personalization pass"; the
+audits behind them are in [`research/`](research/INDEX.md). **#1 (timing pace) shipped
+(`b324939`); #2 (colour picker) is next.**
 
 ## Cold-start check
 
