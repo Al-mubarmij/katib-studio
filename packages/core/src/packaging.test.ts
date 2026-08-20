@@ -9,6 +9,7 @@ import {
   descriptionFoldIndex,
   emptyPackaging,
   formatChapterStamp,
+  formatFrontTime,
   isPackagingEmpty,
   packagingCount,
   packagingOf,
@@ -23,7 +24,7 @@ import {
   videoPromise,
   type Packaging,
 } from './packaging'
-import { duplicateDocument, type StudioDocument } from './document'
+import { duplicateDocument, sectionFrontTimeSeconds, type StudioDocument } from './document'
 
 const NOW = '2026-08-16T00:00:00.000Z'
 
@@ -206,6 +207,25 @@ describe('derived chapters', () => {
     expect(chapters).toHaveLength(1)
     expect(chapters[0]?.durationSeconds).toBe(0)
   })
+
+  it('a section’s chapter start equals its own front time — the same arithmetic (ADR 0051)', () => {
+    // The lift in ADR 0051: `derivedChapters` and `sectionFrontTimeSeconds` now share one
+    // cumulative primitive, so a Short's position can never disagree with the YouTube
+    // chapter at the same section. With no held silence, both compute held = 0.
+    const d = doc({
+      sections: [
+        { id: 's1', title: 'Hook', body: words(150) },
+        { id: 's2', title: 'Context', body: words(300) },
+        { id: 's3', title: 'Payoff', body: words(150) },
+      ],
+    })
+    const chapters = derivedChapters(d, CLOCK)
+    d.sections.forEach((section, index) => {
+      expect(sectionFrontTimeSeconds(d, section, CLOCK.speakingWpm)).toBe(
+        chapters[index]!.startSeconds,
+      )
+    })
+  })
 })
 
 describe('formatChapterStamp', () => {
@@ -214,6 +234,16 @@ describe('formatChapterStamp', () => {
     expect(formatChapterStamp(9)).toBe('00:09')
     expect(formatChapterStamp(271)).toBe('04:31')
     expect(formatChapterStamp(3723)).toBe('1:02:03')
+  })
+})
+
+describe('formatFrontTime — an honest position label (ADR 0051)', () => {
+  it('writes the estimate with a leading ~, in the chapter-stamp clock format', () => {
+    // Same clock as a chapter, so a Short's position reads like the chapter it equals;
+    // the `~` is the honest label a proxy stacked on estimates must carry (ADR 0004).
+    expect(formatFrontTime(0)).toBe('~00:00')
+    expect(formatFrontTime(250)).toBe('~04:10')
+    expect(formatFrontTime(3723)).toBe('~1:02:03')
   })
 })
 

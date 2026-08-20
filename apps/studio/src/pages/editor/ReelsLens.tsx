@@ -1,4 +1,6 @@
 import {
+  formatChapterStamp,
+  formatFrontTime,
   formatSeconds,
   formatTickerReadout,
   paceBasis,
@@ -6,6 +8,7 @@ import {
   reelSections,
   marksOf,
   reelWordCount,
+  sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   spokenWpm,
 } from '@katib/core'
@@ -111,6 +114,16 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
 
       {clips.map((section) => {
         const label = section.title.trim() || 'Untitled section'
+        // WHERE this short appears in the video (ADR 0051): front time — the sum of the
+        // estimated lengths of every section before it, at the SAME pace the duration
+        // beside it uses. An estimate stacked on estimates, so it wears a `~` and says so.
+        const positionSeconds = sectionFrontTimeSeconds(
+          activeDocument,
+          section,
+          tempo,
+          activeFormat,
+        )
+        const positionStamp = formatChapterStamp(positionSeconds)
         return (
           <article key={section.id} className="ed-reels-clip">
             <div className="ed-reels-heading">
@@ -128,6 +141,14 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
                 {formatSeconds(
                   sectionPlayableRuntimeMinutes(activeDocument, section, tempo, activeFormat) * 60,
                 )}
+              </span>
+              {/* …and WHERE it appears — front time, the rundown convention (ADR 0051). */}
+              <span
+                className="w-stamp ed-reels-position"
+                title={`Estimated position — about ${positionStamp} into the video. It adds up the estimated lengths of the sections before it, so the further down the script, the rougher.`}
+                aria-label={`Appears at about ${positionStamp} into the video`}
+              >
+                {formatFrontTime(positionSeconds)}
               </span>
               <button
                 type="button"

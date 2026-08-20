@@ -1,9 +1,10 @@
 # Launcher prompt — current Studio cold start
 
-_Rewritten 2026-08-20 after **strikethrough shipped as the sixth formatting mark** (ADR 0035
-addendum), the third build of the owner-directed de-personalization pass (after #1 timing
-pace, ADR 0042 addendum, and #2 the colour picker, ADR 0048 addendum). **Rewrite this file
-whenever a phase ships** — a launcher that describes last week's studio is worse than none._
+_Rewritten 2026-08-20 after **#3, estimated position along the script, shipped** (ADR 0051) —
+the fourth build of the owner-directed de-personalization pass (after #1 timing pace, ADR
+0042 addendum; #2 the colour picker, ADR 0048 addendum; and strikethrough as the sixth mark,
+ADR 0035 addendum). **Rewrite this file whenever a phase ships** — a launcher that describes
+last week's studio is worse than none._
 
 Paste everything inside the fence.
 
@@ -35,11 +36,15 @@ de-personalization pass" — READ IT; do not re-argue what's decided. Shipped so
     exclusion did not hold). Line-through voice on the marks ladder; NO keyboard chord
     (none is universal); closed OPEN-QUESTIONS A2b. Its shortcut is the only piece left,
     deferred to the owner (reframed A2b).
+  - #3 Estimated position on the script (ADR 0051) — a labelled "~4:10" front time (broadcast
+    rundown convention) on each marked short, in the Shorts lens and the Inspector. The
+    cumulative-start derivation was lifted out of derivedChapters into one core primitive
+    (frontTimes) reused by both, so a short's position equals its own YouTube chapter start;
+    labelled "~" (error accrues down the list), section-spine only. Browser-verified. The
+    shorts-CSV column and a per-section position are named as deferred.
 
 Next, in order — each its own ADR + gate-green commit:
-  - #3 Estimated position on the script — lift derivedChapters' cumulative startSeconds into
-    core; a "~4:10" on each marked short; labelled "~", section-spine only. THIS IS NEXT.
-  - #4 Shot list → anchored passages on the existing ScreenNote anchor substrate.
+  - #4 Shot list → anchored passages on the existing ScreenNote anchor substrate. THIS IS NEXT.
   - #5 Quote card / on-screen text — REFRAMED (see roadmap): a citation of an OUTSIDE voice,
     its own words, pinned by a highlighted position; the 3-way "card shows" chooser is CUT.
   - #6 Captions + translation — REFRAMED: CUT the transcript feature; captions derive from

@@ -42,7 +42,7 @@ import { type RuntimeTarget } from './targets'
 // TYPE only again, the same edge shape: `brief.ts` is pure and imports nothing from
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
-import { countWords, DEFAULT_WPM, runtimeMinutesForText, formatMinutes } from './runtime'
+import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
 // The Arabic-script mechanical fact (ADR 0042 §2). Pure text function, no cycle.
@@ -2053,4 +2053,33 @@ export function reelRuntimeMinutes(
     (sum, section) => sum + sectionPlayableRuntimeMinutes(doc, section, wpm, format),
     0,
   )
+}
+
+/**
+ * FRONT TIME of one section: where it STARTS on the running clock, in whole seconds from
+ * the start of the video, counted by summing the PLAYABLE runtime of every section before
+ * it in document order (ADR 0051). The first section is always 0.
+ *
+ * The per-section length is `sectionPlayableRuntimeMinutes` — the one formula the whole
+ * studio measures a section with (words at the pace + that section's held silence, ADR
+ * 0017) — summed by the one cumulative primitive `frontTimes`. So a position and the
+ * durations it adds up can never disagree (ADR 0004), and it equals the section's own
+ * YouTube chapter start (`derivedChapters`), which is the same arithmetic.
+ *
+ * It exists because a marked Short is one section on that spine, so "when does this short
+ * appear?" is well-defined (ADR 0030). A section not in the document has no position and
+ * gets 0 rather than a guess.
+ */
+export function sectionFrontTimeSeconds(
+  doc: StudioDocument,
+  section: Section,
+  wpm: number,
+  format?: Format | null,
+): number {
+  const index = doc.sections.findIndex((candidate) => candidate.id === section.id)
+  if (index < 0) return 0
+  const seconds = doc.sections.map(
+    (candidate) => sectionPlayableRuntimeMinutes(doc, candidate, wpm, format) * 60,
+  )
+  return frontTimes(seconds).starts[index] ?? 0
 }

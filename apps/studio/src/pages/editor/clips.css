@@ -152,6 +152,14 @@
   direction: ltr;
   font-family: var(--w-font-mono);
 }
+/* WHERE this clip appears in the video — front time (ADR 0051). Mono like the duration
+   beside it, but in secondary ink because it is an estimate stacked on estimates; the
+   leading `~` says the same thing again. */
+.ed-reels-position {
+  direction: ltr;
+  font-family: var(--w-font-mono);
+  color: var(--w-ink-secondary);
+}
 /* The jump back into the page — quiet until the clip is hovered or focused, so the
    read stays a read. */
 /* Shape and size from `.ed-control` (editor.css); what is its own is that it is not

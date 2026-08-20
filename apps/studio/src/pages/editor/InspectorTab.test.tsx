@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -560,5 +562,32 @@ describe('a comment draft belongs to the words it is about (F4, C-038)', () => {
     expect(studio().activeDocument?.comments?.[0]?.body).toBe('a real note')
     select(words)
     expect(composer()!.value).toBe('')
+  })
+})
+
+/**
+ * The Short row's "Appears at" position (ADR 0051). Read from the source, the way
+ * `shortsClock.test.ts` reads `ReelsLens.tsx`: mounting the private `ReelRow` needs a
+ * StudioProvider seeded with the marked section as its ACTIVE document, which the render
+ * tests above do not set up. What matters here is the wiring — that the position is
+ * counted at the Inspector's own already-resolved `tempo` (never a pace re-derived, ADR
+ * 0042), written through `formatFrontTime`, and shown only when the section is marked.
+ */
+describe('the Short row names where the short appears (ADR 0051)', () => {
+  const SRC = readFileSync(join(__dirname, 'InspectorTab.tsx'), 'utf8')
+
+  it('counts the position at the Inspector’s own tempo, not a re-derived pace', () => {
+    expect(SRC).toMatch(/sectionFrontTimeSeconds\(\s*activeDocument,\s*section,\s*tempo,\s*activeFormat/)
+  })
+
+  it('writes it through formatFrontTime, so it wears the honest ~', () => {
+    expect(SRC).toContain('formatFrontTime(positionSeconds)')
+    expect(SRC).toContain('Appears at')
+  })
+
+  it('shows the row only for a marked short', () => {
+    // The position line is guarded by `marked && activeDocument`, so an unmarked section
+    // gets no position (section-spine-only means a Short, not every section here).
+    expect(SRC).toMatch(/marked && activeDocument \? \(\s*<div className="ed-insp-row">\s*<span className="w-label ed-insp-key">Appears at/)
   })
 })

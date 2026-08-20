@@ -32,6 +32,7 @@ import {
   insertSectionAt,
   migrateLegacyNotes,
   reelRuntimeMinutes,
+  sectionFrontTimeSeconds,
   reelSections,
   reelWordCount,
   removeMaterial,
@@ -147,6 +148,50 @@ describe('Held Beats document operations', () => {
     expect(documentPlayableRuntimeMinutes(doc, 150, declared)).toBe(1.35)
     expect(reelRuntimeMinutes(doc, 150, declared)).toBeCloseTo(1.2)
     expect(documentPlayableRuntimeMinutes(doc, 150, FORMAT)).toBe(1.1)
+  })
+})
+
+describe('front time — where a section starts in the video (ADR 0051)', () => {
+  const body = (n: number): string => Array.from({ length: n }, () => 'word').join(' ')
+  const base: StudioDocument = {
+    id: 'front-doc',
+    title: 'Script',
+    formatId: 'test-format',
+    status: 'draft',
+    createdAt: NOW,
+    updatedAt: NOW,
+    sections: [
+      { id: 's1', title: 'Hook', body: body(150) },
+      { id: 's2', title: 'Context', body: body(150) },
+      { id: 's3', title: 'Payoff', body: body(300) },
+    ],
+  }
+
+  it('starts the first section at zero and climbs down the spine in order', () => {
+    const at = (id: string): number =>
+      sectionFrontTimeSeconds(base, base.sections.find((s) => s.id === id)!, 150)
+    expect(at('s1')).toBe(0)
+    expect(at('s2')).toBeGreaterThan(at('s1'))
+    expect(at('s3')).toBeGreaterThan(at('s2'))
+  })
+
+  it('folds a section’s held silence into the position of everything after it', () => {
+    const declared: Format = { ...FORMAT, timelineLanes: ['held-beats'] }
+    const withHeld: StudioDocument = {
+      ...base,
+      heldBeats: [{ id: 'b', sectionId: 's1', durationSeconds: 6, createdAt: NOW }],
+    }
+    const s2 = withHeld.sections[1]!
+    // 6 whole seconds of held silence on s1 pushes s2 exactly 6 seconds later (adding an
+    // integer before flooring shifts the floored start by that integer). A Format without
+    // the held-beats lane ignores the silence, so the two differ by exactly the 6.
+    const withLane = sectionFrontTimeSeconds(withHeld, s2, 150, declared)
+    const withoutLane = sectionFrontTimeSeconds(withHeld, s2, 150, FORMAT)
+    expect(withLane - withoutLane).toBe(6)
+  })
+
+  it('gives a section that is not on this document’s spine no position, rather than a guess', () => {
+    expect(sectionFrontTimeSeconds(base, { id: 'stranger', title: '', body: body(100) }, 150)).toBe(0)
   })
 })
 

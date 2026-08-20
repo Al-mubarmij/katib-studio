@@ -100,6 +100,29 @@ export function formatSeconds(totalSeconds: number): string {
 }
 
 /**
+ * FRONT TIME (ADR 0051) — where each item STARTS on a running clock, counted cumulatively
+ * by summing the estimated durations of everything before it. Start of item N is the sum
+ * of durations 1..N−1; the first is always 0. This is the one broadcast-rundown derivation
+ * the studio already performed inside `derivedChapters` (ADR 0024), pulled out so a marked
+ * Short's position and a YouTube chapter's start are the SAME arithmetic.
+ *
+ * Each start is FLOORED to a whole second while the running total stays exact, so the
+ * stamps read as whole-second clock times without the rounding drifting as the sum grows —
+ * exactly what `derivedChapters` did, and why this is a lift rather than a rewrite.
+ */
+export function frontTimes(
+  sectionSeconds: readonly number[],
+): { starts: number[]; totalSeconds: number } {
+  const starts: number[] = []
+  let running = 0
+  for (const seconds of sectionSeconds) {
+    starts.push(Math.floor(running))
+    running += Math.max(0, seconds)
+  }
+  return { starts, totalSeconds: Math.floor(running) }
+}
+
+/**
  * The Format-driven ticker readout. The word count is always present; the SECOND
  * term is the Format's length unit — run-time at speaking tempo for video,
  * read-time for prose, a mm:ss clock for capped shorts. One Format record decides

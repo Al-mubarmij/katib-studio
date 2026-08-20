@@ -47,4 +47,12 @@ describe('the Shorts lens counts one way', () => {
     expect(formatTickerReadout(57, 24 / 60, 'sec')).toBe('57 words · 0:24')
     expect(formatTickerReadout(57, 24 / 60, 'run-min')).toBe('57 words · 0 min run')
   })
+
+  it('shows WHERE each short appears — front time, at the same pace as its duration (ADR 0051)', () => {
+    // The position is counted with the SAME `tempo` the duration beside it uses, so the
+    // two agree, and it is written through `formatFrontTime` so it wears the honest `~`.
+    expect(LENS).toContain('sectionFrontTimeSeconds(')
+    expect(LENS).toMatch(/sectionFrontTimeSeconds\([\s\S]*?tempo,\s*\n?\s*activeFormat/)
+    expect(LENS).toContain('formatFrontTime(positionSeconds)')
+  })
 })

@@ -103,7 +103,8 @@ const RESERVED: ReservedWord[] = [
     classes: new Set([
       'ed-reel-chip', 'ed-reel-val', 'ed-reel-state', 'ed-reel-toggle', 'ed-reels',
       'ed-reels-head', 'ed-reels-readout', 'ed-reels-clip', 'ed-reels-heading',
-      'ed-reels-title', 'ed-reels-clock', 'ed-reels-open', 'ed-reels-body', 'ed-reels-none',
+      'ed-reels-title', 'ed-reels-clock', 'ed-reels-position', 'ed-reels-open',
+      'ed-reels-body', 'ed-reels-none',
     ]),
     homes: [],
   },

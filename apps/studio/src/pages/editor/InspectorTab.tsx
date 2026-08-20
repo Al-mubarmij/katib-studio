@@ -14,12 +14,15 @@ import {
   countWords,
   cutTakesFor,
   documentThreads,
+  formatChapterStamp,
+  formatFrontTime,
   formatMinutes,
   formatHeldSeconds,
   heldBeatIntegrity,
   heldBeatsForSection,
   formatTwoClocks,
   lostTakes,
+  sectionFrontTimeSeconds,
   MAX_TARGET_MINUTES,
   MAX_TARGET_WPM,
   MIN_TARGET_WPM,
@@ -710,26 +713,48 @@ function LostTakeRow({
  * points QA 13 found still saying the old word while the tree, the deliverable and the
  * export all said the new one (D5; ADR 0030, label-only).
  */
-function ReelRow({ section }: { section: Section }) {
-  const { toggleReel } = useStudio()
+function ReelRow({ section, tempo }: { section: Section; tempo: number }) {
+  const { toggleReel, activeDocument, activeFormat } = useStudio()
   const marked = section.reel === true
   const name = section.title.trim() || 'this section'
+  // WHERE this short appears in the video (ADR 0051): front time, shown at the moment the
+  // writer marks it. Counted at the Inspector's own already-resolved `tempo`, never a pace
+  // re-derived here (ADR 0042's rule), so it agrees with the Runtime row above it.
+  const positionSeconds =
+    marked && activeDocument
+      ? sectionFrontTimeSeconds(activeDocument, section, tempo, activeFormat)
+      : 0
+  const positionStamp = formatChapterStamp(positionSeconds)
   return (
-    <div className="ed-insp-row">
-      <span className="w-label ed-insp-key">Short</span>
-      <span className="w-value ed-insp-val ed-reel-val">
-        <span className="w-value ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
-        <button
-          type="button"
-          className="ed-control ed-reel-toggle"
-          aria-pressed={marked}
-          aria-label={marked ? `Remove the Short mark from ${name}` : `Mark ${name} as a Short`}
-          onClick={() => toggleReel(section.id)}
-        >
-          {marked ? 'Remove mark' : 'Mark as a Short'}
-        </button>
-      </span>
-    </div>
+    <>
+      <div className="ed-insp-row">
+        <span className="w-label ed-insp-key">Short</span>
+        <span className="w-value ed-insp-val ed-reel-val">
+          <span className="w-value ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
+          <button
+            type="button"
+            className="ed-control ed-reel-toggle"
+            aria-pressed={marked}
+            aria-label={marked ? `Remove the Short mark from ${name}` : `Mark ${name} as a Short`}
+            onClick={() => toggleReel(section.id)}
+          >
+            {marked ? 'Remove mark' : 'Mark as a Short'}
+          </button>
+        </span>
+      </div>
+      {marked && activeDocument ? (
+        <div className="ed-insp-row">
+          <span className="w-label ed-insp-key">Appears at</span>
+          <span
+            className="w-value ed-insp-val"
+            title={`Estimated position — about ${positionStamp} into the video. It adds up the estimated lengths of the sections before it, so the further down the script, the rougher.`}
+            aria-label={`Appears at about ${positionStamp} into the video`}
+          >
+            {formatFrontTime(positionSeconds)}
+          </span>
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -1348,7 +1373,7 @@ export function InspectorTab({
             <SectionRoleRow section={section} format={format} />
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
             <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
-            <ReelRow section={section} />
+            <ReelRow section={section} tempo={tempo} />
           </>
         ) : (
           <p className="w-empty ed-insp-empty">No section selected. Scroll to or click a section.</p>

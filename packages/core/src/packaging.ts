@@ -32,7 +32,7 @@
  * convention as `document.ts` and `project.ts`.
  */
 import { type MaterialItem, type Section, type StudioDocument } from './document'
-import { runtimeMinutesForText } from './runtime'
+import { frontTimes, runtimeMinutesForText } from './runtime'
 import { countGraphemes } from './textRange'
 
 /**
@@ -469,6 +469,17 @@ export function formatChapterStamp(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
+/**
+ * A front time written as the estimate it is: `~04:10` / `~1:02:03` (ADR 0051). The clock
+ * format is `formatChapterStamp`'s, so a marked Short's position reads exactly like the
+ * YouTube chapter it equals. The leading `~` is the honest label a proxy stacked on a
+ * proxy must carry (ADR 0004): a position adds up estimated section lengths, so error
+ * accrues down the list and it is rougher the further along the script it sits.
+ */
+export function formatFrontTime(totalSeconds: number): string {
+  return `~${formatChapterStamp(totalSeconds)}`
+}
+
 /** How a section's own spoken length is measured. Injected so core stays pack-free. */
 export interface ChapterClock {
   /** The speaking pace, in words a minute — the Format's own tempo (ADR 0015). */
@@ -500,13 +511,9 @@ export function derivedChapters(
     (section: Section) =>
       runtimeMinutesForText(section.body, clock.speakingWpm) * 60 + held(section.id),
   )
-  const starts: number[] = []
-  let running = 0
-  for (const seconds of exact) {
-    starts.push(Math.floor(running))
-    running += seconds
-  }
-  const total = Math.floor(running)
+  // The cumulative front-time derivation lives in core now (ADR 0051), so a chapter start
+  // here and a marked Short's position elsewhere are the same arithmetic and cannot drift.
+  const { starts, totalSeconds: total } = frontTimes(exact)
   return doc.sections.map((section, index) => {
     const override = labels?.[section.id]?.trim()
     const start = starts[index] ?? 0
