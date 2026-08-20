@@ -107,6 +107,25 @@ forever.
 availability, or it says both. **Writing `enabled` on its own does not compile.** That is
 one level earlier than a test — nobody has to remember to run it.
 
+**Two holes in that claim were found by a fresh-tab check AFTER the rest of this section
+was already committed, and both are closed. They are recorded because the lesson is
+bigger than the bug: a guard is only as wide as the shapes it can see.**
+
+- **A contributor's commands were not being checked at all.** Seven registry entries are
+  `(ctx) => …map(… => ({ … }))` rather than declared commands, and TypeScript infers
+  their return type from the object literal instead of checking it against `Command`,
+  so `enabled` with no `whyDisabled` compiled cleanly there. Each contributor now
+  declares `(ctx): Command[] =>`, which restores the check — verified by removing a
+  `whyDisabled` inside one and watching it fail. One real row had slipped through this
+  hole and is fixed: `File ▸ Add document`'s five format rows.
+- **A greyed SUBMENU had no reason, because its disabled state is COMPUTED.**
+  `buildMenus` greys a submenu when every child is greyed, which no type can reach. Its
+  reason is now derived from its children in the same statement that greys it, so the
+  two cannot separate: the children's shared sentence when they agree, and a plain
+  "Nothing in here applies right now" when they do not. `disabledSaysWhy.test.ts` was
+  only walking action rows — a guard that looks exactly where the type already looks —
+  and now walks submenus too. Verified by breaking it: it names all three offenders.
+
 Six standing preconditions are declared ONCE with the sentence that says how to meet
 them (`NEEDS_PROJECT`, `NEEDS_DOCUMENT`, `NEEDS_EDITOR_VIEW`, `NEEDS_LIBRARY_VIEW`,
 `NEEDS_SECTION`, `NEEDS_MATERIAL`) and spread into the ~40 commands that share them, so

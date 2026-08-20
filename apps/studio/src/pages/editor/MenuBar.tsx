@@ -62,6 +62,8 @@ export interface MenuBarSubmenu {
   label: string
   items: MenuBarAction[]
   disabled?: boolean
+  /** Why the whole submenu is greyed — built from its children (F4, C-041). */
+  disabledReason?: string
 }
 
 export interface MenuBarSeparator {
@@ -557,6 +559,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
           className={cn('ed-menuitem', 'ed-menu-item', 'has-sub', isOpen && 'is-open')}
           tabIndex={-1}
           aria-disabled={item.disabled || undefined}
+          title={item.disabled ? item.disabledReason : undefined}
           ref={(el) => {
             itemRefs.current.set(key, el)
           }}

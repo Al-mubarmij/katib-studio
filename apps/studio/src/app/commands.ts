@@ -370,7 +370,7 @@ const REGISTRY: CommandEntry[] = [
   // ---- File --------------------------------------------------------------
   // Every format is an equal starting point (ADR 0007), and the rows come from the
   // pack DATA — adding a format adds a row, with no code change here.
-  (ctx) =>
+  (ctx): Command[] =>
     ctx.formats.map((format) => ({
       id: `file.new.${format.id}`,
       label: format.label,
@@ -385,7 +385,7 @@ const REGISTRY: CommandEntry[] = [
   //
   // One row per project TYPE, from the pack DATA — adding a type adds a row with no
   // code change here, exactly as File ▸ New does for formats (ADR 0002).
-  (ctx) =>
+  (ctx): Command[] =>
     ctx.projectTypes.map((type) => ({
       id: `file.newProject.${type.id}`,
       label: type.label,
@@ -400,7 +400,7 @@ const REGISTRY: CommandEntry[] = [
   // hidden (ADR 0029; ADR 0013's own rule): a Long-video project is one video's job and
   // holds one Script, and a row that vanished would leave the writer wondering where it
   // went instead of telling them the limit exists. Every other Format stays offered.
-  (ctx) =>
+  (ctx): Command[] =>
     ctx.formats.map((format) => ({
       id: `file.addDocument.${format.id}`,
       label: format.label,
@@ -408,6 +408,10 @@ const REGISTRY: CommandEntry[] = [
       group: 'new',
       enabled: (c: CommandContext) =>
         c.view === 'editor' && !c.formatsAtLimit.includes(format.id),
+      whyDisabled: (c: CommandContext) =>
+        c.view !== 'editor'
+          ? 'Open a project first.'
+          : `This project already has its ${format.label}.`,
       run: (c: CommandContext) => c.addDocument(format.id),
     })),
   /**
@@ -429,7 +433,7 @@ const REGISTRY: CommandEntry[] = [
    * rule for a command that does not apply (ADR 0013), and the same shape "Already a
    * Short document" takes one row up.
    */
-  (ctx) => {
+  (ctx): Command[] => {
     if (ctx.repurposeTargets.length === 0) {
       const from = ctx.formatLabel
       return [
@@ -488,7 +492,7 @@ const REGISTRY: CommandEntry[] = [
   // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved
   // to serializers, plus the universals every document can produce. A non-runnable
   // preset renders disabled, never faked.
-  (ctx) =>
+  (ctx): Command[] =>
     ctx.exportEntries.map((entry) => ({
       // `entry.id` is already 'export.markdown' & co, so this reads 'file.export.markdown'.
       id: `file.${entry.id}`,
@@ -701,7 +705,7 @@ const REGISTRY: CommandEntry[] = [
   // material and it appears here, with no code change. Most links never come through
   // this menu at all: pasting from a material links itself (see `capturePaste`). This is
   // the way in for words you typed, or pasted from somewhere the studio can't recognise.
-  (ctx) => {
+  (ctx): Command[] => {
     const rows: Command[] = ctx.materials.map((material) => ({
       id: `edit.link.${material.id}`,
       label: material.title.trim() || 'Untitled material',
@@ -1284,7 +1288,7 @@ const REGISTRY: CommandEntry[] = [
    * once, so a tick says which are actually showing their text right now, not which one
    * swapped in.
    */
-  (ctx) => {
+  (ctx): Command[] => {
     const rows: Command[] = ctx.materials.map((material) => ({
       id: `view.readBeside.${material.id}`,
       label: material.title.trim() || 'Untitled material',
@@ -1642,10 +1646,25 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
     lastGroup.set(key, group)
   }
 
-  // A submenu with nothing runnable in it greys out as a whole (still there, never
-  // absent) — that is what File ▸ Export looks like from the library.
+  /**
+   * A submenu with nothing runnable in it greys out as a whole (still there, never
+   * absent) — that is what File ▸ Export looks like from the library.
+   *
+   * ITS REASON COMES FROM ITS CHILDREN, and is set in the same statement that greys
+   * it so the two cannot separate (F4, C-041). The type guard on `Command` cannot
+   * reach here: a submenu's disabled state is COMPUTED, not declared, which is why a
+   * fresh-tab check found "Add document ▸", "New from Script ▸" and "Export ▸" greyed
+   * with nothing on them after the rest of C-041 was already fixed. Every child is
+   * unavailable by definition here, so when they all give the same reason that reason
+   * is the submenu's; when they disagree, no single child's sentence is the whole
+   * truth and saying so plainly beats picking one arbitrarily.
+   */
   for (const sub of submenus.values()) {
     sub.disabled = sub.items.length > 0 && sub.items.every((it) => it.disabled === true)
+    if (!sub.disabled) continue
+    const reasons = [...new Set(sub.items.map((it) => it.disabledReason ?? ''))]
+    sub.disabledReason =
+      reasons.length === 1 && reasons[0] ? reasons[0] : 'Nothing in here applies right now.'
   }
 
   return menus

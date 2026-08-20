@@ -141,12 +141,32 @@ const CONTEXTS: { name: string; ctx: CommandContext }[] = [
   },
 ]
 
-/** Every action row in a built menu, flyouts included. */
-function actionRows(items: MenuBarItem[]): { id: string; label: string; disabled?: boolean; disabledReason?: string }[] {
-  const out: { id: string; label: string; disabled?: boolean; disabledReason?: string }[] = []
+interface Row {
+  id: string
+  label: string
+  disabled?: boolean
+  disabledReason?: string
+}
+
+/**
+ * Every GREYABLE row in a built menu — actions and the submenus that hold them.
+ *
+ * The submenus are in here because leaving them out is exactly how this guard first
+ * missed three of them (F4). A submenu's disabled state is COMPUTED in `buildMenus`
+ * from its children rather than declared on a `Command`, so the type-level pair on
+ * `CommandAvailability` cannot reach it, and a fresh-tab check found "Add document ▸",
+ * "New from Script ▸" and "Export ▸" greyed with nothing on them while every action
+ * row already said why. A guard that only looks where the type already looks is not
+ * guarding anything.
+ */
+function actionRows(items: MenuBarItem[]): Row[] {
+  const out: Row[] = []
   for (const item of items) {
     if (item.kind === 'action') out.push(item)
-    else if (item.kind === 'submenu') out.push(...actionRows(item.items))
+    else if (item.kind === 'submenu') {
+      out.push(item)
+      out.push(...actionRows(item.items))
+    }
   }
   return out
 }
