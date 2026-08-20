@@ -244,15 +244,24 @@ Deliverables are not. → **F6**
   right-click menu carries no formatting at all; highlight/colour have no toolbar affordance
   writers recognise (split button + swatches). Owner: "a proper standard familiar text editor
   toolbar and not this nonsense". Sightings: owner directive; recon; P-extra-12 (the bar's
-  existence was liked — the construction is the issue). (2) · open · F5
+  existence was liked — the construction is the issue). (2) · **closed by F5** (ADR 0048 §1–§4, §6):
+  the persistent toolbar in Docs' order (attributed as Docs' order — the research refuted "common
+  core"), split buttons on Word's model, right-click parity through the registry, and — the owner's
+  mid-phase directive — formatting works at a caret via ProseMirror's own `storedMarks`, whose real
+  blocker was a false `inclusive: false` justification in the schema · F5
 - **C-054** · friction · Icon/label conventions are ad-hoc: one-off inline SVGs per component,
   no shared icon set, some controls labelled that need only an icon (owner directive), some
   icon-less controls that need names (see C-076). Sightings: owner directive; recon. (1) ·
-  open · F5
+  **closed by F5** (ADR 0048 §7): one icon file (`shared/icons.tsx`, zero `<svg` anywhere else),
+  a `patterns.test.ts` row guarding it, sizing fixed at the root with a size prop, and the
+  icon-only-with-name+shortcut-tooltip rule · F5
 - **C-055** · cosmetic · The lens chips row runs its labels together in page-text reads
   ("FocusSkimShorts…"), and a new "Keywords" chip appeared mid-session unannounced (that was
   N10 shipping mid-run — needs stating as such, not fixing). Sightings: S2-43, S3-40. (2) ·
-  open (S3-40 → not a defect: N10 deployed during the run) · F5
+  **closed by F5** (ADR 0048 §8): the six lens controls joined the status bar's toggle cluster
+  (ADR 0033's one-slot route, Word's status-bar citation), the misaligning `margin-inline-start:
+  auto` rule is deleted, and the Keywords-chip appearance is hereby STATED as N10 shipping
+  mid-run — never a defect, nothing fixed · F5
 
 ## G. Honest numbers — one cause: one English rate applied to Arabic, and stale/false readouts
 
@@ -335,7 +344,12 @@ Deliverables are not. → **F6**
 - **C-076** · friction · Menu items, tree rows, home-screen buttons and all twelve Shorts
   export inputs expose NO accessible name (labels sit on decorative children); automation and
   screen readers both hit "button, button, button". Sightings: S2-26, P38, M41, S3-20, H23.
-  (5) · open · F5 (rule + guard test)
+  (5) · **closed by F5 at the rule** (ADR 0048 §10): `shared/accessibleName.ts` computes names the
+  way a reader would (including the `aria-hidden`-descendant case the lint rule misses, native
+  `<label>` association, and — deliberately — NOT skipping disabled controls, because a greyed
+  control still needs a name), and `accessibleNames.test.tsx` walks menus, the tree, both toolbars,
+  the status-bar cluster, the library cards and the real Shorts export view, failing on any
+  nameless control, with a negative control beside every surface proving it catches tomorrow's · F5
 
 ## K. Scroll and responsiveness — mixed: real app faults entangled with harness artifacts
 

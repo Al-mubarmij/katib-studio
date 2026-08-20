@@ -178,12 +178,16 @@ function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: strin
   })
 }
 
-/** The masthead's Materials chip — the manuscript's own way in (ADR 0040 §4). */
+/**
+ * The status bar's Materials toggle — the manuscript's own way in (ADR 0040 §4).
+ * Relocated out of the masthead by F5 (C-055) as an icon-only control, named by
+ * `aria-label` rather than by visible text.
+ */
 function materialsChip(): HTMLButtonElement {
-  const found = [...document.querySelectorAll<HTMLButtonElement>('.ed-skim-toggle')].find(
-    (button) => button.querySelector('span')?.textContent === 'Materials',
+  const found = [...document.querySelectorAll<HTMLButtonElement>('.ed-statusbar-toggle--icon')].find(
+    (button) => button.getAttribute('aria-label') === 'Materials',
   )
-  if (!found) throw new Error('No Materials chip in the masthead')
+  if (!found) throw new Error('No Materials toggle in the status bar')
   return found
 }
 

@@ -66,6 +66,25 @@ interface SharedPattern {
    * floating menu for a frame AND silently makes it unfocusable.
    */
   styles?: string[]
+  /**
+   * JSX tag names that mean this pattern on their own, with no attribute needed —
+   * added by F5 for the one pattern that is a whole ELEMENT rather than a role, a
+   * class or a style: a hand-drawn `<svg>`. Every other row asks "did you spell the
+   * accessible shape correctly"; this one asks "did you draw this glyph yourself
+   * instead of reusing the one place icons live" (C-054).
+   */
+  elements?: string[]
+  /**
+   * Does this row apply to TEST files too?
+   *
+   * Test files are skipped by default, and that is right for the ARIA rows: a test
+   * legitimately builds `role="tab"` or `.ed-resizer` by hand in order to assert against
+   * it. It is wrong for the `<svg>` row, whose whole claim is that a glyph is drawn in
+   * exactly one file — a fixture that hand-draws one is a thirty-sixth inline `<svg>`
+   * however it is labelled, and a test that needs an icon has a component to import.
+   * So that row alone opts in, and the exemption is closed rather than merely stated.
+   */
+  alsoInTests?: boolean
   /** The ONE place it may come from — quoted back at whoever writes a second copy. */
   from: string
   /** Repo-relative paths that ARE that one place. */
@@ -162,6 +181,32 @@ const PATTERNS: SharedPattern[] = [
     from: 'Resizer (pages/editor/Resizer.tsx) — the WAI-ARIA Window Splitter pattern, keyboard-operable and stating its own size (ADR 0044, finding 8)',
     homes: [/^apps\/studio\/src\/pages\/editor\/Resizer\.tsx$/],
   },
+  {
+    pattern: 'a drawn icon',
+    // Before F5, 35 `<svg>` literals were redrawn one-off across 14 files — several
+    // of them, by C-054's own inventory, the identical path data copied by hand
+    // (a chevron drawn five times, a plus sign drawn twice with a one-pixel drift
+    // nobody could see coming). `shared/icons.tsx` is now the one place a glyph is
+    // drawn; every consumer imports a named component instead.
+    roles: [],
+    classes: [],
+    elements: ['svg'],
+    alsoInTests: true,
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054)',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/],
+  },
+  {
+    pattern: 'a toolbar',
+    // The role is the whole pattern here, because a `role="toolbar"` with no keyboard is
+    // a promise the markup does not keep: WAI-ARIA's Toolbar pattern is ONE tab stop
+    // plus arrow keys inside it, and the first version of this bar declared the role and
+    // shipped nine separate tab stops with no arrows at all (F5's review). A second bar
+    // written by hand would declare the same role and forget the same keys.
+    roles: ['toolbar'],
+    classes: [],
+    from: 'FormattingToolbar (pages/editor/canvas/FormattingToolbar.tsx) — the WAI-ARIA Toolbar pattern: one tab stop, Left/Right by UI direction, Home/End, and greyed (aria-disabled) controls kept in the order (F5, C-053)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/canvas\/FormattingToolbar\.tsx$/],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */
@@ -193,18 +238,17 @@ function sourceFiles(dir: string): string[] {
       continue
     }
     if (!/\.tsx?$/.test(entry)) continue
-    // A test's own fixtures are not the product's markup, and they legitimately
-    // build the very shapes this guard bans in order to assert against them.
-    if (/\.(test|spec)\.tsx?$/.test(entry)) continue
     out.push(full)
   }
   return out
 }
 
+const isTestFile = (relativePath: string): boolean => /\.(test|spec)\.tsx?$/.test(relativePath)
+
 interface Use {
   /** What kind of thing was found. */
-  kind: 'role' | 'class' | 'style'
-  /** The role or class name, or a `prop:value` style pair. */
+  kind: 'role' | 'class' | 'style' | 'element'
+  /** The role or class name, a `prop:value` style pair, or a JSX tag name. */
   value: string
   line: number
 }
@@ -247,6 +291,14 @@ function parseFile(file: string, relativePath: string): ParsedFile {
     source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
 
   const walk = (node: ts.Node): void => {
+    // A whole JSX element IS the pattern for the `elements` rows — no attribute to
+    // read, just the tag name a second `<svg>` would be written with.
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      ts.isIdentifier(node.tagName)
+    ) {
+      uses.push({ kind: 'element', value: node.tagName.text, line: lineOf(node) })
+    }
     if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
       const name = node.name.text
       const value = literalValue(node)
@@ -328,6 +380,7 @@ function isGuardedClass(token: string): boolean {
 function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'role') return pattern.roles.includes(use.value)
   if (use.kind === 'style') return (pattern.styles ?? []).includes(use.value)
+  if (use.kind === 'element') return (pattern.elements ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -340,7 +393,9 @@ interface Offence {
 
 function offencesIn(file: ParsedFile): Offence[] {
   const found: Offence[] = []
+  const inTest = isTestFile(file.relativePath)
   for (const pattern of PATTERNS) {
+    if (inTest && pattern.alsoInTests !== true) continue
     if (isHome(pattern, file.relativePath)) continue
     if (isException(pattern, file.relativePath)) continue
     if (pattern.nativeEscape?.(file)) continue
@@ -354,7 +409,9 @@ function offencesIn(file: ParsedFile): Offence[] {
             ? `role="${use.value}"`
             : use.kind === 'style'
               ? `{ ${use.value.replace(':', ": '")}' }`
-              : `.${use.value}`,
+              : use.kind === 'element'
+                ? `<${use.value}>`
+                : `.${use.value}`,
         pattern,
       })
     }
@@ -400,10 +457,20 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     expect(roles).toEqual([...new Set(roles)])
     const styles = PATTERNS.flatMap((p) => p.styles ?? [])
     expect(styles).toEqual([...new Set(styles)])
+    // Elements were left out of this check when the `<svg>` row was added, so a second
+    // row claiming 'svg' would have passed and made its failure message a coin toss —
+    // the very thing the three checks above exist to stop.
+    const elements = PATTERNS.flatMap((p) => p.elements ?? [])
+    expect(elements).toEqual([...new Set(elements)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
-      expect(pattern.roles.length + pattern.classes.length + (pattern.styles ?? []).length).toBeGreaterThan(0)
+      expect(
+        pattern.roles.length +
+          pattern.classes.length +
+          (pattern.styles ?? []).length +
+          (pattern.elements ?? []).length,
+      ).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.
         expect(exception.why.length).toBeGreaterThan(40)

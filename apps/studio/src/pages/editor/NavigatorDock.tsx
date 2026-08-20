@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/shared/icons'
 import { CutsTab } from './CutsTab'
 import { ProjectTree } from './ProjectTree'
 import { Resizer } from './Resizer'
@@ -98,36 +99,9 @@ interface NavigatorDockProps {
   onRestoreCut: (cutId: string) => void
 }
 
-function CollapseLeftIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 /** The same disclosure the tree's rows use, so one dock speaks with one voice. */
 function SectionTwisty() {
-  return (
-    <svg
-      className="ed-nav-section__twisty"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-    </svg>
-  )
+  return <ChevronRightIcon className="ed-nav-section__twisty" />
 }
 
 /** The plain heading over each section, so it always says what it is showing. */
@@ -241,7 +215,7 @@ export function NavigatorDock({
           aria-label="Hide navigator"
           onClick={onCollapse}
         >
-          <CollapseLeftIcon />
+          <ChevronLeftIcon />
         </button>
       </header>
 

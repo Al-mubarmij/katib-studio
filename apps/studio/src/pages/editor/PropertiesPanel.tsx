@@ -6,6 +6,7 @@ import {
   type MaterialPassageLink,
   type Section,
 } from '@katib/core'
+import { ChevronRightIcon } from '@/shared/icons'
 import { CraftTab } from './CraftTab'
 import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
@@ -84,14 +85,6 @@ interface PropertiesPanelProps {
   onLockDraft: (label: string) => void
 }
 
-function CollapseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 export function PropertiesPanel({
   activeTab,
   onTabChange,
@@ -137,7 +130,7 @@ export function PropertiesPanel({
           aria-label="Hide properties"
           onClick={onCollapse}
         >
-          <CollapseIcon />
+          <ChevronRightIcon />
         </button>
       </header>
 

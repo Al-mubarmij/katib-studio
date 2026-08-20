@@ -66,6 +66,8 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { NoticeToast } from '@/shared/NoticeToast'
+import { NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
+import { BookIcon, ClipIcon, EyeIcon, FocusIcon, LinkIcon, PrompterIcon } from '@/shared/icons'
 import {
   EDITOR_WIDTHS,
   isEditorWidth,
@@ -403,6 +405,12 @@ export interface EditorCommandBridge {
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
+  /**
+   * Is the WRITING what the middle is showing? False while a project view (Brief,
+   * Packaging, Deliverables, a material's page) fills it — the manuscript is hidden then,
+   * not unmounted, so every lens over it and the pane beside it have nothing to switch.
+   */
+  manuscriptOnScreen: boolean
   toggleFocusLens: () => void
   /** Turning Skim on turns Reels off — they both replace the page. */
   toggleSkimLens: () => void
@@ -2244,6 +2252,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const shelfOnScreen = showShelf && projectView === null
 
+  /**
+   * And the same question about the WRITING, for the same reason (F5's review). A project
+   * view hides the manuscript rather than unmounting it, so the six lens toggles in the
+   * status bar — which used to live in the manuscript's own masthead and went away with
+   * it — would otherwise sit there live over a Brief, flipping state with nothing visible
+   * happening. One value drives both the registry's `view.lens.*` rows and the cluster
+   * below, so the menu and the bar cannot disagree.
+   */
+  const manuscriptOnScreen = projectView === null
+
   // ---- right-click (N5, option C) -----------------------------------------
   /**
    * ONE delegated handler for the whole editor, rather than an `onContextMenu` threaded
@@ -2454,6 +2472,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
+      manuscriptOnScreen,
       toggleFocusLens: () => setFocusLens((v) => !v),
       // Every lens toggle goes through the exclusive setters above, so a menu row and a
       // header chip can never disagree about which lens is up.
@@ -2548,6 +2567,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       canFormatSelection,
+      manuscriptOnScreen,
       openPassageTarget,
       toggleReadBeside,
       toggleBesidePane,
@@ -2783,6 +2803,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             setLiveBodySelection(selection)
           }}
           onAddComment={openCommentComposer}
+          onLinkSourcePassage={openPassageTarget}
           onAddOnScreenText={deliverablesProfile ? openOnScreenText : undefined}
           onAddQuoteCard={deliverablesProfile ? openQuoteCard : undefined}
           screenNoteLabels={screenNoteLabels}
@@ -2795,7 +2816,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           threads={threads}
           find={findOpen ? { matches, current: clampedFindIndex } : null}
           focus={focusLens}
-          onFocusChange={setFocusLens}
           skim={skimLens}
           onSkimChange={showSkim}
           reels={reelsLens}
@@ -2804,8 +2824,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onCoverageChange={showCoverage}
           prompter={prompterLens}
           onPrompterChange={showPrompter}
-          materialsBesideOpen={besideOpen}
-          onToggleMaterialsBeside={toggleBesidePane}
           comparisonLens={comparisonVersions && (
             <VersionComparisonLens
               before={comparisonVersions[0]}
@@ -3125,14 +3143,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
           A status-bar panel toggle is the convention that answers both — VS Code keeps
           a permanent panel toggle in its status bar at all times, and Word's status bar
-          carries its own view controls. So the two toggles land, and only those two.
+          carries its own view controls. So Shelf and Findings landed here in N5.
 
-          ADR 0013 caps this bar at SIX SLOTS. It holds five today — format ·
-          save-state · clocks · length · target, of which SAVE-STATE and TARGET are the
-          conditional ones (not the last two) — so two more rows would
-          break the budget. They are therefore ONE slot: a single trailing cluster of
-          panel toggles, which is also how VS Code groups its own — they are one idea
-          ("what is open"), read as one thing, and counted as one. Six stands.
+          THE CLUSTER NOW HOLDS EIGHT, AND THE BUDGET IS STILL SIX. F5 moved the five
+          read lenses and Materials out of the manuscript's own masthead and into this
+          cluster (C-055), on the citation ADR 0033 already used for it: Word puts its
+          view buttons AND its Focus toggle in the status bar, and no surveyed tool
+          aligns a view switcher to a text column's margins. ADR 0013 caps this bar at
+          SIX SLOTS and it holds five — format · save-state · clocks · length · target,
+          of which SAVE-STATE and TARGET are the conditional ones (not the last two).
+          The eight toggles are ONE of the remaining slots, not eight of them: a single
+          trailing cluster of view controls, which is how VS Code groups its own, read
+          as one thing and counted as one. That is the same move ADR 0033 made when it
+          counted Shelf + Findings as one, so no budget is broken and no ADR against
+          ADR 0013 is needed. Six stands.
 
           TWO CLOCKS (ADR 0015): the reading time and the speaking time sit side by
           side, because apart they can't be compared and "reads short, plays long" is
@@ -3186,10 +3210,70 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             {targetLine}
           </span>
         ) : null}
-        {/* ONE slot, two toggles — see the footer's comment for the budget arithmetic.
-            `aria-pressed` rather than a checkbox: these are toggle buttons for a thing
-            that is showing or not, which is what a screen reader should hear. */}
+        {/* ONE slot, now eight toggles — see the footer's comment for the budget
+            arithmetic. `aria-pressed` rather than a checkbox: these are toggle
+            buttons for a thing that is showing or not, which is what a screen
+            reader should hear.
+
+            The five read lenses plus Materials joined this cluster in F5 (C-055),
+            relocated out of the manuscript masthead: measured at 566px into this
+            slot's 303px gap at 1280px width, they fit only as icon-only controls
+            with a tooltip carrying the name — HIG's own rule for an icon-only
+            control, and exactly what this phase's icon language exists to supply.
+            No surveyed tool (Scrivener, Docs, Obsidian, Word) aligns a view
+            switcher to a text column's margins; Word puts its OWN Focus toggle
+            in the status bar, beside its view buttons, which is the shape this
+            follows. Icon-only rather than icon-plus-label (Shelf/Findings keep
+            their words) because six more labelled chips is exactly the width
+            that did not fit; the icon alone plus the `title` tooltip is what
+            HIG asks for past three controls in a row.
+
+            THE FIVE LENSES GREY WHILE A PROJECT VIEW IS SHOWING. Each one changes how
+            the MANUSCRIPT is drawn, and a Brief or a Deliverable hides the manuscript
+            rather than unmounting it — so in the masthead they went away with it, and
+            here they would sit live over a Brief, flipping state with nothing visible
+            happening (F5's review). `aria-disabled` and the reason, never the `disabled`
+            attribute, because a natively disabled button never shows its `title`
+            (ADR 0047 §2); the sentence is the registry's own, so the View menu and this
+            cluster cannot say different things.
+
+            MATERIALS DOES NOT GREY, and looks like it should. `toggleBesidePane` clears
+            the project view on its way, so asking for the pane from inside Packaging
+            takes you back to the script and opens it beside the writing. It always does
+            what it says, which is the only test that matters here. */}
         <span className="ed-statusbar-toggles">
+          {[
+            { label: 'Focus', Icon: FocusIcon, on: focusLens, toggle: () => setFocusLens((v) => !v) },
+            { label: 'Skim', Icon: EyeIcon, on: skimLens, toggle: () => showSkim(!skimLens) },
+            { label: 'Shorts', Icon: ClipIcon, on: reelsLens, toggle: () => showReels(!reelsLens) },
+            { label: 'Coverage', Icon: LinkIcon, on: coverageLens, toggle: () => showCoverage(!coverageLens) },
+            { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, toggle: () => showPrompter(!prompterLens) },
+          ].map(({ label, Icon, on, toggle }) => (
+            <button
+              key={label}
+              type="button"
+              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+              aria-pressed={manuscriptOnScreen && on}
+              aria-label={label}
+              title={manuscriptOnScreen ? label : NEEDS_MANUSCRIPT_WHY}
+              aria-disabled={!manuscriptOnScreen || undefined}
+              onClick={() => {
+                if (manuscriptOnScreen) toggle()
+              }}
+            >
+              <Icon />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+            aria-pressed={besideOpen}
+            aria-label="Materials"
+            title="Materials"
+            onClick={toggleBesidePane}
+          >
+            <BookIcon />
+          </button>
           <button
             type="button"
             className="ed-statusbar-toggle"

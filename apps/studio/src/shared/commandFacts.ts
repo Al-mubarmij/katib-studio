@@ -1,0 +1,106 @@
+/**
+ * WHAT THE FORMATTING COMMANDS ARE CALLED, WHAT KEY RUNS THEM, AND WHY THEY GREY.
+ *
+ * Read by BOTH the command registry (`app/commands.ts`, for the Edit menu, the palette
+ * and the right-click menu) and the two formatting surfaces in `pages/editor/canvas`
+ * (the persistent toolbar and the floating selection bar) — kept here, below both,
+ * because FSD layering (ADR 0002) forbids a `pages/` file importing from `app/`.
+ *
+ * One label, one key and one sentence per command, in one place either side can reach,
+ * rather than copies drifting apart. F5's review found exactly that drift: the toolbar
+ * had grown its own verbatim copy of the registry's five labels.
+ *
+ * This file was `formatCommandReasons.ts` while it held only the two sentences.
+ */
+import { type TextMarkKind } from '@katib/core'
+
+/**
+ * A control's availability, in the shape ADR 0047 made the registry use: a control
+ * either says nothing about being greyed, or it says BOTH whether it is live and the
+ * sentence a writer reads when it is not. Passing the pair as one value is what stops
+ * a surface greying a button and leaving it silent.
+ */
+export interface ControlAvailability {
+  enabled: boolean
+  /** What would make this available — Apple HIG's shape, never what is wrong. */
+  whyDisabled: string
+}
+
+/**
+ * Why a read lens, or the companion pane beside the script, is greyed. A project view
+ * hides the manuscript rather than unmounting it (ADR 0023), so there is nothing for
+ * either to switch while one is showing. Read by the registry's `view.lens.*` rows and by
+ * the status bar's own toggle cluster, which is not a menu and would otherwise write its
+ * own wording.
+ */
+export const NEEDS_MANUSCRIPT_WHY = 'Go back to the script first.'
+
+/** Why `edit.linkSourcePassage` (ADR 0020) is disabled, once a project is open. */
+export const LINK_SOURCE_PASSAGE_WHY =
+  // Named precisely, because the run found a writer selecting words in the Direct
+  // quotation field and finding nothing armed (F4, C-073). A passage link is
+  // anchored in the source's OWN text by construction — `MaterialRangeAnchor`
+  // carries offsets into `material.body` and has no field saying which of a
+  // material's strings it means — so the quotation field cannot arm this, and
+  // saying which text to select is the fix.
+  'Select the words in the source’s own text first — a link points there, not at the Direct quotation.'
+
+/**
+ * The condition BOTH anchored manuscript actions share, once a project is open — a
+ * comment (ADR 0019) and a passage link (ADR 0020) each need a body range inside one
+ * section, which is the very predicate `canAddComment` answers. One sentence, because
+ * it is one condition; `edit.addComment`'s menu row and the formatting toolbar's two
+ * anchored buttons all say it.
+ */
+export const SINGLE_SECTION_SELECTION_WHY = 'Select some words inside one section first.'
+
+/**
+ * `edit.addComment`'s key (ADR 0019). Here rather than inline in the registry because the
+ * toolbar's Comment button prints it in its own tooltip, and an icon-only control whose
+ * tooltip claims the wrong key is worse than one that claims none.
+ */
+export const ADD_COMMENT_SHORTCUT = 'Mod+Alt+M'
+
+/**
+ * Why the three ANCHORED kinds — a comment, an on-screen note, a passage link — cannot
+ * take a selection that crosses a section break. Each is single-Section by its own model
+ * (ADR 0019/0025), so the honest answer is about the selection, not about the command.
+ * The floating bar has shown this sentence since N1; the toolbar says the same words.
+ */
+export const CROSS_SECTION_ANCHOR_WHY =
+  'These need words inside one section — this selection crosses a section break.'
+
+/**
+ * Why `edit.mark.*` is disabled.
+ *
+ * The sentence used to be "Select some words first." — the studio's own rule that a
+ * caret is not a selection, which F5 removed as a deviation from every other editor: a
+ * caret in the writing now arms all five marks and the next thing typed carries them.
+ * So the only condition left is having a place in the writing at all, and the sentence
+ * has to name THAT rather than a selection nobody needs any more.
+ *
+ * Nothing about a SECTION here either — a mark is not anchored, so a selection crossing
+ * a break marks perfectly well (see `toggleMark`). The two anchored actions keep their
+ * own, stricter sentence above.
+ */
+export const FORMAT_MARK_WHY = 'Put the cursor in the writing first.'
+
+/** The five marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
+export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  highlight: 'Highlight',
+  color: 'Text colour',
+}
+
+/**
+ * ⌘B / ⌘I / ⌘U are the three keys every editor carries. Highlight and text colour take
+ * no key: both need a swatch, so a bare chord would have to pick one for the writer.
+ * Platform-neutral, e.g. 'Mod+B' — `shared/shortcutLabel.ts` turns it into ⌘B / Ctrl+B.
+ */
+export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
+  bold: 'Mod+B',
+  italic: 'Mod+I',
+  underline: 'Mod+U',
+}

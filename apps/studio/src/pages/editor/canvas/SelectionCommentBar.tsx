@@ -22,32 +22,13 @@
  * over an Arabic / RTL run — the coordinates already account for direction, and a plain
  * `translate(-50%, …)` keeps it centred without any left/right assumption.
  */
-import {
-  swatchesFor,
-  TEXT_MARK_KINDS,
-  type TextMarkKind,
-  type TextMarkSwatch,
-} from '@katib/core'
+import { type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { CommentIcon } from '@/shared/icons'
+import { FormatMarkControls } from './FormatMarkControls'
+import { type SwatchMemory } from './swatches'
 import { type SelectionRect } from './useProseCanvas'
-
-/** The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row. */
-const MARK_FACE: Record<TextMarkKind, string> = {
-  bold: 'B',
-  italic: 'I',
-  underline: 'U',
-  highlight: 'H',
-  color: 'A',
-}
-
-const MARK_LABEL: Record<TextMarkKind, string> = {
-  bold: 'Bold',
-  italic: 'Italic',
-  underline: 'Underline',
-  highlight: 'Highlight',
-  color: 'Text colour',
-}
 
 /** Keep the bubble a hair inside the viewport edge so it never clips off-screen. */
 const EDGE_MARGIN = 8
@@ -104,24 +85,13 @@ interface SelectionCommentBarProps {
   onToggleMark?: (kind: TextMarkKind, value?: string) => void
   /** Which marks cover the WHOLE selection, so a button can read as pressed. */
   activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
-}
-
-function CommentIcon() {
-  return (
-    <svg
-      className="pc-comment-bar-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4v3l4-3h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
+  /**
+   * The shared last-used-swatch memory (see `swatches.ts`). It is owned by the page
+   * rather than by either bar, so this one and the persistent toolbar cannot end up
+   * offering different colours for the same next press.
+   */
+  lastSwatch?: SwatchMemory
+  onSwatchPicked?: (kind: TextMarkKind, id: string) => void
 }
 
 export function SelectionCommentBar({
@@ -135,9 +105,10 @@ export function SelectionCommentBar({
   unavailableReason,
   onToggleMark,
   activeMarks,
+  lastSwatch,
+  onSwatchPicked,
 }: SelectionCommentBarProps) {
   const [place, setPlace] = useState<Placement | null>(null)
-  const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
   const disabled = unavailableReason !== undefined
 
   const reposition = useCallback(() => {
@@ -161,9 +132,6 @@ export function SelectionCommentBar({
   // Re-anchor the moment the selection changes.
   useLayoutEffect(() => {
     reposition()
-    // A new selection is a new question; a swatch list left open over the last one would
-    // be answering the wrong words.
-    setOpenSwatch(null)
   }, [reposition, token])
 
   // Follow the writing as the page scrolls under it, and stay put on a resize.
@@ -206,78 +174,51 @@ export function SelectionCommentBar({
         bold perfectly safely, and greying the row would be refusing something that works.
       */}
       {onToggleMark && (
-        <div className="pc-format-row" role="group" aria-label="Formatting">
-          {TEXT_MARK_KINDS.map((kind) => {
-            const swatches = swatchesFor(kind)
-            const active = activeMarks?.find((mark) => mark.kind === kind)
-            return (
-              <span className="pc-format-slot" key={kind}>
-                <button
-                  type="button"
-                  className={`pc-format-btn pc-format-btn--${kind}`}
-                  aria-label={MARK_LABEL[kind]}
-                  title={MARK_LABEL[kind]}
-                  aria-pressed={active !== undefined}
-                  {...(swatches.length > 0
-                    ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': openSwatch === kind }
-                    : {})}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    // A valued kind opens its swatches; the three plain ones just fire.
-                    if (swatches.length === 0) onToggleMark(kind)
-                    else setOpenSwatch((current) => (current === kind ? null : kind))
-                  }}
-                >
-                  {MARK_FACE[kind]}
-                </button>
-                {openSwatch === kind && (
-                  <span className="pc-swatches" role="menu" aria-label={MARK_LABEL[kind]}>
-                    {swatches.map((swatch: TextMarkSwatch) => (
-                      <button
-                        key={swatch.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active?.value === swatch.id}
-                        /* The NAME is the label, never the colour alone (ADR 0004). */
-                        aria-label={swatch.label}
-                        title={swatch.label}
-                        className={`pc-swatch w-mark-${kind}-${swatch.id}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => {
-                          onToggleMark(kind, swatch.id)
-                          setOpenSwatch(null)
-                        }}
-                      >
-                        {swatch.label}
-                      </button>
-                    ))}
-                  </span>
-                )}
-              </span>
-            )
-          })}
-        </div>
+        <FormatMarkControls
+          activeMarks={activeMarks ?? []}
+          onToggleMark={onToggleMark}
+          selectionToken={token}
+          lastSwatch={lastSwatch}
+          onSwatchPicked={onSwatchPicked}
+        />
       )}
+      {/*
+        GREYED WITH `aria-disabled`, NEVER THE ATTRIBUTE (ADR 0047 §2). These three used
+        the native `disabled` until F5's walkthrough — in the very component whose own
+        mark row two lines above does it correctly, which is exactly how a rule with one
+        correct example and three wrong ones survives a review. A natively disabled
+        button takes no pointer events, so it cannot be hovered, cannot be focused, and
+        can never show the reason it is greyed. The reason is printed as a note at the
+        foot of this bar either way; `title` now carries it too, so it is reachable from
+        the control itself rather than only from a line the eye may not connect to it.
+        The click is suppressed in code, because `aria-disabled` suppresses nothing.
+      */}
       <button
         type="button"
         className="pc-comment-bar-btn"
         aria-label="Add comment"
-        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        title={disabled ? unavailableReason : undefined}
         // Keep the writer's selection: a plain click would move focus and collapse it
         // before the command could read it back.
         onMouseDown={(event) => event.preventDefault()}
-        onClick={onAddComment}
+        onClick={() => {
+          if (!disabled) onAddComment()
+        }}
       >
-        <CommentIcon />
+        <CommentIcon size={14} />
         Add comment
       </button>
       {onAddOnScreenText && (
         <button
           type="button"
           className="pc-comment-bar-btn"
-          disabled={disabled}
+          aria-disabled={disabled || undefined}
+          title={disabled ? unavailableReason : undefined}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={onAddOnScreenText}
+          onClick={() => {
+            if (!disabled) onAddOnScreenText()
+          }}
         >
           {screenNoteLabels?.onScreenText ?? 'On-screen text'}
         </button>
@@ -286,9 +227,12 @@ export function SelectionCommentBar({
         <button
           type="button"
           className="pc-comment-bar-btn"
-          disabled={disabled}
+          aria-disabled={disabled || undefined}
+          title={disabled ? unavailableReason : undefined}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={onAddQuoteCard}
+          onClick={() => {
+            if (!disabled) onAddQuoteCard()
+          }}
         >
           {screenNoteLabels?.quoteCard ?? 'Quote card'}
         </button>

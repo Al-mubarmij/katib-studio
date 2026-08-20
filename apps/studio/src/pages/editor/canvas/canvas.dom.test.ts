@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { redo, undo } from 'prosemirror-history'
 import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
+import { type TextMarkKind } from '@katib/core'
 import { routeUndo } from '@/features/session/undoRoute'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS, FIND_HIT_CLASS } from './find'
@@ -27,9 +28,12 @@ import {
   createCanvasHistoryHandle,
   focusSectionOn,
   handleCanvasPaste,
+  markToggleTransaction,
+  readActiveMarks,
   readCanvasBodySelection,
   readCanvasSelectionSpan,
   routeNativeHistoryInput,
+  spanHasWords,
 } from './useProseCanvas'
 
 /**
@@ -766,6 +770,16 @@ describe('body selection rect (the comment affordance anchor)', () => {
     return at
   }
 
+  /** A document position inside a section's HEADING — a title, never a place for a mark. */
+  function headingTextPos(editor: EditorView, id: string): number {
+    let at = -1
+    editor.state.doc.forEach((node, pos) => {
+      if (at < 0 && node.type.name === 'section' && attrString(node, 'id') === id) at = pos + 2
+    })
+    if (at < 0) throw new Error(`no section ${id}`)
+    return at
+  }
+
   it('offers an anchor rect for a valid single-section body selection', () => {
     const { view: editor } = mount(chromeWith())
     editor.dispatch(
@@ -815,7 +829,17 @@ describe('body selection rect (the comment affordance anchor)', () => {
     expect(readCanvasBodySelection(editor.state, SOURCE)).toBeNull()
   })
 
-  it('calls a single-section body selection what it is, and a caret nothing at all', () => {
+  /**
+   * CHANGED BY F5. A caret in a body paragraph used to be measured as 'none' — the
+   * studio's own "a caret is not a selection" rule — and that is precisely what greyed
+   * the whole formatting toolbar until the writer had words in hand. It is now 'caret':
+   * a real place in the writing, enough for the five marks and for nothing else.
+   *
+   * The two things the old 'none' was protecting are asserted here directly, so widening
+   * the union cannot quietly hand a caret to the anchored actions: `readCanvasBodySelection`
+   * still returns null, and `spanHasWords` still says no.
+   */
+  it('calls a single-section body selection what it is, and a body caret a caret', () => {
     const { view: editor } = mount(chromeWith())
     editor.dispatch(
       editor.state.tr.setSelection(
@@ -823,9 +847,27 @@ describe('body selection rect (the comment affordance anchor)', () => {
       ),
     )
     expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('single')
+    expect(spanHasWords('single')).toBe(true)
+
     editor.dispatch(
       editor.state.tr.setSelection(TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2))),
     )
+    expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('caret')
+    // …and it is still not something a comment, a lower third or a passage link may
+    // anchor to, which is what 'none' used to be doing for them.
+    expect(readCanvasBodySelection(editor.state, SOURCE)).toBeNull()
+    expect(spanHasWords('caret')).toBe(false)
+    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
+  })
+
+  it('calls the document title and a section heading nothing at all — nowhere to format', () => {
+    const { view: editor } = mount(chromeWith())
+    // Inside the document's own title node (the doc's first child).
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1)))
+    expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('none')
+    // Inside a section HEADING, which is a title too and carries no marks either.
+    const headingPos = headingTextPos(editor, 'a')
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingPos)))
     expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('none')
   })
 })
@@ -1203,5 +1245,261 @@ describe('an empty paragraph can be removed (C-017)', () => {
     press(editor, 'Backspace')
     expect(paragraphsIn(editor, 'a')).toBe(2)
     expect(bodyOf(editor, 'a')).toBe(PAGE.sections[0]?.body)
+  })
+})
+
+/**
+ * PENDING FORMATTING AT A COLLAPSED CARET (F5) — press B, then write in bold.
+ *
+ * The owner's report was that the toolbar "doesn't function the standard way — you need
+ * to highlight text before being able to press B, while in standard text-editor practice
+ * you can make it B before you write." These are that behaviour, proved on a real
+ * `EditorView` over a real document rather than on a mock, because the whole fix lives in
+ * how ProseMirror's own `storedMarks` interacts with the schema's `inclusive` setting and
+ * neither of those is visible from a component test.
+ *
+ * `markToggleTransaction` is exactly what the toolbar button, the floating bar and
+ * ⌘B/⌘I/⌘U all run — one route, so proving it here proves all three.
+ */
+describe('pending formatting at a collapsed caret (F5)', () => {
+  let restoreGeometry: (() => void) | null = null
+  beforeAll(() => {
+    restoreGeometry = stubLayoutGeometry()
+  })
+  afterAll(() => {
+    restoreGeometry?.()
+    restoreGeometry = null
+  })
+
+  function open(sections: { id: string; title: string; body: string }[]): EditorView {
+    const mountEl = document.createElement('div')
+    document.body.append(mountEl)
+    const editor = new EditorView(mountEl, {
+      state: EditorState.create({
+        doc: docToProse({ title: 'Essay', sections }),
+        plugins: canvasPlugins(),
+      }),
+    })
+    view = editor
+    return editor
+  }
+
+  /** A document position at a character offset inside a section's first body paragraph. */
+  function at(editor: EditorView, id: string, offset: number): number {
+    let pos = -1
+    editor.state.doc.forEach((node, nodePos) => {
+      if (pos < 0 && node.type.name === 'section' && attrString(node, 'id') === id) {
+        pos = nodePos + 1 + node.child(0).nodeSize + 1 + offset
+      }
+    })
+    if (pos < 0) throw new Error(`no section ${id}`)
+    return pos
+  }
+
+  function caret(editor: EditorView, id: string, offset: number): void {
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at(editor, id, offset))),
+    )
+  }
+
+  function select(editor: EditorView, id: string, from: number, to: number): void {
+    editor.dispatch(
+      editor.state.tr.setSelection(
+        TextSelection.create(editor.state.doc, at(editor, id, from), at(editor, id, to)),
+      ),
+    )
+  }
+
+  /** Press one of the five controls — the same call the button and the key both make. */
+  function toggle(editor: EditorView, kind: TextMarkKind, value?: string): boolean {
+    const tr = markToggleTransaction(editor.state, kind, value)
+    if (!tr) return false
+    editor.dispatch(tr)
+    return true
+  }
+
+  /**
+   * Type ONE character at the caret, the way the browser really does it.
+   *
+   * ProseMirror's own `readDOMChange` reaches `tr.insertText(text, from, to)` for a
+   * single-text-node change, and that call reads `state.storedMarks` before it consults
+   * anything else — so this exercises the real input path's own mechanism rather than
+   * standing in for it. A synthetic keydown could not be used: constraint 7 records that
+   * synthetic keys do not reach ProseMirror at all.
+   *
+   * Each character is its own transaction, which matters: stored marks are cleared by the
+   * very step that inserts the first one, so anything asserting a SECOND character is
+   * asserting the `inclusive` half of the mechanism, not the stored-mark half.
+   */
+  function type(editor: EditorView, text: string): void {
+    for (const char of text) {
+      const pos = editor.state.selection.from
+      editor.dispatch(editor.state.tr.insertText(char, pos, pos))
+    }
+  }
+
+  function sectionOut(editor: EditorView, id: string) {
+    return proseToSections(editor.state.doc).sections.find((section) => section.id === id)
+  }
+
+  const kinds = (editor: EditorView) => readActiveMarks(editor.state).map((mark) => mark.kind)
+
+  it('1 — arms the mark, and the words typed next carry it, with the span beside the string', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    caret(editor, 'b', 0)
+    expect(kinds(editor)).toEqual([])
+
+    expect(toggle(editor, 'bold')).toBe(true)
+    // Nothing has been written, so the document has not changed — the mark is PENDING.
+    expect(sectionOut(editor, 'b')?.body).toBe('third para')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([])
+    expect(kinds(editor)).toEqual(['bold'])
+
+    type(editor, 'New ')
+    expect(sectionOut(editor, 'b')?.body).toBe('New third para')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'bold', start: 0, end: 4 }])
+  })
+
+  it('1b — keeps going past the FIRST character, which is what `inclusive` decides', () => {
+    /*
+     * The regression that made the whole feature useless. Stored marks are dropped by
+     * `Transaction.addStep`, so they survive exactly one insertion; every character after
+     * the first inherits through `ResolvedPos.marks()`, which honours `inclusive`. With
+     * the `inclusive: false` this schema shipped in N7, "press B and type" produced ONE
+     * bold character and then plain text.
+     */
+    const editor = open([{ id: 'b', title: 'Turn', body: '' }])
+    caret(editor, 'b', 0)
+    toggle(editor, 'bold')
+    type(editor, 'bold words')
+    expect(sectionOut(editor, 'b')?.body).toBe('bold words')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'bold', start: 0, end: 10 }])
+  })
+
+  it('2 — reads as pressed inside an existing run, and turning it off there splits the run', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    select(editor, 'b', 0, 5)
+    toggle(editor, 'bold')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'bold', start: 0, end: 5 }])
+
+    // The caret INSIDE the bold run reads as pressed — the standard behaviour.
+    caret(editor, 'b', 2)
+    expect(kinds(editor)).toEqual(['bold'])
+
+    // Pressing it there turns the pending state off, and what is typed is unformatted.
+    toggle(editor, 'bold')
+    expect(kinds(editor)).toEqual([])
+    type(editor, 'Z')
+    expect(sectionOut(editor, 'b')?.body).toBe('thZird para')
+    // The run really split, rather than the new character joining either half.
+    expect(sectionOut(editor, 'b')?.marks).toEqual([
+      { kind: 'bold', start: 0, end: 2 },
+      { kind: 'bold', start: 3, end: 6 },
+    ])
+  })
+
+  it('3 — is abandoned when the caret moves elsewhere, exactly as Word and AppKit do', () => {
+    const editor = open([
+      { id: 'a', title: 'Hook', body: 'a hook line' },
+      { id: 'b', title: 'Turn', body: 'third para' },
+    ])
+    caret(editor, 'b', 0)
+    toggle(editor, 'bold')
+    expect(kinds(editor)).toEqual(['bold'])
+
+    // Move the caret — within the same paragraph is enough.
+    caret(editor, 'b', 4)
+    expect(kinds(editor)).toEqual([])
+    type(editor, 'X')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([])
+
+    // And the same across a section boundary, which is the case a writer actually hits.
+    caret(editor, 'a', 0)
+    toggle(editor, 'italic')
+    caret(editor, 'b', 0)
+    expect(kinds(editor)).toEqual([])
+    type(editor, 'Q')
+    expect(sectionOut(editor, 'a')?.marks).toEqual([])
+    expect(sectionOut(editor, 'b')?.marks).toEqual([])
+  })
+
+  it('4 — the pressed state follows the caret, and a second press takes the mark off again', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    caret(editor, 'b', 0)
+    toggle(editor, 'bold')
+    toggle(editor, 'italic')
+    expect(kinds(editor)).toEqual(['bold', 'italic'])
+    // Pressing Bold again with the pending state on takes it off and leaves italic alone.
+    toggle(editor, 'bold')
+    expect(kinds(editor)).toEqual(['italic'])
+    type(editor, 'x')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'italic', start: 0, end: 1 }])
+  })
+
+  it('5 — a swatch swaps at the caret rather than stacking two of the same kind', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: '' }])
+    caret(editor, 'b', 0)
+    toggle(editor, 'highlight', 'green')
+    expect(readActiveMarks(editor.state)).toEqual([{ kind: 'highlight', value: 'green' }])
+    // A different swatch is a SWAP, not a removal and not a second highlight.
+    toggle(editor, 'highlight', 'blue')
+    expect(readActiveMarks(editor.state)).toEqual([{ kind: 'highlight', value: 'blue' }])
+    type(editor, 'hi')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([
+      { kind: 'highlight', start: 0, end: 2, value: 'blue' },
+    ])
+    // …and pressing the swatch that IS on takes it off.
+    caret(editor, 'b', 2)
+    toggle(editor, 'highlight', 'blue')
+    expect(readActiveMarks(editor.state)).toEqual([])
+  })
+
+  it('6 — does all of it in Arabic, on the same offsets, leaving the body byte-identical', () => {
+    const body = 'المفاعل كان يعمل'
+    const editor = open([{ id: 'b', title: 'المقدمة', body }])
+    // Offset 8 is the start of the second word — a real interior position in RTL text.
+    caret(editor, 'b', 8)
+    expect(toggle(editor, 'bold')).toBe(true)
+    type(editor, 'جد')
+    const out = sectionOut(editor, 'b')
+    expect(out?.body).toBe('المفاعل جدكان يعمل')
+    expect(out?.marks).toEqual([{ kind: 'bold', start: 8, end: 10 }])
+    // The characters the offsets name are the ones that were typed — the whole point of
+    // spans over a plain string surviving an RTL edit.
+    expect(out?.body.slice(8, 10)).toBe('جد')
+    // Everything the writer already had is untouched, byte for byte.
+    expect(out?.body.replace('جد', '')).toBe(body)
+  })
+
+  it('7 — refuses where there is nothing to format: the document title and a heading', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    // Inside the document's own title node.
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1)))
+    expect(markToggleTransaction(editor.state, 'bold')).toBeNull()
+    expect(readActiveMarks(editor.state)).toEqual([])
+
+    // Inside the SECTION heading, which is a title too.
+    let headingPos = -1
+    editor.state.doc.forEach((node, nodePos) => {
+      if (headingPos < 0 && node.type.name === 'section') headingPos = nodePos + 2
+    })
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingPos)),
+    )
+    expect(markToggleTransaction(editor.state, 'bold')).toBeNull()
+    expect(readActiveMarks(editor.state)).toEqual([])
+  })
+
+  it('8 — leaves the SELECTION route exactly as it was, marks and scroll alike', () => {
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    select(editor, 'b', 6, 10)
+    expect(toggle(editor, 'underline')).toBe(true)
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'underline', start: 6, end: 10 }])
+    // A partly-marked selection still reads as "not marked", so one press covers it all.
+    select(editor, 'b', 0, 10)
+    expect(kinds(editor)).toEqual([])
+    toggle(editor, 'underline')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'underline', start: 0, end: 10 }])
+    expect(kinds(editor)).toEqual(['underline'])
   })
 })

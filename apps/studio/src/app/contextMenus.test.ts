@@ -60,6 +60,7 @@ function contextWithEditor(): CommandContext {
       toggleSections: noop,
       toggleProperties: noop,
       toggleShelf: noop,
+      manuscriptOnScreen: true,
       toggleFocusLens: noop,
       toggleSkimLens: noop,
       toggleReelsLens: noop,
@@ -175,9 +176,14 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the five selection commands D2 names, in that order', () => {
+  it('offers the five selection commands D2 names, in that order, ahead of the five formatting marks F5 added', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
+      'edit.mark.bold',
+      'edit.mark.italic',
+      'edit.mark.underline',
+      'edit.mark.highlight',
+      'edit.mark.color',
       'edit.addOnScreenText',
       'edit.addQuoteCard',
       'edit.toggleReel',

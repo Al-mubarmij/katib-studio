@@ -1,5 +1,6 @@
 import { projectIdOf, type DocumentSummary, type Project } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
+import { DuplicateIcon, PencilIcon, TrashIcon } from '@/shared/icons'
 import { relativeTime, statusLabel } from './library-format'
 import { MoveToMenu } from './MoveToMenu'
 import { useInlineRename } from '@/shared/useInlineRename'
@@ -93,9 +94,7 @@ export function DocumentCard({
           />
         )}
         <button type="button" className="icon-btn" aria-label={`Rename ${doc.title}`} onClick={rename.start}>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
-          </svg>
+          <PencilIcon size={15} />
         </button>
         <button
           type="button"
@@ -103,10 +102,7 @@ export function DocumentCard({
           aria-label={`Duplicate ${doc.title}`}
           onClick={() => onDuplicate(doc.id)}
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-          </svg>
+          <DuplicateIcon size={15} />
         </button>
         <button
           type="button"
@@ -114,9 +110,7 @@ export function DocumentCard({
           aria-label={`Delete ${doc.title}`}
           onClick={() => onDelete(doc.id)}
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-13" />
-          </svg>
+          <TrashIcon size={15} />
         </button>
       </div>
     </li>

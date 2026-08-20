@@ -1,6 +1,7 @@
 import { type RefObject } from 'react'
 import { type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { PencilIcon, TrashIcon } from '@/shared/icons'
 import { projectCountLabel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -117,9 +118,7 @@ export function ProjectHeader({
             aria-label={`Rename ${project.title}`}
             onClick={rename.start}
           >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
-            </svg>
+            <PencilIcon size={15} />
           </button>
           {canDelete && (
             <button
@@ -128,9 +127,7 @@ export function ProjectHeader({
               aria-label={`Delete ${project.title}`}
               onClick={del.request}
             >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-13" />
-              </svg>
+              <TrashIcon size={15} />
             </button>
           )}
         </div>

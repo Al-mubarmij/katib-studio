@@ -1671,13 +1671,54 @@ button.ed-chip--outline:hover:not(:disabled) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
 }
+/* Pressed is accent INK, accent tint and an accent border together — the treatment the
+   lens chips wore in the manuscript kicker before F5 moved them here. A word can afford
+   a quieter "on" than a wordless glyph can: with no label to read, the pressed state is
+   the only thing saying which lens you are in, so it says it three ways rather than one
+   (and none of them is colour alone — the border carries it without hue). */
 .ed-statusbar-toggle[aria-pressed='true'] {
-  color: var(--w-ink-primary);
+  color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
+  border-color: var(--w-accent-nile);
 }
 .ed-statusbar-toggle:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+/* GREYED, never hidden, and `aria-disabled` rather than the attribute so the sentence in
+   `title` can actually be reached (ADR 0047 §2). A lens toggle has nothing to switch
+   while a project view is on screen: the manuscript is hidden behind it, so the six of
+   them would flip state with nothing visible happening.
+
+   THE GREY HAS TO BE OPACITY HERE, AND THAT IS NOT A STYLE CHOICE (F5's walkthrough).
+   Everywhere else in the studio a greyed control drops its ink to `--w-ink-faint` — the
+   menu rows and the toolbar buttons both do — and that works because their base ink is
+   `--w-ink-primary`, so the rule has somewhere to fall FROM. This control is already
+   drawn in `--w-ink-faint` at rest (see the base rule above: quiet is the whole point),
+   so the copied convention set the same value twice and a greyed toggle computed
+   IDENTICALLY to the live one beside it. Colour cannot carry a difference from a colour
+   to itself. Opacity is the codebase's own second greyed idiom — `menubar.css` already
+   dims a greyed row's shortcut with it — so the ladder stays two treatments, not three. */
+.ed-statusbar-toggle[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  background-color: transparent;
+  border-color: transparent;
+  opacity: 0.5;
+  cursor: default;
+}
+/* Hover must not undo it: the live toggle lights up on hover, so a greyed one that did
+   the same would say "live" at exactly the moment the writer asks the question. */
+.ed-statusbar-toggle[aria-disabled='true']:hover {
+  color: var(--w-ink-faint);
+  background-color: transparent;
+}
+/* The six read-lens/Materials toggles (F5; C-055) — icon-only, so the label lives in
+   `aria-label` and the hover tooltip lives in `title` (HIG's own rule past three
+   controls in a row), never drawn as text. Square rather than the text buttons'
+   inline padding, so a 16px glyph centres in the same 24×24 hit area. */
+.ed-statusbar-toggle--icon {
+  padding-inline: var(--w-space-1);
+  justify-content: center;
 }
 /* the save-state reads a touch stronger than the surrounding facts (neutral
    emphasis, not a status colour — ADR 0004) */
@@ -1706,26 +1747,24 @@ button.ed-chip--outline:hover:not(:disabled) {
   margin-inline-start: auto;
 }
 
-/* ---- skim lens (read-only overview) ------------------------------------ */
-/* A derived READ view over the one continuous page (ADR 0003): the whole piece
-   collapsed to its shape — each section's heading + its opening line — then a
-   toggle back to full editing. Flat rows, no bordered boxes; hairline separators
-   only; the display serif on the headings so the overview reads in the page's
-   own voice. */
+/* ---- lanes control (a dropdown to solo a keyword) ---------------------- */
+/* The one control left in the manuscript kicker. It used to share `.ed-skim-toggle`
+   with the Skim and Focus chips beside it; those moved to the status bar in F5 (C-055)
+   and took that class's last other user with them, so the rules are merged here under
+   the name of the control that actually wears them. When a lane is soloed the toggle
+   reads as pressed and its label shows the soloed keyword; the menu is the familiar
+   single-level dropdown of radio choices — "All" + each keyword.
 
-/* The two lens toggles (Focus + Skim) grouped and pushed to the kicker's trailing
-   edge. One auto margin on the group keeps the pair together on the right. */
-.ed-ms-lenses {
-  margin-inline-start: auto;
+   It sits in NORMAL FLOW at the kicker's leading edge. The old wrapper's
+   `margin-inline-start: auto` was written for two chips that belonged at the trailing
+   edge, and with one control left it aligned to nothing at all. */
+.ed-lanes {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
 }
-
-/* The toggle sits in the manuscript kicker. It overrides the kicker's uppercase
-   caption styling to read as a normal quiet button, and lights up (pressed) while
-   skim is on — mirroring the find-bar's match-case affordance. */
-.ed-skim-toggle {
+/* Overrides the kicker's uppercase caption styling, so it reads as a normal quiet
+   button rather than as part of the caption row it sits in. */
+.ed-lanes-toggle {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -1743,31 +1782,22 @@ button.ed-chip--outline:hover:not(:disabled) {
   padding-inline: var(--w-space-2);
   cursor: pointer;
 }
-.ed-skim-toggle:hover {
+.ed-lanes-toggle:hover {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
 }
-.ed-skim-toggle:focus-visible {
+.ed-lanes-toggle:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.ed-skim-toggle[aria-pressed='true'] {
+.ed-lanes-toggle[aria-pressed='true'] {
   color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
   border-color: var(--w-accent-nile);
 }
-.ed-skim-toggle svg {
+.ed-lanes-toggle svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
-}
-
-/* ---- lanes control (a dropdown to solo a thread) ----------------------- */
-/* The toggle reuses .ed-skim-toggle (same quiet lens button); when a lane is soloed
-   it reads as pressed, and its label shows the soloed thread. The menu is the
-   familiar single-level dropdown of radio choices — "All" + each thread. */
-.ed-lanes {
-  position: relative;
-  display: inline-flex;
 }
 /* The soloed-thread label can be long — truncate it, keep the control compact. */
 .ed-lanes-toggle span {

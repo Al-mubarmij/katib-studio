@@ -102,6 +102,7 @@ import {
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
+import { ChevronRightIcon } from '@/shared/icons'
 import { ChipRadioGroup } from '../ChipRadioGroup'
 import { Resizer } from '../Resizer'
 import './materials.css'
@@ -721,16 +722,7 @@ function PaneSection({
           aria-controls={regionId}
           onClick={onToggle}
         >
-          <svg
-            className="mr-pane-section__twisty"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronRightIcon className="mr-pane-section__twisty" />
           <Bidi>{materialName(material)}</Bidi>
         </button>
         <span className="w-stamp mr-pane-section__usage">{used ? 'Used' : 'Unused'}</span>

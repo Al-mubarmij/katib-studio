@@ -10,6 +10,7 @@ import {
 import { formatFor, listFormats } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { DocumentCard } from './DocumentCard'
 import { newTileCaption } from './library-format'
@@ -220,17 +221,7 @@ export function LibraryPage() {
 
       <div className="library-search" role="search">
         <span className="library-search__icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4-4" />
-          </svg>
+          <SearchIcon />
         </span>
         <input
           id="library-search-input"
@@ -249,16 +240,7 @@ export function LibraryPage() {
             aria-label="Clear search"
             onClick={() => setSearchInput('')}
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <CloseIcon size={14} />
           </button>
         )}
       </div>
@@ -304,16 +286,7 @@ export function LibraryPage() {
             <div className="new-start">
               <button type="button" className="new-start__primary" onClick={() => void createProject()}>
                 <span className="new-start__icon" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  <PlusIcon size={20} />
                 </span>
                 <span className="new-start__text">
                   <span className="w-subject new-start__label">New project</span>

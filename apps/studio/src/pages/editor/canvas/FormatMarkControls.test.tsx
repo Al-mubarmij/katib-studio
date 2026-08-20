@@ -1,0 +1,280 @@
+/**
+ * The five formatting marks, drawn once (F5; ADR 0035 §7) — the shared row both the
+ * floating selection bar and the persistent toolbar render, so their order and
+ * behaviour cannot drift apart. `SelectionCommentBar.test.tsx` already covers the
+ * bar's own anchored actions; this file is the row's own contract.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_HIGHLIGHT, HIGHLIGHT_SWATCHES, TEXT_MARK_KINDS, type TextMarkKind } from '@katib/core'
+import { FormatMarkControls } from './FormatMarkControls'
+import { swatchToApply, type SwatchMemory } from './swatches'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+let root: Root | null = null
+let host: HTMLElement | null = null
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+})
+afterEach(() => {
+  if (root) act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+function mount(props: {
+  activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
+  onToggleMark: (kind: TextMarkKind, value?: string) => void
+  availability?: { enabled: boolean; whyDisabled: string }
+  selectionToken?: string
+  lastSwatch?: SwatchMemory
+  onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+}) {
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  render(props)
+}
+
+function render(props: {
+  activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
+  onToggleMark: (kind: TextMarkKind, value?: string) => void
+  availability?: { enabled: boolean; whyDisabled: string }
+  selectionToken?: string
+  lastSwatch?: SwatchMemory
+  onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+}) {
+  act(() =>
+    root?.render(
+      <FormatMarkControls
+        activeMarks={props.activeMarks ?? []}
+        onToggleMark={props.onToggleMark}
+        availability={props.availability}
+        selectionToken={props.selectionToken}
+        lastSwatch={props.lastSwatch}
+        onSwatchPicked={props.onSwatchPicked}
+      />,
+    ),
+  )
+}
+
+function marksRow(): HTMLElement[] {
+  return [...host!.querySelectorAll<HTMLElement>('.pc-format-btn')]
+}
+
+function named(name: string): HTMLButtonElement {
+  return [...host!.querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.getAttribute('aria-label') === name,
+  )!
+}
+
+describe('the five formatting marks, in the research base\'s own order', () => {
+  it('renders bold, italic, underline, highlight, colour — in that order', () => {
+    mount({ onToggleMark: () => undefined })
+    expect(TEXT_MARK_KINDS).toEqual(['bold', 'italic', 'underline', 'highlight', 'color'])
+    const names = marksRow().map((btn) => btn.getAttribute('aria-label'))
+    expect(names).toEqual(['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour'])
+  })
+
+  it('divides the three plain toggles from the two that carry a swatch', () => {
+    mount({ onToggleMark: () => undefined })
+    expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(1)
+    const children = [...host!.querySelector('.pc-format-row')!.children]
+    const separator = children.findIndex((el) => el.classList.contains('pc-toolbar-sep'))
+    // Three slots before it (B I U), two after (Highlight, Colour).
+    expect(separator).toBe(3)
+    expect(children).toHaveLength(6)
+  })
+
+  it('bold, italic and underline are plain toggles — one click fires the mark directly', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark })
+    act(() => named('Bold').click())
+    expect(onToggleMark).toHaveBeenCalledWith('bold', undefined)
+  })
+
+  it('carries the name and the key in the tooltip, and the key in aria-keyshortcuts', () => {
+    mount({ onToggleMark: () => undefined })
+    const bold = named('Bold')
+    // The formatter is platform-aware, so assert the shape rather than one platform's glyph.
+    expect(bold.title.startsWith('Bold — ')).toBe(true)
+    expect(bold.title).toContain('B')
+    expect(bold.getAttribute('aria-keyshortcuts')).toBeTruthy()
+    // Highlight has no key; its tooltip names the swatch it is about to apply instead.
+    expect(named('Highlight').title).toBe(
+      `Highlight — ${HIGHLIGHT_SWATCHES.find((s) => s.id === DEFAULT_HIGHLIGHT)!.label}`,
+    )
+  })
+})
+
+describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
+  it('gives each of them two named halves, and marks the caret half as opening a menu', () => {
+    mount({ onToggleMark: () => undefined })
+    const names = [...host!.querySelectorAll<HTMLElement>('button')].map((b) =>
+      b.getAttribute('aria-label'),
+    )
+    expect(names).toEqual([
+      'Bold',
+      'Italic',
+      'Underline',
+      'Highlight',
+      'Choose a highlight colour',
+      'Text colour',
+      'Choose a text colour',
+    ])
+    const caret = named('Choose a highlight colour')
+    expect(caret.getAttribute('aria-haspopup')).toBe('menu')
+    expect(caret.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('the wide half applies the pack\'s default swatch without opening anything', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark })
+    act(() => named('Highlight').click())
+    expect(onToggleMark).toHaveBeenCalledWith('highlight', DEFAULT_HIGHLIGHT)
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+
+  /*
+   * CHANGED BY F5's swatch fix. "Last used" used to be this component's own state, which
+   * meant the persistent toolbar and the floating bar each kept a separate one and the
+   * Edit menu had none at all. The memory now lives in `ProseCanvas` and arrives as a
+   * prop, so picking a swatch REPORTS the choice instead of storing it. The round trip
+   * is asserted here in full — report, then the owner feeding it back — which pins more
+   * than the old version did: it proves the wide half really reads the shared memory.
+   */
+  it('the caret half opens the named list, and picking REPORTS the choice to the owner', () => {
+    const onToggleMark = vi.fn()
+    const onSwatchPicked = vi.fn()
+    mount({ onToggleMark, onSwatchPicked })
+    act(() => named('Choose a highlight colour').click())
+    expect(named('Choose a highlight colour').getAttribute('aria-expanded')).toBe('true')
+    const swatch = [...host!.querySelectorAll<HTMLButtonElement>('.pc-swatch')].find(
+      (b) => b.getAttribute('aria-label') === 'Blue',
+    )!
+    act(() => swatch.click())
+    expect(onToggleMark).toHaveBeenLastCalledWith('highlight', 'blue')
+    expect(onSwatchPicked).toHaveBeenCalledWith('highlight', 'blue')
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+
+    // The owner stores it and hands it back — now the wide half repeats it.
+    render({ onToggleMark, onSwatchPicked, lastSwatch: { highlight: 'blue' } })
+    act(() => named('Highlight').click())
+    expect(onToggleMark).toHaveBeenLastCalledWith('highlight', 'blue')
+    expect(named('Highlight').title).toBe('Highlight — Blue')
+  })
+
+  it('reads its swatch from the SHARED rule, so no surface can resolve a different one', () => {
+    // The wide half must apply exactly what `swatchToApply` says, because that is the
+    // function the Edit menu and the palette resolve through too (`swatches.ts`). If the
+    // button ever grew its own copy of the fallback, this would catch it.
+    const onToggleMark = vi.fn()
+    const lastSwatch = { highlight: 'teal' }
+    const activeMarks = [{ kind: 'highlight' as const, value: 'purple' }]
+
+    mount({ onToggleMark, lastSwatch })
+    act(() => named('Highlight').click())
+    expect(onToggleMark).toHaveBeenLastCalledWith(
+      'highlight',
+      swatchToApply('highlight', [], lastSwatch),
+    )
+
+    // …and with a mark already on the words, the same rule returns THAT one, so the
+    // next press takes it off rather than swapping the colour.
+    render({ onToggleMark, lastSwatch, activeMarks })
+    act(() => named('Highlight').click())
+    expect(onToggleMark).toHaveBeenLastCalledWith(
+      'highlight',
+      swatchToApply('highlight', activeMarks, lastSwatch),
+    )
+    expect(onToggleMark).toHaveBeenLastCalledWith('highlight', 'purple')
+  })
+
+  it('a mark already on the words comes off on the next press of the wide half', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark, activeMarks: [{ kind: 'highlight', value: 'purple' }] })
+    expect(named('Highlight').getAttribute('aria-pressed')).toBe('true')
+    act(() => named('Highlight').click())
+    expect(onToggleMark).toHaveBeenCalledWith('highlight', 'purple')
+  })
+})
+
+describe('the swatch list goes away the way every menu here does', () => {
+  it('closes on Escape, and hands the keyboard back to the half that opened it', () => {
+    mount({ onToggleMark: () => undefined })
+    const caret = named('Choose a highlight colour')
+    act(() => caret.click())
+    expect(host!.querySelector('.pc-swatches')).not.toBeNull()
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+    expect(document.activeElement).toBe(named('Choose a highlight colour'))
+  })
+
+  it('closes on a click outside itself', () => {
+    mount({ onToggleMark: () => undefined })
+    act(() => named('Choose a highlight colour').click())
+    expect(host!.querySelector('.pc-swatches')).not.toBeNull()
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+
+  it('stays open for a click on its own rows', () => {
+    mount({ onToggleMark: () => undefined })
+    act(() => named('Choose a highlight colour').click())
+    const swatch = host!.querySelector<HTMLButtonElement>('.pc-swatch')!
+    act(() => {
+      swatch.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    expect(host!.querySelector('.pc-swatches')).not.toBeNull()
+  })
+
+  it('closes when the selection changes — a new selection is a new question', () => {
+    mount({ onToggleMark: () => undefined, selectionToken: '10:20' })
+    act(() => named('Choose a highlight colour').click())
+    expect(host!.querySelector('.pc-swatches')).not.toBeNull()
+    render({ onToggleMark: () => undefined, selectionToken: '80:96' })
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+})
+
+describe('greyed, never hidden (ADR 0047)', () => {
+  it('reads a mark covering the whole selection as aria-pressed', () => {
+    mount({ onToggleMark: () => undefined, activeMarks: [{ kind: 'bold' }] })
+    expect(named('Bold').getAttribute('aria-pressed')).toBe('true')
+    expect(named('Italic').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('greys every button with aria-disabled — never the native attribute', () => {
+    mount({
+      onToggleMark: () => undefined,
+      availability: { enabled: false, whyDisabled: 'Select some words first.' },
+    })
+    for (const btn of [...host!.querySelectorAll<HTMLButtonElement>('button')]) {
+      expect(btn.getAttribute('aria-disabled')).toBe('true')
+      // The whole point of ADR 0047: a natively disabled button takes no pointer
+      // events, so its reason could never be read.
+      expect(btn.disabled).toBe(false)
+      expect(btn.title).toBe('Select some words first.')
+    }
+  })
+
+  it('a greyed button does not fire, and its caret does not open the list', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark, availability: { enabled: false, whyDisabled: 'Select some words first.' } })
+    act(() => named('Bold').click())
+    act(() => named('Choose a highlight colour').click())
+    expect(onToggleMark).not.toHaveBeenCalled()
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+})

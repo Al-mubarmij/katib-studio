@@ -89,6 +89,14 @@ export interface ProseCanvasWiring {
   /** Keep command eligibility honest as the writer changes or collapses the selection. */
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /**
+   * Which formatting the buttons should draw as pressed, PUSHED by the engine rather
+   * than pulled by the page (F5). It has to be a push: pressing ⌘B at a caret changes
+   * the answer without moving the selection or the document, so a page watching either
+   * of those would keep drawing the old state. Reported only when it actually changes,
+   * the same way `onHistory` is, so ordinary typing costs no extra render.
+   */
+  onActiveMarksChange?: (marks: readonly { kind: TextMarkKind; value?: string }[]) => void
+  /**
    * How far the current selection REACHES, which is a different question from whether a
    * command may act on it. A selection that crosses a section boundary carries none of
    * the three anchored actions — but it is a real selection the writer made, and the
@@ -277,17 +285,17 @@ export interface ProseCanvasHandle {
    */
   placeCaretNear: (x: number, y: number) => boolean
   /**
-   * Turn one of the five formatting marks on or off over the current selection
-   * (ADR 0035). A caret-only selection does nothing: formatting is something you do to
-   * words you have in hand, which is also why the contextual bar only exists over a
-   * selection.
+   * Turn one of the five formatting marks on or off (ADR 0035).
+   *
+   * Over a selection it marks those words. At a COLLAPSED CARET in the writing it arms
+   * the mark for whatever is typed next (F5) — the standard behaviour of every editor,
+   * which this studio used to refuse. See the implementation for why that is
+   * ProseMirror's `storedMarks` and not a pending-state store of our own.
    *
    * Unlike the three ANCHORED kinds, a mark may cross a section boundary — each section
    * keeps its own spans over its own string, so there is nothing for a boundary to break.
    */
   toggleMark: (kind: TextMarkKind, value?: string) => void
-  /** Which marks cover the WHOLE of the current selection — what the bar draws as on. */
-  activeMarks: () => { kind: TextMarkKind; value?: string }[]
 }
 
 export interface CanvasBodySelection {
@@ -300,18 +308,42 @@ export interface CanvasBodySelection {
 /**
  * What the writer's current selection REACHES across.
  *
- *  · `none`   — no selection, or one no action could ever be anchored to.
+ *  · `none`   — nowhere in the writing at all: the title, a heading, or no caret.
+ *  · `caret`  — a collapsed caret sitting in a body paragraph. No words in hand, but a
+ *    real place in the writing, which is enough to arm the FIVE FORMATTING MARKS and
+ *    nothing else (F5). See `toggleMark` for why that is the standard behaviour.
  *  · `single` — a real body range inside ONE section: everything is available.
  *  · `cross`  — a real body range that crosses a section boundary. Comments, on-screen
  *    text and quote cards are all single-Section by their own models (ADR 0019/0025),
  *    so none of them applies — but the selection is real and the studio must say why
  *    rather than silently drawing nothing (QA 4).
  */
-export type CanvasSelectionSpan = 'none' | 'single' | 'cross'
+export type CanvasSelectionSpan = 'none' | 'caret' | 'single' | 'cross'
+
+/**
+ * Does this span hold WORDS, as opposed to a caret sitting between them?
+ *
+ * Written as a named test rather than left as `span !== 'none'` at each call site,
+ * because F5 added a fourth member to the union and the two questions stopped having
+ * the same answer: formatting wants "anywhere in the writing", while the comment bar
+ * and the three anchored kinds want "some words". A `!== 'none'` left behind anywhere
+ * would silently start meaning the wrong one.
+ */
+export function spanHasWords(span: CanvasSelectionSpan): boolean {
+  return span === 'single' || span === 'cross'
+}
+
+/** The caret, when it is collapsed inside a body paragraph and could take a mark. */
+function bodyCursor(state: EditorState): ResolvedPos | null {
+  const { selection } = state
+  if (!(selection instanceof TextSelection)) return null
+  const $cursor = selection.$cursor
+  return $cursor && bodyOffsetAt(state, $cursor.pos) ? $cursor : null
+}
 
 /** How far the current selection reaches, told apart from whether it is usable. */
 export function readCanvasSelectionSpan(state: EditorState, source: CanvasSource): CanvasSelectionSpan {
-  if (state.selection.empty) return 'none'
+  if (state.selection.empty) return bodyCursor(state) ? 'caret' : 'none'
   const from = bodyOffsetAt(state, state.selection.from)
   const to = bodyOffsetAt(state, state.selection.to)
   if (!from || !to) return 'none'
@@ -375,8 +407,9 @@ export interface SelectionRect {
  */
 export function bodySelectionRect(view: EditorView, source: CanvasSource): SelectionRect | null {
   // A cross-section selection is measured too: the bar still shows over it, saying in
-  // one sentence which actions cannot reach that far (QA 4).
-  if (readCanvasSelectionSpan(view.state, source) === 'none') return null
+  // one sentence which actions cannot reach that far (QA 4). A bare caret is NOT — this
+  // bar is about words in hand, and it has never appeared over one (ADR 0019).
+  if (!spanHasWords(readCanvasSelectionSpan(view.state, source))) return null
   const { from, to } = view.state.selection
   // Screen coordinates need a layout engine. A real browser always has one; a headless
   // environment (jsdom, the test harness) does not, and `coordsAtPos` throws there. An
@@ -497,6 +530,22 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     )
   }, [])
 
+  // What the studio was last told the formatting buttons should show. Same shape, and
+  // for the same reason, as `historySignature` above: this is asked on every single
+  // transaction, and re-rendering the toolbar on every keystroke for an unchanged answer
+  // would be waste.
+  const activeMarksSignature = useRef<string | null>(null)
+  const publishActiveMarks = useCallback(() => {
+    const report = wiringRef.current.onActiveMarksChange
+    if (!report) return
+    const view = viewRef.current
+    const marks = view ? readActiveMarks(view.state) : []
+    const signature = marks.map((mark) => `${mark.kind}:${mark.value ?? ''}`).join('|')
+    if (signature === activeMarksSignature.current) return
+    activeMarksSignature.current = signature
+    report(marks)
+  }, [])
+
   const publishSectionElements = useCallback(() => {
     const view = viewRef.current
     const register = wiringRef.current.registerSection
@@ -573,6 +622,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
           wiringRef.current.onSelectSection?.(sectionId)
         }
         publishBodySelection()
+        // After the selection, because a mark at the caret is a fact ABOUT where the
+        // caret now is. Every route that can change the answer lands here: typing, a
+        // click, ⌘B, an undo, and the patch effect's own dispatch.
+        publishActiveMarks()
       },
     })
 
@@ -582,6 +635,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishSectionElements()
     publishHistory()
     publishBodySelection()
+    publishActiveMarks()
 
     // THE CARET LANDS IN THE WRITING (QA 9). Opening a document left focus on `<body>`
     // with no caret anywhere, so every session began with a wasted click before a word
@@ -610,7 +664,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       publishHistory()
       wiringRef.current.onBodySelectionChange?.(null)
     }
-  }, [mountKey, publishSectionElements, publishHistory, publishBodySelection])
+  }, [mountKey, publishSectionElements, publishHistory, publishBodySelection, publishActiveMarks])
 
   // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
   // a section added, removed or moved, an undo of any of those). Bring the change in
@@ -715,30 +769,27 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return view ? placeCaretAtPoint(view, x, y) : false
   }, [])
 
-  const activeMarks = useCallback((): { kind: TextMarkKind; value?: string }[] => {
-    const view = viewRef.current
-    if (!view) return []
-    return readActiveMarks(view.state)
-  }, [])
-
+  // There is deliberately no `activeMarks()` pull on the handle any more. It existed so
+  // the page could ask "what is pressed?" after a tick it bumped by hand, and that tick
+  // could not see a ⌘B at a caret (which changes the answer without changing the
+  // selection or the document). One route now: the engine PUSHES through
+  // `onActiveMarksChange`. Two routes to one fact is how they drift.
   const toggleMark = useCallback((kind: TextMarkKind, value?: string) => {
     const view = viewRef.current
     if (!view) return
-    const { from, to, empty } = view.state.selection
-    if (empty) return
-    const type = canvasSchema.marks[kind]
-    if (!type) return
-    const on = readActiveMarks(view.state).some(
-      (mark) => mark.kind === kind && (value === undefined || mark.value === value),
-    )
-    const tr = view.state.tr
-    // Always clear first. For a VALUED mark that is what makes "Yellow" over a green
-    // highlight a swap rather than two marks fighting over the same characters; for the
-    // three plain kinds it costs nothing.
-    tr.removeMark(from, to, type)
-    if (!on) tr.addMark(from, to, value === undefined ? type.create() : type.create({ value }))
-    view.dispatch(tr.scrollIntoView())
-    view.focus()
+    const atCaret = view.state.selection.empty
+    // Focus FIRST for the caret case, and only if it is genuinely elsewhere.
+    // `view.focus()` flushes the DOM observer, which can dispatch a selection
+    // transaction — and a selection transaction NULLS `storedMarks`, so focusing after
+    // the toggle would sometimes throw the pending mark silently away. Both formatting
+    // surfaces preventDefault on mousedown, so this is normally already true.
+    if (atCaret && !view.hasFocus()) view.focus()
+    const tr = markToggleTransaction(view.state, kind, value)
+    if (!tr) return
+    view.dispatch(tr)
+    // Over a selection the caret has not moved and the writer is looking at the words
+    // they just marked; put them back in the writing. At a caret focus was settled above.
+    if (!atCaret) view.focus()
   }, [])
 
   return {
@@ -750,18 +801,104 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     focusBodyRange,
     placeCaretNear,
     toggleMark,
-    activeMarks,
   }
 }
 
 /**
- * The marks that cover EVERY character of the selection — the familiar rule that a
- * partly-bold selection reads as "not bold", so the first press makes all of it bold.
- * `doc.rangeHasMark` answers "any", which is the other question.
+ * TURN ONE OF THE FIVE MARKS ON OR OFF (ADR 0035), as a transaction and nothing else.
+ *
+ * Exported standalone for the same reason `focusSectionOn` is: it is the whole of the
+ * behaviour, and it can then be proved against a real `EditorView` without going through
+ * React. The hook's `toggleMark` is a thin wrapper that adds focus handling.
+ *
+ * Returns null when there is nowhere to act — no such mark, or a collapsed caret that is
+ * not in a body paragraph (the document title and a section heading carry no formatting).
+ *
+ * ── THE CARET BRANCH IS THE ONE F5 ADDED ───────────────────────────────────────
+ *
+ * Press B, then write in bold. Until F5 every formatting route in this studio required
+ * words already in hand, which is the deviation — six text systems have a NAME for this
+ * state, and the studio's own research corpus now lists them.
+ *
+ * The mechanism is ProseMirror's own `storedMarks`, "a set of marks to apply to the next
+ * input", and NOT a pending-marks map of ours. ADR 0035 stores a mark as a SPAN beside
+ * the plain body string, which reads as if the engine could not hold one — but
+ * `schema.ts` declares all five as real marks and `sync.ts` converts only at the
+ * round-trip boundary, so inside the editor ProseMirror already knows the whole answer.
+ * A second copy would have to be re-synchronised on every caret move, undo, patch and
+ * section swap, and would be wrong the first time one was missed.
+ *
+ * Two things it gets for free, both of them the standard behaviour:
+ *  · It CLEARS ITSELF when the caret moves. ProseMirror keeps a transaction's stored
+ *    marks only when the new selection is still a text cursor, and `setSelection` nulls
+ *    them outright — so there is no clearing code here, and none to forget.
+ *  · Turning a mark OFF inside a run really splits it. `removeStoredMark` writes an
+ *    EMPTY stored set (not null), so the next character is plain, and the character
+ *    after that inherits from the plain one.
  */
-function readActiveMarks(state: EditorState): { kind: TextMarkKind; value?: string }[] {
+export function markToggleTransaction(
+  state: EditorState,
+  kind: TextMarkKind,
+  value?: string,
+): Transaction | null {
+  const type = canvasSchema.marks[kind]
+  if (!type) return null
+  // The same question either way: is this mark ALREADY what the next characters would
+  // carry? For a valued kind a different swatch answers no, which is what turns "green
+  // over blue" into a swap rather than a removal.
+  const on = readActiveMarks(state).some(
+    (mark) => mark.kind === kind && (value === undefined || mark.value === value),
+  )
+  const mark = value === undefined ? type.create() : type.create({ value })
+
+  if (state.selection.empty) {
+    if (!bodyCursor(state)) return null
+    const pending = state.tr
+    // No `scrollIntoView`: nothing moved, and no editor scrolls the page when you
+    // merely arm a format.
+    return on ? pending.removeStoredMark(type) : pending.addStoredMark(mark)
+  }
+
+  const { from, to } = state.selection
+  const tr = state.tr
+  // Always clear first. For a VALUED mark that is what makes one swatch over another a
+  // swap rather than two marks fighting over the same characters; for the three plain
+  // kinds it costs nothing.
+  tr.removeMark(from, to, type)
+  if (!on) tr.addMark(from, to, mark)
+  return tr.scrollIntoView()
+}
+
+/**
+ * WHAT THE FORMATTING BUTTONS DRAW AS PRESSED — two questions, one answer (F5).
+ *
+ * Over a SELECTION: the marks that cover EVERY character of it — the familiar rule that
+ * a partly-bold selection reads as "not bold", so the first press makes all of it bold.
+ * `doc.rangeHasMark` answers "any", which is the other question.
+ *
+ * At a CARET: `state.storedMarks ?? $cursor.marks()`. That is not a lookalike of the
+ * engine's own rule, it is LITERALLY the expression `Transaction.insertText` and
+ * `replaceSelectionWith` use to decide what to mark the next inserted text with
+ * (prosemirror-state 1.4.4). Reading the same expression the engine will act on is what
+ * makes it impossible for the button to claim one thing and typing to do another — and
+ * it is why there is no second pending-state store anywhere in this file.
+ */
+export function readActiveMarks(state: EditorState): { kind: TextMarkKind; value?: string }[] {
   const { from, to, empty } = state.selection
-  if (empty) return []
+  if (empty) {
+    const $cursor = bodyCursor(state)
+    if (!$cursor) return []
+    const pending = state.storedMarks ?? $cursor.marks()
+    const caretMarks: { kind: TextMarkKind; value?: string }[] = []
+    for (const kind of CANVAS_MARK_NAMES) {
+      const type = canvasSchema.marks[kind]
+      const found = type && type.isInSet(pending)
+      if (!found) continue
+      const attr = typeof found.attrs.value === 'string' ? found.attrs.value : undefined
+      caretMarks.push(attr ? { kind, value: attr } : { kind })
+    }
+    return caretMarks
+  }
   const out: { kind: TextMarkKind; value?: string }[] = []
   for (const kind of CANVAS_MARK_NAMES) {
     const type = canvasSchema.marks[kind]

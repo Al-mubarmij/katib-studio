@@ -124,7 +124,15 @@ describe('a selection that crosses a section break', () => {
     })
     const buttons = [...document.body.querySelectorAll<HTMLButtonElement>('.pc-comment-bar-btn')]
     expect(buttons).toHaveLength(3)
-    expect(buttons.every((button) => button.disabled)).toBe(true)
+    for (const button of buttons) {
+      // ADR 0047 §2: `aria-disabled`, NEVER the native attribute. These three used the
+      // attribute until F5's walkthrough, which meant they took no pointer events and
+      // so could never show the reason they were greyed.
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      expect(button.disabled).toBe(false)
+      // The reason is reachable from the control itself, not only from the note below.
+      expect(button.title).toBe(REASON)
+    }
     expect(document.body.querySelector('.pc-comment-bar-why')?.textContent).toBe(REASON)
     act(() => root.unmount())
   })
@@ -140,7 +148,11 @@ describe('a selection that crosses a section break', () => {
   it('says nothing at all when the selection is a usable one', () => {
     const { root } = render({ getRect: () => RECT })
     expect(document.body.querySelector('.pc-comment-bar-why')).toBeNull()
-    expect(document.body.querySelector<HTMLButtonElement>('.pc-comment-bar-btn')?.disabled).toBe(false)
+    const live = document.body.querySelector<HTMLButtonElement>('.pc-comment-bar-btn')
+    expect(live?.disabled).toBe(false)
+    expect(live?.getAttribute('aria-disabled')).toBeNull()
+    // A live control carries no reason — the tooltip must not claim one.
+    expect(live?.title).toBe('')
     act(() => root.unmount())
   })
 })
@@ -223,14 +235,19 @@ describe('the formatting row on the selection bar', () => {
     act(() => { bold.dispatchEvent(down) })
     expect(down.defaultPrevented).toBe(true)
     act(() => bold.click())
-    expect(onToggleMark).toHaveBeenCalledWith('bold')
+    // The plain kinds carry no swatch, so the value they act with is `undefined`.
+    expect(onToggleMark).toHaveBeenCalledWith('bold', undefined)
   })
 
-  it('opens a NAMED swatch list for highlight, rather than firing a colour nobody chose', () => {
+  it('offers the NAMED swatch list from the split button\'s caret half (F5)', () => {
     const onToggleMark = vi.fn()
     render({ getRect: () => RECT, onToggleMark })
-    const highlight = document.querySelector<HTMLButtonElement>('.pc-format-btn--highlight')!
-    act(() => highlight.click())
+    // The wide half applies the pack's default straight away — Word's and Docs' own
+    // split button. The list is what the ▾ half is for.
+    const caret = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.getAttribute('aria-label') === 'Choose a highlight colour',
+    )!
+    act(() => caret.click())
     expect(onToggleMark).not.toHaveBeenCalled()
     const swatches = [...document.querySelectorAll('.pc-swatch')].map((el) => el.textContent)
     expect(swatches).toEqual(['Green', 'Blue', 'Teal', 'Purple'])
@@ -260,11 +277,13 @@ describe('the formatting row on the selection bar', () => {
     })
     expect(
       [...document.querySelectorAll<HTMLButtonElement>('.pc-comment-bar-btn')].every(
-        (el) => el.disabled,
+        (el) => el.getAttribute('aria-disabled') === 'true' && !el.disabled,
       ),
     ).toBe(true)
     expect(
-      [...document.querySelectorAll<HTMLButtonElement>('.pc-format-btn')].some((el) => el.disabled),
+      [...document.querySelectorAll<HTMLButtonElement>('.pc-format-btn')].some(
+        (el) => el.disabled || el.getAttribute('aria-disabled') === 'true',
+      ),
     ).toBe(false)
   })
 

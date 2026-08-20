@@ -124,8 +124,14 @@ function all<T extends Element>(selector: string): T[] {
   return [...(host?.querySelectorAll<T>(selector) ?? [])]
 }
 
+/**
+ * Matches a button by its visible text OR, for an icon-only control (F5 relocated
+ * the lens toggles to icon-only status-bar buttons, C-055), its `aria-label`.
+ */
 function button(label: string): HTMLButtonElement {
-  const found = all<HTMLButtonElement>('button').find((el) => el.textContent?.trim() === label)
+  const found = all<HTMLButtonElement>('button').find(
+    (el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label,
+  )
   if (!found) throw new Error(`no button "${label}"`)
   return found
 }
@@ -161,7 +167,12 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
 
   it('is a fifth chip beside the four that were there', async () => {
     await withScript()
-    const chips = all<HTMLElement>('.ed-ms-lenses .ed-skim-toggle').map((el) => el.textContent)
+    // F5 relocated all six lens/Materials toggles out of the masthead into the
+    // status bar's own toggle cluster, as icon-only controls (C-055) — named by
+    // `aria-label` rather than by visible text.
+    const chips = all<HTMLElement>('.ed-statusbar-toggle--icon').map((el) =>
+      el.getAttribute('aria-label'),
+    )
     // A sixth chip, Materials, joined after this one shipped (ADR 0040 §4) — placed
     // last because it is not a read lens (it does not replace the page).
     expect(chips).toEqual(['Focus', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Materials'])

@@ -47,6 +47,42 @@ questions might read better as one table with columns, or might be two things a 
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
 
+### A2b. Should strikethrough become a sixth formatting mark?
+
+Raised by F5's research (`research/toolbars-and-formatting-controls.md`): strikethrough
+ships in Word, Docs, Notion, Craft **and** Pages — more universal than either colour
+control the studio does have. F5 deliberately did not add it, because the five marks are
+**ADR 0035's declared set** and a sixth kind is a data-model decision that ADR owns (a new
+span kind, a new schema mark, a voice in the marks ladder, export handling), not a toolbar
+decision. It needs the owner to want it; if adopted, it is one phase's small, well-mapped
+work.
+
+### A2c. The project type's label: "YouTube" or "YouTube video"?
+
+The owner directed (2026-08-20) that the Long-video type be finished end-to-end and prefers
+calling it **"YouTube"** ("it's dominant, and this doesn't prevent using it for any other
+long video project script"). The research (`research/platform-names-and-trademarks.md`)
+found **no tool that names a project type after a bare platform** — roughly 45 first-party
+platform+medium labels against 11 bare ones, every bare one an export preset or publish
+destination — and two studio-side facts: bare "YouTube" already means the Packaging
+DESTINATION (`packagingProfiles.ts`, `label: 'YouTube'`), so a bare type label is the
+two-meanings collision ADR 0039's table exists to catch; and Google's own trademark rule
+wants the mark as an adjective ("YouTube video" is literally its worked pattern). The
+research therefore recommends **"YouTube video"**. Either way the rename is label-only
+(`project.long-video` never moves) and the chosen word gets a vocabulary-table row in the
+same commit. **The owner picks; the phase ADR records the choice and its reason.**
+
+### A2d. File ▸ Close prints ⌘W, and ⌘W can never fire
+
+Found by F5's shortcut work (`research/keyboard-and-popover-contracts.md`): browsers
+reserve accel+W for closing the tab and never dispatch it to page content — `preventDefault`
+cannot rescue it — so the File menu advertises a key that is structurally dead in this
+runtime. `Mod+,` (Preferences) is contested the same way in some browsers. The duplicate-
+shortcut guard F5 added cannot catch this class; it needs a small forbidden-key table
+beside it, and a NEW key for Close is a File-menu decision the owner should make (the
+research entry holds the candidates). Until then the menu row overstates what the key
+can do.
+
 ### A3. The dock-clearing mode still has no name
 
 Four candidates with their sources are in
@@ -137,6 +173,38 @@ Preferences' vertical tab rail (needs an orientation prop on `TabStrip` before i
 reuse it) and CraftTab's hand-written panel div (already half-reusing `TabStrip`). Both
 are checked to STILL carry the pattern, so neither excuse can outlive the code it
 excuses.
+
+### B7b. The Materials pane can wrap below the fold at 1280px with both docks open — found by F5's walkthrough, pre-existing
+
+`.ed-stage` is `flex-wrap: wrap`; the manuscript's 544px floor plus the pane's 288px floor
+exceed the 726px stage that remains at a 1280px window with both docks open, so the pane
+wraps under the manuscript and its top lands below a 720px-tall viewport. Closing one dock
+puts it beside the script again. Not F5's defect — the floors and the wrap shipped with F1
+— but F5 added a live route into it (the status-bar Materials toggle works under a read
+lens, where the old masthead chip vanished with the masthead). **To close it:** a layout
+decision for the narrow stage — stack with the pane's own reveal scrolled into view, or
+refuse the pane below a stated width with the registry's own sentence. Needs its own pass;
+not patched in F5.
+
+### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
+
+`.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
+thing under it is the formatting toolbar, fully covered while the banner shows. The banner
+is dismissible, so nothing is unreachable for long, but a notice that hides a control
+surface it is not about needs its own small design decision (push-down versus overlay).
+Not decided in passing during F5.
+
+### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
+
+Microsoft localizes the three letterform icons per UI language (German F/K/U, French
+G/I/S, Spanish N/K/S); Google ships one glyph set worldwide. **What an Arabic-locale
+editor shows on those buttons could not be verified from any authoritative source** —
+Arabic help pages name the commands (غامق / مائل / تسطير) but never show the glyph
+(`research/icon-systems.md`). The studio's UI is English today, so F5 ships B/I/U and
+nothing is wrong yet.
+
+**To close it:** check a real Arabic build of Word or Docs before the studio ever ships
+an Arabic UI locale, and record the answer in the corpus entry.
 
 ---
 

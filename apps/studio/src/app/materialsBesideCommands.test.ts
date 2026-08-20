@@ -86,6 +86,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleSections: () => {},
     toggleProperties: () => {},
     toggleShelf: () => {},
+    manuscriptOnScreen: true,
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},

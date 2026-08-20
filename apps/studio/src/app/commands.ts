@@ -27,10 +27,24 @@ import {
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
-  type TextMarkKind,
 } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+import {
+  ADD_COMMENT_SHORTCUT,
+  FORMAT_MARK_LABELS,
+  FORMAT_MARK_SHORTCUTS,
+  FORMAT_MARK_WHY,
+  LINK_SOURCE_PASSAGE_WHY,
+  NEEDS_MANUSCRIPT_WHY,
+  SINGLE_SECTION_SELECTION_WHY,
+} from '@/shared/commandFacts'
+import { formatShortcut, onMac, parseShortcut, type ShortcutSpec } from '@/shared/shortcutLabel'
+
+// The formatter belongs below this layer now, so the formatting toolbar can reach it
+// too (ADR 0002 — a `pages/` file may not import from `app/`). Re-exported here because
+// the palette and the context menus already ask this module for it.
+export { formatShortcut } from '@/shared/shortcutLabel'
 
 /** Which screen is showing. Not a mode (ADR 0003) — just where the writer is. */
 export type CommandView = 'library' | 'editor'
@@ -247,6 +261,24 @@ const NEEDS_EDITOR_VIEW = {
   whyDisabled: () => 'Open a project first.',
 } as const
 
+/**
+ * The writing itself has to be ON SCREEN, not merely open. A project view — the Brief,
+ * Packaging, Deliverables, a material's page — HIDES the manuscript rather than
+ * unmounting it (ADR 0023), and `transitionReadLens` does not clear it, so a lens has
+ * nothing to switch while one is showing: it changes its own state and the writer sees
+ * nothing happen, which is exactly what ADR 0047 exists to stop. Found in F5's review,
+ * after the lens toggles moved from the manuscript masthead — where they were hidden
+ * along with it — into the always-visible status bar.
+ *
+ * It is the LENSES only. `view.materialsBeside` looks like the same case and is not:
+ * that one clears the project view on its way, so it always does what it says.
+ */
+const NEEDS_MANUSCRIPT = {
+  enabled: (c: CommandContext) => inEditor(c) && c.editor?.manuscriptOnScreen !== false,
+  whyDisabled: (c: CommandContext) =>
+    inEditor(c) ? NEEDS_MANUSCRIPT_WHY : 'Open a project first.',
+} as const
+
 const NEEDS_LIBRARY_VIEW = {
   enabled: (c: CommandContext) => c.view === 'library',
   whyDisabled: () => 'Go back to the Library first.',
@@ -328,39 +360,29 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
  * words you have in hand — and the route a writer actually reaches for is the contextual
  * bar over the selection, which ADR 0035 §7 makes the primary one.
  *
- * ⌘B / ⌘I / ⌘U are the three keys every editor carries. Highlight and text colour take no
- * key: both need a swatch, so a bare chord would have to pick one for the writer, and
- * their real home is the bar's own two-step.
+ * The label, the key and the greyed sentence all come from `shared/commandFacts.ts`,
+ * which sits below this layer so the formatting TOOLBAR can read the same three facts
+ * (ADR 0002 — a `pages/` file may not import from `app/`). F5's review found the toolbar
+ * carrying a verbatim copy of the five labels; one place is what stops that.
  *
  * Every row runs the SAME toggle the bar runs, which is what keeps "never the only
  * route" true in both directions.
  */
-const FORMAT_LABELS: Record<TextMarkKind, string> = {
-  bold: 'Bold',
-  italic: 'Italic',
-  underline: 'Underline',
-  highlight: 'Highlight',
-  color: 'Text colour',
-}
-
-const FORMAT_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
-  bold: 'Mod+B',
-  italic: 'Mod+I',
-  underline: 'Mod+U',
-}
-
 const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
-  const shortcut = FORMAT_SHORTCUTS[kind]
+  const shortcut = FORMAT_MARK_SHORTCUTS[kind]
   const command: Command = {
     id: `edit.mark.${kind}`,
-    label: FORMAT_LABELS[kind],
+    label: FORMAT_MARK_LABELS[kind],
     menu: ['Edit'],
     group: 'formatting',
-    // A caret is not a selection: formatting is something you do to words you have in
-    // hand, which is the same rule that keeps the bar from existing over a bare caret.
+    // A caret in the writing is enough (F5): ⌘B with nothing selected arms the mark for
+    // whatever is typed next, which is what every other editor does. This is the SAME
+    // flag the toolbar greys on, so the key and the button can never disagree — and it
+    // is deliberately NOT the rule that keeps the floating comment bar off a bare caret,
+    // which is about having words to anchor to.
     enabled: (ctx: CommandContext) => inEditor(ctx) && ctx.editor?.canFormat === true,
     whyDisabled: (ctx: CommandContext) =>
-      inEditor(ctx) ? 'Select some words first.' : 'Open a project first.',
+      inEditor(ctx) ? FORMAT_MARK_WHY : 'Open a project first.',
     run: (ctx: CommandContext) => ctx.editor?.toggleFormatMark?.(kind),
   }
   return shortcut === undefined ? command : { ...command, shortcut }
@@ -688,16 +710,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Edit'],
     group: 'links',
     enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
-    whyDisabled: (c) =>
-      inEditor(c)
-        ? // Named precisely, because the run found a writer selecting words in the
-          // Direct quotation field and finding nothing armed (F4, C-073). A passage
-          // link is anchored in the source's OWN text by construction —
-          // `MaterialRangeAnchor` carries offsets into `material.body` and has no
-          // field saying which of a material's strings it means — so the quotation
-          // field cannot arm this, and saying which text to select is the fix.
-          'Select the words in the source’s own text first — a link points there, not at the Direct quotation.'
-        : 'Open a project first.',
+    whyDisabled: (c) => (inEditor(c) ? LINK_SOURCE_PASSAGE_WHY : 'Open a project first.'),
     run: (c) => c.editor?.linkSourcePassage?.(),
   },
   // Link the section you are working in to one of your own sources. Rows come from the
@@ -883,12 +896,9 @@ const REGISTRY: CommandEntry[] = [
     label: 'Add comment',
     menu: ['Insert'],
     group: 'notes',
-    shortcut: 'Mod+Alt+M',
+    shortcut: ADD_COMMENT_SHORTCUT,
     enabled: (c) => inEditor(c) && c.editor?.canAddComment === true,
-    whyDisabled: (c) =>
-      inEditor(c)
-        ? 'Select some words inside one section first.'
-        : 'Open a project first.',
+    whyDisabled: (c) => (inEditor(c) ? SINGLE_SECTION_SELECTION_WHY : 'Open a project first.'),
     run: (c) => c.editor?.addComment?.(),
   },
   {
@@ -1051,11 +1061,36 @@ const REGISTRY: CommandEntry[] = [
   // The three container toggles. Each row is named for the panel it shows, so the menu
   // and the panel's own title bar always say the same word (ADR 0013's containers:
   // Navigator · Properties · Shelf).
+  //
+  // ── THE KEYS MOVED IN F5, AND THE REASON IS WORTH KEEPING ──────────────────
+  //
+  // This trio used to be ⌘B / ⌥⌘B / ⌘J, which is Zed's left/right/bottom dock scheme
+  // key for key — and it is VS Code's ⌘B too. That works in a code editor for exactly
+  // one reason: a code editor has no Bold. Ported into a writing studio the collision is
+  // structural, not bad luck. `edit.mark.bold` also claims ⌘B, wins on registry order,
+  // and the Navigator's binding was simply dead while its menu row went on printing
+  // "⌘B" at the writer. `shortcuts.test.ts` now makes that class of defect fail a build.
+  //
+  // The fix moves BOTH, because moving only the Navigator would have landed it on the
+  // Properties key. It is a swap onto each panel's own documented convention:
+  //  · ⌥⌘B is Scrivener's Binder — the one shipping app whose left pane is literally a
+  //    binder, and it carries ⌥⌘B for it while ⌘B stays Bold, which is the proof the
+  //    pair coexists in a writing app rather than an argument that it should.
+  //  · ⌥⌘I is the platform's own inspector key: Apple lists Option-Command-I as
+  //    "display an inspector window", Scrivener's Inspector uses it, and so do Pages'
+  //    right-hand sidebars. Properties is this studio's inspector (ADR 0013), so it was
+  //    the odd one out at ⌥⌘B, matching nothing but Zed's right dock.
+  // Both are LETTERS, which the ARIA spec singles out as the only key class safe across
+  // keyboard layouts — digits and punctuation often need a modifier to type at all, and
+  // this studio is used in Arabic. Recorded in the research corpus with the sources, and
+  // with the one honest tension: Apple's HIG advises against building a shortcut by
+  // adding a modifier to an unrelated command's key, which ⌥⌘B beside ⌘B does. Scrivener
+  // does it anyway in this exact product category, and that precedent is what decided it.
   {
     id: 'view.toggleSections',
     label: 'Show navigator',
     menu: ['View'],
-    shortcut: 'Mod+B',
+    shortcut: 'Mod+Alt+B',
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.showSections ?? false,
     run: (c) => c.editor?.toggleSections(),
@@ -1064,7 +1099,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.toggleProperties',
     label: 'Show properties',
     menu: ['View'],
-    shortcut: 'Mod+Alt+B',
+    shortcut: 'Mod+Alt+I',
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.showProperties ?? false,
     run: (c) => c.editor?.toggleProperties(),
@@ -1108,7 +1143,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+F',
-    ...NEEDS_PROJECT,
+    ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.focusLens ?? false,
     run: (c) => c.editor?.toggleFocusLens(),
   },
@@ -1118,7 +1153,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+K',
-    ...NEEDS_PROJECT,
+    ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.skimLens ?? false,
     run: (c) => c.editor?.toggleSkimLens(),
   },
@@ -1132,7 +1167,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Shorts',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.reelsLens ?? false,
     run: (c) => c.editor?.toggleReelsLens(),
   },
@@ -1146,7 +1181,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Coverage',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.coverageLens ?? false,
     run: (c) => c.editor?.toggleCoverageLens(),
   },
@@ -1162,7 +1197,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Teleprompter',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.prompterLens ?? false,
     run: (c) => c.editor?.togglePrompterLens(),
   },
@@ -1264,6 +1299,11 @@ const REGISTRY: CommandEntry[] = [
    * VIEW ▸ MATERIALS BESIDE THE SCRIPT — the Centre's one companion pane, wholesale
    * (ADR 0031, reworked as an accordion of every material by ADR 0040). The masthead's
    * Materials chip drives the exact same switch; this is its View-menu handle.
+   *
+   * NOT `NEEDS_MANUSCRIPT`, unlike the five lenses above, and the difference is real:
+   * `toggleBesidePane` clears the project view on its way (`EditorPage`), so asking for
+   * the pane from inside Packaging takes you back to the script and opens it. It always
+   * does what it says.
    */
   {
     id: 'view.materialsBeside',
@@ -1494,51 +1534,9 @@ export function commandUnavailableReason(command: Command, ctx: CommandContext):
 }
 
 // ---- keyboard shortcuts ---------------------------------------------------
-
-interface ShortcutSpec {
-  /** The platform's command key: ⌘ on a Mac, Ctrl everywhere else. */
-  mod: boolean
-  shift: boolean
-  alt: boolean
-  key: string
-}
-
-/** Mac-style keyboard? Decides both how a shortcut READS and which key runs it. */
-function onMac(): boolean {
-  if (typeof navigator === 'undefined') return false
-  return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
-}
-
-function parseShortcut(shortcut: string): ShortcutSpec {
-  const spec: ShortcutSpec = { mod: false, shift: false, alt: false, key: '' }
-  for (const raw of shortcut.split('+')) {
-    const part = raw.trim()
-    const lower = part.toLowerCase()
-    if (lower === 'mod') spec.mod = true
-    else if (lower === 'shift') spec.shift = true
-    else if (lower === 'alt' || lower === 'option') spec.alt = true
-    else spec.key = part
-  }
-  return spec
-}
-
-/**
- * The ONE place a shortcut is turned into something a writer reads: the familiar
- * glyphs on a Mac (in Apple's own order ⌃⌥⇧⌘), spelled-out names everywhere else.
- */
-export function formatShortcut(shortcut: string): string {
-  const { mod, shift, alt, key } = parseShortcut(shortcut)
-  const label = key.length === 1 ? key.toUpperCase() : key
-  if (onMac()) {
-    return `${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${label}`
-  }
-  const parts: string[] = []
-  if (mod) parts.push('Ctrl')
-  if (alt) parts.push('Alt')
-  if (shift) parts.push('Shift')
-  parts.push(label)
-  return parts.join('+')
-}
+// How a shortcut is spelled and how it READS both live in `shared/shortcutLabel.ts`,
+// one layer down, so the formatting toolbar can print the same keys the menus do.
+// What a shortcut MEANS to this registry — which command a keypress runs — stays here.
 
 /** Is the writer typing into a field right now? */
 function isTextEntry(target: EventTarget | null): boolean {

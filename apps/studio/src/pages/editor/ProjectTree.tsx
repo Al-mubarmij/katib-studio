@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { Bidi } from '@katib/ui'
 import { cn } from '@katib/ui'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { type TreeRow } from './projectTreeModel'
 
 /**
@@ -80,31 +81,6 @@ interface ProjectTreeProps {
   onAddMaterial: () => void
 }
 
-function ChevronUp() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function ChevronDown() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 9l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** The tree's own "+" (ADR 0040 second addendum) — VS Code's section-action glyph. */
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 /**
  * `aria-setsize` / `aria-posinset` for a FLAT tree: a row's siblings are the rows at
  * its own depth, bounded by the nearest shallower row on either side. Computed once per
@@ -137,11 +113,7 @@ function siblingPositions(rows: readonly TreeRow[]): { size: number; pos: number
 
 /** The disclosure triangle. Rotated by CSS when open, so one glyph serves both states. */
 function Twisty() {
-  return (
-    <svg className="pt-twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+  return <ChevronRightIcon className="pt-twisty" />
 }
 
 export function ProjectTree({
@@ -421,7 +393,7 @@ export function ProjectTree({
                     if (previous?.reorder && row.reorder) onReorder(row.reorder.id, previous.reorder.id)
                   }}
                 >
-                  <ChevronUp />
+                  <ChevronUpIcon />
                 </button>
                 <button
                   type="button"
@@ -433,7 +405,7 @@ export function ProjectTree({
                     if (next?.reorder && row.reorder) onReorder(row.reorder.id, next.reorder.id)
                   }}
                 >
-                  <ChevronDown />
+                  <ChevronDownIcon />
                 </button>
               </span>
             )}

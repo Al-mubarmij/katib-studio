@@ -170,14 +170,31 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
  * `marks.css`, the handed-off HTML page, the prompter lens — so "Yellow" means one
  * thing everywhere.
  *
- * `inclusive: false` on all five is deliberate and is the familiar behaviour: typing at
- * the very end of a bold run continues in plain text, exactly as it does in Docs and
- * Word, rather than silently extending the run the writer already closed.
+ * ── `inclusive` IS LEFT AT ITS DEFAULT (true), AND THAT IS A CORRECTION ────────
+ *
+ * N7 shipped `inclusive: false` on all five with the justification that typing at the
+ * very end of a bold run continues in plain text "exactly as it does in Docs and Word."
+ * That claim is simply false — both continue the run, and so does Pages — and the
+ * setting also broke the thing the owner reported in F5: with `inclusive: false` you can
+ * press B at a caret and get exactly ONE bold character.
+ *
+ * The mechanism, verified against the pinned libraries rather than assumed, because it
+ * is not obvious from either one's documentation:
+ *
+ *   · `Transaction.addStep` sets `storedMarks` back to null (prosemirror-state 1.4.4),
+ *     so a pending mark survives exactly one insertion.
+ *   · The character after that takes its marks from `ResolvedPos.marks()`, which with
+ *     `inclusive: false` DROPS any mark not also carried by the node after the caret
+ *     (prosemirror-model 1.25.11) — so character two arrives plain.
+ *
+ * `inclusive: false` is ProseMirror's setting for a LINK mark, where text typed after a
+ * link must not join it. ADR 0035 excludes links, so nothing here wants it. Turning a
+ * mark off at the caret still splits a run correctly — `removeStoredMark` writes an
+ * EMPTY stored set, and the plain character it produces then carries the caret forward.
  */
 function markSpec(kind: TextMarkKind, tag: string, valued: boolean): MarkSpec {
   return {
     attrs: valued ? { value: { default: '' } } : {},
-    inclusive: false,
     parseDOM: [{ tag }],
     toDOM: (mark): DOMOutputSpec => {
       const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''

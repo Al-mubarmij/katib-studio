@@ -105,7 +105,19 @@ function isKind(value: unknown): value is TextMarkKind {
   return typeof value === 'string' && KIND_ORDER.has(value as TextMarkKind)
 }
 
-function validValue(kind: TextMarkKind, value: unknown): string | undefined {
+/**
+ * The one definition of "a usable swatch for this kind": a value the pack actually
+ * declares, or the kind's default, or `undefined` for the three kinds that carry none.
+ * Anything else — an empty string, a stale id from an older pack, a number off disk —
+ * comes back as the default rather than being passed on.
+ *
+ * Exported since F5. It was private and read only by `readTextMarks`, which meant the
+ * rule guarded marks arriving from STORAGE while the surfaces that apply a mark had no
+ * such guard — and `Edit ▸ Highlight` duly applied an empty value, which paints the
+ * browser's default yellow (a colour ADR 0035 §2 excludes). One validator, both
+ * directions: what is read back and what is applied now agree by construction.
+ */
+export function resolveSwatch(kind: TextMarkKind, value: unknown): string | undefined {
   const swatches = swatchesFor(kind)
   if (swatches.length === 0) return undefined
   const found = swatches.find((swatch) => swatch.id === value)
@@ -123,7 +135,7 @@ export function readTextMarks(value: unknown, body: string): TextMark[] {
     if (typeof raw.start !== 'number' || typeof raw.end !== 'number') continue
     if (!Number.isInteger(raw.start) || !Number.isInteger(raw.end)) continue
     const mark: TextMark = { kind: raw.kind, start: raw.start, end: raw.end }
-    const swatch = validValue(raw.kind, raw.value)
+    const swatch = resolveSwatch(raw.kind, raw.value)
     if (swatch !== undefined) mark.value = swatch
     marks.push(mark)
   }

@@ -277,14 +277,17 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.pc-comment-bar-btn:hover:not(:disabled) {
+.pc-comment-bar-btn:hover:not(:disabled):not([aria-disabled='true']) {
   background-color: var(--w-surface-sunken);
 }
 /* GREYED, never hidden — the registry's own convention for a command that does not
    apply (commands.ts), applied to the bar. A selection that crosses a section boundary
    can carry none of these three actions, and before N1 the bar simply vanished with no
    word of why (QA 4). */
-.pc-comment-bar-btn:disabled {
+/* `aria-disabled`, never the attribute (ADR 0047 §2) — the `:disabled` half is kept
+   only so a stray native `disabled` could not silently draw as live; nothing sets it. */
+.pc-comment-bar-btn:disabled,
+.pc-comment-bar-btn[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
 }
@@ -305,22 +308,82 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.pc-comment-bar-icon {
-  inline-size: 14px;
-  block-size: 14px;
+/* The bar's speech bubble. Its size now comes from the shared icon set's own `size`
+   prop (`shared/icons.tsx`); the accent stays here, because a colour is a stylesheet's
+   job and this is the one glyph in the bar that carries one. */
+.pc-comment-bar-btn svg {
   color: var(--w-accent-nile);
 }
 
-/* ---- the formatting row on the same bar (ADR 0035 §7) -------------------- */
+/* ---- the persistent formatting toolbar (F5; C-053) ------------------------ */
+/* Scrivener's Format Bar position: pinned above the manuscript, spanning the whole
+   PANE rather than the reading column — the citation that moved the lens chips out
+   of the column applies here too (C-055), and a toolbar that narrowed to the column
+   would read as part of the WRITING rather than part of the chrome. Same bar
+   material as the menu bar and the status bar, so the frame reads as one thing. */
+.pc-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+  background: var(--w-surface-bar);
+}
+.pc-toolbar-sep {
+  inline-size: 1px;
+  block-size: 1.25rem;
+  margin-inline: var(--w-space-1);
+  background: var(--w-line-hairline);
+}
+.pc-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.pc-toolbar-btn:hover:not([aria-disabled='true']) {
+  background-color: var(--w-surface-sunken);
+}
+.pc-toolbar-btn:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+/* GREYED as `aria-disabled`, never the `disabled` attribute (ADR 0047 §2): a natively
+   disabled button takes no pointer events, so the `title` carrying its reason would
+   never appear. */
+.pc-toolbar-btn[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+/* ---- the formatting row, shared by the bar and the toolbar (ADR 0035 §7; F5) --- */
+/* `FormatMarkControls` renders `.pc-format-row` for BOTH surfaces (F5) — its base rule
+   is the PERSISTENT toolbar's shape, because that is the one where the row is a cluster
+   among others: a Format Bar's marks sit at the LEADING edge with Link and Comment
+   following them (Scrivener, Word, Docs), which a logical flex row gives for free in
+   both directions. Everything the floating bubble needs on top — its full-width centred
+   row and its raised-card dress (ADR 0045: a shadow means exactly one thing, THIS IS
+   FLOATING) — is scoped to `.pc-comment-bar .pc-format-row` below. Leaving the bubble's
+   `flex-basis: 100%` on the base rule stretched the toolbar's marks across the whole
+   bar and pushed Link and Comment to the far edge. */
+.pc-format-row {
+  display: flex;
+  gap: 2px;
+}
 /* Bear's and Ulysses' shape, which is what Task 3's evidence recommends for a tool of
    this posture: a small contextual row of single-glyph buttons, never a ribbon. It takes
    its own full row above the three anchored actions because it answers a different
    question — what these words LOOK like, rather than what they mean — and because it is
    live on a selection the three actions cannot take (a cross-section range). */
-.pc-format-row {
+.pc-comment-bar .pc-format-row {
   flex-basis: 100%;
-  display: flex;
-  gap: 2px;
   justify-content: center;
   padding: 2px;
   background-color: var(--w-surface-card);
@@ -346,12 +409,21 @@
   border-radius: var(--w-radius-control);
   cursor: pointer;
 }
-.pc-format-btn:hover {
+.pc-format-btn:hover:not([aria-disabled='true']) {
   background-color: var(--w-surface-sunken);
 }
 .pc-format-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 1px;
+}
+/* GREYED, never hidden — the persistent toolbar shows every mark at all times and says
+   with a caret alone that there is nothing to format yet, rather than making the row
+   disappear. `aria-disabled` rather than the attribute, so the reason in `title` can
+   actually be reached by a pointer (ADR 0047 §2). */
+.pc-format-btn[aria-disabled='true'],
+.pc-format-caret[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
 }
 /* Pressed reads as a filled key, not as a colour: the row has to be legible with no
    colour perception at all (Warraq law 12 §2.3, the same rule the marks ladder keeps). */
@@ -371,6 +443,54 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.08em;
 }
+
+/* ---- highlight and colour are SPLIT BUTTONS (F5's research base) --------------- */
+/* WORD gives these two a wide half that applies the last swatch used and a narrow ▾ half
+   that opens the list — Microsoft's Win32 UX guide describes the pattern with a colour
+   picker as its worked example. NOT Google Docs: F5's research pass checked, and Docs
+   ships two plain dropdowns with no arrow half at all, so the old "Word and Docs both"
+   here was wrong. Two real adjacent buttons drawn as one control is the accessible way
+   to build it (one name each, one hit target each — and each ≥24px, see below). The
+   wide half loses its trailing corners to the caret and the caret loses its leading
+   ones, so the pair reads as a single key; both are logical, so it mirrors in RTL. */
+.pc-format-split {
+  display: inline-flex;
+}
+.pc-format-split .pc-format-btn {
+  inline-size: 1.5rem;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+/* WCAG 2.2 SC 2.5.8 wants a 24×24 target, and this half sat at 14.4×28: a 10px chevron
+   in 0.9rem of width. The GLYPH stays 10px — a bigger arrow would shout louder than the
+   letter beside it — and the hit area is claimed in width instead, exactly the way
+   `.ed-statusbar-toggle` claims its height for the same criterion. The pair now measures
+   24 + 24, which is also what makes it feel like a key rather than a sliver. */
+.pc-format-caret {
+  min-inline-size: 24px;
+  block-size: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  cursor: pointer;
+}
+.pc-format-caret:hover:not([aria-disabled='true']) {
+  background-color: var(--w-surface-sunken);
+}
+.pc-format-caret:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.pc-format-caret[aria-expanded='true'] {
+  background-color: var(--w-surface-sunken);
+}
 /* The swatch list for the two VALUED kinds. Each row carries its own NAME as text, not
    a bare colour chip — ADR 0004: the label is the value, the colour is only how it is
    drawn, and a bare chip would be unreadable to somebody who cannot tell them apart. */
@@ -389,7 +509,13 @@
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
 }
+/* Also SC 2.5.8: a caption-sized row with 2px of block padding measured 19.2px tall.
+   The height is claimed rather than the type enlarged, so the list still reads as a
+   quiet menu — the same trade `.ed-statusbar-toggle` and `.pc-format-caret` make. */
 .pc-swatch {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
   padding-block: 2px;
   padding-inline: var(--w-space-2);
   font-family: var(--w-font-ui);

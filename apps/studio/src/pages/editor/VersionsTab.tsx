@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type RefObject } from 'react'
 import { buildVersionTree, type DocumentVersion, type VersionNode } from '@katib/core'
+import { LockIcon } from '@/shared/icons'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { useInlineRename } from '@/shared/useInlineRename'
 
@@ -44,19 +45,7 @@ function flatten(nodes: VersionNode[]): VersionNode[] {
 }
 
 function LockGlyph() {
-  return (
-    <svg
-      className="ed-versions-lock"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" strokeLinecap="round" />
-    </svg>
-  )
+  return <LockIcon className="ed-versions-lock" />
 }
 
 interface VersionRowProps {

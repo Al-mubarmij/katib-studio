@@ -105,9 +105,15 @@ function all<T extends Element>(selector: string): T[] {
   return [...(host?.querySelectorAll<T>(selector) ?? [])]
 }
 
-/** Every button on screen whose label reads exactly like this, if any. */
+/**
+ * Every button on screen whose label reads exactly like this, if any — its visible
+ * text OR, for an icon-only control (F5 relocated the lens toggles to icon-only
+ * status-bar buttons, C-055), its `aria-label`.
+ */
 function buttons(label: string): HTMLButtonElement[] {
-  return all<HTMLButtonElement>('button').filter((el) => el.textContent?.trim() === label)
+  return all<HTMLButtonElement>('button').filter(
+    (el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label,
+  )
 }
 
 function mount() {

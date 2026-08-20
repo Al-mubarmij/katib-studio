@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { type Section } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
+import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 
 /**
  * The binder — a DERIVED navigation view over the one continuous page, never a
@@ -16,21 +17,6 @@ interface BinderProps {
   onReorder: (fromId: string, toId: string) => void
 }
 
-function ChevronUp() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function ChevronDown() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 export function Binder({ sections, activeId, onNavigate, onReorder }: BinderProps) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -111,7 +97,7 @@ export function Binder({ sections, activeId, onNavigate, onReorder }: BinderProp
                     if (prev) onReorder(section.id, prev.id)
                   }}
                 >
-                  <ChevronUp />
+                  <ChevronUpIcon />
                 </button>
                 <button
                   type="button"
@@ -123,7 +109,7 @@ export function Binder({ sections, activeId, onNavigate, onReorder }: BinderProp
                     if (next) onReorder(section.id, next.id)
                   }}
                 >
-                  <ChevronDown />
+                  <ChevronDownIcon />
                 </button>
               </span>
             </div>

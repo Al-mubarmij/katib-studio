@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
 import { DEFAULT_WPM, type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
+import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
 import { RhythmTab } from './RhythmTab'
@@ -80,14 +81,6 @@ interface ShelfProps {
   takes: DocTakes
 }
 
-function CollapseDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 export function Shelf({
   activeTab,
   onTabChange,
@@ -134,7 +127,7 @@ export function Shelf({
           aria-label="Hide shelf"
           onClick={onCollapse}
         >
-          <CollapseDownIcon />
+          <ChevronDownIcon />
         </button>
       </header>
 

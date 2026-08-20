@@ -130,12 +130,16 @@ function button(text: string): HTMLButtonElement {
   return found
 }
 
-/** The Shorts lens, opened the way the writer opens it: the masthead's own chip. */
+/**
+ * The Shorts lens, opened the way the writer opens it: the status bar's own icon
+ * toggle (F5 relocated the six lens chips out of the masthead, C-055 — the button
+ * is icon-only now, named by `aria-label` rather than by its visible text).
+ */
 function openShortsLens(): void {
   const chip = [...(host?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
-    (el) => el.textContent?.trim() === 'Shorts',
+    (el) => el.getAttribute('aria-label') === 'Shorts',
   )
-  if (!chip) throw new Error('the Shorts chip is not on the masthead')
+  if (!chip) throw new Error('the Shorts toggle is not in the status bar')
   act(() => chip.click())
 }
 

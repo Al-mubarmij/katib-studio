@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { cn } from '@katib/ui'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
 
 /**
  * The Find and replace bar — the familiar editor pattern (browser Ctrl+F, VS Code,
@@ -31,39 +32,6 @@ interface FindReplaceBarProps {
   onClose: () => void
   /** The shell focuses this on open so the writer can type straight away. */
   inputRef: RefObject<HTMLInputElement | null>
-}
-
-function ChevronUpIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function ChevronDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** The disclosure chevron: points along the text when closed, down when open. */
-function ChevronRightIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 export function FindReplaceBar({
@@ -194,7 +162,7 @@ export function FindReplaceBar({
               title="Close"
               onClick={onClose}
             >
-              <CloseIcon />
+              <CloseSmallIcon />
             </button>
           </div>
         </div>

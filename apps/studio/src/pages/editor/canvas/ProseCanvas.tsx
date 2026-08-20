@@ -38,6 +38,12 @@ import {
   type TextMarkKind,
 } from '@katib/core'
 import { cn } from '@katib/ui'
+import { PlusIcon } from '@/shared/icons'
+import {
+  CROSS_SECTION_ANCHOR_WHY,
+  FORMAT_MARK_WHY,
+  SINGLE_SECTION_SELECTION_WHY,
+} from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
@@ -46,11 +52,14 @@ import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
 import { TeleprompterLens } from '../TeleprompterLens'
 import {
+  spanHasWords,
   useProseCanvas,
   type CanvasBodySelection,
   type CanvasChangeMeta,
   type CanvasSelectionSpan,
 } from './useProseCanvas'
+import { FormattingToolbar } from './FormattingToolbar'
+import { swatchToApply, type SwatchMemory } from './swatches'
 import { SelectionCommentBar } from './SelectionCommentBar'
 import { ALL_MARKS_SHOWN, type CanvasChrome, type CanvasFind, type CanvasMarkVisibility } from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
@@ -91,6 +100,12 @@ interface ProseCanvasProps {
    * selection routes here, the exact same path as Edit ▸ Add comment (ADR 0019).
    */
   onAddComment?: () => void
+  /**
+   * Link the current manuscript selection to a source passage — the toolbar's own
+   * "Link" button (F5) routes here, the exact same path as Edit ▸ Link source
+   * passage (ADR 0020).
+   */
+  onLinkSourcePassage?: () => void
   /** Start an on-screen-text note over the selection (ADR 0025). */
   onAddOnScreenText?: () => void
   /** Start a quote card over the selection (ADR 0025). */
@@ -132,9 +147,13 @@ interface ProseCanvasProps {
   threads: string[]
   /** What the find bar is asking to be painted, or `null` while it is closed. */
   find: CanvasFind | null
-  /** The lenses. Owned by the page above — the chips here are one handle on them. */
+  /**
+   * The lenses. Owned by the page above; the status bar's own toggle cluster is the
+   * one handle on them since F5 relocated it out of the masthead (C-055) — only the
+   * live BOOLEANS are read here, for the paragraph-dimming and lens-content rendering
+   * this canvas still owns.
+   */
   focus: boolean
-  onFocusChange: (on: boolean) => void
   skim: boolean
   onSkimChange: (on: boolean) => void
   reels: boolean
@@ -146,10 +165,6 @@ interface ProseCanvasProps {
   /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
   prompter: boolean
   onPrompterChange: (on: boolean) => void
-  /** Is the Centre's materials pane open (ADR 0040)? Drives the masthead's Materials chip. */
-  materialsBesideOpen: boolean
-  /** Toggle that pane wholesale — the chip's own click. */
-  onToggleMaterialsBeside: () => void
   comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
@@ -162,14 +177,6 @@ interface ProseCanvasProps {
   lineage?: ReactNode
 }
 
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 6v12M6 12h12" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 export function ProseCanvas({
   scrollRef,
   registerSection,
@@ -179,6 +186,7 @@ export function ProseCanvas({
   registerRangeActions,
   onBodySelectionChange,
   onAddComment,
+  onLinkSourcePassage,
   onAddOnScreenText,
   onAddQuoteCard,
   screenNoteLabels,
@@ -193,7 +201,6 @@ export function ProseCanvas({
   threads,
   find,
   focus,
-  onFocusChange,
   skim,
   onSkimChange,
   reels,
@@ -202,8 +209,6 @@ export function ProseCanvas({
   onCoverageChange,
   prompter,
   onPrompterChange,
-  materialsBesideOpen,
-  onToggleMaterialsBeside,
   comparisonLens,
   findBar,
   lineage,
@@ -424,12 +429,35 @@ export function ProseCanvas({
     [],
   )
   /*
-   * Which formatting the bar draws as pressed. It is read from the ENGINE rather than
-   * kept as state, because the engine is the only thing that knows what covers the whole
-   * of a selection — the tick is just what says "ask again", after a selection change or
-   * after the writer pressed one of the buttons.
+   * Which formatting the buttons draw as pressed. The ENGINE is the only thing that
+   * knows — what covers the whole of a selection, and what the next typed character
+   * would carry at a caret — so it PUSHES the answer here on every transaction that
+   * changes it (F5). It used to be pulled after a hand-bumped tick, which could not see
+   * a ⌘B at a caret at all: that changes the answer without changing either the
+   * selection or the document, so nothing the page was watching moved.
    */
-  const [markTick, setMarkTick] = useState(0)
+  const [activeMarkList, setActiveMarkList] = useState<
+    readonly { kind: TextMarkKind; value?: string }[]
+  >([])
+
+  /*
+   * The last-used swatch for the two valued marks, owned HERE rather than inside the
+   * button (F5). Two reasons, and each was a real defect:
+   *
+   *  · `FormatMarkControls` is mounted TWICE — the persistent toolbar and the floating
+   *    selection bar — so while the memory lived in the component each copy kept its
+   *    own, and picking Purple in one left the other still offering Green.
+   *  · The Edit menu and the palette had no memory to read at all. `edit.mark.highlight`
+   *    reaches `toggleFormatMark(kind)` with no value, so nothing resolved a swatch and
+   *    the mark was stored with an empty one — which paints the BROWSER's default yellow,
+   *    a colour ADR 0035 §2 says this studio does not have.
+   *
+   * One memory, one resolution rule (`swatches.ts`), four routes.
+   */
+  const [lastSwatch, setLastSwatch] = useState<SwatchMemory>({})
+  const rememberSwatch = useCallback((kind: TextMarkKind, id: string) => {
+    setLastSwatch((current) => ({ ...current, [kind]: id }))
+  }, [])
 
   const {
     mountRef,
@@ -440,7 +468,6 @@ export function ProseCanvas({
     focusBodyRange,
     placeCaretNear,
     toggleMark,
-    activeMarks,
   } = useProseCanvas({
     doc: source,
     marker,
@@ -449,6 +476,7 @@ export function ProseCanvas({
     onSelectSection,
     onBodySelectionChange: handleBodySelectionChange,
     onSelectionSpanChange: handleSelectionSpanChange,
+    onActiveMarksChange: setActiveMarkList,
     // The caret lands in the writing when a document opens — unless the manuscript is
     // not what is on screen, in which case there is nothing to land in yet.
     autoFocus: !manuscriptHidden,
@@ -473,14 +501,54 @@ export function ProseCanvas({
     registerTitleFocus(focusTitle)
     return () => registerTitleFocus(null)
   }, [registerTitleFocus, focusTitle])
+  /*
+   * ANYWHERE IN THE WRITING IS ENOUGH TO FORMAT (F5).
+   *
+   * This used to read "a caret is not a selection", and greyed all five marks until the
+   * writer had words in hand — which is the owner's report: in every other editor you
+   * press B and then write. A caret in a body paragraph now arms them, because
+   * `toggleMark` really does something there (ProseMirror `storedMarks`). The span is
+   * 'none' only where there is genuinely nothing to format: the document title, a
+   * section heading, or no caret in the writing at all.
+   *
+   * The SAME condition drives the Edit menu (through `onCanFormatChange`) and the
+   * toolbar below, so a button cannot read as live in one place and dead in the other.
+   */
+  const canFormatSelection = selectionSpan.span !== 'none' && !lensOn && !manuscriptHidden
+  /*
+   * And the OTHER condition, for the two anchored actions the toolbar also carries. This
+   * IS the registry's `canAddComment`, not a second opinion about it: the page sets that
+   * flag from `onBodySelectionChange`, and `readCanvasSelectionSpan` returns 'single'
+   * exactly when `readCanvasBodySelection` returns a range — the same call, published in
+   * the same update (`publishBodySelection`). Before F5's review the toolbar greyed Link
+   * and Comment on `canFormatSelection`, so both read as live over a cross-section
+   * selection while `openPassageTarget` quietly returned and did nothing.
+   */
+  const canAnchorSelection = selectionSpan.span === 'single' && !lensOn && !manuscriptHidden
   useEffect(() => {
-    onCanFormatChange?.(selectionSpan.span !== 'none' && !lensOn && !manuscriptHidden)
-  }, [onCanFormatChange, selectionSpan.span, lensOn, manuscriptHidden])
+    onCanFormatChange?.(canFormatSelection)
+  }, [onCanFormatChange, canFormatSelection])
+  /*
+   * THE ONE FORMATTING ROUTE (F5). Everything that can turn a mark on — the toolbar
+   * button, the floating bar, the Edit menu row, the command palette and ⌘B/⌘I/⌘U —
+   * arrives here, and a caller that names no swatch gets the shared rule's answer rather
+   * than nothing. Before this, the registry's two valued rows passed no value at all and
+   * the mark was stored with an empty one.
+   *
+   * A caller that DOES name a swatch (the swatch list) is left alone: an explicit choice
+   * outranks the memory, which is the next thing the memory will be set to anyway.
+   */
+  const applyMark = useCallback(
+    (kind: TextMarkKind, value?: string) => {
+      toggleMark(kind, value ?? swatchToApply(kind, activeMarkList, lastSwatch))
+    },
+    [toggleMark, activeMarkList, lastSwatch],
+  )
   useEffect(() => {
     if (!registerFormatting) return
-    registerFormatting(toggleMark)
+    registerFormatting(applyMark)
     return () => registerFormatting(null)
-  }, [registerFormatting, toggleMark])
+  }, [registerFormatting, applyMark])
   useEffect(() => {
     if (!registerRangeActions) return
     registerRangeActions({ read: readBodySelection, focus: focusBodyRange, focusSection })
@@ -537,13 +605,6 @@ export function ProseCanvas({
     [lensOn, placeCaretNear],
   )
 
-  const activeMarkList = useMemo(
-    () => activeMarks(),
-    // `markTick` and the selection token are the two reasons the answer can change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeMarks, markTick, selectionSpan.token],
-  )
-
   // Picking a row out of a read lens means: leave the lens and take me to that section.
   // The editor is still mounted underneath (the lens only hides it), so the caret can be
   // placed straight away — no waiting for a re-render, and the undo history survives.
@@ -560,6 +621,34 @@ export function ProseCanvas({
 
   return (
     <main className="ed-manuscript">
+      {/* THE PERSISTENT FORMATTING TOOLBAR (F5; C-053) — Scrivener's Format Bar
+          position, above the manuscript and spanning the PANE rather than the
+          reading column, on the same citation that moved the lens chips out of the
+          column (C-055): no surveyed tool aligns chrome to a text measure. Hidden
+          under a read lens or a project view, where there is no writing to format —
+          the same `!lensOn` gate the "Add section" button below already uses. */}
+      {!lensOn && !manuscriptHidden && (
+        <FormattingToolbar
+          activeMarks={activeMarkList}
+          onToggleMark={applyMark}
+          lastSwatch={lastSwatch}
+          onSwatchPicked={rememberSwatch}
+          onLinkSourcePassage={onLinkSourcePassage}
+          onAddComment={onAddComment}
+          marks={{ enabled: canFormatSelection, whyDisabled: FORMAT_MARK_WHY }}
+          anchored={{
+            enabled: canAnchorSelection,
+            // Two conditions, two sentences: a selection that reaches across a break gets
+            // the same words the floating bar has shown for it since N1; no selection at
+            // all gets the one both anchored commands share.
+            whyDisabled:
+              selectionSpan.span === 'cross'
+                ? CROSS_SECTION_ANCHOR_WHY
+                : SINGLE_SECTION_SELECTION_WHY,
+          }}
+          selectionToken={selectionSpan.token}
+        />
+      )}
       {findBar}
       {/* Not a control: this places the caret when the writer clicks the page's empty
           margin, resolved by ProseMirror itself (ADR 0028's smooth-page contract). The
@@ -572,18 +661,6 @@ export function ProseCanvas({
             threads={threads}
             solo={activeSolo}
             onSoloChange={setSolo}
-            focus={focus}
-            onFocusChange={onFocusChange}
-            skim={skim}
-            onSkimChange={onSkimChange}
-            reels={reels}
-            onReelsChange={onReelsChange}
-            coverage={coverage}
-            onCoverageChange={onCoverageChange}
-            prompter={prompter}
-            onPrompterChange={onPrompterChange}
-            materialsBeside={materialsBesideOpen}
-            onMaterialsBesideChange={onToggleMaterialsBeside}
           />
 
           {/* Above the writing and inside the column, so it is read on arrival and then
@@ -626,7 +703,10 @@ export function ProseCanvas({
           actions greyed and one sentence saying why: greyed, never hidden, is the
           registry's own rule for a command that does not apply. */}
       {onAddComment &&
-        selectionSpan.span !== 'none' &&
+        /* WORDS, not a caret. This bar has never appeared over a bare caret and must
+           not start now that a caret is a formattable place (F5): all three of its
+           anchored actions need a range, and a comment on nothing is meaningless. */
+        spanHasWords(selectionSpan.span) &&
         selectionSpan.token !== usedToken &&
         writingHasFocus &&
         !lensOn &&
@@ -636,9 +716,7 @@ export function ProseCanvas({
             getRect={selectionRect}
             scrollRef={scrollRef}
             unavailableReason={
-              selectionSpan.span === 'cross'
-                ? 'These need words inside one section — this selection crosses a section break.'
-                : undefined
+              selectionSpan.span === 'cross' ? CROSS_SECTION_ANCHOR_WHY : undefined
             }
             onAddComment={() => {
               setUsedToken(selectionSpan.token)
@@ -663,11 +741,10 @@ export function ProseCanvas({
                words selected and the bar up, so the writer can press Italic next. The
                three anchored actions do clear it, because each of them opens a composer
                that takes the selection with it. */
-            onToggleMark={(kind, value) => {
-              toggleMark(kind, value)
-              setMarkTick((n) => n + 1)
-            }}
+            onToggleMark={applyMark}
             activeMarks={activeMarkList}
+            lastSwatch={lastSwatch}
+            onSwatchPicked={rememberSwatch}
           />
         )}
     </main>

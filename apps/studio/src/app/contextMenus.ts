@@ -99,10 +99,21 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    * permanently rather than being a separate vocabulary: the two screen-note kinds
    * (Insert ▸ notes), the Short mark (Markers), then the two that attach something to
    * the selection without changing it.
+   *
+   * **The five formatting marks joined this menu in F5 (C-053)** — "the right-click
+   * menu carries no formatting at all" was the exact finding — in the same order the
+   * persistent toolbar and the floating bar both use, ahead of everything else, since
+   * "make this bold" is the most reached-for thing a selection is for.
    */
   manuscript: {
     label: 'Selection',
     rows: [
+      'edit.mark.bold',
+      'edit.mark.italic',
+      'edit.mark.underline',
+      'edit.mark.highlight',
+      'edit.mark.color',
+      SEPARATOR,
       'edit.addOnScreenText',
       'edit.addQuoteCard',
       SEPARATOR,

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TEXT_MARK_KINDS } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { FORMAT_MARK_WHY, SINGLE_SECTION_SELECTION_WHY } from '@/shared/commandFacts'
 import { buildMenus, commandEnabled, resolveCommands, type CommandContext } from './commands'
 
 /**
@@ -86,6 +87,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleSections: () => {},
     toggleProperties: () => {},
     toggleShelf: () => {},
+    manuscriptOnScreen: true,
     toggleFocusLens: () => {},
     toggleSkimLens: () => {},
     toggleReelsLens: () => {},
@@ -148,12 +150,31 @@ describe('the five formatting rows (ADR 0035 §7)', () => {
     }
   })
 
-  it('is GREYED, never hidden, when there is nothing selected to format', () => {
+  /*
+   * CHANGED BY F5. `canFormat` used to mean "some words are selected"; it now means
+   * "there is a place in the writing", because ⌘B at a caret arms the mark for whatever
+   * is typed next. The greyed/live contract is unchanged — only what turns the flag on.
+   * The flag itself comes from the canvas, and `ProseCanvas` hands the SAME value to the
+   * toolbar, which is what keeps the key and the button from disagreeing.
+   */
+  it('is GREYED, never hidden, when there is nowhere in the writing to format', () => {
     const off = editorCtx({ canFormat: false })
     const on = editorCtx({ canFormat: true })
     expect(byId(off, 'edit.mark.bold')).toBeDefined()
     expect(commandEnabled(byId(off, 'edit.mark.bold')!, off)).toBe(false)
     expect(commandEnabled(byId(on, 'edit.mark.bold')!, on)).toBe(true)
+  })
+
+  it('no longer asks for a SELECTION in its greyed sentence — a caret is enough (F5)', () => {
+    const off = editorCtx({ canFormat: false })
+    const why = byId(off, 'edit.mark.bold')!.whyDisabled?.(off)
+    expect(why).toBe(FORMAT_MARK_WHY)
+    // The old sentence was "Select some words first.", which is now untrue: pressing ⌘B
+    // with only a caret really does something. The two ANCHORED actions keep their own
+    // stricter sentence, and that one still says "select" — so this asserts the words,
+    // not merely that they changed.
+    expect(why).not.toMatch(/select/i)
+    expect(SINGLE_SECTION_SELECTION_WHY).toMatch(/select/i)
   })
 
   it('is greyed in the library, where there is no writing at all', () => {
