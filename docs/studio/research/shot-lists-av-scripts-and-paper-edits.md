@@ -277,3 +277,193 @@ with no CSS rule (styling comes from `ed-input --well` / `w-note`); not a defect
   slot in the sibling frames (`ShortFrame`, the quote-card frame); flagged so a later reader does not
   re-discover the omission as a defect. Whether a shot row deserves a "picture of X here" slot the
   way a Short or a quote card does is a legitimate open question, not a bug.
+
+## Which attributes are per-row and which per-scene — checked 2026-08-21
+
+_Opened by the owner's report: "shot list delivery appears per section and not per something that
+is highlighted — the sections should be for sorting or to make it look neat but have nothing to do
+with the actual work, unless the whole section is selected, right?" That clicking shot-marked text
+does nothing is a SEPARATE finding, covered by another research pass — this section is only the
+granularity question: where does the trade key an attribute like "how this is performed", and does
+that support the owner's instinct or the shipped shape? **This is a live owner input against a
+shipped decision, not a silent flip**: per-section Delivery is ADR 0025 addendum's own choice
+(2026-08-20), re-homing what ADR 0036 §2 (N7, 2026-08-18) had put on the row — both are recorded
+below honestly, and nothing here changes the code._
+
+### 1. Camera shot lists — which columns are per-shot, which are per-scene, and is "delivery/performance mode" ever standard at either level?
+
+Reusing the corpus's own already-verified column lists (Purchase College SUNY, Cleveland State,
+CUNY City Tech, StudioBinder — see the entry above) sorted by the grain question this section asks:
+**per-SHOT-ROW**: shot/setup number, subject, shot size, angle, movement, equipment, lens, mic
+position/sound, take number, notes, estimated shoot time. **Per-SCENE/GROUP**: scene number,
+location, interior/exterior, time of day. StudioBinder's own scene-heading guide confirms the
+scene-level cluster directly: "A scene heading primarily consists of three important pieces of
+information: interior or exterior, location, and the general time of the day"
+([studiobinder.com](https://www.studiobinder.com/blog/how-to-write-a-scene-heading-in-a-script/),
+checked 2026-08-21) — inherited straight from screenplay convention, which is why every shot-list
+template groups by it. A stripboard — a different, scheduling-only document, not a shot list, kept
+here only as corroboration that this cluster recurs across production paperwork generally — lists
+the same scene-level facts plus script day and cast: "each strip should include a scene number,
+location, interior vs. exterior, length in eighths, script day, approximate shoot times, and cast
+names" ([studiobinder.com](https://www.studiobinder.com/blog/shooting-schedule-stripboard/),
+checked 2026-08-21).
+
+**Is "delivery" or "performance mode" a standard column anywhere in this form? No — a fresh pass
+found nothing.** A search across five current shot-list guides not yet in this corpus
+(Spotlight FX, Assemble, SetHero ×2, LTX) turned up shot size, angle, movement, equipment/lens,
+audio notes ("boom mic, lav, or MOS" — a mic-technique fact, not a performance one) and
+director/DP notes as the columns, with the search tool's own summary stating the negative result
+plainly: "the search results do not specifically mention 'performance' or 'delivery mode' as
+standard attribute columns in shot lists"
+([spotlightfx.com](https://spotlightfx.com/blog/what-is-a-shot-list-your-filmmaking-blueprint-explained),
+[onassemble.com](https://www.onassemble.com/template-library/shot-list-template),
+[sethero.com/template](https://sethero.com/template/professional-shot-list-template/),
+[sethero.com/blog](https://sethero.com/blog/free-shot-list-template-and-guide/),
+[ltx.io](https://ltx.io/glossary/film-shot-list), all via one search pass, checked 2026-08-21 —
+method note: this is a search-engine synthesis across the five pages, not five individual full
+fetches, so treat it as a directional negative result rather than a page-by-page audit). **Verdict:
+confirmed absent at both grains** — the classic camera shot list has no "how is this performed"
+column at all, so it cannot settle the question either way; it only rules out one candidate answer
+(there is no third convention hiding here).
+
+### 2. Two-column AV scripts — is the audio column's content a per-row fact?
+
+**Yes, by construction, and already established by this entry's own primary source — but one detail
+needs a correction.** The existing entry already proved the row grain directly from Celtx: "every
+row should represent one synchronized moment of the finished video." Re-fetching that same page for
+this narrower question (checked 2026-08-21) confirms what the audio column HOLDS: "Narration and
+voiceover / Dialogue / Music selections / Sound effects" — content that lives inside that one-row
+grain, so whatever the audio column says is a per-row fact for the same reason the row itself is
+([blog.celtx.com](https://blog.celtx.com/essential-av-script-template-for-better-video-scripts/),
+re-checked 2026-08-21). **Correction, made honestly:** an early search-engine summary in this pass
+claimed Celtx's own guide uses newsroom shorthand ("VO for a voice-over... SOT for a recorded sound
+bite"). Fetching the actual page directly shows this is NOT there — Celtx's guide never uses VO/SOT
+notation at all; it names audio-column content in plain words only. That abbreviation vocabulary
+belongs to broadcast newsroom practice (§3 below), not to the AV-script form, and should not be
+cited to Celtx. Keeping this correction in the record rather than quietly using the better citation,
+per the rule that a verified entry stays honest about what a source does and does not say.
+
+### 3. Broadcast rundowns — is the source/type column (PKG/VO/SOT/LIVE) a per-item fact?
+
+**Confirmed, with one claim flagged as lower-confidence.** Every rundown source that defines these
+terms defines them as a property of ONE story, never of a run of stories. NBCU Academy: VO is "When
+an anchor narrates a news story while video of the story is playing on screen," PKG is "A
+pre-recorded, pre-produced news story, usually presented by a correspondent," SOT is "sound on
+tape... another phrase for a soundbite" — each a kind of STORY
+([nbcuacademy.com](https://nbcuacademy.com/news-rundown-terms-lingo/), checked 2026-08-21, directly
+fetched). A journalism course page states the same shape most plainly: "the five basic broadcast
+story formats (Readers, Voice Overs, Sound on Tape, Package, and DONUT)" — five formats, one per
+story
+([revolutionsincommunication.com](https://revolutionsincommunication.com/journalism/write-radio-and-tv-scripts/),
+checked 2026-08-21, directly fetched and quoted). A secondary, search-aggregated claim about ENPS
+(the newsroom rundown software many US stations use) lists a "Segment/Type of Element" field per
+story with values RDR/OTS/SOT/VO/PKG/OC/INTRO — consistent with the pattern, but **I could not
+verify this against ENPS's own primary training PDF**: a direct fetch of that document
+(`nccnewslinks.syr.edu/.../ENPS-5-Essentials.pdf`, attempted 2026-08-21) did not surface this text,
+so this one claim rests on the search engine's own synthesis rather than a page I read myself —
+flagged, not treated as load-bearing. **A complicating, honestly-kept counterpoint:** one educator's
+rundown how-to names only three fields a rundown "NEEDS" — TRT/Duration, Segment Title, and
+Notes/Video Notes — with Type not among them, calling it optional at best
+([phillycam.org](https://phillycam.org/blog/how-make-rundown), checked 2026-08-21, directly
+fetched). So Type/Format is a common, well-attested per-story field, not a universally mandatory
+one — the closest real-world analog to this studio's "Delivery" is real, and it is per-item where it
+exists, but it is not load-bearing in every rundown the way duration and slug are.
+
+### 4. Editable controls in a group/scene header — what does one actually contain?
+
+**Negative result, stated plainly rather than papered over.** Re-fetching the corpus's own
+already-cited StudioBinder customization piece, plus Boords' template guide and a printable-template
+vendor (TypeCalendar), specifically for scene/group HEADER content turned up no description of an
+interactive picker, dropdown, or mode-selecting control living in a scene header in any of the three
+([studiobinder.com](https://www.studiobinder.com/blog/shot-lists-complete-customization-intuitive-interface/),
+[boords.com](https://boords.com/shot-list-template),
+[typecalendar.com](https://www.typecalendar.com/shot-list.html), all re-checked 2026-08-21). Where
+scene-header content is documented at all (§1 above), it is exclusively descriptive/locational —
+scene number, INT/EXT, location, time of day — never a production-mode selector. The one behavior
+that IS documented for a scene group is passive grouping with an add-action: "select a scene and
+start adding shots," already in this corpus. **Honest limit:** none of these marketing/guide pages
+is a pixel-level spec of the actual header row's controls, so this is a negative result from what
+IS published, not proof that no shot-list tool anywhere puts an editable control in a group header —
+the right-sized claim is "not documented," not "impossible."
+
+### 5. Synthesis — does the evidence support "one delivery mode per section," or is per-row/per-item the trade norm?
+
+**The three forms line up the same way the 2026-08-20 pass found for row COUNT, and the pattern now
+extends to this attribute too.** The camera shot list has no delivery/mode column at any grain
+(§1 — moot, not supporting either side). The AV script's closest analog (what the audio column
+says) is a per-row fact by construction (§2). The broadcast rundown's closest analog — story
+type/format — is a per-item fact everywhere it is attested, with one claim held at lower confidence
+and one source treating it as non-essential rather than universal (§3). **No source, anywhere in
+this pass, stores or displays a "mode" once per scene/section governing several items beneath it.**
+Where a form has an analogous field at all, the field is kept once per item, and several consecutive
+items simply happen to carry the same value when the production really is one continuous take —
+that resemblance is real, but it lives in the DATA (repeated values), not in the SCHEMA (a
+group-owned field).
+
+This means the evidence pattern from the original refutation — "none of the three forms ties a row
+to a whole outline section" — is not limited to row COUNT; checked here for the DELIVERY attribute
+specifically, the same absence holds. **The owner's instinct is trade-supported**: "the sections
+should be... have nothing to do with the actual work, unless the whole section is selected" matches
+how a rundown or an AV script would model it — the value rides the marked item, and a section-wide
+value falls out naturally when one anchor happens to span the whole section, rather than being a
+separate field the section itself owns.
+
+**This does not make ADR 0025 addendum's own reasoning wrong, only its storage grain unattested.**
+The addendum's claim — "a section is often one delivery mode over many visual beats" — is a
+plausible PRODUCTION observation that nothing surveyed here contradicts; a to-camera piece
+genuinely can run many shots before a cut. What the sources do not support is making that the
+STORAGE unit: nobody surveyed keys the field to the group merely because its value often repeats
+across the group's members. The addendum chose the section grain for a documented, non-arbitrary
+reason of its own — preserving `FR-U264`'s already-shipped per-section canvas gutter marker
+(`documentDeliverables.ts:60-65`, quoted below) — which is an engineering-continuity argument, not a
+trade-convention one. Both are real; this pass only speaks to the second.
+
+### Studio half — what moving Delivery per-row would touch
+
+`documentDeliverables.ts` states its own rationale for the current shape in its header comment,
+worth quoting exactly because it names the constraint B9(2) also names: "DELIVERY moved OUT of the
+row and stays per-SECTION (`deliveries`, below): how a part is performed ('To camera', 'Voice-over')
+is a property of the presenter's mode over a whole section, and `FR-U264`'s canvas gutter marker is
+per-section by construction. The reason ADR 0036 §2 gave for putting it on the row — 'the row
+already IS this studio's video column, keyed by section' — was exactly the per-section grain this
+addendum removes, so its home follows the grain, not the row" (`packages/core/src/documentDeliverables.ts:60-65`).
+Concretely, today:
+
+- `ShotRow` (`documentDeliverables.ts:73-90`) carries no delivery field — `visual`, `footageType`,
+  `source`, `notes`, an anchor, and a timestamp only.
+- `Deliverables.deliveries` is a flat `Record<sectionId, string>` (`documentDeliverables.ts:207-213`),
+  read and written only by section id through `sectionDelivery`/`setSectionDelivery`
+  (`documentDeliverables.ts:446-460`).
+- The shot-list view's group banner binds its `Delivery` `<select>` to `group.sectionId`, one control
+  per section, skipped only for an orphaned section
+  (`apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx:307-339`).
+- The canvas resolves its gutter value the same way: `deliveryLabelFor(sectionId)` calls
+  `sectionDelivery(deliverablesOf(activeDocument), sectionId)` — section id in, one label out
+  (`apps/studio/src/pages/editor/EditorPage.tsx:671-687`).
+- `ProseCanvas.tsx` builds `sectionInfo` as `Map<sectionId, SectionToolsInfo>`, computing `delivery`
+  once per section and attaching it to that section's one tool-row/gutter marker
+  (`apps/studio/src/pages/editor/canvas/ProseCanvas.tsx:310-330`). This is B9(2)'s named constraint
+  in code: there is exactly one marker per section today, so a section with zero, one, or several
+  differently-delivered anchored rows has nowhere finer to put a second value without either (a)
+  picking one row arbitrarily to represent the whole section, or (b) growing a new per-anchor
+  decoration — which is exactly the not-yet-built "shot-passage rung on the marks ladder" B9(1)
+  already names as the reusable path (`docs/studio/OPEN-QUESTIONS.md:262-276`).
+- `docs/studio/FEATURE-REGISTER.md:165` (`FR-U264`) still reads, in its BOUNDED text, "stored as a
+  field on `ShotRow`" — that was accurate when N7/ADR 0036 §2 shipped it (2026-08-18) and is now
+  stale: the 2026-08-20 ADR 0025 addendum moved delivery off `ShotRow` into the `deliveries` map, and
+  the register row's prose was not updated to match. Flagged here as a found discrepancy, not
+  corrected — this research entry has no license to edit the register, and the fix belongs with
+  whoever next touches `FR-U264`.
+
+**Honest verdict.** The trade evidence leans toward the owner's reading: where the surveyed forms
+have anything resembling "Delivery," they key it to the item, not the group, and the studio's own
+ADR 0036 §2 said the identical thing about the row before the addendum moved it. But the addendum's
+own stated reason for the move was never a trade-convention claim — it was preserving a shipped,
+working canvas feature (`FR-U264`'s gutter marker) built for exactly one marker per section. Nothing
+found here says that preservation reason was wrong; it says the "delivery is genuinely a
+per-section thing" framing is not backed by precedent the way the addendum's prose implies. Per B9,
+moving `delivery` onto the anchored row is an owner decision, and changes `FR-U264`'s shipped shape —
+it needs its own ADR, which would also decide the marker's fate: represent the section by its own
+anchor's delivery if the anchor spans the section (the owner's "unless the whole section is
+selected" case falls out for free here), reduce to a most-common-value summary, or become several
+per-anchor markers via the B9(1) marks-ladder rung.

@@ -1,0 +1,428 @@
+# Clicking, hovering, and stacking on annotated text
+
+**Date checked: 2026-08-21.**
+
+**The question.** The manuscript canvas decorates ranges that carry attached records —
+comments, on-screen-text notes, quote cards, shot-list passages, source-passage links
+(the marks ladder, ADR 0028). The owner reports: clicking a commented range does
+nothing; clicking shot-list text does nothing; the same words can be several things at
+once with no way to tell; and proposes "small icons when hovering" over annotated text.
+This entry records what established tools actually do on click, on hover, and on
+overlap; where a record opens when its home is another surface; and the honest "what
+ships" half read from the code at HEAD.
+
+The adjacent corpus entries this builds on rather than repeats:
+[Pointing at a fact that lives elsewhere](pointing-at-a-fact-that-lives-elsewhere.md)
+(the pointer-must-be-actionable rule, for records homed on another surface) and
+[Shot lists, AV scripts, and paper edits](shot-lists-av-scripts-and-paper-edits.md)
+(the shot list's own table).
+
+---
+
+## Part A — what established tools do
+
+_(Filled per tool as each source was checked; every claim carries its source and the
+2026-08-21 date.)_
+
+### Google Docs — tap/click the highlight opens the comment (vendor-documented on touch)
+
+- Commented text is drawn with a persistent highlight, and **tapping the highlighted
+  text opens the comment**: Google's own iOS/Android help says to view a comment you
+  "tap the text" (the commented, highlighted range) — _Use comments, action items, &
+  emoji reactions_, support.google.com/docs/answer/65129 (iOS and Android variants).
+  Checked 2026-08-21: **confirmed** for touch platforms in Google's own words; the
+  DESKTOP variant of the same page is thinner — it documents the reverse jump ("To
+  find the location of a comment, click the comment") and hover only for emoji
+  reactions on the card, not over the text. The desktop click-highlight-to-open
+  behaviour is real in the product but Google's desktop help page does not spell it
+  out — recorded honestly as observed-but-not-vendor-documented on desktop.
+- Where the record opens: the margin beside the text (comment cards) plus an
+  all-comments panel. Same page, checked 2026-08-21.
+
+### Microsoft Word (modern comments) — click the anchor, the margin card answers
+
+_Using modern comments in Word_,
+support.microsoft.com/en-us/office/using-modern-comments-in-word-edc6ae71-0a2d-49fe-8faa-986f1e48136a.
+Checked 2026-08-21 — the richest single vendor page on this question. **Confirmed**:
+
+- **Click the anchor highlight → the matching margin card is emphasised** (and the
+  page scrolls if needed). The record opens in the right-margin Comments pane
+  ("Contextual view"), positioned "near the insertion point in the text".
+- **The same link runs both ways on hover**: "you can hover on or select the comment
+  card to see added emphasis to the relevant anchor highlight." Hover over the CARD
+  lights the TEXT; the page documents no preview popover for hovering the text itself.
+- **A margin ICON exists** when cards are collapsed: "Select the comment icon along
+  the right border to highlight the insertion point and the comment card" — the
+  marker sits in the margin at the line, NOT painted over the words.
+- Word dropped the classic dotted connector lines ("we no longer use the dotted
+  lines"); the association is now shown by this select/hover emphasis instead.
+- The page says nothing about overlapping comments (recorded as a gap).
+
+### Notion — click the highlight opens the thread; "Minimal" mode is click-an-icon
+
+_Comments, mentions & reactions_, notion.com/help/comments-mentions-and-reminders.
+Checked 2026-08-21 — **confirmed**:
+
+- Inline comments show beside the text by default ("page comments will appear to the
+  right of the corresponding text"), and clicking commented text opens the thread;
+  collapsed threads expand on click.
+- The interesting setting: **Minimal** mode shows "comment icons on the right side of
+  the page. You'll have to click on a comment icon to open and see the comment" — a
+  vendor-shipped MARGIN-ICON mode (icons at the page's side, not painted over the
+  words), with click-to-open. **Off** hides them entirely. So Notion treats
+  "icons instead of standing cards" as a real, selectable presentation — but the icons
+  sit in the margin and are persistent, not hover-revealed.
+- An all-comments pane also exists (button at the top of the page).
+
+### Scrivener — the closest match to this studio's shape, and it is bidirectional
+
+Scrivener's comments live OFF the page, in the Inspector — the same architecture as
+this studio's comments (a side panel, not margin cards). Checked 2026-08-21:
+
+- Literature & Latte's own pages document the record→text direction: "You can click
+  any comment in the Inspector to jump to its location" (_Use Annotations, Comments,
+  & Footnotes in Your Scrivener Projects_, literatureandlatte.com/blog) and "When you
+  click a comment or footnote, Scrivener highlights it in the document" (_Get to Know
+  the Scrivener Inspector_, same blog). **Confirmed.**
+- The text→record direction — the one this studio lacks — is documented by
+  ScrivenerVirgin (an established third-party Scrivener training site): "If you click
+  on the highlighted text in the Editing pane, the relevant comment is highlighted
+  (and the Inspector will open for you if it was not already open)"
+  (scrivenervirgin.com/2020/08/inspector-skills-snapshots-comments-and-footnotes).
+  **Confirmed as the product's behaviour; honest note:** the vendor's own blog pages
+  checked today document only the record→text direction, so the reverse direction's
+  citation is third-party (it matches the shipped product).
+- Inline annotations are the contrast case: they ARE text ("texts that you insert in
+  your text… stand out because of their formatting"), so there is nothing to open —
+  a reminder that click-to-open belongs to marks that POINT at a record, not to marks
+  that are the content.
+
+### Final Draft (ScriptNotes) — a persistent margin marker with a COUNT, click to open
+
+_Rewriting Your Script_, finaldraft.com/learn/rewriting-your-script (the vendor's own
+learn page; the same wording is in kb.finaldraft.com's ScriptNotes articles). Checked
+2026-08-21 — **confirmed**, and it answers TWO of the owner's questions at once:
+
+- The marker is a persistent icon **beside the paragraph in the right margin** ("A
+  clickable ScriptNote marker will appear next to the paragraph"; "click on the marker
+  on the right of the page" to display the note) — never painted over the words, and
+  never hover-revealed.
+- The note opens in place as a small panel; "To dismiss a ScriptNote, press the
+  Escape key on the keyboard or click onto the page."
+- **The multiple-records answer**: "If multiple ScriptNotes are attached to a
+  paragraph, their number will be indicated in the marker" — one marker, a count, and
+  previous/next arrows inside the opened note ("The previous or next ScriptNote may be
+  attached to this paragraph or a different paragraph").
+- Per-note colours exist (writer-chosen) — the model ADR 0028 already declined, noted
+  for completeness.
+
+### Ulysses — highlighted text, double-click opens the annotation popover
+
+_Comments, Notes, Annotations_, help.ulysses.app/en_US/dive-into-editing/comments-notes-annotations.
+Checked 2026-08-21 — **confirmed**:
+
+- "The annotated text gets highlighted, and you can always double-click or double-tap
+  it to open and edit your annotation" — a popover at the text, not a side panel
+  (Ulysses has no persistent margin).
+- The overview lives elsewhere: "If you want an overview of all the annotations in
+  your text, simply go to the dashboard's Annotations view" — the same
+  one-list-of-all-records surface as this studio's Findings.
+- Inline comments (`++`) are again the contrast case — they are text in the flow,
+  nothing to open.
+
+### Confluence — click the highlight shows "the related comment(s)", plural
+
+_Comment on pages, live docs, whiteboards, blog posts, and slides_,
+support.atlassian.com/confluence-cloud/docs/comment-on-pages-and-blog-posts.
+Checked 2026-08-21 — **confirmed**:
+
+- "After an inline comment is added to a page or doc, the selected text will be
+  highlighted in yellow", and — the vendor's own words — "select any highlighted text
+  to display the related comment(s)". Note the plural: one click on stacked text
+  surfaces every record on it.
+- An all-comments panel exists ("Show comments" on the action bar).
+- Incidental but relevant to the owner's icon idea: a commented IMAGE gets "a small
+  icon … in the top right corner of the image; select the icon to display the related
+  comment(s)" — a PERSISTENT icon, used exactly where a tint cannot be painted
+  (you cannot highlight pixels), and still click-to-open, not hover-to-reveal.
+
+### Hover, specifically: what actually exists
+
+- **Word, modern comments**: hover runs the CARD→TEXT direction only ("hover on or
+  select the comment card to see added emphasis to the relevant anchor highlight") —
+  no popover over the text itself. Same source as above, checked 2026-08-21.
+- **Word, classic inline mode**: the one true hover-preview found — with markup shown
+  inline ("Show All Revisions Inline"), "inline comments can be viewed when you rest
+  your pointer on the comment indicator", the comment appearing in a ScreenTip
+  (Microsoft Q&A answers restating the shipped option,
+  learn.microsoft.com/en-us/answers/questions/4929731 and /5016648; checked
+  2026-08-21). **Mixed**: it is real, vendor-shipped — and it is the LEGACY display
+  mode, the one modern comments replaced.
+- **Ulysses/Notion/Docs/Confluence**: the persistent tint IS the hover-free cue;
+  none of their vendor pages describes anything appearing on hover over the text.
+  Checked 2026-08-21.
+- **Nobody surveyed reveals icons on hover over annotated text.** The icon precedents
+  that exist are all PERSISTENT: Final Draft's margin marker, Notion's Minimal-mode
+  margin icons, Word's collapsed-comment icon at the right border, Confluence's
+  image-corner icon. The owner's underlying want — "the page should tell me something
+  is attached here, and let me reach it" — is exactly what these tools do; the
+  hover-revealed part is the one piece with no precedent found. Verdict: **refuted as
+  stated, confirmed in intent.**
+
+### Records that live on another surface — the jump precedents
+
+- **Word footnotes/endnotes**: "To return to your place in your document, double-click
+  the footnote mark or endnote mark" — and the same double-click jumps mark→note
+  (_Add footnotes and endnotes in Word on Mac and iOS_ and _Insert footnotes and
+  endnotes_, support.microsoft.com; checked 2026-08-21). **Confirmed**: the in-text
+  mark is the navigation handle to a record whose home is another surface, both
+  directions.
+- **Scrivener comments** (above): the click on highlighted text OPENS the other
+  surface (the Inspector) and reveals the record — precedent for panel-reveal rather
+  than in-place popover when the record's home is a panel.
+- **This studio's own delivery marker** (Part B): click jumps to the shot list — the
+  pattern already exists in-house at section grain.
+
+### Margin and gutter indicators — a real, broad convention
+
+- **Google Docs (2024 comments redesign)** ships FOUR display densities, vendor-named:
+  Expand comments ("shows comments next to the document … content"), **Minimize
+  comments** ("reduces comments to icons so you can have a more focused view … a quick
+  preview with high level information about who is commenting when you hover over the
+  minimized icons"), Hide comments, and Show all comments (a full-length panel with
+  search/filter) — _Sort, filter and manage comments faster in Google Docs, Sheets and
+  Slides_, workspaceupdates.googleblog.com/2024/02. Checked 2026-08-21. **Confirmed —
+  and this is the closest thing to the owner's proposal that any vendor ships**: small
+  icons, hover for a preview. The icons are PERSISTENT margin icons (a chosen density
+  mode), and the hover preview is over the ICON, never over the text.
+- **Word**: the collapsed-comment icon "along the right border" (above).
+- **Final Draft**: the ScriptNote marker beside the paragraph, with its count (above).
+- **Notion**: Minimal mode's margin icons (above).
+- **VS Code (code-review commenting)**: hovering a line in a commentable range shows a
+  **"+" gutter icon** to ADD a comment (microsoft/vscode issue #149176 documents the
+  hover-revealed "+" — and its title is a user finding it "always showing" and
+  distracting; #147251 asks for the clickable gutter trigger). Checked 2026-08-21.
+  **Mixed as precedent**: it is hover-revealed — but it is an ADD affordance in the
+  GUTTER (a fixed lane beside the code), not an indicator of an existing record over
+  the text; existing review threads render as expanded inline widgets or persistent
+  gutter glyphs.
+
+### Overlapping / multiple records on the same words
+
+- **Final Draft** has the cleanest documented answer: one marker, "their number will
+  be indicated in the marker", previous/next arrows inside the opened note (vendor
+  learn page, above). **Confirmed.**
+- **Confluence**: "select any highlighted text to display the related comment(s)" —
+  the plural is the vendor's; one click surfaces every record on the words. **Confirmed.**
+- **Notion**: longer threads collapse and "you can simply click on these to expand
+  them" (vendor help, above) — per-thread, not cross-record.
+- **Google Docs and Word**: neither vendor page checked documents overlapping-comment
+  behaviour at all (recorded as a gap). In use, Docs deepens the tint where ranges
+  overlap and raises the stacked margin cards on click — widely observed, but no
+  vendor page found today says it, so it is NOT cited as a convention here.
+- The general shape across tools: **the text never tries to disambiguate; the
+  record-side surface does** (stacked margin cards, a counted marker, a panel list).
+  No surveyed tool draws N distinct tints or N icons over one range.
+
+---
+
+## Part B — what the studio ships (code at HEAD, 2026-08-21)
+
+Read from the working tree at `deac657` (clean). Nothing here diverges from an ADR —
+the one gap found (shot passages draw nothing) is RECORDED as deliberate in the owning
+ADR, so no git-blame archaeology was needed.
+
+### Where the decorations are built
+
+One plugin builds every canvas mark:
+`apps/studio/src/pages/editor/canvas/chrome.ts` — `chromePlugin`, the `decorations`
+prop (chrome.ts:212–323).
+
+- **Comments** → `Decoration.inline(…, { class: 'pc-comment pc-comment--open|resolved' })`
+  (chrome.ts:227–234).
+- **Source-passage links** → `{ class: 'pc-source-passage' }` (chrome.ts:235–241).
+- **Screen notes — on-screen text AND quote cards, one class for both** →
+  `{ class: 'pc-screen-note' }` (chrome.ts:243–250). The two kinds are told apart only
+  in their Deliverables views, never on the page.
+- **Shot-list passages draw NOTHING.** `chrome.ts` and `ProseCanvas.tsx` never read
+  `deliverables.shots` (the chrome feed is ProseCanvas.tsx:362–408: `screenNotes`,
+  `comments`, `passageLinks` only). This is not an accident: ADR 0025's addendum names
+  it as NOT built — "a shot anchor has no in-canvas decoration yet, unlike a comment, a
+  source link or a screen note … deliberately deferred"
+  (`docs/studio/decisions/0025-deliverables-what-the-edit-needs.md`, "Named as NOT
+  built"). So the owner's "shot-list text" is not even tinted today; only its record
+  in the shot list and Findings knows the passage is spent.
+
+The voices are `apps/studio/src/pages/editor/canvas/marks.css`: comment = quiet
+background tint (marks.css:52–61), source link = 1px solid underline (68–74),
+screen-note anchor = 1px dotted underline (86–92). Visibility is View ▸ Marks
+(`CanvasMarkVisibility`, chrome.ts:53–64), default all-on.
+
+### Click: nothing is wired to any mark
+
+The canvas's ONLY pointer handling is `handleDOMEvents.mousedown`
+(chrome.ts:176–196), and it claims exactly two things:
+
+1. a press on the **role marker** (`.pc-marker`) → `onEditRole(id)` → reveals the
+   Inspector's Role select (chrome.ts:180–186);
+2. a press that **missed the writing** (gaps, padding) → `placeCaretNear` (ADR 0003).
+
+No branch tests for `.pc-comment`, `.pc-source-passage` or `.pc-screen-note`. Clicking
+annotated words does what clicking any words does: places the caret. **The owner's
+report is accurate to the code.**
+
+### Hover: nothing is wired either
+
+The three `Decoration.inline` calls set only `class` — no `title` attribute, so not
+even the browser's native tooltip (chrome.ts:231, 239, 247). No `:hover` rule exists
+for the three mark classes in any stylesheet (the only `.pc-comment-*` hover rules are
+the selection bar's buttons, `canvas.css:280` — a different thing). Hover shows the
+static tint/underline and nothing more.
+
+### Overlap: classes merge onto one span, and file order decides
+
+ProseMirror renders overlapping inline decorations by splitting the text into pieces
+and concatenating every covering decoration's `class` onto ONE wrapper span —
+`computeOuterDeco`, prosemirror-view 1.42.2 (`dist/index.js:1672–1697`:
+`top.class = (top.class ? top.class + " " : "") + val`). So words that are a comment
+AND a source link AND a screen-note anchor render as
+`<span class="pc-comment pc-source-passage pc-screen-note">`:
+
+- the comment's tint composes with either underline (different CSS properties — fine);
+- but the TWO underline rungs both set `text-decoration-*` at equal specificity, so
+  **file order silently decides**: `.pc-screen-note` (marks.css:86) is written after
+  `.pc-source-passage` (marks.css:68), so a passage that is both draws only the dotted
+  screen-note underline. That is the exact "nothing had CHOSEN that" pathology ADR 0028
+  documented and fixed for find-vs-source — the ladder's one stated priority rule
+  covers only the current find hit (marks.css:110–131, `marks.priority.test.ts`);
+  source-link-vs-screen-note has no stated winner.
+- Nothing anywhere tells the writer HOW MANY records sit on a range, or lets them pick
+  one.
+
+### Where each record opens today (record → text only, never text → record)
+
+- **Comments** live in the Inspector's "Comments" card, quote + body + resolve
+  (`InspectorTab.tsx:404–407`, the `.ed-comment` articles at 264–330); Edit ▸ Add
+  comment / the selection bar open that composer (EditorPage.tsx:446–449). The Findings
+  panel also lists every comment with a jump-to-canvas button
+  (`FindingsPanel.tsx:196–202`) — the jump goes FROM the record TO the text; no path
+  exists in the other direction.
+- **Screen notes and shot rows** live under Deliverables views. Marking a passage
+  leaves the writer in the script and posts one sticky notice — "Added under
+  Deliverables ▸ {name}. You are still where you were in the script." with an
+  **Open it** action that swaps to the owning Deliverables view and reveals the new
+  card/row (EditorPage.tsx:2164–2205 screen notes, 2215–2238 shot rows;
+  `openScreenNote`/`openShotRow` at 2115–2137). That is F6/C-046's deliberate shape
+  (don't navigate on marking), borrowed from `promoteShort`
+  (StudioProvider.tsx:1501–1518). But the notice is the ONLY way in from the script —
+  once dismissed, the dotted underline never offers it again.
+- **Source links** are listed in the Inspector (InspectorTab.tsx:478) and Findings;
+  same one-way direction.
+
+### The studio already ships two in-canvas click-through affordances — just not on marks
+
+- The **role marker** beside a heading is a real button into the Inspector's Role
+  select (ADR 0028 Part 2; chrome.ts:180–186).
+- The **delivery marker** ("To camera") in the gutter is a real widget button that
+  jumps to the shot list (`buildDeliveryMarker`, sectionTools.ts:92; wired
+  chrome.ts:292–306; `onOpenDelivery` prop ProseCanvas.tsx:142–143 — "Take the writer
+  to that section's row in the shot list — the mark's one home").
+
+So "a thing drawn on the page is a way into its record" is already this studio's own
+pattern for section-level furniture; the RANGE-level marks are the only annotated
+things on the page with no way in.
+
+---
+
+## Verdict
+
+**1. Click-opens-the-record is the standard, near-universally.** Seven tools checked,
+seven agree: Google Docs (tap the highlighted text — vendor-documented on touch,
+observed on desktop), Word (click the anchor → the margin card is emphasised and
+scrolled to), Notion (click the commented text → the thread), Confluence ("select any
+highlighted text to display the related comment(s)"), Scrivener (click the highlight →
+the Inspector opens and the comment lights up), Ulysses (double-click → the annotation
+popover), Final Draft (click the margin marker → the note). **The studio's
+click-does-nothing is a genuine divergence from the standard — the owner's first two
+reports are the standard talking, not one user's taste.** The studio's marks are
+pointers to records (a comment body, a card's fields, a shot row) exactly like these
+tools' — and they are the only pointer-shaped things on its page that go nowhere,
+while the role marker and delivery marker already jump.
+
+**2. "Small icons on hover" — refuted as stated, confirmed in intent.** No surveyed
+tool reveals icons on hover over annotated text. What tools actually do: a persistent
+tint/underline as the standing cue (everyone), persistent margin/gutter icons as a
+compact form of the record (Final Draft always; Word when collapsed; Notion's Minimal
+mode; Google Docs' Minimize-comments mode), and hover reserved for cross-emphasis
+(Word card↔anchor) or for previewing a margin ICON (Docs' minimized icons show "a
+quick preview … when you hover"). The nearest true hover-reveal — VS Code's gutter
+"+" — is an add-affordance, and its own issue tracker records users finding it
+distracting. The owner's underlying want ("text with something linked must show me
+so, and let me reach it") is exactly what the standard delivers — through persistent
+indicators plus click, not hover-born icons over the words.
+
+**3. Overlap is disambiguated on the record side, never on the text.** Final Draft
+puts a count in the one marker; Confluence's one click shows "the related
+comment(s)"; Docs/Word stack margin cards. No tool paints N voices over one range.
+The studio today does the opposite of both halves: the overlapping span silently
+merges classes (prosemirror-view concatenates them onto one span), the two underline
+rungs fight over `text-decoration-*`, and marks.css file order — not a stated rule —
+decides that a source-link-plus-screen-note passage shows only the dotted voice.
+That is the very "nothing had CHOSEN that" pathology ADR 0028 was written to end;
+the ladder's priority table simply stops at Find. And nothing anywhere says HOW MANY
+records sit on a range.
+
+**4. Records homed on another surface have click-jump precedent, both flavours.**
+In-place popover (Ulysses, Final Draft, Confluence) and reveal-the-panel (Scrivener's
+Inspector — the studio's own comments architecture; Word footnotes' double-click
+jump). The corpus rule from
+[Pointing at a fact that lives elsewhere](pointing-at-a-fact-that-lives-elsewhere.md)
+applies squarely: the pointer must be actionable, and pointing alone is not enough —
+today's marks are pointers that cannot be followed, and the sticky "Open it" notice is
+an offer that exists once and never again.
+
+**What an aligned design would be built FROM** (precedents, not a design): Scrivener's
+click-reveals-the-Inspector for comments (same architecture); Word's anchor↔card
+emphasis for the association; Final Draft's counted persistent marker for
+multiple-records-here; Google Docs' Minimize-comments margin icons if a compact
+standing indicator is wanted; Word's footnote double-click for records under
+Deliverables. Two prior facts constrain it: shot passages first need the canvas voice
+ADR 0025's addendum deliberately deferred (a click target cannot exist on a mark that
+is not drawn), and the source-link-vs-screen-note underline collision needs a stated
+priority rule regardless of any interaction work.
+
+## Found along the way
+
+- **Comment-display DENSITY is a vendor-shipped axis, not just show/hide.** Google
+  Docs: Expand / Minimize-to-icons / Hide / Show-all-panel (workspaceupdates blog,
+  2024-02); Notion: Default / Minimal / Off. The studio's View ▸ Marks is a per-KIND
+  show/hide — a density step (marks → margin icons → nothing) has precedent if ever
+  wanted. Checked 2026-08-21.
+- **Word's modern comments dropped the dotted connector lines** between text and
+  margin card, replacing them with select/hover cross-emphasis (support.microsoft.com,
+  modern comments page). A connector line is not the current convention. 2026-08-21.
+- **Confluence annotates unpaintable content with a persistent corner icon** (images/
+  videos: "a small icon is shown in the top right corner of the image") — the icon
+  form appears exactly where a tint cannot. 2026-08-21.
+- **Final Draft's per-note colours are writer-chosen** ("select a script note and
+  click the black and white rectangle", finaldraft.com blog) — the model ADR 0028
+  explicitly declined now has its named source. 2026-08-21.
+- **Final Draft dismisses the opened note with Escape or a click on the page** —
+  consistent with the corpus's
+  [Keyboard and popover contracts](keyboard-and-popover-contracts.md) dismissal
+  pattern. 2026-08-21.
+- **Google Docs' 2024 redesign added a "For you" triage list** ("a curated 'For you'
+  list surfaces all comments needing action") — precedent for a needs-action filter in
+  an all-records panel like Findings. 2026-08-21.
+- **Classic Word could show comments ONLY as hover ScreenTips** (Show All Revisions
+  Inline) — the mode exists today behind Review ▸ Markup Options, and users still ask
+  for it (learn.microsoft.com Q&A) — evidence that hover-preview-at-the-text has real
+  demand even though the modern default abandoned it. 2026-08-21.
+- **prosemirror-view merges overlapping inline decorations' classes onto one span**
+  (`computeOuterDeco`, v1.42.2) — any per-kind CSS the studio writes must assume
+  co-resident classes on a single element, so cross-kind pairings need explicit
+  compound rules exactly as `marks.priority.test.ts` already does for Find. 2026-08-21.
+- **Scrivener treats comment-vs-footnote as convertible** (right-click → Convert to
+  Comment/Footnote, differing only at compile) — two anchored kinds over one substrate
+  with an in-place conversion, adjacent to this studio's one-anchored-family model.
+  2026-08-21 (Literature & Latte blog).

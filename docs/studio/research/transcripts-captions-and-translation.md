@@ -199,3 +199,421 @@ The confirmed halves were built; the mixed half was decided by a principle above
 
 _No new web research was needed for #6 — this entry held the answers. The corpus rule
 working as intended._
+
+## Translation editing UI — checked 2026-08-21
+
+_The owner tested the shipped Translations/Captions views (ADR 0053, above) and reported:
+"Where will I translate FROM? It should be side by side, or below one another in tighter
+viewports... And per caption line... there should be as many inputs as added languages...
+Or maybe make it like the captions page: each caption shows the original text, and below
+it an input per language." Two candidate sketches, weighed against how real tools lay out
+translation of segmented content — a plain source-target pair per unit, or an N-language
+grid per unit. Findings below are written as they were checked; each has its own date and
+verdict._
+
+### 1. Subtitle/caption translation editors — is the source always visible?
+
+**Amara — CONFIRMED, and precisely.** Amara's translation mode is a two-panel layout:
+"your original subtitle lines appear on the left and an empty input field sits on the
+right," with a **Scroll Lock** that keeps both panels moving together line-for-line so the
+source line being translated is always the one on screen — "when it is on..., subtitles
+in the reference and the editing panels will scroll up and down simultaneously"
+([Amara Support — Create captions and
+translations](https://support.amara.org/support/solutions/articles/195345-create-captions-and-translations);
+[Amara Support — Aligning original & translation in the Subtitle
+Editor](https://support.amara.org/support/discussions/topics/303622)). The source is never
+optional or hidden — the whole editor exists to keep it paired with the target, per cue.
+
+**Netflix's own translator-qualification tool (Hermes) — CONFIRMED the same shape, at
+industry scale, before it was closed.** "The subtitling interface presents the original
+video and original subtitles on the left hand side, with the translated subtitles to be
+filled in on the right hand side, requiring the translator to match the timings of each
+subtitle" ([Engadget — Netflix has a new translation test to avoid subtitle
+fails](https://www.engadget.com/2017-03-31-netflix-has-a-new-translation-test-to-avoid-subtitle-fails.html);
+background on the test itself: [Netflix TechBlog — The Netflix HERMES Test: Quality
+Subtitling at
+Scale](https://netflixtechblog.com/the-netflix-hermes-test-quality-subtitling-at-scale-dccea2682aef)).
+Hermes shut down in March 2018 (LSPs took over vendor qualification), but the interface
+shape is the direct Netflix-adjacent precedent the brief asked for, and it agrees with
+Amara: video/original left, target right, one cue at a time.
+
+**YouTube Studio's own translation-editor layout is NOT well documented publicly.** The
+official help page for captions ([YouTube Help — Add subtitles &
+captions](https://support.google.com/youtube/answer/2734796?hl=en), already in this
+entry's earlier pass) and the one for titles/descriptions ([YouTube Help — Translate your
+own video titles &
+descriptions](https://support.google.com/youtube/answer/6289575?hl=en)) both describe the
+*steps* (Add language → Add → enter the translated text → Publish) but neither states
+whether the original text is shown beside the entry field. Third-party walkthroughs
+describe the caption-creation editor as video-left/text-right but do not specifically
+document the translation-of-existing-captions screen. **Honest gap, named rather than
+guessed at**: this is the one surveyed tool where the layout claim cannot be sourced
+precisely; it is not treated as counter-evidence, only as unconfirmed.
+
+**Verdict for this section: CONFIRMED for the two tools that ARE documented (Amara,
+Netflix Hermes) — the source is always visible beside the target, paired per cue, never a
+blind entry field. No exception found anywhere checked.**
+
+### 2. Localization grids — Crowdin, Lokalise, Phrase, Weblate
+
+**Crowdin — CONFIRMED grid, unlimited languages, and paginated.** Crowdin's "Multilingual
+(Grid) mode" is literally a spreadsheet: "each language is shown in a separate column,"
+one row per source string, supporting "an unlimited number of languages simultaneously,"
+and the list is **paginated at 50 strings per page** ([Crowdin Docs — Editor
+Overview](https://support.crowdin.com/online-editor/), fetched 2026-08-21). Hovering a
+cell surfaces inline Save/Cancel/Approve/Copy-Source actions, and QA issues show inside
+the cell. This is the one surveyed tool that puts N languages in view at once, by design —
+but see the granularity note in §5 below.
+
+**Lokalise — CONFIRMED a deliberate two-mode split, and the split itself is the finding.**
+Lokalise ships **Bilingual view** ("source language... and target language... side by
+side," aimed at "concentrat[ing] on translating into a single language") and
+**Multilingual view** ("see translations for several languages at once," explicitly "ideal
+for team leaders and contributors who work with multiple languages simultaneously") as two
+named, switchable views, not one merged design ([Lokalise Help — Multilingual view and
+bilingual view](https://docs.lokalise.com/en/articles/2107440-multilingual-view-and-bilingual-view),
+fetched 2026-08-21). The individual translator's focused mode is source+one-target;
+seeing every language at once is a *different, named* mode for a *different role*.
+
+**Phrase (Strings/TMS) — CONFIRMED the same "grid" vocabulary and per-segment pairing.**
+Phrase's CAT editor is called the **translation grid**; clicking a segment highlights the
+matching text in a live preview pane, and the editor supports per-segment filtering and
+regex search across source/target ([Phrase Support — Segments
+(TMS)](https://support.phrase.com/hc/en-us/articles/5709678012828-Segments-TMS); [Phrase
+Support — In-Context Preview
+(TMS)](https://support.phrase.com/hc/en-us/articles/5709664002076-In-Context-Preview-TMS),
+both fetched 2026-08-21). No public doc found describing an N-simultaneous-language grid
+for Phrase the way Crowdin/Lokalise document one — noted as absence, not refutation.
+
+**Weblate — CONFIRMED source-target pairing, but STACKED, not columned, and this is the
+detail worth keeping.** Weblate's translate screen shows "the source string and an editing
+area for its translation," with **the source string field placed above the target/editing
+field**, not beside it in a column — "translation fields for any secondary languages...
+will be shown above the source string... below the translation, translators will find
+suggestions" ([Weblate Docs — Translating using
+Weblate](https://docs.weblate.org/en/latest/user/translating.html), fetched 2026-08-21).
+Weblate never puts source and target in side-by-side columns at all, at any viewport —
+it is a **single-column, stacked-by-default** design, for one language at a time. This
+matters because it shows "stacked" is not only a narrow-viewport fallback in the trade —
+one major, mature tool ships it as the ONLY layout.
+
+### 3. CAT tools — Trados, memoQ, OmegaT
+
+**Trados Studio — CONFIRMED classic two-column grid.** "A row in the Editor pane consists
+of a source segment, its corresponding target segment, a row number, status indicator";
+the left column holds source, the right holds target, and you "click inside one of the
+target segments... and simply start typing" ([RWS Docs — Editing target
+segments](https://docs.rws.com/en-US/trados-studio-2022-sr1-1076802/editing-target-segments-354004);
+[RWS Community — Editing segments in Studio
+2022](https://community.rws.com/product-groups/trados-portfolio/trados-studio/f/studio/42922/editing-segments-in-studio-2022),
+both fetched 2026-08-21). Source is locked by default; editing it needs an explicit
+"Allow source editing" project setting.
+
+**memoQ — CONFIRMED the same shape, three columns.** "The translation grid consists of one
+row for every segment... source segment [left]... target segment [middle]... status
+[right]," navigated with Tab between source/target cells or arrow keys between rows
+([memoQ Docs — The Grid](https://docs.memoq.com/current/en/Workspace/the-grid.html);
+[memoQ Docs — Translating with memoQ
+editor](https://docs.memoq.com/current/en/webNext-help/memoQeditor-translating.html), both
+fetched 2026-08-21).
+
+**OmegaT — CONFIRMED source-target pairing, but a DIFFERENT paradigm worth naming: inline,
+one active segment at a time, not an always-visible grid.** "The text is presented to you
+one segment at a time... [only for] the 'active' segment, which is highlighted, are both
+source text and translation displayed" — the source is shown, then the translation is
+typed directly below it in the same flowing paragraph, and confirming (Enter) advances to
+the next segment ([OmegaT Manual — Instant Start
+Guide](https://omegat.org/files/guide/OmegaT_for_Beginners_en.pdf); source-below-target
+detail via search digest of the OmegaT 2.0 manual's "The User Interface" chapter, fetched
+2026-08-21 — flagged **mixed confidence**: the primary manual page itself would not
+confirm the exact stacking order on a direct fetch, only a search-engine digest did, so
+this one sub-detail is held at lower certainty than the others in this section).
+Regardless of the exact stacking order, the substantive point holds across every source
+checked: OmegaT never asks for a translation without the source in the same view.
+
+**Verdict for this section: CONFIRMED, convergent across all three.** Every CAT tool
+surveyed pairs source and target **per segment**, always in the same view. The three
+differ only in whether many segments are visible in a grid at once (Trados, memoQ) or one
+segment is active at a time inline (OmegaT) — never in whether the source is shown.
+
+### 4. Segment granularity — sentence/cue, never a whole long section
+
+This corpus's existing pass (above) already established, from POEditor, that CAT-tool
+alignment is sentence/segment level, and that this is materially finer than section-level.
+This pass adds two more data points, both still finer than "a whole section":
+
+**Subtitle/caption tooling works at the CUE, always.** Netflix Hermes matched at "the
+timings of each subtitle" (per-cue); Amara scroll-locks "the reference and editing panels"
+per subtitle line. Neither ever asks for a block of many cues' worth of prose translated
+as one field.
+
+**The closest thing to a "whole passage" translation unit found anywhere is the
+*bilingual table* — and even that is per PARAGRAPH, and it is a static review document,
+not an authoring UI.** "A bilingual table is a document format... two columns: source
+language text [left], target language text [right]... each row represents a single unit
+of content to be translated," with the accepted convention being **one paragraph per
+row** ([STAR Translation — What is a bilingual
+table?](https://www.star-ts.com/translation-faq/bilingual-table/), fetched 2026-08-21;
+corroborated by a Word-bilingual-formatting guide: [LangSol — Translating in Word:
+Formatting a Bilingual Word
+Document](https://langsolinc.com/translating-in-word-formatting-a-bilingual-word-document/)).
+Even the loosest documented convention (a review artifact meant for a client to skim, not
+a working translation interface) still pairs source and target **per paragraph**, in
+adjoining table cells — never a paragraph of source collapsed away while a translation is
+typed blind. **No tool or convention checked, anywhere, asks for translation of a long
+multi-paragraph block with the source not shown.** This corroborates, rather than
+supersedes, the existing entry's finding that section-level is already coarser than every
+professional practice found — it is the studio's own deliberately chosen "biggest
+reasonable unit," not a unit any external tool actually works at.
+
+**Found along the way — one genuine precedent for section-sized units, from production
+paperwork rather than translation tooling.** Subtitle/dub localization spreadsheets used
+in production put **one row per cue/timecode**, with **one column per target language**
+— "a spreadsheet approach provides a column per language for translations... translators
+can enter their translations in the same row under their respective languages," or
+alternatively one sheet per language ([Gridly — Google Sheets Localization
+Templates](https://www.gridly.com/blog/localization-template-google-sheets/), fetched
+2026-08-21). This is genuine N-languages-in-one-row structure, but it is anchored to the
+CUE (a timed subtitle line), not a script section — see §5 and the studio-half tension
+note below for why that distinction matters here.
+
+### 5. Multiple target languages at once, or one pair with a switcher — the honest answer
+
+**Mixed, and the split is informative rather than a coin flip.** Every tool surveyed that
+serves the FOCUSED, INDIVIDUAL TRANSLATOR — Trados, memoQ, OmegaT, Amara, Lokalise's
+Bilingual view, Weblate's default screen — shows **one source, one target language, at a
+time.** None of them puts N target-language fields under one source segment.
+
+**N-languages-simultaneously is real, but it is a SEPARATE, NAMED mode for a DIFFERENT
+job, in the two tools that have it (Crowdin's Multilingual Grid, Lokalise's Multilingual
+view) — never the only mode, and never the default for a translator actually producing a
+language.** Both vendors describe it explicitly as for **leads/reviewers reconciling many
+languages**, not the day-to-day single-language authoring flow. Crowdin's version is also
+anchored at STRING/segment granularity with 50-per-page pagination — a grid of many short
+rows, not a grid of long prose blocks.
+
+**Verdict: the owner's two sketches are not equally supported.** The first sketch (source
+beside — or, narrow, above — the target, one language at a time) is the **overwhelming
+norm** across every category checked (subtitle editors, localization grids' primary mode,
+CAT tools). The second sketch (N language inputs together under one shared unit) has real
+precedent — but only as a secondary, admin/reviewer-facing GRID mode in exactly two of the
+seven tools checked (Crowdin, Lokalise), and in both cases the grid's rows are short
+translation strings, not the studio's long section prose. No tool anywhere combines "N
+languages simultaneously" with "granularity = a long block of continuous prose."
+
+### 6. Narrow-viewport behavior — side-by-side collapsing to stacked
+
+**No translation-tool-specific documentation of a responsive breakpoint was found** — this
+is an honest gap, not a refutation; none of Crowdin/Lokalise/Phrase/Trados/memoQ publish a
+mobile/narrow layout spec for their editors (these are desktop-first professional tools).
+**Weblate is the one directly relevant data point, and it cuts the other way from what a
+narrow-viewport question assumes**: Weblate's source-above-target stack (§2) is not a
+narrow-viewport fallback — it is the layout at every width. So "stacked" is independently
+attested as a legitimate FULL-TIME layout, not merely a mobile compromise for a
+side-by-side design.
+
+**The general (non-translation-specific) responsive convention is well documented and
+directly applicable.** A data table with column headers commonly collapses to
+**vertically-stacked label/value blocks per row** below a breakpoint, using
+`display: block` on table elements with the header text re-injected via CSS
+`content:` on narrow viewports — the canonical writeup is [CSS-Tricks — Responsive Data
+Tables](https://css-tricks.com/responsive-data-tables/) (fetched 2026-08-21, technique
+attributed there to Chris Coyier, in wide circulation since). This is the same *shape* of
+transform the studio's own `.dl-tr` grid already performs at its `44rem` container
+threshold (`apps/studio/src/pages/editor/deliverables/deliverables.css:759-771`) — though,
+as the studio-half section below notes, that collapse is on a different axis than the one
+the owner is asking about.
+
+### Studio half — what ships today (file:line)
+
+**`Translations` (`apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx:584-678`)
+never renders the original section text.** The component reads `doc.sections` only for
+`section.id` and `section.title` (used as the field's `<label>`, `DeliverablesView.tsx:657-661`)
+and the per-language `selected.sections[section.id]` value for the `<textarea>`
+(`DeliverablesView.tsx:662-669`); a direct search of the file for `section.body` returns
+**zero matches** — the source prose the writer is translating from is not read, let alone
+shown, anywhere in this component. The writer sees the section's TITLE as a label above a
+blank textarea and nothing else.
+
+**This is not offset by the surrounding chrome — Deliverables is a full-view swap that
+hides the manuscript, confirmed at the workspace level, not just the component level.**
+`EditorPage.tsx`'s own comment states the swap plainly: "Whichever half of the swap is
+SHOWING is the landmark" and, describing the fix that was needed for it, "with Packaging
+or the Brief on screen the page had NO main landmark at all" because the manuscript's
+wrapper is `hidden` (`EditorPage.tsx:3194–3211`), and the actual render is a single
+mutually-exclusive ternary chain — `projectView === 'deliverables'` is one branch among
+`'brief' | 'packaging' | 'deliverables' | ...` (`EditorPage.tsx:3212–3232`). So while the
+Translations view is open, the Canvas (where `Section.body`, the original prose, lives)
+is not merely scrolled away — it is not in the DOM's visible tree at all. The owner's "how
+do I translate FROM the source" is not a matter of taste: two independent layers (the
+component, and the page-level swap) both currently make the original inaccessible without
+leaving the Translations screen.
+
+**Alignment unit: per SECTION, matching ADR 0053 — one `<textarea>` per section per
+language, for the ONE selected language at a time.** `translations.ts:27-43` defines
+`Translation.sections: Record<sectionId, string>`; `DeliverablesView.tsx:592-596` picks a
+single `selected` translation via `selectedId`/`translations[0]`; only that one language's
+section editors render (`DeliverablesView.tsx:655-673`). This confirms the second half of
+§5's finding in the studio's own code: **one language is edited at a time**, chosen from a
+list, exactly the Lokalise-Bilingual/Trados/memoQ/OmegaT norm — not the Crowdin/Lokalise-
+Multilingual N-at-once grid.
+
+**Layout: a two-region CSS grid, language list beside section editor, collapsing to ONE
+column under a 44rem container query** (`deliverables.css:759-771`, `.dl-tr` /
+`@container (max-width: 44rem)`). This is worth being precise about, because it is easy to
+mistake for the axis the owner is asking about and it is not: the grid's two regions are
+**the language LIST** (`.dl-tr-langs`, the list of languages down the left) and **the
+section EDITOR** (`.dl-tr-sections`, the stack of per-section textareas for whichever
+language is selected) — `deliverables.css:772-808`. Collapsing this grid at 44rem stacks
+the *language chooser* above the *editor*; it says nothing about source-vs-target, because
+the source is not in this grid, or anywhere in this view, at all (previous finding).
+
+**`Captions` (`DeliverablesView.tsx:430-570`) uses a language SWITCHER — a `<select>` —
+not simultaneous languages, and not source-plus-target at all.** `languageId` state
+(`DeliverablesView.tsx:444`) picks `null` (the original) or one translation; `shown`
+resolves to at most one `Translation | null` (`DeliverablesView.tsx:445`); the `<select>`
+offers "Original (the script)" plus one `<option>` per translation
+(`DeliverablesView.tsx:490-501`); only ONE set of cues renders at a time
+(`DeliverablesView.tsx:551-566`). Choosing "Arabic" replaces the English cues on screen —
+there is no dual-language, no side-by-side, in Captions either. So the owner's second
+sketch ("make it like the captions page") is, as shipped today, actually describing a
+**switcher**, not a simultaneous multi-language view — the captions page does not
+currently show "the original text, and below it an input per language" either; it shows
+ONE of (original, language A, language B, …) at a time, chosen from a dropdown.
+
+### The real tension: cues are DERIVED, not stored, so they have no cross-language identity
+
+`captionsFromSections` (`packages/core/src/captions.ts:152-170`) computes cue boundaries
+fresh, on every call, from whatever `section.body` text it is given: `splitSentences`
+first, then `wrapWords` greedily packs words into lines up to `rules.charactersPerLine`
+graphemes (`captions.ts:94-122`, `156-169`). Nothing about a cue — its index, its line
+breaks, how many cues one sentence becomes — is stored; it is a pure function of the
+CURRENT text and the character-limit rule. `Captions` calls this once for the original
+(`derivedCaptions(doc, rules)`, itself `captionsFromSections(doc.sections, rules)` per
+`captions.ts:172-175`) and, independently, once per selected translation
+(`captionsFromSections(translationSectionBodies(doc.sections, shown), rules)`,
+`DeliverablesView.tsx:446-452`) — **two completely separate derivations, run over two
+different-language texts, through the identical chunker.**
+
+This is exactly why a per-cue translation UI ("as many inputs as added languages" per
+caption line) would fight the architecture, not merely need new UI chrome:
+
+- **Word count and character length differ by language**, so `wrapWords`
+  (`captions.ts:94-122`) will not, in general, produce the same NUMBER of cues, or the
+  same line breaks, for a translated sentence as for its English original — a two-line
+  English cue can translate into a one-line or three-line cue in another language purely
+  from wrapping arithmetic, with no error anywhere. **Cue #7 in English and cue #7 in
+  Arabic are not guaranteed to be the same content today, and nothing currently checks or
+  aligns them** — confirmed by reading the two call sites above: each language's cue list
+  is computed independently, with no shared index, no shared id, no reconciliation step.
+- **This is the identical problem CAT-tool alignment exists to solve, and the identical
+  reason this studio's own core comment says section-level was chosen instead
+  (`translations.ts:8-10`): "Sentence-level alignment... is a materially bigger later
+  step."** The CAT-tool answer, confirmed by this pass's sources, is to give the source
+  segment a STABLE identity independent of later edits — a translation memory pairs a
+  SPECIFIC source-segment version with its target; when the source text changes, the CAT
+  tool does not silently re-flow the old translation onto the new segmentation, it
+  recomputes a MATCH PERCENTAGE against the stored pair ("100% match, 95-99% match, etc.",
+  [Phrase — What Is Segmentation in
+  Translation?](https://phrase.com/blog/posts/translation-segmentation/), fetched
+  2026-08-21) and a translator manually reconfirms anything below 100%. Realigning after a
+  source edit is its own named step — "the software chops both into segments and tries to
+  match them automatically. You will have to adjust the pairs, merge or split segments
+  when needed" ([POEditor — What is translation memory
+  alignment?](https://poeditor.com/blog/what-is-translation-memory-alignment/), already
+  in this corpus). **A caption cue has none of that machinery — no stored id, no version,
+  no match-percentage, no reconciliation UI — because it was never designed to be a
+  translation-store key. It is a display artifact recomputed from `Section.body` on every
+  render.**
+- **The studio's SECTION anchor avoids this problem by construction, not by luck.** A
+  section id is stable (minted once, unaffected by edits to the prose inside it), so
+  keying `Translation.sections` off `sectionId` (`translations.ts:42`) needs no
+  re-segmentation step at all: the writer can rewrite a section's English freely and the
+  stored translation for that section simply stays where it was, ready to be revisited —
+  exactly the CAT-tool guarantee (a stable key survives source edits), reached by choosing
+  a unit the source text itself cannot silently re-shape. A cue-level store would not have
+  this property: any edit to `Section.body` that changes word-wrap arithmetic would
+  orphan or misalign stored per-cue translations with no detection mechanism, because nothing
+  today computes a match percentage or flags a mismatch — that whole apparatus (ADR 0053's
+  own words: "an alignment UI, mismatch handling, re-segmentation") is what would have to
+  be built new, not reused.
+
+### Honest verdict
+
+**The standard layout, named:** a **source-target bilingual pane** — the source segment
+always visible beside (wide) or directly adjoining (narrow/stacked) the field being typed
+into, paired **per segment**, one language at a time for the person doing the actual
+translating. This is confirmed convergently across every category checked: subtitle
+editors (Amara, Netflix Hermes), the primary/individual-translator mode of every
+localization grid checked (Lokalise Bilingual, and Trados/memoQ/OmegaT have no other
+mode), and even the loosest static convention found (the bilingual table). No exception to
+"source is visible" was found anywhere.
+
+**Where the shipped view diverges — confirmed, not a nitpick.** The Translations view
+(`DeliverablesView.tsx:584-678`) shows the section TITLE as a label over a blank textarea
+and never reads or renders `section.body` (the original prose) anywhere; the surrounding
+Deliverables full-view swap (`EditorPage.tsx:3212-3232`) additionally removes the Canvas
+from the visible DOM while this screen is open. Both layers currently make "translate FROM
+what" genuinely unanswerable without leaving the screen — the owner's complaint matches
+the code exactly.
+
+**Which sketch matches the standard: the FIRST one, clearly, not "maybe make it like the
+captions page."** "Side by side, or below one another in tighter viewports" is precisely
+the bilingual-pane pattern every source in §1–§4 converges on — Amara's two panels,
+Weblate's stacked pair, the CSS-Tricks column-to-stack technique the studio already uses
+elsewhere for other tables. The SECOND sketch's structural idea (N languages together) has
+real precedent (Crowdin, Lokalise Multilingual) but only as a secondary grid/reviewer mode
+over SHORT strings — never combined with long-prose granularity, and never as the primary
+authoring surface for a single translator. And "like the captions page" does not currently
+describe N-simultaneous anything — the Captions view (as shipped) is a one-at-a-time
+switcher, the same single-language posture as Translations, just phrased as a dropdown
+instead of a list-then-editor.
+
+**What granularity the evidence supports: SECTION, the same unit ADR 0053 already chose —
+reaffirmed, not merely repeated, now with the mechanism spelled out.** Sentence-level is
+still the CAT-tool ideal and still a materially bigger feature (unchanged from the earlier
+pass). Cue-level is, on this pass's evidence, actively the WORST fit of the three: cues
+are chunker-derived from language-dependent word-wrap arithmetic, carry no stable id
+across languages or across edits, and none of the reconciliation machinery CAT tools use
+to survive re-segmentation (match percentages, manual re-confirmation) exists anywhere in
+`captions.ts` today. Building "an input per caption line" would mean either inventing that
+machinery from scratch — exactly the "alignment UI, mismatch handling, re-segmentation"
+ADR 0053 already named and deliberately deferred — or displaying two independently-derived
+cue lists side by side with no guarantee row N means the same thing in both, which is
+worse than the section-blob problem it would replace. The fix the evidence points toward
+is narrower than a granularity change: keep section as the anchor (already right), and
+give the per-section EDITOR the bilingual-pane treatment (source beside/above the target
+textarea) that every surveyed tool uses at whatever granularity it works at — the owner's
+"where do I translate FROM" is a layout gap at the CURRENT granularity, not evidence for
+changing the granularity.
+
+#### Sources (this pass, 2026-08-21)
+
+- [Amara Support — Create captions and translations](https://support.amara.org/support/solutions/articles/195345-create-captions-and-translations)
+- [Amara Support — Aligning original & translation in the Subtitle Editor](https://support.amara.org/support/discussions/topics/303622)
+- [Engadget — Netflix has a new translation test to avoid subtitle fails](https://www.engadget.com/2017-03-31-netflix-has-a-new-translation-test-to-avoid-subtitle-fails.html)
+- [Netflix TechBlog — The Netflix HERMES Test: Quality Subtitling at Scale](https://netflixtechblog.com/the-netflix-hermes-test-quality-subtitling-at-scale-dccea2682aef)
+- [YouTube Help — Add subtitles & captions](https://support.google.com/youtube/answer/2734796?hl=en)
+- [YouTube Help — Translate your own video titles & descriptions](https://support.google.com/youtube/answer/6289575?hl=en)
+- [Crowdin Docs — Editor Overview](https://support.crowdin.com/online-editor/)
+- [Lokalise Help — Multilingual view and bilingual view](https://docs.lokalise.com/en/articles/2107440-multilingual-view-and-bilingual-view)
+- [Phrase Support — Segments (TMS)](https://support.phrase.com/hc/en-us/articles/5709678012828-Segments-TMS)
+- [Phrase Support — In-Context Preview (TMS)](https://support.phrase.com/hc/en-us/articles/5709664002076-In-Context-Preview-TMS)
+- [Phrase — What Is Segmentation in Translation?](https://phrase.com/blog/posts/translation-segmentation/)
+- [Weblate Docs — Translating using Weblate](https://docs.weblate.org/en/latest/user/translating.html)
+- [RWS Docs — Editing target segments (Trados Studio)](https://docs.rws.com/en-US/trados-studio-2022-sr1-1076802/editing-target-segments-354004)
+- [RWS Community — Editing segments in Studio 2022](https://community.rws.com/product-groups/trados-portfolio/trados-studio/f/studio/42922/editing-segments-in-studio-2022)
+- [memoQ Docs — The Grid](https://docs.memoq.com/current/en/Workspace/the-grid.html)
+- [memoQ Docs — Translating with memoQ editor](https://docs.memoq.com/current/en/webNext-help/memoQeditor-translating.html)
+- [OmegaT for CAT Beginners (PDF guide)](https://omegat.org/files/guide/OmegaT_for_Beginners_en.pdf)
+- [STAR Translation — What is a bilingual table?](https://www.star-ts.com/translation-faq/bilingual-table/)
+- [LangSol — Translating in Word: Formatting a Bilingual Word Document](https://langsolinc.com/translating-in-word-formatting-a-bilingual-word-document/)
+- [Gridly — Google Sheets Localization Templates (and How to Use Them)](https://www.gridly.com/blog/localization-template-google-sheets/)
+- [POEditor — What is translation memory alignment?](https://poeditor.com/blog/what-is-translation-memory-alignment/) (already in this corpus, re-checked)
+- [CSS-Tricks — Responsive Data Tables](https://css-tricks.com/responsive-data-tables/)
+- Codebase, re-read for this pass: `apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx` (`Translations` 584-678, `Captions` 430-570), `packages/core/src/translations.ts`, `packages/core/src/captions.ts`, `apps/studio/src/pages/editor/deliverables/deliverables.css:759-808`, `apps/studio/src/pages/editor/EditorPage.tsx:3194-3232`, `docs/studio/decisions/0053-captions-per-language-transcript-cut.md`.
+
+_This pass answers a layout question, not a granularity question — it does not reopen
+ADR 0053's section-level decision, it explains in more depth why that decision was right
+and names the specific layout gap ("where do I translate FROM") the owner's report
+actually points at. No decision is made here; that is the owner's / a future ADR's call._
