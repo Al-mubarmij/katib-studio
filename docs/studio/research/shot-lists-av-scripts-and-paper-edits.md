@@ -142,3 +142,138 @@ invents no shot size, angle, lens or take. The duration gap this entry flagged (
 way") is still open and still out of scope — no duration column was added. Delivery (`FR-U264`)
 was re-homed to a per-section `deliveries` map, preserving the canvas gutter marker; per-passage
 delivery and a canvas voice for shot passages are named as deferred in the ADR addendum.
+
+## UI and presentation (audit 2026-08-21)
+
+_The entry above settled ROW GRANULARITY (what one row represents). This section is a separate
+angle it never covered: the VISUAL/LAYOUT form — how a shot list should be LAID OUT and PRESENTED
+— checked because the owner reported the shipped shot-list view "looks weird." Read-only audit at
+HEAD `7ccd8b0`; the live look-pass in the running app is the owner's. Sources for the convention
+are dated below; the "current studio" reads carry file:line evidence._
+
+### The convention — what a shot list looks like in real tools
+
+**A shot list's standard visual form is a NUMBERED TABLE, grouped by scene, one shot per row,
+with a near-universal OPTIONAL image/thumbnail column and drag-to-reorder that auto-renumbers.**
+This is consistent across the vendors this corpus already cites (reused, not re-bought) plus a
+short presentation-only pass:
+
+- **StudioBinder's shot-list builder** — a customizable column-based table: columns (Scene #,
+  Shot #, Subject, Description, Camera, Shot Size, Shot Type, Movement, Equipment, Lens, Special
+  Equipment) can be "enabled or disabled on-the-fly"; shots carry an **uploadable image column**
+  ("Easily upload images to your shot list… make storyboards and slideshows"); shots are **grouped
+  by scene** and — the load-bearing detail — a scene is populated ON DEMAND ("select a scene and
+  start adding shots"), not pre-drawn empty; **drag-to-reorder auto-updates the shot number**
+  ([studiobinder.com, customization/interface](https://www.studiobinder.com/blog/shot-lists-complete-customization-intuitive-interface/);
+  [studiobinder.com, reorder support](https://support.studiobinder.com/en/articles/1458619-how-to-reorder-shots-in-shot-lists-storyboards);
+  [studiobinder.com, shot-list-storyboard](https://www.studiobinder.com/shot-list-storyboard/), all checked 2026-08-21).
+- **Boords** — "a shot list is a **numbered table**. Each row represents one shot. Columns
+  typically include scene number, shot number, shot size, camera angle, lens, movement,
+  description, equipment"; 14 toggleable columns; you toggle between the storyboard (drawn panels)
+  and the shot-list (column table) view of the same data
+  ([boords.com, shot-list template](https://boords.com/shot-list-template), checked 2026-08-21).
+- **Classic printable templates** (the paper form the earlier entry's Purchase College / Cleveland
+  State / CUNY / Evergreen sources back) — tabular, A4/Letter landscape, scene heading ABOVE the
+  numbered rows, "single-page per scene where possible"
+  ([typecalendar](https://www.typecalendar.com/shot-list.html),
+  [boords template](https://boords.com/shot-list-template), checked 2026-08-21). The scene is a
+  grouping above the row; the table itself is a full-width surface.
+
+**Verdict — CONFIRMED for the shape, with two things NONE of the surveyed tools do.** The studio's
+choice of *a table grouped by section with a per-section banner* is the standard shot-list form and
+is **not** where the weirdness comes from. But (1) **no surveyed tool draws EMPTY scene groups by
+default** — scenes populate on demand; and (2) every surveyed tool renders the table as a **full-width
+work surface**, not squeezed into a narrow side-docked pane. The near-universal **image/thumbnail
+column** is the one standard column the studio omits — defensibly, since the studio holds words not
+pictures (the "static template frame / slot" rule), and it already expresses that slot elsewhere
+(`ShortFrame`, the quote-card frame in `ScreenNotesView.tsx`); noted, not a defect.
+
+### Current studio vs the convention
+
+**1. The shot list is the studio's ONLY content table; every sibling deliverable is a reflowing
+card/list.** Overview is `<ul class="dl-overview">` (`DeliverablesView.tsx:175`), Captions an
+`<ol class="dl-cues">` (`:498`), Pronunciation a CSS-grid `<ul class="dl-terms">`
+(`:541`, `deliverables.css:307-317`), Shorts export a card `<ul class="dl-shorts">` + preview frame
+(`:668`), on-screen-text / quote cards a card `<ul class="dl-notes">` + preview frame
+(`ScreenNotesView.tsx:178`). The only `<table>` in the whole app besides the shot list
+(`DeliverablesView.tsx:282`) is Preferences' keyboard-shortcut REFERENCE
+(`PreferencesWindow.tsx:437`) — a key/action reference, not writer content. So a table is *externally*
+correct for a shot list (convention above) but *internally* foreign to this studio's house style,
+which is why the execution problems below read louder than they would in StudioBinder.
+
+**2. The studio's own closest precedent solved the same problem WITHOUT a table and WITHOUT empty
+groups.** The Shorts export (`shortRows`) is the same kind of data — anchored writer-marked passages
+grouped in script order — and it shows **only marked sections** as cards (`rows.length === 0` →
+"Nothing marked yet"; `DeliverablesView.tsx:662-665`), never an empty group. The shot list instead
+draws **every** section as a panel-tinted banner plus a "No shots marked in this section yet." row
+whenever the profile declares delivery marks — which the shipped YouTube profile does (7 of them,
+`packages/packs/src/deliverableSpecs.ts:301-308`) — through the view's `entries.length > 0 ||
+hasDelivery` gate (`DeliverablesView.tsx:233`). Note the empty groups are added in the **VIEW**:
+`shotListRows` in core already omits sectionless-and-markless sections
+(`documentDeliverables.ts:993-1028`). Crossed with the seeded Hook/Context/Payoff/CTA sections on a
+new project (see the "seeded section templates" corpus entry), a brand-new script shows four empty
+banners + four "No shots" rows + four Delivery selects before a single mark exists.
+
+**3. This empty-group behavior is DELIBERATE, not an accident — which is why it needs an owner
+decision, not a bug fix.** ADR 0025's addendum states it in words: "A section with no marks shows
+its banner and 'No shots marked in this section yet'… When the production declares no delivery
+vocabulary, only sections that actually carry a mark appear" (`decisions/0025-…md:274-279`). The
+reason given is that per-section **Delivery must always be settable**, and the banner is where the
+Delivery `<select>` lives. So the empty-group clutter and always-settable Delivery are the same
+decision: hiding empty groups (the launcher's planned item #7) also has to **re-home the Delivery
+control**, or that capability is lost. `git blame` puts the CSS and the gate in commit `26fbe9f`
+(the #4 addendum phase itself), not a later hand-edit — so under "owner decisions outrank records"
+this is a recorded-phase decision, correctly changed only by adopting #7, never reverted silently.
+
+**4. A fixed 7-column table is squeezed into the dock-narrowed middle pane and scrolls sideways.**
+`.dl-table` sets `min-inline-size: 44rem` with `.dl-table-scroll { overflow-x: auto }`
+(`deliverables.css:178-187`); the deliverable views render in the middle canvas pane, which the
+studio's own CSS notes is "narrowed by the two side docks" (`deliverables.css:322-324`). Seven
+columns of text inputs and `<select>`s at a 44rem floor therefore cramp and scroll horizontally in
+a way the reflowing card/grid siblings (which use container queries — `deliverables.css:313` for
+`.dl-term`, the `.dl-shorts` container-query note at `:322`) never do. The addendum's own review
+recorded "horizontal overflow on all seven nodes at desktop and at 700px" as a checked concern
+(`decisions/0025-…md:181`). Standard shot-list tables are full-width work surfaces; this one is not.
+
+**5. `display: flex` is applied to a `colSpan={7}` `<th>` — the app's only colspan cell, and a
+fragile table combination to verify in-browser.** The section banner is
+`<th scope="colgroup" colSpan={rowColumns=7} class="dl-shot-group__head">`
+(`DeliverablesView.tsx:300`) and `.dl-shot-group__head` is `display: flex; flex-wrap: wrap;
+align-items: baseline` (`deliverables.css:217-224`). Setting a flex/grid inner display on a spanning
+table cell is a known-fragile combination (whether the cell still spans all columns is
+browser-dependent); it is worth the owner's visual pass checking FIRST whether the banner actually
+spans the table and seats the right-aligned Delivery (`margin-inline-start: auto`, `:232`) where
+intended. If it misrenders, that is a concrete instance regression from `26fbe9f` — a plain fix, not
+a design change. Incidental, harmless: `dl-shot-table`, `dl-shot-empty`, `dl-input` are naming hooks
+with no CSS rule (styling comes from `ed-input --well` / `w-note`); not a defect, just noise.
+
+### The gap, separated (for whoever the owner directs next — not a design)
+
+- **(i) Already-known, and already assigned to launcher item #7:** the empty section groups on a
+  fresh/lightly-marked project (finding 2). Root-level, in the view's `|| hasDelivery` gate crossed
+  with the seed. #7's own catch is finding 3: hiding empty groups must relocate the always-settable
+  per-section Delivery, or lose it.
+- **(ii) Distinct from #7, would each need the owner to adopt:**
+  - Banner WEIGHT even when a section is non-empty (finding 2, second half) — every section is a
+    panel-tinted full-width banner carrying a `<select>`; a lightly-marked script reads as mostly
+    banners, not shots. Root-level (banner design), not covered by #7's empty-hiding.
+  - The dock-squeezed horizontal-scroll table (finding 4) — root-level (a fixed-column table in a
+    narrow pane vs the studio's reflowing house style); the studio already owns the fix pattern
+    (container queries) but did not apply it here.
+  - The lone-table outlier shape (finding 1) — a consistency question: the table is the external
+    standard, so this is "keep the standard table but make it behave like the studio's other
+    surfaces" vs "move to cards like Shorts"; the owner's call, not ours to design.
+  - `display:flex` on the colspan `<th>` (finding 5) — verify-first; a plain regression fix if it
+    misrenders, otherwise nothing.
+
+### Found along the way, kept
+
+- **The empty groups live in the VIEW, not the data** (`shotListRows` already omits empty sections,
+  `documentDeliverables.ts:993-1028`; the view re-adds them at `DeliverablesView.tsx:233`). Whoever
+  does #7 changes the view gate, not core — and the CSV/HTML exports already only carry marked rows,
+  so they are unaffected.
+- **The studio holds no thumbnail/image column** where every surveyed shot-list tool offers one.
+  This is consistent with the studio's "words not pictures / static slot" rule and is expressed as a
+  slot in the sibling frames (`ShortFrame`, the quote-card frame); flagged so a later reader does not
+  re-discover the omission as a defect. Whether a shot row deserves a "picture of X here" slot the
+  way a Short or a quote card does is a legitimate open question, not a bug.
