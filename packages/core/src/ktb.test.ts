@@ -13,7 +13,10 @@ import {
   addRangeComment,
   createDocument,
   createScreenNote,
+  createShotRow,
   editScreenNote,
+  editShotRow,
+  setSectionDeliveryMark,
   type MaterialItem,
 } from './document'
 import {
@@ -21,7 +24,6 @@ import {
   deliverablesOf,
   setPronunciationField,
   setShortPlanField,
-  setShotRowField,
 } from './documentDeliverables'
 import {
   emptyPackaging,
@@ -505,9 +507,12 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
       now: NOW,
     })
     record = editScreenNote(record, 'note', 'primary', 'Anatoly Dyatlov')
+    // A shot row anchored over "opening" (offsets 4–11 of "The opening line.").
+    record = createShotRow(record, 'section', 4, 11, { rowId: 'shot', anchorId: 'shot-anchor', now: NOW })
+    record = editShotRow(record, 'shot', 'visual', 'Archive, control room')
+    record = editShotRow(record, 'shot', 'footageType', 'footage.archival')
+    record = setSectionDeliveryMark(record, 'section', 'delivery.voice-over')
     let value = deliverablesOf(record)
-    value = setShotRowField(value, 'section', 'visual', 'Archive, control room')
-    value = setShotRowField(value, 'section', 'footageType', 'footage.archival')
     value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
     value = setShortPlanField(value, 'section', 'title', 'The 2 a.m. test')
     value = setShortPlanField(value, 'section', 'coverLine', 'The clock on the wall.')
@@ -529,14 +534,13 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
   it('carries the shot rows, screen notes, terms and short plans through the file', () => {
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle())))
     const record = deliverablesOf(parsed.documents[0]!)
-    expect(record.shots?.section).toEqual({
-      visual: 'Archive, control room',
-      footageType: 'footage.archival',
-      // Absent in the archive under test: an older file reads forward with it unset.
-      delivery: '',
-      source: '',
-      notes: '',
-    })
+    const shot = record.shots?.[0]
+    expect(shot?.anchor.sectionId).toBe('section')
+    expect(shot?.anchor.quote).toBe('opening')
+    expect(shot?.visual).toBe('Archive, control room')
+    expect(shot?.footageType).toBe('footage.archival')
+    // Delivery is per-section now (ADR 0025 addendum), carried in its own map.
+    expect(record.deliveries?.section).toBe('delivery.voice-over')
     // All four of a short's words survive the file, including the two ADR 0030 added.
     expect(record.shorts?.section).toEqual({
       title: 'The 2 a.m. test',
@@ -592,16 +596,37 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
   })
 
   it('refuses a shot row whose fields are not text', () => {
-    const broken = { shots: { section: { visual: 7 } } }
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = { ...value, shots: (value.shots ?? []).map((row) => ({ ...row, visual: 7 })) }
     expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
       KtbFormatError,
     )
   })
 
-  it('keeps a shot row keyed to a section the file no longer has — an orphan row is inert', () => {
-    const broken = { shots: { gone: { visual: 'Words the writer typed', footageType: '', source: '', notes: '' } } }
-    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))
-    expect(deliverablesOf(parsed.documents[0]!).shots?.gone?.visual).toBe('Words the writer typed')
+  it('refuses a shot row whose anchor claims a section the file does not contain', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      shots: (value.shots ?? []).map((row) => ({ ...row, anchor: { ...row.anchor, sectionId: 'gone' } })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it('folds a legacy per-section shot map forward on import, losslessly (ADR 0025 addendum)', () => {
+    // An archive written before this addendum keyed its shots by section; it is folded to
+    // the anchored shape rather than rejected, so an old .ktb still imports.
+    const legacy = {
+      shots: { section: { visual: 'Legacy visual', footageType: '', source: '', notes: '', delivery: 'delivery.to-camera' } },
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(legacy))))
+    const record = deliverablesOf(parsed.documents[0]!)
+    const shot = record.shots?.[0]
+    expect(shot?.anchor.sectionId).toBe('section')
+    expect(shot?.visual).toBe('Legacy visual')
+    // The old row's delivery became the section's per-section mark.
+    expect(record.deliveries?.section).toBe('delivery.to-camera')
   })
 
   it('a document with no deliverables reads back with none — no key is invented', () => {

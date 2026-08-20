@@ -57,6 +57,11 @@ import {
   matchPastedText,
   createScreenNote as createScreenNotePure,
   deleteScreenNote as deleteScreenNotePure,
+  createShotRow as createShotRowPure,
+  editShotRow as editShotRowPure,
+  deleteShotRow as deleteShotRowPure,
+  setSectionDeliveryMark as setSectionDeliveryMarkPure,
+  migrateLegacyShots,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -599,6 +604,13 @@ export interface StudioValue {
    */
   setScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
   removeScreenNote: (id: string) => void
+  /** Start a shot-list row over a live manuscript body selection (ADR 0025 addendum). */
+  addShotRow: (sectionId: string, start: number, end: number) => string | null
+  /** Patch one shot row's hand-typed fields, by its own id. */
+  editShotRow: (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => void
+  removeShotRow: (id: string) => void
+  /** Set (or clear) one section's delivery mark (`FR-U264`, per-section). */
+  setSectionDelivery: (sectionId: string, value: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -1625,10 +1637,11 @@ export function StudioProvider({
         await refreshLibrary()
         return
       }
-      // Fold any legacy freeform notes into the Materials model on open (lossless,
-      // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
-      // leaves updatedAt untouched, so it only persists once the writer really edits.
-      const doc = migrateLegacyNotes(loaded)
+      // Fold any legacy freeform notes into the Materials model, and any legacy
+      // per-section shot map into the anchored shot list, on open (both lossless and
+      // idempotent). These are normalizations, not edits: they do NOT mark dirty and
+      // leave updatedAt untouched, so they only persist once the writer really edits.
+      const doc = migrateLegacyShots(migrateLegacyNotes(loaded))
       reportHeldBeatIntegrity(doc)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
@@ -3075,6 +3088,53 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * Start one shot-list row over the writer's live selection — the `addScreenNote` shape
+   * (ADR 0025 addendum): capture the passage through the shared substrate, refuse an
+   * invalid selection with a plain notice, commit one undoable step, and hand the caller
+   * the new row's id so it can reveal the row it just made and put the caret in it.
+   */
+  const addShotRow = useCallback(
+    (sectionId: string, start: number, end: number) => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      const rowId = crypto.randomUUID()
+      const next = createShotRowPure(cur, sectionId, start, end, {
+        rowId, anchorId: crypto.randomUUID(), now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Select the manuscript words this shot covers, inside one Section.'))
+        return null
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      return rowId
+    },
+    [commitEdit],
+  )
+
+  const editShotRow = useCallback(
+    (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => {
+      applyEdit((cur) => editShotRowPure(cur, id, field, value), {
+        coalesceKey: `deliverables:shot:${id}:${field}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const removeShotRow = useCallback(
+    (id: string) => {
+      applyEdit((cur) => deleteShotRowPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  const setSectionDelivery = useCallback(
+    (sectionId: string, value: string) => {
+      applyEdit((cur) => setSectionDeliveryMarkPure(cur, sectionId, value))
+    },
+    [applyEdit],
+  )
+
   const addMaterial = useCallback(() => {
     applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
   }, [applyEdit])
@@ -3859,6 +3919,10 @@ export function StudioProvider({
       editScreenNote,
       setScreenNoteQuoteState,
       removeScreenNote,
+      addShotRow,
+      editShotRow,
+      removeShotRow,
+      setSectionDelivery,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -3983,6 +4047,10 @@ export function StudioProvider({
       editScreenNote,
       setScreenNoteQuoteState,
       removeScreenNote,
+      addShotRow,
+      editShotRow,
+      removeShotRow,
+      setSectionDelivery,
       addMaterial,
       editMaterial,
       removeMaterial,

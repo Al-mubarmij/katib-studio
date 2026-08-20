@@ -38,6 +38,7 @@ import {
   screenNoteQuoteStatement,
   screenNoteSource,
   screenNotesOfKind,
+  sectionDelivery,
   shortRows,
   shotListRows,
   type Deliverables,
@@ -50,6 +51,7 @@ export interface DeliverableExportLabels {
   shotColumns: {
     ordinal: string
     section: string
+    passage: string
     visual: string
     footageType: string
     source: string
@@ -105,14 +107,16 @@ function shotTable(
   labels: DeliverableExportLabels,
 ): string[][] {
   const columns = labels.shotColumns
-  // Delivery sits FIRST among the row's own columns, before what is seen over it: it is
-  // how the part is performed, and a presenter or an editor reads that before the
-  // B-roll. The column disappears entirely when the production declares no vocabulary.
+  // Delivery sits FIRST among the shot columns, before what is seen over it: it is how
+  // the part is performed, and a presenter or an editor reads that before the B-roll. It
+  // is per-SECTION (ADR 0025 addendum), so every row in a section carries its section's
+  // mark; the column disappears entirely when the production declares no vocabulary.
   const delivery = labels.hasDeliveryMarks
   const rows: string[][] = [
     [
       columns.ordinal,
       columns.section,
+      columns.passage,
       ...(delivery ? [columns.delivery] : []),
       columns.visual,
       columns.footageType,
@@ -121,12 +125,12 @@ function shotTable(
     ],
   ]
   for (const entry of shotListRows(doc, deliverables)) {
+    const mark = sectionDelivery(deliverables, entry.sectionId)
     rows.push([
       String(entry.ordinal),
       entry.sectionTitle,
-      ...(delivery
-        ? [entry.row.delivery ? labels.deliveryMarkLabel(entry.row.delivery) : '']
-        : []),
+      entry.passage,
+      ...(delivery ? [mark ? labels.deliveryMarkLabel(mark) : ''] : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
       entry.row.source,
@@ -236,7 +240,7 @@ export function shotListHtml(
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'shot list',
-      note: 'Shot list — one row per section.',
+      note: 'Shot list — one row per marked passage of the script.',
       header,
       rows,
       ltrColumns: [0],
@@ -532,7 +536,8 @@ function handoffSectionHtml(
   const section = doc.sections[index]
   if (!section) return ''
   const deliverables = deliverablesOf(doc)
-  const shot = shotListRows(doc, deliverables).find((row) => row.sectionId === section.id)
+  const shots = shotListRows(doc, deliverables).filter((row) => row.sectionId === section.id)
+  const deliveryMark = sectionDelivery(deliverables, section.id)
   const lowerThirds = screenNotesOfKind(deliverables, 'lower-third').filter(
     (note) => note.anchor.sectionId === section.id,
   )
@@ -546,6 +551,13 @@ function handoffSectionHtml(
     `<section class="beat">`,
     `<h2 dir="auto"><span class="num" dir="ltr">${index + 1}.</span> ${escapeHtml(section.title || 'Untitled section')}</h2>`,
   ]
+  if (labels.hasDeliveryMarks && deliveryMark) {
+    // How this whole part is delivered, stated once before its beats (per-section since
+    // the ADR 0025 addendum).
+    parts.push(
+      `<p class="cue"><strong>${escapeHtml(labels.shotColumns.delivery)}</strong> ${escapeHtml(labels.deliveryMarkLabel(deliveryMark))}</p>`,
+    )
+  }
   if (section.body.trim()) {
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
     // <pre> keeps every space, every soft line break and every blank line exactly as
@@ -554,18 +566,18 @@ function handoffSectionHtml(
       `<pre class="script" dir="auto">${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
     )
   }
-  if (
-    shot &&
-    (shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() ||
-      shot.row.notes.trim() || shot.row.delivery)
-  ) {
+  // One facts table per marked passage — a section can carry several shot rows now.
+  for (const shot of shots) {
+    if (!(shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim())) {
+      continue
+    }
     const rows: string[] = []
     const add = (name: string, value: string): void => {
       if (value.trim()) rows.push(`<tr><th scope="row">${escapeHtml(name)}</th><td dir="auto">${escapeHtml(value)}</td></tr>`)
     }
     add(
-      labels.shotColumns.delivery,
-      labels.hasDeliveryMarks && shot.row.delivery ? labels.deliveryMarkLabel(shot.row.delivery) : '',
+      labels.shotColumns.passage,
+      shot.detached ? `${shot.passage} (detached — check the line)` : shot.passage,
     )
     add(labels.shotColumns.visual, shot.row.visual)
     add(labels.shotColumns.footageType, shot.row.footageType ? labels.footageTypeLabel(shot.row.footageType) : '')

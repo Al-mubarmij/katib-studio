@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-20**, after the de-personalization pass's #3 estimated position shipped (ADR 0051; opens or closes nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-20**, after the de-personalization pass's #4 shot-list → anchored passages shipped (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -258,6 +258,22 @@ nothing (positive control: the identical click on a one-document project opened 
 Exactly the control-does-nothing family F4/F6 exist to close, but it lives in ADR
 0049's front-door code, not F6's scope. **To close it:** open the project to its empty
 state (or grey the button with the reason), decided against the front-door research.
+
+### B9. The anchored shot list has no canvas voice, and delivery stays per-section — ADR 0025 addendum
+
+Two things the shot-list re-shaping (de-personalization #4) deliberately did not build,
+each named in the ADR 0025 addendum. **(1)** A shot-passage anchor has no in-canvas
+decoration — a comment, a source link and a screen note each get a marks-ladder voice
+(ADR 0028), a shot row does not. Nothing is lost: the passage is visible and jumpable from
+the shot list, and its detachment surfaces in Findings, the aggregate notice and the row's
+own marker. **To close it:** add a shot-passage rung to the marks ladder and the
+`View ▸ Marks` toggles, reusing the existing anchor-decoration path — a visual enhancement,
+its own small unit. **(2)** Delivery is per-SECTION, not per-passage. This is a real
+production pattern (a section is often one delivery mode over many visual beats) and it
+preserves the shipped per-section canvas gutter marker; a finer grain would need the marker
+re-homed onto the anchor. **To close it:** an owner decision on whether per-passage delivery
+is wanted, then move `delivery` onto the anchored row and rework the canvas marker — its own
+ADR, because it changes FR-U264's shipped shape.
 
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 

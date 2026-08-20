@@ -23,11 +23,21 @@ import {
   type StudioDocument,
 } from './document'
 import {
+  foldLegacyShotMap,
   isDeliverablesEmpty,
   type Deliverables,
   type PronunciationTerm,
   type ScreenNote,
+  type ShotRow,
 } from './documentDeliverables'
+
+/**
+ * The `createdAt` a shot row folded from a legacy per-section map is given (ADR 0025
+ * addendum). The old row carried no timestamp, and the archive parse is deterministic
+ * (no `Date`), so this honest epoch value stands for "original time unknown". Valid ISO,
+ * so the folded row survives a subsequent round-trip.
+ */
+const LEGACY_SHOT_FOLD_TIMESTAMP = '1970-01-01T00:00:00.000Z'
 import { type Packaging, type PackagingOption } from './packaging'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
@@ -278,17 +288,69 @@ function parseDeliverables(
     if (typeof raw !== 'string') invalidArchiveField(textPath)
     return raw
   }
+  const parseKeyedText = (raw: unknown, keyedPath: string): Record<string, string> | undefined => {
+    if (raw === undefined) return undefined
+    if (!isPlainObject(raw)) invalidArchiveField(keyedPath)
+    const out: Record<string, string> = {}
+    for (const [sectionId, item] of Object.entries(raw)) {
+      const itemPath = `${keyedPath}.${sectionId}`
+      const value = text(item, itemPath).trim()
+      if (!sectionId.trim() || !value) invalidArchiveField(itemPath)
+      out[sectionId] = value
+    }
+    return Object.keys(out).length > 0 ? out : undefined
+  }
 
-  const shots = parseKeyed(value.shots, `${path}.shots`, (item, itemPath) => ({
-    visual: text(item.visual, `${itemPath}.visual`),
-    footageType: text(item.footageType, `${itemPath}.footageType`),
-    source: text(item.source, `${itemPath}.source`),
-    notes: text(item.notes, `${itemPath}.notes`),
-    // `delivery` arrived with ADR 0036; `text` reads an ABSENT field as '', so an
-    // archive written by an older build validates and reads back with it unset.
-    delivery: text(item.delivery, `${itemPath}.delivery`),
-  }))
-  if (shots) next.shots = shots
+  // Shot rows are ANCHORED since the ADR 0025 addendum — validated like a screen note's
+  // anchor (its section must exist; its ids must be unique; an anchor claiming `attached`
+  // must really match its text). A legacy per-section `shots` OBJECT from an older archive
+  // is folded forward here — losslessly, the same `foldLegacyShotMap` the document loader
+  // uses — rather than rejecting a whole archive over an old shape.
+  if (value.shots !== undefined && isPlainObject(value.shots) && !Array.isArray(value.shots)) {
+    const bodyById = new Map(sections.map((section) => [section.id, section.body]))
+    const folded = foldLegacyShotMap(value.shots, (id) => bodyById.get(id), LEGACY_SHOT_FOLD_TIMESTAMP)
+    if (folded.shots.length > 0) next.shots = folded.shots
+    for (const [sectionId, mark] of Object.entries(folded.deliveries)) {
+      next.deliveries = { ...(next.deliveries ?? {}), [sectionId]: mark }
+    }
+  } else if (value.shots !== undefined) {
+    const shotsPath = `${path}.shots`
+    if (!Array.isArray(value.shots)) invalidArchiveField(shotsPath)
+    const shotIds = new Set<string>()
+    const shots: ShotRow[] = value.shots.map((record, index) => {
+      const rowPath = `${shotsPath}[${index}]`
+      if (!isPlainObject(record) || !isPlainObject(record.anchor)) invalidArchiveField(rowPath)
+      const id = requiredString(record.id, `${rowPath}.id`)
+      if (!id.trim() || shotIds.has(id)) invalidArchiveField(`${rowPath}.id`)
+      shotIds.add(id)
+      const anchor = parseDurableRange(record.anchor, `${rowPath}.anchor`)
+      if (shotIds.has(anchor.id)) invalidArchiveField(`${rowPath}.anchor.id`)
+      shotIds.add(anchor.id)
+      const sectionId = requiredString(record.anchor.sectionId, `${rowPath}.anchor.sectionId`)
+      const section = sectionById.get(sectionId)
+      if (!section) invalidArchiveField(`${rowPath}.anchor.sectionId`)
+      if (
+        anchor.state === 'attached' &&
+        (anchor.end > section.body.length || section.body.slice(anchor.start, anchor.end) !== anchor.quote)
+      ) invalidArchiveField(`${rowPath}.anchor`)
+      const createdAt = requiredString(record.createdAt, `${rowPath}.createdAt`)
+      if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${rowPath}.createdAt`)
+      return {
+        id,
+        anchor: { ...anchor, sectionId },
+        visual: text(record.visual, `${rowPath}.visual`),
+        footageType: text(record.footageType, `${rowPath}.footageType`),
+        source: text(record.source, `${rowPath}.source`),
+        notes: text(record.notes, `${rowPath}.notes`),
+        createdAt,
+      }
+    })
+    if (shots.length > 0) next.shots = shots
+  }
+
+  // The per-section delivery map (`FR-U264`) — a keyed table of non-blank id strings.
+  const deliveries = parseKeyedText(value.deliveries, `${path}.deliveries`)
+  if (deliveries) next.deliveries = deliveries
 
   // `title` and `coverLine` arrived with ADR 0030. `text` reads an ABSENT field as '',
   // so an archive written by an older build still validates and reads back with those
@@ -984,6 +1046,33 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       screenNoteAnchorOwners.set(note.anchor.id, { documentId, noteId: note.id })
     }
   }
+  /**
+   * Shot-row identity, with the same tolerance a screen note's has (ADR 0025 addendum):
+   * an anchored shot row may appear in the live document, in every History snapshot, and
+   * in a Cut it was removed with — but always as the same row over the same anchor.
+   */
+  const shotRowIdentityOwners = new Map<string, { documentId: string; anchorId: string }>()
+  const shotRowAnchorOwners = new Map<string, { documentId: string; rowId: string }>()
+  const claimShotRowIdentity = (documentId: string, row: ShotRow, path: string): void => {
+    const owner = shotRowIdentityOwners.get(row.id)
+    if (owner) {
+      if (owner.documentId !== documentId || owner.anchorId !== row.anchor.id) {
+        invalidArchiveField(`${path}.id`)
+      }
+    } else {
+      claim(row.id, `${path}.id`)
+      shotRowIdentityOwners.set(row.id, { documentId, anchorId: row.anchor.id })
+    }
+    const anchorOwner = shotRowAnchorOwners.get(row.anchor.id)
+    if (anchorOwner) {
+      if (anchorOwner.documentId !== documentId || anchorOwner.rowId !== row.id) {
+        invalidArchiveField(`${path}.anchor.id`)
+      }
+    } else {
+      claim(row.anchor.id, `${path}.anchor.id`)
+      shotRowAnchorOwners.set(row.anchor.id, { documentId, rowId: row.id })
+    }
+  }
   const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
   const claimLineageIdentity = (documentId: string, link: Lineage, path: string): void => {
     const owner = lineageIdentityOwners.get(link.id)
@@ -1106,6 +1195,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const note of document.deliverables?.screenNotes ?? []) {
       claimScreenNoteIdentity(document.id, note, `documents[${index}].deliverables.screenNotes`)
     }
+    for (const row of document.deliverables?.shots ?? []) {
+      claimShotRowIdentity(document.id, row, `documents[${index}].deliverables.shots`)
+    }
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -1138,6 +1230,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const note of version.snapshot.deliverables?.screenNotes ?? []) {
         claimScreenNoteIdentity(docId, note, `versions.${docId}.snapshot.deliverables.screenNotes`)
       }
+      for (const row of version.snapshot.deliverables?.shots ?? []) {
+        claimShotRowIdentity(docId, row, `versions.${docId}.snapshot.deliverables.shots`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
@@ -1149,6 +1244,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const cutPassageIds = new Set<string>()
     const cutPassageAnchorIds = new Set<string>()
     const cutScreenNoteIds = new Set<string>()
+    const cutShotRowIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -1179,6 +1275,15 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         cutScreenNoteIds.add(note.id)
         cutScreenNoteIds.add(note.anchor.id)
         claimScreenNoteIdentity(docId, note, `cuts.${docId}.deliverables.screenNotes`)
+      }
+      for (const row of cut.deliverables?.shots ?? []) {
+        if (row.anchor.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.deliverables.shots.sectionId`)
+        if (cutShotRowIds.has(row.id) || cutShotRowIds.has(row.anchor.id)) {
+          invalidArchiveField(`cuts.${docId}.deliverables.shots.id`)
+        }
+        cutShotRowIds.add(row.id)
+        cutShotRowIds.add(row.anchor.id)
+        claimShotRowIdentity(docId, row, `cuts.${docId}.deliverables.shots`)
       }
       for (const link of cut.passageLinks ?? []) {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)

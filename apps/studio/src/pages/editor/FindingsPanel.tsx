@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { type CheckFinding, type CheckId, type MaterialPassageLink, type RangeComment, type ScreenNote } from '@katib/core'
+import { type CheckFinding, type CheckId, type MaterialPassageLink, type RangeComment, type ScreenNote, type ShotListRow } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 
 /**
@@ -36,9 +36,11 @@ const PROMISES = 'promises' as const
 const COMMENTS = 'comments' as const
 const SOURCE_LINKS = 'source-links' as const
 const SCREEN_NOTES = 'screen-notes' as const
+const SHOT_ROWS = 'shot-rows' as const
 
 /** What the filter chips select: one check, the promises, or everything. */
-type FindingCategory = CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES
+type FindingCategory =
+  | CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES | typeof SHOT_ROWS
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -53,7 +55,7 @@ const CHECK_LABELS: Record<CheckId, string> = {
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
-const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SOURCE_LINKS, PROMISES, ...CHECK_ORDER]
+const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER]
 
 const categoryLabel = (category: FindingCategory): string =>
   category === PROMISES
@@ -62,9 +64,11 @@ const categoryLabel = (category: FindingCategory): string =>
       ? 'Comments'
       : category === SCREEN_NOTES
         ? 'Screen notes'
-        : category === SOURCE_LINKS
-          ? 'Source links'
-          : CHECK_LABELS[category]
+        : category === SHOT_ROWS
+          ? 'Shot list'
+          : category === SOURCE_LINKS
+            ? 'Source links'
+            : CHECK_LABELS[category]
 
 /** The writer's own word for a screen note kind — "quote card" never renders as "lower-third". */
 const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
@@ -91,9 +95,13 @@ interface FindingsPanelProps {
    */
   screenNotes?: ScreenNote[]
   onJumpScreenNote?: (note: ScreenNote) => void
+  /** Detached shot-list rows (ADR 0025 addendum) — the caller filters to detached-only,
+   *  the same convention `screenNotes` uses, so an attached row never crowds this list. */
+  shotRows?: ShotListRow[]
+  onJumpShotRow?: (row: ShotListRow) => void
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -102,9 +110,10 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
     if (comments.length > 0) tally.set(COMMENTS, comments.length)
     if (sourceLinks.length > 0) tally.set(SOURCE_LINKS, sourceLinks.length)
     if (screenNotes.length > 0) tally.set(SCREEN_NOTES, screenNotes.length)
+    if (shotRows.length > 0) tally.set(SHOT_ROWS, shotRows.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
     return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
-  }, [findings, promises, comments, sourceLinks, screenNotes])
+  }, [findings, promises, comments, sourceLinks, screenNotes, shotRows])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
@@ -121,6 +130,8 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             ? []
           : active === SCREEN_NOTES
             ? []
+          : active === SHOT_ROWS
+            ? []
           : (findings ?? []).filter((f) => f.check === active),
     [findings, active],
   )
@@ -128,15 +139,16 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
   const shownComments = active === 'all' || active === COMMENTS ? comments : []
   const shownSourceLinks = active === 'all' || active === SOURCE_LINKS ? sourceLinks : []
   const shownScreenNotes = active === 'all' || active === SCREEN_NOTES ? screenNotes : []
+  const shownShotRows = active === 'all' || active === SHOT_ROWS ? shotRows : []
 
-  const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length + screenNotes.length
-  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length
+  const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length + screenNotes.length + shotRows.length
+  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length + shownShotRows.length
 
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="w-meta ed-findings-count">
-          {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0 && screenNotes.length === 0
+          {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0 && screenNotes.length === 0 && shotRows.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
@@ -213,6 +225,16 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 <span className="w-stamp w-stamp--accent ed-findings-kind">Screen notes</span>
                 <Bidi className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Bidi>
+                <span className="w-meta ed-findings-where">These words are no longer in the script</span>
+              </button>
+            </li>
+          ))}
+          {shownShotRows.map((row) => (
+            <li key={`shot-row-${row.id}`}>
+              <button type="button" className="ed-findings-row" onClick={() => onJumpShotRow?.(row)}>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">Shot list</span>
+                <Bidi className="w-value ed-findings-msg">Shot-list row detached</Bidi>
+                <Bidi className="w-meta ed-findings-snippet">“{row.passage}”</Bidi>
                 <span className="w-meta ed-findings-where">These words are no longer in the script</span>
               </button>
             </li>

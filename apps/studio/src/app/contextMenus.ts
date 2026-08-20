@@ -117,6 +117,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       SEPARATOR,
       'edit.addOnScreenText',
       'edit.addQuoteCard',
+      'edit.addShotRow',
       SEPARATOR,
       'edit.toggleReel',
       SEPARATOR,
@@ -221,7 +222,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    */
   deliverable: {
     label: 'Deliverable',
-    rows: ['file.publish', SEPARATOR, 'edit.addOnScreenText', 'edit.addQuoteCard'],
+    rows: ['file.publish', SEPARATOR, 'edit.addOnScreenText', 'edit.addQuoteCard', 'edit.addShotRow'],
   },
 }
 

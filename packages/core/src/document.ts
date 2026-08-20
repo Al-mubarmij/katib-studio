@@ -14,22 +14,32 @@
 // other way, so the cycle disappears at compile time.
 import {
   addScreenNote,
+  addShotRow,
   deliverablesOf,
+  foldLegacyShotMap,
   isDeliverablesEmpty,
   makeScreenNote,
+  makeShotRow,
   reanchorScreenNotes,
+  reanchorShotRows,
   remapDeliverables,
   removeScreenNote,
   removeScreenNotesForSection,
   removeSectionKeyedDeliverables,
+  removeShotRow,
+  removeShotRowsForSection,
   restoreDeliverablesForSection,
   sliceDeliverablesForSection,
   setScreenNoteField,
   setScreenNoteQuoteFrom,
+  setSectionDelivery,
+  setShotRowField,
   type Deliverables,
   type ScreenNoteKind,
   type ScreenNoteQuoteState,
   type ScreenNoteStamp,
+  type ShotRowField,
+  type ShotRowStamp,
 } from './documentDeliverables'
 import { remapLineage, type Lineage } from './lineage'
 // `packaging.ts` imports this module's TYPES only, so that edge disappears at compile
@@ -1101,9 +1111,11 @@ export function updateSection(
   if (patch.body === undefined) return next
   next = reanchorCommentsForSection(next, sectionId, patch.body)
   next = reanchorPassageLinksForSection(next, sectionId, patch.body)
-  // On-screen text and quote cards ride the same substrate as the two above, so they
-  // re-anchor in the same breath and detach by exactly the same rules (ADR 0025).
-  return reanchorScreenNotesForSection(next, sectionId, patch.body)
+  // On-screen text, quote cards AND shot rows ride the same substrate as the two above,
+  // so they re-anchor in the same breath and detach by exactly the same rules (ADR 0025,
+  // and its addendum for the anchored shot list).
+  next = reanchorScreenNotesForSection(next, sectionId, patch.body)
+  return reanchorShotRowsForSection(next, sectionId, patch.body)
 }
 
 /**
@@ -1170,6 +1182,17 @@ export function reanchorScreenNotesForSection(
   return withDeliverables(doc, reanchorScreenNotes(current, sectionId, nextBody))
 }
 
+/** Re-anchor every shot row in one Section against its new body (ADR 0025 addendum). */
+export function reanchorShotRowsForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  nextBody: string,
+): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, reanchorShotRows(current, sectionId, nextBody))
+}
+
 /**
  * Drop everything the deliverables record holds FOR one section — its screen notes,
  * its shot row and its short plan. The move a Cut makes, so a removed section leaves
@@ -1181,7 +1204,10 @@ export function removeDeliverablesForSection(
 ): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
-  const next = removeSectionKeyedDeliverables(removeScreenNotesForSection(current, sectionId), sectionId)
+  const next = removeSectionKeyedDeliverables(
+    removeShotRowsForSection(removeScreenNotesForSection(current, sectionId), sectionId),
+    sectionId,
+  )
   return withDeliverables(doc, next)
 }
 
@@ -1266,6 +1292,56 @@ export function deleteScreenNote(doc: StudioDocument, id: string): StudioDocumen
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   return withDeliverables(doc, removeScreenNote(current, id))
+}
+
+/**
+ * Create one shot-list row over an exact body range, capturing its passage through the
+ * shared durable-range substrate (ADR 0025 addendum) — the `createScreenNote` move, so a
+ * shot row refuses and detaches by exactly the same rules as a screen note.
+ */
+export function createShotRow(
+  doc: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  stamp: ShotRowStamp,
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const captured = section ? captureDurableTextRange(section.body, start, end, stamp.anchorId) : null
+  if (!section || !captured || !stamp.rowId.trim() || !stamp.anchorId.trim()) return doc
+  if (!isValidIsoTimestamp(stamp.now)) return doc
+  const current = deliverablesOf(doc)
+  const next = addShotRow(current, makeShotRow(sectionId, stamp, captured))
+  if (next === current) return doc
+  return withDeliverables(doc, next)
+}
+
+/** Change one shot row's hand-typed fields, by its own id. */
+export function editShotRow(
+  doc: StudioDocument,
+  id: string,
+  field: ShotRowField,
+  value: string,
+): StudioDocument {
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, setShotRowField(current, id, field, value))
+}
+
+/** Remove one shot row. */
+export function deleteShotRow(doc: StudioDocument, id: string): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, removeShotRow(current, id))
+}
+
+/** Set (or clear) one section's delivery mark (`FR-U264`, per-section since ADR 0025 addendum). */
+export function setSectionDeliveryMark(
+  doc: StudioDocument,
+  sectionId: string,
+  value: string,
+): StudioDocument {
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, setSectionDelivery(current, sectionId, value))
 }
 
 /**
@@ -1942,6 +2018,45 @@ export function migrateLegacyNotes(doc: StudioDocument): StudioDocument {
     materials: [{ id: newId(), title: 'Notes', source: '', body: notes }],
     notes: '',
   }
+}
+
+/**
+ * Fold a legacy per-SECTION `shots` map into the anchored shot list (ADR 0025 addendum)
+ * — lossless and idempotent, the `migrateLegacyNotes` posture: pure except for minting
+ * ids, so the state layer can apply it on open without touching `updatedAt` or marking
+ * dirty, and nothing on disk is rewritten until the writer's first edit.
+ *
+ * Each old row split in two: its DELIVERY becomes the section's delivery mark (still
+ * per-section), and its typed VISUAL/FOOTAGE/SOURCE/NOTES become one shot row anchored
+ * over the WHOLE section it described — the honest reading of "this row covered this
+ * section", which the writer then refines into finer marked passages or deletes. A
+ * section with an empty body has no passage to anchor a shot to, so its typed fields are
+ * dropped (an empty section is not a real beat); its delivery still travels. A row that
+ * is already the anchored array shape, or absent, is left exactly as it is.
+ */
+export function migrateLegacyShots(doc: StudioDocument): StudioDocument {
+  const raw = doc.deliverables
+  if (typeof raw !== 'object' || raw === null) return doc
+  const legacy = (raw as Record<string, unknown>).shots
+  // Absent, or already the anchored array — nothing to fold.
+  if (legacy === undefined || Array.isArray(legacy) || typeof legacy !== 'object' || legacy === null) {
+    return doc
+  }
+  const sectionById = new Map(doc.sections.map((section) => [section.id, section]))
+  // `doc.createdAt` is a real, valid ISO already on the document — deterministic, so the
+  // migration stays pure and idempotent (the `migrateLegacyNotes` posture).
+  const { shots, deliveries } = foldLegacyShotMap(
+    legacy as Record<string, unknown>,
+    (sectionId) => sectionById.get(sectionId)?.body,
+    doc.createdAt,
+  )
+  // The already-parsed new-shape record (`deliverablesOf` has dropped the legacy `shots`
+  // object as an unrecognised shape), plus the folded rows and delivery marks on top.
+  const next: Deliverables = { ...deliverablesOf(doc) }
+  if (shots.length > 0) next.shots = shots
+  else delete next.shots
+  if (Object.keys(deliveries).length > 0) next.deliveries = deliveries
+  return withDeliverables(doc, next)
 }
 
 /**

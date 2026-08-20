@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   createScreenNote,
+  createShotRow,
   deleteScreenNote,
+  deleteShotRow,
   duplicateDocument,
   editScreenNote,
   removeDeliverablesForSection,
@@ -27,9 +29,28 @@ import {
   shortPlanFor,
   shortRows,
   shotListRows,
-  shotRowFor,
   type Deliverables,
 } from './documentDeliverables'
+
+/** Mark a passage as a shot row the way the provider does — a fresh id each call. */
+let shotSeq = 0
+function addShot(
+  document: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+): { document: StudioDocument; rowId: string } {
+  shotSeq += 1
+  const rowId = `shot-${shotSeq}`
+  return {
+    document: createShotRow(document, sectionId, start, end, {
+      rowId,
+      anchorId: `shot-a-${shotSeq}`,
+      now: NOW,
+    }),
+    rowId,
+  }
+}
 
 const NOW = '2026-08-16T00:00:00.000Z'
 
@@ -67,29 +88,43 @@ describe('the deliverables record is optional and residue-free', () => {
     expect(deliverablesOf({})).toEqual({})
   })
 
-  it('writing a shot row adds the key, and blanking it takes the key away again', () => {
-    const before = doc()
-    const withRow = edit(before, (d) => setShotRowField(d, 's1', 'visual', 'Archive of the control room'))
-    expect(withRow.deliverables?.shots?.s1?.visual).toBe('Archive of the control room')
+  it('marking a passage adds a shot row over the words; removing it takes the key away', () => {
+    const { document: withRow, rowId } = addShot(doc(), 's1', 0, 3) // "The"
+    const record = deliverablesOf(withRow)
+    expect(record.shots).toHaveLength(1)
+    expect(record.shots?.[0]?.anchor.sectionId).toBe('s1')
+    expect(record.shots?.[0]?.anchor.quote).toBe('The')
 
-    const blanked = edit(withRow, (d) => setShotRowField(d, 's1', 'visual', ''))
-    expect(blanked.deliverables).toBeUndefined()
+    const edited = edit(withRow, (d) => setShotRowField(d, rowId, 'visual', 'Archive of the control room'))
+    expect(deliverablesOf(edited).shots?.[0]?.visual).toBe('Archive of the control room')
+
+    // A blank-fielded row is KEPT (its anchor is the writer's mark); only REMOVING it clears the key.
+    const removed = deleteShotRow(edited, rowId)
+    expect(removed.deliverables).toBeUndefined()
   })
 
-  it('returns the SAME document when nothing moved, so a caller can skip the write', () => {
+  it('returns the SAME record when the row id is unknown, so a caller can skip the write', () => {
     const document = doc()
-    expect(edit(document, (d) => setShotRowField(d, 's1', 'visual', ''))).toBe(document)
+    expect(edit(document, (d) => setShotRowField(d, 'nope', 'visual', 'x'))).toBe(document)
   })
 
-  it('a shot row exists for every section, including an empty one', () => {
-    const rows = shotListRows(doc(), deliverablesOf(doc()))
-    expect(rows).toHaveLength(2)
-    expect(rows[0]).toMatchObject({ sectionId: 's1', ordinal: 1, sectionTitle: 'Hook' })
-    expect(rows[1]?.ordinal).toBe(2)
+  it('one row per marked passage, in script order — an unmarked section has none', () => {
+    let document = doc()
+    // Mark s2 FIRST to prove order comes from the script, not insertion.
+    ;({ document } = addShot(document, 's2', 0, 3))
+    ;({ document } = addShot(document, 's1', 4, 11)) // "reactor" (later in s1)
+    ;({ document } = addShot(document, 's1', 0, 3)) // "The" (earlier in s1)
+    const rows = shotListRows(document, deliverablesOf(document))
+    // s1's two passages (earlier before later), then s2's — never one-per-section.
+    expect(rows.map((r) => r.sectionId)).toEqual(['s1', 's1', 's2'])
+    expect(rows.map((r) => r.passage)).toEqual(['The', 'reactor', 'The'])
+    expect(rows.map((r) => r.ordinal)).toEqual([1, 2, 3])
+    expect(rows[0]?.sectionTitle).toBe('Hook')
   })
 
-  it('an untitled section still shows in the list, named plainly', () => {
-    const document = doc({ sections: [{ id: 's1', title: '', body: '' }] })
+  it('a marked passage in an untitled section is named plainly', () => {
+    const base = doc({ sections: [{ id: 's1', title: '', body: 'Some words here.' }] })
+    const { document } = addShot(base, 's1', 0, 4)
     expect(shotListRows(document, deliverablesOf(document))[0]?.sectionTitle).toBe('Untitled section')
   })
 })
@@ -431,15 +466,19 @@ describe('a Cut takes the section’s deliverables with it', () => {
       anchorId: 'a1',
       now: NOW,
     })
-    document = edit(document, (d) => setShotRowField(d, 's1', 'visual', 'Control room'))
-    document = edit(document, (d) => setShotRowField(d, 's2', 'visual', 'Ten-hour delay caption'))
+    let s1Row: string
+    let s2Row: string
+    ;({ document, rowId: s1Row } = addShot(document, 's1', 0, 3))
+    ;({ document, rowId: s2Row } = addShot(document, 's2', 0, 3))
+    document = edit(document, (d) => setShotRowField(d, s1Row, 'visual', 'Control room'))
+    document = edit(document, (d) => setShotRowField(d, s2Row, 'visual', 'Ten-hour delay caption'))
 
     const cut = removeDeliverablesForSection(document, 's1')
     const record = deliverablesOf(cut)
     expect(record.screenNotes).toBeUndefined()
-    expect(record.shots?.s1).toBeUndefined()
-    // s2 is untouched — a cut takes one section's rows, not the list.
-    expect(record.shots?.s2?.visual).toBe('Ten-hour delay caption')
+    // s1's shot rows go with the section; s2's is untouched — a cut takes one section's rows.
+    expect(record.shots?.some((r) => r.anchor.sectionId === 's1')).toBe(false)
+    expect(record.shots?.find((r) => r.anchor.sectionId === 's2')?.visual).toBe('Ten-hour delay caption')
   })
 })
 
@@ -450,7 +489,9 @@ describe('Duplicate copies the record and re-points every id', () => {
       anchorId: 'a1',
       now: NOW,
     })
-    source = edit(source, (d) => setShotRowField(d, 's1', 'visual', 'Control room'))
+    let shotRowId: string
+    ;({ document: source, rowId: shotRowId } = addShot(source, 's1', 0, 3))
+    source = edit(source, (d) => setShotRowField(d, shotRowId, 'visual', 'Control room'))
     source = edit(source, (d) => addPronunciationTerm(d, 't1'))
     source = edit(source, (d) => setPronunciationField(d, 't1', 'term', 'Pripyat'))
 
@@ -464,9 +505,11 @@ describe('Duplicate copies the record and re-points every id', () => {
     })
 
     const record = deliverablesOf(copy)
-    // Keyed by the COPY's own first section, not the source's.
-    expect(Object.keys(record.shots ?? {})).toEqual(['copy-s1'])
-    expect(shotRowFor(record, 'copy-s1').visual).toBe('Control room')
+    // The shot row is re-anchored to the COPY's own first section, and its ids reminted.
+    const shot = record.shots?.[0]
+    expect(shot?.anchor.sectionId).toBe('copy-s1')
+    expect(shot?.id).not.toBe(shotRowId)
+    expect(shot?.visual).toBe('Control room')
 
     const note = record.screenNotes?.[0]
     expect(note?.anchor.sectionId).toBe('copy-s1')

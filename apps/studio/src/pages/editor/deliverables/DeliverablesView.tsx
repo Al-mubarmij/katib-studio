@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   addPronunciationTerm,
   captionsText,
@@ -8,9 +8,9 @@ import {
   longestCaptionLine,
   pronunciationCsv,
   removePronunciationTerm,
+  sectionDelivery,
   setPronunciationField,
   setShortPlanField,
-  setShotRowField,
   shortDuration,
   shortRows,
   shortsCsv,
@@ -67,6 +67,14 @@ export interface DeliverablesViewProps {
   /** Choose which of a quote card's three texts it shows (ADR 0032). */
   onSetScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
   onRemoveScreenNote: (id: string) => void
+  /** Patch one shot row's hand-typed fields, by its own id (ADR 0025 addendum). */
+  onEditShotRow: (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => void
+  onRemoveShotRow: (id: string) => void
+  /** Set (or clear) one section's delivery mark (`FR-U264`, per-section). */
+  onSetSectionDelivery: (sectionId: string, value: string) => void
+  /** The shot row just created, so the list can reveal it and focus its first field. */
+  newShotRowId?: string | null
+  onNewShotRowRevealed?: () => void
   /** Jump to a section in the manuscript and pulse it — the tree's own locator route. */
   onLocateSection: (sectionId: string) => void
   /**
@@ -183,13 +191,76 @@ interface NodeProps extends DeliverablesViewProps {
   node: { id: string; label: string; blurb: string }
 }
 
-/* ---- the shot / B-roll list ------------------------------------------------ */
+/* ---- the shot list, as anchored passages ----------------------------------- */
 
-function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocateSection }: NodeProps) {
+function ShotList({
+  document: doc,
+  profile,
+  deliverables,
+  node,
+  onEditShotRow,
+  onRemoveShotRow,
+  onSetSectionDelivery,
+  onLocateSection,
+  newShotRowId,
+  onNewShotRowRevealed,
+}: NodeProps) {
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   const columns = profile.shotColumns
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const hasDelivery = profile.deliveryMarks.length > 0
+  // The columns a passage row fills: # · Passage · Visual · Footage type · Source ·
+  // Notes · (remove). Delivery is not among them — it is per-SECTION now (ADR 0025
+  // addendum), stated once in each section's group header.
+  const rowColumns = 7
+
+  // One group per SECTION, in script order — the standard grouped-by-scene shot list. A
+  // group states the section and its one per-section Delivery (FR-U264, so delivery is
+  // always settable per section, not only where a passage is marked), then its marked
+  // beats. When the production has no delivery vocabulary, only sections that actually
+  // carry a marked passage appear. Orphan rows (a section since removed) trail at the end,
+  // kept so nothing the writer typed vanishes.
+  const groups = useMemo(() => {
+    const byId = new Map<string, typeof rows>()
+    for (const entry of rows) {
+      const list = byId.get(entry.sectionId)
+      if (list) list.push(entry)
+      else byId.set(entry.sectionId, [entry])
+    }
+    const known = new Set(doc.sections.map((section) => section.id))
+    const out: { sectionId: string; sectionTitle: string; orphan: boolean; entries: typeof rows }[] = []
+    for (const section of doc.sections) {
+      const entries = byId.get(section.id) ?? []
+      if (entries.length > 0 || hasDelivery) {
+        out.push({
+          sectionId: section.id,
+          sectionTitle: section.title || 'Untitled section',
+          orphan: false,
+          entries,
+        })
+      }
+    }
+    for (const entry of rows) {
+      if (known.has(entry.sectionId)) continue
+      const existing = out.find((group) => group.orphan && group.sectionId === entry.sectionId)
+      if (existing) existing.entries.push(entry)
+      else out.push({ sectionId: entry.sectionId, sectionTitle: entry.sectionTitle, orphan: true, entries: [entry] })
+    }
+    return out
+  }, [rows, doc.sections, hasDelivery])
+
+  // Reveal a freshly-marked row and put the caret in its first field — ADR 0028's rule for
+  // a new section, applied to a shot row; a state-flag-plus-effect, never a timer.
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!newShotRowId) return
+    const field = listRef.current?.querySelector<HTMLElement>(
+      `[data-shot-row-id="${newShotRowId}"] input, [data-shot-row-id="${newShotRowId}"] select`,
+    )
+    field?.scrollIntoView({ block: 'center' })
+    field?.focus()
+    onNewShotRowRevealed?.()
+  }, [newShotRowId, onNewShotRowRevealed])
 
   return (
     <div className="dl-view">
@@ -200,126 +271,141 @@ function ShotList({ document: doc, profile, deliverables, node, onEdit, onLocate
         <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
       </div>
 
-      {rows.length === 0 ? (
-        <p className="w-empty dl-empty">Your script has no sections yet, so there are no rows to fill in.</p>
+      <p className="w-note dl-note">
+        Select the words in the script a shot goes over, then add it — from the selection
+        bar, the Insert menu or right-click. Mark as many passages as the piece needs, or none.
+      </p>
+
+      {groups.length === 0 ? (
+        <p className="w-empty dl-empty">Your script has no sections yet.</p>
       ) : (
-        <div className="dl-table-scroll">
-          <table className="dl-table">
+        <div className="dl-table-scroll" ref={listRef}>
+          <table className="dl-table dl-shot-table">
             <thead>
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
-                <th scope="col" className="w-label">{columns.section}</th>
-                {/* Delivery comes FIRST among the row's own columns, before what is seen
-                    over it: it is how the part is performed, and a presenter or an editor
-                    reads that before the B-roll. The whole column disappears when this
-                    production declares no delivery vocabulary (`FR-U264`, ADR 0036 §2). */}
-                {hasDelivery && <th scope="col" className="w-label">{columns.delivery}</th>}
+                <th scope="col" className="w-label">{columns.passage}</th>
                 <th scope="col" className="w-label">{columns.visual}</th>
                 <th scope="col" className="w-label">{columns.footageType}</th>
                 <th scope="col" className="w-label">{columns.source}</th>
                 <th scope="col" className="w-label">{columns.notes}</th>
+                <th scope="col" className="w-label dl-shot-remove-col">Remove</th>
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.sectionId}>
-                  <td className="w-meta dl-table__num">{row.ordinal}</td>
-                  <th scope="row" className="w-value dl-table__section">
-                    {/* The section name is a LOCATOR, exactly as it is in the tree: it
-                        jumps to the writing and pulses it, rather than opening a copy. */}
+            {groups.map((group) => (
+              <tbody key={group.sectionId}>
+                {/* One banner per section: the section (a locator) and — because delivery
+                    is per-SECTION (`FR-U264`, ADR 0025 addendum) — its one Delivery
+                    control, stated before the beats it governs. */}
+                <tr className="dl-shot-group">
+                  <th scope="colgroup" colSpan={rowColumns} className="dl-shot-group__head">
                     <button
                       type="button"
-                      className="dl-locator"
-                      onClick={() => onLocateSection(row.sectionId)}
+                      className="dl-locator dl-shot-group__section"
+                      onClick={() => onLocateSection(group.sectionId)}
                     >
-                      <Bidi>{row.sectionTitle}</Bidi>
+                      <Bidi>{group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}</Bidi>
                     </button>
+                    {/* Delivery is per-section; an orphan section is gone, so its delivery
+                        would be inert — the banner just carries its stranded rows. */}
+                    {hasDelivery && !group.orphan && (
+                      <span className="dl-shot-group__delivery">
+                        <span className="w-label" aria-hidden="true">{columns.delivery}</span>
+                        <select
+                          className="dl-select"
+                          aria-label={`${columns.delivery} for ${group.sectionTitle}`}
+                          value={sectionDelivery(deliverables, group.sectionId)}
+                          onChange={(event) => onSetSectionDelivery(group.sectionId, event.target.value)}
+                        >
+                          <option value="">—</option>
+                          {profile.deliveryMarks.map((option) => (
+                            <option key={option.id} value={option.id}>{option.label}</option>
+                          ))}
+                        </select>
+                      </span>
+                    )}
                   </th>
-                  {hasDelivery && (
+                </tr>
+                {group.entries.length === 0 && (
+                  <tr>
+                    <td className="w-note dl-shot-empty" colSpan={rowColumns}>
+                      No shots marked in this section yet.
+                    </td>
+                  </tr>
+                )}
+                {group.entries.map((entry) => (
+                  <tr key={entry.id} data-shot-row-id={entry.id}>
+                    <td className="w-meta dl-table__num">{entry.ordinal}</td>
+                    <th scope="row" className="w-value dl-table__passage">
+                      {/* The marked passage IS the anchor's own quote (never retyped), and
+                          it is a LOCATOR: it jumps to the section and pulses it. */}
+                      <button
+                        type="button"
+                        className="dl-locator"
+                        onClick={() => onLocateSection(entry.sectionId)}
+                      >
+                        <Bidi>{entry.passage.trim() ? `“${entry.passage}”` : '(empty passage)'}</Bidi>
+                      </button>
+                      {entry.detached && (
+                        <span className="w-note w-note--loud dl-warn dl-warn--inline">
+                          These words are no longer in the script — check the line before this is used.
+                        </span>
+                      )}
+                    </th>
+                    <td>
+                      <input
+                        className="ed-input ed-input--well dl-input"
+                        dir="auto"
+                        value={entry.row.visual}
+                        aria-label={`${columns.visual} for this shot`}
+                        onChange={(event) => onEditShotRow(entry.id, 'visual', event.target.value)}
+                      />
+                    </td>
                     <td>
                       <select
                         className="dl-select"
-                        value={row.row.delivery}
-                        aria-label={`${columns.delivery} for ${row.sectionTitle}`}
-                        onChange={(event) =>
-                          onEdit((current) =>
-                            setShotRowField(current, row.sectionId, 'delivery', event.target.value),
-                          )
-                        }
+                        value={entry.row.footageType}
+                        aria-label={`${columns.footageType} for this shot`}
+                        onChange={(event) => onEditShotRow(entry.id, 'footageType', event.target.value)}
                       >
                         <option value="">—</option>
-                        {profile.deliveryMarks.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.label}
-                          </option>
+                        {profile.footageTypes.map((option) => (
+                          <option key={option.id} value={option.id}>{option.label}</option>
                         ))}
                       </select>
                     </td>
-                  )}
-                  <td>
-                    <input
-                      className="ed-input ed-input--well dl-input"
-                      dir="auto"
-                      value={row.row.visual}
-                      aria-label={`${columns.visual} for ${row.sectionTitle}`}
-                      onChange={(event) =>
-                        onEdit(
-                          (current) => setShotRowField(current, row.sectionId, 'visual', event.target.value),
-                          `deliverables:shot:${row.sectionId}:visual`,
-                        )
-                      }
-                    />
-                  </td>
-                  <td>
-                    <select
-                      className="dl-select"
-                      value={row.row.footageType}
-                      aria-label={`${columns.footageType} for ${row.sectionTitle}`}
-                      onChange={(event) =>
-                        onEdit((current) =>
-                          setShotRowField(current, row.sectionId, 'footageType', event.target.value),
-                        )
-                      }
-                    >
-                      <option value="">—</option>
-                      {profile.footageTypes.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      className="ed-input ed-input--well dl-input"
-                      dir="auto"
-                      value={row.row.source}
-                      aria-label={`${columns.source} for ${row.sectionTitle}`}
-                      onChange={(event) =>
-                        onEdit(
-                          (current) => setShotRowField(current, row.sectionId, 'source', event.target.value),
-                          `deliverables:shot:${row.sectionId}:source`,
-                        )
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="ed-input ed-input--well dl-input"
-                      dir="auto"
-                      value={row.row.notes}
-                      aria-label={`${columns.notes} for ${row.sectionTitle}`}
-                      onChange={(event) =>
-                        onEdit(
-                          (current) => setShotRowField(current, row.sectionId, 'notes', event.target.value),
-                          `deliverables:shot:${row.sectionId}:notes`,
-                        )
-                      }
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+                    <td>
+                      <input
+                        className="ed-input ed-input--well dl-input"
+                        dir="auto"
+                        value={entry.row.source}
+                        aria-label={`${columns.source} for this shot`}
+                        onChange={(event) => onEditShotRow(entry.id, 'source', event.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="ed-input ed-input--well dl-input"
+                        dir="auto"
+                        value={entry.row.notes}
+                        aria-label={`${columns.notes} for this shot`}
+                        onChange={(event) => onEditShotRow(entry.id, 'notes', event.target.value)}
+                      />
+                    </td>
+                    <td className="dl-shot-remove-col">
+                      <button
+                        type="button"
+                        className="ed-control dl-btn dl-btn--quiet dl-shot-remove"
+                        aria-label="Remove this shot row"
+                        onClick={() => onRemoveShotRow(entry.id)}
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
         </div>
       )}

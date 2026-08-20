@@ -14,7 +14,9 @@ import {
 } from './deliverableExports'
 import {
   createScreenNote,
+  createShotRow,
   editScreenNote,
+  editShotRow,
   reelRuntimeMinutes,
   sectionPlayableRuntimeMinutes,
   withDeliverables,
@@ -25,7 +27,6 @@ import {
   deliverablesOf,
   setPronunciationField,
   setShortPlanField,
-  setShotRowField,
   type Deliverables,
 } from './documentDeliverables'
 import { exportMenuEntries } from './export'
@@ -40,6 +41,7 @@ const LABELS: DeliverableExportLabels = {
   shotColumns: {
     ordinal: '#',
     section: 'Section',
+    passage: 'Passage',
     visual: 'Visual',
     footageType: 'Footage type',
     source: 'Source',
@@ -91,28 +93,54 @@ function edit(document: StudioDocument, change: (current: Deliverables) => Deliv
   return withDeliverables(document, change(deliverablesOf(document)))
 }
 
+/** Mark a passage as a shot row and set its hand-typed fields (ADR 0025 addendum). */
+let shotSeq = 0
+function shot(
+  document: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  fields: Partial<Record<'visual' | 'footageType' | 'source' | 'notes', string>> = {},
+): StudioDocument {
+  shotSeq += 1
+  const rowId = `sh-${shotSeq}`
+  let next = createShotRow(document, sectionId, start, end, {
+    rowId, anchorId: `sha-${shotSeq}`, now: NOW,
+  })
+  for (const [field, value] of Object.entries(fields)) {
+    next = editShotRow(next, rowId, field as 'visual', value)
+  }
+  return next
+}
+
 describe('the shot list CSV', () => {
-  it('has a quoted header row and one quoted row per section', () => {
-    const file = shotListCsv(doc(), LABELS)
+  it('has a quoted header row, then one quoted row per marked passage', () => {
+    // The header carries the Passage column; an unmarked script contributes no rows.
+    expect(shotListCsv(doc(), LABELS).content).toBe(
+      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"\r\n`,
+    )
+    const document = shot(doc(), 's1', 0, 3) // "The"
+    const file = shotListCsv(document, LABELS)
     const lines = file.content.split('\r\n')
     expect(lines[0]).toBe(
-      `${CSV_BOM}"#","Section","Delivery","Visual","Footage type","Source","Notes"`,
+      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"`,
     )
-    expect(lines[1]).toBe('"1","Hook","","","","",""')
-    expect(lines[2]).toBe('"2","Context","","","","",""')
+    expect(lines[1]).toBe('"1","Hook","The","","","","",""')
     expect(file.mime).toBe('text/csv;charset=utf-8')
   })
 
   it('writes the footage type’s LABEL, not its internal id', () => {
-    const document = edit(doc(), (d) => setShotRowField(d, 's1', 'footageType', 'footage.archival'))
+    const document = shot(doc(), 's1', 0, 3, { footageType: 'footage.archival' })
     expect(shotListCsv(document, LABELS).content).toContain('"Archival"')
     expect(shotListCsv(document, LABELS).content).not.toContain('footage.archival')
   })
 
   it('survives a comma, a quote and a formula in the writer’s own words', () => {
-    let document = edit(doc(), (d) => setShotRowField(d, 's1', 'visual', 'Wide, then push in'))
-    document = edit(document, (d) => setShotRowField(d, 's1', 'source', 'He said "no"'))
-    document = edit(document, (d) => setShotRowField(d, 's1', 'notes', '-- ask the producer'))
+    const document = shot(doc(), 's1', 0, 3, {
+      visual: 'Wide, then push in',
+      source: 'He said "no"',
+      notes: '-- ask the producer',
+    })
     const content = shotListCsv(document, LABELS).content
     expect(content).toContain('"Wide, then push in"')
     expect(content).toContain('"He said ""no"""')
@@ -120,7 +148,7 @@ describe('the shot list CSV', () => {
   })
 
   it('leads with the BOM so Arabic opens as Arabic in a spreadsheet', () => {
-    const document = edit(doc(), (d) => setShotRowField(d, 's1', 'visual', 'لقطة أرشيفية لغرفة التحكم'))
+    const document = shot(doc(), 's1', 0, 3, { visual: 'لقطة أرشيفية لغرفة التحكم' })
     const file = shotListCsv(document, LABELS)
     expect(file.content.startsWith(CSV_BOM)).toBe(true)
     expect(file.content).toContain('"لقطة أرشيفية لغرفة التحكم"')
@@ -134,7 +162,7 @@ describe('the shot list CSV', () => {
 
 describe('the shot list HTML view', () => {
   it('is a readable table with escaped cells and per-cell direction', () => {
-    const document = edit(doc(), (d) => setShotRowField(d, 's1', 'notes', '<script>alert(1)</script>'))
+    const document = shot(doc(), 's1', 0, 3, { notes: '<script>alert(1)</script>' })
     const html = shotListHtml(document, LABELS).content
     expect(html).toContain('<th scope="col">Visual</th>')
     expect(html).toContain('&lt;script&gt;')

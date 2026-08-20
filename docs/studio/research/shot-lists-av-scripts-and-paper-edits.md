@@ -131,3 +131,14 @@ is the more load-bearing question than how many rows there are.
   and should never be sent as the other thing
   ([captioneasy.com](https://captioneasy.com/combined-continuity-and-spotting-list/) — a
   commercial service, treated as trade description, not a standard).
+
+## As shipped (2026-08-20; ADR 0025 addendum, de-personalization item #4)
+
+The refutation drove the build. `Deliverables.shots` became an anchored `ShotRow[]` on the
+durable-range substrate — **one row per writer-marked passage** (`anchor.quote`), zero-to-many
+per section, in script order — closing the "who decides where a row exists" question in the
+writer's favour. The camera-department boundary this entry confirmed was kept: the studio still
+invents no shot size, angle, lens or take. The duration gap this entry flagged ("Found along the
+way") is still open and still out of scope — no duration column was added. Delivery (`FR-U264`)
+was re-homed to a per-section `deliveries` map, preserving the canvas gutter marker; per-passage
+delivery and a canvas voice for shot passages are named as deferred in the ADR addendum.

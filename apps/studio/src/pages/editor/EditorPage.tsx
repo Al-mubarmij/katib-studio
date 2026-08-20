@@ -40,7 +40,8 @@ import {
   projectTypeIdOf,
   replaceAll,
   runChecks,
-  shotRowFor,
+  sectionDelivery,
+  shotListRows,
   twoClocksMethod,
   videoPromise,
   type CheckFinding,
@@ -460,6 +461,9 @@ export interface EditorCommandBridge {
   canAddScreenNote?: boolean
   addOnScreenText?: () => void
   addQuoteCard?: () => void
+  /** True when a valid selection exists AND this project declares a shot list. */
+  canAddShotRow?: boolean
+  addShotRow?: () => void
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
@@ -567,6 +571,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editScreenNote,
     setScreenNoteQuoteState,
     removeScreenNote,
+    addShotRow,
+    editShotRow,
+    removeShotRow,
+    setSectionDelivery,
     // The alternates, for the Shelf's new Takes lane (N5). They live in their own
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
@@ -670,7 +678,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     (sectionId: string): string => {
       if (!activeDocument || !deliverablesProfile) return ''
       if (deliverablesProfile.deliveryMarks.length === 0) return ''
-      const id = shotRowFor(deliverablesOf(activeDocument), sectionId).delivery
+      const id = sectionDelivery(deliverablesOf(activeDocument), sectionId)
       return id ? deliveryMarkLabel(deliverablesProfile, id) : ''
     },
     [activeDocument, deliverablesProfile],
@@ -696,6 +704,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The quote card's kind and its umbrella are the same words, so this one can
             // read the kind and still agree with the menu row and the tree.
             quoteCard: screenNoteSpecFor(deliverablesProfile, 'quote-card')?.label ?? 'Quote card',
+            // The shot list's own node label, so the bar, the menu and the tree agree.
+            shotList: deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')?.label ?? 'Shot list',
           }
         : undefined,
     [deliverablesProfile],
@@ -932,6 +942,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [pickedMaterialId, setPickedMaterialId] = useState<string | null>(null)
   /** The screen note just created, so its view can reveal it and focus its chooser. */
   const [newScreenNoteId, setNewScreenNoteId] = useState<string | null>(null)
+  /** The shot row just created, so the shot list can reveal it and focus its first field. */
+  const [newShotRowId, setNewShotRowId] = useState<string | null>(null)
 
   /**
    * The two research surfaces share one set of link callbacks with the dock's own
@@ -2109,6 +2121,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [activeDocId],
   )
+  /** Open the shot list on a just-made row, so it reveals it and takes the caret (ADR 0025 addendum). */
+  const openShotRow = useCallback(
+    (rowId: string) => {
+      setNewShotRowId(rowId)
+      setProjectView('deliverables')
+      setActiveDeliverableId('deliverable.shot-list')
+      setExpandedNodes((current) =>
+        activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+      )
+    },
+    [activeDocId],
+  )
   /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
@@ -2179,6 +2203,37 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
+
+  /**
+   * Start a shot-list row over the live selection (ADR 0025 addendum) — the exact
+   * `startScreenNote` shape: read the same body selection, let the provider refuse an
+   * invalid one, and on success the mark lands and the writer STAYS PUT (F6, C-046), with
+   * one sticky notice naming where the row went and offering the way to it.
+   */
+  const startShotRow = useCallback(() => {
+    const selection = rangeActions.current?.read() ?? null
+    if (!selection) {
+      addShotRow('', 0, 0)
+      return
+    }
+    const rowId = addShotRow(selection.sectionId, selection.start, selection.end)
+    if (rowId === null) return
+    const where = deliverablesProfile
+      ? (deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')?.label ?? 'Shot list')
+      : 'Shot list'
+    showNotice({
+      kind: 'info',
+      text: `Added under Deliverables ▸ ${where}. You are still where you were in the script.`,
+      action: {
+        label: 'Open it',
+        run: () => {
+          dismissNotice()
+          openShotRow(rowId)
+        },
+      },
+      sticky: true,
+    })
+  }, [addShotRow, deliverablesProfile, openShotRow, showNotice, dismissNotice])
 
   /**
    * Start `Link source passage` (ADR 0020, unchanged) and aim the writer at wherever
@@ -2756,6 +2811,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // deliverables at all — a project with none must not grow a menu row that leads
       // to a view it does not have.
       canAddScreenNote: canAddComment && deliverablesProfile !== null,
+      // Add to shot list is offered only when this project declares a shot list — the
+      // same rule the screen-note actions follow (ADR 0025 addendum).
+      addShotRow: startShotRow,
+      canAddShotRow:
+        canAddComment && deliverablesProfile !== null &&
+        deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list') !== undefined,
       // File ▸ Hand off opens the Hand off view. What it opens is an ordinary project
       // view, so the manuscript is hidden rather than unmounted (ADR 0027).
       //
@@ -2817,6 +2878,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openMaterial,
       openOnScreenText,
       openQuoteCard,
+      startShotRow,
       deliverablesProfile,
       handoff,
     ],
@@ -3049,6 +3111,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onLinkSourcePassage={openPassageTarget}
           onAddOnScreenText={deliverablesProfile ? openOnScreenText : undefined}
           onAddQuoteCard={deliverablesProfile ? openQuoteCard : undefined}
+          onAddShotRow={
+            deliverablesProfile && deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')
+              ? startShotRow
+              : undefined
+          }
           screenNoteLabels={screenNoteLabels}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
@@ -3170,6 +3237,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onEditScreenNote={editScreenNote}
             onSetScreenNoteQuoteState={setScreenNoteQuoteState}
             onRemoveScreenNote={removeScreenNote}
+            onEditShotRow={editShotRow}
+            onRemoveShotRow={removeShotRow}
+            onSetSectionDelivery={setSectionDelivery}
+            newShotRowId={newShotRowId}
+            onNewShotRowRevealed={() => setNewShotRowId(null)}
             onLocateSection={locateSection}
             onLinkSourcePassage={linkFromQuoteCard}
             onOpenMaterial={openMaterial}
@@ -3339,6 +3411,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               (note) => note.anchor.state === 'detached',
             )}
             onJumpScreenNote={(note) => locateSection(note.anchor.sectionId)}
+            shotRows={
+              deliverables
+                ? shotListRows(activeDocument, deliverables).filter((row) => row.detached)
+                : []
+            }
+            onJumpShotRow={(row) => locateSection(row.sectionId)}
             sections={activeDocument.sections}
             format={activeFormat}
             document={activeDocument}

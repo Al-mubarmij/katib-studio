@@ -36,27 +36,45 @@ import {
   type RangeAnchor,
   type StudioDocument,
 } from './document'
-import { reanchorDurableTextRange, type DurableTextRange } from './textRange'
+import { captureDurableTextRange, reanchorDurableTextRange, type DurableTextRange } from './textRange'
 
-/* ---- the shot / B-roll list ------------------------------------------------
+/* ---- the shot list, as anchored passages -----------------------------------
  *
- * ONE ROW PER SECTION. That is deliberately NOT the classic shot-list shape (one row
- * per camera setup, with shot size, angle, movement, lens and take) — it is the
- * two-column **AV script** and the documentary **paper edit**, which are the forms
- * that really are one row per script beat: what they hear on one side, what they see
- * on the other. Celtx, Boords and StudioBinder all publish that form for explainers
- * and documentaries, and it is the only one a writing studio can honestly fill in,
- * because the studio knows the script and knows nothing about the camera.
+ * ONE ROW PER WRITER-MARKED PASSAGE, on the durable-range substrate comments, exact
+ * links and on-screen text already ride (ADR 0025 addendum, the de-personalization
+ * pass's item #4). It is deliberately NOT one row per section any more: a section is a
+ * whole outline beat, and no shot-list form the trade actually uses keys a row to it —
+ * a camera shot list is one row per SHOT, a two-column AV script one row per
+ * SYNCHRONISED MOMENT, a documentary paper edit one row per QUOTE
+ * (`research/shot-lists-av-scripts-and-paper-edits.md`). What decides where a row
+ * exists is the writer marking the passage it covers, not the studio handing every
+ * section a row whether anyone wanted one or not.
  *
- * The column names are the trade's, not ours, with one trap avoided: "Shot Type"
- * already means CAMERA ANGLE in StudioBinder's own template, so the column that says
- * where the picture comes from is called **Footage type** instead. `Visual` is
- * Boords' word for the what-you-see column; `Source` comes from archival/stock and
- * paper-edit practice; `Notes` is universal.
+ * So a shot row is an ANCHORED record, exactly like a screen note: it carries the
+ * passage as `anchor.quote` — never a field, so it cannot drift from the script and it
+ * detaches visibly when the line is rewritten (ADR 0019) — and its hand-typed fields
+ * say what is seen over that passage and where it comes from. Nothing derives footage
+ * from the prose: the studio knows the script and knows nothing about the camera.
+ * Zero-to-many per section, read back in script order.
+ *
+ * DELIVERY moved OUT of the row and stays per-SECTION (`deliveries`, below): how a part
+ * is performed ("To camera", "Voice-over") is a property of the presenter's mode over a
+ * whole section, and FR-U264's canvas gutter marker is per-section by construction. The
+ * reason ADR 0036 §2 gave for putting it on the row — "the row already IS this studio's
+ * video column, keyed by section" — was exactly the per-section grain this addendum
+ * removes, so its home follows the grain, not the row.
+ *
+ * The column names are still the trade's, with one trap avoided: "Shot Type" already
+ * means CAMERA ANGLE in StudioBinder's own template, so the column that says where the
+ * picture comes from is "Footage type". `Visual` is Boords' word; `Source` comes from
+ * archival/stock and paper-edit practice; `Notes` is universal.
  */
 
 export interface ShotRow {
-  /** The picture over this section, in the writer's words. Boords calls it "Visual". */
+  id: string
+  /** The passage this shot covers. Carries the quote; detaches visibly (ADR 0019). */
+  anchor: RangeAnchor
+  /** The picture over this passage, in the writer's words. Boords calls it "Visual". */
   visual: string
   /**
    * Where the picture comes from, as a pack-declared id (`footage.stock`, …). Core
@@ -68,33 +86,13 @@ export interface ShotRow {
   source: string
   /** Anything else the edit needs to know about this row. */
   notes: string
-  /**
-   * HOW THIS PART IS DELIVERED — "To camera 2", "Voice-over", "Direct address" — as a
-   * pack-declared id (`delivery.to-camera-2`, …). `FR-U264`, ADR 0036 §2.
-   *
-   * It is a field on the shot row rather than a record of its own, and R3's own smallest
-   * conventional design is the reason: every cited convention keeps camera and delivery
-   * cues STRUCTURALLY apart from the spoken prose — a different typographic register in
-   * a multi-camera script, a different column in a TV news script, a different data
-   * field entirely in a newsroom computer system — and the row already IS this studio's
-   * video column, keyed by section, residue-free, and never read by any spoken output.
-   * A parallel keyed map would have been the same lifecycle twice for nothing.
-   *
-   * The vocabulary is DATA for exactly the reason `footageType`'s is: core never
-   * interprets it, and a different kind of production declares different words without
-   * touching this file. Empty means unset.
-   */
-  delivery: string
+  createdAt: string // ISO
 }
 
-/** A shot row with nothing in it — what an untouched section's row reads as. */
-export const EMPTY_SHOT_ROW: ShotRow = {
-  visual: '',
-  footageType: '',
-  source: '',
-  notes: '',
-  delivery: '',
-}
+/** The blank hand-typed fields a freshly-marked shot row starts with. */
+const EMPTY_SHOT_FIELDS = { visual: '', footageType: '', source: '', notes: '' } as const
+
+export type ShotRowField = 'visual' | 'footageType' | 'source' | 'notes'
 
 /* ---- on-screen text and quote cards ----------------------------------------
  *
@@ -208,8 +206,14 @@ export const EMPTY_SHORT_PLAN: ShortPlan = { title: '', hook: '', coverLine: '',
 /* ---- the record ----------------------------------------------------------- */
 
 export interface Deliverables {
-  /** Shot rows, keyed by the SECTION they describe. A blank row keeps no key. */
-  shots?: Record<string, ShotRow>
+  /** Shot rows, anchored to the passage each covers, in script order (ADR 0025 addendum). */
+  shots?: ShotRow[]
+  /**
+   * The delivery mark per SECTION — a pack-declared id (`delivery.to-camera-2`, …), how
+   * the presenter delivers that part (`FR-U264`, ADR 0036 §2). Keyed by section, blank
+   * value keeps no key. It left the shot row when the row stopped being per-section.
+   */
+  deliveries?: Record<string, string>
   /** On-screen text and quote cards, in the order they were added. */
   screenNotes?: ScreenNote[]
   terms?: PronunciationTerm[]
@@ -223,19 +227,47 @@ function readText(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
-function readShotRow(value: unknown): ShotRow | null {
-  if (typeof value !== 'object' || value === null) return null
-  const raw = value as Record<string, unknown>
-  // A row written before ADR 0036 has no `delivery`; it reads as blank, which is exactly
-  // "unset", so an older document reads forward unchanged.
-  const row: ShotRow = {
-    visual: readText(raw.visual),
-    footageType: readText(raw.footageType),
-    source: readText(raw.source),
-    notes: readText(raw.notes),
-    delivery: readText(raw.delivery),
+/**
+ * Shot rows, read as an ANCHORED array (ADR 0025 addendum) — the same shape and the
+ * same tolerance `readScreenNotes` uses. A legacy per-SECTION `shots` object (a keyed
+ * map, from before this addendum) is NOT an array, so it reads as `undefined` here and
+ * is folded forward by `migrateLegacyShots`, which has the section bodies this reader
+ * deliberately does not.
+ */
+function readShots(value: unknown): ShotRow[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const seen = new Set<string>()
+  const rows: ShotRow[] = []
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue
+    const raw = item as Record<string, unknown>
+    if (typeof raw.id !== 'string' || !raw.id || seen.has(raw.id)) continue
+    if (!isAnchor(raw.anchor) || seen.has(raw.anchor.id)) continue
+    seen.add(raw.id)
+    seen.add(raw.anchor.id)
+    rows.push({
+      id: raw.id,
+      anchor: structuredClone(raw.anchor),
+      visual: readText(raw.visual),
+      footageType: readText(raw.footageType),
+      source: readText(raw.source),
+      notes: readText(raw.notes),
+      createdAt: readText(raw.createdAt),
+    })
   }
-  return isBlankShotRow(row) ? null : row
+  return rows.length > 0 ? rows : undefined
+}
+
+/** The per-section delivery map — a keyed table of non-blank id strings. */
+function readDeliveries(value: unknown): Record<string, string> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (!key.trim()) continue
+    const id = readText(item).trim()
+    if (id) out[key] = id
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 function readShortPlan(value: unknown): ShortPlan | null {
@@ -348,8 +380,10 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   if (typeof raw !== 'object' || raw === null) return EMPTY
   const value = raw as Record<string, unknown>
   const next: Deliverables = {}
-  const shots = readKeyed(value.shots, readShotRow)
+  const shots = readShots(value.shots)
   if (shots) next.shots = shots
+  const deliveries = readDeliveries(value.deliveries)
+  if (deliveries) next.deliveries = deliveries
   const screenNotes = readScreenNotes(value.screenNotes)
   if (screenNotes) next.screenNotes = screenNotes
   const terms = readTerms(value.terms)
@@ -359,10 +393,11 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   return next
 }
 
-export function isBlankShotRow(row: ShotRow): boolean {
+/** True when a shot row's hand-typed fields are all blank (its anchor is never blank). */
+export function isBlankShotRow(row: Pick<ShotRow, ShotRowField>): boolean {
   return (
     row.visual.trim() === '' && row.footageType.trim() === '' &&
-    row.source.trim() === '' && row.notes.trim() === '' && row.delivery.trim() === ''
+    row.source.trim() === '' && row.notes.trim() === ''
   )
 }
 
@@ -381,6 +416,7 @@ export function isBlankTerm(term: PronunciationTerm): boolean {
 export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
   return (
     deliverables.shots === undefined &&
+    deliverables.deliveries === undefined &&
     deliverables.screenNotes === undefined &&
     deliverables.terms === undefined &&
     deliverables.shorts === undefined
@@ -391,9 +427,9 @@ export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
 
 /**
  * Drop a key whose map has gone empty, so a record the writer has emptied leaves no
- * `shots: {}` behind. The `delete` is on a fresh copy, never on the input.
+ * `shorts: {}` behind. The `delete` is on a fresh copy, never on the input.
  */
-function withKeyed<K extends 'shots' | 'shorts'>(
+function withKeyed<K extends 'shorts' | 'deliveries'>(
   deliverables: Deliverables,
   key: K,
   map: Record<string, Deliverables[K] extends Record<string, infer V> | undefined ? V : never>,
@@ -404,25 +440,41 @@ function withKeyed<K extends 'shots' | 'shorts'>(
   return next
 }
 
-/** This section's shot row, or an empty one. Never returns undefined — a section always has a row. */
-export function shotRowFor(deliverables: Deliverables, sectionId: string): ShotRow {
-  return deliverables.shots?.[sectionId] ?? EMPTY_SHOT_ROW
+/* ---- shot rows: this section's delivery mark, and per-passage rows ---------- */
+
+/** This section's delivery mark id, or '' when unset. */
+export function sectionDelivery(deliverables: Deliverables, sectionId: string): string {
+  return deliverables.deliveries?.[sectionId] ?? ''
 }
 
-/** Patch one field of one section's shot row. Blanking the whole row removes its key. */
-export function setShotRowField(
+/** Set (or, on a blank value, clear) one section's delivery mark. Residue-free. */
+export function setSectionDelivery(
   deliverables: Deliverables,
   sectionId: string,
-  field: keyof ShotRow,
   value: string,
 ): Deliverables {
-  const current = shotRowFor(deliverables, sectionId)
-  if (current[field] === value) return deliverables
-  const row: ShotRow = { ...current, [field]: value }
-  const map = { ...(deliverables.shots ?? {}) }
-  if (isBlankShotRow(row)) delete map[sectionId]
-  else map[sectionId] = row
-  return withKeyed(deliverables, 'shots', map)
+  if (sectionDelivery(deliverables, sectionId) === value.trim()) return deliverables
+  const map = { ...(deliverables.deliveries ?? {}) }
+  if (value.trim()) map[sectionId] = value.trim()
+  else delete map[sectionId]
+  return withKeyed(deliverables, 'deliveries', map)
+}
+
+/** Patch one field of one shot row, by its own id. A blank-fielded row is KEPT — its
+ * anchor is the writer's mark, so unlike the old per-section rows it is not residue. */
+export function setShotRowField(
+  deliverables: Deliverables,
+  rowId: string,
+  field: ShotRowField,
+  value: string,
+): Deliverables {
+  const rows = deliverables.shots ?? []
+  const index = rows.findIndex((row) => row.id === rowId)
+  const current = rows[index]
+  if (!current || current[field] === value) return deliverables
+  const list = [...rows]
+  list[index] = { ...current, [field]: value }
+  return { ...deliverables, shots: list }
 }
 
 /** This section's short plan, or an empty one. */
@@ -490,6 +542,126 @@ export function removePronunciationTerm(deliverables: Deliverables, id: string):
   const remaining = terms.filter((term) => term.id !== id)
   if (remaining.length > 0) next.terms = remaining
   else delete next.terms
+  return next
+}
+
+/* ---- shot rows: add, remove, re-anchor -------------------------------------
+ *
+ * A shot row is anchored exactly like a screen note, so these are its screen-note
+ * siblings and detach by identical rules. The CAPTURE happens in `document.ts`
+ * (`createShotRow`), through the same one `captureDurableTextRange` implementation.
+ */
+
+export interface ShotRowStamp {
+  rowId: string
+  anchorId: string
+  now: string
+}
+
+/** A blank-fielded shot row over an already-captured durable range. */
+export function makeShotRow(
+  sectionId: string,
+  stamp: ShotRowStamp,
+  captured: DurableTextRange,
+): ShotRow {
+  return {
+    id: stamp.rowId,
+    anchor: { ...captured, sectionId },
+    ...EMPTY_SHOT_FIELDS,
+    createdAt: stamp.now,
+  }
+}
+
+/**
+ * Fold a legacy per-SECTION shot map (from before this addendum) into the anchored shape
+ * — the ONE place the migration lives, so the document loader and the `.ktb` importer
+ * fold it identically (lossless, deterministic, no `Date`/random).
+ *
+ * Each old row splits: its DELIVERY becomes the section's delivery mark, and its typed
+ * fields become one row anchored over the WHOLE section it described. A section with an
+ * empty body (or one the document no longer has) has no passage to anchor to, so its
+ * typed fields are dropped — an empty section is not a real beat; its delivery travels.
+ * Ids are minted deterministically from the section id, so re-folding is idempotent.
+ */
+export function foldLegacyShotMap(
+  legacy: Record<string, unknown>,
+  sectionBodyOf: (sectionId: string) => string | undefined,
+  createdAt: string,
+): { shots: ShotRow[]; deliveries: Record<string, string> } {
+  const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+  const shots: ShotRow[] = []
+  const deliveries: Record<string, string> = {}
+  for (const [sectionId, value] of Object.entries(legacy)) {
+    if (!sectionId.trim() || typeof value !== 'object' || value === null) continue
+    const fields = value as Record<string, unknown>
+    const delivery = str(fields.delivery).trim()
+    if (delivery) deliveries[sectionId] = delivery
+    const visual = str(fields.visual)
+    const footageType = str(fields.footageType)
+    const source = str(fields.source)
+    const notes = str(fields.notes)
+    if (!visual.trim() && !footageType.trim() && !source.trim() && !notes.trim()) continue
+    const body = sectionBodyOf(sectionId) ?? ''
+    const captured = body.length > 0
+      ? captureDurableTextRange(body, 0, body.length, `legacy-shot-anchor:${sectionId}`)
+      : null
+    if (!captured) continue
+    shots.push({
+      id: `legacy-shot:${sectionId}`,
+      anchor: { ...captured, sectionId },
+      visual, footageType, source, notes,
+      createdAt,
+    })
+  }
+  return { shots, deliveries }
+}
+
+/** Append a shot row, refusing a duplicate row or anchor id. Same reference on refusal. */
+export function addShotRow(deliverables: Deliverables, row: ShotRow): Deliverables {
+  const rows = deliverables.shots ?? []
+  const ids = new Set(rows.flatMap((item) => [item.id, item.anchor.id]))
+  if (ids.has(row.id) || ids.has(row.anchor.id)) return deliverables
+  return { ...deliverables, shots: [...rows, row] }
+}
+
+export function removeShotRow(deliverables: Deliverables, id: string): Deliverables {
+  const rows = deliverables.shots ?? []
+  if (!rows.some((row) => row.id === id)) return deliverables
+  const next: Deliverables = { ...deliverables }
+  const remaining = rows.filter((row) => row.id !== id)
+  if (remaining.length > 0) next.shots = remaining
+  else delete next.shots
+  return next
+}
+
+export const shotRowsForSection = (
+  deliverables: Deliverables,
+  sectionId: string,
+): ShotRow[] => (deliverables.shots ?? []).filter((row) => row.anchor.sectionId === sectionId)
+
+/** Re-anchor every shot row in one section against its new body — the screen-note move. */
+export function reanchorShotRows(deliverables: Deliverables, sectionId: string, nextBody: string): Deliverables {
+  const rows = deliverables.shots
+  if (!rows) return deliverables
+  let changed = false
+  const list = rows.map((row) => {
+    if (row.anchor.sectionId !== sectionId) return row
+    const anchor: RangeAnchor = { ...reanchorDurableTextRange(row.anchor, nextBody), sectionId }
+    if (JSON.stringify(anchor) === JSON.stringify(row.anchor)) return row
+    changed = true
+    return { ...row, anchor }
+  })
+  return changed ? { ...deliverables, shots: list } : deliverables
+}
+
+/** Drop every shot row belonging to a section — the move a Cut makes. */
+export function removeShotRowsForSection(deliverables: Deliverables, sectionId: string): Deliverables {
+  const rows = deliverables.shots ?? []
+  const remaining = rows.filter((row) => row.anchor.sectionId !== sectionId)
+  if (remaining.length === rows.length) return deliverables
+  const next: Deliverables = { ...deliverables }
+  if (remaining.length > 0) next.shots = remaining
+  else delete next.shots
   return next
 }
 
@@ -668,8 +840,10 @@ export function sliceDeliverablesForSection(
   const slice: Deliverables = {}
   const notes = screenNotesForSection(deliverables, sectionId)
   if (notes.length > 0) slice.screenNotes = structuredClone(notes)
-  const shot = deliverables.shots?.[sectionId]
-  if (shot) slice.shots = { [sectionId]: { ...shot } }
+  const shots = shotRowsForSection(deliverables, sectionId)
+  if (shots.length > 0) slice.shots = structuredClone(shots)
+  const delivery = deliverables.deliveries?.[sectionId]
+  if (delivery) slice.deliveries = { [sectionId]: delivery }
   const short = deliverables.shorts?.[sectionId]
   if (short) slice.shorts = { [sectionId]: { ...short } }
   return slice
@@ -686,16 +860,28 @@ export function restoreDeliverablesForSection(
   slice: Deliverables,
 ): Deliverables {
   if (isDeliverablesEmpty(slice)) return deliverables
+  // The anchored records (screen notes AND shot rows) are restored all-or-nothing on any
+  // id clash, the `restoreRangeComments` rule, so a conflicting restore changes nothing.
   const notes = slice.screenNotes ?? []
-  const owned = new Set((deliverables.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]))
+  const shots = slice.shots ?? []
+  const owned = new Set([
+    ...(deliverables.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]),
+    ...(deliverables.shots ?? []).flatMap((row) => [row.id, row.anchor.id]),
+  ])
   if (notes.some((note) => note.anchor.sectionId !== sectionId || owned.has(note.id) || owned.has(note.anchor.id))) {
+    return deliverables
+  }
+  if (shots.some((row) => row.anchor.sectionId !== sectionId || owned.has(row.id) || owned.has(row.anchor.id))) {
     return deliverables
   }
   let next: Deliverables = { ...deliverables }
   if (notes.length > 0) next.screenNotes = [...(deliverables.screenNotes ?? []), ...structuredClone(notes)]
-  const shot = slice.shots?.[sectionId]
-  // A row the writer has since typed into wins: restoring must never overwrite live work.
-  if (shot && !next.shots?.[sectionId]) next = withKeyed(next, 'shots', { ...(next.shots ?? {}), [sectionId]: shot })
+  if (shots.length > 0) next.shots = [...(deliverables.shots ?? []), ...structuredClone(shots)]
+  const delivery = slice.deliveries?.[sectionId]
+  // A value the writer has since set wins: restoring must never overwrite live work.
+  if (delivery && !next.deliveries?.[sectionId]) {
+    next = withKeyed(next, 'deliveries', { ...(next.deliveries ?? {}), [sectionId]: delivery })
+  }
   const short = slice.shorts?.[sectionId]
   if (short && !next.shorts?.[sectionId]) {
     next = withKeyed(next, 'shorts', { ...(next.shorts ?? {}), [sectionId]: short })
@@ -703,13 +889,14 @@ export function restoreDeliverablesForSection(
   return next
 }
 
-/** Drop the per-section rows belonging to a section — the other half of a Cut. */
+/** Drop the per-section keyed records belonging to a section — the other half of a Cut.
+ * (Anchored shot rows are dropped by `removeShotRowsForSection`, the screen-note move.) */
 export function removeSectionKeyedDeliverables(deliverables: Deliverables, sectionId: string): Deliverables {
   let next = deliverables
-  if (next.shots?.[sectionId]) {
-    const map = { ...next.shots }
+  if (next.deliveries?.[sectionId]) {
+    const map = { ...next.deliveries }
     delete map[sectionId]
-    next = withKeyed(next, 'shots', map)
+    next = withKeyed(next, 'deliveries', map)
   }
   if (next.shorts?.[sectionId]) {
     const map = { ...next.shorts }
@@ -927,26 +1114,64 @@ export function screenNoteQuoteStatement(choice: ScreenNoteQuoteChoice): string 
 /* ---- the shot list, as rows ------------------------------------------------ */
 
 export interface ShotListRow {
+  /** The shot row's own id — for the view's key, reveal target and edit/remove calls. */
+  id: string
+  /** The section the marked passage lives in. */
   sectionId: string
-  /** 1-based position — every published template carries a row identifier. */
+  /** 1-based position across the whole list — every published template carries one. */
   ordinal: number
-  /** The section's own title, which is what the writer will recognise it by. */
+  /** The section's own title, so the reader knows which part of the script this is. */
   sectionTitle: string
+  /** The passage this shot covers — `anchor.quote`, the words the writer marked. */
+  passage: string
+  /** The line has moved out from under the anchor (ADR 0019). Visible, never dropped. */
+  detached: boolean
   row: ShotRow
 }
 
 /**
- * The shot list this script currently makes: every section, in order, including an
- * empty one — an empty section is a real part of the outline, and hiding it would
- * make the list quietly disagree with the tree.
+ * The shot list this script makes: one row per WRITER-MARKED passage (ADR 0025
+ * addendum), in script order — walked section by section, and within a section by where
+ * the mark falls. A row whose section is gone is inert but kept (dropping it would
+ * destroy words the writer typed), listed last with its section named "Section removed".
+ * A section with no marked passages has no rows: who decides a row exists is the writer.
  */
 export function shotListRows(doc: StudioDocument, deliverables: Deliverables): ShotListRow[] {
-  return doc.sections.map((section, index) => ({
-    sectionId: section.id,
-    ordinal: index + 1,
-    sectionTitle: section.title || 'Untitled section',
-    row: shotRowFor(deliverables, section.id),
-  }))
+  const rows = deliverables.shots ?? []
+  const bySection = new Map<string, ShotRow[]>()
+  for (const row of rows) {
+    const list = bySection.get(row.anchor.sectionId) ?? []
+    list.push(row)
+    bySection.set(row.anchor.sectionId, list)
+  }
+  const out: ShotListRow[] = []
+  let ordinal = 0
+  const push = (row: ShotRow, sectionTitle: string): void => {
+    ordinal += 1
+    out.push({
+      id: row.id,
+      sectionId: row.anchor.sectionId,
+      ordinal,
+      sectionTitle,
+      passage: row.anchor.quote,
+      detached: row.anchor.state !== 'attached',
+      row,
+    })
+  }
+  for (const section of doc.sections) {
+    const list = bySection.get(section.id)
+    if (!list) continue
+    bySection.delete(section.id)
+    // Attached first, in the order the marks fall; a detached row's `start` is stale, so
+    // it keeps its place in the section rather than jumping the queue on a dead number.
+    list.sort((a, b) => Number(a.anchor.state !== 'attached') - Number(b.anchor.state !== 'attached') || a.anchor.start - b.anchor.start)
+    for (const row of list) push(row, section.title || 'Untitled section')
+  }
+  // Whatever is left is anchored to a section this document no longer has — inert, kept.
+  for (const list of bySection.values()) {
+    for (const row of list) push(row, 'Section removed')
+  }
+  return out
 }
 
 /* ---- the shorts list, as rows ---------------------------------------------- */
@@ -998,10 +1223,21 @@ export function remapDeliverables(
     for (const [sectionId, value] of Object.entries(map)) out[mapSectionId(sectionId)] = value
     return out
   }
-  const shots = remapKeyed(deliverables.shots)
-  if (shots) next.shots = shots
+  const deliveries = remapKeyed(deliverables.deliveries)
+  if (deliveries) next.deliveries = deliveries
   const shorts = remapKeyed(deliverables.shorts)
   if (shorts) next.shorts = shorts
+  if (deliverables.shots) {
+    next.shots = deliverables.shots.map((row) => ({
+      ...structuredClone(row),
+      id: mapOwnedId(row.id),
+      anchor: {
+        ...row.anchor,
+        id: mapOwnedId(row.anchor.id),
+        sectionId: mapSectionId(row.anchor.sectionId),
+      },
+    }))
+  }
   if (deliverables.screenNotes) {
     next.screenNotes = deliverables.screenNotes.map((note) => ({
       ...structuredClone(note),

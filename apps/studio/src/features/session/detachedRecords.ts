@@ -14,9 +14,9 @@ import { deliverablesOf, type StudioDocument } from '@katib/core'
  * phrase) is never miscounted as lost, and a record that was already detached stays quiet.
  */
 
-type Kind = 'comment' | 'onScreenText' | 'quoteCard' | 'sourceLink'
+type Kind = 'comment' | 'onScreenText' | 'quoteCard' | 'shotRow' | 'sourceLink'
 
-const KINDS: readonly Kind[] = ['comment', 'onScreenText', 'quoteCard', 'sourceLink']
+const KINDS: readonly Kind[] = ['comment', 'onScreenText', 'quoteCard', 'shotRow', 'sourceLink']
 
 /** The writer's own words for each kind — never the internal id. */
 const LABELS: Record<Kind, { one: string; many: string }> = {
@@ -25,12 +25,14 @@ const LABELS: Record<Kind, { one: string; many: string }> = {
   // own notice: "On-screen text added."), so it does not pluralise.
   onScreenText: { one: 'on-screen text', many: 'on-screen text' },
   quoteCard: { one: 'quote card', many: 'quote cards' },
+  shotRow: { one: 'shot-list row', many: 'shot-list rows' },
   sourceLink: { one: 'source link', many: 'source links' },
 }
 
 /** Every record's id, per kind, for whichever ones are currently attached. */
 function attachedIds(doc: StudioDocument): Record<Kind, Set<string>> {
-  const notes = deliverablesOf(doc).screenNotes ?? []
+  const deliverables = deliverablesOf(doc)
+  const notes = deliverables.screenNotes ?? []
   return {
     comment: new Set(
       (doc.comments ?? []).filter((c) => c.anchor.state === 'attached').map((c) => c.id),
@@ -40,6 +42,9 @@ function attachedIds(doc: StudioDocument): Record<Kind, Set<string>> {
     ),
     quoteCard: new Set(
       notes.filter((n) => n.kind === 'quote-card' && n.anchor.state === 'attached').map((n) => n.id),
+    ),
+    shotRow: new Set(
+      (deliverables.shots ?? []).filter((row) => row.anchor.state === 'attached').map((row) => row.id),
     ),
     sourceLink: new Set(
       (doc.passageLinks ?? [])

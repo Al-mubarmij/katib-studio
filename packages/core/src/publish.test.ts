@@ -47,6 +47,7 @@ const LABELS: DeliverableExportLabels = {
   shotColumns: {
     ordinal: '#',
     section: 'Section',
+    passage: 'Passage',
     visual: 'On screen',
     footageType: 'Footage type',
     source: 'Source',
@@ -131,7 +132,17 @@ function makeDocument(overrides: Partial<StudioDocument> = {}): StudioDocument {
       pinnedComment: 'Sources in the description.',
     },
     deliverables: {
-      shots: { s1: { visual: 'Archive of the control room', footageType: 'archive', source: 'IAEA', notes: '', delivery: '' } },
+      shots: [
+        {
+          id: 'shot-1',
+          anchor: {
+            id: 'shot-a1', sectionId: 's1', start: 11, end: 22,
+            quote: 'the reactor', prefix: 'It was not ', suffix: ' that failed first.', state: 'attached',
+          },
+          visual: 'Archive of the control room', footageType: 'archive', source: 'IAEA', notes: '',
+          createdAt: NOW,
+        },
+      ],
       terms: [{ id: 't1', term: 'Chernobyl', respelling: 'chur-NOH-bil' }],
     },
     createdAt: NOW,

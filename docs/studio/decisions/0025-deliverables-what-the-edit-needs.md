@@ -214,3 +214,93 @@ difference is who created the row, and it is commented where it is decided.
   the same document over the same anchor.
 - Ordinary content exports are unchanged, and no deliverable serializer joins the Export
   menu — the manuscript exports and the handoff exports stay distinct promises.
+
+## Addendum — the shot list is anchored passages, not sections (2026-08-20)
+
+Item #4 of the owner-directed de-personalization pass (`roadmap.md`, "The
+de-personalization pass"). The audit `research/shot-lists-av-scripts-and-paper-edits.md`
+checked this ADR's own granularity claim against this ADR's own cited sources and
+**refuted it**: none of the three trade forms keys a row to a whole outline section. A
+classic camera shot list is one row per SHOT; a two-column AV script is one row per
+SYNCHRONISED MOMENT (Celtx's own words: "every row should represent one synchronized
+moment"); a documentary paper edit is one row per QUOTE. The load-bearing finding: **who
+decides where a row exists is a more important question than how many rows there are.**
+This ADR let the STUDIO decide (one row per section, whether anyone wanted it or not); the
+writer should decide, by marking the passage a shot covers. The boundary this ADR drew
+against inventing camera information (shot size, angle, lens) is correct and untouched.
+
+**The decision.** A shot row is now an ANCHORED record on the same durable-range substrate
+comments, exact links and on-screen text already ride — the ordered, zero-to-many
+`ScreenNote[]` shape, applied to `ShotRow`. `Deliverables.shots` moves from
+`Record<sectionId, ShotRow>` to `ShotRow[]`, and `ShotRow` gains `id`, `anchor:
+RangeAnchor` and `createdAt`. The passage is `anchor.quote` — never a field, so it cannot
+drift from the script and it detaches visibly when the line is rewritten (ADR 0019), the
+same rule a quote card follows. The hand-typed fields (visual · footage type · source ·
+notes) stay. Rows read back in **script order** — section by section, then by where the
+mark falls within a section — with orphan rows (a section since removed) kept, inert, and
+listed last, because dropping them would destroy words the writer typed. There is no more
+"a row per section": a section can carry as many marked passages as it has beats, or none.
+Everything the substrate already gives a screen note is now a shot row's too — re-anchoring
+in `updateSection`'s one funnel, the Cut slice/restore all-or-nothing rule, `.ktb`
+validation and identity claiming across live/History/Cut, and remint on Duplicate/import.
+
+**Delivery (`FR-U264`) moved OUT of the row and stays per-SECTION**, in its own
+`deliveries?: Record<sectionId, string>` map. How a part is performed ("To camera",
+"Voice-over") is a property of the presenter's mode over a whole section, and this studio's
+canvas gutter marker is per-section by construction; the reason ADR 0036 §2 gave for
+putting delivery on the row — "the row already IS this studio's video column, keyed by
+section" — was exactly the per-section grain this addendum removes, so its home follows the
+grain, not the row. Both FR-U264 surfaces are preserved: the canvas gutter marker is
+UNCHANGED (it now reads `sectionDelivery`), and the shot list still states delivery — once
+per section, in each section's group banner. The `deliveries` map inherits the section-keyed
+plumbing `shots` vacated (slice/restore/remove/remint), so the change is a clean swap of
+which record uses which lifecycle, not a new one.
+
+**Migration is lossless and the writer's own act is never required.** A legacy per-section
+`shots` map (from before this addendum) is folded forward by ONE shared primitive,
+`foldLegacyShotMap` — each old row splits, its delivery into the section's `deliveries`
+entry and its typed fields into a row anchored over the WHOLE section it described (the
+honest reading of "this row covered this section", which the writer then refines into finer
+marked passages or deletes). It runs in the document loader (`migrateLegacyShots`, the
+`migrateLegacyNotes` posture — pure but for minting ids, nothing rewritten on disk until the
+first edit, idempotent) AND in the `.ktb` importer (so an old archive still imports rather
+than being rejected over an old shape). A section with an empty body has no passage to
+anchor to, so its typed fields are dropped — an empty section is not a real beat; its
+delivery still travels.
+
+**The view is the standard grouped-by-scene shot list.** One group per SECTION in script
+order — each group states the section (a locator into the manuscript) and its one Delivery
+control, then its marked beats as rows (Passage · Visual · Footage type · Source · Notes ·
+Remove). Delivery is per-section and therefore always settable, not only where a passage is
+marked. A section with no marks shows its banner and "No shots marked in this section yet".
+When the production declares no delivery vocabulary, only sections that actually carry a
+mark appear. **The entry point is the selection bar** — "Shot list" joins "Add comment",
+"On-screen text" and "Quote card" beside it, because the selection bar is the primary
+discoverable route (the comment-discoverability lesson) — plus `Insert ▸ Add to shot list`
+and right-click, all one registry command (`edit.addShotRow`). Marking a passage leaves the
+writer in the script with a sticky "Open it" notice (F6, C-046). A detached shot row
+surfaces in Findings under a "Shot list" chip and posts the shared aggregate detach notice,
+exactly as a detached screen note does.
+
+**Named as NOT built, so it cannot be lost by omission (ADR 0008).** A canvas marks-ladder
+voice for shot passages — a shot anchor has no in-canvas decoration yet, unlike a comment,
+a source link or a screen note; the passage is still visible and jumpable from the shot
+list, and its detachment still surfaces (Findings, the notice, the row's own marker), so
+this is a visual enhancement, deliberately deferred. And per-PASSAGE delivery — delivery
+stays per-section, which is a real production pattern (a section is often one delivery mode
+over many visual beats) and preserves the shipped canvas marker; a finer grain is a
+separate later decision. The shot-list CSV keeps its Passage column; a detached passage is
+noted in the readable HTML page but the flat CSV stays clean.
+
+**Acceptance.** Core `documentDeliverables`, `document`, `deliverableExports` and `ktb`
+tests rewritten for the anchored model, plus new tests for the ordering, the per-section
+delivery split, the legacy fold (loader and `.ktb`), and orphan handling; studio
+`DeliverablesView`, `SelectionCommentBar`, `contextMenus`, `accessibleNames` and the
+FR-U264 integration tests updated. Gate green: **880 core + 1,322 Studio** tests, typecheck,
+ESLint + Stylelint, build, Feature Register (no row moved — re-shaping a shipped feature is
+not a recovered capability), `studio:a11y`, `git diff --check`. Fresh-browser verified: the
+shot list drew every section as a group with its per-section Delivery and the Passage-led
+columns; selecting "reactor" in the script raised the selection bar with the "Shot list"
+action; taking it created a row anchored to "reactor", left the writer in the script with
+the "Open it" notice, and revealed the row with its Visual field focused; zero console
+errors.

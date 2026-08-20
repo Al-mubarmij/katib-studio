@@ -34,7 +34,8 @@ function render(props: {
   onAddComment?: () => void
   onAddOnScreenText?: () => void
   onAddQuoteCard?: () => void
-  screenNoteLabels?: { onScreenText: string; quoteCard: string }
+  screenNoteLabels?: { onScreenText: string; quoteCard: string; shotList: string }
+  onAddShotRow?: () => void
   unavailableReason?: string
   onToggleMark?: (kind: TextMarkKind, value?: string) => void
   activeMarks?: readonly { kind: TextMarkKind; value?: string }[]
@@ -52,6 +53,7 @@ function render(props: {
         onAddComment={props.onAddComment ?? (() => undefined)}
         onAddOnScreenText={props.onAddOnScreenText}
         onAddQuoteCard={props.onAddQuoteCard}
+        onAddShotRow={props.onAddShotRow}
         screenNoteLabels={props.screenNoteLabels}
         unavailableReason={props.unavailableReason}
         onToggleMark={props.onToggleMark}
@@ -170,9 +172,10 @@ describe('the on-screen-text and quote-card buttons', () => {
       getRect: () => RECT,
       onAddOnScreenText: () => undefined,
       onAddQuoteCard: () => undefined,
-      screenNoteLabels: { onScreenText: 'On-screen text', quoteCard: 'Quote card' },
+      onAddShotRow: () => undefined,
+      screenNoteLabels: { onScreenText: 'On-screen text', quoteCard: 'Quote card', shotList: 'Shot list' },
     })
-    expect(labels()).toEqual(['Add comment', 'On-screen text', 'Quote card'])
+    expect(labels()).toEqual(['Add comment', 'On-screen text', 'Quote card', 'Shot list'])
     act(() => root.unmount())
   })
 

@@ -91,6 +91,8 @@ function contextWithEditor(): CommandContext {
       addOnScreenText: noop,
       addQuoteCard: noop,
       canAddScreenNote: true,
+      addShotRow: noop,
+      canAddShotRow: true,
       canPublish: true,
       publish: noop,
     },
@@ -179,7 +181,7 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the five selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum)', () => {
+  it('offers the six selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum)', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
       'edit.mark.bold',
@@ -190,6 +192,7 @@ describe('context menus are accelerators, never the only route', () => {
       'edit.mark.color',
       'edit.addOnScreenText',
       'edit.addQuoteCard',
+      'edit.addShotRow',
       'edit.toggleReel',
       'edit.addComment',
       'edit.linkSourcePassage',

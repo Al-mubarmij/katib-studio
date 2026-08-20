@@ -1142,6 +1142,20 @@ const REGISTRY: CommandEntry[] = [
         : 'Open a project first.',
     run: (c) => c.editor?.addQuoteCard?.(),
   },
+  {
+    // A shot-list row starts from the same gesture — a selected passage the shot covers
+    // (ADR 0025 addendum) — so it sits beside the two above and shares their shape.
+    id: 'edit.addShotRow',
+    label: 'Add to shot list',
+    menu: ['Insert'],
+    group: 'notes',
+    enabled: (c) => inEditor(c) && c.editor?.canAddShotRow === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select the passage in the script this shot covers first.'
+        : 'Open a project first.',
+    run: (c) => c.editor?.addShotRow?.(),
+  },
 
   // ---- Markers -----------------------------------------------------------
   /**

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -66,6 +66,9 @@ interface ShelfProps {
   /** Detached quote cards and on-screen text, caller-filtered (C-018). */
   screenNotes?: ScreenNote[]
   onJumpScreenNote?: (note: ScreenNote) => void
+  /** Detached shot-list rows, caller-filtered (ADR 0025 addendum). */
+  shotRows?: ShotListRow[]
+  onJumpShotRow?: (row: ShotListRow) => void
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -107,6 +110,8 @@ export function Shelf({
   onJumpSourceLink,
   screenNotes,
   onJumpScreenNote,
+  shotRows,
+  onJumpShotRow,
   onJumpComment,
   sections,
   format,
@@ -150,6 +155,8 @@ export function Shelf({
             onJumpSourceLink={onJumpSourceLink}
             screenNotes={screenNotes}
             onJumpScreenNote={onJumpScreenNote}
+            shotRows={shotRows}
+            onJumpShotRow={onJumpShotRow}
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}

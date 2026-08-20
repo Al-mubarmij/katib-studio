@@ -166,13 +166,14 @@ export interface DeliverablesProfile {
   shotColumns: {
     ordinal: string
     section: string
+    passage: string
     visual: string
     footageType: string
     source: string
     notes: string
     delivery: string
   }
-  /** Where the shot list's one-row-per-section shape comes from. */
+  /** Where the shot list's one-row-per-marked-passage shape comes from. */
   shotListNote: string
   /**
    * The shorts list's column headers, in order — data for the same reason
@@ -237,7 +238,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       id: 'deliverable.shot-list',
       label: 'Shot list',
       blurb:
-        'What the edit puts on screen over each part of the script, and where it comes from. One row per section.',
+        'What the edit puts on screen over the script, and where it comes from. Mark a passage in the script to add a row — as many or as few as the piece needs.',
     },
     {
       id: 'deliverable.on-screen-text',
@@ -309,13 +310,16 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
   shotColumns: {
     ordinal: '#',
     section: 'Section',
+    // The passage the writer marked — the audio side of a two-column AV script, the words
+    // the picture goes over. It is the anchor's own quote, never retyped (ADR 0025 addendum).
+    passage: 'Passage',
     visual: 'Visual',
     footageType: 'Footage type',
     source: 'Source',
     notes: 'Notes',
     // "Delivery" rather than "Camera": half the values are not a camera call at all
     // (voice-over, off camera), and R3's own framing for FR-U264 is the presenter's
-    // DELIVERY, not the camera department's plan.
+    // DELIVERY, not the camera department's plan. Per SECTION since the ADR 0025 addendum.
     delivery: 'Delivery',
   },
   // "Cover line" rather than "Thumbnail": YouTube's own Help calls the per-Short
@@ -347,7 +351,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     note: 'Copies this short into its own document in the same project — its words, its title, its cover line and its caption. The marked short stays in the script exactly as it is; nothing is moved and nothing is removed.',
   },
   shotListNote:
-    'One row per section, because that is the shape of an AV script and a documentary paper edit — what they hear on one side, what they see on the other. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',
+    'One row per passage you mark in the script — the shape of a two-column AV script and a documentary paper edit, where each row is one synchronised moment: what they hear on one side, what they see on the other. You decide where a row goes by marking the words it covers, so a section can have as many rows as it has beats, or none. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',
   captions: {
     charactersPerLine: {
       value: 42,

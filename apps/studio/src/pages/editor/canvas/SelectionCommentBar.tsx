@@ -63,12 +63,14 @@ interface SelectionCommentBarProps {
   onAddOnScreenText?: () => void
   /** Start a quote card — the same path as Edit ▸ Add quote card. */
   onAddQuoteCard?: () => void
+  /** Start a shot-list row over the selection — the same path as Insert ▸ Add to shot list. */
+  onAddShotRow?: () => void
   /**
    * Writer-facing labels, from the deliverables pack, so no wording is invented here.
    * They name the ACTION, which is the name the Edit menu, the tree row and the view
    * this bar opens all use — see the note beside their source in `EditorPage`.
    */
-  screenNoteLabels?: { onScreenText: string; quoteCard: string }
+  screenNoteLabels?: { onScreenText: string; quoteCard: string; shotList: string }
   /**
    * Why none of these actions applies to the current selection, in one sentence — set
    * for a selection that crosses a section break, which all three anchored kinds are
@@ -101,6 +103,7 @@ export function SelectionCommentBar({
   onAddComment,
   onAddOnScreenText,
   onAddQuoteCard,
+  onAddShotRow,
   screenNoteLabels,
   unavailableReason,
   onToggleMark,
@@ -235,6 +238,20 @@ export function SelectionCommentBar({
           }}
         >
           {screenNoteLabels?.quoteCard ?? 'Quote card'}
+        </button>
+      )}
+      {onAddShotRow && (
+        <button
+          type="button"
+          className="pc-comment-bar-btn"
+          aria-disabled={disabled || undefined}
+          title={disabled ? unavailableReason : undefined}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (!disabled) onAddShotRow()
+          }}
+        >
+          {screenNoteLabels?.shotList ?? 'Shot list'}
         </button>
       )}
       {unavailableReason && (

@@ -3,10 +3,11 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createScreenNote,
+  createShotRow,
   deliverablesOf,
   editScreenNote,
+  editShotRow,
   setShortPlanField,
-  setShotRowField,
   withDeliverables,
   type Deliverables,
   type Format,
@@ -50,6 +51,9 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
         onEditScreenNote={() => {}}
         onSetScreenNoteQuoteState={() => {}}
         onRemoveScreenNote={() => {}}
+        onEditShotRow={() => {}}
+        onRemoveShotRow={() => {}}
+        onSetSectionDelivery={() => {}}
         onLocateSection={() => {}}
         onLinkSourcePassage={() => {}}
         onOpenMaterial={() => {}}
@@ -85,82 +89,107 @@ describe('the Deliverables overview', () => {
   })
 })
 
+/** Mark a passage as a shot row over a document (ADR 0025 addendum). */
+let shotSeq = 0
+function withShot(
+  document: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  fields: Partial<Record<'visual' | 'footageType' | 'source' | 'notes', string>> = {},
+): { document: StudioDocument; rowId: string } {
+  shotSeq += 1
+  const rowId = `sh-${shotSeq}`
+  let next = createShotRow(document, sectionId, start, end, { rowId, anchorId: `sha-${shotSeq}`, now: NOW })
+  for (const [field, value] of Object.entries(fields)) {
+    next = editShotRow(next, rowId, field as 'visual', value)
+  }
+  return { document: next, rowId }
+}
+
 describe('the shot list', () => {
-  it('has one row per section, in order, including an empty one', () => {
-    render(doc({ sections: [...doc().sections, { id: 's3', title: 'CTA', body: '' }] }), 'deliverable.shot-list')
-    const rows = [...host.querySelectorAll('.dl-table tbody tr')]
-    expect(rows).toHaveLength(3)
-    expect(rows.map((row) => row.querySelector('.dl-table__section')?.textContent)).toEqual([
-      'Hook',
-      'Context',
-      'CTA',
-    ])
+  it('groups by section (delivery per section) with no passage rows until a mark is added', () => {
+    render(doc(), 'deliverable.shot-list')
+    // Both sections show as groups (delivery is per-section), but no passage rows yet.
+    expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
+    expect(host.querySelectorAll('[data-shot-row-id]')).toHaveLength(0)
   })
 
-  it('names the type column "Footage type", never "Shot type"', () => {
-    render(doc(), 'deliverable.shot-list')
+  it('adds one row per mark, in script order — never one-per-section', () => {
+    // Two marks in s1 and one in s2; s1 before s2, and within s1 the earlier mark first.
+    let document = doc()
+    ;({ document } = withShot(document, 's2', 0, 3)) // marked first, but s2 comes second
+    ;({ document } = withShot(document, 's1', 4, 11)) // "reactor" (later in s1)
+    ;({ document } = withShot(document, 's1', 0, 3)) // "The" (earlier in s1)
+    render(document, 'deliverable.shot-list')
+    const passages = [...host.querySelectorAll('.dl-table__passage')].map((el) => el.textContent)
+    expect(passages).toHaveLength(3)
+    expect(passages[0]).toContain('The')
+    expect(passages[1]).toContain('reactor')
+    expect(passages[2]).toContain('The')
+    // Still two section groups: the two passages nest under s1's group, not two s1 groups.
+    expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
+  })
+
+  it('names the type column "Footage type", never "Shot type"; the passage leads', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list')
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    // Delivery sits before Visual: how the part is PERFORMED, then what is seen over it
-    // (`FR-U264`, ADR 0036 §2).
-    expect(headers).toEqual([
-      '#',
-      'Section',
-      'Delivery',
-      'Visual',
-      'Footage type',
-      'Source',
-      'Notes',
-    ])
+    expect(headers).toEqual(['#', 'Passage', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
     expect(headers).not.toContain('Shot type')
-    // "Delivery", never "Camera": half the vocabulary is not a camera call at all.
     expect(headers).not.toContain('Camera')
   })
 
-  it('offers the pack’s footage vocabulary, not a hardcoded one', () => {
-    render(doc(), 'deliverable.shot-list')
-    // The row now has two selects — Delivery first, then Footage type — and both are
-    // built from the pack, which is the whole point of the assertion.
-    const selects = [...host.querySelectorAll('.dl-select')]
-    const values = (el: Element | undefined) =>
-      [...(el?.querySelectorAll('option') ?? [])].map((option) => option.value)
-    expect(values(selects[0])).toEqual(['', ...PROFILE.deliveryMarks.map((mark) => mark.id)])
-    expect(values(selects[1])).toEqual(['', ...PROFILE.footageTypes.map((type) => type.id)])
+  it('offers the pack’s footage vocabulary on a row, not a hardcoded one', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list')
+    // The row's footage select (a passage row carries `data-shot-row-id`; the section
+    // banner's delivery select does not).
+    const footage = host.querySelector('[data-shot-row-id] .dl-select')
+    const optionValues = [...(footage?.querySelectorAll('option') ?? [])].map((o) => o.value)
+    expect(optionValues).toEqual(['', ...PROFILE.footageTypes.map((type) => type.id)])
   })
 
-  it('offers the pack’s DELIVERY vocabulary, and nothing when the pack declares none', () => {
-    render(doc(), 'deliverable.shot-list')
-    const first = host.querySelector('.dl-select')
-    expect([...(first?.querySelectorAll('option') ?? [])].map((o) => o.textContent)).toContain(
+  it('states the DELIVERY per section, and nothing when the pack declares none', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list')
+    const delivery = host.querySelector('.dl-shot-group__delivery select')
+    expect([...(delivery?.querySelectorAll('option') ?? [])].map((o) => o.textContent)).toContain(
       'To camera 2',
     )
-    // A production with no delivery vocabulary loses the column entirely, rather than
-    // showing an empty picker (the same rule a node with no data follows).
-    render(doc(), 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
-    const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    expect(headers).not.toContain('Delivery')
+    // A production with no delivery vocabulary shows no per-section delivery control.
+    render(document, 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
+    expect(host.querySelector('.dl-shot-group__delivery')).toBeNull()
   })
 
-  it('a section name is a LOCATOR — it jumps to the writing, it does not open a copy', () => {
+  it('the section banner is a LOCATOR — it jumps to the writing, it does not open a copy', () => {
     const onLocateSection = vi.fn()
-    render(doc(), 'deliverable.shot-list', { onLocateSection })
-    act(() => (host.querySelector('.dl-locator') as HTMLButtonElement).click())
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list', { onLocateSection })
+    act(() => (host.querySelector('.dl-shot-group__section') as HTMLButtonElement).click())
     expect(onLocateSection).toHaveBeenCalledWith('s1')
   })
 
-  it('types into a cell through the one edit door, coalesced per field', () => {
-    const onEdit = vi.fn()
-    render(doc(), 'deliverable.shot-list', { onEdit })
+  it('types into a cell through the shot-row edit door, by row id', () => {
+    const onEditShotRow = vi.fn()
+    const { document, rowId } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list', { onEditShotRow })
     const input = host.querySelector('.dl-table tbody .dl-input') as HTMLInputElement
     act(() => {
-      // React listens on its own value setter, so assigning `.value` directly would not
-      // fire onChange. Going through the prototype descriptor is the standard way to
-      // simulate real typing in a controlled input.
       const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
       descriptor?.set?.call(input, 'Archive of the control room')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(onEdit).toHaveBeenCalledTimes(1)
-    expect(onEdit.mock.calls[0]?.[1]).toBe('deliverables:shot:s1:visual')
+    expect(onEditShotRow).toHaveBeenCalledTimes(1)
+    expect(onEditShotRow).toHaveBeenCalledWith(rowId, 'visual', 'Archive of the control room')
+  })
+
+  it('removes a shot row by its id', () => {
+    const onRemoveShotRow = vi.fn()
+    const { document, rowId } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list', { onRemoveShotRow })
+    act(() => (host.querySelector('.dl-shot-remove') as HTMLButtonElement).click())
+    expect(onRemoveShotRow).toHaveBeenCalledWith(rowId)
   })
 })
 
@@ -267,10 +296,8 @@ describe('the handoff view', () => {
     })
     document = editScreenNote(document, 'n1', 'primary', 'Anatoly Dyatlov')
     document = editScreenNote(document, 'n1', 'secondary', 'Deputy chief engineer')
-    return withDeliverables(
-      document,
-      setShotRowField(deliverablesOf(document), 's1', 'visual', 'Archive, control room'),
-    )
+    document = createShotRow(document, 's1', 4, 11, { rowId: 'shot-1', anchorId: 'shot-a1', now: NOW }) // "reactor"
+    return editShotRow(document, 'shot-1', 'visual', 'Archive, control room')
   }
 
   it('offers NOTHING to type into or click — it cannot change the draft', () => {

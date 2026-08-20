@@ -110,8 +110,10 @@ interface ProseCanvasProps {
   onAddOnScreenText?: () => void
   /** Start a quote card over the selection (ADR 0025). */
   onAddQuoteCard?: () => void
-  /** The pack's own words for those two, so no label is invented in the canvas. */
-  screenNoteLabels?: { onScreenText: string; quoteCard: string }
+  /** Start a shot-list row over the selection (ADR 0025 addendum). */
+  onAddShotRow?: () => void
+  /** The pack's own words for those three, so no label is invented in the canvas. */
+  screenNoteLabels?: { onScreenText: string; quoteCard: string; shotList: string }
   /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
@@ -189,6 +191,7 @@ export function ProseCanvas({
   onLinkSourcePassage,
   onAddOnScreenText,
   onAddQuoteCard,
+  onAddShotRow,
   screenNoteLabels,
   manuscriptHidden,
   onSelectSection,
@@ -741,6 +744,13 @@ export function ProseCanvas({
               (() => {
                 setUsedToken(selectionSpan.token)
                 onAddQuoteCard()
+              })
+            }
+            onAddShotRow={
+              onAddShotRow &&
+              (() => {
+                setUsedToken(selectionSpan.token)
+                onAddShotRow()
               })
             }
             screenNoteLabels={screenNoteLabels}

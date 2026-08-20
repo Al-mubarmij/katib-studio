@@ -12,9 +12,10 @@ import {
   hasOrphanTranscriptLanguage,
   isTranscriptsEmpty,
   marksOf,
+  createShotRow,
   removeSection,
   replaceAll,
-  setShotRowField,
+  setSectionDeliveryMark,
   setTranscriptField,
   shotListCsv,
   splitSentences,
@@ -24,7 +25,6 @@ import {
   toPlainText,
   transcriptsOf,
   updateSection,
-  withDeliverables,
   withTranscripts,
   type DeliverableExportLabels,
   publishPreflight,
@@ -72,6 +72,7 @@ const LABELS: DeliverableExportLabels = {
   shotColumns: {
     ordinal: '#',
     section: 'Section',
+    passage: 'Passage',
     visual: 'Visual',
     footageType: 'Footage type',
     source: 'Source',
@@ -294,16 +295,19 @@ describe('formatting marks ride over the plain string', () => {
 /* ---- item 2: delivery marks are excluded by construction (ADR 0036 §2) ----- */
 
 describe('a delivery mark never reaches anything spoken', () => {
-  const marked = () =>
-    withDeliverables(
-      doc('The reactor was running an experiment.'),
-      setShotRowField(deliverablesOf(doc('')), 's1', 'delivery', 'delivery.to-camera-2'),
-    )
+  // Delivery is per-SECTION (ADR 0025 addendum); a shot row over a passage is what puts the
+  // section into the row-per-passage shot list, so the mark has a row to travel on.
+  const marked = () => {
+    const withRow = createShotRow(doc('The reactor was running an experiment.'), 's1', 0, 11, {
+      rowId: 'shot-1', anchorId: 'shot-a1', now: NOW,
+    })
+    return setSectionDeliveryMark(withRow, 's1', 'delivery.to-camera-2')
+  }
 
   it('is stored beside the prose, never inside it', () => {
     const d = marked()
     expect(d.sections[0]?.body).toBe('The reactor was running an experiment.')
-    expect(deliverablesOf(d).shots?.s1?.delivery).toBe('delivery.to-camera-2')
+    expect(deliverablesOf(d).deliveries?.s1).toBe('delivery.to-camera-2')
   })
 
   it('is in none of the word count, the clock, the captions, the autocue or the prompter', () => {
