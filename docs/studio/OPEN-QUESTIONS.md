@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-20**, after the de-personalization pass's #4 shot-list → anchored passages shipped (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after the de-personalization pass's #5 quote card → an outside voice pinned by position shipped (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing

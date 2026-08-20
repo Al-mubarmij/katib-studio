@@ -70,7 +70,7 @@ import {
   removeDeliverablesForSection,
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
-  setScreenNoteQuoteState as setScreenNoteQuoteStatePure,
+  pullScreenNoteSourceQuote as pullScreenNoteSourceQuotePure,
   isDefaultPackaging,
   briefOf,
   emptyBrief,
@@ -148,7 +148,6 @@ import {
   type Packaging,
   type RuntimeTarget,
   type ScreenNoteKind,
-  type ScreenNoteQuoteState,
   type Project,
   type RangeComment,
   type ProjectRepository,
@@ -597,11 +596,11 @@ export interface StudioValue {
   ) => string | null
   editScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
   /**
-   * Choose which of the three texts a quote card shows (ADR 0032). Its own action
-   * rather than a `field`, because it is a choice among named states and not a string
-   * the writer types — and because it must be ONE undo step, not a coalesced run.
+   * Copy a linked source Material's exact words into a quote card's text — the "pull"
+   * (de-personalization #5). Its own action rather than a `field`, because it must be
+   * ONE undo step, not a coalesced run.
    */
-  setScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
+  pullScreenNoteSourceQuote: (id: string) => void
   removeScreenNote: (id: string) => void
   /** Start a shot-list row over a live manuscript body selection (ADR 0025 addendum). */
   addShotRow: (sectionId: string, start: number, end: number) => string | null
@@ -3070,11 +3069,11 @@ export function StudioProvider({
     [applyEdit],
   )
 
-  const setScreenNoteQuoteState = useCallback(
-    (id: string, from: ScreenNoteQuoteState) => {
-      // Deliberately NOT coalesced: picking a state is one deliberate act, so ⌘Z undoes
-      // exactly that pick rather than folding it into whatever was typed beside it.
-      applyEdit((cur) => setScreenNoteQuoteStatePure(cur, id, from))
+  const pullScreenNoteSourceQuote = useCallback(
+    (id: string) => {
+      // Deliberately NOT coalesced: pulling the source's words is one deliberate act, so
+      // ⌘Z undoes exactly that copy rather than folding it into whatever was typed beside it.
+      applyEdit((cur) => pullScreenNoteSourceQuotePure(cur, id))
     },
     [applyEdit],
   )
@@ -3915,7 +3914,7 @@ export function StudioProvider({
       editTranscripts,
       addScreenNote,
       editScreenNote,
-      setScreenNoteQuoteState,
+      pullScreenNoteSourceQuote,
       removeScreenNote,
       addShotRow,
       editShotRow,
@@ -4043,7 +4042,7 @@ export function StudioProvider({
       editTranscripts,
       addScreenNote,
       editScreenNote,
-      setScreenNoteQuoteState,
+      pullScreenNoteSourceQuote,
       removeScreenNote,
       addShotRow,
       editShotRow,

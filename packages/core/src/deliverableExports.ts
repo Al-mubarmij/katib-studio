@@ -33,9 +33,6 @@ import { type PaceDefaults } from './pace'
 import { type Format } from './types'
 import {
   deliverablesOf,
-  quoteSourceLookup,
-  screenNoteQuote,
-  screenNoteQuoteStatement,
   screenNoteSource,
   screenNotesOfKind,
   sectionDelivery,
@@ -318,21 +315,16 @@ export function quoteCardsText(
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
-  const quoted = quoteSourceLookup(doc.materials ?? [])
   const blocks = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
     const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
-    // WHICH words this card carries, printed with them (ADR 0032). A card may show the
-    // source's exact words while the script paraphrases, so the file has to say which
-    // it is — a recipient cannot ask.
-    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
-    const lines = [`${index + 1}. “${choice.text}”`, `   ${screenNoteQuoteStatement(choice)}`]
+    // The card's own words — the outside voice the writer authored (de-personalization #5).
+    const lines = [`${index + 1}. “${note.quoteText ?? ''}”`]
     if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${note.primary.trim()}`)
     if (source.text) lines.push(`   ${words.secondaryLabel}: ${source.text}`)
     if (note.anchor.state !== 'attached') {
-      // The DETACHMENT is a fact about the anchor, not about whichever of the three
-      // texts the card shows, so it is worded about the line rather than about "this
-      // quote" — a card showing the source's exact words has not stopped matching them.
-      lines.push('   (The line this came from is no longer in the script — check it before use.)')
+      // The DETACHMENT is a fact about the anchor — the POSITION this card was pinned to,
+      // not its words — so it is worded about the line the card marked, not about the quote.
+      lines.push('   (The line this was pinned to is no longer in the script — check it before use.)')
     }
     return lines.join('\n')
   })
@@ -355,13 +347,10 @@ export function quoteCardsHtml(
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
-  const quoted = quoteSourceLookup(doc.materials ?? [])
   const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
-    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
     return [
       String(index + 1),
-      choice.text,
-      screenNoteQuoteStatement(choice),
+      note.quoteText ?? '',
       note.primary,
       screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
       note.anchor.state === 'attached' ? 'attached' : 'detached',
@@ -373,8 +362,8 @@ export function quoteCardsHtml(
     content: tablePage({
       documentTitle: doc.title,
       pageTitle: 'quote cards',
-      note: 'The words on each card, which text they are, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
-      header: ['#', 'Card text', 'Which words', words.primaryLabel, words.secondaryLabel, 'Anchor'],
+      note: 'The words on each card, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
+      header: ['#', 'Card text', words.primaryLabel, words.secondaryLabel, 'Anchor'],
       rows,
       ltrColumns: [0],
     }),
@@ -592,17 +581,14 @@ function handoffSectionHtml(
       }</p>`,
     )
   }
-  const quoted = quoteSourceLookup(doc.materials ?? [])
   for (const note of quoteCards) {
     const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
-    // The words the card carries, and one plain line saying which words they are — the
-    // editor reading this page is the one person who most needs to know whether a card
-    // quotes the script or the source (ADR 0032).
-    const choice = screenNoteQuote(note, doc.passageLinks ?? [], quoted)
+    // The words the card carries — the outside voice the writer authored — with the
+    // speaker and source beneath (de-personalization #5).
     parts.push(
-      `<blockquote dir="auto">${escapeHtml(choice.text)}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
+      `<blockquote dir="auto">${escapeHtml(note.quoteText ?? '')}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
         source.text ? ` — <bdi>${escapeHtml(source.text)}</bdi>` : ''
-      }<br><small>${escapeHtml(screenNoteQuoteStatement(choice))}</small></footer></blockquote>`,
+      }</footer></blockquote>`,
     )
   }
   parts.push('</section>')

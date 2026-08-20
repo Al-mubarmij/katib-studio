@@ -325,7 +325,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         activeId="deliverable.shorts"
         onEdit={() => undefined}
         onEditScreenNote={() => undefined}
-        onSetScreenNoteQuoteState={() => undefined}
+        onPullSourceQuote={() => undefined}
         onRemoveScreenNote={() => undefined}
         onEditShotRow={() => undefined}
         onRemoveShotRow={() => undefined}

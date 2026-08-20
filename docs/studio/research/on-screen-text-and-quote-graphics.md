@@ -103,3 +103,31 @@ nuance the trade actually draws:**
 **Verdict: the two-kind distinction and the spoken-vs-displayed split are CONFIRMED
 standard; the three-state chooser is CONFIRMED as beyond-standard (over-built, not
 personalized) and simplifiable. Corpus entry, not build authority.**
+
+## As shipped (2026-08-21, de-personalization #5 — ADR 0052)
+
+The audit's conclusion was built, with one owner decision the audit had left open.
+
+- **The three-state chooser was cut, exactly as the audit said it could be** — down to
+  the standard shape it named: **one editable quote field, plus an optional pull of the
+  source's recorded exact words.** `quoteFrom` and the `script | source | edited` triad
+  are gone; a quote card carries one `quoteText` field the writer authors.
+- **The two kinds were kept.** Lower third and quote card stay distinct; only the quote
+  card was reframed. The lower-third frame was left untouched (a headshot slot on it is a
+  named, deferred follow-up).
+- **The owner's decision the audit did not settle: the pull is a COPY, not a live link.**
+  The audit's phrasing ("one editable field … plus an optional *use the source's recorded
+  exact words* pull") is neutral on whether the pull copies once or keeps deriving live.
+  ADR 0032 had chosen live derivation (a card that "cannot drift" from its Material). On
+  2026-08-21 the owner chose **copy-on-pull**: the pull fills the field once and the writer
+  then owns and edits it. The trade-off is recorded honestly — the can't-drift honesty
+  property is lost — and justified: a creator is responsible for a quote they put on a
+  card, and a copy-then-edit is how the surveyed quote-graphic tools actually work. The
+  **attribution line still derives live** (provenance is not the same as the card's words).
+- **The static frame gained a picture slot**, matching the audit's "quote graphic /
+  fullscreen" object (a portrait beside the quotation): a labelled placeholder,
+  "Photo of {speaker}", never a picture and never a file (the studio's drawing law,
+  ADR 0024). This is the one thing the audit did not name and the roadmap reframe added.
+
+_No new web research was needed for #5 — this entry already held the answer, which is why
+it was written. That is the corpus rule working as intended._

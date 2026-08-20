@@ -110,9 +110,13 @@ export type ShotRowField = 'visual' | 'footageType' | 'source' | 'notes'
  *   lower-third   primary = the NAME          secondary = the ROLE
  *   quote-card    primary = the SPEAKER       secondary = the SOURCE (an override)
  *
- * The QUOTE itself is never a field. It is `anchor.quote` — the exact words captured
- * from the script — so a quote card cannot drift from what the script actually says,
- * and rewriting the line either moves the card or visibly detaches it.
+ * The ANCHOR is never a field. It is `anchor.quote` — the exact words captured from the
+ * script — so it detaches visibly when the line is rewritten (ADR 0019). For a quote
+ * card that anchor is a POSITION: it marks WHERE in the script the card appears, not the
+ * card's words. The card's own text is `quoteText`, an outside voice's words the writer
+ * authors (de-personalization #5, superseding ADR 0032's three-state chooser — ADR 0025's
+ * "the quote is never a field" is narrowed to the anchor, which is never a field; what a
+ * card PRINTS is now its own field).
  */
 
 export type ScreenNoteKind = 'lower-third' | 'quote-card'
@@ -134,22 +138,15 @@ export interface ScreenNote {
    */
   secondary: string
   /**
-   * QUOTE CARDS ONLY (ADR 0032, decision D6): which text the card SHOWS.
+   * QUOTE CARDS ONLY: the words the card SHOWS — an outside voice's own words, which the
+   * writer types or copies in from a linked source Material (de-personalization #5,
+   * superseding ADR 0032's three-state chooser). Absent is an empty card, residue-free.
    *
-   * Absent is "the script's words" — the default, and what every card saved before
-   * ADR 0032 was — so the default costs nothing on disk and every existing card reads
-   * forward as exactly what it already was.
-   *
-   * `anchor.quote` is untouched by this: it is still the exact words captured from the
-   * script and it still detaches by ADR 0019's rules under all three states. ADR 0025's
-   * "the quote is never a field" is narrowly revised to what it was protecting — the
-   * ANCHOR is never a field; which text the card PRINTS is the writer's choice.
-   */
-  quoteFrom?: 'source' | 'edited'
-  /**
-   * QUOTE CARDS ONLY: the writer's own words for the card. Kept (parked) while another
-   * state is showing, so switching away and back returns it rather than destroying it —
-   * the same posture `ShortPlan` takes toward a plan on an unmarked section.
+   * It is the writer's to author. The studio never fills it from the script, because a
+   * quote card citing the script's own narration is nonsense; `anchor.quote` marks WHERE
+   * the card appears, never what it says. Copying the source's words in (the "pull") is
+   * a one-time copy the writer can then edit — not a live link, so a card cannot silently
+   * change under the writer.
    */
   quoteText?: string
   createdAt: string // ISO
@@ -327,12 +324,15 @@ function readScreenNotes(value: unknown): ScreenNote[] | undefined {
       secondary: readText(raw.secondary),
       createdAt: readText(raw.createdAt),
     }
-    // The two ADR 0032 keys, read TOLERANTLY like everything else here: an unknown
-    // value is simply the default rather than a reason a document will not open, and a
-    // card written before ADR 0032 has neither key and reads as the script's words.
-    // They are quote-card-only, so a lower third carrying them is read past.
+    // The card's authored text, read TOLERANTLY like everything else here: an unknown
+    // value is simply an empty card rather than a reason a document will not open. It is
+    // quote-card-only, so a lower third carrying it is read past. A card saved under
+    // ADR 0032's three-state chooser folds forward by this same read: its old `quoteFrom`
+    // key is ignored (the chooser is gone), and only a card whose writer had typed their
+    // own words (`quoteText`) carries text forward — a card that merely SHOWED the script's
+    // or the source's words had authored none, so it reads as an empty card the writer
+    // now fills, which is exactly what the reframe means (de-personalization #5).
     if (kind === 'quote-card') {
-      if (raw.quoteFrom === 'source' || raw.quoteFrom === 'edited') note.quoteFrom = raw.quoteFrom
       const quoteText = readText(raw.quoteText)
       if (quoteText) note.quoteText = quoteText
     }
@@ -677,16 +677,10 @@ export function setScreenNoteField(
 }
 
 /**
- * The writer's own words for a card (ADR 0032). Two rules the plain field above cannot
- * carry: it is residue-free — blanking it deletes the key rather than storing `''` —
- * and TYPING IS THE THIRD STATE, so writing into a card that is showing the script's or
- * the source's words moves it to "your own words" in the same step. That is what the
- * owner's "always editable" condition means: the writer does not choose a mode first
- * and then type, they type.
- *
- * Blanking it does NOT move the card back: an empty text is still the writer's own
- * choice of what the card shows, and silently returning it to a derived state would be
- * the studio overruling a deliberate act.
+ * The card's authored text (de-personalization #5, superseding ADR 0032). Residue-free:
+ * blanking it deletes the key rather than storing `''`. The writer types it directly, or
+ * the "pull" copies a linked source's words in — either way it is the writer's own field
+ * and the studio never rewrites it.
  */
 function setQuoteText(
   deliverables: Deliverables,
@@ -695,40 +689,10 @@ function setQuoteText(
   current: ScreenNote,
   value: string,
 ): Deliverables {
-  const nextFrom = current.kind === 'quote-card' ? 'edited' : current.quoteFrom
-  if ((current.quoteText ?? '') === value && current.quoteFrom === nextFrom) return deliverables
+  if ((current.quoteText ?? '') === value) return deliverables
   const next: ScreenNote = { ...current }
   if (value) next.quoteText = value
   else delete next.quoteText
-  if (nextFrom) next.quoteFrom = nextFrom
-  else delete next.quoteFrom
-  const list = [...notes]
-  list[index] = next
-  return { ...deliverables, screenNotes: list }
-}
-
-/**
- * Which of the three states a quote card shows (ADR 0032). `'script'` is the default
- * and deletes the key, so an untouched card stays residue-free.
- *
- * The writer's parked `quoteText` is kept through every switch — choosing "your own
- * words" again brings it back. Quote cards only: a lower third has no second source its
- * words could come from, so this is a no-op on one.
- */
-export function setScreenNoteQuoteFrom(
-  deliverables: Deliverables,
-  id: string,
-  from: ScreenNoteQuoteState,
-): Deliverables {
-  const notes = deliverables.screenNotes ?? []
-  const index = notes.findIndex((note) => note.id === id)
-  const current = notes[index]
-  if (!current || current.kind !== 'quote-card') return deliverables
-  const value = from === 'script' ? undefined : from
-  if (current.quoteFrom === value) return deliverables
-  const next: ScreenNote = { ...current }
-  if (value) next.quoteFrom = value
-  else delete next.quoteFrom
   const list = [...notes]
   list[index] = next
   return { ...deliverables, screenNotes: list }
@@ -918,33 +882,25 @@ export function screenNoteSource(
   return linked ? { text: linked, origin: 'linked' } : { text: '', origin: 'none' }
 }
 
-/* ---- the quote card's displayed TEXT, three labelled states (ADR 0032, D6) ----
+/* ---- the quote card's source pull (de-personalization #5) ----------------------
  *
- * "What is said" and "what is shown" being different texts is the default shape of the
- * trade, not an edge case: two-column AV scripts, newsroom CG cue lists, lower-third
- * conventions and dedicated prompter modules all keep the graphic's words as an
- * independently authored, independently sourced object from the spoken copy (R2). A
- * presenter paraphrases aloud while the card carries the source's own exact words.
+ * A quote card carries an outside voice's own words, which the writer AUTHORS in
+ * `quoteText` — typing them, or copying in a linked source Material's recorded Direct
+ * quotation with one "pull". This supersedes ADR 0032's three-state chooser (the
+ * script's / source's / your own words): the script quoting its own narration is
+ * nonsense, and "your own words" was only ever the field being editable.
  *
- * So a card's displayed text has THREE states — the script's words (the default), the
- * linked source's Direct quotation (`FR-U166`), and the writer's own — all labelled,
- * all editable, chosen per card by the writer.
+ * The pull is a one-time COPY, not a live link (the owner's call, 2026-08-21): copying
+ * the source's words into the field the writer then owns and can edit, the way every
+ * quote-graphic tool does it, rather than a card that changes under the writer when the
+ * Material changes. The attribution LINE (`screenNoteSource`) still derives live from the
+ * same link — where the words came from is a fact about provenance, which is not the same
+ * as the words the writer chose to put on the card.
  *
- * NOTHING HERE MATCHES OR CHECKS ANYTHING. The script's words and the source's words
- * are never compared, no similarity is computed, neither is suggested because of the
- * other, and no paraphrase is scored (ADR 0004). Recording where words came from is
- * attribution, never a claim that a source or a fact was verified (ADR 0020 §9). And
+ * NOTHING HERE MATCHES OR CHECKS ANYTHING. Recording where words came from is
+ * attribution, never a claim that a source or a fact was verified (ADR 0020 §9), and
  * `FR-U251` stays out: a Material's Rights do NOT travel onto a card.
  */
-
-export type ScreenNoteQuoteState = 'script' | 'source' | 'edited'
-
-/** Why the source's exact words cannot be shown. Two reasons, fixed in two places. */
-export type QuoteSourceBlock =
-  /** No exact passage link touches these words. Fixed by linking. */
-  | { reason: 'no-link' }
-  /** Linked, but that Material recorded no Direct quotation. Fixed in the Material. */
-  | { reason: 'no-quotation'; materialId: string; materialTitle: string }
 
 /** What a linked Material offers a card: its name, and the words it recorded. */
 export interface QuoteSourceMaterial {
@@ -955,31 +911,22 @@ export interface QuoteSourceMaterial {
   quotation: string
 }
 
-export interface ScreenNoteQuoteChoice {
-  /** What the writer chose. The studio never rewrites this. */
-  chosen: ScreenNoteQuoteState
-  /**
-   * What is actually on the card. It differs from `chosen` only when the source's words
-   * went away after they were chosen — and then the card SAYS so rather than printing
-   * the script's words as though they were the source's.
-   */
-  showing: ScreenNoteQuoteState
-  /** The text to print. */
-  text: string
-  /** The script's own captured words. Always available; this is `anchor.quote`. */
-  scriptText: string
-  /** The source's exact words, when a linked Material records some. */
-  source: { materialId: string; materialTitle: string; text: string } | null
-  /** Present exactly when `source` is null — the one-sentence reason, with its fix. */
-  blocked?: QuoteSourceBlock
-  /** The writer's own words, parked even while another state shows. */
-  editedText: string
-}
+/**
+ * Whether a quote card can pull the source's exact words in, and why not when it cannot.
+ * One value drives both the button in the view and the `pullScreenNoteSourceQuote` copy,
+ * so what the affordance offers and what the copy does can never disagree — and the two
+ * reasons it cannot are fixed in two different places (link the passage in the script;
+ * record the quotation in the Material).
+ */
+export type ScreenNoteSourcePull =
+  | { status: 'available'; materialId: string; materialTitle: string; quotation: string }
+  | { status: 'no-quotation'; materialId: string; materialTitle: string }
+  | { status: 'no-link' }
 
 /**
  * The one lookup every surface uses to answer "what does the Material this card links
- * to offer it?" — the views, the frames and all three exports, so a card cannot be
- * named one thing on screen and another in the file handed to an editor.
+ * to offer it?" — the views, the frames and every export, so a card cannot be named one
+ * thing on screen and another in the file handed to an editor.
  *
  * An untitled Material gets the same words the Materials list gives it, because a card
  * must say WHICH source it quotes and an empty name says nothing (ADR 0013: internal
@@ -1001,70 +948,21 @@ export function quoteSourceLookup(
 }
 
 /**
- * Which text this card shows, and every text it could show.
- *
- * The source state is DERIVED, never copied: it reads the Material's Direct quotation
- * live through the link, exactly as `screenNoteSource` reads the attribution line. So
- * correcting a source's recorded words updates every card showing them, which is what
- * "show the source's exact words" means. A card that wants a frozen copy is the third
- * state, and the writer reaches it by typing.
+ * The source's exact words this card could pull in, resolved through the exact passage
+ * link touching its anchor — the SAME finder the attribution line uses (`linkTouchingNote`),
+ * so a card can never pull from one Material while attributing to another.
  */
-export function screenNoteQuote(
+export function screenNoteSourcePull(
   note: ScreenNote,
   passageLinks: readonly MaterialPassageLink[],
   material: (materialId: string) => QuoteSourceMaterial | null,
-): ScreenNoteQuoteChoice {
-  const scriptText = note.anchor.quote
-  const editedText = note.quoteText ?? ''
+): ScreenNoteSourcePull {
   const link = linkTouchingNote(note, passageLinks)
   const linked = link ? material(link.material.materialId) : null
-  const quotation = linked?.quotation.trim() ?? ''
-  const source =
-    linked && quotation
-      ? { materialId: linked.materialId, materialTitle: linked.title, text: quotation }
-      : null
-  const blocked: QuoteSourceBlock | undefined = source
-    ? undefined
-    : linked
-      ? { reason: 'no-quotation', materialId: linked.materialId, materialTitle: linked.title }
-      : { reason: 'no-link' }
-
-  const chosen: ScreenNoteQuoteState = note.quoteFrom ?? 'script'
-  // The chosen state is kept even when it cannot be satisfied — the record keeps what
-  // the writer decided and the surface says plainly that the world moved, which is the
-  // same posture a detached anchor takes (ADR 0019).
-  const showing: ScreenNoteQuoteState = chosen === 'source' && !source ? 'script' : chosen
-  const text =
-    showing === 'source' ? (source?.text ?? scriptText) : showing === 'edited' ? editedText : scriptText
-
-  const choice: ScreenNoteQuoteChoice = { chosen, showing, text, scriptText, source, editedText }
-  if (blocked) choice.blocked = blocked
-  return choice
-}
-
-/**
- * The one plain sentence a card prints about which words it is showing — on the card,
- * in its frame, in the text list, in the HTML page and in the editor handoff, so a
- * recipient is never left to guess whether a card quotes the script or the source.
- *
- * THIRD PERSON on purpose, and this is the one place the studio's two registers differ
- * deliberately: the chooser is a control the WRITER operates ("your own words"), while
- * this sentence is a fact printed on a card that goes to SOMEBODY ELSE. Same three
- * states, named for whoever is reading them.
- */
-export function screenNoteQuoteStatement(choice: ScreenNoteQuoteChoice): string {
-  if (choice.chosen === 'source' && choice.showing !== 'source') {
-    const why =
-      choice.blocked?.reason === 'no-quotation'
-        ? `${choice.blocked.materialTitle} no longer records a direct quotation`
-        : 'the source link is gone'
-    return `Showing the script’s words — the source’s words were chosen but ${why}.`
-  }
-  if (choice.showing === 'source' && choice.source) {
-    return `Showing the source’s exact words, from ${choice.source.materialTitle}.`
-  }
-  if (choice.showing === 'edited') return 'Showing the writer’s own words.'
-  return 'Showing the script’s words.'
+  if (!linked) return { status: 'no-link' }
+  const quotation = linked.quotation.trim()
+  if (!quotation) return { status: 'no-quotation', materialId: linked.materialId, materialTitle: linked.title }
+  return { status: 'available', materialId: linked.materialId, materialTitle: linked.title, quotation }
 }
 
 /* ---- the shot list, as rows ------------------------------------------------ */

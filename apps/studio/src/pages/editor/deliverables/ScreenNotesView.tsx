@@ -1,16 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   onScreenTextCsv,
   quoteCardsText,
   quoteSourceLookup,
-  screenNoteQuote,
-  screenNoteQuoteStatement,
   screenNoteSource,
+  screenNoteSourcePull,
   screenNotesOfKind,
   type ScreenNote,
   type ScreenNoteKind,
-  type ScreenNoteQuoteChoice,
-  type ScreenNoteQuoteState,
+  type ScreenNoteSourcePull,
 } from '@katib/core'
 import { screenNoteSpecFor } from '@katib/packs'
 import { Bidi, cn } from '@katib/ui'
@@ -29,19 +27,19 @@ import { exportLabelsFor } from './exportLabels'
  * WHAT THE STUDIO WILL NOT DO here, stated because it is the whole design: it does not
  * make the graphic. There is no font, no colour, no size, no logo and no safe-area
  * geometry. A lower third is a name and a role; a quote card is a quote, a speaker and
- * a source. The frame beside them is a labelled DRAWING of where those words sit, and
- * it never becomes a file — the same posture as the packaging preview (ADR 0024).
+ * a source. The frame beside them is a labelled DRAWING of where those words sit — with
+ * a picture SLOT that says "picture here", never a picture — and it never becomes a file,
+ * the same posture as the packaging preview (ADR 0024).
  *
- * The ANCHOR is never a field. It is the anchor's own captured text, so it cannot drift
- * from what the script says: rewriting the line either moves the note with it or shows
- * it as detached, exactly as a comment does (ADR 0019).
+ * The ANCHOR is never a field. It is the anchor's own captured text, so it detaches
+ * visibly when the line is rewritten (ADR 0019). For a quote card the anchor is a
+ * POSITION — WHERE the card appears in the script, not what it says.
  *
- * WHICH TEXT A QUOTE CARD PRINTS is, since ADR 0032 (D6), the writer's own per-card
- * choice among three labelled states — the script's words, the linked source's Direct
- * quotation (`FR-U166`), or the writer's own. The chooser is VISIBLE with both texts on
- * screen above it, because the recorded lesson of this product is that a capability
- * whose only entry is a menu is a capability nobody finds. Nothing here matches, checks
- * or compares the two texts, and a Material's Rights (`FR-U251`) still do not travel.
+ * WHAT A QUOTE CARD SAYS is `quoteText`: one editable field carrying an outside voice's
+ * own words, which the writer types or copies in from a linked source Material with one
+ * "pull" (de-personalization #5, superseding ADR 0032's three-state chooser). The pull is
+ * a one-time COPY the writer then owns and edits, not a live link. Nothing here matches,
+ * checks or compares any text, and a Material's Rights (`FR-U251`) still do not travel.
  */
 
 interface ScreenNotesViewProps extends DeliverablesViewProps {
@@ -56,7 +54,7 @@ export function ScreenNotesView({
   node,
   kind,
   onEditScreenNote,
-  onSetScreenNoteQuoteState,
+  onPullSourceQuote,
   onRemoveScreenNote,
   onLocateSection,
   onLinkSourcePassage,
@@ -95,8 +93,8 @@ export function ScreenNotesView({
   /** What a linked Material offers a card — the one lookup core, the views and every
    *  export share, so a card cannot be named one thing here and another in a file. */
   const quotedMaterial = useMemo(() => quoteSourceLookup(doc.materials ?? []), [doc.materials])
-  const quoteChoiceFor = (note: ScreenNote): ScreenNoteQuoteChoice =>
-    screenNoteQuote(note, doc.passageLinks ?? [], quotedMaterial)
+  const sourcePullFor = (note: ScreenNote): ScreenNoteSourcePull =>
+    screenNoteSourcePull(note, doc.passageLinks ?? [], quotedMaterial)
 
   // A quote card's source is the one the script already records for that passage,
   // unless the writer has written their own over it. Attribution, never fact checking.
@@ -210,11 +208,11 @@ export function ScreenNotesView({
                 )}
 
                 {kind === 'quote-card' && (
-                  <QuoteTextChooser
+                  <QuoteCardText
                     note={note}
-                    choice={quoteChoiceFor(note)}
-                    onSetState={onSetScreenNoteQuoteState}
+                    pull={sourcePullFor(note)}
                     onEditText={(value) => onEditScreenNote(note.id, 'quoteText', value)}
+                    onPull={() => onPullSourceQuote(note.id)}
                     onLink={() => onLinkSourcePassage(note)}
                     onOpenMaterial={onOpenMaterial}
                   />
@@ -276,12 +274,7 @@ export function ScreenNotesView({
               For <Bidi>“{shown.anchor.quote}”</Bidi>
             </p>
             {kind === 'quote-card' ? (
-              <QuoteCardFrame
-                note={shown}
-                choice={quoteChoiceFor(shown)}
-                doc={doc}
-                materialSource={materialSource}
-              />
+              <QuoteCardFrame note={shown} doc={doc} materialSource={materialSource} />
             ) : (
               <LowerThirdFrame note={shown} />
             )}
@@ -293,126 +286,74 @@ export function ScreenNotesView({
   )
 }
 
-/* ---- D6: which of three texts this card shows (ADR 0032) --------------------- */
+/* ---- a quote card's one authored field and source pull (de-personalization #5) --- */
 
 /**
- * The three states, in the order the writer meets them. Second person on purpose: this
- * is a control the WRITER operates. The sentence PRINTED on the card and in every
- * export is third person (`screenNoteQuoteStatement`), because that one goes to
- * somebody else — the same three states, named for whoever is reading them.
+ * A quote card's own words (de-personalization #5, superseding ADR 0032). ONE editable
+ * field — an outside voice's words the writer authors — with an optional "pull" that
+ * copies a linked source Material's exact words in, which the writer can then edit. The
+ * anchor above marks WHERE the card appears in the script; this is WHAT it says.
  */
-const QUOTE_STATE_LABELS: Record<ScreenNoteQuoteState, string> = {
-  script: 'The script’s words',
-  source: 'The source’s exact words',
-  edited: 'Your own words',
-}
-
-
-function QuoteTextChooser({
+function QuoteCardText({
   note,
-  choice,
-  onSetState,
+  pull,
   onEditText,
+  onPull,
   onLink,
   onOpenMaterial,
 }: {
   note: ScreenNote
-  choice: ScreenNoteQuoteChoice
-  onSetState: (id: string, from: ScreenNoteQuoteState) => void
+  pull: ScreenNoteSourcePull
   onEditText: (value: string) => void
+  onPull: () => void
   onLink: () => void
   onOpenMaterial: (materialId: string) => void
 }) {
-  const groupId = `card-${note.id}-shows`
-  // The source option is offered only when the words behind it exist. Greyed WITH ITS
-  // REASON rather than hidden — ADR 0013's own rule for a control that does not apply,
-  // and the difference between "there is nothing here" and "there is nothing here YET".
-  const sourceDisabled = choice.source === null
-  // Two reasons, two sentences, two ways on, because they are fixed in two different
-  // places: an unlinked passage is fixed in the script, a missing Direct quotation is
-  // fixed in the Material.
-  const missingQuotation = choice.blocked?.reason === 'no-quotation' ? choice.blocked : null
-
-  const name = `card-shows-${note.id}`
-  /** Every option carries its own text, so both are read before either is chosen. */
-  const pick = (state: ScreenNoteQuoteState, disabled: boolean, body: ReactNode) => (
-    <li className="dl-shows__option" key={state}>
-      <label className="w-label dl-shows__radio">
-        <input
-          type="radio"
-          name={name}
-          checked={choice.chosen === state}
-          disabled={disabled}
-          aria-describedby={disabled ? `${groupId}-why` : undefined}
-          onChange={() => onSetState(note.id, state)}
-        />
-        <span className="dl-shows__radio-label">{QUOTE_STATE_LABELS[state]}</span>
-      </label>
-      <div className="dl-shows__value">{body}</div>
-    </li>
-  )
-
   return (
-    <section className="dl-shows" aria-labelledby={groupId}>
-      <h4 className="w-label dl-shows__legend" id={groupId}>
-        Card shows
-      </h4>
-      <ul className="dl-shows__list" role="radiogroup" aria-labelledby={groupId}>
-        {pick('script', false, <Bidi className="w-prose">“{choice.scriptText}”</Bidi>)}
-        {pick(
-          'source',
-          sourceDisabled,
-          choice.source ? (
-            <>
-              <Bidi className="w-prose">“{choice.source.text}”</Bidi>
-              <span className="w-meta">
-                from <Bidi>{choice.source.materialTitle}</Bidi>
-              </span>
-            </>
-          ) : missingQuotation ? (
-            <>
-              <span className="w-note" id={`${groupId}-why`}>
-                <Bidi>{missingQuotation.materialTitle}</Bidi> records no direct quotation
-                yet.
-              </span>
-              <button
-                type="button"
-                className="ed-link"
-                onClick={() => onOpenMaterial(missingQuotation.materialId)}
-              >
-                Open the source
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="w-note" id={`${groupId}-why`}>
-                These words are not linked to a source passage yet.
-              </span>
-              <button type="button" className="ed-link" onClick={onLink}>
-                Link source passage
-              </button>
-            </>
-          ),
-        )}
-        {/* ALWAYS EDITABLE — the owner's condition. Typing here IS the third state: it
-            moves the card to "your own words" and keeps what was typed, rather than
-            making the writer pick a mode before they are allowed to write. The field
-            shows what the card shows now, whichever row is chosen, so the writer edits
-            the words in front of them. */}
-        {pick(
-          'edited',
-          false,
-          <textarea
-            className="ed-input ed-input--well dl-input dl-shows__field"
-            aria-label="The words on the card"
-            dir="auto"
-            rows={2}
-            value={choice.text}
-            onChange={(event) => onEditText(event.target.value)}
-          />,
-        )}
-      </ul>
-    </section>
+    <div className="dl-quote-edit">
+      <label className="dl-labelled">
+        <span className="w-label">The quote</span>
+        <textarea
+          className="ed-input ed-input--well dl-input dl-quote-edit__field"
+          aria-label="The words on the card"
+          dir="auto"
+          rows={2}
+          value={note.quoteText ?? ''}
+          placeholder="The words shown on the card"
+          onChange={(event) => onEditText(event.target.value)}
+        />
+      </label>
+      {/* The source pull — a one-time COPY of the linked Material's exact words, which the
+          writer then owns and edits (the owner's call, 2026-08-21: a copy, not a live
+          link). Its two blockers are fixed in two different places, so each says which:
+          link the passage in the script, or record the quotation in the Material. */}
+      {pull.status === 'available' ? (
+        <p className="w-note dl-quote-edit__pull">
+          <button type="button" className="ed-link" onClick={onPull}>
+            Pull the source’s exact words
+          </button>{' '}
+          from <Bidi>{pull.materialTitle}</Bidi>
+        </p>
+      ) : pull.status === 'no-quotation' ? (
+        <p className="w-note dl-quote-edit__pull">
+          <Bidi>{pull.materialTitle}</Bidi> records no direct quotation to pull yet.{' '}
+          <button
+            type="button"
+            className="ed-link"
+            onClick={() => onOpenMaterial(pull.materialId)}
+          >
+            Open the source
+          </button>
+        </p>
+      ) : (
+        <p className="w-note dl-quote-edit__pull">
+          Link these words to a source passage to pull its exact words.{' '}
+          <button type="button" className="ed-link" onClick={onLink}>
+            Link source passage
+          </button>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -472,46 +413,49 @@ function LowerThirdFrame({ note }: { note: ScreenNote }) {
   )
 }
 
-/** A quote card, drawn the same honest way: the quote, then who said it, then where from. */
+/**
+ * A quote card, drawn the same honest way: a picture slot, the quote, who said it, and
+ * where from. The picture SLOT is a labelled placeholder — the standard quote-graphic
+ * look (a portrait beside the quotation) shown as a template, never a picture and never a
+ * file (de-personalization #5, refining ADR 0025). The words are `quoteText`, the outside
+ * voice the writer authored — never `anchor.quote`, which is the POSITION, not the text.
+ */
 function QuoteCardFrame({
   note,
-  choice,
   doc,
   materialSource,
 }: {
   note: ScreenNote
-  choice: ScreenNoteQuoteChoice
   doc: DeliverablesViewProps['document']
   materialSource: (materialId: string) => string
 }) {
   const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
+  const speaker = note.primary.trim()
+  const quote = note.quoteText?.trim() ?? ''
   return (
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
         <div className="dl-frame__card">
-          {/* The words the card actually shows — whichever of the three states it is
-              in. Drawing `anchor.quote` here while the card carries the source's words
-              would make the drawing disagree with the file (ADR 0032). */}
-          <span className="w-prose dl-frame__quote" dir="auto">
-            “{choice.text}”
-          </span>
-          {note.primary.trim() && (
-            <span className="w-row-title dl-frame__speaker" dir="auto">
-              {note.primary.trim()}
+          <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
+          <div className="dl-frame__card-text">
+            <span className="w-prose dl-frame__quote" dir="auto">
+              {quote ? `“${quote}”` : 'The quote goes here'}
             </span>
-          )}
-          {source.text && (
-            <span className="w-meta dl-frame__source" dir="auto">
-              {source.text}
-            </span>
-          )}
+            {speaker && (
+              <span className="w-row-title dl-frame__speaker" dir="auto">
+                {speaker}
+              </span>
+            )}
+            {source.text && (
+              <span className="w-meta dl-frame__source" dir="auto">
+                {source.text}
+              </span>
+            )}
+          </div>
         </div>
       </div>
       <figcaption className="w-note dl-frame__caption">
-        A drawing of the words on a card — not the card, and never a file.{' '}
-        {/* WHICH of the three texts this card is showing is a labelled state, not an
-            explanation: it must ride with the words wherever they go (ADR 0032). */}
-        {screenNoteQuoteStatement(choice)}
+        A drawing of the words on a card — not the card, and never a file.
       </figcaption>
     </figure>
   )

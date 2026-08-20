@@ -1,10 +1,11 @@
 # Launcher prompt — current Studio cold start
 
-_Rewritten 2026-08-21 after **#4, shot list → anchored passages, shipped** (ADR 0025 addendum),
-its needless legacy-shot-map migration then **removed** on the owner's word (no old data exists),
-and **two research passes** that hand the next session two more standard-re-grounding items
-(seeded sections; the highlight/text-colour palette). **Rewrite this file whenever a phase ships**
-— a launcher that describes last week's studio is worse than none._
+_Rewritten 2026-08-21 after **#5, a quote card is an outside voice pinned by position, shipped**
+(ADR 0052, superseding ADR 0032, revising ADR 0025): the 3-way "Card shows" chooser cut for one
+editable field + a copy-on-pull (the owner chose copy over ADR 0032's live link), a picture slot
+on the static frame, browser-verified. The same commit restored the launcher's guard phrase that
+a prior docs commit had dropped (the Feature Register check was red at HEAD). **Rewrite this file
+whenever a phase ships** — a launcher that describes last week's studio is worse than none._
 
 Paste everything inside the fence.
 
@@ -40,14 +41,21 @@ items, their direction and build order live in roadmap.md under "The de-personal
     Browser-verified. A follow-up removed the legacy-shot-map migration built for it — this is
     a single-writer local studio with NO old-shape data to fold, so it was complexity for a
     case that cannot occur; deliverablesOf stays tolerant. Do not rebuild it on spec.
+  - #5 Quote card → an outside voice, pinned by position (ADR 0052, supersedes ADR 0032,
+    revises ADR 0025) — the 3-way "Card shows" chooser CUT (quoteFrom + the script|source|edited
+    triad removed); ONE editable quoteText field for the outside voice's words; anchor.quote is
+    now the POSITION, not the text. The source pull is a one-time COPY (owner's call — not a live
+    link; ADR 0032's can't-drift property lost on purpose), via screenNoteSourcePull +
+    pullScreenNoteSourceQuote; the attribution LINE still derives live. The static frame gained a
+    picture slot ("Photo of {speaker}", never a file). Existing cards fold forward by tolerant
+    reading (only writer-authored quoteText carries; no migration machinery). Lower third
+    untouched. Browser-verified. Do not re-add the chooser or a live-link mode on spec.
 
-Next, in order — each its own ADR + gate-green commit. #5 and #6 are the reframes; #7 and #8
-were adopted 2026-08-21 from this session's research and MUST be built to the FAMILIAR STANDARD
-the research found (they are NOT owner-taste choices — the studio follows the standard, and
+Next, in order — each its own ADR + gate-green commit. #6 is the last reframe; #7 and #8 were
+adopted 2026-08-21 from this session's research and MUST be built to the FAMILIAR STANDARD the
+research found (they are NOT owner-taste choices — the studio follows the standard, and
 "personalize it / keep as-is" is never on the menu):
 
-  - #5 Quote card / on-screen text — REFRAMED (see roadmap): a citation of an OUTSIDE voice,
-    its own words, pinned by a highlighted position; the 3-way "card shows" chooser is CUT.
   - #6 Captions + translation — REFRAMED: CUT the transcript feature; captions derive from
     the script; add translations aligned by section. Supersedes ADR 0036 §3.
 
@@ -81,11 +89,11 @@ the research found (they are NOT owner-taste choices — the studio follows the 
     light/dark theme-safety. Its own ADR / ADR 0035 §2 addendum; edits warraq.css tokens,
     textMarks.ts (HIGHLIGHT_SWATCHES / COLOR_SWATCHES), marks.css. Browser-verify both themes.
 
-  - Roadmap-later — planning only, not standing authorization; needs owner adoption:
+  - Roadmap-later — planning only, not standing implementation authorization; needs owner adoption:
     project-type expansion; the fiction runtime multipliers.
 
-The reframes (#5/#6) were verified consistent with HEAD; their structures are intact. #4 is
-done. #5–#8 above ARE authorized (owner-directed); the roadmap-later bucket is not.
+#5 is done; #6 (the last reframe) was verified consistent with HEAD, its structure intact.
+#6–#8 above ARE authorized (owner-directed); the roadmap-later bucket is not.
 
 ## Five rules that override everything (the owner should not have to repeat these)
 

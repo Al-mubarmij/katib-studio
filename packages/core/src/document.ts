@@ -29,13 +29,13 @@ import {
   removeShotRowsForSection,
   restoreDeliverablesForSection,
   sliceDeliverablesForSection,
+  screenNoteSourcePull,
+  quoteSourceLookup,
   setScreenNoteField,
-  setScreenNoteQuoteFrom,
   setSectionDelivery,
   setShotRowField,
   type Deliverables,
   type ScreenNoteKind,
-  type ScreenNoteQuoteState,
   type ScreenNoteStamp,
   type ShotRowField,
   type ShotRowStamp,
@@ -1260,11 +1260,8 @@ export function createScreenNote(
 }
 
 /**
- * Change one screen note's own text fields.
- *
- * `quoteText` is the writer's own words for a quote card (ADR 0032) and carries the
- * "typing is the third state" rule with it — writing into a card showing the script's
- * or the source's words moves it to "your own words" in the same undoable step.
+ * Change one screen note's own text fields. `quoteText` is a quote card's authored text —
+ * the outside voice's words the writer types (de-personalization #5).
  */
 export function editScreenNote(
   doc: StudioDocument,
@@ -1276,14 +1273,19 @@ export function editScreenNote(
   return withDeliverables(doc, setScreenNoteField(current, id, field, value))
 }
 
-/** Choose which of the three texts a quote card shows (ADR 0032). */
-export function setScreenNoteQuoteState(
-  doc: StudioDocument,
-  id: string,
-  from: ScreenNoteQuoteState,
-): StudioDocument {
+/**
+ * Copy the linked source Material's exact words into a quote card's text (the "pull",
+ * de-personalization #5). A one-time copy the writer can then edit, NOT a live link.
+ * Returns the same document when there is nothing to pull (no link, or no quotation),
+ * so the caller can tell nothing happened.
+ */
+export function pullScreenNoteSourceQuote(doc: StudioDocument, id: string): StudioDocument {
   const current = deliverablesOf(doc)
-  return withDeliverables(doc, setScreenNoteQuoteFrom(current, id, from))
+  const note = (current.screenNotes ?? []).find((candidate) => candidate.id === id)
+  if (!note || note.kind !== 'quote-card') return doc
+  const pull = screenNoteSourcePull(note, doc.passageLinks ?? [], quoteSourceLookup(doc.materials ?? []))
+  if (pull.status !== 'available') return doc
+  return withDeliverables(doc, setScreenNoteField(current, id, 'quoteText', pull.quotation))
 }
 
 /** Remove one screen note. */

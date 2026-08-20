@@ -23,7 +23,6 @@ import {
   type ExportedFile,
   type Format,
   type ScreenNote,
-  type ScreenNoteQuoteState,
   type StudioDocument,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
@@ -64,8 +63,8 @@ export interface DeliverablesViewProps {
   activeId: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
   onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
-  /** Choose which of a quote card's three texts it shows (ADR 0032). */
-  onSetScreenNoteQuoteState: (id: string, from: ScreenNoteQuoteState) => void
+  /** Copy the linked source Material's exact words into a quote card (de-personalization #5). */
+  onPullSourceQuote: (id: string) => void
   onRemoveScreenNote: (id: string) => void
   /** Patch one shot row's hand-typed fields, by its own id (ADR 0025 addendum). */
   onEditShotRow: (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => void
@@ -78,16 +77,16 @@ export interface DeliverablesViewProps {
   /** Jump to a section in the manuscript and pulse it — the tree's own locator route. */
   onLocateSection: (sectionId: string) => void
   /**
-   * Start `Link source passage` over this card's own words (ADR 0020, unchanged) — the
-   * way out of the "not linked to a source yet" reason the D6 chooser gives.
+   * Start `Link source passage` over this card's anchor (ADR 0020, unchanged) — the way
+   * to a source before the "pull the source's words" copy can offer anything.
    */
   onLinkSourcePassage: (note: ScreenNote) => void
   /** Open a Material's reading view (ADR 0031) — the way to a missing Direct quotation. */
   onOpenMaterial: (materialId: string) => void
   /**
-   * The screen note created a moment ago, so the view can reveal it and put the caret
-   * in its chooser. A card IS its own composer here — the note is made from the
-   * selection and this view opens on it — so the reveal is what makes the D6 control
+   * The screen note created a moment ago, so the view can reveal it and put the caret in
+   * its first field. A card IS its own composer here — the note is made from the
+   * selection and this view opens on it — so the reveal is what makes the card's fields
    * findable at the moment it matters (the recorded comment-discoverability lesson).
    */
   newScreenNoteId?: string | null

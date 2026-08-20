@@ -6,6 +6,7 @@ import {
   deleteShotRow,
   duplicateDocument,
   editScreenNote,
+  pullScreenNoteSourceQuote,
   removeDeliverablesForSection,
   updateSection,
   withDeliverables,
@@ -17,13 +18,11 @@ import {
   isDeliverablesEmpty,
   quoteSourceLookup,
   removePronunciationTerm,
-  screenNoteQuote,
-  screenNoteQuoteStatement,
   screenNoteSource,
+  screenNoteSourcePull,
   screenNotesOfKind,
   setPronunciationField,
   setScreenNoteField,
-  setScreenNoteQuoteFrom,
   setShortPlanField,
   setShotRowField,
   shortPlanFor,
@@ -325,9 +324,9 @@ describe('a quote card names its source without claiming anything was checked', 
   })
 })
 
-/* ---- ADR 0032 — the quote card's three labelled states (D6) ------------------ */
+/* ---- the quote card's authored text and source pull (de-personalization #5) ---- */
 
-describe('a quote card chooses which of three texts it shows', () => {
+describe('a quote card carries an outside voice the writer authors', () => {
   const CARD = {
     id: 'n1',
     kind: 'quote-card' as const,
@@ -346,108 +345,83 @@ describe('a quote card chooses which of three texts it shows', () => {
   const source = (quotation: string) => () => ({ materialId: 'm1', title: 'INSAG-7', quotation })
   const none = () => null
 
-  it('shows the script’s words by default, and stores nothing to say so', () => {
-    const choice = screenNoteQuote(CARD, [LINK], source(SAID))
-    expect(choice.chosen).toBe('script')
-    expect(choice.showing).toBe('script')
-    expect(choice.text).toBe('reactor')
-    expect(CARD).not.toHaveProperty('quoteFrom')
+  it('starts with no words — the anchor marks WHERE, not what the card says', () => {
+    expect(CARD).not.toHaveProperty('quoteText')
   })
 
-  it('offers both texts before the writer chooses', () => {
-    const choice = screenNoteQuote(CARD, [LINK], source(SAID))
-    expect(choice.scriptText).toBe('reactor')
-    expect(choice.source).toEqual({ materialId: 'm1', materialTitle: 'INSAG-7', text: SAID })
-    expect(choice.blocked).toBeUndefined()
+  it('offers the source pull when a linked Material records a quotation', () => {
+    expect(screenNoteSourcePull(CARD, [LINK], source(SAID))).toEqual({
+      status: 'available',
+      materialId: 'm1',
+      materialTitle: 'INSAG-7',
+      quotation: SAID,
+    })
   })
 
-  it('shows the linked source’s Direct quotation once it is chosen', () => {
-    const choice = screenNoteQuote({ ...CARD, quoteFrom: 'source' }, [LINK], source(SAID))
-    expect(choice.showing).toBe('source')
-    expect(choice.text).toBe(SAID)
-    expect(screenNoteQuoteStatement(choice)).toBe(
-      'Showing the source’s exact words, from INSAG-7.',
-    )
+  it('says WHY it cannot pull — no passage is linked', () => {
+    expect(screenNoteSourcePull(CARD, [], none)).toEqual({ status: 'no-link' })
   })
 
-  it('disables the source with the reason when nothing is linked', () => {
-    const choice = screenNoteQuote(CARD, [], none)
-    expect(choice.source).toBeNull()
-    expect(choice.blocked).toEqual({ reason: 'no-link' })
-  })
-
-  it('disables the source with a DIFFERENT reason when the link records no quotation', () => {
-    const choice = screenNoteQuote(CARD, [LINK], source('   '))
-    expect(choice.source).toBeNull()
-    expect(choice.blocked).toEqual({
-      reason: 'no-quotation',
+  it('says WHY it cannot pull — the link records no quotation', () => {
+    expect(screenNoteSourcePull(CARD, [LINK], source('   '))).toEqual({
+      status: 'no-quotation',
       materialId: 'm1',
       materialTitle: 'INSAG-7',
     })
   })
 
-  it('keeps the writer’s choice and says so when the source’s words go away', () => {
-    const chosen = { ...CARD, quoteFrom: 'source' as const }
-    const choice = screenNoteQuote(chosen, [], none)
-    expect(choice.chosen).toBe('source')
-    expect(choice.showing).toBe('script')
-    expect(choice.text).toBe('reactor')
-    expect(screenNoteQuoteStatement(choice)).toContain('the source link is gone')
-  })
-
-  it('reads the source LIVE, so correcting the Material corrects every card', () => {
-    const chosen = { ...CARD, quoteFrom: 'source' as const }
-    expect(screenNoteQuote(chosen, [LINK], source('first')).text).toBe('first')
-    expect(screenNoteQuote(chosen, [LINK], source('corrected')).text).toBe('corrected')
-  })
-
-  it('typing IS the third state — it moves the card and keeps what was typed', () => {
-    const record: Deliverables = { screenNotes: [CARD] }
-    const next = setScreenNoteField(record, 'n1', 'quoteText', 'My own line')
-    const note = next.screenNotes?.[0]
-    expect(note?.quoteFrom).toBe('edited')
-    expect(note?.quoteText).toBe('My own line')
-    expect(screenNoteQuote(note!, [LINK], source(SAID)).text).toBe('My own line')
-  })
-
-  it('parks the writer’s words when another state is chosen, and gives them back', () => {
+  it('typing sets the card text, and blanking it is residue-free', () => {
     let record: Deliverables = { screenNotes: [CARD] }
     record = setScreenNoteField(record, 'n1', 'quoteText', 'My own line')
-    record = setScreenNoteQuoteFrom(record, 'n1', 'source')
     expect(record.screenNotes?.[0]?.quoteText).toBe('My own line')
-    expect(screenNoteQuote(record.screenNotes![0]!, [LINK], source(SAID)).text).toBe(SAID)
-    record = setScreenNoteQuoteFrom(record, 'n1', 'edited')
-    expect(screenNoteQuote(record.screenNotes![0]!, [LINK], source(SAID)).text).toBe('My own line')
+    record = setScreenNoteField(record, 'n1', 'quoteText', '')
+    expect(record.screenNotes?.[0]).not.toHaveProperty('quoteText')
   })
 
-  it('is residue-free: returning to the script’s words deletes the key', () => {
-    let record: Deliverables = { screenNotes: [CARD] }
-    record = setScreenNoteQuoteFrom(record, 'n1', 'source')
-    record = setScreenNoteQuoteFrom(record, 'n1', 'script')
-    expect(record.screenNotes?.[0]).not.toHaveProperty('quoteFrom')
-    const blanked = setScreenNoteField(record, 'n1', 'quoteText', '')
-    expect(blanked.screenNotes?.[0]).not.toHaveProperty('quoteText')
+  it('the pull COPIES the source words in — a one-time copy, not a live link', () => {
+    const document = doc({
+      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '', quotation: SAID }],
+      passageLinks: [LINK],
+      deliverables: { screenNotes: [CARD] },
+    })
+    const pulled = pullScreenNoteSourceQuote(document, 'n1')
+    expect(deliverablesOf(pulled).screenNotes?.[0]?.quoteText).toBe(SAID)
+    // A copy: the stored words no longer depend on the Material, so correcting it later
+    // does not change the card (the whole reason the owner chose copy over a live link).
+    const corrected = {
+      ...pulled,
+      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '', quotation: 'corrected' }],
+    }
+    expect(deliverablesOf(corrected).screenNotes?.[0]?.quoteText).toBe(SAID)
   })
 
-  it('leaves a lower third alone — it has no second source its words could come from', () => {
+  it('the pull is a no-op with nothing to pull, and returns the same document', () => {
+    const document = doc({ passageLinks: [], deliverables: { screenNotes: [CARD] } })
+    expect(pullScreenNoteSourceQuote(document, 'n1')).toBe(document)
+  })
+
+  it('leaves a lower third alone — a pull is quote-card-only', () => {
     const third = { ...CARD, id: 'n2', kind: 'lower-third' as const }
-    const record: Deliverables = { screenNotes: [third] }
-    expect(setScreenNoteQuoteFrom(record, 'n2', 'source')).toBe(record)
+    const document = doc({
+      passageLinks: [LINK],
+      materials: [{ id: 'm1', title: 'INSAG-7', source: '', body: '', quotation: SAID }],
+      deliverables: { screenNotes: [third] },
+    })
+    expect(pullScreenNoteSourceQuote(document, 'n2')).toBe(document)
   })
 
-  it('reads a card saved before ADR 0032 as exactly what it was', () => {
-    const before = { ...CARD, quoteFrom: 'nonsense', quoteText: 42 }
-    const read = deliverablesOf({ deliverables: { screenNotes: [before] } })
-    expect(read.screenNotes?.[0]).not.toHaveProperty('quoteFrom')
-    expect(read.screenNotes?.[0]).not.toHaveProperty('quoteText')
-    expect(screenNoteQuote(read.screenNotes![0]!, [LINK], source(SAID)).showing).toBe('script')
-  })
+  it('folds a card saved under ADR 0032 forward: the old chooser key is dropped', () => {
+    // A card that merely SHOWED the script's or the source's words had authored none, so
+    // it reads as an empty card; only a writer's typed words carry forward.
+    const shownSource = { ...CARD, quoteFrom: 'source', quoteText: 42 }
+    const readShown = deliverablesOf({ deliverables: { screenNotes: [shownSource] } })
+    expect(readShown.screenNotes?.[0]).not.toHaveProperty('quoteFrom')
+    expect(readShown.screenNotes?.[0]).not.toHaveProperty('quoteText')
 
-  it('round-trips both keys through a read', () => {
-    const stored = { ...CARD, quoteFrom: 'edited', quoteText: 'Mine' }
-    const read = deliverablesOf({ deliverables: { screenNotes: [stored] } })
-    expect(read.screenNotes?.[0]?.quoteFrom).toBe('edited')
-    expect(read.screenNotes?.[0]?.quoteText).toBe('Mine')
+    const authored = { ...CARD, quoteFrom: 'edited', quoteText: 'Mine' }
+    const readAuthored = deliverablesOf({ deliverables: { screenNotes: [authored] } })
+    expect(readAuthored.screenNotes?.[0]).not.toHaveProperty('quoteFrom')
+    expect(readAuthored.screenNotes?.[0]?.quoteText).toBe('Mine')
   })
 
   it('names an untitled Material rather than printing its id', () => {

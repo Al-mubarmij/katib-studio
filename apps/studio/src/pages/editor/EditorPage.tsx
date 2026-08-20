@@ -569,7 +569,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editTranscripts,
     addScreenNote,
     editScreenNote,
-    setScreenNoteQuoteState,
+    pullScreenNoteSourceQuote,
     removeScreenNote,
     addShotRow,
     editShotRow,
@@ -2107,8 +2107,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * middle, aim it at the right output, open the tree branch that holds it, and hand the
    * new card's id down so it reveals itself and takes the caret in its first control
    * (ADR 0028's rule for a new section, applied to a card; it matters most for a quote
-   * card, whose D6 chooser is a choice the writer has never been shown, ADR 0032). It is
-   * ALL still here and unchanged — what moved is WHEN it runs (see `startScreenNote`).
+   * card, whose empty quote field the writer must find to author it, de-personalization
+   * #5). It is ALL still here and unchanged — what moved is WHEN it runs (see `startScreenNote`).
    */
   const openScreenNote = useCallback(
     (noteId: string, deliverable: string) => {
@@ -2278,10 +2278,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
-   * The way out of the D6 chooser's "not linked to a source yet" reason (ADR 0032): arm
-   * `Link source passage` over the card's OWN words and open the pane, so the writer
-   * keeps looking at the card while they choose the source (ADR 0040 Addendum: the
-   * dock's list holds no body to choose from any more — the pane does).
+   * The way to a source before the "pull the source's words" copy can offer anything
+   * (de-personalization #5): arm `Link source passage` over the card's OWN anchor and
+   * open the pane, so the writer keeps looking at the card while they choose the source
+   * (ADR 0040 Addendum: the dock's list holds no body to choose from any more — the pane does).
    *
    * It arms the shipped command with the card's anchor rather than inventing a second
    * linking route — the card's anchor IS a valid manuscript body range, which is what
@@ -3235,7 +3235,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             activeId={activeDeliverableId}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
-            onSetScreenNoteQuoteState={setScreenNoteQuoteState}
+            onPullSourceQuote={pullScreenNoteSourceQuote}
             onRemoveScreenNote={removeScreenNote}
             onEditShotRow={editShotRow}
             onRemoveShotRow={removeShotRow}

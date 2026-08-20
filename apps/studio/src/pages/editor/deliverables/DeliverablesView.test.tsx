@@ -49,7 +49,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
         activeId={activeId}
         onEdit={() => {}}
         onEditScreenNote={() => {}}
-        onSetScreenNoteQuoteState={() => {}}
+        onPullSourceQuote={() => {}}
         onRemoveScreenNote={() => {}}
         onEditShotRow={() => {}}
         onRemoveShotRow={() => {}}
@@ -233,8 +233,8 @@ describe('on-screen text and quote cards', () => {
 
   it('labels the two slots with the pack’s words, per kind', () => {
     // Scoped to the card's OWN two slots (direct children), because a quote card also
-    // carries D6's "The words on the card" field inside `.dl-shows` (ADR 0032), whose
-    // label is the studio's and not the pack's.
+    // carries its authored-quote field inside `.dl-quote-edit` (de-personalization #5),
+    // whose "The quote" label is the studio's and not the pack's.
     const slotLabels = () =>
       [...host.querySelectorAll('.dl-note-card__fields > .dl-labelled > span')].map(
         (el) => el.textContent,
@@ -413,9 +413,9 @@ describe('the Shorts export view', () => {
   })
 })
 
-/* ---- D6: a quote card's three labelled states (ADR 0032) --------------------- */
+/* ---- a quote card's one authored field and source pull (de-personalization #5) --- */
 
-describe('a quote card chooses which of three texts it shows', () => {
+describe('a quote card carries an outside voice, with a source pull', () => {
   const SAID = 'Eight rods remained where fifteen were required.'
 
   /** A card over "reactor" in s1, with a Material linked to those exact words. */
@@ -438,55 +438,51 @@ describe('a quote card chooses which of three texts it shows', () => {
     })
   }
 
-  const options = () => [...host.querySelectorAll<HTMLInputElement>('.dl-shows__option input')]
-  const rowText = (index: number) =>
-    [...host.querySelectorAll('.dl-shows__option')][index]?.textContent ?? ''
+  const field = () => host.querySelector<HTMLTextAreaElement>('.dl-quote-edit__field')
+  const pullText = () => host.querySelector('.dl-quote-edit__pull')?.textContent ?? ''
+  const pullButtons = () =>
+    [...host.querySelectorAll('.dl-quote-edit__pull button')].map((button) => button.textContent)
 
-  it('offers three rows, each carrying its own text, with the script’s chosen', () => {
+  it('gives ONE editable quote field, empty for a new card — the writer authors it', () => {
     render(linked(), 'deliverable.quote-cards')
-    const labels = [...host.querySelectorAll('.dl-shows__radio-label')].map((el) => el.textContent)
-    expect(labels).toEqual(['The script’s words', 'The source’s exact words', 'Your own words'])
-    // Both texts readable BEFORE the choice is made — the owner's condition.
-    expect(rowText(0)).toContain('reactor')
-    expect(rowText(1)).toContain(SAID)
-    expect(rowText(1)).toContain('INSAG-7 report')
-    expect(options().map((input) => input.checked)).toEqual([true, false, false])
+    const box = field()!
+    expect(box.readOnly).toBe(false)
+    expect(box.disabled).toBe(false)
+    expect(box.value).toBe('')
+    // The three-state chooser is gone: no radiogroup naming three texts (ADR 0032 undone).
+    expect(host.querySelector('[role="radiogroup"]')).toBeNull()
   })
 
-  it('greys the source row WITH ITS REASON when nothing is linked', () => {
+  it('offers the source pull when a linked Material records a quotation', () => {
+    render(linked(), 'deliverable.quote-cards')
+    expect(pullButtons()).toContain('Pull the source’s exact words')
+    expect(pullText()).toContain('INSAG-7 report')
+  })
+
+  it('offers the way to LINK when nothing is linked yet', () => {
     render(
       createScreenNote(doc(), 's1', 4, 11, 'quote-card', { noteId: 'n1', anchorId: 'a1', now: NOW }),
       'deliverable.quote-cards',
     )
-    expect(options()[1]?.disabled).toBe(true)
-    expect(rowText(1)).toContain('not linked to a source passage yet')
-    // …and the way out is offered rather than described.
-    expect(
-      [...host.querySelectorAll('.dl-shows__value button')].map((b) => b.textContent),
-    ).toContain('Link source passage')
+    expect(pullText()).toContain('Link these words to a source passage')
+    expect(pullButtons()).toContain('Link source passage')
   })
 
-  it('gives a DIFFERENT reason, and a different way out, when the source records none', () => {
+  it('offers the way to the SOURCE when the link records no quotation', () => {
     render(linked('   '), 'deliverable.quote-cards')
-    expect(options()[1]?.disabled).toBe(true)
-    expect(rowText(1)).toContain('records no direct quotation yet')
-    expect(
-      [...host.querySelectorAll('.dl-shows__value button')].map((b) => b.textContent),
-    ).toContain('Open the source')
+    expect(pullText()).toContain('records no direct quotation')
+    expect(pullButtons()).toContain('Open the source')
   })
 
-  it('draws ONE preview, for the entry being worked on, naming which one', () => {
-    render(linked(), 'deliverable.quote-cards')
+  it('draws ONE preview — the card’s words and a picture SLOT, never a file', () => {
+    const authored = editScreenNote(linked(), 'n1', 'quoteText', 'The reactor was untested.')
+    render(authored, 'deliverable.quote-cards')
     expect(host.querySelectorAll('.dl-preview')).toHaveLength(1)
+    // The preview names WHERE the card sits by the highlighted passage (the position)…
     expect(host.querySelector('.dl-preview__for')?.textContent).toContain('reactor')
-    expect(host.querySelector('.dl-frame__quote')?.textContent).toContain('reactor')
-  })
-
-  it('the card’s text field is editable in every state', () => {
-    render(linked(), 'deliverable.quote-cards')
-    const field = host.querySelector<HTMLTextAreaElement>('.dl-shows__field')!
-    expect(field.readOnly).toBe(false)
-    expect(field.disabled).toBe(false)
-    expect(field.value).toBe('reactor')
+    // …and draws WHAT it says — the authored words, not the script's.
+    expect(host.querySelector('.dl-frame__quote')?.textContent).toContain('The reactor was untested.')
+    expect(host.querySelector('.dl-frame__slot')).not.toBeNull()
+    expect(host.querySelectorAll('.dl-frame img')).toHaveLength(0)
   })
 })

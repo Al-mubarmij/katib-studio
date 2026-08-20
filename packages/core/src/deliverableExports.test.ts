@@ -206,7 +206,10 @@ describe('on-screen text and quote cards', () => {
       anchorId: 'a2',
       now: NOW,
     })
-    return editScreenNote(document, 'n2', 'primary', 'Dyatlov')
+    document = editScreenNote(document, 'n2', 'primary', 'Dyatlov')
+    // The card's own words — an outside voice the writer authored, not the script's
+    // (de-personalization #5). The anchor at s2[4..8] just marks WHERE it appears.
+    return editScreenNote(document, 'n2', 'quoteText', 'The reactor was in a state no one had tested.')
   }
 
   it('the on-screen-text CSV carries the two lines and the anchor state', () => {
@@ -223,13 +226,15 @@ describe('on-screen text and quote cards', () => {
     expect(lines[1]).toContain('"reactor"')
   })
 
-  it('the quote-card list prints the exact quote from the script', () => {
+  it('the quote-card list prints the card’s authored words, not the script’s', () => {
     const content = quoteCardsText(withNotes(), LABELS).content
-    expect(content).toContain('1. “test”')
+    expect(content).toContain('1. “The reactor was in a state no one had tested.”')
     expect(content).toContain('Speaker: Dyatlov')
+    // The old three-state "which words" statement is gone (de-personalization #5).
+    expect(content).not.toContain('Showing the')
   })
 
-  it('the quote-card list warns when the line it came from is no longer in the script', () => {
+  it('the quote-card list warns when the line it was pinned to is no longer in the script', () => {
     const document = withNotes()
     const record = deliverablesOf(document)
     const detached = {
