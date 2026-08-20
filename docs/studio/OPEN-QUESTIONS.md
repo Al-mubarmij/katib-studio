@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-20**, after the project-first shell (ADR 0049), F5 (ADR 0048) and F4 (ADR 0047)._
+_Last reconciled: **2026-08-20**, after F6 (ADR 0050), the project-first shell (ADR 0049) and the A2f `File ▸ Duplicate` fix (ADR 0029 addendum, which closed A2f)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -85,19 +85,6 @@ never examined. **Owner's instruction: do not improvise a fix — decide from es
 practice.** **To close it:** a small research pass (Scrivener always shows its Draft
 group; Obsidian/Ulysses/Resolve treatments of single-child groups and format badges),
 then the owner's decision, then an ADR.
-
-### A2f. `File ▸ Duplicate` breaches the one-Script rule (ADR 0029) — CONFIRMED, 2026-08-20
-
-The owner showed the proof from the live tree: ONE project holding three `Video script`
-documents — `Script`, `Script (copy)`, and a renamed duplicate — created by the F6
-acceptance walkthrough pressing Duplicate. N3 enforced "exactly one Script" at
-`Add document` (format row greys at its limit) and `Move to` (a destination with its own
-Script greys), but **Duplicate was never put behind the same limit**, so it mints a
-second script-format document freely. Nothing here needs a new decision — ADR 0029
-already made it. **To close it:** grey `file.duplicate` when the open document's format
-is at its project's document limit, with the same sentence the Add-document row uses
-(`formatsAtDocumentLimit` is the existing seam), plus a test proving Duplicate refuses
-where Add refuses. The stray documents in the owner's store are the owner's to delete.
 
 ### A3. The dock-clearing mode still has no name
 
@@ -298,6 +285,14 @@ an Arabic UI locale, and record the answer in the corpus entry.
   column** (pane capped at 60% of the stage, `flex-wrap` retired), so the pane can no longer
   land below the viewport. The bug was wider than the row said — every project at a narrow
   stage, not just the 1280px two-docks case.
+- **A2f — `File ▸ Duplicate` breached the one-Script rule** — closed 2026-08-20 by
+  enforcing the rule ADR 0029 already made at the surface N3 missed. Duplicate now greys
+  when the open document's Format is at its project's limit, reading the same
+  `formatsAtLimit` seam Add-document and Move-to read (against a new `formatId` companion
+  on the command context) and showing the Add row's own sentence; every route to it — menu,
+  ⌘D, palette, tree right-click — runs the guarded registry command. Recorded in the
+  **ADR 0029 addendum**; proved by `oneScript.test.ts`. The stray documents on disk are
+  the owner's to delete. No new decision was needed.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.

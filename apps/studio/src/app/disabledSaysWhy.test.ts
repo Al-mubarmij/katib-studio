@@ -34,6 +34,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     hasDocument: false,
     documentTitle: null,
     formatLabel: null,
+    formatId: null,
     dirty: false,
     saving: false,
     canUndo: false,

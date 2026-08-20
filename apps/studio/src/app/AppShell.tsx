@@ -268,6 +268,7 @@ export function AppShell() {
       hasDocument: studio.activeDocument !== null,
       documentTitle: studio.activeDocument?.title ?? null,
       formatLabel: studio.activeFormat?.label ?? null,
+      formatId: studio.activeDocument?.formatId ?? null,
       dirty: studio.dirty,
       saving: studio.saving,
       canUndo: studio.canUndo,

@@ -85,6 +85,7 @@ function fullCtx(): CommandContext {
     hasDocument: true,
     documentTitle: 'Why Chernobyl Exploded',
     formatLabel: 'Video script',
+    formatId: null,
     dirty: true,
     saving: false,
     canUndo: true,

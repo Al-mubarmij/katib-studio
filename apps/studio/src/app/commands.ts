@@ -77,6 +77,13 @@ export interface CommandContext {
    * ("A Newsletter is not made into anything else"). Null in the library.
    */
   formatLabel: string | null
+  /**
+   * The open document's Format id — the companion to `formatLabel`, for the rows that
+   * must ask whether the project can take ANOTHER document of this kind. Duplicate reads
+   * it against `formatsAtLimit` so it obeys the one-Script limit the Add-document and
+   * Move-to rows already enforce (ADR 0029; OPEN-QUESTIONS A2f). Null in the library.
+   */
+  formatId: string | null
   dirty: boolean
   saving: boolean
   canUndo: boolean
@@ -582,7 +589,21 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'document',
     shortcut: 'Mod+D',
-    ...NEEDS_DOCUMENT,
+    // Duplicate makes ANOTHER document of the open one's Format, so it obeys the same
+    // one-Script limit `File ▸ Add document` and `Move to` do (ADR 0029 — one project is
+    // one video's job). N3 enforced the cap at those two SURFACES and left Duplicate a
+    // free second Script (OPEN-QUESTIONS A2f, confirmed from the owner's live tree). It
+    // reads the SAME seam the Add rows read — `formatsAtLimit`, the Formats the project
+    // may not take another of — against the open document's own `formatId`, and greys with
+    // the Add row's own sentence. The label-null guard mirrors `Move to`: no document (or
+    // a Format that resolves to no label) leaves the plain "Open a document first." reason.
+    enabled: (c) =>
+      c.hasDocument &&
+      !(c.formatId !== null && c.formatLabel !== null && c.formatsAtLimit.includes(c.formatId)),
+    whyDisabled: (c) =>
+      c.hasDocument
+        ? `This project already has its ${c.formatLabel}.`
+        : 'Open a document first.',
     run: (c) => c.duplicate(),
   },
   /**

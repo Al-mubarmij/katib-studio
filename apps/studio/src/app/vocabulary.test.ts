@@ -369,6 +369,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     hasDocument: true,
     documentTitle: 'Why Chernobyl Exploded',
     formatLabel: null,
+    formatId: null,
     dirty: false,
     saving: false,
     canUndo: false,

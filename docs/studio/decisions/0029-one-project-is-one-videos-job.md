@@ -115,6 +115,32 @@ moving the Brief is a persistence change and the tree changes with it.
 - **Seeding is unchanged.** The Long-video type already seeded exactly one Script;
   this makes the intent enforceable rather than accidental.
 
+### Addendum — the third surface: Duplicate (A2f, 2026-08-20)
+
+The enforcement above named ONE surface, `File ▸ Add document`. But **three** File-menu
+acts make a document of a chosen Format, and all three have to obey the same limit.
+`Move to` gained its greying when ADR 0049 §2 re-homed it (a destination that already
+holds its Script is greyed with the Add row's sentence). **`Duplicate` was never put
+behind the limit** and minted a second Script freely — the owner found one project
+holding three `Video script` documents (`Script`, `Script (copy)`, and a renamed
+duplicate), created by pressing Duplicate during the F6 acceptance walkthrough. This was
+a plain gap in the N3 enforcement, not a new decision: the rule set above is unchanged,
+and the fix simply extends it to the surface it always covered in spirit.
+
+`File ▸ Duplicate` now greys when the open document's Format is at its project's
+document limit, reading the **same `formatsAtLimit` seam the Add rows read** — against
+the open document's own Format id, a new `formatId` companion to `formatLabel` on the
+command context — and showing the Add row's own sentence, so the two can never drift to
+two spellings. All three document-making surfaces now answer the one-Script question the
+same way, from one seam. Because every route to Duplicate runs the registry command
+(the menu bar, ⌘D, the command palette and the tree's right-click all check
+`commandEnabled` before running), the four routes are covered at once with no per-surface
+work. `apps/studio/src/app/oneScript.test.ts` proves Duplicate refuses exactly where Add
+refuses — same state, same sentence — and stays enabled for a Format the project does not
+cap (a Short, while the Script is at its limit). The stray documents already on the
+owner's disk keep working and are the owner's to delete; nothing is rewritten. Closes
+OPEN-QUESTIONS A2f.
+
 ## Consequences
 
 - The tree, the records and `.ktb` are untouched by this ADR. `document.projectId`

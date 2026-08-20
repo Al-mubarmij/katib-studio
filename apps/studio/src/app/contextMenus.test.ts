@@ -29,6 +29,7 @@ function contextWithEditor(): CommandContext {
     hasDocument: true,
     documentTitle: 'Script',
     formatLabel: null,
+    formatId: null,
     dirty: false,
     saving: false,
     canUndo: false,
