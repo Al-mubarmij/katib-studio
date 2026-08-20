@@ -20,9 +20,12 @@ describe('MarkedText draws the writer’s formatting with semantic elements', ()
     expect(html).not.toContain('span')
   })
 
-  it('renders italic as <em> and underline as <u>', () => {
+  it('renders italic as <em>, underline as <u>, strikethrough as <s>', () => {
     expect(render('slanted', [{ kind: 'italic', start: 0, end: 7 }])).toBe('<em>slanted</em>')
     expect(render('lined', [{ kind: 'underline', start: 0, end: 5 }])).toBe('<u>lined</u>')
+    // `<s>`, never `<del>`: a strikethrough mark strikes text that is still present, not
+    // a tracked deletion (ADR 0035 addendum).
+    expect(render('struck', [{ kind: 'strikethrough', start: 0, end: 6 }])).toBe('<s>struck</s>')
   })
 
   it('still renders highlight and colour as a named-class span, never a raw style', () => {

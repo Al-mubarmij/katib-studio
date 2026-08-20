@@ -1,8 +1,9 @@
 # Launcher prompt — current Studio cold start
 
-_Rewritten 2026-08-20 after F6 shipped (ADR 0050), the third phase to land that day after
-F5 (ADR 0048) and the project-first shell (ADR 0049). **Rewrite this file whenever a phase
-ships** — a launcher that describes last month's studio is worse than none._
+_Rewritten 2026-08-20 after **strikethrough shipped as the sixth formatting mark** (ADR 0035
+addendum), the third build of the owner-directed de-personalization pass (after #1 timing
+pace, ADR 0042 addendum, and #2 the colour picker, ADR 0048 addendum). **Rewrite this file
+whenever a phase ships** — a launcher that describes last week's studio is worse than none._
 
 Paste everything inside the fence.
 
@@ -11,107 +12,86 @@ Paste everything inside the fence.
 ```text
 # Katib Studio — next session
 
-Read the session launcher first: CLAUDE.md → docs/studio/HANDOFF.md → docs/studio/NOW.md →
-docs/studio/FEATURE-REGISTER.md → docs/studio/OPEN-QUESTIONS.md.
-HEAD should be the F6 commit (ADR 0050) and the tree should be clean.
-Verify that yourself before believing this prompt: current files and Git truth outrank
-anything written here.
+First, read the records, in order: CLAUDE.md → docs/studio/HANDOFF.md →
+docs/studio/NOW.md → docs/studio/FEATURE-REGISTER.md → docs/studio/OPEN-QUESTIONS.md,
+then docs/studio/roadmap.md's section "The de-personalization pass".
+Verify HEAD and a clean tree yourself before trusting this prompt — current files and Git
+truth outrank anything written here.
 
-## Five rules that override everything else
+## The work: continue the de-personalization pass (owner-directed 2026-08-20)
 
-**1. The owner's live decisions outrank the written record.**
-New in CLAUDE.md's working rules (2026-08-20), because old ADRs kept resurfacing and
-overriding the owner's own edits. When the app at HEAD disagrees with a record, the FIRST
-hypothesis is an owner decision — check `git log`/`git blame` for the divergence's origin
-BEFORE touching anything. Accidental regression → fix it and say so. Anything else →
-update the RECORD to match the app (dated owner-decision note in the owning ADR). Never
-revert the app to match a document. Put this in every agent brief that touches existing
-behavior.
+A re-grounding of six studio features that had drifted toward one person's workflow. The
+six items, their settled direction, and the build order live in roadmap.md under "The
+de-personalization pass" — READ IT; do not re-argue what's decided. Shipped so far
+(verify hashes yourself via git log — they are deliberately not pinned here):
+  - A2f — File ▸ Duplicate obeys the one-Script rule (ADR 0029 addendum).
+  - The six audits, in the research corpus.
+  - #1 Timing pace-consistency (ADR 0042 addendum) — "WPM is hardcoded" was
+    mostly wrong; two surfaces had drifted, re-threaded from one value + a whole-tree guard.
+  - #2 Colour picker → standard swatch grid (ADR 0048 addendum), browser-verified.
+  - Strikethrough as the 6th mark (ADR 0035 addendum) — a value-less span like B/I/U,
+    rendered as the semantic <s> (never <del>: it removes nothing, so the struck words stay
+    counted/clocked/spoken — the difference from a Cut, and why the old "struck = cut"
+    exclusion did not hold). Line-through voice on the marks ladder; NO keyboard chord
+    (none is universal); closed OPEN-QUESTIONS A2b. Its shortcut is the only piece left,
+    deferred to the owner (reframed A2b).
 
-**2. Do not improvise, and do not invent.**
-If you are about to design a control, a layout, a mode, a message or a mechanism — stop.
-Somebody has already solved it. Go and find out how, then follow that. If you genuinely
-cannot find prior art, say so plainly and ask.
+Next, in order — each its own ADR + gate-green commit:
+  - #3 Estimated position on the script — lift derivedChapters' cumulative startSeconds into
+    core; a "~4:10" on each marked short; labelled "~", section-spine only. THIS IS NEXT.
+  - #4 Shot list → anchored passages on the existing ScreenNote anchor substrate.
+  - #5 Quote card / on-screen text — REFRAMED (see roadmap): a citation of an OUTSIDE voice,
+    its own words, pinned by a highlighted position; the 3-way "card shows" chooser is CUT.
+  - #6 Captions + translation — REFRAMED: CUT the transcript feature; captions derive from
+    the script; add translations aligned by section. Supersedes ADR 0036 §3.
+  - Roadmap-later — planning only, not standing implementation authorization; needs owner
+    adoption: project-type expansion; the fiction multipliers.
+The reframes were verified consistent with HEAD; the structures they depend on are intact.
+The de-personalization items #3–#6 above ARE authorized (owner-directed, in roadmap); the
+roadmap-later bucket is not — a new phase beyond the pass needs the owner to adopt it.
 
-**3. Research is KEPT in this repo — check the corpus before any web search.**
-`docs/studio/research/INDEX.md` catalogues the verified-conventions corpus (fifteen
-entries after F6). Read it BEFORE searching the web; search only for what it lacks; write
-anything new back as a corpus entry — sources named, date checked, honest verdict — **as
-findings land, never batched for the end**, and keep every citable thing a pass surfaces,
-not only the answer it came for. Every research subagent's brief must say this.
+## Five rules that override everything (the owner should not have to repeat these)
 
-**4. Fix the ROOT. Never patch the instance.**
-Ask: what rule, shape, data model or missing seam ALLOWED this? Change that, then make it
-a guard that FAILS THE BUILD where you can. Working examples: `vocabulary.test.ts`,
-`patterns.test.ts`, `shortcuts.test.ts`, `theFoldHasACue.test.ts` (any scrolling view must
-answer the fold or write its exception), `fileMenuNamesAndGroups.test.ts` (hazard rows
-stay fenced), `mainLandmarkAndBranchRows.test.tsx` (a seventh project view cannot ship
-without a landmark name or a way back). **Prove every guard by breaking it.**
+1. Design for the audience and the STANDARD, not for one user — CLAUDE.md's working rule
+   of that name. The owner is one user, not the spec; their OWN suggestions are inputs
+   weighed against the standard and the studio's goal, recommend what's genuinely best.
+2. Visuals are static template FRAMES that follow the standard look (feel real), never
+   invented/dynamic/finished, with slots. The studio SHOWS how something will look.
+3. The studio is PRE-PRODUCTION — it ends at Hand off, before the shoot. A feature needing
+   the finished video is out of place (that's why the transcript is being cut).
+4. Verify where the studio stands and what serves the goal BEFORE designing — don't guess,
+   improvise, or polish a request into something fancier. Fix the ROOT, hardcode nothing.
+5. Do NOT create new files for notes/records — principles in CLAUDE.md, sequence in
+   roadmap.md, status in NOW.md, decisions in the ADRs. A new parallel doc is fragmentation.
+   Research is KEPT: check docs/studio/research/INDEX.md before any web search; write
+   findings back there.
 
-**5. Check whether it was already decided, before you change it.**
-If an ADR settled something on cited evidence, do not re-open it. If you think the old
-decision is genuinely wrong, say so and ask — do not quietly overturn it. (Rule 1 covers
-the mirror case: if the OWNER already changed it, the record follows them.) Live examples:
-Escape deliberately has no view-level meaning (ADR 0050 §2's ten-handler audit); the
-Hand off control is a route, not a panel button, with the divergence recorded; `▸` in
-path strings is a known, sourced debt (OPEN-QUESTIONS B7e) — do not "fix" it per-surface.
+The owner's live decisions outrank the written record (CLAUDE.md working rule): when the app
+at HEAD disagrees with a record, the FIRST hypothesis is an owner decision — check
+git log/blame for the divergence's origin BEFORE touching anything; update the RECORD to
+match the app, never the reverse. Put this in every agent brief that touches existing behavior.
 
 ## Verify, don't guess
 
-Read HANDOFF.md working constraint 7 in full before trusting ANY browser check — it now
-records ~21 measured harness blindnesses and they produced six false defects in one phase
-alone. The quick list: never resize-then-click; canonical DOM key names; the pane's `type`
-action DOES reach ProseMirror while scripted KeyboardEvent does not; a real DOM Range +
-`selectionchange` dispatch DOES reach it; read DOM state in a SEPARATE call from the
-dispatch that changed it; the pane cannot press a control that auto-dismisses ≲15s; a
-nested act() defers its flush; positive control beside every negative; fresh tab for the
-final console check.
-
-## The work: NOTHING IS AUTHORIZED RIGHT NOW
-
-F6 shipped as ADR 0050 (2026-08-20), completing the production run's fix sequence through
-F6. **F7–F11 are planned — planning only, not standing implementation authorization.** A
-new phase needs the owner to adopt it. Do not turn a plausible idea into an unscheduled
-feature, and do not roll two phases into one commit.
-
-**Raise the §A items of OPEN-QUESTIONS.md EARLY — several are due:**
-
-1. **A1 — the Properties dock's panel material** was deferred to after F4 and is DUE. It is
-   coupled to the Inspector card tone (one pass over both, order matters); everything
-   needed is already sourced in ADR 0045 and the panel-depth mockup.
-2. **A3 — the dock-clearing mode's name** now has FIVE candidates with sources in
-   `research/focus-and-distraction-free-modes.md` (the fifth: "Minimal", Ulysses' own
-   shipped name). C-048 is built-ready the moment the owner picks.
-3. **A2d — File ▸ Close advertises ⌘W, a key browsers never deliver**; **A2b —
-   strikethrough**; **A2 — Skim/Coverage merge**: owner decisions, unchanged.
-4. **B3 — press Enter once in "Lock draft" on a real keyboard** — still the smallest open
-   item in the studio, still wants a human. And F6 left one of the same kind: **press
-   "Make the folder" once** — it downloads a file, which an agent may not trigger; the
-   placement and assembly are test-verified, the actual download is not.
-
-Also worth telling the owner: the local store holds leftover scratch projects from
-verification sessions — deleting stored data is the owner's call, not an agent's.
-
-## Use subagents for the muscle work
-
-Explicitly authorized. Run build steps SEQUENTIALLY when they share the working tree (two
-agents editing at once corrupts each other's gate runs); research agents may run beside a
-build agent only when they write solely under docs/studio/research/. Pick each agent's
-model by task difficulty, put the corpus write-back rule AND the owner-decisions rule in
-every brief, and mine agents' thinking, not just their summaries. **Do not delegate design
-decisions, ADR wording, or anything needing a positive control.**
+Read HANDOFF.md working constraint 7 in full before trusting any browser check — ~21
+measured harness blindnesses (self-resizing viewport → click drift, no animation clock,
+synthetic keys don't reach ProseMirror, etc.). Browser-verify visual changes YOURSELF via
+DOM reads + a screenshot (the reliable route), not by asking the owner. There's a
+studio-verify dev config on port 5176 that avoids colliding with another chat's server.
 
 ## Working rules
 
-- One self-contained change in the working tree at a time. Commit when the gate is green —
-  unasked, without waiting for approval. A `Stop` hook flags a dirty tree.
-- Gate, in order: `pnpm -r typecheck` · `pnpm --filter @katib/core test` ·
-  `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` ·
-  `pnpm --filter @katib/studio build` · `node tools/check-studio-feature-register.mjs` ·
-  `pnpm run studio:a11y` · `git diff --check`
-- Code and its records go in the SAME commit. An ADR for anything that revises a written rule.
+- One self-contained change in the tree at a time; commit when the gate is green — unasked.
+  A Stop hook flags a dirty tree; a dirty tree from a running background agent is not yours
+  to commit — say so and hold.
+- Gate, in order: pnpm -r typecheck · pnpm --filter @katib/core test ·
+  pnpm --filter @katib/studio test · pnpm --filter @katib/studio lint ·
+  pnpm --filter @katib/studio build · node tools/check-studio-feature-register.mjs ·
+  pnpm run studio:a11y · git diff --check. Code and its records go in the SAME commit.
+- Subagents are authorized for muscle work: sequential on the shared tree (or a worktree),
+  research agents may run beside a build agent only if they write solely under
+  docs/studio/research/. Put the owner-decisions rule and the corpus rule in every brief.
+  Do NOT delegate design decisions, ADR wording, or the reframes.
 - Write in plain, simple English — to the owner and in the records.
-- If you get something wrong, correct it in the open and record what the mistake taught.
-- **Rewrite this launcher when the phase ships**, and reconcile HANDOFF, NOW, roadmap and
-  OPEN-QUESTIONS with what actually happened.
+- Rewrite this launcher when work ships; reconcile HANDOFF, NOW and roadmap with reality.
 ```

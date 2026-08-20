@@ -162,9 +162,9 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
     expect(same.ops).toEqual([])
   })
 
-  it('declares all five kinds in the schema, and nothing else', () => {
+  it('declares all six kinds in the schema, and nothing else', () => {
     expect(Object.keys(canvasSchema.marks).sort()).toEqual(
-      ['bold', 'color', 'highlight', 'italic', 'underline'].sort(),
+      ['bold', 'color', 'highlight', 'italic', 'strikethrough', 'underline'].sort(),
     )
   })
 
@@ -173,18 +173,21 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
       { kind: 'bold', start: 0, end: 1 },
       { kind: 'italic', start: 1, end: 2 },
       { kind: 'underline', start: 2, end: 3 },
-      { kind: 'highlight', start: 3, end: 4, value: 'green' },
-      { kind: 'color', start: 4, end: 5, value: 'red' },
+      { kind: 'strikethrough', start: 3, end: 4 },
+      { kind: 'highlight', start: 4, end: 5, value: 'green' },
+      { kind: 'color', start: 5, end: 6, value: 'red' },
     ]
-    const pm = docToProse({ title: 'T', sections: [{ id: 'a', title: 'H', body: 'abcde', marks }] })
+    const pm = docToProse({ title: 'T', sections: [{ id: 'a', title: 'H', body: 'abcdef', marks }] })
     const host = document.createElement('div')
     const view = new EditorView(host, { state: EditorState.create({ doc: pm }) })
     try {
       expect(host.querySelector('strong.w-mark-bold')?.textContent).toBe('a')
       expect(host.querySelector('em.w-mark-italic')?.textContent).toBe('b')
       expect(host.querySelector('u.w-mark-underline')?.textContent).toBe('c')
-      expect(host.querySelector('mark.w-mark-highlight-green')?.textContent).toBe('d')
-      expect(host.querySelector('span.w-mark-color-red')?.textContent).toBe('e')
+      // The canvas emits a real <s> so a copy out of it lands elsewhere as strikethrough.
+      expect(host.querySelector('s.w-mark-strikethrough')?.textContent).toBe('d')
+      expect(host.querySelector('mark.w-mark-highlight-green')?.textContent).toBe('e')
+      expect(host.querySelector('span.w-mark-color-red')?.textContent).toBe('f')
     } finally {
       view.destroy()
     }

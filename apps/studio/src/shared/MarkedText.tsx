@@ -10,8 +10,8 @@ import { markClassName, markSemanticTag, textRuns, type TextMark } from '@katib/
  * `editor-handoff.html` — the very file it previews — rendered the bold. A preview that
  * disagrees with what it previews is worse than no preview.
  *
- * Which kind gets a semantic element (`<strong>`, `<em>`, `<u>`) rather than a styled
- * `<span>` is `markSemanticTag` — the SAME decision `runsToHtml` makes for the file a
+ * Which kind gets a semantic element (`<strong>`, `<em>`, `<u>`, `<s>`) rather than a
+ * styled `<span>` is `markSemanticTag` — the SAME decision `runsToHtml` makes for the file a
  * recipient opens (an accessibility-audit fix: this component used to wrap every kind
  * in a `<span>`, so bold and italic text was silent to a screen reader everywhere this
  * component is used — the prompter and every read-only preview). The class names still
@@ -37,6 +37,7 @@ function markedRun(text: string, marks: readonly TextMark[]): ReactNode {
     if (tag === 'strong') return <strong>{node}</strong>
     if (tag === 'em') return <em>{node}</em>
     if (tag === 'u') return <u>{node}</u>
+    if (tag === 's') return <s>{node}</s>
     return <span className={markClassName(mark)}>{node}</span>
   }, text)
 }

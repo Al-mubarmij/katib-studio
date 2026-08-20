@@ -73,12 +73,13 @@ function named(name: string): HTMLButtonElement {
 }
 
 describe('the standard toolbar — B I U │ Highlight▾ Colour▾ │ Link · Comment (F5)', () => {
-  it('renders the research base\'s own order: the five marks, then Link, then Comment', () => {
+  it('renders the research base\'s own order: the six marks, then Link, then Comment', () => {
     mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
     expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual([
       'Bold',
       'Italic',
       'Underline',
+      'Strikethrough',
       'Highlight',
       'Choose a highlight colour',
       'Text colour',
@@ -154,19 +155,19 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
   })
 
   /*
-   * F5's final item. A caret in the writing arms all five marks, so the two gates now
+   * F5's final item. A caret in the writing arms all six marks, so the two gates now
    * disagree in the OTHER direction too: with only a caret the marks are live while Link
    * and Comment are greyed. Before this, the marks greyed alongside them and the writer
    * had to select something before ⌘B or the B button would do anything at all.
    */
-  it('keeps the five marks LIVE at a bare caret, while Link and Comment stay greyed', () => {
+  it('keeps the six marks LIVE at a bare caret, while Link and Comment stay greyed', () => {
     mount({
       marks: LIVE,
       anchored: NO_SELECTION,
       onLinkSourcePassage: () => undefined,
       onAddComment: () => undefined,
     })
-    for (const name of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour']) {
+    for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Text colour']) {
       expect(named(name).getAttribute('aria-disabled')).toBeNull()
     }
     expect(named('Link source passage').getAttribute('aria-disabled')).toBe('true')
@@ -245,7 +246,7 @@ describe('the APG Toolbar keyboard: one tab stop, arrows inside', () => {
       onAddComment: () => undefined,
     })
     const all = buttons()
-    expect(all).toHaveLength(9)
+    expect(all).toHaveLength(10)
     all[0]?.focus()
     arrow(all[0]!, 'End')
     expect(document.activeElement).toBe(named('Add comment'))

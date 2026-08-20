@@ -218,12 +218,12 @@ describe('the on-screen-text and quote-card buttons', () => {
  * staying LIVE on a selection the three anchored actions cannot take.
  */
 describe('the formatting row on the selection bar', () => {
-  it('offers all five kinds, in the one declared order', () => {
+  it('offers all six kinds, in the one declared order', () => {
     render({ getRect: () => RECT, onToggleMark: () => undefined })
     const faces = [...document.querySelectorAll('.pc-format-btn')].map((el) =>
       el.getAttribute('aria-label'),
     )
-    expect(faces).toEqual(['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour'])
+    expect(faces).toEqual(['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Text colour'])
     expect(faces).toHaveLength(TEXT_MARK_KINDS.length)
   })
 

@@ -98,6 +98,20 @@ describe('the writer’s formatting, on the ladder', () => {
     expect(screenNote).not.toContain('currentcolor')
   })
 
+  it('draws strikethrough as a line-through in the text’s own ink, apart from every underline', () => {
+    // The one and only line-through in the studio (ADR 0035 addendum), so — unlike the
+    // writer's underline — it needs no special weight to stay clear of the anchor rungs,
+    // which are all UNDERlines. It is the writer's own words, so it is untinted.
+    const own = marks.match(/\.w-mark-strikethrough\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(own).toContain('text-decoration-line: line-through')
+    expect(own).toContain('text-decoration-color: currentcolor')
+    // No rung above is a line-through, so nothing can erase it — and the writer's own
+    // underline stays an UNDERline, never a strike.
+    const underline = marks.match(/\.w-mark-underline\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(underline).toContain('text-decoration-line: underline')
+    expect(underline).not.toContain('line-through')
+  })
+
   it('never reaches for the status palette — a coloured word is not a verdict (ADR 0004)', () => {
     const rung = marks.slice(marks.indexOf('.w-mark-bold'))
     expect(rung).not.toContain('--w-status-')

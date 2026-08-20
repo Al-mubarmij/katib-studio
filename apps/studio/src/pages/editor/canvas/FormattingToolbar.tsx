@@ -58,7 +58,7 @@ export interface FormattingToolbarProps {
   onToggleMark: (kind: TextMarkKind, value?: string) => void
   onLinkSourcePassage?: () => void
   onAddComment?: () => void
-  /** The five marks: any real selection will do, section break or not. */
+  /** The six marks: any real selection will do, section break or not. */
   marks: ControlAvailability
   /** Link and Comment: a selection inside ONE section — the registry's own condition. */
   anchored: ControlAvailability

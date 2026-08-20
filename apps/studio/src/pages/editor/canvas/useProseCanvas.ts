@@ -285,7 +285,7 @@ export interface ProseCanvasHandle {
    */
   placeCaretNear: (x: number, y: number) => boolean
   /**
-   * Turn one of the five formatting marks on or off (ADR 0035).
+   * Turn one of the six formatting marks on or off (ADR 0035).
    *
    * Over a selection it marks those words. At a COLLAPSED CARET in the writing it arms
    * the mark for whatever is typed next (F5) — the standard behaviour of every editor,
@@ -862,7 +862,7 @@ export function markToggleTransaction(
   const { from, to } = state.selection
   const tr = state.tr
   // Always clear first. For a VALUED mark that is what makes one swatch over another a
-  // swap rather than two marks fighting over the same characters; for the three plain
+  // swap rather than two marks fighting over the same characters; for the four plain
   // kinds it costs nothing.
   tr.removeMark(from, to, type)
   if (!on) tr.addMark(from, to, mark)

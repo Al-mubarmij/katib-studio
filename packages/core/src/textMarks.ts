@@ -17,13 +17,17 @@
  */
 import { graphemeBoundaries } from './textRange'
 
-export type TextMarkKind = 'bold' | 'italic' | 'underline' | 'highlight' | 'color'
+export type TextMarkKind = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'highlight' | 'color'
 
 /** Declaration order — also the order the contextual bar and the Format menu show. */
 export const TEXT_MARK_KINDS: readonly TextMarkKind[] = [
   'bold',
   'italic',
   'underline',
+  // Strikethrough sits after underline and before the colours — the near-universal
+  // toolbar order (Word's Font group, Quill's first group, and Final Draft's own
+  // B/I/U/Strikethrough floating bar, the genre peer). ADR 0035 addendum.
+  'strikethrough',
   'highlight',
   'color',
 ]
@@ -418,9 +422,13 @@ export function markClassName(mark: TextMark): string {
  * so bold reads as `<strong>` — not a `<span>` with a bold-looking class — everywhere
  * the writer's formatting is drawn, in the file a recipient opens and in the app.
  */
-export function markSemanticTag(kind: TextMarkKind): 'strong' | 'em' | 'u' | null {
+export function markSemanticTag(kind: TextMarkKind): 'strong' | 'em' | 'u' | 's' | null {
   if (kind === 'bold') return 'strong'
   if (kind === 'italic') return 'em'
   if (kind === 'underline') return 'u'
+  // `<s>` — struck-but-present text, the sibling of `<u>`. Deliberately not `<del>`,
+  // which means an edit-tracking DELETION; a strikethrough mark removes nothing (the
+  // words stay counted and spoken), which is the whole difference from a Cut. ADR 0035.
+  if (kind === 'strikethrough') return 's'
   return null
 }

@@ -889,13 +889,13 @@ function repurposingPage(): HelpPage {
 const FORMATTING: HelpPage = {
   id: 'formatting',
   title: 'Bold, italic and the rest',
-  summary: 'Five marks over your words — and exactly which files keep them.',
+  summary: 'Six marks over your words — and exactly which files keep them.',
   section: 'Writing',
-  keywords: ['bold', 'italic', 'underline', 'highlight', 'colour', 'color', 'format', 'emphasis'],
+  keywords: ['bold', 'italic', 'underline', 'strikethrough', 'strike', 'highlight', 'colour', 'color', 'format', 'emphasis'],
   blocks: [
     {
       kind: 'para',
-      text: 'Select some words and a small bar appears over them. Its top row is formatting: bold, italic, underline, highlight and text colour. ⌘B, ⌘I and ⌘U do the same three, and all five are in the Edit menu — the bar is the quick way, never the only way.',
+      text: 'Select some words and a small bar appears over them. Its top row is formatting: bold, italic, underline, strikethrough, highlight and text colour. ⌘B, ⌘I and ⌘U cover the first three; the rest are on the bar and in the Edit menu — the bar is the quick way, never the only way. A strikethrough draws a line through the words but changes nothing else: they are still counted, still on both clocks and still read out, because it is a mark over your text, not a way to cut it (for that, delete the words or use Cuts).',
     },
     {
       kind: 'para',

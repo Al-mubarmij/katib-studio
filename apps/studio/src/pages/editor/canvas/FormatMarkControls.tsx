@@ -36,7 +36,7 @@
  * two clicks.
  *
  * Every name, key and greyed sentence comes from `shared/commandFacts.ts`, the same
- * place the Edit menu's rows read them from — this file held a verbatim copy of the five
+ * place the Edit menu's rows read them from — this file held a verbatim copy of the mark
  * labels until F5's review found it.
  *
  * This is the ONE place the row is built, used by both the floating selection bar
@@ -69,11 +69,16 @@ import {
 import { ChevronDownIcon, ColourIcon, HighlightIcon } from '@/shared/icons'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
 
-/** The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row. */
+/**
+ * The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row —
+ * and a struck S for strikethrough (Final Draft, Bear). Each face wears the thing it does;
+ * the strike itself is drawn in `canvas.css` (`.pc-format-btn--strikethrough`).
+ */
 const MARK_FACE: Partial<Record<TextMarkKind, string>> = {
   bold: 'B',
   italic: 'I',
   underline: 'U',
+  strikethrough: 'S',
 }
 
 const MARK_GLYPH: Partial<Record<TextMarkKind, typeof HighlightIcon>> = {
@@ -173,8 +178,8 @@ export function FormatMarkControls({
     <div className="pc-format-row" role="group" aria-label="Text style" ref={rowRef}>
       {TEXT_MARK_KINDS.map((kind, index) => {
         const swatches = swatchesFor(kind)
-        // The research base's own grouping: three plain toggles, a divider, then the two
-        // that carry a swatch — B I U │ Highlight▾ Colour▾. Read off which kinds have
+        // The research base's own grouping: the plain toggles, a divider, then the two
+        // that carry a swatch — B I U S │ Highlight▾ Colour▾. Read off which kinds have
         // swatches rather than named here, so a new valued kind cannot land on the wrong
         // side of the line.
         const previous = index > 0 ? TEXT_MARK_KINDS[index - 1] : undefined

@@ -1,5 +1,5 @@
 /**
- * The five formatting marks, drawn once (F5; ADR 0035 §7) — the shared row both the
+ * The six formatting marks, drawn once (F5; ADR 0035 §7 + addendum) — the shared row both the
  * floating selection bar and the persistent toolbar render, so their order and
  * behaviour cannot drift apart. `SelectionCommentBar.test.tsx` already covers the
  * bar's own anchored actions; this file is the row's own contract.
@@ -82,29 +82,47 @@ function named(name: string): HTMLButtonElement {
   )!
 }
 
-describe('the five formatting marks, in the research base\'s own order', () => {
-  it('renders bold, italic, underline, highlight, colour — in that order', () => {
+describe('the six formatting marks, in the research base\'s own order', () => {
+  it('renders bold, italic, underline, strikethrough, highlight, colour — in that order', () => {
     mount({ onToggleMark: () => undefined })
-    expect(TEXT_MARK_KINDS).toEqual(['bold', 'italic', 'underline', 'highlight', 'color'])
+    expect(TEXT_MARK_KINDS).toEqual([
+      'bold',
+      'italic',
+      'underline',
+      'strikethrough',
+      'highlight',
+      'color',
+    ])
     const names = marksRow().map((btn) => btn.getAttribute('aria-label'))
-    expect(names).toEqual(['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour'])
+    expect(names).toEqual(['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Text colour'])
   })
 
-  it('divides the three plain toggles from the two that carry a swatch', () => {
+  it('divides the four plain toggles from the two that carry a swatch', () => {
     mount({ onToggleMark: () => undefined })
     expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(1)
     const children = [...host!.querySelector('.pc-format-row')!.children]
     const separator = children.findIndex((el) => el.classList.contains('pc-toolbar-sep'))
-    // Three slots before it (B I U), two after (Highlight, Colour).
-    expect(separator).toBe(3)
-    expect(children).toHaveLength(6)
+    // Four slots before it (B I U S), two after (Highlight, Colour).
+    expect(separator).toBe(4)
+    expect(children).toHaveLength(7)
   })
 
-  it('bold, italic and underline are plain toggles — one click fires the mark directly', () => {
+  it('the plain toggles fire the mark directly, with no value — strikethrough included', () => {
     const onToggleMark = vi.fn()
     mount({ onToggleMark })
     act(() => named('Bold').click())
     expect(onToggleMark).toHaveBeenCalledWith('bold', undefined)
+    act(() => named('Strikethrough').click())
+    expect(onToggleMark).toHaveBeenCalledWith('strikethrough', undefined)
+  })
+
+  it('strikethrough carries no keyboard shortcut — deliberately (ADR 0035 addendum)', () => {
+    // No universal chord exists for it, so it ships keyless like highlight and colour do,
+    // rather than importing one app's convention. Its tooltip is the bare name.
+    mount({ onToggleMark: () => undefined })
+    const strike = named('Strikethrough')
+    expect(strike.getAttribute('aria-keyshortcuts')).toBeNull()
+    expect(strike.title).toBe('Strikethrough')
   })
 
   it('carries the name and the key in the tooltip, and the key in aria-keyshortcuts', () => {
@@ -131,6 +149,7 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
       'Bold',
       'Italic',
       'Underline',
+      'Strikethrough',
       'Highlight',
       'Choose a highlight colour',
       'Text colour',
@@ -248,11 +267,12 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
     expect(colourPreview?.className).toContain(`w-mark-color-${DEFAULT_TEXT_COLOR}`)
   })
 
-  it('the three plain toggles carry no preview — they have no swatch to show', () => {
+  it('the four plain toggles carry no preview — they have no swatch to show', () => {
     mount({ onToggleMark: () => undefined })
     expect(named('Bold').querySelector('.pc-format-swatch-preview')).toBeNull()
     expect(named('Italic').querySelector('.pc-format-swatch-preview')).toBeNull()
     expect(named('Underline').querySelector('.pc-format-swatch-preview')).toBeNull()
+    expect(named('Strikethrough').querySelector('.pc-format-swatch-preview')).toBeNull()
   })
 })
 

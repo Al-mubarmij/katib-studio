@@ -671,9 +671,9 @@ export function editorHandoffHtml(
     // ordinary spaces never reaches this rule at all. (Found in a walkthrough: 8 of 9
     // blocks were clipped.)
     'pre.script{white-space:pre-wrap;font:inherit;margin:0 0 1rem;unicode-bidi:plaintext;overflow-wrap:break-word}',
-    // The writer's five formatting marks (ADR 0035). <strong>/<em>/<u> style themselves;
-    // these two need a rule, and they carry the same names the studio uses so a reader
-    // comparing the page with the canvas sees the same colour.
+    // The writer's six formatting marks (ADR 0035 + addendum). <strong>/<em>/<u>/<s> style
+    // themselves; only the two valued kinds need a rule, and they carry the same names the
+    // studio uses so a reader comparing the page with the canvas sees the same colour.
     // The studio's own categorical palette, at the tints the canvas draws it in, written
     // literally because a handed-off page has no design tokens (`--w-chart-3` reaches a
     // recipient's browser as nothing at all).

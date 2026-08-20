@@ -223,15 +223,19 @@ describe('formatting marks ride over the plain string', () => {
   })
 
   it('IS rendered by the email HTML, as the semantic element', () => {
-    const d = updateSection(doc('alpha beta'), 's1', {
-      body: 'alpha beta',
+    const d = updateSection(doc('alpha beta gamma'), 's1', {
+      body: 'alpha beta gamma',
       marks: [
         { kind: 'bold', start: 0, end: 5 },
-        { kind: 'highlight', start: 6, end: 10, value: 'green' },
+        // Strikethrough rides on the semantic <s> in email too — no inline style needed,
+        // the same way underline rides on <u> (ADR 0035 addendum).
+        { kind: 'strikethrough', start: 6, end: 10 },
+        { kind: 'highlight', start: 11, end: 16, value: 'green' },
       ],
     })
     const html = toEmailHtml(d)
     expect(html).toContain('<strong>alpha</strong>')
+    expect(html).toContain('<s>beta</s>')
     expect(html).toContain('w-mark-highlight-green')
   })
 
@@ -241,12 +245,15 @@ describe('formatting marks ride over the plain string', () => {
       marks: [
         { kind: 'bold', start: 4, end: 11 },
         { kind: 'underline', start: 12, end: 15 },
+        // Strikethrough renders as the semantic <s> (ADR 0035 addendum), never <del>.
+        { kind: 'strikethrough', start: 16, end: 23 },
         { kind: 'highlight', start: 24, end: 37, value: 'blue' },
       ],
     })
     const page = editorHandoffHtml(d, LABELS).content
     expect(page).toContain('<strong>reactor</strong>')
     expect(page).toContain('<u>was</u>')
+    expect(page).toContain('<s>running</s>')
     expect(page).toContain('<span class="w-mark-highlight-blue">an experiment</span>')
     // The page carries its own rule for the class, because a handed-off file has no
     // design tokens: `var(--w-chart-2)` reaches a recipient's browser as nothing.

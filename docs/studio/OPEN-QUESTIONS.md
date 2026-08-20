@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-20**, after F6 (ADR 0050), the project-first shell (ADR 0049) and the A2f `File ▸ Duplicate` fix (ADR 0029 addendum, which closed A2f)._
+_Last reconciled: **2026-08-20**, after strikethrough shipped as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -47,15 +47,20 @@ questions might read better as one table with columns, or might be two things a 
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
 
-### A2b. Should strikethrough become a sixth formatting mark?
+### A2b. Should strikethrough get a keyboard shortcut? — owner decision, deferred
 
-Raised by F5's research (`research/toolbars-and-formatting-controls.md`): strikethrough
-ships in Word, Docs, Notion, Craft **and** Pages — more universal than either colour
-control the studio does have. F5 deliberately did not add it, because the five marks are
-**ADR 0035's declared set** and a sixth kind is a data-model decision that ADR owns (a new
-span kind, a new schema mark, a voice in the marks ladder, export handling), not a toolbar
-decision. It needs the owner to want it; if adopted, it is one phase's small, well-mapped
-work.
+Strikethrough shipped as the sixth mark (ADR 0035 addendum) **without a chord**, and
+deliberately: unlike ⌘B/⌘I/⌘U there is no universal one — Google Docs (Mac), Slack, GitHub
+and Discord use ⌘⇧X; Notion uses ⌘⇧S; Word ships none by default — so picking one would
+import a single app's convention as if it were the standard, the exact move the
+de-personalization pass exists to avoid. It is reachable from the contextual bar, the Edit
+menu and right-click, exactly as highlight and text colour are. **To close it:** the owner
+picks a chord (⌘⇧X is the most common in the modern web-editor cohort), and it is checked
+against the duplicate-shortcut guard AND the forbidden-key concern A2d raises (browsers
+eat some accel chords) before it is wired.
+
+_The original A2b — "should strikethrough become a sixth mark?" — is answered: yes, it
+shipped. See §C._
 
 ### A2d. File ▸ Close prints ⌘W, and ⌘W can never fire
 
@@ -293,6 +298,15 @@ an Arabic UI locale, and record the answer in the corpus entry.
   ⌘D, palette, tree right-click — runs the guarded registry command. Recorded in the
   **ADR 0029 addendum**; proved by `oneScript.test.ts`. The stray documents on disk are
   the owner's to delete. No new decision was needed.
+- **A2b — should strikethrough become a sixth formatting mark?** — answered **yes** and
+  shipped 2026-08-20 (ADR 0035 addendum), the third build of the de-personalization pass.
+  The original ADR 0035 excluded it on the studio's own reading ("struck = cut"); the pass's
+  design-for-the-standard rule surfaced that a Cut REMOVES words while a strikethrough mark
+  removes nothing (the struck words stay counted, clocked and spoken), so the two are
+  different operations — and every surveyed editor, including the genre peer Final Draft,
+  ships strikethrough as an ordinary mark. It is a value-less span like B/I/U, rendered as
+  the semantic `<s>`. What is NOT yet decided is only its keyboard shortcut — see §A2b,
+  reframed to that remaining question.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.

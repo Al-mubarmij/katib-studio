@@ -66,10 +66,13 @@ describe('normalising a mark list (ADR 0035)', () => {
       .toEqual([{ kind: 'highlight', start: 0, end: 3, value: 'green' }])
   })
 
-  it('carries no value on the three kinds that have none', () => {
+  it('carries no value on the kinds that have none, strikethrough included', () => {
     expect(swatchesFor('bold')).toEqual([])
+    expect(swatchesFor('strikethrough')).toEqual([])
     expect(readTextMarks([{ kind: 'bold', start: 0, end: 3, value: 'green' }], BODY))
       .toEqual([{ kind: 'bold', start: 0, end: 3 }])
+    expect(readTextMarks([{ kind: 'strikethrough', start: 0, end: 3, value: 'green' }], BODY))
+      .toEqual([{ kind: 'strikethrough', start: 0, end: 3 }])
   })
 })
 
@@ -190,10 +193,12 @@ describe('cutting text into runs for a renderer', () => {
    * finding: `MarkedText` used to wrap every kind in a `<span>`, so bold and italic
    * text was silent to a screen reader in the prompter and every read-only preview.
    */
-  it('gives bold, italic and underline a semantic element; highlight and colour none', () => {
+  it('gives bold, italic, underline and strikethrough a semantic element; highlight and colour none', () => {
     expect(markSemanticTag('bold')).toBe('strong')
     expect(markSemanticTag('italic')).toBe('em')
     expect(markSemanticTag('underline')).toBe('u')
+    // `<s>` — struck-but-present, the sibling of `<u>`; never `<del>` (ADR 0035 addendum).
+    expect(markSemanticTag('strikethrough')).toBe('s')
     expect(markSemanticTag('highlight')).toBeNull()
     expect(markSemanticTag('color')).toBeNull()
   })

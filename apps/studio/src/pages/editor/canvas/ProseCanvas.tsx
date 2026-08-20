@@ -504,7 +504,7 @@ export function ProseCanvas({
   /*
    * ANYWHERE IN THE WRITING IS ENOUGH TO FORMAT (F5).
    *
-   * This used to read "a caret is not a selection", and greyed all five marks until the
+   * This used to read "a caret is not a selection", and greyed all six marks until the
    * writer had words in hand — which is the owner's report: in every other editor you
    * press B and then write. A caret in a body paragraph now arms them, because
    * `toggleMark` really does something there (ProseMirror `storedMarks`). The span is

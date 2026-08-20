@@ -127,17 +127,19 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
 const byId = (context: CommandContext, id: string) =>
   resolveCommands(context).find((command) => command.id === id)
 
-describe('the five formatting rows (ADR 0035 §7)', () => {
+describe('the six formatting rows (ADR 0035 §7 + addendum)', () => {
   it('has one row per kind, built from core’s own declared order', () => {
     const rows = resolveCommands(editorCtx()).filter((command) => command.id.startsWith('edit.mark.'))
     expect(rows.map((row) => row.id)).toEqual(TEXT_MARK_KINDS.map((kind) => `edit.mark.${kind}`))
   })
 
-  it('carries ⌘B, ⌘I and ⌘U, and gives the two valued kinds no key', () => {
+  it('carries ⌘B, ⌘I and ⌘U, and gives the other three kinds no key', () => {
     const shortcut = (kind: string) => byId(editorCtx(), `edit.mark.${kind}`)?.shortcut
     expect(shortcut('bold')).toBe('Mod+B')
     expect(shortcut('italic')).toBe('Mod+I')
     expect(shortcut('underline')).toBe('Mod+U')
+    // Strikethrough is keyless on purpose — no universal chord (ADR 0035 addendum).
+    expect(shortcut('strikethrough')).toBeUndefined()
     expect(shortcut('highlight')).toBeUndefined()
     expect(shortcut('color')).toBeUndefined()
   })
@@ -148,7 +150,7 @@ describe('the five formatting rows (ADR 0035 §7)', () => {
     expect(menus).not.toContain('Format')
     const edit = buildMenus(editorCtx()).find((menu) => menu.label === 'Edit')
     const labels = JSON.stringify(edit)
-    for (const word of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour']) {
+    for (const word of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Text colour']) {
       expect(labels).toContain(word)
     }
   })

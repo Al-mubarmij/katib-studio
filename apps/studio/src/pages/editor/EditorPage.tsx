@@ -449,7 +449,7 @@ export interface EditorCommandBridge {
   addComment?: () => void
   canAddComment?: boolean
   /**
-   * Turn one of the five formatting marks on or off (ADR 0035). Unlike the three
+   * Turn one of the six formatting marks on or off (ADR 0035). Unlike the three
    * ANCHORED actions this one is live on a selection that CROSSES a section break too:
    * each section keeps its own spans over its own string, so there is nothing a boundary
    * can break.

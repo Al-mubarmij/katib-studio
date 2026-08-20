@@ -55,12 +55,12 @@ describe('the swatch a plain press applies', () => {
     ).toBe('purple')
   })
 
-  it('answers nothing for bold, italic and underline, which carry no value', () => {
+  it('answers nothing for the value-less marks (bold, italic, underline, strikethrough)', () => {
     for (const kind of PLAIN) {
       expect(swatchToApply(kind, [], {})).toBeUndefined()
       expect(swatchToApply(kind, [{ kind }], { highlight: 'teal' })).toBeUndefined()
     }
-    expect(PLAIN).toEqual(['bold', 'italic', 'underline'])
+    expect(PLAIN).toEqual(['bold', 'italic', 'underline', 'strikethrough'])
   })
 
   it('never answers an EMPTY value for a valued kind — the menu-route defect itself', () => {

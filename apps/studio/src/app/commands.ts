@@ -397,7 +397,7 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
  * The label, the key and the greyed sentence all come from `shared/commandFacts.ts`,
  * which sits below this layer so the formatting TOOLBAR can read the same three facts
  * (ADR 0002 — a `pages/` file may not import from `app/`). F5's review found the toolbar
- * carrying a verbatim copy of the five labels; one place is what stops that.
+ * carrying a verbatim copy of the mark labels; one place is what stops that.
  *
  * Every row runs the SAME toggle the bar runs, which is what keeps "never the only
  * route" true in both directions.

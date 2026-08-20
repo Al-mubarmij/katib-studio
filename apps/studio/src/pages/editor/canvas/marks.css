@@ -153,7 +153,7 @@
 
 /* ---- rung 6 — the writer's own formatting (ADR 0035) ---------------------- */
 /*
- * The five marks are a DIFFERENT KIND OF THING from every rung above, and the ladder's
+ * The six marks are a DIFFERENT KIND OF THING from every rung above, and the ladder's
  * first rule is what says so: rungs 1–5 are the studio drawing something ABOUT the
  * writer's words, and this rung IS the writer's words. So it does not take a categorical
  * accent, it does not have an open/resolved strength, and View ▸ Marks does not hide it
@@ -195,6 +195,20 @@
   text-decoration-style: solid;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.08em;
+  text-decoration-color: currentcolor;
+}
+/*
+ * STRIKETHROUGH (ADR 0035 addendum). The one and only line-through in the studio, so it
+ * needs none of underline's care to stay apart from the anchor rungs above (all of which
+ * are UNDERlines). Like every mark on this rung it is the writer's own words, so it draws
+ * in the text's own ink (`currentcolor`), never a categorical accent. A run that carries
+ * both underline and strikethrough nests as `<u><s>…</s></u>`, two separate elements, so
+ * both lines draw and neither erases the other.
+ */
+.w-mark-strikethrough {
+  text-decoration-line: line-through;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
   text-decoration-color: currentcolor;
 }
 /*

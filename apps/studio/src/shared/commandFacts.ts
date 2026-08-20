@@ -110,7 +110,7 @@ export const CROSS_SECTION_ANCHOR_WHY =
  *
  * The sentence used to be "Select some words first." — the studio's own rule that a
  * caret is not a selection, which F5 removed as a deviation from every other editor: a
- * caret in the writing now arms all five marks and the next thing typed carries them.
+ * caret in the writing now arms all six marks and the next thing typed carries them.
  * So the only condition left is having a place in the writing at all, and the sentence
  * has to name THAT rather than a selection nobody needs any more.
  *
@@ -120,18 +120,23 @@ export const CROSS_SECTION_ANCHOR_WHY =
  */
 export const FORMAT_MARK_WHY = 'Put the cursor in the writing first.'
 
-/** The five marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
+/** The six marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
 export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
   bold: 'Bold',
   italic: 'Italic',
   underline: 'Underline',
+  strikethrough: 'Strikethrough',
   highlight: 'Highlight',
   color: 'Text colour',
 }
 
 /**
- * ⌘B / ⌘I / ⌘U are the three keys every editor carries. Highlight and text colour take
- * no key: both need a swatch, so a bare chord would have to pick one for the writer.
+ * ⌘B / ⌘I / ⌘U are the three keys every editor carries. The other three take no key.
+ * Highlight and text colour each need a swatch, so a bare chord would have to pick one
+ * for the writer. Strikethrough could take one, but there is no UNIVERSAL chord for it
+ * (Docs/Slack/GitHub ⌘⇧X, Notion ⌘⇧S, Word none) — so picking one would import a single
+ * app's convention as if it were the standard, which the de-personalization pass exists
+ * to avoid; a chosen chord is an owner follow-up (`OPEN-QUESTIONS.md`). ADR 0035 addendum.
  * Platform-neutral, e.g. 'Mod+B' — `shared/shortcutLabel.ts` turns it into ⌘B / Ctrl+B.
  */
 export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {

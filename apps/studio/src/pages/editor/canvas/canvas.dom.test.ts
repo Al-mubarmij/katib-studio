@@ -833,7 +833,7 @@ describe('body selection rect (the comment affordance anchor)', () => {
    * CHANGED BY F5. A caret in a body paragraph used to be measured as 'none' — the
    * studio's own "a caret is not a selection" rule — and that is precisely what greyed
    * the whole formatting toolbar until the writer had words in hand. It is now 'caret':
-   * a real place in the writing, enough for the five marks and for nothing else.
+   * a real place in the writing, enough for the six marks and for nothing else.
    *
    * The two things the old 'none' was protecting are asserted here directly, so widening
    * the union cannot quietly hand a caret to the anchored actions: `readCanvasBodySelection`
@@ -1310,7 +1310,7 @@ describe('pending formatting at a collapsed caret (F5)', () => {
     )
   }
 
-  /** Press one of the five controls — the same call the button and the key both make. */
+  /** Press one of the six controls — the same call the button and the key both make. */
   function toggle(editor: EditorView, kind: TextMarkKind, value?: string): boolean {
     const tr = markToggleTransaction(editor.state, kind, value)
     if (!tr) return false
@@ -1500,6 +1500,30 @@ describe('pending formatting at a collapsed caret (F5)', () => {
     expect(kinds(editor)).toEqual([])
     toggle(editor, 'underline')
     expect(sectionOut(editor, 'b')?.marks).toEqual([{ kind: 'underline', start: 0, end: 10 }])
+    expect(kinds(editor)).toEqual(['underline'])
+  })
+
+  it('9 — strikethrough is the sixth mark, and coexists with underline on the same words', () => {
+    // The canvas schema round trip: the span becomes a real `<s>` mark inside ProseMirror
+    // and comes back out as the same span (ADR 0035 addendum). It carries no value, like
+    // bold, and a run may hold both underline and strikethrough at once.
+    const editor = open([{ id: 'b', title: 'Turn', body: 'third para' }])
+    select(editor, 'b', 0, 5)
+    expect(toggle(editor, 'strikethrough')).toBe(true)
+    expect(sectionOut(editor, 'b')?.marks).toEqual([
+      { kind: 'strikethrough', start: 0, end: 5 },
+    ])
+    // Underline over the same words — both survive, neither replaces the other. They
+    // come back in the declared kind order (underline before strikethrough).
+    toggle(editor, 'underline')
+    expect(sectionOut(editor, 'b')?.marks).toEqual([
+      { kind: 'underline', start: 0, end: 5 },
+      { kind: 'strikethrough', start: 0, end: 5 },
+    ])
+    // Pressing strikethrough again there reads as pressed, and takes only it off.
+    caret(editor, 'b', 2)
+    expect(kinds(editor)).toEqual(['underline', 'strikethrough'])
+    toggle(editor, 'strikethrough')
     expect(kinds(editor)).toEqual(['underline'])
   })
 })

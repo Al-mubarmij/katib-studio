@@ -78,7 +78,7 @@ interface SelectionCommentBarProps {
    */
   unavailableReason?: string
   /**
-   * Turn one of the five formatting marks on or off over the selection (ADR 0035).
+   * Turn one of the six formatting marks on or off over the selection (ADR 0035).
    * Absent leaves the formatting row out entirely, which is what a test that only cares
    * about the anchored actions passes.
    */

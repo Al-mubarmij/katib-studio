@@ -42,7 +42,7 @@ export type CanvasNodeName =
   | 'text'
   | 'hardBreak'
 
-/** The five formatting marks (ADR 0035). The names are core's `TextMarkKind`, verbatim. */
+/** The six formatting marks (ADR 0035 + addendum). The names are core's `TextMarkKind`, verbatim. */
 export type CanvasMarkName = TextMarkKind
 
 /**
@@ -210,6 +210,7 @@ const marks: Record<CanvasMarkName, MarkSpec> = {
   bold: markSpec('bold', 'strong', false),
   italic: markSpec('italic', 'em', false),
   underline: markSpec('underline', 'u', false),
+  strikethrough: markSpec('strikethrough', 's', false),
   highlight: markSpec('highlight', 'mark', true),
   color: markSpec('color', 'span', true),
 }
