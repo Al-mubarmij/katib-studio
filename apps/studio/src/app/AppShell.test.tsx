@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  DEFAULT_PROJECT_ID,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -100,7 +101,7 @@ function treeRow(label: string): HTMLElement {
 
 async function openDocument() {
   mount()
-  await act(async () => { await studio().createDocument('format.long-video') })
+  await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
 }
 
 describe('the project workspace — a project you are inside (ADR 0023)', () => {
@@ -111,7 +112,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     // The retired room bar is gone for good.
     expect(host?.querySelector('.room-bar')).toBeNull()
 
-    await act(async () => { await studio().createDocument('format.long-video') })
+    await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
 
     expect(host?.querySelector('[role="tree"]')).not.toBeNull()
     expect(host?.querySelector('.ed-root')).not.toBeNull()
@@ -140,8 +141,10 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     await openDocument()
     const current = host?.querySelector('[aria-current="page"]')
     expect(current).not.toBeNull()
-    // The Video script format label — renamed from "Long video", which is now the
-    // PROJECT type's name (ADR 0023).
+    // The Video script format label. It was itself called "Long video" until ADR 0023
+    // §2 renamed it; that name then belonged to the PROJECT type, which ADR 0049
+    // relabelled again to "YouTube video". Both moves were label-only — the stored ids
+    // `format.long-video` and `project.long-video` never changed.
     expect(current?.querySelector('.pt-note')?.textContent).toBe('Video script')
     expect(treeRow('Sections')).not.toBeNull()
     expect(treeRow('Shorts to cut')).not.toBeNull()
@@ -236,15 +239,44 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
 
   it('declares tree position explicitly — level, set size and position in set', async () => {
     await openDocument()
-    const root = treeRows()[0]
-    expect(root?.getAttribute('aria-level')).toBe('1')
-    expect(root?.getAttribute('aria-setsize')).toBe('1')
-    expect(root?.getAttribute('aria-posinset')).toBe('1')
+    const first = treeRows()[0]
+    expect(first?.getAttribute('aria-level')).toBe('1')
+    // TWO roots, not one: the tree roots at the project's CHILDREN, so this plain
+    // project's Documents and Materials are both top-level treeitems. The APG permits
+    // several roots in one tree, and `aria-setsize` has to say how many there are.
+    expect(first?.getAttribute('aria-setsize')).toBe('2')
+    expect(first?.getAttribute('aria-posinset')).toBe('1')
     for (const row of treeRows()) {
       expect(row.getAttribute('aria-level')).not.toBeNull()
       expect(row.getAttribute('aria-setsize')).not.toBeNull()
       expect(row.getAttribute('aria-posinset')).not.toBeNull()
     }
+  })
+
+  it('no tree row names the project — the bar owns that fact (ADR 0049 §1, ADR 0013)', async () => {
+    await openDocument()
+    // A title nothing else in the studio could produce, so a hit is a real hit.
+    const TITLE = 'Zzyzx reactor notebook'
+    const project = studio().activeProject
+    expect(project).not.toBeNull()
+    const before = project!.title
+    await act(async () => { await studio().renameProject(project!.id, TITLE) })
+
+    // The bar still names it…
+    expect(host?.querySelector('.ed-project-name')?.textContent).toBe(TITLE)
+    // …and the tree repeats NEITHER the name it has now nor the one it had before, so a
+    // row that came back and rendered a stale title would still be caught. Read off the
+    // ACCESSIBLE NAME rather than the model, because that is what a screen-reader user
+    // actually hears.
+    for (const row of treeRows()) {
+      const named = document.getElementById(row.getAttribute('aria-labelledby') ?? '')
+      expect(named?.textContent ?? '').not.toContain(TITLE)
+      expect(named?.textContent ?? '').not.toContain(before)
+    }
+    // Positive control on the same screen: the walk above sees real rows, so an empty
+    // tree could never make it pass.
+    expect(treeRows().length).toBeGreaterThan(0)
+    expect(treeRow('Documents')).not.toBeNull()
   })
 
   it('is one tab stop with roving focus (the APG tree keyboard model)', async () => {
@@ -254,14 +286,14 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(stops[0]).toBe(treeRows()[0])
   })
 
-  it('a "Long video" project seeds a Script and lands you in it writing', async () => {
+  it('a "YouTube video" project seeds a Script and lands you in it writing', async () => {
     mount()
     await act(async () => { await studio().createProjectOfType('project.long-video') })
 
     // You are inside the new project, in its Script, in the existing editor.
     expect(studio().view).toBe('editor')
     expect(host?.querySelector('.ed-root')).not.toBeNull()
-    expect(host?.querySelector('.ed-project-name')?.textContent).toBe('Long video')
+    expect(host?.querySelector('.ed-project-name')?.textContent).toBe('YouTube video')
     expect(treeRow('Script').getAttribute('aria-current')).toBe('page')
     // Seeded from the format's own structure template (Hook · Context · Payoff · CTA).
     const titles = studio().activeDocument?.sections.map((s) => s.title) ?? []

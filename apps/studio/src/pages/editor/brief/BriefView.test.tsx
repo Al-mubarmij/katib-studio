@@ -17,7 +17,7 @@ import { EditorPage } from '../EditorPage'
 
 /**
  * The Brief node (ADR 0026, re-homed to the PROJECT by ADR 0037 §1), driven the way a
- * writer drives it: mount the real editor page, make a Long video project, click the
+ * writer drives it: mount the real editor page, make a YouTube video project, click the
  * tree's Brief row, then only touch the DOM.
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
@@ -151,7 +151,7 @@ describe('the Brief node (ADR 0026)', () => {
     expect(q('.br-head__title').textContent).toBe('Brief')
     // The JOB, not the document: one idea decides the video, and everything cut from
     // the script is the same video (ADR 0029 → ADR 0037 §1).
-    expect(q('.br-head__meta').textContent).toContain('Long video')
+    expect(q('.br-head__meta').textContent).toContain('YouTube video')
     expect(q('.br-head__meta').textContent).toContain('the whole job')
     // The page's own name takes the ONE page-title role (type.css: "exactly one size
     // for it"); the strapline underneath is a fact ABOUT the page, not the page's name.

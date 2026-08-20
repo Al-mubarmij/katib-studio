@@ -201,10 +201,17 @@ Deliverables are not. → **F6**
 - **C-042** · friction · The home screen's big "New project" builds a broken (typeless) project
   with no Brief/Packaging/Deliverables and no warning; the only correct path is a File submenu
   nothing points to; the banner then points at a Brief that does not exist. Sightings: P1, P2,
-  M30, M31, D1, H2, P-extra-2. (7) · open · F6
+  M30, M31, D1, H2, P-extra-2. (7) · **closed by the project-first shell** (ADR 0049 §3):
+  both untyped create routes are GONE — the front door offers one button per OFFERED type,
+  and `project.blank` is hidden from every create surface while staying the resolver
+  fallback · F6→ADR 0049
 - **C-043** · friction · An empty project is a dead end: Open shows "no documents yet", nothing
   offers to add one; quick-start tiles create documents into the generic Writing bucket instead
-  of the project being worked in. Sightings: P9, D2, M29 (second half), H3, P35. (5) · open · F6
+  of the project being worked in. Sightings: P9, D2, M29 (second half), H3, P35. (5) ·
+  **closed by the project-first shell** (ADR 0049 §3–§4): the quick-start tiles are gone (a
+  stated cut against ADR 0007), a typed project always seeds its first document so the dead-end
+  state cannot be created, and `projectId` is required at the create seam so nothing can land
+  in the fallback again · F6→ADR 0049
 - **C-044** · friction · Hand off, Packaging and Deliverables are reachable only through the
   tree (depth 3–4, per document) or one File-menu row; there is no persistent, obvious
   destination for "the export step" as writers know it from every studio tool (Resolve's

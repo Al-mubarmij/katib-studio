@@ -20,7 +20,7 @@ import { EditorPage } from './EditorPage'
  * companion pane's own header, and the used/unused MARK now states itself on every
  * surface that lists a material — the pane's own accordion header row AND the project
  * tree's material child row. This file drives all three the way a writer actually
- * reaches them: mount the real editor page, make a Long video project, and touch the
+ * reaches them: mount the real editor page, make a YouTube video project, and touch the
  * DOM — the tree, the pane, then (for the fields neither list holds) the material's own
  * full page, reached the same way a writer reaches it: click its tree row.
  *

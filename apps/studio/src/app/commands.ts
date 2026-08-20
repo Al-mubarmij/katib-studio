@@ -14,7 +14,7 @@
  *  - anything later (a command palette, a context menu) plugs into the same list.
  *
  * Two things the list must handle that a plain array cannot:
- *  - rows that come from DATA, not code — File ▸ New (one row per format) and
+ *  - rows that come from DATA, not code — File ▸ Add document (one row per format) and
  *    File ▸ Export (one row per the active format's presets). A registry entry may
  *    therefore be a FUNCTION that contributes rows from the live context.
  *  - labels that name what they act on ("Delete \"My essay\"") — a label may be a
@@ -79,7 +79,7 @@ export interface CommandContext {
   saving: boolean
   canUndo: boolean
   canRedo: boolean
-  /** The formats that can be started — DATA, so File ▸ New is never hardcoded. */
+  /** The formats a document can be written in — DATA, so the rows are never hardcoded. */
   formats: readonly { id: string; label: string }[]
   /**
    * The project types that can be started — DATA (a pack), so File ▸ New project is one
@@ -99,8 +99,27 @@ export interface CommandContext {
   /** What the editor screen contributes; null while the library is showing. */
   editor: EditorCommandBridge | null
 
+  /**
+   * Where the OPEN document can be moved — DATA, exactly like `repurposeTargets`:
+   * one row per destination project, with no code change when the writer makes
+   * another. The list is already filtered (`offerableProjects`): the project the
+   * document is in is not in it, and neither is the fallback "Writing", because
+   * nobody chooses to move work INTO the container they never asked for
+   * (ADR 0049 §2). Empty in the library and for a studio with one project.
+   */
+  moveTargets: readonly {
+    id: string
+    title: string
+    /**
+     * Why this destination cannot take the document, or absent when it can — one
+     * project's job holds one Script (ADR 0029), and a destination that already has
+     * its own is greyed with the same sentence `File ▸ Add document` uses rather than
+     * letting the move break the rule the Add rows enforce.
+     */
+    blockedReason?: string
+  }[]
+
   // The studio actions themselves (all from the provider, wired by the AppShell).
-  newDocument: (formatId: string) => void
   /**
    * Start a project of a chosen TYPE and go to work inside it: the type seeds its
    * documents and you land in the one you write first (ADR 0023).
@@ -122,6 +141,12 @@ export interface CommandContext {
   newFromScript: (formatId: string) => void
   save: () => void
   duplicate: () => void
+  /**
+   * File the open document under another project (ADR 0016's rules still apply — a
+   * document still using Project-shared material refuses to move and says so). The
+   * move announces itself with an Undo, so there is no confirmation step (ADR 0003).
+   */
+  moveDocumentTo: (projectId: string) => void
   deleteDocument: () => void
   close: () => void
   exportProject: () => void
@@ -390,23 +415,27 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
 
 const REGISTRY: CommandEntry[] = [
   // ---- File --------------------------------------------------------------
-  // Every format is an equal starting point (ADR 0007), and the rows come from the
-  // pack DATA — adding a format adds a row, with no code change here.
-  (ctx): Command[] =>
-    ctx.formats.map((format) => ({
-      id: `file.new.${format.id}`,
-      label: format.label,
-      menu: ['File', 'New'],
-      group: 'new',
-      run: (c: CommandContext) => c.newDocument(format.id),
-    })),
+  //
+  // `File ▸ New ▸ <format>` USED TO BE THE FIRST ROWS HERE, one per Format, and it is
+  // gone (ADR 0049 §2). It was the menu-bar twin of the five loose-document tiles the
+  // front door dropped one step earlier: the only two ways a document was ever born
+  // outside a project. Dropping one and keeping the other would have left the fiction
+  // standing in the harder-to-notice place, so both went together.
+  //
+  // Formats stay equal starting points (ADR 0007's rule, ADR 0049 §3's stated cut):
+  // `File ▸ Add document ▸ <format>` below is the same one-row-per-Format list, built
+  // from the same pack DATA, and it makes the document inside the project you are in.
+  // What was removed is only the idea that a Format is a place to start living outside
+  // one — which is also why there are not two near-identical Format submenus in this
+  // menu, one greyed in the library and one greyed in the editor (ADR 0013).
+  //
   // A project is a WORKSPACE YOU OPEN AND WORK INSIDE (ADR 0023, superseding the
   // earlier "a shelf in the library, never something you are inside" rule). So these
   // rows work from anywhere: starting a new project from inside another one simply
   // takes you into the new one, which is what every project-based tool does.
   //
   // One row per project TYPE, from the pack DATA — adding a type adds a row with no
-  // code change here, exactly as File ▸ New does for formats (ADR 0002).
+  // code change here, exactly as the Format rows below do (ADR 0002).
   (ctx): Command[] =>
     ctx.projectTypes.map((type) => ({
       id: `file.newProject.${type.id}`,
@@ -419,7 +448,7 @@ const REGISTRY: CommandEntry[] = [
   // action, as a menu row (ledger §1.6). One row per format, again from the DATA.
   //
   // A Format the project's TYPE caps at one, and already has, is GREYED rather than
-  // hidden (ADR 0029; ADR 0013's own rule): a Long-video project is one video's job and
+  // hidden (ADR 0029; ADR 0013's own rule): a YouTube video project is one video's job and
   // holds one Script, and a row that vanished would leave the writer wondering where it
   // went instead of telling them the limit exists. Every other Format stays offered.
   (ctx): Command[] =>
@@ -441,8 +470,8 @@ const REGISTRY: CommandEntry[] = [
    *
    * One row per Format the OPEN document's Format declares it turns into. The list is
    * pack DATA read through `repurposeTargets`, the field ADR 0007 declared and nothing
-   * ever read; adding a target is adding an id to a pack, exactly as File ▸ New and
-   * File ▸ Add document already work.
+   * ever read; adding a target is adding an id to a pack, exactly as File ▸ Add document
+   * already works.
    *
    * It is NOT "Add document" with a copy step. Add document makes a BLANK document of any
    * Format; this one copies the words, records where they came from, and is offered only
@@ -510,6 +539,62 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_DOCUMENT,
     run: (c) => c.duplicate(),
   },
+  /**
+   * MOVE TO ▸ <project> — the document changes job (ADR 0016, re-homed by ADR 0049 §2).
+   *
+   * The act itself never went anywhere: `moveDocumentToProject` has been in the provider
+   * since ADR 0016, with its dependency rule (a document still using Project-shared
+   * material refuses to move) and its Undo. What it lost was its SURFACE — the old
+   * document-first library listed every document with a "Move to ▸" pull-down on the row,
+   * and the front door lists projects, not documents. Without a new home the studio would
+   * have shipped a fallback project it asks writers to empty and no way to empty it.
+   *
+   * Its home is HERE, in the File menu, beside Rename and Duplicate — the other two acts
+   * on the document as an object rather than on its words. Being a registry command is
+   * what gives it three routes at once: the menu bar, the palette, and the project tree's
+   * right-click on the document row, which names this menu PATH (`contextMenus.ts`) and
+   * so cannot drift from it. That path form is the same one `File ▸ New from Script` uses
+   * and it exists precisely for a group whose rows are DATA — which is why this did not
+   * need a submenu inside the context menu, a thing that file deliberately does not have.
+   *
+   * One row per destination, from `moveTargets`. GREYED, NEVER HIDDEN when there is
+   * nowhere to go: a writer with one project is told that moving needs a second one
+   * rather than finding an empty flyout (ADR 0013's rule, the shape `New from Script`
+   * and `Link to source` already take).
+   */
+  (ctx): Command[] => {
+    if (ctx.moveTargets.length === 0) {
+      return [
+        {
+          id: 'file.moveTo.none',
+          label: inEditor(ctx) ? 'No other project to move it to' : 'Open a project first',
+          menu: ['File', 'Move to'],
+          group: 'save',
+          ...NOT_BUILT_YET(
+            inEditor(ctx)
+              ? 'Make another project first — File ▸ New project.'
+              : 'Open a project first.',
+          ),
+          run: () => {},
+        },
+      ]
+    }
+    return ctx.moveTargets.map((target) => ({
+      id: `file.moveTo.${target.id}`,
+      label: target.title.trim() || 'Untitled project',
+      menu: ['File', 'Move to'],
+      group: 'save',
+      // ONE PROJECT, ONE SCRIPT — ON THE WAY IN TOO (ADR 0029). `File ▸ Add document`
+      // has greyed the Script row on a project that already has one since N3; Move to
+      // shipped without the same check and would happily carry a second Script into a
+      // job that already had one, breaking D1 from the other direction. Same rule, same
+      // sentence family, so a writer meets one explanation rather than two.
+      enabled: (c: CommandContext) => c.hasDocument && target.blockedReason === undefined,
+      whyDisabled: (c: CommandContext) =>
+        !c.hasDocument ? 'Open a document first.' : (target.blockedReason ?? 'Open a document first.'),
+      run: (c: CommandContext) => c.moveDocumentTo(target.id),
+    }))
+  },
   // PROMISE 2 — "one document, one file, for another program to read."
   // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved
   // to serializers, plus the universals every document can produce. A non-runnable
@@ -571,6 +656,14 @@ const REGISTRY: CommandEntry[] = [
     label: 'Save a Project Copy (.ktb)…',
     menu: ['File'],
     group: 'project-copy',
+    // A COPY OF WHICH PROJECT? This row was live from the front door, where the answer
+    // is "none" — it ran, found nothing to export and refused with a notice naming a
+    // gesture that no longer exists ("Choose a Project in the Library…", the old
+    // document-first home's project header). Its neighbours were already gated; this one
+    // was simply missed. Greyed with the standing sentence now, exactly like them —
+    // and the front door still offers a per-project "Save a copy" on every row, which is
+    // the surface that CAN name one (ADR 0047: a greyed control carries its reason).
+    ...NEEDS_PROJECT,
     run: (c) => c.exportProject(),
   },
   {
@@ -714,7 +807,7 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.linkSourcePassage?.(),
   },
   // Link the section you are working in to one of your own sources. Rows come from the
-  // DATA (this document's materials), the way File ▸ New comes from the formats — add a
+  // DATA (this document's materials), the way File ▸ Add document comes from the formats — add a
   // material and it appears here, with no code change. Most links never come through
   // this menu at all: pasting from a material links itself (see `capturePaste`). This is
   // the way in for words you typed, or pasted from somewhere the studio can't recognise.

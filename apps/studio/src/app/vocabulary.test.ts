@@ -52,6 +52,17 @@ import { buildMenus, commandLabel, resolveCommands, type CommandContext } from '
  * the other meaning. That is a much smaller surface than the whole studio, and it is the
  * surface where the Format's real name has to be writable.
  *
+ * ── AND ONE WORD WHOSE RULE IS ITS GRAMMAR ─────────────────────────────────────
+ *
+ * `youtube` is the third case, added when the project type was relabelled "YouTube video"
+ * (ADR 0049). Its rule is not only WHERE the word may appear but HOW: the platform name
+ * is licensed as an ADJECTIVE on a medium and refused as a bare noun, which is Google's
+ * own published trademark rule and, per the corpus survey, what every tool that ships a
+ * platform-named template actually does. So the ban carries a lookahead rather than a
+ * home list alone — and it has to, because the one place the type label is READ from is
+ * the computed `File ▸ New project` row, which the registry check below reaches and no
+ * home regex ever could.
+ *
  * The registry is checked separately, because a command label is COMPUTED — a function
  * of the context — so no amount of source scanning would see the string a writer reads
  * in the Edit menu.
@@ -124,6 +135,36 @@ const RESERVED: ReservedWord[] = [
       // The Format's own record: its label, and the conventions on its slots.
       /^packages\/packs\//,
       // The pages that describe the formats to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'youtube',
+    means:
+      'the PLATFORM — bare "YouTube" is the publishing DESTINATION the Packaging node ' +
+      'reads its limits from (packagingProfiles.ts, ADR 0024). Everywhere else the name ' +
+      'is an adjective on a medium, as in the "YouTube video" project type (ADR 0049)',
+    /**
+     * Bare "YouTube" only. `(?!\s+video)` is the licensed adjective form passing through:
+     * it is what lets the project type's label survive the registry check below, where a
+     * command label is COMPUTED and no home list applies.
+     *
+     * Two honest limits, stated rather than papered over. It cannot see CAPITALISATION —
+     * every row's ban is case-insensitive by design, so "Youtube" reads as correct here;
+     * and it does not know "YT", which would cost more false positives than it is worth.
+     * The exact spelling is recorded in `means` above and in the corpus entry
+     * `docs/studio/research/platform-names-and-trademarks.md`.
+     */
+    banned: /\byoutube\b(?!\s+video)/i,
+    // The stored packaging-profile id. Never renamed: it is what a project's TYPE names,
+    // and what an archive on disk carries.
+    literals: new Set(['packaging.youtube']),
+    classes: new Set([]),
+    homes: [
+      // The destination's own record — its label, its limits, and every `limitSource`
+      // that quotes YouTube's Help by name.
+      /^packages\/packs\//,
+      // The pages that explain Packaging and the project types to a writer.
       /^apps\/studio\/src\/pages\/help\//,
     ],
   },
@@ -294,6 +335,30 @@ describe('one word, one thing (ADR 0030; ADR 0039)', () => {
     expect(isHome(thread, 'apps/studio/src/pages/editor/InspectorTab.tsx')).toBe(false)
     expect(isHome(thread, 'apps/studio/src/pages/editor/TimelineLanes.tsx')).toBe(false)
   })
+
+  it('lets "YouTube video" through as the type label while refusing the bare platform', () => {
+    // The rename that added this row (ADR 0049): the project type is "YouTube video", and
+    // bare "YouTube" stays the Packaging destination's own name. Both halves proved here,
+    // because a row whose ban were slightly wrong would either block the new label
+    // everywhere or reserve nothing at all.
+    const youtube = RESERVED.find((r) => r.word === 'youtube')!
+    // The licensed adjective form — the project type's label, and any sentence using it.
+    expect(youtube.banned.test('YouTube video')).toBe(false)
+    expect(youtube.banned.test('A YouTube video project holds exactly one Script')).toBe(false)
+    expect(youtube.banned.test('File ▸ New project ▸ YouTube video')).toBe(false)
+    // The bare noun — refused outside the destination's own record.
+    expect(youtube.banned.test('YouTube')).toBe(true)
+    expect(youtube.banned.test('Published to YouTube')).toBe(true)
+    expect(youtube.banned.test('YouTube’s limit is 100')).toBe(true)
+    // A sentence that uses the adjective AND the bare noun is still caught on the bare one.
+    expect(youtube.banned.test('Your YouTube video, ready for YouTube')).toBe(true)
+    // The stored id a rename keeps.
+    expect(isTechnical(youtube, 'packaging.youtube')).toBe(true)
+    // Where the bare name belongs, and where it does not.
+    expect(isHome(youtube, 'packages/packs/src/packagingProfiles.ts')).toBe(true)
+    expect(isHome(youtube, 'apps/studio/src/pages/help/helpContent.ts')).toBe(true)
+    expect(isHome(youtube, 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx')).toBe(false)
+  })
 })
 
 /* ---- the registry, whose labels are computed rather than written ------------- */
@@ -309,14 +374,15 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: [{ id: 'format.long-video', label: 'Video script' }],
-    projectTypes: [{ id: 'project.long-video', label: 'Long video' }],
+    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    newDocument: () => {},
+    moveTargets: [],
+    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},

@@ -231,7 +231,7 @@ export interface DeliverablesProfile {
  */
 export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
   id: 'deliverables.long-video',
-  label: 'Long video',
+  label: 'YouTube video',
   nodes: [
     {
       id: 'deliverable.shot-list',

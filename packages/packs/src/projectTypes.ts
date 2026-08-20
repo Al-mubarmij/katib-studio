@@ -1,13 +1,13 @@
 /**
  * First-party Project Type records (DATA, ADR 0002; contract in ADR 0023).
  *
- * A **project type** is the production kind of a whole project — "Long video" is one.
+ * A **project type** is the production kind of a whole project — "YouTube video" is one.
  * It is the level ABOVE a document Format, and the two must not be confused:
  *
- *   project type   "Long video"     the production you are making
- *   document Format "Video script"  the writing surface one document uses
+ *   project type    "YouTube video"  the production you are making
+ *   document Format "Video script"   the writing surface one document uses
  *
- * A *Long video project* contains a *Script document* in the *Video script format*.
+ * A *YouTube video project* contains a *Script document* in the *Video script format*.
  *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
@@ -107,9 +107,15 @@ export interface ProjectType {
   /** One honest sentence for the menu row and the tree's project node. */
   blurb: string
   /**
-   * Kept out of `File ▸ New project` (N6). The tutorial is offered from Help, where
-   * Scrivener offers its own, rather than sitting in the list of productions a writer
-   * chooses between — it is not a kind of work, it is a thing to read.
+   * Kept out of `File ▸ New project` (N6). Two types use it, for the same reason from
+   * opposite ends: neither is a PRODUCTION a writer chooses between.
+   *
+   *  · The TUTORIAL is offered from Help, where Scrivener offers its own — it is not a
+   *    kind of work, it is a thing to read.
+   *  · The BLANK type is the resolver's fallback, not an offer (ADR 0023 §3). Every
+   *    project with no stored type, and every project whose stored id belongs to a pack
+   *    that is not installed, resolves to it. Deleting it would orphan them; offering it
+   *    would ask the writer to choose "no production kind", which is not a choice.
    *
    * It is a display rule and nothing more: a project made from a hidden type is an
    * ordinary project in every other respect, and `projectTypeFor` still resolves it,
@@ -122,7 +128,7 @@ export interface ProjectType {
    * The Formats a project of this type may hold **at most one** of (ADR 0029 — D1).
    *
    * A project is one video's JOB: the script, plus what is cut from it. The script
-   * itself is one, so the Long-video type names its Script Format here and `File ▸ Add
+   * itself is one, so the YouTube video type names its Script Format here and `File ▸ Add
    * document ▸ Video script` greys itself once that Script exists. Every OTHER Format
    * stays offered, which is the point — a short, a newsletter version and a draft all
    * belong in the same project.
@@ -194,27 +200,42 @@ export interface ProjectType {
 }
 
 /**
- * The plain project — what every project made before types existed already is, and
- * what File ▸ New project makes when no type is chosen. It seeds nothing and shows
- * only the two nodes every project really has, so an existing project gains no node
- * that has nothing behind it (the lossless-migration rule, ADR 0023).
+ * The plain project — what every project made before types existed already is, and what
+ * the library's own `+ New project` still makes when no type is chosen. It seeds nothing
+ * and shows only the two nodes every project really has, so an existing project gains no
+ * node that has nothing behind it (the lossless-migration rule, ADR 0023).
+ *
+ * It is `hidden`, so File ▸ New project does not OFFER it: the studio's front door names
+ * productions, and "no production kind" is not one. Nothing else about it changes — it is
+ * still registered, still resolvable, and still what `projectTypeFor` falls back to for an
+ * untyped project and for an id whose pack is not installed (ADR 0023 §3). Deleting it
+ * would orphan every untyped project already on disk, which is why it is hidden and kept
+ * rather than removed.
  */
 export const BLANK_PROJECT_TYPE: ProjectType = {
   id: 'project.blank',
   label: 'Blank project',
   blurb: 'An empty project. Add documents as you go.',
+  hidden: true,
   documents: [],
   rootNodes: ['documents', 'materials'],
   deliverableSetIds: [],
 }
 
 /**
- * The long-video (YouTube) production: one script, packaged and handed to an edit.
- * It starts with a Script in the Video script format and lands you in it writing.
+ * The YouTube video production: one script, packaged and handed to an edit. It starts
+ * with a Script in the Video script format and lands you in it writing.
+ *
+ * The stored id stays `project.long-video` for ever — every project on disk carries it in
+ * `metadata.projectTypeId`, and the 2026-08-20 rename was label-only, exactly as ADR 0023
+ * §2's `format.long-video` → "Video script" rename was. The label names the platform as an
+ * ADJECTIVE on the medium ("YouTube video"), which is both Google's own prescribed
+ * trademark form and the pattern every design tool surveyed uses; bare "YouTube" is
+ * already spoken for here as the publishing DESTINATION below.
  */
 export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   id: 'project.long-video',
-  label: 'Long video',
+  label: 'YouTube video',
   blurb: 'A video script, its packaging, and what the edit needs.',
   documents: [{ title: 'Script', formatId: 'format.long-video', landing: true }],
   // One video's job holds exactly ONE script (ADR 0029). It already seeded one; this is

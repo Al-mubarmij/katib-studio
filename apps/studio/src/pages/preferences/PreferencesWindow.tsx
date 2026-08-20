@@ -54,7 +54,7 @@ import {
  */
 export interface ShortcutRow {
   id: string
-  /** The command's menu path, joined: 'File', 'File ▸ New', … */
+  /** The command's menu path, joined: 'File', 'File ▸ Move to', … */
   path: string
   /** The command's own label, which may name the open document. */
   label: string

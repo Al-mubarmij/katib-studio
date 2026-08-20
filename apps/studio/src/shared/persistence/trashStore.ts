@@ -36,14 +36,32 @@ export function listTrash(): TrashRecord[] {
   return Object.values(readAll()).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
 }
 
-export function trashSummaries(): DocumentSummary[] {
-  return listTrash().map(({ document }) => ({
+/**
+ * A trashed document as the Library lists it: the ordinary summary plus WHEN it was
+ * trashed.
+ *
+ * `deletedAt` has been on the record since Trash shipped (`moveToTrash` stamps it, and
+ * `listTrash` already sorts by it) — it simply never reached the row, so two documents
+ * with the same name sat side by side with nothing to tell them apart and an
+ * irreversible Erase next to each. Nothing is written or migrated to fix that; the field
+ * is just carried through.
+ *
+ * READ-FORWARD: a record written before the field existed, or one hand-edited since,
+ * has no `deletedAt`. `readJsonStrict` is a plain parse and validates nothing, so that
+ * is a real possibility and it reads as an empty string here — the row then prints no
+ * time rather than inventing one (ADR 0004).
+ */
+export type TrashSummary = DocumentSummary & { deletedAt: string }
+
+export function trashSummaries(): TrashSummary[] {
+  return listTrash().map(({ document, deletedAt }) => ({
     id: document.id,
     title: document.title,
     formatId: document.formatId,
     status: document.status,
     projectId: document.projectId,
     updatedAt: document.updatedAt,
+    deletedAt: typeof deletedAt === 'string' ? deletedAt : '',
     wordCount: document.sections.reduce(
       (total, section) => total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
       0,

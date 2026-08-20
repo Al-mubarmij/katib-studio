@@ -40,14 +40,15 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: [{ id: 'format.long-video', label: 'Video script' }],
-    projectTypes: [{ id: 'project.long-video', label: 'Long video' }],
+    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'A project',
     exportEntries: [],
     editor: null,
-    newDocument: noop,
+    moveTargets: [],
+    moveDocumentTo: noop,
     newProjectOfType: noop,
     addDocument: noop,
     save: noop,
@@ -189,7 +190,7 @@ describe('the tutorial project', () => {
     expect(listOfferedProjectTypes().map((type) => type.id)).toContain('project.long-video')
   })
 
-  it('is a Long video project in every other respect, so it teaches the real studio', () => {
+  it('is a YouTube video project in every other respect, so it teaches the real studio', () => {
     expect(TUTORIAL_PROJECT_TYPE.rootNodes).toEqual([
       'brief',
       'documents',

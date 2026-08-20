@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  DEFAULT_PROJECT_ID,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -211,7 +212,7 @@ function mountSources() {
 describe('exact Sources Inspector focus and accessible actions', () => {
   it('distinguishes duplicate-looking links and focuses next, previous, then the group heading after unlink', async () => {
     const { studio, host } = mountSources()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
     act(() => studio().addMaterial())
@@ -239,7 +240,7 @@ describe('exact Sources Inspector focus and accessible actions', () => {
 describe('range comments Inspector state and accessible actions', () => {
   it('resets an in-progress local edit after provider change and undo without stale blur overwrite', async () => {
     const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => {
       studio().editSection(sectionId, { body: 'alpha beta' })
@@ -260,7 +261,7 @@ describe('range comments Inspector state and accessible actions', () => {
 
   it('gives every action a specific name and focuses the remaining comment after removal', async () => {
     const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => {
       studio().editSection(sectionId, { body: 'alpha beta' })
@@ -286,7 +287,7 @@ describe('range comments Inspector state and accessible actions', () => {
 describe('Held Beats Inspector focus and accessible actions', () => {
   it('routes Add through the supplied shared action and returns focus on Escape', async () => {
     const { studio, requested, host } = mountHeldBeats()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const add = host.querySelector<HTMLButtonElement>('.ed-held-add')!
     act(() => add.click())
     expect(requested).toHaveBeenCalledOnce()
@@ -298,7 +299,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
 
   it('restores beat-specific Edit focus after Escape and Save', async () => {
     const { studio, host } = mountHeldBeats()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => studio().addHeldBeat(sectionId, 2, 'first'))
     const edit = () => host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
@@ -318,7 +319,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
 
   it('uses unique action names and moves focus deterministically after removal', async () => {
     const { studio, host } = mountHeldBeats()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => {
       studio().addHeldBeat(sectionId, 2, 'first')
@@ -339,7 +340,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
 
   it('associates and announces an invalid duration message', async () => {
     const { studio, host } = mountHeldBeats()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())
     const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
     act(() => setInputValue(duration, '0'))
@@ -353,7 +354,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
 describe('the Inspector’s markup carries the type system’s role classes (2026-08-17)', () => {
   it('marks Comments’ card title, empty state and quoted prose with their role class', async () => {
     const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
 
     expect(
       host.querySelector('[aria-label="Comments"] .ed-insp-card-title')?.classList.contains('w-card-title'),
@@ -370,7 +371,7 @@ describe('the Inspector’s markup carries the type system’s role classes (202
 
   it('marks Sources’ card title and empty state with their role class', async () => {
     const { studio, host } = mountSources()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
 
     expect(
       host.querySelector('[aria-label="Sources"] .ed-insp-card-title')?.classList.contains('w-card-title'),
@@ -380,7 +381,7 @@ describe('the Inspector’s markup carries the type system’s role classes (202
 
   it('marks Held Beats’ empty state and loud error with their role classes', async () => {
     const { studio, host } = mountHeldBeats()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
 
     // `.ed-held-note` is GONE as of N6: the sentence it carried was an explanation of
     // the feature, printed permanently, and it moved to Help. Nothing replaced it —
@@ -503,7 +504,7 @@ describe('a comment draft belongs to the words it is about (F4, C-038)', () => {
 
   async function withSelection() {
     const mounted = mountComposer()
-    await act(async () => { await mounted.studio().createDocument(listFormats()[0]!.id) })
+    await act(async () => { await mounted.studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = mounted.studio().activeDocument!.sections[0]!.id
     act(() => { mounted.studio().editSection(sectionId, { body: 'alpha beta gamma' }) })
     return { ...mounted, sectionId }

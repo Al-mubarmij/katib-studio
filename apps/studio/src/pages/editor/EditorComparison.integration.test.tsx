@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
-import { type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
+import { DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
@@ -71,7 +71,7 @@ describe('History comparison acceptance', () => {
     mount(repository)
     const format = listFormats()[0]
     if (!format) throw new Error('A format is required')
-    await act(async () => { await studio().createDocument(format.id) })
+    await act(async () => { await studio().createDocument(format.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument?.sections[0]?.id
     if (!sectionId) throw new Error('A section is required')
 
@@ -167,7 +167,7 @@ describe('History comparison acceptance', () => {
     mount(repository)
     const format = listFormats()[0]
     if (!format) throw new Error('A format is required')
-    await act(async () => { await studio().createDocument(format.id) })
+    await act(async () => { await studio().createDocument(format.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument?.sections[0]?.id
     if (!sectionId) throw new Error('A section is required')
     act(() => {

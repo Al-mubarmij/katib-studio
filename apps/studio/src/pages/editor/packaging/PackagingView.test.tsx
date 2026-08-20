@@ -16,7 +16,7 @@ import { EditorPage } from '../EditorPage'
 
 /**
  * Packaging, driven the way the writer drives it (ADR 0024): mount the real editor
- * page, make a Long video project, click the tree's Packaging row, and then only
+ * page, make a YouTube video project, click the tree's Packaging row, and then only
  * touch the DOM. Nothing here reaches into the view's internals, so these tests
  * describe the product rather than the implementation.
  *
@@ -120,7 +120,7 @@ function button(label: string): HTMLButtonElement {
   return found
 }
 
-/** Make a Long video project, write a real script into it, and open Packaging. */
+/** Make a YouTube video project, write a real script into it, and open Packaging. */
 async function openPackaging(sections?: { title: string; body: string }[]) {
   function Probe() { latest = useStudio(); return null }
   documents = new MemoryDocuments()

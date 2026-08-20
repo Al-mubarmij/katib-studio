@@ -20,6 +20,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  DEFAULT_PROJECT_ID,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -123,7 +124,7 @@ async function openAScript(): Promise<void> {
   const format = listFormats()[0]
   if (!format) throw new Error('A format is required')
   await act(async () => {
-    await studio().createDocument(format.id)
+    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
   })
 }
 

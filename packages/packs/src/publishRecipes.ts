@@ -45,7 +45,7 @@ import {
  */
 export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.long-video',
-  label: 'Long video handoff',
+  label: 'YouTube video handoff',
   blurb:
     'Everything needed to record, edit and publish this video. Open 00-START-HERE.html first — it lists every file in here and what it is for.',
   folders: [

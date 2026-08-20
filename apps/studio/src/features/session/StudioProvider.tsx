@@ -38,7 +38,6 @@ import {
   backCatalogueFailureMessage,
   formatClockWpm,
   cutTake as cutTakePure,
-  DEFAULT_PROJECT_ID,
   documentLinks,
   documentPlayableRuntimeMinutes,
   documentTwoClocks,
@@ -83,6 +82,7 @@ import {
   makeVersion,
   markPromisePayoff as markPromisePayoffPure,
   migrateLegacyNotes,
+  groupDocumentsByProject,
   projectIdOf,
   projectTypeIdOf,
   reconcileProjectDocumentOrder,
@@ -207,6 +207,7 @@ import {
   recoverTrash,
   restoreFromTrash,
   trashSummaries,
+  type TrashSummary,
 } from '@/shared/persistence/trashStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
@@ -341,10 +342,15 @@ export interface PendingComparison {
 export interface StudioValue {
   // Library
   documents: DocumentSummary[]
-  trashedDocuments: DocumentSummary[]
+  /** Trash rows carry `deletedAt` on top of the ordinary summary (see `TrashSummary`). */
+  trashedDocuments: TrashSummary[]
   loadingLibrary: boolean
   refreshLibrary: () => Promise<void>
-  createDocument: (formatId: string, projectId?: string) => Promise<void>
+  /**
+   * Make a document IN A PROJECT. `projectId` is required on purpose (ADR 0049 §2):
+   * a document is never born outside a project, and the compiler is what enforces it.
+   */
+  createDocument: (formatId: string, projectId: string) => Promise<void>
   /**
    * Cut one marked short out into its own Short document, in the same project
    * (ADR 0037 §4). Nothing is removed from the script; the mark and its plan stay.
@@ -843,7 +849,7 @@ export function StudioProvider({
     [projectRepository],
   )
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
-  const [trashedDocuments, setTrashedDocuments] = useState<DocumentSummary[]>([])
+  const [trashedDocuments, setTrashedDocuments] = useState<TrashSummary[]>([])
   // There is always at least the default project, from the very first render — a
   // momentarily EMPTY list would make the library think it had no home for anything.
   const [projects, setProjects] = useState<Project[]>(() => withDefaultProject([]))
@@ -1358,10 +1364,25 @@ export function StudioProvider({
     return () => clearTimeout(timer)
   }, [activeDocument, dirty])
 
+  /**
+   * Make a document — and it is BORN IN A PROJECT (ADR 0049 §2).
+   *
+   * `projectId` used to default to `DEFAULT_PROJECT_ID`, and that default was the only
+   * way a document was ever born unfiled: every caller that simply forgot to name a
+   * project silently got the invisible fallback. Removing the default is the whole of
+   * the enforcement — a caller with no project in scope no longer compiles, which is a
+   * stronger guard than any test, and it is why `File ▸ New ▸ <format>` (the last
+   * loose-document create) went with it rather than being papered over with a fallback.
+   *
+   * The read-time resolver is untouched and stays forever: `projectIdOf` still answers
+   * `DEFAULT_PROJECT_ID` for every document written before projects existed, so nothing
+   * on disk is rewritten and nothing already stored becomes unreachable (ADR 0023 §3).
+   * What changed is only where NEW work can land.
+   */
   const createDocumentAction = useCallback(
     async (
       formatId: string,
-      projectId = DEFAULT_PROJECT_ID,
+      projectId: string,
       title?: string,
       // Real content the new document is born holding, from a project type's own seed
       // (N6). Absent for every ordinary New — a fresh Script starts empty as it always
@@ -1600,6 +1621,41 @@ export function StudioProvider({
     },
     [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity],
   )
+
+  /**
+   * A project's documents, in the order the PROJECT itself lists them — the answer to
+   * "which document does this project land on?".
+   *
+   * BOTH HALVES OF MEMBERSHIP, from core's one function. `groupDocumentsByProject`
+   * buckets by `projectIdOf` AND resolves an id no project answers to into the fallback,
+   * then orders each bucket by `project.documentIds` with anything unlisted falling to
+   * the end. Doing it any other way is what the front door's counts got wrong: a
+   * hand-written `projectIdOf(doc) === projectId` filter here would say the fallback
+   * project holds nothing while its own row on the front door says "1 document", and the
+   * row would refuse to open. Found exactly that way, live, restoring a document whose
+   * project had been deleted.
+   *
+   * `openProject` had the ordering comparator written out inline; `deleteDocument` needs
+   * the same answer, and two copies of "which one is first" is how two surfaces start
+   * disagreeing about it.
+   */
+  const documentsInProjectOrder = useCallback(
+    (projectId: string, exclude?: string): DocumentSummary[] => {
+      const groups = groupDocumentsByProject(
+        documentsRef.current.filter((doc) => doc.id !== exclude),
+        projectsRef.current,
+      )
+      return (
+        groups.find((group) => group.project.id === projectId)?.documents ??
+        // An id no record answers to means the same here as it means for a document:
+        // the fallback. `deleteDocument` reaches this when the document it just trashed
+        // named a project that has since been deleted.
+        groups.find((group) => isDefaultProject(group.project.id))?.documents ??
+        []
+      )
+    },
+    [],
+  )
   useEffect(() => {
     openDocumentRef.current = openDocument
   }, [openDocument])
@@ -1639,8 +1695,36 @@ export function StudioProvider({
           setNotice(errorNotice("Couldn't move to Trash — it may already be gone"))
           return
         }
+        const wasOpen = activeDocRef.current?.id === id
+        const from = projectIdOf(document)
         await moveToTrash(document, repository, nowIso())
-        if (activeDocRef.current?.id === id) closeActive()
+        /**
+         * STAY IN THE PROJECT (acceptance walkthrough, 2026-08-20). Deleting the open
+         * document used to eject the writer to the front door even when the project
+         * still held other documents — a project is a workspace you are INSIDE
+         * (ADR 0023), and deleting one document in it is not leaving it. Now the
+         * project's next document opens, in the project's own order, and only a project
+         * with nothing left in it sends you out.
+         *
+         * The clears before the open are deliberate: the document we were in has just
+         * been trashed, so it is no longer visible work — leaving it in the refs would
+         * make `openDocument`'s preflight write a fresh crash backup for a document that
+         * no longer exists. And if that next document cannot be opened after all,
+         * `closeActive` catches it, so a failed open can never strand an editor with
+         * nothing in it.
+         */
+        if (wasOpen) {
+          const next = documentsInProjectOrder(from, id)[0]
+          if (!next) closeActive()
+          else {
+            activeDocRef.current = null
+            dirtyRef.current = false
+            setDirty(false)
+            setBackup(null)
+            await openDocument(next.id)
+            if (!activeDocRef.current) closeActive()
+          }
+        }
         // NOT sticky (C-027): a toast that never auto-dismisses without an explicit ✕
         // is a toast that can outlive its own relevance, and reports of a dead ✕ trace
         // to exactly this notice piling up behind others. The Undo it offers is not
@@ -1658,7 +1742,15 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, closeActive, protectVisibleWork],
+    [
+      repository,
+      refreshLibrary,
+      refreshProjects,
+      closeActive,
+      protectVisibleWork,
+      documentsInProjectOrder,
+      openDocument,
+    ],
   )
   const restoreDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   const restoreDocument = useCallback(async (id: string) => {
@@ -1932,7 +2024,12 @@ export function StudioProvider({
       const selectedId = requestedProjectId ?? inferredId ?? (projectsRef.current.length === 1 ? projectsRef.current[0]?.id : undefined)
       const project = projectsRef.current.find((candidate) => candidate.id === selectedId)
       if (!project) {
-        setNotice(errorNotice('Choose a Project in the Library before saving a Project copy.'))
+        // The menu row is greyed unless a project is open (ADR 0047), and the front
+        // door's own "Save a copy" always passes an id, so this is the last-resort
+        // branch — and it must not name a gesture the studio no longer has. It used to
+        // say "Choose a Project in the Library", which was the old document-first home's
+        // project header, gone since ADR 0049 §3.
+        setNotice(errorNotice('Open a project first, or use "Save a copy" on its row in the Library.'))
         return
       }
       const bundle = await exportProjectToKtb(repository, {
@@ -2066,7 +2163,7 @@ export function StudioProvider({
    * with and which one you land in, so nothing here is hardcoded per production kind.
    *
    * Seeding reuses `createDocumentAction` unchanged, so a seeded document is created,
-   * filed, persisted and opened by exactly the same route as File ▸ New — one path, one
+   * filed, persisted and opened by exactly the same route as File ▸ Add document — one path, one
    * set of guarantees. A type that seeds nothing simply drops a project into the
    * library, which is what File ▸ New project has always done.
    */
@@ -2108,28 +2205,14 @@ export function StudioProvider({
    */
   const openProject = useCallback(
     async (projectId: string): Promise<void> => {
-      const members = documentsRef.current.filter((doc) => projectIdOf(doc) === projectId)
-      const project = projectsRef.current.find((candidate) => candidate.id === projectId)
-      // The project's own display order decides which document is "first"; anything it
-      // does not list yet falls back to the library order, so nothing is unreachable.
-      const ordered = project
-        ? [...members].sort((left, right) => {
-            const l = project.documentIds.indexOf(left.id)
-            const r = project.documentIds.indexOf(right.id)
-            if (l === -1 && r === -1) return 0
-            if (l === -1) return 1
-            if (r === -1) return -1
-            return l - r
-          })
-        : members
-      const first = ordered[0]
+      const first = documentsInProjectOrder(projectId)[0]
       if (!first) {
         setNotice(infoNotice('That project has no documents yet. Add one to start writing.'))
         return
       }
       await openDocument(first.id)
     },
-    [openDocument],
+    [openDocument, documentsInProjectOrder],
   )
 
   const clearJustCreatedProject = useCallback(() => setJustCreatedProjectId(null), [])
@@ -2184,6 +2267,19 @@ export function StudioProvider({
    *
    * The count is taken from the WHOLE library, including a document inside its delete
    * undo window — that document can still come back, so its shelf must still be there.
+   *
+   * AND FROM TRASH, which it did not do until the acceptance walkthrough (2026-08-20).
+   * Trash is durable and Restore has no expiry, so a document sitting in it is exactly
+   * as "still in this project" as one inside an undo window — the reasoning above was
+   * already right, it was just applied to half the library. Deleting the project anyway
+   * orphaned it: Restore put it back pointing at a project that no longer existed, and
+   * it then appeared on no shelf at all. Both halves are counted here now, and both are
+   * refused out loud with the move that fixes it.
+   *
+   * `projectIdOf` is enough for the membership test even though the counts on the front
+   * door go through `groupDocumentsByProject`: the two differ only in where a STALE id
+   * lands, and a stale id resolves to the fallback project, which this function has
+   * already returned for on its first line.
    */
   const deleteProjectAction = useCallback(
     async (id: string) => {
@@ -2193,6 +2289,15 @@ export function StudioProvider({
         setNotice(
           errorNotice(
             `That project still has ${held} document${held === 1 ? '' : 's'} in it. Move them out first.`,
+          ),
+        )
+        return
+      }
+      const inTrash = trashSummaries().filter((d) => projectIdOf(d) === id).length
+      if (inTrash > 0) {
+        setNotice(
+          errorNotice(
+            `That project still has ${inTrash} document${inTrash === 1 ? '' : 's'} in Trash. Restore or erase ${inTrash === 1 ? 'it' : 'them'} first.`,
           ),
         )
         return
@@ -3583,13 +3688,30 @@ export function StudioProvider({
     () => repurposeTargetsFor(activeFormat, listFormats()),
     [activeFormat],
   )
-  // The project you are INSIDE (ADR 0023). `projectIdOf` is the one membership rule, so
-  // an unfiled document resolves to the default project — there is always a real project
-  // behind an open document, never a nameless "somewhere".
+  /**
+   * The project you are INSIDE (ADR 0023). `projectIdOf` is the one membership rule, so
+   * an unfiled document resolves to the default project — there is always a real project
+   * behind an open document, never a nameless "somewhere".
+   *
+   * The second `??` is the other half of that rule, and it was missing. `projectIdOf`
+   * answers what the document's field SAYS; it cannot know whether that project still
+   * exists. A document whose project has since been deleted therefore matched nothing,
+   * this returned null, and the project bar printed the literal `DEFAULT_PROJECT_TITLE`
+   * — a hardcoded "Writing" that was wrong the moment the writer renamed the fallback,
+   * and misleading either way, because the bar was not naming a place the document was
+   * actually in. It falls back to the fallback project's own RECORD now, which is
+   * exactly `groupDocumentsByProject`'s `byId.get(…) ?? fallback` — the same resolution
+   * the front door's counts use, so the bar and the list can never disagree about where
+   * a document lives.
+   */
   const activeProject = useMemo(() => {
     if (!activeDocument) return null
     const id = projectIdOf(activeDocument)
-    return projects.find((candidate) => candidate.id === id) ?? null
+    return (
+      projects.find((candidate) => candidate.id === id) ??
+      projects.find((candidate) => isDefaultProject(candidate.id)) ??
+      null
+    )
   }, [activeDocument, projects])
 
   // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout

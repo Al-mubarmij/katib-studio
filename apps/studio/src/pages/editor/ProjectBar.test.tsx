@@ -7,7 +7,7 @@ import { ProjectBar } from './ProjectBar'
  * The project bar's NAME — and the first-save ask that opens it (2026-08-17).
  *
  * The walkthrough of 2026-08-16 found four unrelated projects in one Library all called
- * "Long video", because a typed project is named after its type until the writer says
+ * "YouTube video", because a typed project is named after its type until the writer says
  * otherwise and nothing ever asks them to. The studio now asks at the first explicit
  * save, which is Word's / Pages' / TextEdit's moment. What a unit can pin is the
  * contract: the ask opens the real name field with the name selected, Enter keeps what
@@ -36,8 +36,8 @@ function render(props: Partial<Parameters<typeof ProjectBar>[0]> = {}) {
   act(() =>
     root!.render(
       <ProjectBar
-        projectTitle="Long video"
-        typeLabel="Long video"
+        projectTitle="YouTube video"
+        typeLabel="YouTube video"
         onBackToLibrary={() => undefined}
         promise={null}
         {...props}
@@ -62,7 +62,7 @@ const name = () => host?.querySelector('.ed-project-name')?.textContent ?? null
 describe('the project bar’s name', () => {
   it('shows the name as plain text until something asks for it', () => {
     render()
-    expect(name()).toBe('Long video')
+    expect(name()).toBe('YouTube video')
     expect(field()).toBeNull()
   })
 
@@ -70,11 +70,11 @@ describe('the project bar’s name', () => {
     render({ askForName: true })
     const input = field()
     expect(input).not.toBeNull()
-    expect(input?.value).toBe('Long video')
+    expect(input?.value).toBe('YouTube video')
     expect(input?.getAttribute('aria-label')).toBe('Project name')
     // Selected, so the first keystroke replaces the type's name rather than appending.
     expect(input?.selectionStart).toBe(0)
-    expect(input?.selectionEnd).toBe('Long video'.length)
+    expect(input?.selectionEnd).toBe('YouTube video'.length)
   })
 
   it('answers with what was typed on Enter — once, so nothing races', () => {
@@ -98,8 +98,8 @@ describe('the project bar’s name', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(onNameChosen).toHaveBeenCalledTimes(1)
-    expect(onNameChosen).toHaveBeenCalledWith('Long video')
-    expect(name()).toBe('Long video')
+    expect(onNameChosen).toHaveBeenCalledWith('YouTube video')
+    expect(name()).toBe('YouTube video')
   })
 
   it('can be renamed at any time by double-clicking it, like the Library’s own rows', () => {
@@ -112,9 +112,9 @@ describe('the project bar’s name', () => {
   })
 
   it('drops the type qualifier only while it would repeat the name', () => {
-    render({ projectTitle: 'Rome’s roads', typeLabel: 'Long video' })
-    expect(host?.querySelector('.ed-project-type')?.textContent).toBe('Long video')
-    render({ projectTitle: 'Long video', typeLabel: 'Long video' })
+    render({ projectTitle: 'Rome’s roads', typeLabel: 'YouTube video' })
+    expect(host?.querySelector('.ed-project-type')?.textContent).toBe('YouTube video')
+    render({ projectTitle: 'YouTube video', typeLabel: 'YouTube video' })
     expect(host?.querySelector('.ed-project-type')).toBeNull()
   })
 })

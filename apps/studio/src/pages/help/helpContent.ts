@@ -102,7 +102,7 @@ const GETTING_STARTED: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'The shortest way in: File ▸ New project ▸ Long video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
+      text: 'The shortest way in: File ▸ New project ▸ YouTube video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
     },
     {
       kind: 'para',
@@ -785,16 +785,16 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['long video', 'short', 'newsletter', 'blank', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
-        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the production you are making — “Long video”. A FORMAT is what one document inside it is written in — “Video script”. A Long video project contains a Script document in the Video script format.',
+        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the production you are making — “YouTube video”. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
       },
       {
         kind: 'facts',
         // Read from the pack rather than listed here, so adding a format adds a row and
-        // this page cannot fall behind what File ▸ New actually offers. A format has no
+        // this page cannot fall behind what File ▸ Add document actually offers. A format has no
         // blurb of its own to borrow, so the sentence states the two things it really
         // declares: what its length is measured in, and the pace it is counted at — plus
         // (ADR 0042 §1) where that pace comes from, the same citation `tempoSource`
@@ -810,7 +810,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A Long video project holds exactly one Script — the job is one video. File ▸ Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
+        text: 'A YouTube video project holds exactly one Script — the job is one video. File ▸ Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
       },
       {
         kind: 'para',

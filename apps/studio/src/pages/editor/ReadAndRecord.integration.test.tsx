@@ -13,7 +13,7 @@ import { EditorPage, type EditorCommandBridge } from './EditorPage'
 
 /**
  * N7 — THE READ AND THE RECORD, driven the way a writer drives it: mount the real editor
- * page, make a Long video project, and then only touch the DOM.
+ * page, make a YouTube video project, and then only touch the DOM.
  *
  * Four surfaces are under test here: the teleprompter lens (ADR 0036 §1), the delivery
  * mark's two homes (§2), the two transcripts (§3), and the Hand off preflight report

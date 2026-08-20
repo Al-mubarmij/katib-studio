@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest'
+import {
+  BLANK_PROJECT_TYPE,
+  TUTORIAL_PROJECT_TYPE,
+  listFormats,
+  listOfferedProjectTypes,
+  listProjectTypes,
+  projectTypeFor,
+} from '@katib/packs'
+import { buildMenus, type CommandContext } from './commands'
+
+/**
+ * WHAT `File ▸ New project` OFFERS — and what it deliberately does not.
+ *
+ * The studio's front door names PRODUCTIONS. Two registered types are not productions,
+ * and both are `hidden` for that reason rather than deleted:
+ *
+ *  · **the tutorial** (N6) — a thing to read, offered from Help;
+ *  · **the blank type** (ADR 0023 §3) — the RESOLVER'S FALLBACK. Every project with no
+ *    stored type, and every project whose stored id belongs to a pack that is not
+ *    installed, resolves to it. Deleting it would orphan them.
+ *
+ * Which leaves exactly one row today: **YouTube video**. That is a real state of the
+ * product, not a placeholder, and it is pinned here in both directions — a type quietly
+ * un-hidden turns up in the menu and fails, and a type quietly hidden disappears from it
+ * and fails. The list will grow when the next production kind ships; growing it means
+ * changing this one line ON PURPOSE, which is the whole point of pinning it.
+ *
+ * The menu is checked through `buildMenus` rather than by reading the pack, because a row
+ * a writer reads is built from the command registry — the pack list and the menu could in
+ * principle disagree, and this is the test that says they may not.
+ */
+
+/** The one type the studio offers today. Its stored id NEVER moves (ADR 0023 §2). */
+const OFFERED = [{ id: 'project.long-video', label: 'YouTube video' }]
+
+function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
+  return {
+    view: 'library',
+    hasDocument: false,
+    documentTitle: '',
+    formatLabel: null,
+    dirty: false,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    formats: listFormats().map((format) => ({ id: format.id, label: format.label })),
+    // Exactly what `AppShell` hands the registry: the OFFERED types, in pack order.
+    projectTypes: listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label })),
+    formatsAtLimit: [],
+    repurposeTargets: [],
+    newFromScript: () => {},
+    projectTitle: 'Writing',
+    exportEntries: [],
+    editor: null,
+    moveTargets: [],
+    moveDocumentTo: () => {},
+    newProjectOfType: () => {},
+    addDocument: () => {},
+    save: () => {},
+    duplicate: () => {},
+    deleteDocument: () => {},
+    close: () => {},
+    exportProject: () => {},
+    importProject: () => {},
+    openBackCatalogueImport: () => {},
+    exportFile: () => {},
+    addSection: () => {},
+    removeSection: () => {},
+    addTake: () => {},
+    toggleReel: () => {},
+    promoteShort: () => {},
+    shortPromotion: null,
+    saveLine: () => {},
+    openPromises: [],
+    markPromiseSetup: () => {},
+    markPromisePayoff: () => {},
+    materials: [],
+    linkMaterial: () => {},
+    removeMaterial: () => {},
+    undo: () => {},
+    redo: () => {},
+    openPalette: () => {},
+    openPreferences: () => {},
+    openHelp: () => {},
+    openTutorial: () => {},
+    ...overrides,
+  }
+}
+
+/** The rows a writer actually reads under File ▸ New project, after grouping. */
+function newProjectRows(context: CommandContext): string[] {
+  const file = buildMenus(context).find((menu) => menu.label === 'File')
+  expect(file).toBeDefined()
+  const rows: string[] = []
+  for (const item of file!.items) {
+    if (item.kind !== 'submenu') continue
+    if (item.label !== 'New project') continue
+    rows.push(...item.items.map((row) => row.label))
+  }
+  return rows
+}
+
+describe('File ▸ New project offers exactly the non-hidden types', () => {
+  it('offers one production kind today, and names it "YouTube video"', () => {
+    expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
+      OFFERED,
+    )
+  })
+
+  it('puts exactly those rows in the menu, so pack and menu can never disagree', () => {
+    expect(newProjectRows(ctx())).toEqual(OFFERED.map((type) => type.label))
+  })
+
+  it('withholds the two types that are not productions', () => {
+    const offered = listOfferedProjectTypes().map((type) => type.id)
+    expect(offered).not.toContain(BLANK_PROJECT_TYPE.id)
+    expect(offered).not.toContain(TUTORIAL_PROJECT_TYPE.id)
+    // `hidden` is a display rule and nothing else — this is the half that says so.
+    expect(BLANK_PROJECT_TYPE.hidden).toBe(true)
+    expect(TUTORIAL_PROJECT_TYPE.hidden).toBe(true)
+  })
+
+  it('keeps the blank type REGISTERED, because it is what untyped projects resolve to', () => {
+    // Hiding it must never become deleting it: every project written before types
+    // existed, and every project whose pack is no longer installed, lands here
+    // (ADR 0023 §3). A deleted blank type would orphan all of them.
+    expect(listProjectTypes().map((type) => type.id)).toContain(BLANK_PROJECT_TYPE.id)
+    expect(projectTypeFor(undefined).id).toBe(BLANK_PROJECT_TYPE.id)
+    expect(projectTypeFor(null).id).toBe(BLANK_PROJECT_TYPE.id)
+    expect(projectTypeFor('project.from-a-pack-nobody-installed').id).toBe(BLANK_PROJECT_TYPE.id)
+    // And it still resolves to a real, working type — two nodes and nothing behind
+    // anything it does not have.
+    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+  })
+
+  it('keeps the stored id of the renamed type, because every project on disk carries it', () => {
+    // ADR 0049's rename is LABEL-ONLY, the same shape as ADR 0023 §2's
+    // `format.long-video` → "Video script". `metadata.projectTypeId` holds this string.
+    expect(projectTypeFor('project.long-video').label).toBe('YouTube video')
+    expect(projectTypeFor('project.long-video').packagingProfileId).toBe('packaging.youtube')
+  })
+})

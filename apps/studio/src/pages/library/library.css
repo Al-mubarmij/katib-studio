@@ -29,6 +29,14 @@
   font-family: var(--w-font-reading);
 }
 
+/* The one sentence that says what this is, shown only when there is nothing else on
+   the screen to say it (NN/g's first-run rule: orient before you ask). */
+.library__lead {
+  margin: var(--w-space-2) 0 0;
+  max-inline-size: 46ch;
+  font-family: var(--w-font-ui);
+}
+
 .library__section {
   margin-block-end: var(--w-space-12);
 }
@@ -202,78 +210,11 @@
   font-family: var(--w-font-reading);
 }
 
-/* ---- Documents toolbar: familiar project-browser sort + format filter ----
-   A quiet row above the grid — a labelled "Sort:" dropdown (Finder / Drive) and a
-   Drive-style row of format "type chips". No colour-as-meaning beyond the calm Nile
-   accent already used for the active state elsewhere. */
-
-.library-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--w-space-4);
-  margin-block-end: var(--w-space-4);
-}
-
-.library-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-2);
-}
-
-.library-toolbar__label {
-  font-family: var(--w-font-ui);
-}
-
-.library-sort__select {
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
-}
-
-.library-sort__select:hover {
-  border-color: var(--w-line-strong);
-}
-
-.library-sort__select:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-color: var(--w-accent-nile);
-}
-
-.library-filter {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-2);
-}
-
-/* Type, shape, pressed state and focus from `.ed-chip --outline` (editor.css). The
-   format filter is the same object as the Findings filter and the preview picker, and
-   is now drawn the same — including keeping its label's weight when it is chosen. */
-.library-filter__chip {
-  font-family: var(--w-font-ui);
-  transition:
-    border-color var(--w-motion-overlay) var(--w-motion-easing),
-    background-color var(--w-motion-overlay) var(--w-motion-easing);
-}
-
-.library-filter__chip:hover {
-  border-color: var(--w-line-strong);
-}
-
-/* ---- New: one prominent way in, and one quiet one (N2) ------------------
- * Every format is still an equal, first-class starting point (ADR 0007) — the three
- * tiles are all still here, all still one click. What changed is WEIGHT: making a
- * project reads as the front door, and starting a single document reads as the smaller
- * thing it is. One primary action over a row of secondary ones is the ordinary shape of
- * a start screen; nothing here decides anything the writer cannot undo by going the
- * other way. */
+/* ---- New project: the two ways in (ADR 0049 §3) -------------------------
+ * One filled tile per production kind the packs OFFER, and one quiet control for the
+ * import half. The sort-and-filter toolbar that used to sit here went with the document
+ * list it controlled, and the five loose-document format tiles went with the fiction
+ * that a format is a place to start outside a project. */
 
 .new-start {
   display: flex;
@@ -335,28 +276,12 @@
   font-family: var(--w-font-ui);
 }
 
-/* The secondary row: quieter, flat, and it says where the document goes. */
-.new-quick {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-}
-
-.new-quick__lead {
-  margin: 0;
-  font-family: var(--w-font-ui);
-}
-
-.new-quick__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-2);
-}
-
-.new-quick__tile {
-  display: flex;
-  align-items: baseline;
-  gap: var(--w-space-2);
+/* The other way in: bringing a project you already have back into the studio. Quiet,
+   flat and word-only — it is the same act as the tile above, not a smaller one, but a
+   writer who has no copy to add should not be asked to read past it. Sized to its own
+   words rather than stretched across the column. */
+.new-start__secondary {
+  align-self: start;
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
   border: 1px solid var(--w-line-hairline);
@@ -364,26 +289,24 @@
   background-color: var(--w-surface-card);
   color: var(--w-ink-secondary);
   text-align: start;
-  font-family: inherit;
+  font-family: var(--w-font-ui);
   cursor: pointer;
   transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.new-quick__tile:hover {
+.new-start__secondary:hover {
   border-color: var(--w-line-strong);
 }
 
-.new-quick__label {
-  font-family: var(--w-font-reading);
-}
+/* ---- The row card: one shape, two lists ---------------------------------
+   A project on the front door and a document in the Trash are the same object on
+   screen — a hairline card holding a name, a line of plain facts, and actions that
+   appear on hover. They are grouped rather than copied so the two lists can never
+   drift apart. (The document ROW this shape was written for went with the
+   document-first home; ADR 0049 §3.) */
 
-.new-quick__caption {
-  font-family: var(--w-font-ui);
-}
-
-/* ---- Documents ---- */
-
-.doc-list {
+.doc-list,
+.project-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -392,7 +315,8 @@
   gap: var(--w-space-2);
 }
 
-.doc-row {
+.doc-row,
+.project-row {
   display: flex;
   align-items: center;
   gap: var(--w-space-4);
@@ -403,38 +327,26 @@
   transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.doc-row:hover {
+.doc-row:hover,
+.project-row:hover {
   border-color: var(--w-line-strong);
 }
 
-.doc-row--editing {
+/* The row tints while its name is being edited, and the input opens already focused,
+   so the row highlight + the focus-visible ring are the editing cues. */
+.project-row--editing {
   border-color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
 }
 
-.doc-main {
+.doc-main,
+.project-main {
   flex: 1;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--w-space-1);
-}
-
-/* No `color: inherit` here: both of these carry a role class now, and `inherit` beat
-   it (same specificity, later sheet), so the meta row read in the reading ink at the
-   meta SIZE — one row set two different ways at once. */
-.doc-title-btn,
-.doc-meta-btn {
-  display: block;
-  max-inline-size: 100%;
-  border: none;
-  background: none;
-  padding: 0;
-  margin: 0;
-  text-align: start;
-  font-family: inherit;
-  cursor: pointer;
 }
 
 .doc-title {
@@ -446,27 +358,12 @@
   white-space: nowrap;
 }
 
-.doc-title-btn:hover .doc-title {
-  color: var(--w-accent-nile);
-}
-
-/* Inline rename — flat, in-place, matching the manuscript fields (no bordered box).
-   The row tints while editing (.doc-row--editing) and the input opens already
-   focused, so the row highlight + the focus-visible ring are the editing cues. */
-/* A rename field takes the ROLE of the heading it stands in for, not the field type —
-   nothing may move under the writer's eye when the field opens. All it strips is the
-   box. */
-.doc-title-input {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: 32rem;
-  font-family: var(--w-font-reading);
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-
-.doc-meta-btn {
+/* A Trash row's line of plain facts — the state, which project it came out of, and
+   when it was thrown away. Same shape as `.project-meta` below, because it answers the
+   same kind of question about a different object. */
+.doc-meta,
+/* The row's line of plain facts — what kind, how much, when. */
+.project-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -474,8 +371,8 @@
   font-family: var(--w-font-ui);
 }
 
-/* The format, stamped on the row (`.w-stamp--accent`); the tint is the plate it sits
-   on, not the thing that says what it means. */
+/* The production kind, stamped on the row (`.w-stamp--accent`); the tint is the plate
+   it sits on, not the thing that says what it means. */
 .tag {
   font-family: var(--w-font-ui);
   background-color: var(--w-accent-nile-tint);
@@ -483,8 +380,11 @@
   border-radius: var(--w-radius-full);
 }
 
-/* Status is a plain-text label, never a coloured dot or a score (ADR 0004). */
-.doc-status {
+/* Status is a plain-text label, never a coloured dot or a score (ADR 0004) — and so
+   are the two facts beside it that tell two same-named trashed documents apart. */
+.doc-status,
+.doc-project,
+.doc-trashed {
   color: var(--w-ink-secondary);
 }
 
@@ -494,17 +394,27 @@
 
 /* Quiet by default (progressive disclosure), revealed on row hover/focus-within —
    mirrors the editor's .ed-row-actions. Opacity, not display: the actions stay in
-   the a11y tree and Tab-reachable even while faded. */
+   the a11y tree and Tab-reachable even while faded.
+
+   AND `pointer-events` MOVES WITH THE OPACITY. Opacity alone leaves a fully clickable
+   control sitting invisibly on the row — the acceptance walkthrough hit exactly that,
+   and the button under the pointer here is "Erase permanently", the one irreversible act
+   in the studio. A control the writer cannot see must not be a control they can hit.
+   Keyboard reach is untouched: `pointer-events` says nothing about focus, so Tab still
+   lands on the button, and landing on it fires :focus-within, which reveals it — so a
+   keyboard writer both SEES and reaches what a mouse writer sees on hover. */
 .doc-actions {
   flex: none;
   display: flex;
   gap: var(--w-space-1);
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 .doc-row:hover .doc-actions,
 .doc-row:focus-within .doc-actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* The row-action family — quiet, revealed on hover, icon or word. It states its own
@@ -551,34 +461,21 @@
    whose base rule already lives on the buttons rather than their wrapper). */
 .doc-actions--confirm {
   opacity: 1;
+  pointer-events: auto;
 }
 .doc-confirm-text {
   white-space: nowrap;
   font-family: var(--w-font-ui);
 }
 
-/* ---- Projects: one level of grouping above documents (surface brief 003) ----
-   NONE of this is on screen until the writer has a second project — with one
-   project the library renders exactly as it did before projects existed. Quiet by
-   design: a plain name, a plain count in words, and actions that appear on hover
-   like every other row's. No badges, no dots, no colour-as-meaning (ADR 0004). */
-
-.project-group + .project-group {
-  margin-block-start: var(--w-space-8);
-}
-
-.project-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--w-space-3);
-  padding-block-end: var(--w-space-2);
-  margin-block-end: var(--w-space-3);
-  border-block-end: 1px solid var(--w-line-hairline);
-}
+/* ---- Projects: the front door's own list (ADR 0049 §3) ----
+   Quiet by design: a plain name, the production kind, a plain count in words, when it
+   was last worked on, and actions that appear on hover like every other row's. No
+   badges, no dots, no colour-as-meaning (ADR 0004). */
 
 .project-name {
   margin: 0;
-  font-family: var(--w-font-ui);
+  font-family: var(--w-font-reading);
 }
 
 /* The count is plain words ("3 documents"), never a pill or a number-in-a-circle. */
@@ -586,12 +483,19 @@
   font-family: var(--w-font-ui);
 }
 
-/* Flat in-place rename, matching .doc-title-input exactly — one rename pattern, and
-   the heading's own role rather than the field's. */
+/* When the job was last written in — a plain "time ago", the same reading the
+   document rows used. */
+.project-updated {
+  color: var(--w-ink-secondary);
+}
+
+/* Flat in-place rename — no bordered box, matching the manuscript fields. A rename
+   field takes the ROLE of the heading it stands in for, not the field type, so nothing
+   moves under the writer's eye when the field opens. All it strips is the box. */
 .project-name-input {
   inline-size: 100%;
   max-inline-size: 24rem;
-  font-family: var(--w-font-ui);
+  font-family: var(--w-font-reading);
   background: transparent;
   border: none;
   padding: 0;
@@ -611,11 +515,16 @@
    without hunting for it — the same discoverability rule the comment entry learned. */
 .project-actions .icon-btn:not(.icon-btn--primary) {
   opacity: 0;
+  /* Invisible must also mean unclickable — see `.doc-actions` above for the whole
+     reasoning. Keyboard reach is unaffected: Tab still lands here, and landing fires
+     :focus-within, which reveals the row's actions. */
+  pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
-.project-head:hover .project-actions .icon-btn,
-.project-head:focus-within .project-actions .icon-btn {
+.project-row:hover .project-actions .icon-btn,
+.project-row:focus-within .project-actions .icon-btn {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* A project action whose label is WORDS sizes to its words, like the trash actions —
@@ -638,102 +547,25 @@
    (the row that requested it just unmounted, taking hover/focus-within with it). */
 .project-actions--confirm .icon-btn {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/* GREYED, NEVER HIDDEN (ADR 0047). The project bin used to disappear on a project that
+   still held documents, so the rule it enforces was invisible. It stays on the row now,
+   dimmed, carrying its reason in `title` — and `aria-disabled` rather than the attribute
+   is what keeps that reason readable at all: a natively disabled button shows no
+   tooltip and is skipped by a screen reader. The click is refused in the component. */
+.project-actions .icon-btn[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.project-actions .icon-btn[aria-disabled='true']:hover {
+  color: var(--w-ink-faint);
+  background: transparent;
 }
 .project-confirm-text {
   white-space: nowrap;
   font-family: var(--w-font-ui);
-}
-
-.project-empty {
-  margin: 0;
-  padding: var(--w-space-4);
-  border: 1px dashed var(--w-line-hairline);
-  border-radius: var(--w-radius-card);
-  font-family: var(--w-font-ui);
-  text-align: center;
-}
-
-/* The + that pairs with File ▸ New project. Sits in the Documents section head,
-   and like every other piece of project chrome it appears only once grouping does. */
-/* Type and underline from `.ed-link` (editor.css) — the studio's one inline word that
-   does something. */
-.library-newproject {
-  margin-inline-start: auto;
-  font-family: var(--w-font-ui);
-}
-
-.library-newproject:hover:not(:disabled) {
-  color: var(--w-accent-nile);
-}
-
-/* ---- "Move to ▸" on a document row ---- */
-
-.doc-move {
-  position: relative;
-}
-
-/* One of the row's actions, so it IS `.icon-btn` — it only stops being square. It was
-   the same button at a different size beside the ones next to it. */
-.doc-move__btn {
-  inline-size: auto;
-  gap: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  white-space: nowrap;
-}
-
-/* The glyph reads at the button's own size; it was the studio's one relative size, and
-   0.85em of 13px is 11.05px, which is not a step on any ladder. */
-.doc-move__caret {
-  line-height: 1;
-}
-
-.doc-move__menu {
-  position: absolute;
-  inset-block-start: calc(100% + var(--w-space-1));
-  inset-inline-end: 0;
-  z-index: var(--w-z-popover);
-  min-inline-size: 12rem;
-  max-block-size: 16rem;
-  overflow-y: auto;
-  list-style: none;
-  margin: 0;
-  padding: var(--w-space-1);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  background-color: var(--w-surface-overlay);
-  box-shadow: var(--w-shadow-overlay);
-}
-/* `.app-shell__view` (the whole page's own scroller, `app/styles.css`) clips this
-   menu exactly the way `.ed-menubar` clips its dropdown — a scroll container clips
-   ANY descendant that overflows its box, and a row near the bottom of a long
-   library is exactly that case. `MoveToMenu` renders it through a portal onto
-   `document.body` and adds this class when it does; it overrides the `position` /
-   `inset-*` above with a `fixed` box placed from the two custom properties
-   `useFloatingMenuStyle` (`shared/floatingMenu.ts`) measures off the real trigger. */
-.doc-move__menu--float {
-  position: fixed;
-  inset-block-start: var(--fm-block-start, 0);
-  inset-inline-start: var(--fm-inline-start, 0);
-  inset-inline-end: auto;
-}
-
-/* Type and disabled ink from `.ed-menuitem` (editor.css): this is a menu, so it reads
-   like the File menu rather than a size of its own. */
-.doc-move__item {
-  display: block;
-  inline-size: 100%;
-  padding: var(--w-space-2) var(--w-space-3);
-  border: none;
-  border-radius: var(--w-radius-control);
-  background: none;
-  text-align: start;
-  font-family: var(--w-font-ui);
-  cursor: pointer;
-}
-
-.doc-move__item:hover:not(:disabled) {
-  background-color: var(--w-surface-sunken);
 }
 
 /* ---- Empty / loading states ---- */
@@ -754,14 +586,8 @@
 /* ---- Focus-visible: keyboard-usable everywhere (no mouse-only affordances) ---- */
 
 .new-start__primary:focus-visible,
-.new-quick__tile:focus-visible,
-.doc-title-btn:focus-visible,
-.doc-meta-btn:focus-visible,
+.new-start__secondary:focus-visible,
 .icon-btn:focus-visible,
-.doc-title-input:focus-visible,
-.doc-move__btn:focus-visible,
-.doc-move__item:focus-visible,
-.library-newproject:focus-visible,
 .project-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;

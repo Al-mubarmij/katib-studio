@@ -7,7 +7,6 @@ import {
   defaultExpanded,
   documentBranchIds,
   DOCUMENTS_ID,
-  ROOT_ID,
   type ProjectTreeInput,
   type TreeRow,
 } from './projectTreeModel'
@@ -44,9 +43,16 @@ function comment(over: Partial<RangeComment> & Pick<RangeComment, 'id'>): RangeC
   }
 }
 
+/**
+ * The project this tree belongs to. Its name and its type label are here so the tests
+ * can prove the tree never prints either of them — the model is not even given the name
+ * any more, and the type label went with the row that used to carry it as a note.
+ */
+const PROJECT_TITLE = 'Why Chernobyl Exploded'
+const PROJECT_TYPE_LABEL = LONG_VIDEO_PROJECT_TYPE.label
+
 function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
   return {
-    projectTitle: 'Why Chernobyl Exploded',
     projectType: LONG_VIDEO_PROJECT_TYPE,
     documents: [{ id: DOC_ID, title: 'Script', formatLabel: 'Video script' }],
     activeDocumentId: DOC_ID,
@@ -76,18 +82,12 @@ const find = (rows: TreeRow[], label: string): TreeRow | undefined =>
   rows.find((row) => row.label === label)
 
 describe('the project tree model', () => {
-  it('shows the project root, and nothing under it while it is collapsed', () => {
+  it('ROOTS AT THE PROJECT"S CHILDREN — no row stands for the project (ADR 0049 §1)', () => {
+    // Nothing expanded at all: what is left is the top level, and the top level is the
+    // project's own nodes. Before, this returned exactly one row — the project — and
+    // everything else was behind its chevron.
     const rows = buildProjectTree(input({ expanded: new Set() }))
-    expect(rows).toHaveLength(1)
-    expect(rows[0]?.label).toBe('Why Chernobyl Exploded')
-    expect(rows[0]?.depth).toBe(0)
-    expect(rows[0]?.action).toEqual({ kind: 'branch' })
-  })
-
-  it('takes its root nodes from the project TYPE, in the type"s order', () => {
-    const rows = buildProjectTree(input({ expanded: new Set([ROOT_ID]) }))
     expect(labels(rows)).toEqual([
-      'Why Chernobyl Exploded',
       'Brief',
       'Documents',
       'Materials',
@@ -97,20 +97,62 @@ describe('the project tree model', () => {
       // project whose work is never performed never grows the node.
       'Transcripts',
     ])
+    // All four are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
+    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0, 0])
+  })
+
+  it('never states the project"s name or its type — that fact"s one home is the bar', () => {
+    // The guard against the row coming back. The model is not even GIVEN the project's
+    // name, so this checks the other half: the type label, which the removed row carried
+    // as its note, is not printed anywhere either (ADR 0013 — one fact, one home).
+    const rows = buildProjectTree(
+      input({
+        expanded: new Set([
+          ...defaultExpanded(DOC_ID),
+          `doc:${DOC_ID}/comments`,
+          `doc:${DOC_ID}/reels`,
+          'node:materials',
+        ]),
+        materials: [{ id: 'm1', title: 'INSAG-7 report' }],
+        comments: [comment({ id: 'c1' })],
+      }),
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.label).not.toContain(PROJECT_TITLE)
+      expect(row.label).not.toBe(PROJECT_TYPE_LABEL)
+      expect(row.note ?? '').not.toBe(PROJECT_TYPE_LABEL)
+    }
+  })
+
+  it('is FOUR levels deep, not five, and every level is contiguous', () => {
+    // The concrete gain of rooting at the children, and the answer to the trade-off ADR
+    // 0023 recorded in its own Consequences about sitting at Microsoft's stated ceiling
+    // for tree depth. Deepest chain: Documents ▸ Script ▸ Deliverables ▸ Shot list.
+    const rows = buildProjectTree(
+      input({
+        expanded: new Set([
+          ...defaultExpanded(DOC_ID),
+          `doc:${DOC_ID}/comments`,
+          `doc:${DOC_ID}/reels`,
+        ]),
+      }),
+    )
+    const depths = rows.map((row) => row.depth)
+    expect(Math.min(...depths)).toBe(0)
+    expect(Math.max(...depths)).toBe(3)
+    // A child is never more than one level below the row above it — the invariant
+    // `aria-level` depends on, and the one a botched shift would break.
+    for (let i = 1; i < rows.length; i += 1) {
+      expect(rows[i]!.depth).toBeLessThanOrEqual(rows[i - 1]!.depth + 1)
+    }
   })
 
   it('gives a PLAIN project only the two nodes it really has', () => {
     // The lossless-migration rule: a project written before types existed resolves to
     // the plain type and must not grow a node with nothing behind it.
-    const rows = buildProjectTree(
-      input({ projectType: BLANK_PROJECT_TYPE, expanded: new Set([ROOT_ID]) }),
-    )
-    expect(labels(rows)).toEqual(['Why Chernobyl Exploded', 'Documents', 'Materials'])
-  })
-
-  it('does not repeat the type when it is also the project"s name', () => {
-    expect(buildProjectTree(input())[0]?.note).toBe('Long video')
-    expect(buildProjectTree(input({ projectTitle: 'Long video' }))[0]?.note).toBeUndefined()
+    const rows = buildProjectTree(input({ projectType: BLANK_PROJECT_TYPE, expanded: new Set() }))
+    expect(labels(rows)).toEqual(['Documents', 'Materials'])
   })
 
   it('routes each node to the container that already owns its fact', () => {
@@ -143,7 +185,7 @@ describe('the project tree model', () => {
     const group = find(rows, 'Shorts to cut')
     expect(group?.count).toBe(1)
     // Only the marked section is listed, and it is a locator, not a destination.
-    const leaf = rows.find((row) => row.depth === 4 && row.id.includes('/reels/'))
+    const leaf = rows.find((row) => row.depth === 3 && row.id.includes('/reels/'))
     expect(leaf?.action).toEqual({ kind: 'locate-section', sectionId: 's1' })
   })
 
@@ -236,7 +278,9 @@ describe('the project tree model', () => {
 
   it('opens deep enough to see where you are, and no deeper', () => {
     const expanded = defaultExpanded(DOC_ID)
-    expect(expanded.has(ROOT_ID)).toBe(true)
+    // No project node is seeded, because there is none to seed: the project's own nodes
+    // are the roots and are always drawn. Documents is the outermost collapsible thing.
+    expect(expanded.has('node:project')).toBe(false)
     expect(expanded.has(DOCUMENTS_ID)).toBe(true)
     for (const id of documentBranchIds(DOC_ID)) expect(expanded.has(id)).toBe(true)
     // Comments/Cuts/Versions stay shut, so the tree is not a wall of rows on open.
@@ -263,8 +307,10 @@ describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () =>
     const rows = buildProjectTree(input())
     const children = rows.filter((row) => row.action.kind === 'open-deliverable')
     expect(children.map((row) => row.label)).toEqual(['Shot list', 'Captions'])
-    // Depth 4, not 2: they are under the DOCUMENT's Deliverables node now (ADR 0037 §2).
-    expect(children.map((row) => row.depth)).toEqual([4, 4])
+    // Depth 3, not 1: they are under the DOCUMENT's Deliverables node (ADR 0037 §2), and
+    // the whole tree sits one level shallower now that it roots at the project's children
+    // — Documents ▸ Script ▸ Deliverables ▸ Shot list, four levels rather than five.
+    expect(children.map((row) => row.depth)).toEqual([3, 3])
     expect(children[0]?.action).toEqual({
       kind: 'open-deliverable',
       deliverable: 'deliverable.shot-list',
@@ -280,7 +326,7 @@ describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () =>
       documentId: DOC_ID,
     })
     expect(parent?.expandable).toBe(true)
-    expect(parent?.depth).toBe(3)
+    expect(parent?.depth).toBe(2)
   })
 
   it('opens by default, so its children are not hidden behind a chevron', () => {
@@ -326,11 +372,11 @@ describe('Packaging and Deliverables hang under the document they act on', () =>
     const rows = buildProjectTree(input())
     const packaging = find(rows, 'Packaging')
     const deliverables = find(rows, 'Deliverables')
-    expect(packaging?.depth).toBe(3)
-    expect(deliverables?.depth).toBe(3)
+    expect(packaging?.depth).toBe(2)
+    expect(deliverables?.depth).toBe(2)
     expect(packaging?.id).toBe(`doc:${DOC_ID}/packaging`)
     // They sit with Sections/Comments/Shorts/Cuts/Versions, not above them.
-    expect(rows.filter((row) => row.depth === 3).map((row) => row.label)).toEqual([
+    expect(rows.filter((row) => row.depth === 2).map((row) => row.label)).toEqual([
       'Sections',
       'Comments',
       'Shorts to cut',

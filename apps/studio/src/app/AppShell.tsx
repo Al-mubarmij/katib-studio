@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   exportDocument,
   exportMenuEntries,
+  isDefaultProject,
   openPromises,
   projectIdOf,
   projectTypeIdOf,
@@ -24,6 +25,7 @@ import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { LibraryPage } from '@/pages/library/LibraryPage'
+import { offerableProjects } from '@/pages/library/projectsView'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { HelpWindow } from '@/pages/help/HelpWindow'
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
@@ -85,7 +87,7 @@ export function AppShell() {
   // is exactly what greys out the editor-only rows there.
   const [editorBridge, setEditorBridge] = useState<EditorCommandBridge | null>(null)
 
-  // The formats are DATA (the packs), read once — File ▸ New is never hardcoded.
+  // The formats are DATA (the packs), read once — File ▸ Add document is never hardcoded.
   const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
   // The project types are DATA too (ADR 0023) — File ▸ New project is one row per
   // production kind, and adding a kind adds a row with no code change here. It reads
@@ -109,6 +111,63 @@ export function AppShell() {
       .map((summary) => summary.formatId)
     return formatsAtDocumentLimit(projectTypeFor(projectTypeIdOf(project)), formatIds)
   }, [studio.activeProject, studio.documents])
+
+  /**
+   * WHERE THE OPEN DOCUMENT CAN GO (ADR 0049 §2) — one row per destination under
+   * `File ▸ Move to`, from the same `offerableProjects` rule the front door's list and
+   * the import panel's destination list both read, so three surfaces cannot answer
+   * "which projects do we put in front of the writer?" three different ways.
+   *
+   * Two projects are dropped on top of that rule. The one the document is already in,
+   * obviously. And the FALLBACK, always: "Writing" is a place work is read out of, never
+   * a place a writer chooses to put work into (core's own reasoning on
+   * `projectIsWorthShowing`). It still appears on the front door while it holds
+   * documents, and this is the surface that empties it.
+   */
+  const moveTargets = useMemo(() => {
+    const here = studio.activeProject?.id ?? null
+    // What each project already holds, so a destination can answer the one-Script
+    // question for itself. Read from the summaries, like `formatsAtLimit` above — no
+    // document load, and the type is pack DATA so a type with no cap contributes
+    // nothing and every destination stays offered.
+    const formatsByProject = new Map<string, string[]>()
+    for (const summary of studio.documents) {
+      const id = projectIdOf(summary)
+      const held = formatsByProject.get(id)
+      if (held) held.push(summary.formatId)
+      else formatsByProject.set(id, [summary.formatId])
+    }
+    const movingFormatId = studio.activeDocument?.formatId ?? null
+    const movingFormatLabel = studio.activeFormat?.label ?? null
+
+    return offerableProjects(
+      studio.projects,
+      studio.documents,
+      (project) => isDefaultProject(project.id) || project.id === here,
+    ).map((project) => {
+      const atLimit = formatsAtDocumentLimit(
+        projectTypeFor(projectTypeIdOf(project)),
+        formatsByProject.get(project.id) ?? [],
+      )
+      const blocked =
+        movingFormatId !== null && movingFormatLabel !== null && atLimit.includes(movingFormatId)
+      return {
+        id: project.id,
+        title: project.title,
+        // Deliberately "That project" rather than the project's own name: the name is
+        // already the row's label, and a writer's title can be Arabic — dropping it into
+        // an English sentence inside a `title` tooltip is the one place this studio has
+        // no bidi isolation to give it.
+        ...(blocked ? { blockedReason: `That project already has its ${movingFormatLabel}.` } : {}),
+      }
+    })
+  }, [
+    studio.projects,
+    studio.documents,
+    studio.activeProject,
+    studio.activeDocument,
+    studio.activeFormat,
+  ])
 
   /**
    * How a marked short can be promoted right now (ADR 0037 §4) — DATA, so the Edit
@@ -219,11 +278,21 @@ export function AppShell() {
       projectTitle: studio.activeProject?.title ?? null,
       exportEntries,
       editor: editorBridge,
-      newDocument: (formatId) => void studio.createDocument(formatId),
       newProjectOfType: (typeId) => void studio.createProjectOfType(typeId),
-      // "Add document" acts on the project you are inside, so it files the new document
-      // under the open document's project rather than dropping it in the default one.
-      addDocument: (formatId) => void studio.createDocument(formatId, studio.activeProject?.id),
+      // "Add document" acts on the project you are inside — and since ADR 0049 §2 that
+      // is the ONLY way a blank document is made: `createDocument` requires a project id
+      // and no longer falls back to the invisible one. The row is already greyed outside
+      // the editor ("Open a project first."), so the guard below can only fire if the
+      // open document's project record has gone missing, and then doing nothing is right.
+      addDocument: (formatId) => {
+        const projectId = studio.activeProject?.id
+        if (projectId) void studio.createDocument(formatId, projectId)
+      },
+      moveTargets,
+      moveDocumentTo: (projectId) => {
+        const docId = studio.activeDocument?.id
+        if (docId) void studio.moveDocumentToProject(docId, projectId)
+      },
       // What this document turns into, and the act itself (ADR 0038). Both come straight
       // from the provider: the list is the open Format's own pack declaration, and the
       // action files the seeded copy in the same project and opens it.
@@ -283,6 +352,7 @@ export function AppShell() {
       formats,
       projectTypes,
       formatsAtLimit,
+      moveTargets,
       exportEntries,
       editorBridge,
       promiseRows,

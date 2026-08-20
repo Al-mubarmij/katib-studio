@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 /**
- * A row shaped like the three real callers (`ProjectHeader`, `TrashCard`,
+ * A row shaped like the three real callers (`ProjectRow`, `TrashCard`,
  * `VersionsTab`): a trigger button that unmounts the instant the confirm step swaps
  * in, replaced by [Danger] [Cancel].
  */

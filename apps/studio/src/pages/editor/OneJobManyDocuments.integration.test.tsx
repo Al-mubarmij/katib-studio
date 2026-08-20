@@ -15,7 +15,7 @@ import { EditorPage } from './EditorPage'
 
 /**
  * N8 — ONE JOB, MANY DOCUMENTS (ADR 0037), driven the way a writer drives it: mount the
- * real editor page, make a Long video project, and then only touch the DOM.
+ * real editor page, make a YouTube video project, and then only touch the DOM.
  *
  * Two of the four parts live here because they are only true on screen — where the
  * Packaging and Deliverables rows SIT in the tree (§2), and what pressing the Shorts
@@ -175,13 +175,15 @@ async function openProject() {
 describe('the per-document nodes (ADR 0037 §2)', () => {
   it('are not at the project’s root any more', async () => {
     await openProject()
-    // Level 2 is the project's own children: Brief · Documents · Materials · Transcripts.
-    expect(labelsAtLevel('2')).toEqual(['Brief', 'Documents', 'Materials', 'Transcripts'])
+    // Level 1 — the TOP level — is the project's own children: Brief · Documents ·
+    // Materials · Transcripts. It used to be level 2, under a row naming the project;
+    // that row is gone and the tree roots at these four.
+    expect(labelsAtLevel('1')).toEqual(['Brief', 'Documents', 'Materials', 'Transcripts'])
   })
 
   it('sit among the open document’s own records, under it', async () => {
     await openProject()
-    expect(labelsAtLevel('4')).toEqual([
+    expect(labelsAtLevel('3')).toEqual([
       'Sections',
       'Comments',
       'Shorts to cut',
@@ -204,7 +206,7 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
 
   it('keeps Deliverables’ children reachable without a chevron press', async () => {
     await openProject()
-    expect(labelsAtLevel('5')).toContain('Shot list')
+    expect(labelsAtLevel('4')).toContain('Shot list')
     act(() => treeRow('Shot list').click())
     expect(host?.querySelector('.dl-view')).not.toBeNull()
   })

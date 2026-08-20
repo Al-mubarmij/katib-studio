@@ -81,7 +81,6 @@ import {
   deliverablesNodeId,
   documentBranchIds,
   DOCUMENTS_ID,
-  ROOT_ID,
   NAVIGATOR_PANELS,
   type NavigatorPanelId,
   type NavigatorSectionId,
@@ -578,6 +577,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
     [activeProject],
   )
+  /**
+   * What the chrome CALLS the project you are inside — the resolved record's own current
+   * name, never a constant.
+   *
+   * Both sites that print this used to read `activeProject?.title ?? DEFAULT_PROJECT_TITLE`,
+   * so a document whose stored `projectId` named a deleted project got the hardcoded
+   * word "Writing" — wrong outright once the writer had renamed the fallback, and
+   * dishonest in general, because the page was naming a place from a constant rather
+   * than from the project the document actually resolves to. `StudioProvider` now
+   * resolves that fallback itself (the same `?? fallback` rule core's
+   * `groupDocumentsByProject` applies), so the record is always real here and its title
+   * is the true one. The `??` survives only because the type admits null in the library,
+   * where this page is not mounted at all.
+   */
+  const activeProjectTitle = activeProject?.title ?? DEFAULT_PROJECT_TITLE
   // Where this project publishes, as DATA declared by its type (ADR 0024). Null for a
   // project type with no declared destination, which is also why such a project shows
   // no Packaging node: there would be no limits, rules or surfaces behind it.
@@ -599,7 +613,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /**
    * THE FIRST-SAVE NAME (2026-08-17). A typed project is named after its type until
    * the writer says otherwise, which is how a Library fills up with four projects all
-   * called "Long video" and only a timestamp between them (walkthrough, 2026-08-16).
+   * called "YouTube video" and only a timestamp between them (walkthrough, 2026-08-16).
    *
    * So the studio asks at the first explicit save — Word's moment, and the only one
    * this studio has (see `ProjectBar` for why creation is the wrong moment here). It
@@ -772,7 +786,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [pickedSectionId, setPickedSectionId] = useState<string | null>(null)
   const selectedSectionId = pickedSectionId ?? visibleSectionId
 
-  // A different document is a different set of sections. File ▸ New, Duplicate and
+  // A different document is a different set of sections. File ▸ Add document, Duplicate and
   // Import all swap the document WITHOUT leaving the editor, so forget the old pick —
   // otherwise the commands would sit greyed out, aimed at a section that isn't here.
   const activeDocId = activeDocument?.id ?? null
@@ -1052,7 +1066,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setExpandedNodes((current) => {
       const next = new Set(current)
       for (const id of documentBranchIds(activeDocId)) next.add(id)
-      next.add(ROOT_ID)
+      // No project node to re-open on the way: the tree roots at the project's children,
+      // so Documents is the outermost thing that can be collapsed at all.
       next.add(DOCUMENTS_ID)
       return next
     })
@@ -1561,7 +1576,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () =>
       activeDocument
         ? buildProjectTree({
-            projectTitle: activeProject?.title ?? DEFAULT_PROJECT_TITLE,
             projectType: activeProjectType,
             documents: projectDocuments,
             activeDocumentId: activeDocument.id,
@@ -1589,7 +1603,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : [],
     [
       activeDocument,
-      activeProject,
       activeProjectType,
       projectDocuments,
       sectionRoleLabels,
@@ -2695,7 +2708,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   return (
     <div className="ed-root" onContextMenu={onEditorContextMenu}>
       <ProjectBar
-        projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
+        projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         onBackToLibrary={closeDocument}
         askForName={askForProjectName}
@@ -2880,7 +2893,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             so a node never opens onto something that does not exist for this project. */}
         {projectView === 'brief' && briefProfile ? (
           <BriefView
-            projectTitle={activeProject?.title ?? DEFAULT_PROJECT_TITLE}
+            projectTitle={activeProjectTitle}
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}

@@ -7,7 +7,7 @@
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
  * A Format is a document's WRITING SURFACE. The production kind of a whole project
- * is a project type (`projectTypes.ts`) — "Long video" is one of those, and it
+ * is a project type (`projectTypes.ts`) — "YouTube video" is one of those, and it
  * contains a Script document written in the "Video script" format (ADR 0023).
  *
  * Leaf-pack ids referenced here (previewLenses / shipPresets) are seeded now and
@@ -131,7 +131,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // A Short cut from a video's script is part of that video's JOB, and a job hands off
   // under ONE recipe named by its project type (ADR 0027, ADR 0037 §3). The engine
   // requires the document's Format to vouch for the set being assembled (ADR 0021), so
-  // a Format a Long-video job may hold has to declare that job's set — otherwise Hand
+  // a Format a YouTube video job may hold has to declare that job's set — otherwise Hand
   // off refuses the whole folder the moment a Short is ticked, which is exactly what the
   // N8 walkthrough found. It is not a fiction: a Short document has its own sections,
   // its own packaging and its own deliverables, and it really does produce these files.
@@ -236,7 +236,7 @@ export const THREAD_FORMAT: Format = {
   // The same reason the Short and the Newsletter declare it (ADR 0037 §3): a thread cut
   // from a video's script belongs to that video's job, and a job hands off under ONE
   // recipe. The packet engine requires the document's Format to vouch for the set being
-  // assembled (ADR 0021), so a Format a Long-video job may hold has to declare that set.
+  // assembled (ADR 0021), so a Format a YouTube video job may hold has to declare that set.
   deliverableSetIds: ['publish.long-video'],
   methodTags: ['thread', 'social'],
 }

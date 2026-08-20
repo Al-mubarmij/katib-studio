@@ -265,7 +265,7 @@ describe('renameProject', () => {
 })
 
 describe('has the writer named it (the first-save prompt)', () => {
-  const p = createProject({ id: 'lv', now: NOW, title: 'Long video' })
+  const p = createProject({ id: 'lv', now: NOW, title: 'YouTube video' })
 
   it('reads a project written before this existed as not yet named', () => {
     expect(projectIsNamed(p)).toBe(false)
@@ -277,7 +277,7 @@ describe('has the writer named it (the first-save prompt)', () => {
   it('records the answer, keeping the name the writer decided to keep', () => {
     const named = withProjectNamed(p)
     expect(projectIsNamed(named)).toBe(true)
-    expect(named.title).toBe('Long video')
+    expect(named.title).toBe('YouTube video')
   })
 
   it('does NOT stamp updatedAt — answering a question is not writing', () => {

@@ -2,30 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   groupDocumentsByProject,
   isDefaultProject,
-  projectIsWorthShowing,
   projectIdOf,
-  type DocumentSummary,
+  projectTypeIdOf,
   type SearchHit,
 } from '@katib/core'
-import { formatFor, listFormats } from '@katib/packs'
-import { cn } from '@katib/ui'
+import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { DocumentCard } from './DocumentCard'
-import { newTileCaption } from './library-format'
-import { ProjectHeader } from './ProjectHeader'
-import { showsProjectChrome } from './projectsView'
+import { ProjectRow } from './ProjectRow'
+import { frontDoorProjects, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
 import { TrashCard } from './TrashCard'
-import {
-  ALL_FORMATS,
-  applyLibraryView,
-  DEFAULT_VIEW,
-  isSortKey,
-  type LibraryView,
-} from './sortFilter'
 import './library.css'
 
 /** Wait for a pause in typing before hitting the search index. */
@@ -33,66 +22,47 @@ const SEARCH_DEBOUNCE_MS = 250
 /** Below this, there isn't enough of a query to search on — show the normal library. */
 const SEARCH_MIN_CHARS = 2
 
-// The chosen sort + format filter, persisted so the library reopens the way the
-// writer left it (mirrors how the editor persists its dock widths).
-const SORT_STORAGE_KEY = 'katib.library.sort'
-const FILTER_STORAGE_KEY = 'katib.library.formatId'
-
-/** Restore the saved view; fall back to defaults for anything missing/unknown/blocked. */
-function readView(validFormatIds: Set<string>): LibraryView {
-  let sort = DEFAULT_VIEW.sort
-  let formatId = DEFAULT_VIEW.formatId
-  try {
-    const savedSort = localStorage.getItem(SORT_STORAGE_KEY)
-    if (isSortKey(savedSort)) sort = savedSort
-    const savedFormat = localStorage.getItem(FILTER_STORAGE_KEY)
-    // A saved filter for a format that no longer exists would strand the list on an
-    // empty view, so fall back to "All" unless the id is still a real format.
-    if (savedFormat && (savedFormat === ALL_FORMATS || validFormatIds.has(savedFormat))) {
-      formatId = savedFormat
-    }
-  } catch {
-    // A blocked/unavailable localStorage must never break the library — use defaults.
-  }
-  return { sort, formatId }
-}
-
-function writeView(view: LibraryView): void {
-  try {
-    localStorage.setItem(SORT_STORAGE_KEY, view.sort)
-    localStorage.setItem(FILTER_STORAGE_KEY, view.formatId)
-  } catch {
-    // Best-effort: a full/blocked store just means the choice won't survive a reload.
-  }
-}
-
 /**
- * The Library — the studio's home screen. Every format starts blank here as an
- * equal peer (ADR 0007: "New" has no single "source" format). Deleting a document
- * is reversible for a few seconds rather than a heavy confirm modal — the ONE
- * app-wide deferred delete (the provider's requestDeleteDocument, same path the
- * File menu uses), surfaced through the provider's notice with its Undo action.
+ * THE FRONT DOOR — the studio with no project open (ADR 0049 §3).
+ *
+ * It used to be "Your documents": a search box, five format tiles that started a loose
+ * document, a sort-and-filter toolbar, and every document in the studio listed under a
+ * project header. That was the shape of a document library, and this is not one — a
+ * document here is the centre of a JOB, carrying packaging, deliverables, versions,
+ * shorts, materials and a clock, and the job is what a writer opens.
+ *
+ * So the screen is a project chooser, and its shape is not invented: every project-first
+ * tool surveyed puts a chooser in FRONT and keeps the workspace off screen until a
+ * project is chosen, and the chooser holds the same things everywhere — create a new one
+ * (typed), open one you already have, and import a portable copy
+ * (`docs/studio/research/startup-and-project-models.md`). The structural match is
+ * DaVinci Resolve's **Project Manager**, because this studio's projects are records in
+ * IndexedDB rather than files you double-click: there is nothing to "open from the file
+ * system", so the front door lists what the studio HOLDS, and the import half is the
+ * `.ktb` copy the File menu already ships.
+ *
+ * Nothing is greyed out here and nothing needs to be. The workspace is not on screen at
+ * all (that is the surveyed convention); the MENU BAR is, and it dims its own rows
+ * through the standing precondition that already carries the sentence "Open a project
+ * first." (ADR 0047), which is Apple's dim-don't-remove rule already built.
  */
 export function LibraryPage() {
   const {
     documents,
     trashedDocuments,
     loadingLibrary,
-    createDocument,
     openDocument,
-    requestDeleteDocument,
-    renameDocument,
-    duplicateDocument,
     searchLibrary,
     projects,
-    createProject,
+    activeProject,
+    createProjectOfType,
     openProject,
     renameProject,
     deleteProject,
-    moveDocumentToProject,
     restoreDocument,
     eraseDocumentPermanently,
     exportProject,
+    importProject,
     justCreatedProjectId,
     clearJustCreatedProject,
     notice,
@@ -102,12 +72,13 @@ export function LibraryPage() {
     importBackCatalogue,
   } = useStudio()
 
-  // The formats offered as filter chips, and how the grid is currently sorted/filtered.
+  // The production kinds a writer may start, and the Formats older writing can be
+  // imported as — both DATA (ADR 0002), read once. `listOfferedProjectTypes` is THE
+  // filter every creatable surface reads, so the tutorial and the resolver's blank
+  // fallback stay out of the offer while remaining fully resolvable. Today it holds
+  // exactly one kind; the surface is a LIST so a second one needs no redesign here.
+  const projectTypes = useMemo(() => listOfferedProjectTypes(), [])
   const formats = useMemo(() => listFormats(), [])
-  const [view, setView] = useState<LibraryView>(() =>
-    readView(new Set(formats.map((f) => f.id))),
-  )
-  useEffect(() => writeView(view), [view])
 
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
@@ -139,45 +110,99 @@ export function LibraryPage() {
     return () => window.clearTimeout(timerId)
   }, [trimmedQuery, searchLibrary])
 
-  // The studio's one status line, shown here too — the menu bar now works from the
-  // library (File ▸ Import project, Export project, Delete…), so its results must be
-  // visible on this screen and not only in the editor. `NoticeToast` (shared with
-  // EditorPage) owns the sticky rule and the auto-dismiss timer now (C-027) — this page
-  // no longer keeps its own copy of either.
+  // The studio's one status line, shown here too — the menu bar works from this screen
+  // (File ▸ New project, Add a Project Copy, Import older writing), so its results must
+  // be visible here and not only in the editor. `NoticeToast` (shared with EditorPage)
+  // owns the sticky rule and the auto-dismiss timer (C-027).
 
-  // The provider already excludes documents inside an undo window; here it's just
-  // the sort + format filter (search results are handled separately, unfiltered).
-  const activeDocuments = documents
-  const visibleDocuments = applyLibraryView(activeDocuments, view, (id) => formatFor(id).label)
+  // Every project the studio holds, most recently worked on first, each with its
+  // production kind, what it holds and when it was last written in. The empty fallback
+  // project is left out until it holds something — `projectIsWorthShowing`, unchanged.
+  const rows = useMemo(
+    () =>
+      frontDoorProjects(projects, documents, (project) =>
+        projectTypeFor(projectTypeIdOf(project)).label,
+      ),
+    [projects, documents],
+  )
 
   /**
-   * THE ZERO-STATE RULE (surface brief 003), and the one switch every piece of
-   * project chrome on this screen hangs off. With only the default project there is
-   * nothing to group BY, so the library renders exactly as it did before projects
-   * existed: one flat list, no headers, no "Move to", no + affordance.
+   * WHERE OLDER WRITING LANDS (ADR 0049 §2).
+   *
+   * The import panel used to be handed `projects` whole — every project the studio
+   * holds, the invisible fallback FIRST (that is `withDefaultProject`'s order) and
+   * therefore pre-selected. So the studio's own answer to "where should this go?" was
+   * the one container the writer never made, which is exactly the fiction this phase
+   * retires. Two rules replace it, and both come from the same `offerableProjects` the
+   * rows above already read, so the list and the front door cannot disagree:
+   *
+   *  · the LIST is the projects worth showing — the fallback appears only while it
+   *    really holds documents, and disappears for good once its last document is moved
+   *    out, which is the honest half: nothing hidden while the writer's work is in it;
+   *  · the DEFAULT is the project you are inside if you are inside one, otherwise the
+   *    real project you worked in most recently, and NEVER the fallback. With no real
+   *    project at all it is null, and the panel says a project is needed rather than
+   *    quietly filing a back catalogue into "Writing".
+   *
+   * (`activeProject` is null on this screen today, because `File ▸ Import older
+   * writing` is a library-view row. It is read anyway rather than assumed: the day that
+   * row is offered from inside a project, the default is already right.)
    */
-  const grouped = showsProjectChrome(projects)
+  const importDestinations = useMemo(
+    () => offerableProjects(projects, documents),
+    [projects, documents],
+  )
+  const importDefaultProjectId = useMemo(() => {
+    const here = activeProject?.id
+    if (here && importDestinations.some((project) => project.id === here)) return here
+    return importDestinations.find((project) => !isDefaultProject(project.id))?.id ?? null
+  }, [importDestinations, activeProject])
 
-  // One group per project, each sorted/filtered by the same view the flat list uses.
-  // Grouping happens BEFORE the format filter is applied, so a project whose documents
-  // are all filtered out still shows its header (and stays a place to move things to).
-  const groups = useMemo(() => {
-    if (!grouped) return []
-    return groupDocumentsByProject(activeDocuments, projects).map((group) => ({
-      project: group.project,
-      /** Everything on this shelf — what "empty enough to delete" is judged on. */
-      held: group.documents.length,
-      documents: applyLibraryView(group.documents, view, (id) => formatFor(id).label),
-    }))
-    // A project the writer MADE always keeps its shelf, empty or not. The fallback the
-    // writer never made does not get one until it holds something (`projectIsWorthShowing`).
-    .filter((group) => projectIsWorthShowing(group.project, group.held))
-  }, [grouped, activeDocuments, projects, view])
+  /**
+   * WHAT IS STILL IN TRASH, AND WHERE IT CAME FROM (the acceptance walkthrough's
+   * critical finding).
+   *
+   * Deleting a project only ever refused while it held LIVE documents. Its trashed ones
+   * were invisible to that check, so a project could be deleted out from under work that
+   * was still restorable — and Restore then put the document back pointing at a project
+   * that no longer existed. Counting Trash here is half the fix; the provider refuses the
+   * same way, because a guard that lives only in the view is not a guard.
+   *
+   * `groupDocumentsByProject` is used rather than a `projectId` loop for the reason
+   * `projectsView`'s own `heldBy` now spells out: it resolves a stale id to the fallback
+   * project, which is what makes an already-orphaned document visible in Trash under a
+   * real name instead of nowhere.
+   */
+  const trashed = useMemo(() => {
+    const perProject = new Map<string, number>()
+    const projectTitleOf = new Map<string, string>()
+    for (const group of groupDocumentsByProject(trashedDocuments, projects)) {
+      if (group.documents.length > 0) perProject.set(group.project.id, group.documents.length)
+      for (const doc of group.documents) projectTitleOf.set(doc.id, group.project.title)
+    }
+    return { perProject, projectTitleOf }
+  }, [trashedDocuments, projects])
+
+  /**
+   * Why a project cannot be deleted, or null when it can be (ADR 0047 — the button is
+   * always rendered and says why it is greyed, rather than vanishing).
+   */
+  const deleteBlockedReason = (projectId: string, liveCount: number): string | null => {
+    if (isDefaultProject(projectId)) {
+      return 'This is where writing with no project of its own lives — it cannot be deleted.'
+    }
+    if (liveCount > 0) return 'This project still holds its documents — move them out first.'
+    const inTrash = trashed.perProject.get(projectId) ?? 0
+    if (inTrash > 0) {
+      return `Something from this project is still in Trash — restore or erase it first.`
+    }
+    return null
+  }
 
   // A project the writer just made opens with its name selected, ready to be typed
   // over — the Finder "New Folder" move. Cleared only once the project has actually
   // ARRIVED in the list: the id is set before the re-read of the store finishes, and
-  // clearing it any earlier would wipe the flag before the header ever mounted.
+  // clearing it any earlier would wipe the flag before the row ever mounted.
   const newProjectHasArrived =
     justCreatedProjectId !== null && projects.some((p) => p.id === justCreatedProjectId)
   useEffect(() => {
@@ -188,67 +213,68 @@ export function LibraryPage() {
   // written this before?"). A result only says which project it is in once there is
   // more than one — otherwise the answer would be the same word on every line.
   const projectNameOf = useMemo(() => {
-    if (!grouped) return undefined
+    if (projects.length <= 1) return undefined
     const titles = new Map(projects.map((p) => [p.id, p.title]))
-    const byDoc = new Map(activeDocuments.map((d) => [d.id, projectIdOf(d)]))
+    const byDoc = new Map(documents.map((d) => [d.id, projectIdOf(d)]))
     return (docId: string): string | null => {
       const projectId = byDoc.get(docId)
       return projectId ? (titles.get(projectId) ?? null) : null
     }
-  }, [grouped, projects, activeDocuments])
+  }, [projects, documents])
 
-  /** One document row. Identical in both layouts — grouping only changes where it sits. */
-  const renderRow = (doc: DocumentSummary) => (
-    <DocumentCard
-      key={doc.id}
-      doc={doc}
-      formatLabel={formatFor(doc.formatId).label}
-      projects={grouped ? projects : undefined}
-      onOpen={(id) => void openDocument(id)}
-      onRename={(id, title) => void renameDocument(id, title)}
-      onDuplicate={(id) => void duplicateDocument(id)}
-      onDelete={() => requestDeleteDocument(doc.id)}
-      onMove={(id, projectId) => void moveDocumentToProject(id, projectId)}
-    />
-  )
+  // Nothing written yet means nothing to search, so the field is not offered — the
+  // first-run screen is the one place this studio has exactly one thing to say.
+  const hasWriting = !loadingLibrary && documents.length > 0
+  const isFirstRun = !loadingLibrary && rows.length === 0
 
   return (
     <main className="library">
       <header className="library__header">
         <p className="w-stamp w-stamp--accent library__kicker">Katib Studio</p>
-        <h1 className="w-page-title library__title">Your documents</h1>
+        <h1 className="w-page-title library__title">Your projects</h1>
+        {isFirstRun && (
+          // NN/g's first-run rule: an empty screen must ORIENT before it asks for
+          // anything. The sentence is the product's own — it was the caption on the old
+          // home's New project card, and it is the truest one line about what this is.
+          <p className="w-note library__lead">
+            A workspace for one job — its writing, its research, and what goes out with it.
+          </p>
+        )}
       </header>
 
-      <div className="library-search" role="search">
-        <span className="library-search__icon" aria-hidden="true">
-          <SearchIcon />
-        </span>
-        <input
-          id="library-search-input"
-          type="search"
-          className="ed-input library-search__input"
-          aria-label="Search all your writing"
-          placeholder="Search all your writing…"
-          dir="auto"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-        />
-        {searchInput.length > 0 && (
-          <button
-            type="button"
-            className="library-search__clear"
-            aria-label="Clear search"
-            onClick={() => setSearchInput('')}
-          >
-            <CloseIcon size={14} />
-          </button>
-        )}
-      </div>
+      {hasWriting && (
+        <div className="library-search" role="search">
+          <span className="library-search__icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            id="library-search-input"
+            type="search"
+            className="ed-input library-search__input"
+            aria-label="Search all your writing"
+            placeholder="Search all your writing…"
+            dir="auto"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+          {searchInput.length > 0 && (
+            <button
+              type="button"
+              className="library-search__clear"
+              aria-label="Clear search"
+              onClick={() => setSearchInput('')}
+            >
+              <CloseIcon size={14} />
+            </button>
+          )}
+        </div>
+      )}
 
       {backCatalogueImportOpen && (
         <BackCatalogueImport
-          projects={projects}
+          projects={importDestinations}
           formats={formats}
+          defaultProjectId={importDefaultProjectId}
           onImport={importBackCatalogue}
           onClose={closeBackCatalogueImport}
         />
@@ -269,165 +295,77 @@ export function LibraryPage() {
         </section>
       ) : (
         <>
-          {/* THE FRONT DOOR (N2). The three format tiles used to be the whole of it, and
-              the most prominent thing on the studio's home screen made the least
-              intentional result: a document with no project of its own, landing in the
-              default "Writing" project a writer never chose (QA 19). Nothing about that
-              model is wrong — an unfiled document has always resolved to a real project,
-              which is why there is no such thing as writing "outside" one (GAP 23) — so
-              this changes PRESENTATION and nothing else. Making a project is the primary
-              action; starting one document on its own is still one click, on a quieter
-              row that says where it goes. Both buttons call exactly what they called
-              before. */}
+          {/* THE TWO WAYS IN (ADR 0049 §3). One button per production kind the packs
+              OFFER — one today, and a second one adds a button rather than a redesign —
+              and beside them the import half of the same job, which is the studio's own
+              `.ktb` copy rather than a promise of a file dialog the browser cannot keep
+              (the File System Access API does not exist in Firefox or Safari). Both are
+              the commands the File menu already runs; this is the same act with the
+              weight a front door gives it. */}
           <section className="library__section">
             <div className="library__section-head">
-              <span className="w-card-title library__section-label">New</span>
+              <span className="w-card-title library__section-label">New project</span>
             </div>
             <div className="new-start">
-              <button type="button" className="new-start__primary" onClick={() => void createProject()}>
-                <span className="new-start__icon" aria-hidden="true">
-                  <PlusIcon size={20} />
-                </span>
-                <span className="new-start__text">
-                  <span className="w-subject new-start__label">New project</span>
-                  <span className="w-note new-start__caption">
-                    A workspace for one job — its writing, its research, and what goes out with it.
+              {projectTypes.map((type) => (
+                <button
+                  key={type.id}
+                  type="button"
+                  className="new-start__primary"
+                  onClick={() => void createProjectOfType(type.id)}
+                >
+                  <span className="new-start__icon" aria-hidden="true">
+                    <PlusIcon size={20} />
                   </span>
-                </span>
-              </button>
+                  <span className="new-start__text">
+                    <span className="w-subject new-start__label">{type.label}</span>
+                    <span className="w-note new-start__caption">{type.blurb}</span>
+                  </span>
+                </button>
+              ))}
 
-              <div className="new-quick" role="group" aria-labelledby="library-quick-label">
-                <p className="w-note new-quick__lead" id="library-quick-label">
-                  Or start one document on its own. It is kept in “Writing”.
-                </p>
-                <div className="new-quick__row">
-                  {formats.map((format) => (
-                    <button
-                      key={format.id}
-                      type="button"
-                      className="new-quick__tile"
-                      onClick={() => void createDocument(format.id)}
-                    >
-                      <span aria-hidden="true">+</span>
-                      <span className="w-value new-quick__label">{format.label}</span>
-                      <span className="w-note new-quick__caption">{newTileCaption(format)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <button
+                type="button"
+                className="new-start__secondary"
+                onClick={() => void importProject()}
+              >
+                Add a Project Copy (.ktb)…
+              </button>
             </div>
           </section>
 
           <section className="library__section">
             <div className="library__section-head">
-              <span className="w-card-title library__section-label">Documents</span>
-              {!loadingLibrary && visibleDocuments.length > 0 && (
-                <span className="w-meta library__section-count">{visibleDocuments.length}</span>
-              )}
-              {/* The + affordance the brief pairs with File ▸ New project — and, like
-                  every other piece of project chrome, only once grouping is showing.
-                  Before that the File menu is the way in, and the screen stays as it
-                  was (the zero-state rule). */}
-              {grouped && (
-                <button
-                  type="button"
-                  className="ed-link library-newproject"
-                  onClick={() => void createProject()}
-                >
-                  <span aria-hidden="true">+</span> New project
-                </button>
+              <span className="w-card-title library__section-label">Projects</span>
+              {rows.length > 0 && (
+                <span className="w-meta library__section-count">{rows.length}</span>
               )}
             </div>
 
-            {!loadingLibrary && activeDocuments.length > 0 && (
-              <div className="library-toolbar">
-                <div className="library-sort">
-                  <label htmlFor="library-sort-select" className="w-card-title library-toolbar__label">
-                    Sort
-                  </label>
-                  <select
-                    id="library-sort-select"
-                    className="library-sort__select"
-                    value={view.sort}
-                    onChange={(event) => {
-                      const next = event.target.value
-                      if (isSortKey(next)) setView((cur) => ({ ...cur, sort: next }))
-                    }}
-                  >
-                    <option value="updated">Last updated</option>
-                    <option value="name">Name (A–Z)</option>
-                    <option value="words">Word count</option>
-                    <option value="format">Format</option>
-                  </select>
-                </div>
-
-                <div className="library-filter" role="group" aria-label="Filter by format">
-                  <button
-                    type="button"
-                    className={cn(
-                      'ed-chip', 'ed-chip--outline', 'library-filter__chip',
-                      view.formatId === ALL_FORMATS && 'is-active',
-                    )}
-                    aria-pressed={view.formatId === ALL_FORMATS}
-                    onClick={() => setView((cur) => ({ ...cur, formatId: ALL_FORMATS }))}
-                  >
-                    All
-                  </button>
-                  {formats.map((format) => (
-                    <button
-                      key={format.id}
-                      type="button"
-                      className={cn(
-                        'ed-chip', 'ed-chip--outline', 'library-filter__chip',
-                        view.formatId === format.id && 'is-active',
-                      )}
-                      aria-pressed={view.formatId === format.id}
-                      onClick={() => setView((cur) => ({ ...cur, formatId: format.id }))}
-                    >
-                      {format.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {loadingLibrary ? (
-              <p className="library-status">Loading your documents…</p>
-            ) : activeDocuments.length === 0 && !grouped ? (
-              <p className="w-empty library-empty">No documents yet — start one above.</p>
-            ) : grouped ? (
-              /* Grouped: a plain header row per project, then that project's documents.
-                 An empty project the writer MADE still shows — it is a place to move
-                 things to, and the only place its own delete lives. The unnamed fallback
-                 project is the one that does not, until it holds something (N10). */
-              groups.map((group) => (
-                <section className="project-group" key={group.project.id}>
-                  <ProjectHeader
-                    project={group.project}
-                    count={group.documents.length}
-                    total={group.held}
-                    canDelete={!isDefaultProject(group.project.id) && group.held === 0}
-                    autoRename={group.project.id === justCreatedProjectId}
-                    onOpen={() => void openProject(group.project.id)}
-                    onRename={(title) => void renameProject(group.project.id, title)}
-                    onDelete={() => void deleteProject(group.project.id)}
-                    onExport={() => void exportProject(group.project.id)}
-                  />
-                  {group.documents.length === 0 ? (
-                    <p className="w-empty project-empty">
-                      {group.held === 0 ? 'Nothing in here yet.' : 'Nothing matches this filter.'}
-                    </p>
-                  ) : (
-                    <ul className="doc-list">{group.documents.map(renderRow)}</ul>
-                  )}
-                </section>
-              ))
-            ) : visibleDocuments.length === 0 ? (
-              <p className="w-empty library-empty">No documents match this filter.</p>
+              <p className="library-status">Loading your projects…</p>
+            ) : rows.length === 0 ? (
+              <p className="w-empty library-empty">
+                No projects yet — make your first one above.
+              </p>
             ) : (
-              <ul className="doc-list">{visibleDocuments.map(renderRow)}</ul>
+              <ul className="project-list">
+                {rows.map((row) => (
+                  <ProjectRow
+                    key={row.project.id}
+                    row={row}
+                    deleteBlockedReason={deleteBlockedReason(row.project.id, row.documentCount)}
+                    autoRename={row.project.id === justCreatedProjectId}
+                    onOpen={() => void openProject(row.project.id)}
+                    onRename={(title) => void renameProject(row.project.id, title)}
+                    onDelete={() => void deleteProject(row.project.id)}
+                    onExport={() => void exportProject(row.project.id)}
+                  />
+                ))}
+              </ul>
             )}
           </section>
+
           {trashedDocuments.length > 0 && (
             <section className="library__section" aria-labelledby="trash-heading">
               <div className="library__section-head">
@@ -439,6 +377,7 @@ export function LibraryPage() {
                   <TrashCard
                     key={document.id}
                     doc={document}
+                    projectTitle={trashed.projectTitleOf.get(document.id) ?? ''}
                     onRestore={() => void restoreDocument(document.id)}
                     onErase={() => void eraseDocumentPermanently(document.id)}
                   />

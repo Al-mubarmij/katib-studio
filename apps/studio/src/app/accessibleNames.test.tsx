@@ -44,8 +44,8 @@ import { ProjectTree } from '@/pages/editor/ProjectTree'
 import { type TreeRow } from '@/pages/editor/projectTreeModel'
 import { DeliverablesView } from '@/pages/editor/deliverables/DeliverablesView'
 import { FormattingToolbar } from '@/pages/editor/canvas/FormattingToolbar'
-import { DocumentCard } from '@/pages/library/DocumentCard'
-import { ProjectHeader } from '@/pages/library/ProjectHeader'
+import { ProjectRow } from '@/pages/library/ProjectRow'
+import { TrashCard } from '@/pages/library/TrashCard'
 import { BookIcon, ClipIcon, EyeIcon, FocusIcon, LinkIcon, PrompterIcon } from '@/shared/icons'
 import { findNamelessControls } from '@/shared/accessibleName'
 
@@ -341,38 +341,38 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
   })
 })
 
-describe('the library\'s home-screen rows (F5, C-076)', () => {
-  it('names the icon-only actions on a document row and a project row', () => {
+describe('the front door\'s rows (F5, C-076)', () => {
+  it('names the icon-only actions on a project row and a trash row', () => {
     render(
-      <>
-        <ul>
-          <DocumentCard
-            doc={{
-              id: 'doc',
-              title: 'Rome’s roads',
-              formatId: 'format.long-video',
-              status: 'draft',
-              updatedAt: NOW_ISO,
-              wordCount: 0,
-            }}
-            formatLabel="Video script"
-            onOpen={() => undefined}
-            onRename={() => undefined}
-            onDuplicate={() => undefined}
-            onDelete={() => undefined}
-          />
-        </ul>
-        <ProjectHeader
-          project={createProject({ id: 'p1', title: 'Empty Series', now: NOW_ISO })}
-          count={0}
-          total={0}
-          canDelete
+      <ul>
+        <ProjectRow
+          row={{
+            project: createProject({ id: 'p1', title: 'Empty Series', now: NOW_ISO }),
+            typeLabel: 'YouTube video',
+            documentCount: 0,
+            lastWorkedAt: NOW_ISO,
+          }}
+          deleteBlockedReason={null}
           onOpen={() => undefined}
           onRename={() => undefined}
           onDelete={() => undefined}
           onExport={() => undefined}
         />
-      </>,
+        <TrashCard
+          doc={{
+            id: 'doc',
+            title: 'Rome’s roads',
+            formatId: 'format.long-video',
+            status: 'draft',
+            updatedAt: NOW_ISO,
+            deletedAt: NOW_ISO,
+            wordCount: 0,
+          }}
+          projectTitle="Rome’s roads"
+          onRestore={() => undefined}
+          onErase={() => undefined}
+        />
+      </ul>,
     )
     expect(host!.querySelectorAll('.icon-btn').length).toBeGreaterThan(0)
     expect(findNamelessControls(host!)).toEqual([])

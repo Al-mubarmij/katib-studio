@@ -15,7 +15,7 @@ import { EditorPage } from './EditorPage'
 /**
  * The runtime TARGET, the section ROLE (and with it the sponsor read), and the outline
  * those two show up in (ADR 0026) — driven the way a writer drives them: mount the real
- * editor page, make a Long video project, and then only touch the DOM.
+ * editor page, make a YouTube video project, and then only touch the DOM.
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
  * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002).

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  DEFAULT_PROJECT_ID,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -86,7 +87,7 @@ describe('Rhythm shelf render stability', () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
       mount()
       expect(listFormats().some((format) => format.id === formatId)).toBe(true)
-      await act(async () => { await studio().createDocument(formatId) })
+      await act(async () => { await studio().createDocument(formatId, DEFAULT_PROJECT_ID) })
       const sectionId = studio().activeDocument!.sections[0]!.id
       act(() => studio().editSection(sectionId, { body: 'One short line. A longer second line follows.' }))
 

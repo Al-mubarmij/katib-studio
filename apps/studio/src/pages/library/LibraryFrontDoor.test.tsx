@@ -1,19 +1,26 @@
 /**
- * THE LIBRARY'S FRONT DOOR (N2).
+ * THE FRONT DOOR (ADR 0049 §3).
  *
- * The home screen's most prominent offer used to be three format tiles, and following
- * it produced the least intentional result a writer can get: one document, in the
- * default "Writing" project they never chose (QA 19). The model behind that is correct
- * and is untouched — an unfiled document has always resolved to a real project (GAP 23)
- * — so what this pins is WEIGHT and wiring: making a project is the primary act, every
- * format is still one click away, and both buttons still call exactly what they called
- * before.
+ * The studio's home used to be "Your documents": five format tiles that started a loose
+ * document, a sort-and-filter toolbar, and every document listed under a project header.
+ * It is now a project chooser — the shape every project-first tool surveyed uses, and
+ * structurally DaVinci Resolve's Project Manager, because this studio's projects are
+ * records in IndexedDB rather than files (`research/startup-and-project-models.md`).
+ *
+ * What this pins is the whole of that: the list is PROJECTS with their production kind,
+ * the way in is a TYPED project (the untyped route that produced "Untitled project" is
+ * gone, and this fails if it ever comes back), the import half has a place, and a studio
+ * with nothing in it says what it is before it asks for anything.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { listFormats } from '@katib/packs'
+import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 import {
+  createDocument,
+  createProject,
+  withProjectType,
+  PROJECT_TYPE_KEY,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -21,7 +28,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
-import { StudioProvider } from '@/features/session/StudioProvider'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -46,6 +53,9 @@ class Documents implements DocumentRepository {
         status: document.status,
         updatedAt: document.updatedAt,
         wordCount: 0,
+        // Membership rides in the summary — the front door counts a project's documents
+        // and dates it from them, so a stub that dropped this would list nothing.
+        projectId: document.projectId,
       })),
     )
   }
@@ -57,13 +67,17 @@ class Documents implements DocumentRepository {
 class Projects implements ProjectRepository {
   readonly saved: Project[] = []
   list(): Promise<Project[]> {
-    return Promise.resolve([...this.saved])
+    return Promise.resolve(structuredClone(this.saved))
   }
   save(project: Project): Promise<void> {
-    this.saved.push(structuredClone(project))
+    const at = this.saved.findIndex((candidate) => candidate.id === project.id)
+    if (at === -1) this.saved.push(structuredClone(project))
+    else this.saved[at] = structuredClone(project)
     return Promise.resolve()
   }
-  delete(): Promise<void> {
+  delete(id: string): Promise<void> {
+    const at = this.saved.findIndex((candidate) => candidate.id === id)
+    if (at !== -1) this.saved.splice(at, 1)
     return Promise.resolve()
   }
 }
@@ -85,7 +99,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function openTheLibrary(projects = new Projects(), documents = new Documents()) {
+async function openTheFrontDoor(projects = new Projects(), documents = new Documents()) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -102,14 +116,13 @@ async function openTheLibrary(projects = new Projects(), documents = new Documen
   return { projects, documents }
 }
 
-function primary(): HTMLButtonElement {
-  const found = document.querySelector<HTMLButtonElement>('.new-start__primary')
-  if (!found) throw new Error('There is no primary action on the front door')
-  return found
+/** One button per production kind the packs offer — today exactly one. */
+function newProjectButtons(): HTMLButtonElement[] {
+  return [...document.querySelectorAll<HTMLButtonElement>('.new-start__primary')]
 }
 
-function quickTiles(): HTMLButtonElement[] {
-  return [...document.querySelectorAll<HTMLButtonElement>('.new-quick__tile')]
+function projectRows(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('.project-row')]
 }
 
 function click(element: HTMLElement): Promise<void> {
@@ -121,37 +134,315 @@ function click(element: HTMLElement): Promise<void> {
   })
 }
 
-describe('the front door', () => {
-  it('leads with New project, and says what a project is for', async () => {
-    await openTheLibrary()
-    expect(primary().textContent).toContain('New project')
-    // The primary act is one control, not one of a row of equals.
-    expect(document.querySelectorAll('.new-start__primary')).toHaveLength(1)
-  })
-
-  it('keeps every format one click away, on a secondary row that says where it goes', async () => {
-    await openTheLibrary()
-    const labels = quickTiles().map((tile) =>
-      tile.querySelector('.new-quick__label')?.textContent?.trim(),
+describe('the front door offers exactly the three things a chooser offers', () => {
+  it('leads with one button per OFFERED production kind, named and described by the pack', async () => {
+    await openTheFrontDoor()
+    const offered = listOfferedProjectTypes()
+    expect(newProjectButtons()).toHaveLength(offered.length)
+    expect(newProjectButtons().map((b) => b.querySelector('.new-start__label')?.textContent)).toEqual(
+      offered.map((type) => type.label),
     )
-    // ADR 0007: no format is the "source" format, and none was demoted below another.
-    expect(labels).toEqual(listFormats().map((format) => format.label))
-    // The name of the place an unfiled document goes is now said out loud, which is the
-    // half of QA 19 that was a plain missing sentence.
-    expect(document.querySelector('.new-quick__lead')?.textContent).toContain('Writing')
+    expect(newProjectButtons()[0]?.querySelector('.new-start__caption')?.textContent).toBe(
+      offered[0]?.blurb,
+    )
   })
 
-  it('still makes a project, and still makes a single document', async () => {
-    const { projects, documents } = await openTheLibrary()
-    await click(primary())
-    expect(projects.saved).toHaveLength(1)
-    expect(documents.docs.size).toBe(0)
+  it('gives the import half its place — Add a Project Copy reaches the .ktb picker', async () => {
+    await openTheFrontDoor()
+    const add = document.querySelector<HTMLButtonElement>('.new-start__secondary')
+    expect(add?.textContent).toContain('Add a Project Copy')
+    await click(add!)
+    // The Firefox/Safari path of the picker: a hidden `.ktb` file input on the page.
+    expect(document.querySelector('input[type="file"][accept=".ktb"]')).not.toBeNull()
+  })
 
-    await click(quickTiles()[0]!)
-    expect(documents.docs.size).toBe(1)
-    // One document on its own files itself into the DEFAULT project, exactly as before:
-    // the front door changed, the default-project model did not. That project is real,
-    // which is the whole reason there is no such thing as writing "outside" one.
-    expect(projects.saved.map((project) => project.id)).toContain('default')
+  it('the five loose-document format tiles are GONE (a stated cut against ADR 0007)', async () => {
+    await openTheFrontDoor()
+    expect(document.querySelectorAll('.new-quick__tile')).toHaveLength(0)
+    expect(document.body.textContent).not.toContain('Or start one document on its own')
+    // …and so is the sort-and-filter toolbar that steered the document list.
+    expect(document.querySelector('.library-toolbar')).toBeNull()
+  })
+})
+
+describe('making a project', () => {
+  it('makes a TYPED project and seeds what that kind starts with', async () => {
+    const { projects, documents } = await openTheFrontDoor()
+    await click(newProjectButtons()[0]!)
+
+    const offered = listOfferedProjectTypes()[0]!
+    expect(projects.saved).toHaveLength(1)
+    expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(offered.id)
+    expect(projects.saved[0]?.title).toBe(offered.label)
+    // The kind's own seeds, created by the same route File ▸ New project uses.
+    expect(documents.docs.size).toBe(offered.documents.length)
+  })
+
+  it('leaves NO untyped route: nothing on this screen can make an "Untitled project"', async () => {
+    const { projects } = await openTheFrontDoor()
+    // Every control the front door offers, clicked. The old page had two ways to
+    // `createProject()` with no type — the big card and a "+ New project" link — and
+    // both produced the untyped, blank-type project a writer never chose.
+    for (const button of [...document.querySelectorAll<HTMLButtonElement>('.library button')]) {
+      await click(button)
+    }
+    expect(projects.saved.map((project) => project.title)).not.toContain('Untitled project')
+    for (const project of projects.saved) {
+      expect(project.metadata?.[PROJECT_TYPE_KEY]).toBeTruthy()
+    }
+  })
+})
+
+describe('the list of projects', () => {
+  /** A studio the writer comes back to: two typed projects, each holding a script. */
+  function aStudioWithWork() {
+    const projects = new Projects()
+    const documents = new Documents()
+    const type = listOfferedProjectTypes()[0]!
+    const script = formatFor('format.long-video')
+
+    for (const [id, title, when] of [
+      ['older', 'Rome’s roads', '2026-08-10T00:00:00.000Z'],
+      ['newer', 'طريق الحرير', '2026-08-19T00:00:00.000Z'],
+    ] as const) {
+      void projects.save(
+        withProjectType(createProject({ id, title, now: '2026-08-01T00:00:00.000Z' }), type.id),
+      )
+      void documents.save({
+        ...createDocument(script, { id: `${id}-script`, title: 'Script', now: when }),
+        projectId: id,
+      })
+    }
+    return { projects, documents }
+  }
+
+  it('lists what the studio holds, with each project\'s production kind on the row', async () => {
+    const seeded = aStudioWithWork()
+    await openTheFrontDoor(seeded.projects, seeded.documents)
+
+    const type = listOfferedProjectTypes()[0]!
+    expect(projectRows()).toHaveLength(2)
+    for (const row of projectRows()) {
+      expect(row.querySelector('.tag')?.textContent).toBe(type.label)
+      expect(row.querySelector('.project-count')?.textContent).toBe('1 document')
+      // "Open" is the way IN, and it is the one action visible without hovering.
+      expect(row.querySelector('.icon-btn--primary')?.textContent).toBe('Open')
+    }
+  })
+
+  it('puts the most recently worked-on project first, and isolates an Arabic name', async () => {
+    const seeded = aStudioWithWork()
+    await openTheFrontDoor(seeded.projects, seeded.documents)
+
+    const names = projectRows().map((row) => row.querySelector('.project-name')?.textContent)
+    expect(names).toEqual(['طريق الحرير', 'Rome’s roads'])
+    // The name is `<bdi>`-isolated, the same protection the project tree gives its rows,
+    // so an Arabic title cannot drag the row's English chrome around it.
+    expect(projectRows()[0]?.querySelector('.project-name bdi')?.textContent).toBe('طريق الحرير')
+  })
+})
+
+describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
+  it('says what this is, and offers one clear way to begin', async () => {
+    await openTheFrontDoor()
+    // ORIENT: the product's own sentence, on screen before anything is asked for.
+    expect(document.querySelector('.library__lead')?.textContent).toContain(
+      'A workspace for one job',
+    )
+    // ONE CLEAR ACTION: the single filled control on the page.
+    expect(newProjectButtons()).toHaveLength(1)
+    // And no list of nothing, and no search field over nothing.
+    expect(projectRows()).toHaveLength(0)
+    expect(document.querySelector('.library-empty')?.textContent).toContain('No projects yet')
+    expect(document.querySelector('.library-search')).toBeNull()
+  })
+
+  it('drops the orienting sentence and offers search once there is work to find', async () => {
+    await openTheFrontDoor()
+    await click(newProjectButtons()[0]!)
+    expect(document.querySelector('.library__lead')).toBeNull()
+    expect(document.querySelector('.library-search')).not.toBeNull()
+  })
+})
+
+/**
+ * WHERE OLDER WRITING LANDS (ADR 0049 §2).
+ *
+ * `File ▸ Import older writing` used to hand this panel `projects` whole, and
+ * `withDefaultProject` puts the invisible fallback FIRST — so `projects[0]`, the
+ * pre-selected destination, was the one container the writer never made. The page now
+ * decides both the list and the starting choice, and these pin that decision rather
+ * than the panel's rendering of it (`BackCatalogueImport.test.tsx` covers that half).
+ */
+describe('the destination "Import older writing" offers', () => {
+  async function openTheImportPanel(projects = new Projects(), documents = new Documents()) {
+    // A holder object rather than a plain `let`: the assignment happens inside a
+    // component, so a narrowed local would read as `null` for ever afterwards.
+    const probe: { studio: StudioValue | null } = { studio: null }
+    function Probe() {
+      probe.studio = useStudio()
+      return null
+    }
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(() => {
+      root?.render(
+        <StudioProvider repository={documents} projectRepository={projects}>
+          <Probe />
+          <LibraryPage />
+        </StudioProvider>,
+      )
+      return Promise.resolve()
+    })
+    // There is no menu bar on this screen in isolation, so the row's own action is what
+    // opens the panel — the same call `file.importWriting` makes.
+    await act(() => {
+      probe.studio?.openBackCatalogueImport()
+      return Promise.resolve()
+    })
+    return document.querySelector<HTMLSelectElement>('.library-import__choices select')
+  }
+
+  /** A studio mid-migration: one real project, plus writing still in the fallback. */
+  function midMigration() {
+    const projects = new Projects()
+    const documents = new Documents()
+    const script = formatFor('format.long-video')
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'rome', title: 'Rome’s roads', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    void documents.save({
+      ...createDocument(script, { id: 'rome-script', title: 'Script', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    // No `projectId` at all — this is what legacy writing looks like on disk, and it is
+    // what `projectIdOf` resolves into the fallback for ever.
+    void documents.save(createDocument(script, { id: 'legacy', title: 'An old draft', now: '2026-08-20T00:00:00.000Z' }))
+    return { projects, documents }
+  }
+
+  it('starts on a real project, never on the fallback — even when the fallback is newer', async () => {
+    const seeded = midMigration()
+    const select = await openTheImportPanel(seeded.projects, seeded.documents)
+    expect(select).not.toBeNull()
+    // "Writing" holds the most recently touched document, so a plain recency rule would
+    // have picked it. The rule skips it on purpose: the fallback takes no new intake.
+    expect(select?.value).toBe('rome')
+    // It is still OFFERED, because it still holds the writer's work and hiding it would
+    // be the dishonest half of the retirement.
+    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
+      'Writing',
+      'Rome’s roads',
+    ])
+  })
+
+  it('drops the fallback from the list for good once its last document has moved out', async () => {
+    const projects = new Projects()
+    const documents = new Documents()
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'rome', title: 'Rome’s roads', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'rome-script', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    const select = await openTheImportPanel(projects, documents)
+    expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(['rome'])
+  })
+
+  it('says a project is needed rather than filing a back catalogue into "Writing"', async () => {
+    const select = await openTheImportPanel()
+    expect(select).toBeNull()
+    expect(document.querySelector('.library-import')?.textContent).toContain('Make a project first')
+  })
+})
+
+/**
+ * NOTHING THE STUDIO HOLDS IS ON NO ROW (acceptance walkthrough, 2026-08-20).
+ *
+ * The critical finding, end to end: a project deleted while its documents sat in Trash
+ * left them naming a project that no longer existed, and Restore then put one back that
+ * the front door counted nowhere — held by the studio, shown on no row, reachable only
+ * by search. The provider refuses that delete now; this pins the other half, which has to
+ * keep working for the writing already on disk from before the guard existed.
+ */
+describe('a document whose project is gone', () => {
+  it('lands on the fallback row rather than vanishing from the front door', async () => {
+    const projects = new Projects()
+    const documents = new Documents()
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'rome', title: 'Rome’s roads', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'rome-script', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    // The orphan: filed under a project the store has never heard of.
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'orphan', title: 'Rescued', now: '2026-08-20T00:00:00.000Z' }),
+      projectId: 'a-project-that-was-deleted',
+    })
+
+    await openTheFrontDoor(projects, documents)
+
+    const rowFor = (title: string) =>
+      projectRows().find((li) => li.querySelector('.project-name')?.textContent === title)
+    // The fallback row appears BECAUSE it now holds the orphan — the same
+    // `projectIsWorthShowing` rule, fed the resolved count.
+    expect(rowFor('Writing')?.querySelector('.project-count')?.textContent).toBe('1 document')
+    // …and the project that does exist is not charged for it.
+    expect(rowFor('Rome’s roads')?.querySelector('.project-count')?.textContent).toBe('1 document')
+  })
+})
+
+/**
+ * The bin on a project row is GREYED, never hidden (ADR 0047) — and the reason it gives
+ * is the true one for that project, including the case the walkthrough found: a project
+ * reading "No documents" whose only documents are in Trash.
+ */
+describe('the front door’s own delete guard', () => {
+  it('says a project still holding documents cannot go, rather than hiding its bin', async () => {
+    const projects = new Projects()
+    const documents = new Documents()
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'rome', title: 'Rome’s roads', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'rome-script', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    await openTheFrontDoor(projects, documents)
+    const bin = document.querySelector<HTMLButtonElement>('[aria-label="Delete Rome’s roads"]')
+    expect(bin).not.toBeNull()
+    expect(bin?.getAttribute('aria-disabled')).toBe('true')
+    expect(bin?.getAttribute('title')).toBe('This project still holds its documents — move them out first.')
+  })
+
+  it('offers the bin for real on an empty project the writer made', async () => {
+    const projects = new Projects()
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'empty', title: 'Nothing yet', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    await openTheFrontDoor(projects, new Documents())
+    const bin = document.querySelector<HTMLButtonElement>('[aria-label="Delete Nothing yet"]')
+    expect(bin?.getAttribute('aria-disabled')).toBeNull()
+    // And with nothing in it, the row states no "last worked on" time it cannot know.
+    expect(document.querySelector('.project-updated')).toBeNull()
   })
 })

@@ -1,32 +1,11 @@
 /**
- * Small, pure display helpers for the Library screen. No colour, no scores — just
- * plain-English text (ADR 0004: status is a labeled value, never a coloured dot).
+ * Small, pure display helpers for the front door. No colour, no scores — just
+ * plain-English text (ADR 0004: a value is a labeled value, never a coloured dot).
+ *
+ * Two helpers left with the document-first home (ADR 0049 §3): `newTileCaption`, which
+ * captioned the five loose-document format tiles, and `statusLabel`, which set a
+ * document row's status word. Both belonged to surfaces this screen no longer has.
  */
-import { type Format, type LengthUnit } from '@katib/core'
-
-const UNIT_IN_WORDS: Record<LengthUnit, string> = {
-  'run-min': 'minutes of runtime',
-  sec: 'seconds',
-  'read-min': 'minutes to read',
-  words: 'words',
-  chars: 'characters',
-  posts: 'posts',
-  lines: 'lines',
-}
-
-/** A one-line, plain-English caption for a "start new" tile — driven by the Format's own data. */
-export function newTileCaption(format: Format): string {
-  if (format.hardCap) {
-    return `Up to ${format.hardCap.value} ${UNIT_IN_WORDS[format.hardCap.unit]}`
-  }
-  return `Measured in ${UNIT_IN_WORDS[format.lengthUnit]}`
-}
-
-/** Capitalised, plain-text status label. Never a colour or a score (ADR 0004). */
-export function statusLabel(status: string): string {
-  if (!status) return status
-  return status.charAt(0).toUpperCase() + status.slice(1)
-}
 
 const MINUTE = 60
 const HOUR = 60 * MINUTE

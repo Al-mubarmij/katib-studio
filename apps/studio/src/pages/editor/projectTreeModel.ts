@@ -6,6 +6,19 @@
  * tree's shape testable on its own, and it keeps the component a renderer of rows
  * rather than a second place where product rules live.
  *
+ * IT ROOTS AT THE PROJECT'S CHILDREN (ADR 0049 §1), not at the project. No row names the
+ * project itself: the project bar above the tree already carries its name AND its type,
+ * which is the one home that fact gets (ADR 0013), and a row repeating it earns nothing.
+ * The survey behind that is in `docs/studio/research/startup-and-project-models.md` —
+ * a container row is earned only when it is a real destination (Xcode's project row
+ * opens the settings editor) or when a second root can appear in the same tree (VS Code
+ * multi-root, Final Cut's libraries). Neither is true here: this row's action was
+ * `{ kind: 'branch' }`, and one window holds exactly one project. Scrivener, Ulysses and
+ * Obsidian all root at the children, and Obsidian 1.6.0 REMOVED the equivalent row.
+ * The APG permits several top-level treeitems, so nothing in the pattern needs a single
+ * root. The collapse-everything gesture the row informally offered has its own published
+ * home already in this dock — the section header above the tree, which stays.
+ *
  * TWO CLICK BEHAVIOURS, and every row declares which one it has (ledger §1.3):
  *
  *  - a **primary** row goes somewhere: it opens a document, swaps the middle to a
@@ -22,7 +35,7 @@ import { type Cut } from '@/shared/persistence/cutsStore'
 
 /** What clicking a row does. `branch` rows only expand; they are not a destination. */
 export type TreeAction =
-  /** Pure container (the project root, "Documents"). Expands, goes nowhere. */
+  /** Pure container ("Documents", a document's own groups). Expands, goes nowhere. */
   | { kind: 'branch' }
   /** Open this document in the editor — the centre becomes its manuscript. */
   | { kind: 'open-document'; documentId: string }
@@ -115,7 +128,11 @@ export interface TreeRow {
   id: string
   /** Plain writer language. Never an internal id (the reel id renders as "Shorts to cut"). */
   label: string
-  /** Nesting depth, 0 for the project root. Drives `aria-level` and the indent. */
+  /**
+   * Nesting depth, 0 for the project's OWN top-level nodes (Brief, Documents, Materials,
+   * Transcripts) — the tree roots at the project's children, so there is no depth above
+   * them. Drives `aria-level` (which is `depth + 1`, 1-based) and the indent.
+   */
   depth: number
   action: TreeAction
   /** Present when the row has children; absent when it is a leaf. */
@@ -162,7 +179,11 @@ export interface TreeDocument {
 }
 
 export interface ProjectTreeInput {
-  projectTitle: string
+  /**
+   * The project's TYPE — which root nodes it declares, and in what order. The project's
+   * NAME is deliberately not an input: the tree roots at the children, so nothing here
+   * can name the project even by accident (the bar above owns that fact — ADR 0013).
+   */
   projectType: ProjectType
   /** Every document in this project, in the project's own display order. */
   documents: readonly TreeDocument[]
@@ -231,7 +252,6 @@ export interface ProjectTreeInput {
  * across a data refresh — which is what lets expansion state and the selection
  * survive editing (the "selection lost on refresh" failure mode).
  */
-export const ROOT_ID = 'node:project'
 export const DOCUMENTS_ID = 'node:documents'
 const rootNodeId = (node: ProjectRootNodeId): string => `node:${node}`
 const documentNodeId = (docId: string): string => `doc:${docId}`
@@ -279,20 +299,9 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
     rows.push(row)
   }
 
-  // The project root. Always present and always a real project: an unfiled document
-  // belongs to the default project, so there is never a nameless "somewhere".
-  push({
-    id: ROOT_ID,
-    label: input.projectTitle,
-    depth: 0,
-    action: { kind: 'branch' },
-    expandable: true,
-    // A new typed project is named after its type until the writer renames it, and
-    // "Long video Long video" says nothing twice. Show the type only once it differs.
-    note: input.projectType.label === input.projectTitle ? undefined : input.projectType.label,
-  })
-  if (!isOpen(ROOT_ID)) return rows
-
+  // Straight into the project's own nodes: the tree's top level IS the project's
+  // children, and every one of them is visible without a chevron press, because there is
+  // no longer a row above them that could be shut.
   for (const node of input.projectType.rootNodes) {
     if (node === 'documents') {
       pushDocuments(input, push, isOpen)
@@ -308,7 +317,7 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
     push({
       id: rootNodeId(node),
       label: ROOT_LABELS[node],
-      depth: 1,
+      depth: 0,
       action: { kind: 'open-view', view },
       current: input.activeView === view && input.activeDocumentNodeId === null,
     })
@@ -343,7 +352,7 @@ function pushDocumentNodes(
       push({
         id: groupId(docId, 'packaging'),
         label: GROUP_LABELS.packaging,
-        depth: 3,
+        depth: 2,
         action: { kind: 'open-view', view: 'packaging', documentId: docId },
         current: input.activeView === 'packaging' && input.activeDocumentNodeId === docId,
       })
@@ -355,7 +364,7 @@ function pushDocumentNodes(
     push({
       id,
       label: GROUP_LABELS.deliverables,
-      depth: 3,
+      depth: 2,
       // Both a branch and a destination, the same shape a document row has: it expands
       // to show what is under it, and opening it shows the overview that names each
       // output and what it is for. Never a count — "how many deliverables" is a fact
@@ -372,7 +381,7 @@ function pushDocumentNodes(
       push({
         id: `${id}/${child.id}`,
         label: child.label,
-        depth: 4,
+        depth: 3,
         action: { kind: 'open-deliverable', deliverable: child.id, documentId: docId },
         current:
           input.activeView === 'deliverables' &&
@@ -409,7 +418,7 @@ function pushMaterials(
   push({
     id,
     label: ROOT_LABELS.materials,
-    depth: 1,
+    depth: 0,
     action: { kind: 'open-materials-beside' },
     expandable: materials.length > 0,
     count: countOf(materials.length),
@@ -420,7 +429,7 @@ function pushMaterials(
     push({
       id: `${id}/${material.id}`,
       label: material.title.trim() || 'Untitled material',
-      depth: 2,
+      depth: 1,
       action: { kind: 'open-material', materialId: material.id },
       current: input.activeView === 'material' && input.activeMaterialId === material.id,
       note: usedIds.has(material.id) ? 'Used' : 'Unused',
@@ -436,7 +445,7 @@ function pushDocuments(
   push({
     id: DOCUMENTS_ID,
     label: ROOT_LABELS.documents,
-    depth: 1,
+    depth: 0,
     action: { kind: 'branch' },
     expandable: true,
     count: countOf(input.documents.length),
@@ -449,7 +458,7 @@ function pushDocuments(
     push({
       id: nodeId,
       label: doc.title || 'Untitled',
-      depth: 2,
+      depth: 1,
       action: { kind: 'open-document', documentId: doc.id },
       // Only the OPEN document can show its own records — its sections, comments, cuts
       // and versions are loaded state, not library summary. A closed document expands
@@ -480,7 +489,7 @@ function pushDocumentGroups(
   push({
     id: sectionsId,
     label: GROUP_LABELS.sections,
-    depth: 3,
+    depth: 2,
     action: { kind: 'branch' },
     expandable: input.sections.length > 0,
     count: countOf(input.sections.length),
@@ -500,7 +509,7 @@ function pushDocumentGroups(
       push({
         id: `${sectionsId}/${section.id}`,
         label: section.title || 'Untitled section',
-        depth: 4,
+        depth: 3,
         action: { kind: 'locate-section', sectionId: section.id },
         ...(note === undefined ? {} : { note }),
         // The outline is the one list you rearrange by hand, exactly as the binder did.
@@ -515,7 +524,7 @@ function pushDocumentGroups(
   push({
     id: commentsId,
     label: GROUP_LABELS.comments,
-    depth: 3,
+    depth: 2,
     action: { kind: 'branch' },
     expandable: input.comments.length > 0,
     count: countOf(input.comments.length),
@@ -530,7 +539,7 @@ function pushDocumentGroups(
       push({
         id: `${commentsId}/${comment.id}`,
         label: comment.anchor.quote || comment.body || 'Comment',
-        depth: 4,
+        depth: 3,
         action: { kind: 'locate-comment', commentId: comment.id },
         note: notes.length > 0 ? notes.join(' · ') : undefined,
       })
@@ -543,7 +552,7 @@ function pushDocumentGroups(
   push({
     id: reelsId,
     label: GROUP_LABELS.reels,
-    depth: 3,
+    depth: 2,
     action: { kind: 'branch' },
     expandable: reelSections.length > 0,
     count: countOf(reelSections.length),
@@ -553,7 +562,7 @@ function pushDocumentGroups(
       push({
         id: `${reelsId}/${section.id}`,
         label: section.title || 'Untitled section',
-        depth: 4,
+        depth: 3,
         action: { kind: 'locate-section', sectionId: section.id },
       })
     }
@@ -568,7 +577,7 @@ function pushDocumentGroups(
   push({
     id: groupId(docId, 'cuts'),
     label: GROUP_LABELS.cuts,
-    depth: 3,
+    depth: 2,
     action: { kind: 'open-panel', panel: 'cuts' },
     count: countOf(input.cuts.length),
   })
@@ -578,19 +587,24 @@ function pushDocumentGroups(
   push({
     id: groupId(docId, 'versions'),
     label: GROUP_LABELS.versions,
-    depth: 3,
+    depth: 2,
     action: { kind: 'reveal', target: 'history' },
     count: countOf(input.versionCount),
   })
 }
 
 /**
- * What is expanded the first time a project opens: the project, its Documents list, the
- * open document, and that document's outline. Deep enough to see where you are and
- * start writing; shallow enough that the tree is not a wall of rows.
+ * What is expanded the first time a project opens: the Documents list, the open
+ * document, and that document's outline. Deep enough to see where you are and start
+ * writing; shallow enough that the tree is not a wall of rows.
+ *
+ * The project's own top-level nodes need no entry here — they are the ROOTS now, so they
+ * are always drawn. That is one collapsed state fewer between a writer and their work,
+ * and it is why removing the project row could not hide anything: nothing that used to
+ * be revealed by expanding it can be shut any more.
  */
 export function defaultExpanded(activeDocumentId: string | null): Set<string> {
-  const ids = new Set<string>([ROOT_ID, DOCUMENTS_ID])
+  const ids = new Set<string>([DOCUMENTS_ID])
   if (activeDocumentId) {
     ids.add(documentNodeId(activeDocumentId))
     ids.add(groupId(activeDocumentId, 'sections'))

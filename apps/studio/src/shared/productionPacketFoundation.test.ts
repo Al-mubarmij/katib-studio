@@ -44,7 +44,7 @@ describe('recipient-neutral pack seams', () => {
       const declared = format.deliverableSetIds ?? []
       // EVERY first-party Format vouches for it now, and that is the point rather than a
       // relaxation: a job hands off under ONE recipe named by its project type, and a
-      // Long-video job holds the script plus what is cut from it (ADR 0029) — a Short,
+      // A YouTube video job holds the script plus what is cut from it (ADR 0029) — a Short,
       // a newsletter version. The engine requires the document's own Format to vouch for
       // the set being assembled (ADR 0021), so a Format the job may hold has to declare
       // it, or Hand off refuses the whole folder the moment that document is ticked

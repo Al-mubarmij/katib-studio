@@ -35,7 +35,7 @@ import { PromiseStrip } from './PromiseStrip'
  */
 interface ProjectBarProps {
   projectTitle: string
-  /** The project type's plain label ("Long video"), or null for a plain project. */
+  /** The project type's plain label ("YouTube video"), or null for a plain project. */
   typeLabel: string | null
   onBackToLibrary: () => void
   /** The video's live promise — its chosen title and the script's hook (ADR 0024). */

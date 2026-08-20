@@ -135,6 +135,18 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    * Duplicate joins it because it is the neighbouring act on the same object — the other
    * way one document becomes two — and it makes the difference between the two visible in
    * one place: a duplicate is the same Format, a derived document is another one.
+   *
+   * **`File ▸ Move to` was considered for this menu in ADR 0049 §2 and deliberately left
+   * out**, which is worth writing down so it is not "fixed" later by accident. Its rows
+   * are DATA (the projects the studio holds), so the only way to name them here is the
+   * PATH form — and a path row arrives FLAT, because this file's renderer has no
+   * submenus on purpose (`ContextMenu.tsx` says why). Flattened, a list of bare project
+   * names would sit under no heading directly beneath "Duplicate", in a menu that
+   * already opens with a flat list of bare Format names: two unlabelled dynamic groups
+   * in one menu, and no way for a writer to tell which names are formats and which are
+   * projects. That would make the group already here worse, not just the new one bad.
+   * So Move to keeps ONE home — the File menu, where a real submenu labels it — and the
+   * palette lists every destination with `File ▸ Move to` beside it.
    */
   'tree-document': {
     label: 'Document',

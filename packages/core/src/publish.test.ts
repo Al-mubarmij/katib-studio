@@ -151,7 +151,7 @@ const CONTEXT = (document: StudioDocument = makeDocument()): PublishContext => (
 /** A recipe shaped exactly like the pack's, kept local so the test owns its fixture. */
 const RECIPE: PublishRecipe = {
   id: 'publish.long-video',
-  label: 'Long video handoff',
+  label: 'YouTube video handoff',
   blurb: 'Everything needed to record, edit and publish this video.',
   folders: [
     { name: '01-script', label: 'The script' },

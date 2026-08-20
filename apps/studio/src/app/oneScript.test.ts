@@ -10,7 +10,7 @@ import { commandEnabled, resolveCommands, type CommandContext } from './commands
 /**
  * ONE PROJECT IS ONE VIDEO'S JOB (ADR 0029 — D1), the enforcement half.
  *
- * A Long-video project holds exactly one Script. The job around it is wider — a short,
+ * A YouTube video project holds exactly one Script. The job around it is wider — a short,
  * a newsletter version, a draft all belong in the same project — so every OTHER Format
  * stays offered, and the Script row is GREYED rather than hidden, which is the command
  * registry's own rule for a command that does not apply (ADR 0013).
@@ -36,7 +36,8 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    newDocument: () => {},
+    moveTargets: [],
+    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
@@ -80,7 +81,7 @@ function addDocumentRows(context: CommandContext): { id: string; enabled: boolea
 }
 
 describe('the limit is pack DATA, not a rule in the code', () => {
-  it('the Long video type caps its Script Format, and the blank type caps nothing', () => {
+  it('the YouTube video type caps its Script Format, and the blank type caps nothing', () => {
     expect(LONG_VIDEO_PROJECT_TYPE.singleDocumentFormatIds).toEqual([SCRIPT])
     expect(BLANK_PROJECT_TYPE.singleDocumentFormatIds).toBeUndefined()
   })

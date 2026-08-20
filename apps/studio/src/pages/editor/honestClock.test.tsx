@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  DEFAULT_PROJECT_ID,
   ARABIC_SPEAKING_BAND,
   type DocumentRepository,
   type DocumentSummary,
@@ -139,14 +140,14 @@ const ARABIC = 'لم يكن المفاعل مستقرا حين بدأ الاخت
 /** Open a document of one Format and write one body into its first section. */
 async function openScript(formatId: string, body: string) {
   mount()
-  await act(async () => { await studio().createDocument(formatId) })
+  await act(async () => { await studio().createDocument(formatId, DEFAULT_PROJECT_ID) })
   const first = studio().activeDocument?.sections[0]
   if (!first) throw new Error('the seeded document has no section')
   act(() => studio().editSection(first.id, { body }))
 }
 
 /**
- * A whole Long video PROJECT, with one body written into the Script's first section —
+ * A whole YouTube video PROJECT, with one body written into the Script's first section —
  * the tree's Packaging and Deliverables nodes exist only inside a project.
  */
 async function openProject(body: string) {

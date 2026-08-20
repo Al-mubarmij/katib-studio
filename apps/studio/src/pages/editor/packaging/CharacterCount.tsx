@@ -35,6 +35,13 @@ import { type PackagingCount } from '@katib/core'
 interface CharacterCountProps {
   /** The already-measured count. Counting itself lives in `@katib/core`. */
   count: PackagingCount
+  /**
+   * Whose limit this is, in the destination's own name — the packaging profile's label,
+   * never a word written here. It used to say "YouTube" in the sentence below, which
+   * quietly made this the one file in the packaging view that DID hardcode a destination,
+   * against the rule stated at the top of `PackagingView` (ADR 0002).
+   */
+  destination: string
   /** Wired to the field's `aria-describedby`, so the count is read WITH the field. */
   id: string
   /**
@@ -48,17 +55,17 @@ interface CharacterCountProps {
 const ANNOUNCE_PAUSE_MS = 500
 
 /** The sentence itself carries the state, so it never depends on colour (WCAG 1.4.1). */
-function countMessage(count: PackagingCount): string {
+function countMessage(count: PackagingCount, destination: string): string {
   if (count.over) {
     const over = -count.remaining
-    return `${over} ${over === 1 ? 'character' : 'characters'} too many — YouTube's limit is ${count.max.toLocaleString('en-US')}.`
+    return `${over} ${over === 1 ? 'character' : 'characters'} too many — ${destination}’s limit is ${count.max.toLocaleString('en-US')}.`
   }
   if (count.remaining === 0) return `0 characters remaining of ${count.max.toLocaleString('en-US')}.`
   return `${count.remaining.toLocaleString('en-US')} ${count.remaining === 1 ? 'character' : 'characters'} remaining of ${count.max.toLocaleString('en-US')}.`
 }
 
-export function CharacterCount({ count, id, threshold = 0.75 }: CharacterCountProps) {
-  const message = countMessage(count)
+export function CharacterCount({ count, destination, id, threshold = 0.75 }: CharacterCountProps) {
+  const message = countMessage(count, destination)
   // The screen-reader twin lags the visible one on purpose: it catches up once the
   // writer stops, instead of interrupting them with a number on every keystroke.
   const [announced, setAnnounced] = useState(message)

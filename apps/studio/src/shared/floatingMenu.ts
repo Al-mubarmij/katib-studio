@@ -3,11 +3,12 @@
  * ancestor via a portal onto `document.body` — `SelectionCommentBar`'s and
  * `MenuBar`'s own answer to "a floating thing that must escape its container",
  * shared here for the studio's other below-anchored menus of the same shape: the
- * Keywords lane picker (`ManuscriptMasthead`) and the library's Move-to menu
- * (`MoveToMenu`). Both used to sit inside `.ed-ms-scroll` / `.app-shell__view`
- * (both scroll containers) as a plain `position: absolute` child aligned with
- * `inset-inline-end: 0` — reachable only because the row happened to have enough
- * room below it inside the scroller; a row near the bottom of a long list did not.
+ * Keywords lane picker (`ManuscriptMasthead`) and, until the front door replaced the
+ * document list it lived on (ADR 0049 §3), the library's Move-to menu. Both used to
+ * sit inside `.ed-ms-scroll` / `.app-shell__view` (both scroll containers) as a plain
+ * `position: absolute` child aligned with `inset-inline-end: 0` — reachable only
+ * because the row happened to have enough room below it inside the scroller; a row
+ * near the bottom of a long list did not.
  *
  * The measured position still goes through `inset-inline-start` / `inset-block-start`
  * — never raw `left`/`top` — via two custom properties this hook sets, `ContextMenu`'s

@@ -46,7 +46,8 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: null,
     exportEntries: [],
     editor: null,
-    newDocument: () => {},
+    moveTargets: [],
+    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
@@ -232,5 +233,43 @@ describe('every greyed row says why (F4, C-041)', () => {
       expect(row!.disabled, `${id} should be greyed in this context`).toBe(true)
       expect(row!.disabledReason?.length ?? 0).toBeGreaterThan(0)
     }
+  })
+})
+
+/**
+ * A COPY OF WHICH PROJECT? (acceptance walkthrough, 2026-08-20)
+ *
+ * `File ▸ Save a Project Copy (.ktb)…` was the one row in its group with no availability
+ * pair at all. From the front door it looked live, ran, found no project to export and
+ * refused with a runtime notice — and that notice named "Choose a Project in the
+ * Library", a gesture that went with the document-first home (ADR 0049 §3). Two defects
+ * in one row: a control that lies about being usable, and an instruction pointing at
+ * something that no longer exists.
+ */
+describe('Save a Project Copy asks for a project up front, not after the click', () => {
+  it('is greyed in the Library, with the standing reason', () => {
+    const ctx = CONTEXTS[0]!.ctx
+    const row = buildMenus(ctx)
+      .flatMap((menu) => actionRows(menu.items))
+      .find((r) => r.id === 'file.exportProject')
+    expect(row).toBeDefined()
+    expect(row?.disabled).toBe(true)
+    expect(row?.disabledReason).toBe('Open a project first.')
+  })
+
+  it('is live again the moment a project is open', () => {
+    const row = buildMenus(CONTEXTS[1]!.ctx)
+      .flatMap((menu) => actionRows(menu.items))
+      .find((r) => r.id === 'file.exportProject')
+    expect(row?.disabled).toBe(false)
+  })
+
+  it('sits with its neighbour, which stays live everywhere — adding a copy needs no project', () => {
+    // `file.importProject` is deliberately NOT gated: it MAKES a project. Pinning the
+    // difference so the two are never "tidied" into matching each other.
+    const row = buildMenus(CONTEXTS[0]!.ctx)
+      .flatMap((menu) => actionRows(menu.items))
+      .find((r) => r.id === 'file.importProject')
+    expect(row?.disabled).toBe(false)
   })
 })

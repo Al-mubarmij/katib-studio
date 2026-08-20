@@ -166,7 +166,7 @@ export function withDefaultProject(stored: readonly Project[], now = ''): Projec
 
 /* ---- The project's TYPE: which production kind it is (ADR 0023) --------------
  *
- * A project type ("Long video") is DATA in the packs; core only owns WHERE the chosen
+ * A project type ("YouTube video") is DATA in the packs; core only owns WHERE the chosen
  * id is stored, so the resolver can live with the data it resolves. It goes in the
  * forward-compat `metadata` bag rather than a new required field, which is what makes
  * the migration lossless in both directions: a project written before types existed
@@ -314,7 +314,7 @@ export function renameProject(project: Project, title: string, now: string): Pro
 /* ---- has the writer named it? (the first-save prompt) -----------------------
  *
  * A typed project is named after its TYPE until the writer says otherwise, which is
- * how four unrelated videos end up all called "Long video" with only a timestamp
+ * how four unrelated videos end up all called "YouTube video" with only a timestamp
  * between them (walkthrough, 2026-08-16). The studio therefore asks for a name at the
  * first explicit save — the moment Word, Pages and TextEdit ask, and the only moment
  * this studio has, since a project here is not a file that has to exist on disk before

@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-20**, after F4 (ADR 0047)._
+_Last reconciled: **2026-08-20**, after the project-first shell (ADR 0049), F5 (ADR 0048) and F4 (ADR 0047)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -56,21 +56,6 @@ control the studio does have. F5 deliberately did not add it, because the five m
 span kind, a new schema mark, a voice in the marks ladder, export handling), not a toolbar
 decision. It needs the owner to want it; if adopted, it is one phase's small, well-mapped
 work.
-
-### A2c. The project type's label: "YouTube" or "YouTube video"?
-
-The owner directed (2026-08-20) that the Long-video type be finished end-to-end and prefers
-calling it **"YouTube"** ("it's dominant, and this doesn't prevent using it for any other
-long video project script"). The research (`research/platform-names-and-trademarks.md`)
-found **no tool that names a project type after a bare platform** — roughly 45 first-party
-platform+medium labels against 11 bare ones, every bare one an export preset or publish
-destination — and two studio-side facts: bare "YouTube" already means the Packaging
-DESTINATION (`packagingProfiles.ts`, `label: 'YouTube'`), so a bare type label is the
-two-meanings collision ADR 0039's table exists to catch; and Google's own trademark rule
-wants the mark as an adjective ("YouTube video" is literally its worked pattern). The
-research therefore recommends **"YouTube video"**. Either way the rename is label-only
-(`project.long-video` never moves) and the chosen word gets a vocabulary-table row in the
-same commit. **The owner picks; the phase ADR records the choice and its reason.**
 
 ### A2d. File ▸ Close prints ⌘W, and ⌘W can never fire
 
@@ -194,6 +179,18 @@ is dismissible, so nothing is unreachable for long, but a notice that hides a co
 surface it is not about needs its own small design decision (push-down versus overlay).
 Not decided in passing during F5.
 
+### B7d. The File menu is taller than a 720px viewport, and cannot scroll — pre-existing, found by ADR 0049's walkthrough
+
+At 1280×720 the File dropdown measures 773px: clamped to the top it covers the menu bar
+including its own trigger, `Preferences… ⌘,` renders entirely below the fold and
+`Close ⌘W` is clipped — and the drop has no `max-block-size` and no scroll, so nothing
+below the fold is reachable by mouse at that height. Pre-existing (19 rows at the prior
+HEAD, 18 now — ADR 0049 made it slightly better, not worse). Every OS menu scrolls when
+it exceeds the screen; this one needs that behaviour, which is a `MenuBar`/portal change
+with its own keyboard implications (scroll-into-view for the roving focus), so it is not
+patched in passing. **To close it:** give the portalled drop a viewport-bounded
+`max-block-size` and overflow scrolling with focused-row reveal, in its own pass.
+
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
 Microsoft localizes the three letterform icons per UI language (German F/K/U, French
@@ -214,6 +211,12 @@ an Arabic UI locale, and record the answer in the corpus entry.
   closed as not-a-defect (ADR 0047 §6).
 - **Should F4 be built as re-scoped, or re-cut?** Built as re-scoped, on the owner's word,
   2026-08-20.
+- **The project type's label — "YouTube" or "YouTube video"?** Settled by the studio's own
+  law, not by taste (2026-08-20): bare "YouTube" already means the Packaging DESTINATION,
+  ADR 0039 refuses a second meaning, no surveyed tool ships a bare-platform project type,
+  and Google's rule wants the adjective. Shipped as **"YouTube video"** (ADR 0049 §4), with
+  the `youtube` vocabulary row enforcing the split. If the owner still wants the bare word,
+  the collision has to be resolved first — that is the table doing its job.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.

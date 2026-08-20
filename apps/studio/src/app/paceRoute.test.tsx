@@ -114,7 +114,7 @@ function menuItem(label: string): HTMLButtonElement {
 
 const ARABIC = 'لم يكن المفاعل مستقرا حين بدأ الاختبار في تلك الليلة الطويلة.'
 
-/** A Long video script written in Arabic — the one state that raises the caution. */
+/** A video script written in Arabic — the one state that raises the caution. */
 async function openArabicScript() {
   function Probe() { latest = useStudio(); return null }
   host = window.document.createElement('div')

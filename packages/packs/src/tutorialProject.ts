@@ -91,7 +91,7 @@ const TUTORIAL_SECTIONS = [
       '',
       'Two places worth visiting once: Preferences (⌘,) to tell the studio how fast you actually speak, and Help ▸ Studio help, which has a page on each of the above.',
       '',
-      'When you are done here: File ▸ New project ▸ Long video, and write something real.',
+      'When you are done here: File ▸ New project ▸ YouTube video, and write something real.',
     ].join('\n'),
   },
 ] as const
@@ -125,7 +125,7 @@ const TUTORIAL_BRIEF: Record<string, string> = {
 }
 
 /**
- * The tutorial as a project TYPE. It is a Long video in every respect — same tree, same
+ * The tutorial as a project TYPE. It is a YouTube video in every respect — same tree, same
  * Packaging destination, same Deliverables, same handoff recipe — because a tutorial
  * that showed a reduced studio would teach a studio that does not exist.
  *
@@ -149,9 +149,9 @@ export const TUTORIAL_PROJECT_TYPE: ProjectType = {
       },
     },
   ],
-  // The same cap as a real Long video project: one job, one script (ADR 0029).
+  // The same cap as a real YouTube video project: one job, one script (ADR 0029).
   singleDocumentFormatIds: ['format.long-video'],
-  // The same shape as a real Long video project: Packaging and Deliverables hang under
+  // The same shape as a real YouTube video project: Packaging and Deliverables hang under
   // the DOCUMENT they act on, not under the project (ADR 0037).
   rootNodes: ['brief', 'documents', 'materials', 'transcript'],
   documentNodes: ['packaging', 'deliverables'],

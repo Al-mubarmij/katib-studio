@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  DEFAULT_PROJECT_ID,
   projectIsNamed,
   type DocumentRepository,
   type DocumentSummary,
@@ -166,7 +167,7 @@ describe('the first-save name, wired end to end', () => {
     })
     // Landing straight in writing (ADR 0023) — creating the project must not itself ask.
     expect(nameField()).toBeNull()
-    expect(nameLabel()).toBe('Long video')
+    expect(nameLabel()).toBe('YouTube video')
 
     await act(async () => {
       await studio().save()
@@ -174,10 +175,10 @@ describe('the first-save name, wired end to end', () => {
 
     const field = nameField()
     expect(field).not.toBeNull()
-    expect(field?.value).toBe('Long video')
+    expect(field?.value).toBe('YouTube video')
     // Selected, so the first keystroke replaces the type's name rather than appending.
     expect(field?.selectionStart).toBe(0)
-    expect(field?.selectionEnd).toBe('Long video'.length)
+    expect(field?.selectionEnd).toBe('YouTube video'.length)
   })
 
   it('never asks for a plain document’s project — its title never matches a type’s label', async () => {
@@ -191,7 +192,7 @@ describe('the first-save name, wired end to end', () => {
     mount(documents, projects)
     const format = listFormats()[0]!
     await act(async () => {
-      await studio().createDocument(format.id)
+      await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
     })
     expect(nameLabel()).toBe('Writing')
 
@@ -239,14 +240,14 @@ describe('the first-save name, wired end to end', () => {
       await studio().save()
     })
 
-    // Escape is an answer too: the writer looked at "Long video" and kept it. The title
+    // Escape is an answer too: the writer looked at "YouTube video" and kept it. The title
     // stays identical to the type's label — the ONLY thing that can now stop a naive
     // re-ask is the recorded flag, which is exactly what this pins.
     const field = nameField()!
     act(() => type(field, 'ignored, then abandoned'))
     await answer(field, 'Escape')
     expect(nameField()).toBeNull()
-    expect(nameLabel()).toBe('Long video')
+    expect(nameLabel()).toBe('YouTube video')
     expect(projectIsNamed(projects.items.get(studio().activeProject!.id)!)).toBe(true)
 
     const writesBeforeSecondSave = projects.save.mock.calls.length

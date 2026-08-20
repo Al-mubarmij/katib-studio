@@ -51,6 +51,10 @@ export function formatFor(id: string): Format {
  */
 const PROJECT_TYPES: Record<string, ProjectType> = {
   [LONG_VIDEO_PROJECT_TYPE.id]: LONG_VIDEO_PROJECT_TYPE,
+  // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every
+  // untyped project and every unknown pack id resolves to (`projectTypeFor` below), not
+  // a production a writer picks. Removing it would orphan those projects; offering it
+  // would put "no production kind" in a menu of production kinds.
   [BLANK_PROJECT_TYPE.id]: BLANK_PROJECT_TYPE,
   // Registered like any other, and resolvable like any other, so a tutorial project
   // already on disk keeps its tree and its Packaging. `hidden` is what keeps it out of
@@ -62,8 +66,12 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
  * The types `File ▸ New project` offers — every registered type that is not hidden.
  *
  * Separate from `listProjectTypes` on purpose: one answers "what may be OFFERED" and
- * the other "what EXISTS". Collapsing them would either put the tutorial in the New
- * project menu or make a tutorial project on disk unresolvable, and both are wrong.
+ * the other "what EXISTS". Collapsing them would either put the tutorial and the blank
+ * fallback in the New project menu, or make a tutorial project on disk unresolvable, and
+ * both are wrong.
+ *
+ * It is deliberately the ONE filter: every surface that lists creatable types reads this,
+ * so a type can never be offered on one screen and withheld on another.
  */
 export function listOfferedProjectTypes(): ProjectType[] {
   return Object.values(PROJECT_TYPES).filter((type) => type.hidden !== true)

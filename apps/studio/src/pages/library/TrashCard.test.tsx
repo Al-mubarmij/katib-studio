@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type DocumentSummary } from '@katib/core'
+import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { TrashCard } from './TrashCard'
 
 /**
@@ -12,9 +12,9 @@ import { TrashCard } from './TrashCard'
  * out with nothing done.
  */
 
-const doc: DocumentSummary = {
+const doc: TrashSummary = {
   id: 'd1', title: 'Old Draft', formatId: 'video-script', status: 'draft',
-  updatedAt: '2026-08-13T00:00:00.000Z', wordCount: 120,
+  updatedAt: '2026-08-13T00:00:00.000Z', deletedAt: '2026-08-13T00:00:00.000Z', wordCount: 120,
 }
 
 let host: HTMLDivElement
@@ -36,7 +36,7 @@ afterEach(() => {
 
 function renderCard(onErase: () => void, onRestore: () => void = () => undefined) {
   act(() => {
-    root!.render(<TrashCard doc={doc} onRestore={onRestore} onErase={onErase} />)
+    root!.render(<TrashCard doc={doc} projectTitle="Rome’s roads" onRestore={onRestore} onErase={onErase} />)
   })
 }
 
@@ -95,5 +95,48 @@ describe('Erase permanently: two clicks, never one', () => {
     renderCard(() => undefined, onRestore)
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="Restore Old Draft"]')!.click())
     expect(onRestore).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * WHICH ONE AM I ERASING? (acceptance walkthrough, 2026-08-20)
+ *
+ * Two rows reading "Untitled Short — In Trash", identical in every character, each with
+ * its own irreversible Erase beside it. The two-step confirm above is no protection when
+ * the writer cannot tell the two apart, so the row carries the facts that separate them.
+ */
+describe('what a Trash row says about itself', () => {
+  it('names the project it came out of and when it was thrown away', () => {
+    renderCard(() => undefined)
+    expect(host.querySelector('.doc-status')?.textContent).toBe('In Trash')
+    expect(host.querySelector('.doc-project')?.textContent).toContain('Rome’s roads')
+    expect(host.querySelector('.doc-trashed')?.textContent).not.toBe('')
+  })
+
+  it('isolates the project name for bidi, so an Arabic project reads in English chrome', () => {
+    act(() => {
+      root!.render(
+        <TrashCard doc={doc} projectTitle="طريق الحرير" onRestore={() => undefined} onErase={() => undefined} />,
+      )
+    })
+    expect(host.querySelector('.doc-project bdi')?.textContent).toBe('طريق الحرير')
+  })
+
+  it('prints NO time rather than a wrong one for a record written before the field', () => {
+    // The read-forward case: `readJsonStrict` validates nothing, so a Trash record can
+    // reach the row with no `deletedAt`. Saying nothing beats inventing a date (ADR 0004).
+    act(() => {
+      root!.render(
+        <TrashCard
+          doc={{ ...doc, deletedAt: '' }}
+          projectTitle="Rome’s roads"
+          onRestore={() => undefined}
+          onErase={() => undefined}
+        />,
+      )
+    })
+    expect(host.querySelector('.doc-trashed')).toBeNull()
+    // The project is still named — one missing fact must not take the other with it.
+    expect(host.querySelector('.doc-project')?.textContent).toContain('Rome’s roads')
   })
 })

@@ -220,7 +220,7 @@ export function PackagingView({
                 )
               }
             />
-            <CharacterCount count={descriptionCount} id="pk-description-count" />
+            <CharacterCount count={descriptionCount} destination={profile.label} id="pk-description-count" />
             {descriptionCount.bytes !== descriptionCount.used && (
               <p className="w-note pk-field__note">
                 {descriptionCount.used.toLocaleString('en-US')} characters,{' '}
@@ -415,7 +415,7 @@ export function PackagingView({
                 )
               }
             />
-            <CharacterCount count={tagsCount} id="pk-tags-count" />
+            <CharacterCount count={tagsCount} destination={profile.label} id="pk-tags-count" />
           </section>
 
           {/* ---- pinned comment ---------------------------------------------- */}
@@ -600,7 +600,7 @@ function OptionsField({
                   }
                 />
                 {count ? (
-                  <CharacterCount count={count} id={countId} />
+                  <CharacterCount count={count} destination={profile.label} id={countId} />
                 ) : (
                   <span className="w-meta pk-count is-quiet">
                     {words === 0 ? '' : `${words} ${words === 1 ? 'word' : 'words'}`}

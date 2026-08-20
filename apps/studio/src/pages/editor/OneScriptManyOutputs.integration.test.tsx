@@ -15,7 +15,7 @@ import { EditorPage } from './EditorPage'
 
 /**
  * N9 — ONE SCRIPT, MANY OUTPUTS (ADR 0038), driven the way a writer drives it: mount the
- * real editor page, make a Long video project, write a script, and then ask for the
+ * real editor page, make a YouTube video project, write a script, and then ask for the
  * newsletter.
  *
  * The seeding RULES are proved in core, against local Format fixtures, so they say what
@@ -162,7 +162,7 @@ async function openProject() {
   return { documents, projects }
 }
 
-/** A Long video project with a written, saved script. Returns the script's id. */
+/** A YouTube video project with a written, saved script. Returns the script's id. */
 async function writtenScript(
   words: { title: string; hook: string; context: string; cta: string } = {
     title: 'Why Chernobyl exploded',
@@ -242,11 +242,12 @@ describe('New from Script (ADR 0038)', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    expect(labelsAtLevel('3')).toContain('Why Chernobyl exploded — Newsletter')
+    // Level 2 — Documents is the root now, so a document row sits one level shallower.
+    expect(labelsAtLevel('2')).toContain('Why Chernobyl exploded — Newsletter')
     // The N8 re-homing applies to it exactly as it does to the Script: its own Packaging
     // and Deliverables hang under it, because it is a document like any other.
-    expect(labelsAtLevel('4')).toContain('Packaging')
-    expect(labelsAtLevel('4')).toContain('Deliverables')
+    expect(labelsAtLevel('3')).toContain('Packaging')
+    expect(labelsAtLevel('3')).toContain('Deliverables')
   })
 })
 
