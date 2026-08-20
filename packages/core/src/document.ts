@@ -16,7 +16,6 @@ import {
   addScreenNote,
   addShotRow,
   deliverablesOf,
-  foldLegacyShotMap,
   isDeliverablesEmpty,
   makeScreenNote,
   makeShotRow,
@@ -2018,45 +2017,6 @@ export function migrateLegacyNotes(doc: StudioDocument): StudioDocument {
     materials: [{ id: newId(), title: 'Notes', source: '', body: notes }],
     notes: '',
   }
-}
-
-/**
- * Fold a legacy per-SECTION `shots` map into the anchored shot list (ADR 0025 addendum)
- * — lossless and idempotent, the `migrateLegacyNotes` posture: pure except for minting
- * ids, so the state layer can apply it on open without touching `updatedAt` or marking
- * dirty, and nothing on disk is rewritten until the writer's first edit.
- *
- * Each old row split in two: its DELIVERY becomes the section's delivery mark (still
- * per-section), and its typed VISUAL/FOOTAGE/SOURCE/NOTES become one shot row anchored
- * over the WHOLE section it described — the honest reading of "this row covered this
- * section", which the writer then refines into finer marked passages or deletes. A
- * section with an empty body has no passage to anchor a shot to, so its typed fields are
- * dropped (an empty section is not a real beat); its delivery still travels. A row that
- * is already the anchored array shape, or absent, is left exactly as it is.
- */
-export function migrateLegacyShots(doc: StudioDocument): StudioDocument {
-  const raw = doc.deliverables
-  if (typeof raw !== 'object' || raw === null) return doc
-  const legacy = (raw as Record<string, unknown>).shots
-  // Absent, or already the anchored array — nothing to fold.
-  if (legacy === undefined || Array.isArray(legacy) || typeof legacy !== 'object' || legacy === null) {
-    return doc
-  }
-  const sectionById = new Map(doc.sections.map((section) => [section.id, section]))
-  // `doc.createdAt` is a real, valid ISO already on the document — deterministic, so the
-  // migration stays pure and idempotent (the `migrateLegacyNotes` posture).
-  const { shots, deliveries } = foldLegacyShotMap(
-    legacy as Record<string, unknown>,
-    (sectionId) => sectionById.get(sectionId)?.body,
-    doc.createdAt,
-  )
-  // The already-parsed new-shape record (`deliverablesOf` has dropped the legacy `shots`
-  // object as an unrecognised shape), plus the folded rows and delivery marks on top.
-  const next: Deliverables = { ...deliverablesOf(doc) }
-  if (shots.length > 0) next.shots = shots
-  else delete next.shots
-  if (Object.keys(deliveries).length > 0) next.deliveries = deliveries
-  return withDeliverables(doc, next)
 }
 
 /**

@@ -36,7 +36,7 @@ import {
   type RangeAnchor,
   type StudioDocument,
 } from './document'
-import { captureDurableTextRange, reanchorDurableTextRange, type DurableTextRange } from './textRange'
+import { reanchorDurableTextRange, type DurableTextRange } from './textRange'
 
 /* ---- the shot list, as anchored passages -----------------------------------
  *
@@ -570,50 +570,6 @@ export function makeShotRow(
     ...EMPTY_SHOT_FIELDS,
     createdAt: stamp.now,
   }
-}
-
-/**
- * Fold a legacy per-SECTION shot map (from before this addendum) into the anchored shape
- * — the ONE place the migration lives, so the document loader and the `.ktb` importer
- * fold it identically (lossless, deterministic, no `Date`/random).
- *
- * Each old row splits: its DELIVERY becomes the section's delivery mark, and its typed
- * fields become one row anchored over the WHOLE section it described. A section with an
- * empty body (or one the document no longer has) has no passage to anchor to, so its
- * typed fields are dropped — an empty section is not a real beat; its delivery travels.
- * Ids are minted deterministically from the section id, so re-folding is idempotent.
- */
-export function foldLegacyShotMap(
-  legacy: Record<string, unknown>,
-  sectionBodyOf: (sectionId: string) => string | undefined,
-  createdAt: string,
-): { shots: ShotRow[]; deliveries: Record<string, string> } {
-  const str = (value: unknown): string => (typeof value === 'string' ? value : '')
-  const shots: ShotRow[] = []
-  const deliveries: Record<string, string> = {}
-  for (const [sectionId, value] of Object.entries(legacy)) {
-    if (!sectionId.trim() || typeof value !== 'object' || value === null) continue
-    const fields = value as Record<string, unknown>
-    const delivery = str(fields.delivery).trim()
-    if (delivery) deliveries[sectionId] = delivery
-    const visual = str(fields.visual)
-    const footageType = str(fields.footageType)
-    const source = str(fields.source)
-    const notes = str(fields.notes)
-    if (!visual.trim() && !footageType.trim() && !source.trim() && !notes.trim()) continue
-    const body = sectionBodyOf(sectionId) ?? ''
-    const captured = body.length > 0
-      ? captureDurableTextRange(body, 0, body.length, `legacy-shot-anchor:${sectionId}`)
-      : null
-    if (!captured) continue
-    shots.push({
-      id: `legacy-shot:${sectionId}`,
-      anchor: { ...captured, sectionId },
-      visual, footageType, source, notes,
-      createdAt,
-    })
-  }
-  return { shots, deliveries }
 }
 
 /** Append a shot row, refusing a duplicate row or anchor id. Same reference on refusal. */

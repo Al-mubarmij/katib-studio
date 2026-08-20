@@ -614,21 +614,6 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     )
   })
 
-  it('folds a legacy per-section shot map forward on import, losslessly (ADR 0025 addendum)', () => {
-    // An archive written before this addendum keyed its shots by section; it is folded to
-    // the anchored shape rather than rejected, so an old .ktb still imports.
-    const legacy = {
-      shots: { section: { visual: 'Legacy visual', footageType: '', source: '', notes: '', delivery: 'delivery.to-camera' } },
-    }
-    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(legacy))))
-    const record = deliverablesOf(parsed.documents[0]!)
-    const shot = record.shots?.[0]
-    expect(shot?.anchor.sectionId).toBe('section')
-    expect(shot?.visual).toBe('Legacy visual')
-    // The old row's delivery became the section's per-section mark.
-    expect(record.deliveries?.section).toBe('delivery.to-camera')
-  })
-
   it('a document with no deliverables reads back with none — no key is invented', () => {
     const bundle = deliverableBundle()
     delete bundle.documents[0]!.deliverables

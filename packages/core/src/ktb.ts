@@ -23,21 +23,12 @@ import {
   type StudioDocument,
 } from './document'
 import {
-  foldLegacyShotMap,
   isDeliverablesEmpty,
   type Deliverables,
   type PronunciationTerm,
   type ScreenNote,
   type ShotRow,
 } from './documentDeliverables'
-
-/**
- * The `createdAt` a shot row folded from a legacy per-section map is given (ADR 0025
- * addendum). The old row carried no timestamp, and the archive parse is deterministic
- * (no `Date`), so this honest epoch value stands for "original time unknown". Valid ISO,
- * so the folded row survives a subsequent round-trip.
- */
-const LEGACY_SHOT_FOLD_TIMESTAMP = '1970-01-01T00:00:00.000Z'
 import { type Packaging, type PackagingOption } from './packaging'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
@@ -303,17 +294,8 @@ function parseDeliverables(
 
   // Shot rows are ANCHORED since the ADR 0025 addendum — validated like a screen note's
   // anchor (its section must exist; its ids must be unique; an anchor claiming `attached`
-  // must really match its text). A legacy per-section `shots` OBJECT from an older archive
-  // is folded forward here — losslessly, the same `foldLegacyShotMap` the document loader
-  // uses — rather than rejecting a whole archive over an old shape.
-  if (value.shots !== undefined && isPlainObject(value.shots) && !Array.isArray(value.shots)) {
-    const bodyById = new Map(sections.map((section) => [section.id, section.body]))
-    const folded = foldLegacyShotMap(value.shots, (id) => bodyById.get(id), LEGACY_SHOT_FOLD_TIMESTAMP)
-    if (folded.shots.length > 0) next.shots = folded.shots
-    for (const [sectionId, mark] of Object.entries(folded.deliveries)) {
-      next.deliveries = { ...(next.deliveries ?? {}), [sectionId]: mark }
-    }
-  } else if (value.shots !== undefined) {
+  // must really match its text).
+  if (value.shots !== undefined) {
     const shotsPath = `${path}.shots`
     if (!Array.isArray(value.shots)) invalidArchiveField(shotsPath)
     const shotIds = new Set<string>()

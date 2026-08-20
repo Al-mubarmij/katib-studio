@@ -61,7 +61,6 @@ import {
   editShotRow as editShotRowPure,
   deleteShotRow as deleteShotRowPure,
   setSectionDeliveryMark as setSectionDeliveryMarkPure,
-  migrateLegacyShots,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -1637,11 +1636,10 @@ export function StudioProvider({
         await refreshLibrary()
         return
       }
-      // Fold any legacy freeform notes into the Materials model, and any legacy
-      // per-section shot map into the anchored shot list, on open (both lossless and
-      // idempotent). These are normalizations, not edits: they do NOT mark dirty and
-      // leave updatedAt untouched, so they only persist once the writer really edits.
-      const doc = migrateLegacyShots(migrateLegacyNotes(loaded))
+      // Fold any legacy freeform notes into the Materials model on open (lossless,
+      // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
+      // leaves updatedAt untouched, so it only persists once the writer really edits.
+      const doc = migrateLegacyNotes(loaded)
       reportHeldBeatIntegrity(doc)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)

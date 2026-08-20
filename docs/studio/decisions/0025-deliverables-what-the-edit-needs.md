@@ -256,17 +256,20 @@ per section, in each section's group banner. The `deliveries` map inherits the s
 plumbing `shots` vacated (slice/restore/remove/remint), so the change is a clean swap of
 which record uses which lifecycle, not a new one.
 
-**Migration is lossless and the writer's own act is never required.** A legacy per-section
-`shots` map (from before this addendum) is folded forward by ONE shared primitive,
-`foldLegacyShotMap` — each old row splits, its delivery into the section's `deliveries`
-entry and its typed fields into a row anchored over the WHOLE section it described (the
-honest reading of "this row covered this section", which the writer then refines into finer
-marked passages or deletes). It runs in the document loader (`migrateLegacyShots`, the
-`migrateLegacyNotes` posture — pure but for minting ids, nothing rewritten on disk until the
-first edit, idempotent) AND in the `.ktb` importer (so an old archive still imports rather
-than being rejected over an old shape). A section with an empty body has no passage to
-anchor to, so its typed fields are dropped — an empty section is not a real beat; its
-delivery still travels.
+**No migration machinery, because there is no legacy shot data.** The first cut of this
+addendum carried a `foldLegacyShotMap` primitive that folded a pre-addendum per-section
+`shots` map into anchored rows, run in both the document loader and the `.ktb` importer.
+The owner pointed out the plain truth on the day it shipped: this is a local-first studio
+with a single writer who had never filled the old per-section shot list, so there is no
+old-shape data anywhere to fold, and building the fold — in two places, with a synthetic
+timestamp and deterministic ids — was complexity for a case that cannot occur. It was
+**removed** (a follow-up commit the same day). What remains is the ordinary tolerance every
+reader here already has: `deliverablesOf` reads a `shots` value that is not an array as no
+shots rather than throwing (the "reads as far as it can" contract), so a stray old-shape
+field can never crash a document; and the `.ktb` importer rejects a non-array `shots` as a
+malformed field, the same strictness it applies to every other record shape. If a real
+pre-addendum archive is ever discovered, a fold is a small, testable thing to add back —
+but it is not carried on spec.
 
 **The view is the standard grouped-by-scene shot list.** One group per SECTION in script
 order — each group states the section (a locator into the manuscript) and its one Delivery
