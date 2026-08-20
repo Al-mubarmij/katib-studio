@@ -7,7 +7,14 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_HIGHLIGHT, HIGHLIGHT_SWATCHES, TEXT_MARK_KINDS, type TextMarkKind } from '@katib/core'
+import {
+  COLOR_SWATCHES,
+  DEFAULT_HIGHLIGHT,
+  DEFAULT_TEXT_COLOR,
+  HIGHLIGHT_SWATCHES,
+  TEXT_MARK_KINDS,
+  type TextMarkKind,
+} from '@katib/core'
 import { FormatMarkControls } from './FormatMarkControls'
 import { swatchToApply, type SwatchMemory } from './swatches'
 
@@ -203,6 +210,67 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
     expect(named('Highlight').getAttribute('aria-pressed')).toBe('true')
     act(() => named('Highlight').click())
     expect(onToggleMark).toHaveBeenCalledWith('highlight', 'purple')
+  })
+
+  /*
+   * ADR 0048 addendum: the wide half's own icon now PREVIEWS which colour a plain press
+   * is about to apply — Word's and TinyMCE's documented behaviour for the button face,
+   * which the audit found missing. The preview reads the exact same `applies` value the
+   * click handler acts with, so it cannot show one colour and apply another.
+   */
+  it('the wide half previews the colour it is about to apply, and follows the same rule as the click', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark })
+    // Before any use: the pack's own default (Green for highlight).
+    const defaultPreview = named('Highlight').querySelector('.pc-format-swatch-preview')
+    expect(defaultPreview?.className).toContain(`w-mark-highlight-${DEFAULT_HIGHLIGHT}`)
+    expect(defaultPreview?.querySelector('.pc-swatch-chip')).not.toBeNull()
+
+    // The last-used swatch, once one exists.
+    render({ onToggleMark, lastSwatch: { highlight: 'blue' } })
+    expect(
+      named('Highlight').querySelector('.pc-format-swatch-preview')?.className,
+    ).toContain('w-mark-highlight-blue')
+
+    // A mark already on the words wins over the last-used memory — the same fallback
+    // order `swatchToApply` resolves for the click itself.
+    render({
+      onToggleMark,
+      lastSwatch: { highlight: 'blue' },
+      activeMarks: [{ kind: 'highlight', value: 'purple' }],
+    })
+    expect(
+      named('Highlight').querySelector('.pc-format-swatch-preview')?.className,
+    ).toContain('w-mark-highlight-purple')
+
+    // Text colour previews independently, off its own default.
+    const colourPreview = named('Text colour').querySelector('.pc-format-swatch-preview')
+    expect(colourPreview?.className).toContain(`w-mark-color-${DEFAULT_TEXT_COLOR}`)
+  })
+
+  it('the three plain toggles carry no preview — they have no swatch to show', () => {
+    mount({ onToggleMark: () => undefined })
+    expect(named('Bold').querySelector('.pc-format-swatch-preview')).toBeNull()
+    expect(named('Italic').querySelector('.pc-format-swatch-preview')).toBeNull()
+    expect(named('Underline').querySelector('.pc-format-swatch-preview')).toBeNull()
+  })
+})
+
+describe('the swatch dropdown is a GRID of chips, not a list of names (ADR 0048 addendum)', () => {
+  it('each cell is a coloured chip named by its accessible name — chip AND name together, per ADR 0004', () => {
+    mount({ onToggleMark: () => undefined })
+    act(() => named('Choose a text colour').click())
+    const swatches = [...host!.querySelectorAll<HTMLButtonElement>('.pc-swatch')]
+    expect(swatches).toHaveLength(COLOR_SWATCHES.length)
+    for (const [index, swatch] of swatches.entries()) {
+      const expectedLabel = COLOR_SWATCHES[index]!.label
+      // The name lives on the BUTTON (accessible name + tooltip) — never as a separate
+      // visible text row, and the chip never stands for the value with no name at all.
+      expect(swatch.getAttribute('aria-label')).toBe(expectedLabel)
+      expect(swatch.title).toBe(expectedLabel)
+      expect(swatch.querySelector('.pc-swatch-chip')).not.toBeNull()
+      expect(swatch.textContent?.trim()).toBe('')
+    }
   })
 })
 

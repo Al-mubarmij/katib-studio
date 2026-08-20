@@ -239,19 +239,27 @@ describe('the formatting row on the selection bar', () => {
     expect(onToggleMark).toHaveBeenCalledWith('bold', undefined)
   })
 
-  it('offers the NAMED swatch list from the split button\'s caret half (F5)', () => {
+  it('offers the NAMED swatch grid from the split button\'s caret half (F5; ADR 0048 addendum)', () => {
     const onToggleMark = vi.fn()
     render({ getRect: () => RECT, onToggleMark })
     // The wide half applies the pack's default straight away — Word's and Docs' own
-    // split button. The list is what the ▾ half is for.
+    // split button. The grid is what the ▾ half is for.
     const caret = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.getAttribute('aria-label') === 'Choose a highlight colour',
     )!
     act(() => caret.click())
     expect(onToggleMark).not.toHaveBeenCalled()
-    const swatches = [...document.querySelectorAll('.pc-swatch')].map((el) => el.textContent)
-    expect(swatches).toEqual(['Green', 'Blue', 'Teal', 'Purple'])
-    act(() => (document.querySelector('.pc-swatch') as HTMLButtonElement).click())
+    // A grid of CHIPS, each named by its accessible name/tooltip — not a text row (the
+    // standard shape, per the audit: Word/CKEditor/TinyMCE all name a swatch this way).
+    const swatches = [...document.querySelectorAll<HTMLButtonElement>('.pc-swatch')]
+    expect(swatches.map((el) => el.getAttribute('aria-label'))).toEqual([
+      'Green',
+      'Blue',
+      'Teal',
+      'Purple',
+    ])
+    expect(swatches.every((el) => el.querySelector('.pc-swatch-chip'))).toBe(true)
+    act(() => swatches[0]!.click())
     expect(onToggleMark).toHaveBeenCalledWith('highlight', 'green')
   })
 

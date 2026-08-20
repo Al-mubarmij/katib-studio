@@ -446,17 +446,18 @@
 
 /* ---- highlight and colour are SPLIT BUTTONS (F5's research base) --------------- */
 /* WORD gives these two a wide half that applies the last swatch used and a narrow ▾ half
-   that opens the list — Microsoft's Win32 UX guide describes the pattern with a colour
-   picker as its worked example. NOT Google Docs: F5's research pass checked, and Docs
-   ships two plain dropdowns with no arrow half at all, so the old "Word and Docs both"
-   here was wrong. Two real adjacent buttons drawn as one control is the accessible way
-   to build it (one name each, one hit target each — and each ≥24px, see below). The
+   that opens a swatch grid — Microsoft's Win32 UX guide describes the pattern with a
+   colour picker as its worked example. NOT Google Docs: F5's research pass checked, and
+   Docs ships two plain dropdowns with no arrow half at all, so the old "Word and Docs
+   both" here was wrong. Two real adjacent buttons drawn as one control is the accessible
+   way to build it (one name each, one hit target each — and each ≥24px, see below). The
    wide half loses its trailing corners to the caret and the caret loses its leading
    ones, so the pair reads as a single key; both are logical, so it mirrors in RTL. */
 .pc-format-split {
   display: inline-flex;
 }
 .pc-format-split .pc-format-btn {
+  position: relative; /* anchors the wide half's own colour-preview chip, below */
   inline-size: 1.5rem;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
@@ -491,37 +492,42 @@
 .pc-format-caret[aria-expanded='true'] {
   background-color: var(--w-surface-sunken);
 }
-/* The swatch list for the two VALUED kinds. Each row carries its own NAME as text, not
-   a bare colour chip — ADR 0004: the label is the value, the colour is only how it is
-   drawn, and a bare chip would be unreadable to somebody who cannot tell them apart. */
+/* The swatch GRID for the two VALUED kinds (ADR 0048 addendum, 2026-08-20). The first
+   build drew this as a single-column list of full-width, colour-less text rows — this
+   studio's own invention: the research corpus's third pass
+   (`research/toolbars-and-formatting-controls.md`) found no surveyed picker, general or
+   genre-specific (Word, CKEditor, TinyMCE, Quill, Docs), that renders a colour picker
+   that way. Every one uses a GRID of small coloured chips, each named — never a bare
+   chip, never a colourless row (ADR 0004 still holds; it is satisfied the way every
+   surveyed picker satisfies it, chip AND name together, not text standing in for the
+   chip). Three columns is arbitrary only in COUNT — the studio's palette is 4–5 swatches,
+   too few to need scrolling — never in SHAPE: rows *and* columns, unlike the old list. */
 .pc-swatches {
   position: absolute;
   inset-block-start: calc(100% + 4px);
   inset-inline-start: 50%;
   transform: translateX(-50%);
   z-index: var(--w-z-popover);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: grid;
+  grid-template-columns: repeat(3, 1.75rem);
+  gap: 2px;
   padding: 2px;
   background-color: var(--w-surface-card);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
 }
-/* Also SC 2.5.8: a caption-sized row with 2px of block padding measured 19.2px tall.
-   The height is claimed rather than the type enlarged, so the list still reads as a
-   quiet menu — the same trade `.ed-statusbar-toggle` and `.pc-format-caret` make. */
+/* Each cell is the same 1.75rem (28px) square every other control in this file uses
+   (`.pc-format-btn`, `.pc-toolbar-btn`), so the popover reads as built from the studio's
+   own parts. SC 2.5.8's 24×24 target is met by the cell itself now, not claimed through
+   padding the way the old text row had to. */
 .pc-swatch {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  min-block-size: 24px;
-  padding-block: 2px;
-  padding-inline: var(--w-space-2);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  text-align: start;
-  white-space: nowrap;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
   background: transparent;
   border: 0;
   border-radius: var(--w-radius-control);
@@ -536,4 +542,71 @@
 }
 .pc-swatch[aria-checked='true'] {
   box-shadow: inset 0 0 0 1px var(--w-line-strong);
+}
+/* THE CHIP ITSELF — a small filled square, the coloured half of "chip AND name" (ADR
+   0004). Its NAME lives on the button wearing it (`aria-label`/`title` on `.pc-swatch`;
+   the wide half's own `title`), the same construction every surveyed picker uses (a
+   tooltip/`aria-label` beside a coloured square), so a chip never stands for the value on
+   its own. Sized under the icon glyphs it sits beside (16px) so it reads as a swatch, not
+   a block. */
+.pc-swatch-chip {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-ink-primary) 18%, transparent);
+}
+/* THE WIDE HALF'S OWN PREVIEW (ADR 0048 addendum): which colour a plain press is about
+   to apply — Word's and TinyMCE's own documented behaviour for the button face ("the
+   foreground color for the toolbar button will then render the new color set"). A thin
+   bar under the glyph, not a full repaint of it: the letterform/marker stays legible ink,
+   the same trade Word's own "A" keeps over its colour bar. */
+.pc-format-swatch-preview {
+  position: absolute;
+  inset-inline: 5px;
+  inset-block-end: 3px;
+  display: block;
+}
+.pc-format-swatch-preview .pc-swatch-chip {
+  inline-size: 100%;
+  block-size: 2px;
+  border-radius: 1px;
+  /* `box-shadow` is deliberately NOT overridden here: the base `.pc-swatch-chip` rule's
+     `inset` ring keeps applying (an `inset` shadow is a drawn edge, not a cast one — the
+     same exemption `panelDepth.test.ts`'s ADR 0045 guard already gives it), so the bar
+     carries the same fine outline the grid's own chips do. */
+}
+/* ONE token per swatch id, read twice: `marks.css`'s own `.w-mark-{kind}-{id}` rules
+   paint the mark on the writer's words; these mirror the SAME `--w-chart-*` choice for
+   the picker's own chip, so the swatch you pick and the mark it paints are always the one
+   fact, never two numbers that can drift apart. Solid here rather than the highlight
+   mark's own translucent wash (`marks.css`'s `color-mix(... 26–30%, transparent)`),
+   because a picker chip shows the ink at full strength — the same trade Word's and
+   TinyMCE's own swatch grids make; the wash is right for text sitting UNDER it, not for a
+   small square standing for the colour on its own. */
+.w-mark-highlight-green .pc-swatch-chip {
+  background-color: var(--w-chart-3);
+}
+.w-mark-highlight-blue .pc-swatch-chip {
+  background-color: var(--w-chart-2);
+}
+.w-mark-highlight-teal .pc-swatch-chip {
+  background-color: var(--w-chart-1);
+}
+.w-mark-highlight-purple .pc-swatch-chip {
+  background-color: var(--w-chart-6);
+}
+.w-mark-color-red .pc-swatch-chip {
+  background-color: var(--w-chart-5);
+}
+.w-mark-color-teal .pc-swatch-chip {
+  background-color: var(--w-chart-1);
+}
+.w-mark-color-blue .pc-swatch-chip {
+  background-color: var(--w-chart-2);
+}
+.w-mark-color-green .pc-swatch-chip {
+  background-color: var(--w-chart-3);
+}
+.w-mark-color-purple .pc-swatch-chip {
+  background-color: var(--w-chart-6);
 }

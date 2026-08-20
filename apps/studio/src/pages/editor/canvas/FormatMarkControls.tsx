@@ -9,11 +9,25 @@
  *
  * The two glyph kinds are SPLIT BUTTONS: a wide half that applies the swatch you last
  * used (the pack's own default before you have used one) and a narrow ▾ half that opens
- * the named list. The authority is WORD plus Microsoft's Win32 UX guide, which describes
+ * a swatch GRID. The authority is WORD plus Microsoft's Win32 UX guide, which describes
  * this exact pattern with a colour picker as its worked example and notes it suits a
  * command likely to repeat the last choice. NOT Google Docs — F5's research pass checked
  * and Docs ships two plain dropdown buttons with no arrow half and no last-used
  * reapplication, so citing "Word and Docs both" was wrong.
+ *
+ * THE DROPDOWN IS A GRID OF CHIPS, NOT A LIST OF NAMES (ADR 0048 addendum, 2026-08-20).
+ * The first build drew each swatch as a full-width text row — no colour swatch at all,
+ * on the reasoning that a bare chip would be unreadable to somebody who cannot tell
+ * colours apart (ADR 0004). The owner's audit found that reasoning defensible on its own
+ * terms but the SHAPE unprecedented: no surveyed picker — Word, CKEditor, TinyMCE, Docs —
+ * renders a vertical list of colourless names. Every one satisfies ADR 0004's real rule
+ * (a value is never a colour standing alone) the SAME way: a small coloured chip named by
+ * its `aria-label` and hover `title`, arranged in a grid. `.pc-swatch` keeps both — the
+ * chip is `.pc-swatch-chip`, drawn from `canvas.css`'s own per-id colour table (which
+ * mirrors `marks.css`'s token choice for the SAME id, so the swatch you pick and the mark
+ * it paints are never two numbers that can drift). The wide half's icon carries the same
+ * chip as a small preview bar, so it shows WHICH colour a plain press is about to apply —
+ * Word's and TinyMCE's own documented behaviour for the button face.
  *
  * Two real adjacent buttons in one visual group is the accessible way to build it —
  * one name and one hit target each — since the W3C APG has no split-button pattern at
@@ -196,6 +210,19 @@ export function FormatMarkControls({
             }}
           >
             {Glyph ? <Glyph /> : MARK_FACE[kind]}
+            {/* The wide half's own colour preview (ADR 0048 addendum): which swatch a
+                plain press is about to apply, the same fact `applies` already resolves
+                for `onClick`. Reuses the grid's own chip — `.pc-swatch-chip` inside the
+                SAME `w-mark-{kind}-{id}` ancestor class that paints the applied mark, so
+                the preview and the mark can never name two different colours. */}
+            {swatches.length > 0 && applies !== undefined && (
+              <span
+                className={`pc-format-swatch-preview w-mark-${kind}-${applies}`}
+                aria-hidden="true"
+              >
+                <span className="pc-swatch-chip" />
+              </span>
+            )}
           </button>
         )
         return (
@@ -236,7 +263,13 @@ export function FormatMarkControls({
                       type="button"
                       role="menuitemradio"
                       aria-checked={active?.value === swatch.id}
-                      /* The NAME is the label, never the colour alone (ADR 0004). */
+                      /*
+                       * A CHIP, not a bare colour — the name travels WITH it as the
+                       * accessible name and hover title, never as a separate text row
+                       * (ADR 0004; ADR 0048 addendum). This is the shape every surveyed
+                       * picker uses (Word, CKEditor, TinyMCE): a grid of small named
+                       * swatches, not a vertical list of colourless words.
+                       */
                       aria-label={swatch.label}
                       title={swatch.label}
                       className={`pc-swatch w-mark-${kind}-${swatch.id}`}
@@ -249,7 +282,7 @@ export function FormatMarkControls({
                         setOpenSwatch(null)
                       }}
                     >
-                      {swatch.label}
+                      <span className="pc-swatch-chip" aria-hidden="true" />
                     </button>
                   ))}
                 </span>

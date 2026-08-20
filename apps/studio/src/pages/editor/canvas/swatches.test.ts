@@ -30,6 +30,11 @@ const marksCss = readFileSync(
   'utf8',
 ).replace(/\/\*[\s\S]*?\*\//g, '')
 
+const canvasCss = readFileSync(
+  resolve(process.cwd(), 'src/pages/editor/canvas/canvas.css'),
+  'utf8',
+).replace(/\/\*[\s\S]*?\*\//g, '')
+
 /** The two kinds that carry a value at all (ADR 0035 §2). */
 const VALUED = TEXT_MARK_KINDS.filter((kind) => swatchesFor(kind).length > 0)
 const PLAIN = TEXT_MARK_KINDS.filter((kind) => swatchesFor(kind).length === 0)
@@ -100,5 +105,29 @@ describe('the swatch a plain press applies', () => {
       // contains it as a substring, so match the selector's own boundary).
       expect(marksCss).not.toMatch(new RegExp(`\\.${bare}(?![-\\w])`))
     }
+  })
+
+  /*
+   * ADR 0048 addendum: the dropdown became a swatch GRID of coloured chips, and the wide
+   * half's own icon previews the colour it is about to apply. Both reuse ONE new class,
+   * `.pc-swatch-chip`, painted per swatch id through the SAME `w-mark-{kind}-{id}`
+   * ancestor class the applied mark itself carries — so the same "the class exists but
+   * nothing paints it" hazard `marksCss` is already guarded against above gets the same
+   * guard for `canvas.css`'s own chip table.
+   */
+  it('the swatch grid paints a real chip for every reachable swatch — no unpainted id', () => {
+    for (const kind of VALUED) {
+      for (const swatch of swatchesFor(kind)) {
+        const className = `w-mark-${kind}-${swatch.id}`
+        expect(canvasCss).toMatch(
+          new RegExp(`\\.${className}\\s+\\.pc-swatch-chip\\s*{[^}]*background-color`),
+        )
+      }
+    }
+  })
+
+  it('the dropdown is a GRID — rows and columns — never the old single-column list', () => {
+    expect(canvasCss).toMatch(/\.pc-swatches\s*{[^}]*display:\s*grid/)
+    expect(canvasCss).not.toMatch(/\.pc-swatches\s*{[^}]*flex-direction:\s*column/)
   })
 })
