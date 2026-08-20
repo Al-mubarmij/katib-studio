@@ -10,7 +10,7 @@ audience and the standard, not for one user"; its **six items, their settled dir
 two REFRAMES included — the quote card, and cutting the transcript for captions + translation)
 and build order** live in [`roadmap.md`](roadmap.md) under "The de-personalization pass"; the
 audits behind them are in [`research/`](research/INDEX.md). **#1 (timing pace) shipped
-(`b324939`); #2 (colour picker) shipped (ADR 0048 addendum); #3 (position estimate)
+(`b324939`); #2 (colour picker) shipped (`7dcc93b`); #3 (position estimate)
 is next.**
 
 ## Cold-start check
