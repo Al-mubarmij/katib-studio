@@ -1,10 +1,10 @@
 # Launcher prompt — current Studio cold start
 
-_Rewritten 2026-08-20 after **#3, estimated position along the script, shipped** (ADR 0051) —
-the fourth build of the owner-directed de-personalization pass (after #1 timing pace, ADR
-0042 addendum; #2 the colour picker, ADR 0048 addendum; and strikethrough as the sixth mark,
-ADR 0035 addendum). **Rewrite this file whenever a phase ships** — a launcher that describes
-last week's studio is worse than none._
+_Rewritten 2026-08-21 after **#4, shot list → anchored passages, shipped** (ADR 0025 addendum),
+its needless legacy-shot-map migration then **removed** on the owner's word (no old data exists),
+and **two research passes** that hand the next session two more standard-re-grounding items
+(seeded sections; the highlight/text-colour palette). **Rewrite this file whenever a phase ships**
+— a launcher that describes last week's studio is worse than none._
 
 Paste everything inside the fence.
 
@@ -19,47 +19,79 @@ then docs/studio/roadmap.md's section "The de-personalization pass".
 Verify HEAD and a clean tree yourself before trusting this prompt — current files and Git
 truth outrank anything written here.
 
-## The work: continue the de-personalization pass (owner-directed 2026-08-20)
+## The work: continue the de-personalization pass (owner-directed)
 
-A re-grounding of six studio features that had drifted toward one person's workflow. The
-six items, their settled direction, and the build order live in roadmap.md under "The
-de-personalization pass" — READ IT; do not re-argue what's decided. Shipped so far
-(verify hashes yourself via git log — they are deliberately not pinned here):
+A re-grounding of studio features that had drifted toward one person's workflow. The settled
+items, their direction and build order live in roadmap.md under "The de-personalization pass"
+— READ IT; do not re-argue what's decided. Shipped so far (verify hashes yourself via git log):
   - A2f — File ▸ Duplicate obeys the one-Script rule (ADR 0029 addendum).
   - The six audits, in the research corpus.
-  - #1 Timing pace-consistency (ADR 0042 addendum) — "WPM is hardcoded" was
-    mostly wrong; two surfaces had drifted, re-threaded from one value + a whole-tree guard.
+  - #1 Timing pace-consistency (ADR 0042 addendum) — two drifted surfaces re-threaded from
+    one resolved value + a whole-tree guard.
   - #2 Colour picker → standard swatch grid (ADR 0048 addendum), browser-verified.
-  - Strikethrough as the 6th mark (ADR 0035 addendum) — a value-less span like B/I/U,
-    rendered as the semantic <s> (never <del>: it removes nothing, so the struck words stay
-    counted/clocked/spoken — the difference from a Cut, and why the old "struck = cut"
-    exclusion did not hold). Line-through voice on the marks ladder; NO keyboard chord
-    (none is universal); closed OPEN-QUESTIONS A2b. Its shortcut is the only piece left,
-    deferred to the owner (reframed A2b).
-  - #3 Estimated position on the script (ADR 0051) — a labelled "~4:10" front time (broadcast
-    rundown convention) on each marked short, in the Shorts lens and the Inspector. The
-    cumulative-start derivation was lifted out of derivedChapters into one core primitive
-    (frontTimes) reused by both, so a short's position equals its own YouTube chapter start;
-    labelled "~" (error accrues down the list), section-spine only. Browser-verified. The
-    shorts-CSV column and a per-section position are named as deferred.
+  - Strikethrough as the 6th mark (ADR 0035 addendum) — value-less span like B/I/U, semantic
+    <s>. Its keyboard shortcut is the only piece left, deferred (OPEN-QUESTIONS A2b).
+  - #3 Estimated position on the script (ADR 0051) — a labelled "~4:10" front time on each
+    marked short, in the Shorts lens and the Inspector; one core primitive (frontTimes).
+  - #4 Shot list → anchored passages (ADR 0025 addendum) — one row per writer-MARKED passage
+    on the durable-range substrate (anchor.quote, detaches like a screen note), zero-to-many
+    per section, script order; delivery (FR-U264) re-homed to a per-section map, canvas gutter
+    marker unchanged; entry from the selection bar / Insert / right-click; grouped view.
+    Browser-verified. A follow-up removed the legacy-shot-map migration built for it — this is
+    a single-writer local studio with NO old-shape data to fold, so it was complexity for a
+    case that cannot occur; deliverablesOf stays tolerant. Do not rebuild it on spec.
 
-Next, in order — each its own ADR + gate-green commit:
-  - #4 Shot list → anchored passages on the existing ScreenNote anchor substrate. THIS IS NEXT.
+Next, in order — each its own ADR + gate-green commit. #5 and #6 are the reframes; #7 and #8
+were adopted 2026-08-21 from this session's research and MUST be built to the FAMILIAR STANDARD
+the research found (they are NOT owner-taste choices — the studio follows the standard, and
+"personalize it / keep as-is" is never on the menu):
+
   - #5 Quote card / on-screen text — REFRAMED (see roadmap): a citation of an OUTSIDE voice,
     its own words, pinned by a highlighted position; the 3-way "card shows" chooser is CUT.
   - #6 Captions + translation — REFRAMED: CUT the transcript feature; captions derive from
     the script; add translations aligned by section. Supersedes ADR 0036 §3.
-  - Roadmap-later — planning only, not standing implementation authorization; needs owner
-    adoption: project-type expansion; the fiction multipliers.
-The reframes were verified consistent with HEAD; the structures they depend on are intact.
-The de-personalization items #3–#6 above ARE authorized (owner-directed, in roadmap); the
-roadmap-later bucket is not — a new phase beyond the pass needs the owner to adopt it.
+
+  - #7 Seed structure, don't impose it. Research: docs/studio/research/seeded-section-
+    templates-and-roles.md (verdict: no surveyed tool stamps a fixed section skeleton on every
+    new document — all start blank, structure is an OPT-IN template you pick; the studio's
+    imposed Hook/Context/Payoff/CTA is the divergence). Also audited: the section ROLES are
+    near-inert here — only N9's repurpose slot-matching reads them, and losslessly (removing
+    roles just lands a beat in the body instead); nothing gates, validates or computes an
+    output from a role. And the seeded titles are baked-in ENGLISH text with no i18n path, so
+    an Arabic writer's new script is born with four frozen English headings — the owner's
+    "not language-agnostic" is structural fact. DIRECTION (the standard): a new project seeds
+    BLANK or one empty section; offer the Hook/Context/CTA spine as a TEMPLATE the writer
+    chooses, never one imposed; keep the role MECHANISM as optional data (ADR 0002), do not
+    rip it out. This also removes the empty section groups the owner now sees cluttering the
+    shot list — so fold in the shot-list view fix: show only sections the writer has actually
+    marked, and resolve where per-section Delivery is set once empty groups are gone. Its own
+    ADR; revises ADR 0007/0023's seeding; ADR 0026's sponsor note and ADR 0038's repurpose
+    degrade gracefully (confirmed in the research). Verify in a fresh browser.
+
+  - #8 A familiar highlight / text-colour palette. Research: docs/studio/research/toolbars-
+    and-formatting-controls.md (fourth pass). The two colour marks reuse the studio's 6-token
+    categorical --w-chart-* palette, which produces the owner's three complaints exactly: NO
+    yellow (the archetypal highlighter, every reference tool's default), MUTED data-viz hues
+    instead of bright ink, and highlight {Green·Blue·Teal·Purple} ≠ text {Red·Teal·Blue·Green·
+    Purple} — matching neither Word (two complete sets) nor Docs (one shared grid). Root cause:
+    ADR 0035 §2's reuse of the one chart palette. DIRECTION (the standard): a purpose-built
+    NAMED highlight/text palette that INCLUDES yellow and the familiar highlighter colours and
+    is CONSISTENT across both marks (Docs pattern — the same named set, drawn translucent for
+    highlight and full-strength for text colour), keeping ADR 0004's name-not-hex rule and
+    light/dark theme-safety. Its own ADR / ADR 0035 §2 addendum; edits warraq.css tokens,
+    textMarks.ts (HIGHLIGHT_SWATCHES / COLOR_SWATCHES), marks.css. Browser-verify both themes.
+
+  - Roadmap-later — planning only, not standing authorization; needs owner adoption:
+    project-type expansion; the fiction runtime multipliers.
+
+The reframes (#5/#6) were verified consistent with HEAD; their structures are intact. #4 is
+done. #5–#8 above ARE authorized (owner-directed); the roadmap-later bucket is not.
 
 ## Five rules that override everything (the owner should not have to repeat these)
 
-1. Design for the audience and the STANDARD, not for one user — CLAUDE.md's working rule
-   of that name. The owner is one user, not the spec; their OWN suggestions are inputs
-   weighed against the standard and the studio's goal, recommend what's genuinely best.
+1. Design for the audience and the STANDARD, not for one user — CLAUDE.md's working rule of
+   that name. The owner is one user, not the spec; do the research-backed familiar practice.
+   Never present a research-settled direction as a personalize-or-not choice.
 2. Visuals are static template FRAMES that follow the standard look (feel real), never
    invented/dynamic/finished, with slots. The studio SHOWS how something will look.
 3. The studio is PRE-PRODUCTION — it ends at Hand off, before the shoot. A feature needing
@@ -67,9 +99,10 @@ roadmap-later bucket is not — a new phase beyond the pass needs the owner to a
 4. Verify where the studio stands and what serves the goal BEFORE designing — don't guess,
    improvise, or polish a request into something fancier. Fix the ROOT, hardcode nothing.
 5. Do NOT create new files for notes/records — principles in CLAUDE.md, sequence in
-   roadmap.md, status in NOW.md, decisions in the ADRs. A new parallel doc is fragmentation.
-   Research is KEPT: check docs/studio/research/INDEX.md before any web search; write
-   findings back there.
+   roadmap.md, status in NOW.md, decisions in the ADRs, handoff in this launcher. A new
+   parallel doc is fragmentation. Research is KEPT: check docs/studio/research/INDEX.md before
+   any web search — reuse/extend the entry that exists, add one only for a genuinely new
+   topic — and write findings back there, updating the index.
 
 The owner's live decisions outrank the written record (CLAUDE.md working rule): when the app
 at HEAD disagrees with a record, the FIRST hypothesis is an owner decision — check
@@ -81,8 +114,9 @@ match the app, never the reverse. Put this in every agent brief that touches exi
 Read HANDOFF.md working constraint 7 in full before trusting any browser check — ~21
 measured harness blindnesses (self-resizing viewport → click drift, no animation clock,
 synthetic keys don't reach ProseMirror, etc.). Browser-verify visual changes YOURSELF via
-DOM reads + a screenshot (the reliable route), not by asking the owner. There's a
-studio-verify dev config on port 5176 that avoids colliding with another chat's server.
+DOM reads + a screenshot (the reliable route), not by asking the owner. A studio-verify dev
+config on port 5176 avoids colliding with another chat's server; if a port is taken, start
+vite on a free port and open it by URL.
 
 ## Working rules
 
@@ -93,6 +127,8 @@ studio-verify dev config on port 5176 that avoids colliding with another chat's 
   pnpm --filter @katib/studio test · pnpm --filter @katib/studio lint ·
   pnpm --filter @katib/studio build · node tools/check-studio-feature-register.mjs ·
   pnpm run studio:a11y · git diff --check. Code and its records go in the SAME commit.
+  (The studio suite flakes on TIMEOUTS under full default parallelism — heavy integration
+  tests, unrelated to any one change; it is reliably green at `vitest run --maxWorkers=3`.)
 - Subagents are authorized for muscle work: sequential on the shared tree (or a worktree),
   research agents may run beside a build agent only if they write solely under
   docs/studio/research/. Put the owner-decisions rule and the corpus rule in every brief.

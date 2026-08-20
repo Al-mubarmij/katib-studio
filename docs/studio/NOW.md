@@ -12,8 +12,12 @@ and build order** live in [`roadmap.md`](roadmap.md) under "The de-personalizati
 audits behind them are in [`research/`](research/INDEX.md). **#1 (timing pace) shipped
 (`b324939`); #2 (colour picker) shipped (`7dcc93b`), and its rider — strikethrough as the
 sixth mark (ADR 0035 addendum) — shipped; #3 (estimated position on the script) shipped
-(ADR 0051); #4 (shot list → anchored passages) shipped (ADR 0025 addendum); #5 (quote card /
-on-screen text — REFRAMED) is next.**
+(ADR 0051); #4 (shot list → anchored passages) shipped (ADR 0025 addendum, `26fbe9f`), and its
+needless legacy-shot-map migration was then removed on the owner's word (`5dfc6c5`). #5 (quote
+card / on-screen text — REFRAMED) is next. Two research passes this session (2026-08-21, in the
+corpus) surfaced two more items the owner handed to the NEXT session via the launcher, not into
+this sequence: seed structure instead of imposing it (the seeded Hook/Context/CTA sections), and
+a familiar highlight/text-colour palette — see `LAUNCHER-PROMPT.md`.**
 
 ## Cold-start check
 
