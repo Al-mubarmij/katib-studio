@@ -33,3 +33,6 @@ app/playwright-report/
 
 # Local backup archives (not source — keep git code-focused)
 *.zip
+
+# Claude harness worktrees (agent isolation; never repo content)
+.claude/worktrees/
