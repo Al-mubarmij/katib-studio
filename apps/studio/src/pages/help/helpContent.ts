@@ -683,12 +683,16 @@ function shortsPage(): HelpPage {
         text: 'Mark a section as a Short and it joins the list of moments to cut. Nothing picks a moment for you and nothing suggests one — you mark it in the manuscript, and it appears everywhere a short is listed.',
       },
       {
+        kind: 'para',
+        text: 'Each short asks for four things, and they are two different kinds. The hook is a line of the short’s own script — its opening seconds — so it sits with the short’s words. The other three are the words you post the short with: its title, its cover line and its caption. They are a smaller version of Packaging, for one clip instead of the whole video, which is why they are grouped together and drawn in the frame beside them.',
+      },
+      {
         kind: 'facts',
         items: [
+          { term: 'Hook', note: 'The first line, the one that has to earn the next three seconds. It is script, not a posting word — it becomes the opening beat if you make the short its own document.' },
           { term: 'Title', note: 'What this short is called where it is published — separate from the video’s own title.' },
-          { term: 'Hook', note: 'The first line, the one that has to earn the next three seconds.' },
           { term: 'Cover line', note: 'The words that go on the cover frame. The studio holds the decision, never the picture.' },
-          { term: 'Caption', note: 'The text under it. Hashtags go in here — every platform folds them into the caption, so there is no separate field for them.' },
+          { term: 'Caption', note: 'The text under it. Hashtags go in here — every platform folds them into the caption, so there is no separate field for them. (Different from the Captions deliverable, which is the whole script’s subtitle draft.)' },
         ],
       },
       {

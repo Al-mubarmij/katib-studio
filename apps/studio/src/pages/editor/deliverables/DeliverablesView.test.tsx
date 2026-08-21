@@ -457,13 +457,22 @@ describe('the Shorts export view', () => {
     return withDeliverables(document, value)
   }
 
-  it('offers all four of a short’s words, and no hashtag field of its own', () => {
+  it('presents a short’s words as their true 3+1 shape — the hook with the script, the upload words grouped', () => {
     render(marked(), 'deliverable.shorts')
     const labels = [...host.querySelectorAll('.dl-short .w-label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Title', 'Hook', 'Cover line', 'Caption'])
+    // Hook first — it is a line of the short's own SCRIPT (it becomes the promoted
+    // document's opening beat) — then the three upload words in the Packaging page's own
+    // order for the same three facts (title → thumbnail text → description). ADR 0059.
+    expect(labels).toEqual(['Hook', 'Title', 'Cover line', 'Caption'])
     // R9: the caption carries hashtags on every platform researched, so a second
     // hashtag field would be a duplicate. Its absence is a decision.
     expect(labels).not.toContain('Hashtags')
+    // The three upload words are ONE group (a scoped-down Packaging); the hook is NOT in
+    // it. That split is the whole point of the regrouping.
+    const packLabels = [...host.querySelectorAll('.dl-short__pack .w-label')].map(
+      (el) => el.textContent,
+    )
+    expect(packLabels).toEqual(['Title', 'Cover line', 'Caption'])
   })
 
   it('states each marked short’s OWN estimated duration as m:ss', () => {

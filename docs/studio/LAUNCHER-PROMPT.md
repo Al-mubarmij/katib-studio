@@ -40,33 +40,33 @@ against this list alone:
 
 ## Nothing is in flight
 
-The delivery-per-row unit (ADR 0058) LANDED before the last session closed — B9 is
-fully closed, B11 opened (the packet's row-less shot CSV, a Batch B decision), and
-roadmap #7 re-scoped to seeding alone. No worktrees should exist; if `git worktree
-list` shows one anyway, it is stale residue — inspect before removing.
+The shorts regrouping (ADR 0059) LANDED this session — Batch A's first item is done: the
+Shorts export view now shows its four per-short fields as their true 3+1 shape (hook with
+the script; Title/Cover line/Caption grouped as a scoped-down Packaging), the "why four"
+answer moved to Help, no labels renamed, the two collisions raised to OPEN-QUESTIONS §A5.
+Before it, the delivery-per-row unit (ADR 0058) landed — B9 fully closed, B11 opened (the
+packet's row-less shot CSV, a Batch B decision), roadmap #7 re-scoped to seeding alone. No
+worktrees should exist; if `git worktree list` shows one anyway, it is stale residue —
+inspect before removing.
 
-## The FIRST work item of this session: the shorts regrouping (owner's word)
+## The next work: the Feature Register sweep, then the rest of Batch A
 
-Research base: `creator-content-types-and-project-axes.md`, "Per-short metadata"
-(2026-08-21). The finding: the four per-short fields are NOT four peers — the promote
-code proves the true shape: Title, Cover line and Caption are PACKAGING facts (they
-become title candidate / thumbnail text / description), Hook is a LINE OF SCRIPT (it
-becomes the promoted document's opening section). All four are real and pre-production;
-none duplicates the Captions deliverable. The unit: present the fields as their true
-shape (grouping/order in the Shorts export view — transcribed, not composed; check how
-the studio's own Packaging page groups the same three facts), and take the two
-unpoliced label collisions (per-short "Caption" vs the Captions node; per-short "Hook"
-vs the Hook section role) to the vocabulary table / OPEN-QUESTIONS as a rename decision
-— a rename is label-only and needs broader-than-one-user evidence (D8), never a silent
-fix. Its own ADR.
+The shorts regrouping is shipped. Per `roadmap.md` (the authority), the end-to-end
+sequence OPENS with the **Feature Register sweep** — walk every `FR-U###` row, classify it
+needed-for-YouTube-end-to-end / later-product / retire-by-ADR, fanning the row-by-row code
+verification out to subagents; the classifications land in the register itself with the
+sweep's ADR. That is the ADR 0006 check-the-record-against-working-software step the rest
+of the sequence rests on. After it, Batch A continues: roadmap #7 seed structure (its
+empty-groups half already shipped with delivery-per-row), roadmap #8 the highlight/text
+palette, the pronunciation re-grounding, and the owner's A4/A1 decisions.
 
-## Then: the adopted end-to-end sequence (roadmap.md, "Finishing YouTube end to end")
+## The adopted end-to-end sequence (roadmap.md, "Finishing YouTube end to end")
 
 The owner adopted the full remaining sequence on 2026-08-21 — read it in `roadmap.md`,
 it is the authority; the shape: **the Feature Register sweep first** (every `FR-U###`
 row classified needed-for-YouTube-end-to-end / later-product / retire-by-ADR — fan the
-row-by-row code verification out to subagents), then **Batch A** (shorts regroup — the
-FIRST item — then #7, #8, pronunciation, the A4/A1 decisions), **Batch B** (the packet-
+row-by-row code verification out to subagents), then **Batch A** (shorts regroup shipped
+(ADR 0059); then #7, #8, pronunciation, the A4/A1 decisions), **Batch B** (the packet-
 revision pass: the three named Hand off holes, one builder bump), **Batch C** (the
 chrome debt burn-down over §B's real defects), **Batch D** (emptying the precedents
 exceptions table, surface by surface — the de-personalization pass finished

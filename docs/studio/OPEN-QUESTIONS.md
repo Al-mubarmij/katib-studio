@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -108,6 +108,31 @@ fourth input needs to go as well") and checked by the materials audit
   clean; keeping it needs a consumer someday. Owner's call.
 
 The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
+
+### A5. Two per-short labels collide with unrelated features — rename decisions, owner's call
+
+Raised by ADR 0059 (the shorts regrouping) and the corpus pass behind it
+(`research/creator-content-types-and-project-axes.md`, "Per-short metadata"). The
+Shorts export view has two field labels that share a writer-facing word with something
+unrelated, and the vocabulary table (ADR 0039) polices neither:
+
+- **Per-short "Caption" vs the "Captions" deliverable.** One is a hand-typed
+  social-post line (hashtags and all — the code writes it into the promoted document's
+  `description`); the other is a derived, untimed subtitle draft of the whole script.
+  They sit in the same Deliverables area under near-identical English names. This is
+  very likely the literal source of the owner's "why caption AND captions" confusion.
+- **Per-short "Hook" vs the Video-script's "Hook" section role.** One is a short's own
+  opening line; the other is the whole video's opening beat (`formats.ts`). The
+  promotion code already had to dodge this once — it relabels a promoted hook "Cold
+  open" so "Hook" does not appear twice on one screen — proof the collision is real.
+
+ADR 0059 fixed the STRUCTURE (the 3+1 grouping) and deliberately left the LABELS alone:
+a rename is label-only (ids, fields, classes never move) and needs broader-than-one-user
+evidence (D8), so it is the owner's decision and its own ADR. **To close it:** the owner
+decides whether either word is renamed; whatever is chosen must clear
+`apps/studio/src/app/vocabulary.test.ts` first (the collision would need a reserved-word
+row, or the rename removes it). Until then the two words are documented here rather than
+found again by accident.
 
 ### A3. The dock-clearing mode still has no name
 

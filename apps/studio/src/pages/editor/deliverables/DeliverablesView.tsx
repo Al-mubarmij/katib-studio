@@ -880,13 +880,34 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
 /* ---- shorts ------------------------------------------------------------------ */
 
 /** The four plain fields a marked short carries, in the order the export lists them. */
-const SHORT_FIELDS: readonly { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }[] = [
+/*
+ * The four per-short fields are not four peers — they are THREE + ONE, and the studio's
+ * own promotion code proves it (`shortDocument.ts`): `title`, `coverLine` and `caption`
+ * all become PACKAGING on the promoted document (the title candidate, the thumbnail-text
+ * candidate, the description), while `hook` becomes its opening SECTION of script. So the
+ * view presents them that way (ADR 0059): the hook sits with the short's own words above,
+ * and the three upload words are one group in the order the Packaging page states the same
+ * three facts (title → thumbnail text → description), drawn in the frame beside them.
+ *
+ * The labels are unchanged and deliberately so: renaming "Caption" (which collides with the
+ * Captions deliverable) or "Hook" (which collides with the Video-script's Hook section
+ * role) is a label-only rename that needs broader-than-one-user evidence (D8) and is the
+ * owner's call — raised in OPEN-QUESTIONS, not fixed here.
+ */
+type ShortFieldSpec = { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }
+
+/** The short's opening line — a beat of its script, not upload metadata. */
+const SHORT_SCRIPT_FIELDS: readonly ShortFieldSpec[] = [
+  { field: 'hook', label: 'Hook', help: 'How it opens — its first seconds.' },
+]
+
+/** The short's upload words — a scoped-down Packaging, in the Packaging page's own order. */
+const SHORT_PACKAGING_FIELDS: readonly ShortFieldSpec[] = [
   {
     field: 'title',
     label: 'Title',
     help: 'This short’s own title — not the video’s, and not the caption.',
   },
-  { field: 'hook', label: 'Hook', help: 'How it opens — its first seconds.' },
   {
     field: 'coverLine',
     label: 'Cover line',
@@ -947,58 +968,65 @@ function Shorts({
       ) : (
         <div className="dl-shorts-layout">
           <ul className="dl-shorts">
-            {rows.map((row) => (
-              // A preview follower, not a command: focusing anything inside the row
-              // previews it, which is what onFocusCapture does, so the keyboard route
-              // is Tab itself. The click handler only saves a mouse user the trip.
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-              <li
-                className="dl-short"
-                key={row.sectionId}
-                aria-current={row.sectionId === current?.sectionId ? 'true' : undefined}
-                onFocusCapture={() => setPreviewId(row.sectionId)}
-                onClick={() => setPreviewId(row.sectionId)}
-              >
-                <div className="dl-short__head">
-                  <h3 className="w-subject dl-short__title">
-                    <button
-                      type="button"
-                      className="dl-locator"
-                      onClick={() => onLocateSection(row.sectionId)}
-                    >
-                      <Bidi>{row.sectionTitle}</Bidi>
-                    </button>
-                  </h3>
-                  {/* The script read at this format's speaking pace, for THIS section
-                      alone — the same clock the status bar and the chapters read, never
-                      a measurement of a recording that does not exist (ADR 0030). */}
-                  <span className="w-stamp dl-short__clock">
-                    {shortDuration(doc, row.sectionId, format, pace)}
-                  </span>
-                </div>
-                <p className="w-prose dl-short__text" dir="auto">
-                  {row.text || 'Nothing written in this section yet.'}
-                </p>
-                {SHORT_FIELDS.map((entry) => (
-                  <label className="dl-labelled" key={entry.field}>
-                    <span className="w-label">{entry.label}</span>
-                    <input
-                      className="ed-input ed-input--well dl-input"
-                      dir="auto"
-                      value={row.plan[entry.field]}
-                      title={entry.help}
-                      onChange={(event) =>
-                        onEdit(
-                          (current) =>
-                            setShortPlanField(current, row.sectionId, entry.field, event.target.value),
-                          `deliverables:short:${row.sectionId}:${entry.field}`,
-                        )
-                      }
-                    />
-                  </label>
-                ))}
-              </li>
-            ))}
+            {rows.map((row) => {
+              const field = (entry: ShortFieldSpec) => (
+                <label className="dl-labelled" key={entry.field}>
+                  <span className="w-label">{entry.label}</span>
+                  <input
+                    className="ed-input ed-input--well dl-input"
+                    dir="auto"
+                    value={row.plan[entry.field]}
+                    title={entry.help}
+                    onChange={(event) =>
+                      onEdit(
+                        (current) =>
+                          setShortPlanField(current, row.sectionId, entry.field, event.target.value),
+                        `deliverables:short:${row.sectionId}:${entry.field}`,
+                      )
+                    }
+                  />
+                </label>
+              )
+              return (
+                // A preview follower, not a command: focusing anything inside the row
+                // previews it, which is what onFocusCapture does, so the keyboard route
+                // is Tab itself. The click handler only saves a mouse user the trip.
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+                <li
+                  className="dl-short"
+                  key={row.sectionId}
+                  aria-current={row.sectionId === current?.sectionId ? 'true' : undefined}
+                  onFocusCapture={() => setPreviewId(row.sectionId)}
+                  onClick={() => setPreviewId(row.sectionId)}
+                >
+                  <div className="dl-short__head">
+                    <h3 className="w-subject dl-short__title">
+                      <button
+                        type="button"
+                        className="dl-locator"
+                        onClick={() => onLocateSection(row.sectionId)}
+                      >
+                        <Bidi>{row.sectionTitle}</Bidi>
+                      </button>
+                    </h3>
+                    {/* The script read at this format's speaking pace, for THIS section
+                        alone — the same clock the status bar and the chapters read, never
+                        a measurement of a recording that does not exist (ADR 0030). */}
+                    <span className="w-stamp dl-short__clock">
+                      {shortDuration(doc, row.sectionId, format, pace)}
+                    </span>
+                  </div>
+                  {/* The short's own words, then its opening line: both are the SCRIPT. */}
+                  <p className="w-prose dl-short__text" dir="auto">
+                    {row.text || 'Nothing written in this section yet.'}
+                  </p>
+                  {SHORT_SCRIPT_FIELDS.map(field)}
+                  {/* The three upload words — a scoped-down Packaging (ADR 0059), set
+                      apart from the script above and drawn in the frame beside. */}
+                  <div className="dl-short__pack">{SHORT_PACKAGING_FIELDS.map(field)}</div>
+                </li>
+              )
+            })}
           </ul>
 
           {current && (

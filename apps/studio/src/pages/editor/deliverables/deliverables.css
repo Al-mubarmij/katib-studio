@@ -370,6 +370,15 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The three upload words, set apart from the short's script above with the studio's own
+   hairline (ADR 0059): they are one group — a scoped-down Packaging — not four peers. */
+.dl-short__pack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block-start: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
 
 /* ---- the short's mock frame (ADR 0030; ADR 0024's drawing law) -------------- */
 

@@ -145,11 +145,15 @@ new planning anyway. Fan the row-verification out to subagents (each row's claim
 checked against the code at HEAD); the classifications land in the register itself with
 the sweep's ADR.
 
-- **Batch A — adopted, unbuilt:** the shorts regrouping (FIRST); roadmap #7 seed
-  structure (re-scoped — its empty-groups half shipped with delivery-per-row); roadmap
-  #8 the familiar highlight/text palette; the pronunciation re-grounding (corpus entry
-  complete); the owner's A4 decisions (Direct quotation × the quote-card pull; Rights)
-  and A1 (the Properties dock material pass, coupled with the card tone).
+- **Batch A — in progress:** the shorts regrouping (FIRST) **shipped (ADR 0059** — the
+  Shorts export view presents its four per-short fields as their true 3+1 shape: the
+  hook with the short's script, the three upload words grouped as a scoped-down
+  Packaging; the two label collisions raised to OPEN-QUESTIONS §A5 as owner rename
+  decisions, D8-gated). Still unbuilt: roadmap #7 seed structure (re-scoped — its
+  empty-groups half shipped with delivery-per-row); roadmap #8 the familiar
+  highlight/text palette; the pronunciation re-grounding (corpus entry complete); the
+  owner's A4 decisions (Direct quotation × the quote-card pull; Rights) and A1 (the
+  Properties dock material pass, coupled with the card tone).
 - **Batch B — the packet-revision pass:** one pass over the Hand off packet closing its
   three named holes — per-language caption files (B10), the shorts position column
   (ADR 0051's deferral), the per-row delivery column — one builder-revision bump, so

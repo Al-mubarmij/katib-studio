@@ -63,6 +63,16 @@ _This entry is the CONTENT/AUDIENCE half of the project-type question. The NAMIN
 
 ## Per-short metadata: what a clip plan actually needs — checked 2026-08-21
 
+**Shipped 2026-08-21 (ADR 0059):** the Shorts export view now presents the four fields
+as their true 3+1 shape found below — the hook grouped with the short's own script, the
+three upload words (title, cover line, caption) grouped as a scoped-down Packaging in
+the Packaging page's own order, the "why four" answer moved into the Shorts Help page.
+No labels were renamed; the two collisions this section flagged (per-short "Caption" vs
+the Captions deliverable, per-short "Hook" vs the Video-script Hook role) went to
+OPEN-QUESTIONS §A5 as owner rename decisions, D8-gated. The section below is the
+verified research behind that build, unchanged.
+
+
 _Triggered by the owner testing the Shorts deliverable and asking, plainly: "what's this hook title, cover line and caption in shorts — why all 4 things, why are all needed? Do they all belong to pre-production? Do they concern the writer?" This section answers that with the platform facts, the planning-practice facts, and — separately — exactly what the studio's own code does with each field, cited by file and line. It extends R9 (`docs/studio/reference/video-script-workflow-research-2026-08-17.md:576-648`), the research that produced ADR 0030 ("Shorts speak one language"); R9 is still the fuller platform-by-platform writeup and is not repeated here, only re-verified and sharpened against the owner's specific question._
 
 ### The four fields, exactly as the code has them
