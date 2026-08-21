@@ -424,7 +424,8 @@ function withSection(marked: boolean, title: string): CommandContext {
     editor: {
       selectedSection: { id: 's1', title, reel: marked },
       // View ▸ Marks reads this without optional chaining, and the menu is built here.
-      marks: { comments: true, sourceLinks: true, screenNotes: true },
+      marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true },
+      shotListLabel: 'Shot list',
       // …and so does `view.back`, whose label IS its destination sentence (F6, C-045).
       // It belongs in this fixture for its own sake as well: that sentence carries the
       // open document's TITLE, which is writer-supplied, so it is one of the few labels

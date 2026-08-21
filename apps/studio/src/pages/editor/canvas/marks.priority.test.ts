@@ -31,7 +31,7 @@ const marks = rulesOf(read('marks.css'))
 const canvas = rulesOf(read('canvas.css'))
 
 /** Every rung the current find hit has to beat where they land on the same words. */
-const LOWER_RUNGS = ['.pc-comment', '.pc-comment--resolved', '.pc-source-passage', '.pc-screen-note']
+const LOWER_RUNGS = ['.pc-comment', '.pc-comment--resolved', '.pc-source-passage', '.pc-screen-note', '.pc-shot-passage']
 
 describe('the marks ladder', () => {
   it('states an explicit priority rule for every rung the find hit must beat', () => {
@@ -42,14 +42,56 @@ describe('the marks ladder', () => {
     }
   })
 
+  it('keeps the find hit ahead of the underline PAIRS and the TRIPLE too (ADR 0054)', () => {
+    // The pair rules below are themselves (0,2,0), the same specificity as
+    // `.pc-find-current.pc-source-passage` — so without these longer compounds, file
+    // order would decide find-vs-pair on a doubly-marked span, the exact pathology the
+    // single-class table was written to end.
+    expect(marks).toContain('.pc-find-current.pc-source-passage.pc-screen-note')
+    expect(marks).toContain('.pc-find-current.pc-source-passage.pc-shot-passage')
+    expect(marks).toContain('.pc-find-current.pc-screen-note.pc-shot-passage')
+    expect(marks).toContain('.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage')
+  })
+
+  it('states a winner for every co-resident underline pair, and for the triple', () => {
+    // ProseMirror merges overlapping inline decorations' classes onto ONE span, so the
+    // three underline kinds really do meet on one element. Each pairing gets a stated
+    // winner at compound specificity: the higher rung's underline draws.
+    const pairSourceScreen = marks.match(/\.pc-source-passage\.pc-screen-note[^{]*\{([^}]*)\}/)
+    const pairSourceShot = marks.match(/\.pc-source-passage\.pc-shot-passage\s*\{([^}]*)\}/)
+    // The two source-wins pairs are one grouped rule; both selectors must be present
+    // and the block draws the source link's SOLID voice.
+    expect(pairSourceScreen?.[1]).toContain('text-decoration-style: solid')
+    expect(pairSourceShot?.[1] ?? pairSourceScreen?.[1]).toContain('text-decoration-style: solid')
+    expect(marks).toContain('.pc-source-passage.pc-shot-passage')
+    // Screen note beats shot passage: the DOTTED voice draws.
+    const pairScreenShot = marks.match(/\.pc-screen-note\.pc-shot-passage\s*\{([^}]*)\}/)
+    expect(pairScreenShot?.[1]).toContain('text-decoration-style: dotted')
+    // And the triple has its OWN rule at (0,3,0): on a triply-marked span the two pair
+    // rules tie at (0,2,0), so without this, file order would decide again.
+    const triple = marks.match(/\.pc-source-passage\.pc-screen-note\.pc-shot-passage\s*\{([^}]*)\}/)
+    expect(triple?.[1]).toContain('text-decoration-style: solid')
+  })
+
   it('gives every anchored kind its own voice, and no two of them the same one', () => {
     // A comment is a FILL. A source link is a SOLID underline. A screen-note anchor is a
-    // DOTTED one. Told apart by treatment first, so they read apart without colour.
+    // DOTTED one. A shot passage is a DASHED one (ADR 0054, closing B9(1)). Told apart
+    // by treatment first, so they read apart without colour.
     expect(marks).toMatch(/\.pc-comment \{[^}]*background-color/)
     expect(marks).toMatch(/\.pc-source-passage \{[^}]*text-decoration-style: solid/)
     expect(marks).toMatch(/\.pc-screen-note \{[^}]*text-decoration-style: dotted/)
+    expect(marks).toMatch(/\.pc-shot-passage \{[^}]*text-decoration-style: dashed/)
     // …and the source link carries no fill, which is what made it erase the find ring.
     expect(marks).not.toMatch(/\.pc-source-passage \{[^}]*background/)
+  })
+
+  it('draws the shot passage in a categorical token that is neither the accent nor a red', () => {
+    const rung = marks.match(/\.pc-shot-passage\s*\{([^}]*)\}/)?.[1] ?? ''
+    // `--w-chart-3`: chart-1 is the accent's own hex (the find ring already wears it)
+    // and chart-5 is a red, which under text reads as a verdict (ADR 0004).
+    expect(rung).toContain('text-decoration-color: var(--w-chart-3)')
+    expect(rung).toContain('text-decoration-thickness: 1px')
+    expect(rung).not.toContain('currentcolor')
   })
 
   it('has no wavy underline anywhere — that is the browser\'s error language', () => {

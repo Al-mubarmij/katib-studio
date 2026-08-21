@@ -101,33 +101,37 @@ import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
-import { ALL_MARKS_SHOWN, type CanvasMarkVisibility } from './canvas/chrome'
+import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
+import { anchoredChooserRows } from './anchoredRecords'
+import { type MenuBarItem } from './MenuBar'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
+import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { VersionComparisonLens } from './VersionComparisonLens'
 import { LineageLine } from './LineageLine'
 import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
 import './editor.css'
 
+/**
+ * What one Properties-dock reveal names (ADR 0054, closing B7f): which record or
+ * control to reach once the dock is open on the right tab. The first three are the
+ * original hand-copied callers, converged; the last two are the marked-range clicks
+ * that made a fourth copy due.
+ */
+type PropertiesRevealTarget =
+  | { kind: 'role'; sectionId: string }
+  | { kind: 'lock-draft' }
+  | { kind: 'runtime-target' }
+  | { kind: 'comment'; id: string; sectionId: string }
+  | { kind: 'source-link'; id: string; sectionId: string }
+
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
 
-/**
- * How long the jump PULSE is held before it is taken off (ADR 0023). Matched to the
- * CSS animation in `projectTree.css`, which follows Chrome DevTools' own 1.4s
- * dwell-then-decay — long enough to survive the scroll and a beat of eye travel.
- */
-const PULSE_MS = 1400
 /** How long to let a smooth scroll settle before starting the pulse, when `scrollend`
  *  is unavailable or the target needed no scrolling at all. */
 const SCROLL_SETTLE_MS = 320
-
-/** Read a Warraq design token's live value, so the pulse never hardcodes a colour. */
-function readToken(name: string): string {
-  if (typeof window === 'undefined') return 'transparent'
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'transparent'
-}
 
 /**
  * How many undo toasts are shown at once. Removing a run of sections must not bury
@@ -392,6 +396,14 @@ export interface EditorCommandBridge {
   marks: CanvasMarkVisibility
   setAllMarks: (shown: boolean) => void
   toggleMark: (kind: keyof CanvasMarkVisibility) => void
+  /**
+   * The shot list's own pack label ('Shot list' where the pack declares no other) —
+   * what the View ▸ Marks row for shot passages is called (ADR 0054). The same value
+   * the selection bar and the tree row already show, resolved here because only this
+   * page holds the deliverables profile; a label hardcoded in `commands.ts` would be
+   * the one surface that stopped following the pack (ADR 0002).
+   */
+  shotListLabel: string
   /** How wide the writing runs (View ▸ Editor width, N1). */
   editorWidth: EditorWidthId
   setEditorWidth: (width: EditorWidthId) => void
@@ -1187,7 +1199,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const [marks, setMarks] = useState<CanvasMarkVisibility>(ALL_MARKS_SHOWN)
   const setAllMarks = useCallback((shown: boolean) => {
-    setMarks({ comments: shown, sourceLinks: shown, screenNotes: shown })
+    setMarks({ comments: shown, sourceLinks: shown, screenNotes: shown, shotPassages: shown })
   }, [])
   const toggleMark = useCallback((kind: keyof CanvasMarkVisibility) => {
     setMarks((current) => ({ ...current, [kind]: !current[kind] }))
@@ -1360,6 +1372,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /**
    * The PULSE (ADR 0023) — the short highlight a locator leaves on the place it just
    * took you to, so the eye can find it without the tool having to announce anything.
+   * The frames themselves live in `pulse.ts` now, shared with the Inspector's card
+   * reveal (ADR 0054) — this wrapper owns only what is section-specific: waiting for
+   * the scroll, and restarting cleanly when the same target is pulsed twice.
    *
    * It waits for the scroll to settle before it starts: a highlight that begins during
    * a smooth scroll is usually over by the time you arrive, and smooth-scroll duration
@@ -1376,37 +1391,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // Restart cleanly if the same target is pulsed twice in a row.
     pulseAnimations.current.get(id)?.cancel()
 
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
 
     const start = () => {
-      // DELIBERATELY the Web Animations API rather than a CSS class. A section's
-      // element belongs to ProseMirror, which rewrites `class` on its nodes whenever
-      // it re-renders — a `.pc-pulse` class is silently stripped before it is ever
-      // seen. An animation is not an attribute, so PM cannot erase it, and this needs
-      // no new decoration plugin in the canvas.
-      const tint = readToken('--w-accent-nile-tint')
-      const accent = readToken('--w-accent-nile')
-      const bar = `inset 2px 0 0 ${accent}`
-      // Chrome DevTools' own shape: hold the colour to 80%, release it in the last
-      // fifth, once. Under reduced motion the colour is simply held — a colour change
-      // is not "motion animation" (WCAG 2.3.3), so the cue stays rather than vanishing.
-      const frames = reduced
-        ? [
-            { backgroundColor: tint, boxShadow: bar },
-            { backgroundColor: tint, boxShadow: bar },
-          ]
-        : [
-            { backgroundColor: tint, boxShadow: bar, offset: 0 },
-            { backgroundColor: tint, boxShadow: bar, offset: 0.8 },
-            { backgroundColor: 'transparent', boxShadow: bar, offset: 1 },
-          ]
-      const animation = el.animate(frames, {
-        duration: PULSE_MS,
-        iterations: 1,
-        easing: reduced ? 'linear' : 'cubic-bezier(0, 0, 0.2, 1)',
-      })
+      const animation = startPulse(el)
+      if (!animation) return
       animation.addEventListener('finish', () => pulseAnimations.current.delete(id))
       pulseAnimations.current.set(id, animation)
     }
@@ -1510,29 +1499,93 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
+   * ONE REVEAL, FOUR CALLERS (ADR 0054, closing B7f). `editSectionRole`, `openLockDraft`
+   * and `showRuntimeTarget` were three hand-copies of the same move — open the
+   * Properties dock, pick the tab, then reach a control once the tab has rendered —
+   * and B7f's own trigger said the extraction is owed "the moment a fourth copy
+   * appears". The fourth is here: a click on a marked range reveals that comment's
+   * card or that source link's row (ADR 0054). So the move is now ONE function and one
+   * effect, and each caller only says WHAT to reveal.
+   *
+   * The dock-side kinds ('comment' / 'source-link') hand the reach-and-light step to
+   * the Inspector itself (its cards own their DOM), through the `revealComment` /
+   * `revealSourceLink` props below; the three original kinds keep their exact reach
+   * here, unchanged — they sit on F4-tested paths.
+   *
+   * The token makes a REPEAT press reveal again (the bump counter the originals used);
+   * the effect clears the state after acting so a later tab switch cannot replay a
+   * stale focus steal — which is why the original role effect cleared too.
+   */
+  const [propertiesReveal, setPropertiesReveal] = useState<{
+    target: PropertiesRevealTarget
+    token: number
+  } | null>(null)
+  const revealToken = useRef(0)
+  const revealInProperties = useCallback((target: PropertiesRevealTarget) => {
+    // The kinds that name a section pick it first, so the section-scoped Inspector is
+    // showing the right section before anything is reached for (ADR 0054 §5).
+    if (target.kind === 'role' || target.kind === 'comment' || target.kind === 'source-link') {
+      setPickedSectionId(target.sectionId)
+    }
+    setShowProperties(true)
+    setPropertiesTab(target.kind === 'lock-draft' ? 'history' : 'inspector')
+    revealToken.current += 1
+    setPropertiesReveal({ target, token: revealToken.current })
+  }, [])
+  useEffect(() => {
+    if (!propertiesReveal) return
+    const { target } = propertiesReveal
+    // The Inspector's own cards light themselves (CommentsGroup / SourcesGroup read
+    // the reveal as a prop and report back through onRevealed below).
+    if (target.kind === 'comment' || target.kind === 'source-link') return
+    // The control exists only after the dock and tab have rendered — which is exactly
+    // when an effect runs. A timer here would be a guess about how long React takes.
+    if (target.kind === 'role') {
+      const select = document.getElementById(`ed-insp-role-${target.sectionId}`)
+      if (!(select instanceof HTMLSelectElement)) return
+      setPropertiesReveal(null)
+      select.focus()
+      select.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (target.kind === 'lock-draft') {
+      const el = document.querySelector<HTMLInputElement>('.ed-versions-lock-input')
+      if (!el) return
+      setPropertiesReveal(null)
+      el.focus()
+      el.select()
+      return
+    }
+    // runtime-target. The row is the last of the last card in a panel that scrolls
+    // (~1300px down at 720p, which is the whole of C-051), so the reveal is the point
+    // — `focus()` alone relies on the browser's own scrolling.
+    const el = document.getElementById('ed-insp-target-minutes')
+    if (!(el instanceof HTMLInputElement)) return
+    setPropertiesReveal(null)
+    el.focus()
+    el.scrollIntoView({ block: 'nearest' })
+  }, [propertiesReveal, selectedSectionId, propertiesTab, showProperties])
+  /** The Inspector's card reveals, cleared when the card reports it has lit. */
+  const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
+  const revealComment =
+    propertiesReveal?.target.kind === 'comment'
+      ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
+      : null
+  const revealSourceLink =
+    propertiesReveal?.target.kind === 'source-link'
+      ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
+      : null
+
+  /**
    * The canvas's role MARKER, pressed (N1, GAP 18c). A role has one home — the
    * Inspector's Role select (ADR 0013) — so this reveals and focuses that exact control
    * rather than growing a second one in the canvas. The marker is the way in; the select
    * is still the place.
    */
-  const [pendingRoleFocus, setPendingRoleFocus] = useState<string | null>(null)
-  const editSectionRole = useCallback((id: string) => {
-    setPickedSectionId(id)
-    setShowProperties(true)
-    setPropertiesTab('inspector')
-    setPendingRoleFocus(id)
-  }, [])
-  useEffect(() => {
-    if (!pendingRoleFocus) return
-    // The Inspector re-renders around the section that was just picked, so the select
-    // for THIS section exists only after that render — which is exactly when an effect
-    // runs. A timer here would be a guess about how long React takes.
-    const select = document.getElementById(`ed-insp-role-${pendingRoleFocus}`)
-    if (!(select instanceof HTMLSelectElement)) return
-    setPendingRoleFocus(null)
-    select.focus()
-    select.scrollIntoView({ block: 'nearest' })
-  }, [pendingRoleFocus, selectedSectionId, propertiesTab, showProperties])
+  const editSectionRole = useCallback(
+    (id: string) => revealInProperties({ kind: 'role', sectionId: id }),
+    [revealInProperties],
+  )
 
   // Selection follows the caret through ProseCanvas's explicit callback. The focus
   // listener also preserves selection when a section tool receives keyboard focus.
@@ -1873,51 +1926,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   // File ▸ Lock draft… — the same History tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
-  // The field lives inside the Properties dock, so we reach it by its DOM marker once
-  // the tab has rendered (the way the manuscript reaches a section by data-section-id).
-  // A bump counter drives the effect, so repeating the command re-focuses the field.
-  const [lockFocusBump, setLockFocusBump] = useState(0)
-  const openLockDraft = useCallback(() => {
-    setShowProperties(true)
-    setPropertiesTab('history')
-    setLockFocusBump((n) => n + 1)
-  }, [])
-  useEffect(() => {
-    if (lockFocusBump === 0) return
-    const el = document.querySelector<HTMLInputElement>('.ed-versions-lock-input')
-    if (!el) return
-    el.focus()
-    el.select()
-  }, [lockFocusBump])
+  // One of the four callers of `revealInProperties` (ADR 0054, B7f) — the reach itself
+  // is in the shared effect above.
+  const openLockDraft = useCallback(
+    () => revealInProperties({ kind: 'lock-draft' }),
+    [revealInProperties],
+  )
 
   /**
    * The runtime target's pointers, from Packaging and the Brief (F6, C-051; ADR 0050
    * §6b). The number stays where ADR 0013 put it — the Inspector's Document card — and
    * the two surfaces a writer actually hunted on get a control that OPENS that home
-   * rather than a second copy of the field.
-   *
-   * Same reveal as `openLockDraft` directly above and as `editSectionRole`'s marker:
-   * show the dock, pick the tab, then reach the field by its own DOM id once the tab
-   * has rendered. The bump counter is what makes a second press re-focus a field that
-   * is already on screen. Nothing greys it — the Properties dock renders beside every
+   * rather than a second copy of the field. Another `revealInProperties` caller
+   * (ADR 0054, B7f); nothing greys it — the Properties dock renders beside every
    * project view, and both pointer surfaces only exist with a document open.
    */
-  const [targetFocusBump, setTargetFocusBump] = useState(0)
-  const showRuntimeTarget = useCallback(() => {
-    setShowProperties(true)
-    setPropertiesTab('inspector')
-    setTargetFocusBump((n) => n + 1)
-  }, [])
-  useEffect(() => {
-    if (targetFocusBump === 0) return
-    const el = document.getElementById('ed-insp-target-minutes')
-    if (!(el instanceof HTMLInputElement)) return
-    el.focus()
-    // The row is the last of the last card in a panel that scrolls (~1300px down at
-    // 720p, which is the whole of C-051), so the reveal is the point — `focus()` alone
-    // relies on the browser's own scrolling.
-    el.scrollIntoView({ block: 'nearest' })
-  }, [targetFocusBump])
+  const showRuntimeTarget = useCallback(
+    () => revealInProperties({ kind: 'runtime-target' }),
+    [revealInProperties],
+  )
 
   // ---- Find and replace (Edit ▸ Find and replace / ⌘F) -------------------
   // The familiar find bar: a query over the whole document, walked match-by-match,
@@ -2257,6 +2284,87 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sticky: true,
     })
   }, [addShotRow, deliverablesProfile, openShotRow, showNotice, dismissNotice])
+
+  /**
+   * A CLICK ON A MARKED RANGE OPENS ITS RECORD (ADR 0054). One record, one home —
+   * every route below is a door that already exists, never a new surface:
+   *
+   *  · a comment → the Properties dock's Inspector tab, that card lit
+   *    (Scrivener's click-reveals-the-Inspector, the architectural match);
+   *  · a source link → the Inspector's Sources group, that row lit — same reveal;
+   *  · a screen note → `openScreenNote`, the EXACT route the marking notice's
+   *    "Open it" ran once (ADR 0050's own door, now standing);
+   *  · a shot row → `openShotRow`, likewise.
+   *
+   * SEVERAL records on the same words → a chooser at the pointer (below), because the
+   * text never disambiguates; the record side does (Final Draft's counted marker,
+   * Confluence's "related comment(s)" — `research/annotated-text-interaction.md`).
+   */
+  const openAnchoredRecord = useCallback(
+    (record: AnchoredRecordRef) => {
+      if (!activeDocument) return
+      switch (record.kind) {
+        case 'comment': {
+          const comment = (activeDocument.comments ?? []).find((c) => c.id === record.id)
+          if (!comment) return
+          revealInProperties({ kind: 'comment', id: comment.id, sectionId: comment.anchor.sectionId })
+          return
+        }
+        case 'sourceLink': {
+          const link = (activeDocument.passageLinks ?? []).find((l) => l.id === record.id)
+          if (!link) return
+          revealInProperties({ kind: 'source-link', id: link.id, sectionId: link.manuscript.sectionId })
+          return
+        }
+        case 'screenNote': {
+          const note = (deliverablesOf(activeDocument).screenNotes ?? []).find((n) => n.id === record.id)
+          if (!note) return
+          openScreenNote(
+            note.id,
+            note.kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text',
+          )
+          return
+        }
+        case 'shotRow':
+          openShotRow(record.id)
+      }
+    },
+    [activeDocument, revealInProperties, openScreenNote, openShotRow],
+  )
+  /** Several records under one click: the chooser's place and rows (null = closed). */
+  const [recordChooser, setRecordChooser] = useState<{
+    records: readonly AnchoredRecordRef[]
+    x: number
+    y: number
+  } | null>(null)
+  const closeRecordChooser = useCallback(() => setRecordChooser(null), [])
+  const onOpenAnchoredRecords = useCallback(
+    (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => {
+      if (records.length === 0) return
+      const [first] = records
+      if (records.length === 1 && first) {
+        openAnchoredRecord(first)
+        return
+      }
+      setRecordChooser({ records, x: at.x, y: at.y })
+    },
+    [openAnchoredRecord],
+  )
+  // The chooser's rows, one per record, worded by `anchoredChooserRows` exactly as
+  // Findings words the same records. Built at render (not stored) so an undo that
+  // removes a record while the menu stands drops its row rather than showing a lie.
+  const recordChooserRows = useMemo<MenuBarItem[]>(
+    () =>
+      recordChooser && activeDocument
+        ? anchoredChooserRows(recordChooser.records, activeDocument).map((row) => ({
+            kind: 'action' as const,
+            id: row.id,
+            label: row.label,
+            run: () => openAnchoredRecord(row.record),
+          }))
+        : [],
+    [recordChooser, activeDocument, openAnchoredRecord],
+  )
 
   /**
    * Start `Link source passage` (ADR 0020, unchanged) and aim the writer at wherever
@@ -2781,6 +2889,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
+      // The pack's word for the shot list, already resolved for the selection bar —
+      // the View ▸ Marks row reads the same value (ADR 0054).
+      shotListLabel: screenNoteLabels?.shotList ?? 'Shot list',
       editorWidth,
       setEditorWidth,
       addSection: addSectionAndReveal,
@@ -2874,6 +2985,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
+      screenNoteLabels,
       editorWidth,
       addSectionAndReveal,
       showSkim,
@@ -3165,6 +3277,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}
           onEditRole={editSectionRole}
+          onOpenAnchoredRecords={onOpenAnchoredRecords}
           marks={marks}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -3386,6 +3499,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
             passageSelection={liveBodySelection}
+            revealComment={revealComment}
+            onCommentRevealed={clearPropertiesReveal}
+            revealSourceLink={revealSourceLink}
+            onSourceLinkRevealed={clearPropertiesReveal}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
@@ -3511,6 +3628,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           x={contextMenuAt.x}
           y={contextMenuAt.y}
           onClose={closeContextMenu}
+        />
+      ) : null}
+
+      {/* The stacked-marks chooser (ADR 0054): a plain click found SEVERAL records on
+          the same words, so the ONE ContextMenu implementation opens at the pointer
+          with one row per record, each worded exactly as Findings words it. The label
+          is the View menu's own family name for these kinds — "Marks" — because that
+          is what the click landed on. Same anchoring rule as the menu above. */}
+      {recordChooser && recordChooserRows.length > 0 ? (
+        <ContextMenu
+          key={`marks-${recordChooser.x}-${recordChooser.y}`}
+          label="Marks"
+          items={recordChooserRows}
+          x={recordChooser.x}
+          y={recordChooser.y}
+          onClose={closeRecordChooser}
         />
       ) : null}
 

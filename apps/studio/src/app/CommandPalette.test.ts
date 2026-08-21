@@ -83,7 +83,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     reelsLens: false,
     prompterLens: false,
     coverageLens: false,
-    marks: { comments: true, sourceLinks: true, screenNotes: true },
+    marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true },
+    shotListLabel: 'Shot list',
     setAllMarks: () => {},
     toggleMark: () => {},
     editorWidth: 'standard',
@@ -218,6 +219,7 @@ describe('buildCommandGroups', () => {
       'view.marks.comments',
       'view.marks.sourceLinks',
       'view.marks.screenNotes',
+      'view.marks.shotPassages',
     ])
     // Every kind starts SHOWN — every tool that ships this switch opens that way.
     for (const command of rows.filter((row) => row.checked)) {
@@ -227,6 +229,13 @@ describe('buildCommandGroups', () => {
     expect(setAllMarks).toHaveBeenCalledWith(false)
     rows.find((command) => command.id === 'view.marks.comments')?.run(ctx)
     expect(toggleMark).toHaveBeenCalledWith('comments')
+    // The fourth kind (ADR 0054): its toggle flips exactly its own key, and its label
+    // is the PACK's word for the shot list, read off the bridge — never a string of
+    // this menu's own.
+    rows.find((command) => command.id === 'view.marks.shotPassages')?.run(ctx)
+    expect(toggleMark).toHaveBeenCalledWith('shotPassages')
+    const shotRow = rows.find((command) => command.id === 'view.marks.shotPassages')
+    expect(typeof shotRow?.label === 'function' ? shotRow.label(ctx) : shotRow?.label).toBe('Shot list')
   })
 
   it('offers three named editor widths, with the studied default checked', () => {

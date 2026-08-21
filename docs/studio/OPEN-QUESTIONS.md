@@ -240,13 +240,9 @@ palette's computed paths — so this is a **studio-wide sourced debt**, not one 
 **To close it:** one label-only pass over every path string plus the accessible-form
 decision, in its own unit; not patched per-surface.
 
-### B7f. Three copies of "reveal the Properties dock and focus a row" — F6 step 8
-
-`editSectionRole`, `openLockDraft` and `showRuntimeTarget` in `EditorPage.tsx` are the
-same bump-counter reveal written three times; the third deliberately copied the second
-rather than refactoring mid-phase, because the first two sit on F4-tested paths.
-**To close it:** one extraction, its own unit; a `patterns.test.ts` row is owed the
-moment a fourth copy appears.
+_(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
+arrived exactly as the row predicted, and `revealInProperties` now carries all four.
+See §C.)_
 
 ### B7g. Should the runtime target get a third pointer? — F6 step 8, deliberately not decided
 
@@ -277,21 +273,18 @@ Exactly the control-does-nothing family F4/F6 exist to close, but it lives in AD
 0049's front-door code, not F6's scope. **To close it:** open the project to its empty
 state (or grey the button with the reason), decided against the front-door research.
 
-### B9. The anchored shot list has no canvas voice, and delivery stays per-section — ADR 0025 addendum
+### B9. Delivery stays per-section, not per-passage — ADR 0025 addendum
 
-Two things the shot-list re-shaping (de-personalization #4) deliberately did not build,
-each named in the ADR 0025 addendum. **(1)** A shot-passage anchor has no in-canvas
-decoration — a comment, a source link and a screen note each get a marks-ladder voice
-(ADR 0028), a shot row does not. Nothing is lost: the passage is visible and jumpable from
-the shot list, and its detachment surfaces in Findings, the aggregate notice and the row's
-own marker. **To close it:** add a shot-passage rung to the marks ladder and the
-`View ▸ Marks` toggles, reusing the existing anchor-decoration path — a visual enhancement,
-its own small unit. **(2)** Delivery is per-SECTION, not per-passage. This is a real
-production pattern (a section is often one delivery mode over many visual beats) and it
-preserves the shipped per-section canvas gutter marker; a finer grain would need the marker
-re-homed onto the anchor. **To close it:** an owner decision on whether per-passage delivery
-is wanted, then move `delivery` onto the anchored row and rework the canvas marker — its own
-ADR, because it changes FR-U264's shipped shape.
+_(Its other half — the shot passage's missing canvas voice — closed 2026-08-21 by ADR
+0054: the dashed rung, the View ▸ Marks row and the click-through shipped. See §C.)_
+
+Delivery is per-SECTION, not per-passage. The ADR 0025 addendum kept it there to preserve
+the shipped per-section canvas gutter marker; the 2026-08-21 research pass then found the
+trade puts delivery/mode per ROW everywhere it is documented (AV-script audio columns,
+rundown item types), and the owner's own test verdict points the same way ("sections
+should be for sorting"). **To close it:** the owner's word plus the follow-through — move
+`delivery` onto the anchored row and rework the canvas marker — its own ADR, because it
+changes FR-U264's shipped shape. Queued as a build unit of the feedback pass.
 
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
@@ -322,6 +315,14 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
 ---
 
 ## C. Answered — kept briefly so a closed question is not reopened
+
+- **B9(1) — the shot passage's canvas voice** — closed 2026-08-21 (ADR 0054): the dashed
+  `--w-chart-3` rung, the View ▸ Marks row, detached-draws-nothing, and the click-through
+  to the shot row all shipped together with the marked-text click work.
+- **B7f — three copies of "reveal a Properties row"** — closed 2026-08-21 (ADR 0054):
+  the fourth caller arrived (the comment/source-link click reveals), which was the row's
+  own stated trigger, and one `revealInProperties` now carries all four with the three
+  originals' behavior preserved.
 
 - **C-019 and C-020 needed a home.** The owner gave them one in F4 on 2026-08-20; both
   closed as not-a-defect (ADR 0047 §6).

@@ -591,3 +591,185 @@ describe('the Short row names where the short appears (ADR 0051)', () => {
     expect(SRC).toMatch(/marked && activeDocument \? \(\s*<div className="ed-insp-row">\s*<span className="w-label ed-insp-key">Appears at/)
   })
 })
+
+/**
+ * THE CARD LIGHTS UP when its marked range is clicked (ADR 0054 §5) — Word's
+ * anchor→card emphasis in this studio's one jump-pulse voice. The invariant, not the
+ * layout: the RIGHT article is scrolled to and pulsed, the page is told the reveal
+ * landed, and a reveal aimed at another section's card lights nothing here.
+ *
+ * jsdom implements neither `scrollIntoView` nor real WAAPI, so both are captured with
+ * this-recording stand-ins (the `NavigatorSections` stub idiom) — identity is the
+ * whole assertion.
+ */
+describe('the comment card and source row light on reveal (ADR 0054)', () => {
+  let scrolled: Element[] = []
+  let pulsed: Element[] = []
+  const animateDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+
+  beforeEach(() => {
+    scrolled = []
+    pulsed = []
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: HTMLElement) {
+        scrolled.push(this)
+      },
+    })
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      value(this: Element) {
+        pulsed.push(this)
+        return {
+          playState: 'finished',
+          cancel: () => {},
+          finish: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        } as unknown as Animation
+      },
+    })
+  })
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    if (animateDescriptor) Object.defineProperty(Element.prototype, 'animate', animateDescriptor)
+  })
+
+  function mountCommentsWithReveal() {
+    let latest: StudioValue | null = null
+    let setReveal: ((next: { id: string; token: number } | null) => void) | null = null
+    const onRevealed = vi.fn()
+
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      const [reveal, setRev] = useState<{ id: string; token: number } | null>(null)
+      setReveal = setRev
+      return (
+        <CommentsGroup
+          section={studio.activeDocument?.sections[0] ?? null}
+          selection={null}
+          onSelectionChange={() => undefined}
+          reveal={reveal}
+          onRevealed={onRevealed}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    const reveal = (next: { id: string; token: number } | null): void => {
+      act(() => setReveal?.(next))
+    }
+    return { studio, host: container, reveal, onRevealed }
+  }
+
+  it('scrolls to and pulses exactly the revealed card, then reports it lit', async () => {
+    const { studio, host, reveal, onRevealed } = mountCommentsWithReveal()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().editSection(sectionId, { body: 'alpha beta gamma' })
+      studio().addRangeComment(sectionId, 0, 5, 'first note')
+      studio().addRangeComment(sectionId, 6, 10, 'second note')
+    })
+    const target = studio().activeDocument!.comments![1]!.id
+
+    reveal({ id: target, token: 1 })
+    const card = [...(host?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
+      .find((item) => item.dataset.commentId === target)
+    expect(card).toBeDefined()
+    // The invariant: the RIGHT article was scrolled to and took the pulse — not its
+    // sibling, and not the group.
+    expect(scrolled).toEqual([card])
+    expect(pulsed).toEqual([card])
+    expect(onRevealed).toHaveBeenCalledTimes(1)
+
+    // A repeat click is a fresh token and lights the same card again.
+    reveal({ id: target, token: 2 })
+    expect(pulsed).toEqual([card, card])
+  })
+
+  it('lights nothing for a card the shown section does not hold — it waits, never mis-lights', async () => {
+    const { studio, reveal, onRevealed } = mountCommentsWithReveal()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const first = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().addSection(first)
+    })
+    const second = studio().activeDocument!.sections[1]!.id
+    act(() => {
+      studio().editSection(second, { body: 'other words here' })
+      studio().addRangeComment(second, 0, 5, 'elsewhere')
+    })
+    const elsewhere = studio().activeDocument!.comments![0]!.id
+    // The harness shows section ONE; the comment lives in section two. The reveal must
+    // not light some other card, and must not claim it landed.
+    reveal({ id: elsewhere, token: 1 })
+    expect(scrolled).toEqual([])
+    expect(pulsed).toEqual([])
+    expect(onRevealed).not.toHaveBeenCalled()
+  })
+
+  it('scrolls to and pulses the revealed source-link row the same way', async () => {
+    let latest: StudioValue | null = null
+    let setReveal: ((next: { id: string; token: number } | null) => void) | null = null
+    const onRevealed = vi.fn()
+
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      const [reveal, setRev] = useState<{ id: string; token: number } | null>(null)
+      setReveal = setRev
+      return (
+        <SourcesGroup
+          section={studio.activeDocument?.sections[0] ?? null}
+          selection={null}
+          reveal={reveal}
+          onRevealed={onRevealed}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta' }))
+    act(() => studio().addMaterial())
+    const materialId = studio().activeDocument!.materials![0]!.id
+    act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta' }))
+    act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
+    act(() => { studio().linkMaterialPassage(materialId, 13, 17, sectionId, 17, 21) })
+    const linkId = studio().activeDocument!.passageLinks![1]!.id
+
+    act(() => setReveal?.({ id: linkId, token: 1 }))
+    const row = [...(container?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
+      .find((item) => item.dataset.passageLinkId === linkId)
+    expect(row).toBeDefined()
+    expect(scrolled).toEqual([row])
+    expect(pulsed).toEqual([row])
+    expect(onRevealed).toHaveBeenCalledTimes(1)
+  })
+})

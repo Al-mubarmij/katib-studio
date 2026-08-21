@@ -14,8 +14,8 @@ import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type TextMarkKind } from '@katib/core'
 import { routeUndo } from '@/features/session/undoRoute'
-import { chromeSignature, type CanvasChrome } from './chrome'
-import { FIND_CURRENT_CLASS, FIND_HIT_CLASS } from './find'
+import { chromeSignature, type AnchoredRecordRef, type CanvasChrome } from './chrome'
+import { FIND_CURRENT_CLASS, FIND_HIT_CLASS, matchRanges } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
@@ -303,17 +303,21 @@ describe('the page the writer sees', () => {
  */
 describe('the marks the canvas draws', () => {
   const ANCHORS = {
-    comments: [{ sectionId: 'a', start: 2, end: 6, state: 'open' as const, attached: true }],
+    comments: [{ id: 'c1', sectionId: 'a', start: 2, end: 6, state: 'open' as const, attached: true }],
     passageLinks: [{ id: 'l1', sectionId: 'a', start: 0, end: 1, attached: true }],
     screenNotes: [{ id: 'n1', sectionId: 'b', start: 0, end: 5, attached: true }],
+    shots: [{ id: 's1', sectionId: 'a', start: 7, end: 11, attached: true }],
   }
 
-  it('draws a comment, a source link AND a screen-note anchor', () => {
+  it('draws a comment, a source link, a screen-note anchor AND a shot passage', () => {
     const { view: editor } = mount(chromeWith(ANCHORS))
     expect(editor.dom.querySelector('.pc-comment')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).not.toBeNull()
     // The one that drew NOTHING before N1, though its record has always existed.
     expect(editor.dom.querySelector('.pc-screen-note')).not.toBeNull()
+    // …and the one that drew nothing until ADR 0054, though ADR 0025's addendum had
+    // already named the gap (B9(1)).
+    expect(editor.dom.querySelector('.pc-shot-passage')).not.toBeNull()
   })
 
   it('draws nothing for a DETACHED anchor of any kind — it has no range left', () => {
@@ -322,31 +326,35 @@ describe('the marks the canvas draws', () => {
         comments: [{ ...ANCHORS.comments[0]!, attached: false }],
         passageLinks: [{ ...ANCHORS.passageLinks[0]!, attached: false }],
         screenNotes: [{ ...ANCHORS.screenNotes[0]!, attached: false }],
+        shots: [{ ...ANCHORS.shots[0]!, attached: false }],
       }),
     )
     expect(editor.dom.querySelector('.pc-comment')).toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).toBeNull()
     expect(editor.dom.querySelector('.pc-screen-note')).toBeNull()
+    expect(editor.dom.querySelector('.pc-shot-passage')).toBeNull()
   })
 
   it('hides exactly the kind View ▸ Marks names, and leaves the others drawn', () => {
     const { view: editor, box } = mount(
-      chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: true, screenNotes: true } }),
+      chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true } }),
     )
     expect(editor.dom.querySelector('.pc-comment')).toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-screen-note')).not.toBeNull()
+    expect(editor.dom.querySelector('.pc-shot-passage')).not.toBeNull()
 
-    box.current = { ...box.current, marks: { comments: true, sourceLinks: false, screenNotes: false } }
+    box.current = { ...box.current, marks: { comments: true, sourceLinks: false, screenNotes: false, shotPassages: false } }
     editor.dispatch(editor.state.tr)
     expect(editor.dom.querySelector('.pc-comment')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).toBeNull()
     expect(editor.dom.querySelector('.pc-screen-note')).toBeNull()
+    expect(editor.dom.querySelector('.pc-shot-passage')).toBeNull()
   })
 
   it('takes a change of what is SHOWN as a change worth redrawing', () => {
     const shown = chromeWith({ ...ANCHORS })
-    const hidden = chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: false, screenNotes: false } })
+    const hidden = chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: false, screenNotes: false, shotPassages: false } })
     expect(chromeSignature(shown)).not.toBe(chromeSignature(hidden))
   })
 
@@ -371,6 +379,72 @@ describe('the marks the canvas draws', () => {
     expect(seen).toEqual(['b'])
     // Prevented, so reaching for the marker cannot throw the caret out of a sentence.
     expect(event.defaultPrevented).toBe(true)
+  })
+
+  /**
+   * A CLICK ON A MARKED RANGE reports the records under it (ADR 0054). jsdom cannot
+   * drive ProseMirror's real mouse pipeline, so these call the plugin's own
+   * `handleClick` prop with an engine-resolved position — the handler level, which is
+   * exactly what the pipeline would call. The pure resolution (`anchoredRecordsAt`) is
+   * covered beside it in `rangeComments.test.ts`.
+   */
+  it('reports the record behind a clicked mark, and never claims the click', () => {
+    const opened: { records: readonly AnchoredRecordRef[]; at: { x: number; y: number } }[] = []
+    const { view: editor } = mount(
+      chromeWith({
+        ...ANCHORS,
+        onOpenAnchoredRecords: (records, at) => opened.push({ records, at }),
+      }),
+    )
+    const inComment = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
+    const event = new MouseEvent('click', { clientX: 12, clientY: 30 })
+    const claimed = editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, event))
+    // Falsy, always: `someProp` returns the first TRUTHY answer, so a handler that
+    // claimed the click would surface as `true` here. It must not — the handler only
+    // observes, and the caret must still land (ADR 0003).
+    expect(claimed).toBeFalsy()
+    expect(opened).toEqual([{ records: [{ kind: 'comment', id: 'c1' }], at: { x: 12, y: 30 } }])
+    // A press on unmarked words reports nothing at all.
+    const inPlainText = matchRanges(editor.state.doc, { sectionId: 'b', field: 'body', start: 6, end: 10 })[0]!
+    editor.someProp('handleClick', (f) => f(editor, inPlainText.from + 1, event))
+    expect(opened).toHaveLength(1)
+  })
+
+  it('reports EVERY record where marks stack, and none where a kind is hidden', () => {
+    const opened: (readonly AnchoredRecordRef[])[] = []
+    const stacked = {
+      ...ANCHORS,
+      // A shot passage over the SAME words as the comment — the stacked case.
+      shots: [{ id: 's1', sectionId: 'a', start: 2, end: 6, attached: true }],
+    }
+    const { view: editor, box } = mount(
+      chromeWith({ ...stacked, onOpenAnchoredRecords: (records) => opened.push(records) }),
+    )
+    const inBoth = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
+    const event = new MouseEvent('click', { clientX: 0, clientY: 0 })
+    editor.someProp('handleClick', (f) => f(editor, inBoth.from + 1, event))
+    expect(opened[0]).toEqual([
+      { kind: 'comment', id: 'c1' },
+      { kind: 'shotRow', id: 's1' },
+    ])
+    // Hide comments (View ▸ Marks) and the same click sees only the shot passage: a
+    // mark that is not drawn is not a click target either.
+    box.current = { ...box.current, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true } }
+    editor.dispatch(editor.state.tr)
+    editor.someProp('handleClick', (f) => f(editor, inBoth.from + 1, event))
+    expect(opened[1]).toEqual([{ kind: 'shotRow', id: 's1' }])
+  })
+
+  it('leaves a modifier press to the engine — extend-selection must stay extend-selection', () => {
+    const opened: (readonly AnchoredRecordRef[])[] = []
+    const { view: editor } = mount(
+      chromeWith({ ...ANCHORS, onOpenAnchoredRecords: (records) => opened.push(records) }),
+    )
+    const inComment = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
+    for (const init of [{ shiftKey: true }, { metaKey: true }, { ctrlKey: true }, { altKey: true }, { button: 1 }]) {
+      editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, new MouseEvent('click', init)))
+    }
+    expect(opened).toHaveLength(0)
   })
 })
 

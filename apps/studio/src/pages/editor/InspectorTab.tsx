@@ -53,6 +53,7 @@ import {
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChipRadioGroup } from './ChipRadioGroup'
+import { startPulse } from './pulse'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
@@ -91,6 +92,16 @@ interface InspectorTabProps {
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
+  /**
+   * Light one comment card / source-link row (ADR 0054): the writer clicked its marked
+   * range in the manuscript, so its card scrolls into view and takes the jump-pulse —
+   * Word's anchor→card emphasis, in this studio's own pulse voice. The token makes a
+   * repeat click light it again; `onRevealed` reports the card has lit.
+   */
+  revealComment?: { id: string; token: number } | null
+  onCommentRevealed?: () => void
+  revealSourceLink?: { id: string; token: number } | null
+  onSourceLinkRevealed?: () => void
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -324,10 +335,15 @@ export function CommentsGroup({
   section,
   selection,
   onSelectionChange,
+  reveal = null,
+  onRevealed,
 }: {
   section: Section | null
   selection: CanvasBodySelection | null
   onSelectionChange: (selection: CanvasBodySelection | null) => void
+  /** Light this comment's card — the clicked mark's way in (ADR 0054). */
+  reveal?: { id: string; token: number } | null
+  onRevealed?: () => void
 }) {
   const { activeDocument, addRangeComment, removeRangeComment } = useStudio()
   /**
@@ -400,6 +416,28 @@ export function CommentsGroup({
     pendingRemovalFocusRef.current = comments[index + 1]?.id ?? comments[index - 1]?.id ?? null
     removeRangeComment(comment.id)
   }
+
+  /**
+   * THE CARD LIGHTS UP when its marked range is clicked (ADR 0054 §5) — Word's
+   * anchor→card emphasis, Scrivener's "the relevant comment is highlighted", drawn in
+   * this studio's ONE jump-pulse voice (`pulse.ts`) rather than an animation of its
+   * own. Scroll first, then pulse, then report — and NO focus move: the caret just
+   * landed in the writing and must stay there (the click's other half).
+   *
+   * It waits without clearing while the card is not rendered yet (the section pick and
+   * this render race by one commit), which is why `comments` is a dependency: the
+   * effect re-runs when the list catches up.
+   */
+  useEffect(() => {
+    if (!reveal) return
+    const card = [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
+      .find((item) => item.dataset.commentId === reveal.id)
+    if (!card) return
+    card.scrollIntoView({ block: 'nearest' })
+    startPulse(card)
+    onRevealed?.()
+  }, [reveal, comments, onRevealed])
+
   return (
     <section ref={groupRef} className="ed-insp-card" aria-label="Comments">
       <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Comments</h3>
@@ -443,12 +481,17 @@ export function SourcesGroup({
   onJump,
   onJumpSource,
   onRepin,
+  reveal = null,
+  onRevealed,
 }: {
   section: Section | null
   selection: CanvasBodySelection | null
   onJump?: (link: MaterialPassageLink) => void
   onJumpSource?: (link: MaterialPassageLink) => void
   onRepin?: (linkId: string, sectionId: string, start: number, end: number) => void
+  /** Light this source link's row — the clicked mark's way in (ADR 0054). */
+  reveal?: { id: string; token: number } | null
+  onRevealed?: () => void
 }) {
   const { activeDocument, unlinkMaterialPassage } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
@@ -465,6 +508,17 @@ export function SourcesGroup({
       ?.querySelector<HTMLButtonElement>('button')
       ?.focus()
   }, [links])
+  // The row lights when its solid underline is clicked — the same scroll-then-pulse
+  // the Comments card above takes, in the same one voice (ADR 0054 §5). No focus move.
+  useEffect(() => {
+    if (!reveal) return
+    const row = [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
+      .find((item) => item.dataset.passageLinkId === reveal.id)
+    if (!row) return
+    row.scrollIntoView({ block: 'nearest' })
+    startPulse(row)
+    onRevealed?.()
+  }, [reveal, links, onRevealed])
   if (!section) return null
   return (
     <section ref={groupRef} className="ed-insp-card" aria-label="Sources">
@@ -1360,6 +1414,10 @@ export function InspectorTab({
   onJumpSourcePassage,
   onRepinManuscriptPassage,
   passageSelection = null,
+  revealComment = null,
+  onCommentRevealed,
+  revealSourceLink = null,
+  onSourceLinkRevealed,
 }: InspectorTabProps) {
   return (
     <div className="ed-insp">
@@ -1382,9 +1440,9 @@ export function InspectorTab({
 
       <ThreadsGroup key={section?.id ?? 'no-section'} section={section} />
 
-      <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} />
+      <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} reveal={revealComment} onRevealed={onCommentRevealed} />
 
-      <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} />
+      <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
       <TakesGroup section={section} />
 

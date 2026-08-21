@@ -74,6 +74,16 @@ interface PropertiesPanelProps {
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
+  /**
+   * A marked range was clicked in the manuscript (ADR 0054): light this comment's card
+   * / this source link's row in the Inspector. The token distinguishes a repeat click
+   * from the same reveal still standing; `onRevealed` reports the card has lit so the
+   * page can put the request down. Threaded, not owned — the dock decides nothing.
+   */
+  revealComment?: { id: string; token: number } | null
+  onCommentRevealed?: () => void
+  revealSourceLink?: { id: string; token: number } | null
+  onSourceLinkRevealed?: () => void
 
   // History data (the version graph + Lock draft)
   versions: DocumentVersion[]
@@ -112,6 +122,10 @@ export function PropertiesPanel({
   onJumpSourcePassage,
   onRepinManuscriptPassage,
   passageSelection,
+  revealComment,
+  onCommentRevealed,
+  revealSourceLink,
+  onSourceLinkRevealed,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
@@ -157,6 +171,10 @@ export function PropertiesPanel({
             onJumpSourcePassage={onJumpSourcePassage}
             onRepinManuscriptPassage={onRepinManuscriptPassage}
             passageSelection={passageSelection}
+            revealComment={revealComment}
+            onCommentRevealed={onCommentRevealed}
+            revealSourceLink={revealSourceLink}
+            onSourceLinkRevealed={onSourceLinkRevealed}
           />
         )}
         {activeTab === 'history' && (

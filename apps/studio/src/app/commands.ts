@@ -1483,7 +1483,8 @@ const REGISTRY: CommandEntry[] = [
    *
    * No `group` on these rows: a submenu is one flat run and draws no separators (see
    * `buildMenus`), so a group here would be configuration that does nothing. The two
-   * actions lead and the three checkboxes follow, in declaration order.
+   * actions lead and the four checkboxes follow, in declaration order (the fourth —
+   * shot passages — arrived with ADR 0054).
    */
   {
     id: 'view.marks.all',
@@ -1526,6 +1527,18 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.screenNotes ?? true,
     run: (c) => c.editor?.toggleMark('screenNotes'),
+  },
+  {
+    id: 'view.marks.shotPassages',
+    // The fourth anchored kind, drawn at last (ADR 0054, closing B9(1)). The label is
+    // the deliverables pack's OWN word for the shot list — the same value the selection
+    // bar, the menu row and the tree already show — resolved on the editor bridge, so
+    // this row can never call the feature something the pack does not (ADR 0002).
+    label: (c) => c.editor?.shotListLabel ?? 'Shot list',
+    menu: ['View', 'Marks'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.marks.shotPassages ?? true,
+    run: (c) => c.editor?.toggleMark('shotPassages'),
   },
 
   /**

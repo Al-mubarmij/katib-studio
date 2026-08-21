@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EditorState, TextSelection } from 'prosemirror-state'
-import { type DecorationSet } from 'prosemirror-view'
-import { chromePlugin, type CanvasChrome } from './chrome'
+import { DecorationSet } from 'prosemirror-view'
+import { anchoredMarkDecorations, anchoredRecordsAt, chromePlugin, type CanvasChrome } from './chrome'
 import { matchRanges } from './find'
 import { docToProse } from './sync'
 import { readCanvasBodySelection } from './useProseCanvas'
@@ -55,13 +55,17 @@ describe('canvas range comments', () => {
   it('decorates attached open/resolved comments and omits detached comments', () => {
     const doc = docToProse(source)
     const plugin = chromePlugin({ current: chrome([
-      { sectionId: 'a', start: 4, end: 10, state: 'open', attached: true },
-      { sectionId: 'a', start: 0, end: 3, state: 'resolved', attached: true },
-      { sectionId: 'b', start: 0, end: 5, state: 'open', attached: false },
+      { id: 'c1', sectionId: 'a', start: 4, end: 10, state: 'open', attached: true },
+      { id: 'c2', sectionId: 'a', start: 0, end: 3, state: 'resolved', attached: true },
+      { id: 'c3', sectionId: 'b', start: 0, end: 5, state: 'open', attached: false },
     ]) })
     const state = EditorState.create({ doc, plugins: [plugin] })
     const set = plugin.props.decorations?.call(plugin, state) as DecorationSet | null | undefined
-    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === true)).toHaveLength(2)
+    // Each spec names ITS comment (ADR 0054) — `{ comment: true }` could say a comment
+    // was here but never which card to open.
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c1')).toHaveLength(1)
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c2')).toHaveLength(1)
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c3')).toHaveLength(0)
   })
 
   it('decorates attached exact source pointers distinctly and omits detached endpoints', () => {
@@ -76,5 +80,61 @@ describe('canvas range comments', () => {
     const set = plugin.props.decorations?.call(plugin, state) as DecorationSet | null | undefined
     expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.passageLink === 'p1')).toHaveLength(1)
     expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.passageLink === 'p2')).toHaveLength(0)
+  })
+})
+
+/**
+ * WHAT A POSITION MEANS on marked words (ADR 0054): `anchoredRecordsAt` is the pure
+ * middle of the click — the plugin's `handleClick` only resolves the press to a
+ * position and asks this. Tested directly, the house pattern per `scrollSpy.ts`,
+ * because jsdom cannot click through ProseMirror.
+ */
+describe('anchoredRecordsAt', () => {
+  /** All four kinds stacked over the same six characters of section a. */
+  const stackedChrome = (): CanvasChrome => {
+    const configured = chrome([{ id: 'c1', sectionId: 'a', start: 4, end: 10, state: 'open', attached: true }])
+    configured.passageLinks = [{ id: 'p1', sectionId: 'a', start: 4, end: 10, attached: true }]
+    configured.screenNotes = [{ id: 'n1', sectionId: 'a', start: 4, end: 10, attached: true }]
+    configured.shots = [{ id: 's1', sectionId: 'a', start: 4, end: 10, attached: true }]
+    return configured
+  }
+
+  it('collects every kind covering the position, each with its record id', () => {
+    const doc = docToProse(source)
+    const set = DecorationSet.create(doc, anchoredMarkDecorations(doc, stackedChrome()))
+    const [range] = matchRanges(doc, { sectionId: 'a', field: 'body', start: 4, end: 10 })
+    expect(anchoredRecordsAt(set, range!.from + 1)).toEqual([
+      { kind: 'comment', id: 'c1' },
+      { kind: 'sourceLink', id: 'p1' },
+      { kind: 'screenNote', id: 'n1' },
+      { kind: 'shotRow', id: 's1' },
+    ])
+  })
+
+  it('answers nothing outside every mark, and nothing for a kind that is hidden', () => {
+    const doc = docToProse(source)
+    const shown = DecorationSet.create(doc, anchoredMarkDecorations(doc, stackedChrome()))
+    const [other] = matchRanges(doc, { sectionId: 'b', field: 'body', start: 0, end: 5 })
+    expect(anchoredRecordsAt(shown, other!.from + 1)).toEqual([])
+    // Hide two kinds: what is not drawn is not reported — the click sees the page.
+    const partly = stackedChrome()
+    partly.marks = { comments: false, sourceLinks: true, screenNotes: false, shotPassages: true }
+    const partlySet = DecorationSet.create(doc, anchoredMarkDecorations(doc, partly))
+    const [range] = matchRanges(doc, { sectionId: 'a', field: 'body', start: 4, end: 10 })
+    expect(anchoredRecordsAt(partlySet, range!.from + 1)).toEqual([
+      { kind: 'sourceLink', id: 'p1' },
+      { kind: 'shotRow', id: 's1' },
+    ])
+  })
+
+  it('reports a record once even where its anchor decorates several ranges', () => {
+    // Section a's body has a paragraph break, so a range spanning it becomes TWO
+    // decorations of one record; a press at their seam must not say the record twice.
+    const doc = docToProse(source)
+    const configured = chrome([{ id: 'c1', sectionId: 'a', start: 0, end: 14, state: 'open', attached: true }])
+    const set = DecorationSet.create(doc, anchoredMarkDecorations(doc, configured))
+    const ranges = matchRanges(doc, { sectionId: 'a', field: 'body', start: 0, end: 14 })
+    expect(ranges.length).toBeGreaterThan(1)
+    expect(anchoredRecordsAt(set, ranges[0]!.to)).toEqual([{ kind: 'comment', id: 'c1' }])
   })
 })

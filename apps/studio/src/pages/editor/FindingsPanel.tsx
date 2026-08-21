@@ -74,6 +74,29 @@ const categoryLabel = (category: FindingCategory): string =>
 const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
   kind === 'quote-card' ? 'Quote card' : 'On-screen text'
 
+/**
+ * How one anchored record is worded as a single row line — the canvas's click chooser
+ * reads THIS (ADR 0054), so a record can never be worded one way in Findings and
+ * another way in the menu over the page. Nothing here is new: the kind words are
+ * `categoryLabel`'s own (the chips and the row stamps below), the quote wears the same
+ * `“…”` the snippet line wears, and the joiner is the studio's standing em-dash voice
+ * ("Imported — source trail unknown", "Detached — the original words…").
+ */
+export function anchoredRecordRowLabel(
+  kind: 'comment' | 'sourceLink' | 'screenNote' | 'shotRow',
+  quote: string,
+): string {
+  const category =
+    kind === 'comment'
+      ? COMMENTS
+      : kind === 'sourceLink'
+        ? SOURCE_LINKS
+        : kind === 'screenNote'
+          ? SCREEN_NOTES
+          : SHOT_ROWS
+  return `${categoryLabel(category)} — “${quote}”`
+}
+
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */
   findings: CheckFinding[] | null
@@ -196,7 +219,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           {shownComments.map((comment) => (
             <li key={`comment-${comment.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpComment?.(comment)}>
-                <span className="w-stamp w-stamp--accent ed-findings-kind">Comments</span>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(COMMENTS)}</span>
                 <Bidi className="w-value ed-findings-msg">{comment.body}</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{comment.anchor.quote}”</Bidi>
                 <span className="w-meta ed-findings-where">{comment.anchor.state === 'attached' ? 'Open comment' : 'Detached comment'}</span>
@@ -211,7 +234,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             return (
               <li key={`source-link-${link.id}`}>
                 <button type="button" className="ed-findings-row" onClick={() => onJumpSourceLink?.(link)}>
-                  <span className="w-stamp w-stamp--accent ed-findings-kind">Source links</span>
+                  <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SOURCE_LINKS)}</span>
                   <Bidi className="w-value ed-findings-msg">{detached} endpoint detached</Bidi>
                   <Bidi className="w-meta ed-findings-snippet">“{link.material.quote}” ↔ “{link.manuscript.quote}”</Bidi>
                   <span className="w-meta ed-findings-where">Link recorded; source not checked</span>
@@ -222,7 +245,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           {shownScreenNotes.map((note) => (
             <li key={`screen-note-${note.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpScreenNote?.(note)}>
-                <span className="w-stamp w-stamp--accent ed-findings-kind">Screen notes</span>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SCREEN_NOTES)}</span>
                 <Bidi className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Bidi>
                 <span className="w-meta ed-findings-where">These words are no longer in the script</span>
@@ -232,7 +255,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           {shownShotRows.map((row) => (
             <li key={`shot-row-${row.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpShotRow?.(row)}>
-                <span className="w-stamp w-stamp--accent ed-findings-kind">Shot list</span>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SHOT_ROWS)}</span>
                 <Bidi className="w-value ed-findings-msg">Shot-list row detached</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{row.passage}”</Bidi>
                 <span className="w-meta ed-findings-where">These words are no longer in the script</span>

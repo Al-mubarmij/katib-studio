@@ -61,7 +61,13 @@ import {
 import { FormattingToolbar } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
 import { SelectionCommentBar } from './SelectionCommentBar'
-import { ALL_MARKS_SHOWN, type CanvasChrome, type CanvasFind, type CanvasMarkVisibility } from './chrome'
+import {
+  ALL_MARKS_SHOWN,
+  type AnchoredRecordRef,
+  type CanvasChrome,
+  type CanvasFind,
+  type CanvasMarkVisibility,
+} from './chrome'
 import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
 import '../takes.css'
@@ -141,6 +147,13 @@ interface ProseCanvasProps {
   deliveryLabels?: (sectionId: string) => string
   /** Take the writer to that section's row in the shot list — the mark's one home. */
   onOpenDelivery?: (sectionId: string) => void
+  /**
+   * A click landed on a marked range: the record(s) whose marks cover it, and where the
+   * pointer was (ADR 0054). The page routes one record to its home and raises its
+   * chooser for several — the canvas only reports. Optional, like `onEditRole`: without
+   * it the marks are simply inert, never broken.
+   */
+  onOpenAnchoredRecords?: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   /** Which anchored kinds are drawn (View ▸ Marks). All of them by default. */
   marks?: CanvasMarkVisibility
   /** Remove a section reversibly — the shell's Cuts-tray + undo-toast path. */
@@ -199,6 +212,7 @@ export function ProseCanvas({
   onEditRole,
   deliveryLabels,
   onOpenDelivery,
+  onOpenAnchoredRecords,
   marks,
   onRemove,
   threads,
@@ -377,7 +391,19 @@ export function ProseCanvas({
         end: note.anchor.end,
         attached: note.anchor.state === 'attached',
       })),
+      // The fourth member (ADR 0054, closing B9(1)): shot passages, read exactly the
+      // way the screen notes above are — same record store, same attached gate.
+      shots: (activeDocument ? (deliverablesOf(activeDocument).shots ?? []) : []).map((shot) => ({
+        id: shot.id,
+        sectionId: shot.anchor.sectionId,
+        start: shot.anchor.start,
+        end: shot.anchor.end,
+        attached: shot.anchor.state === 'attached',
+      })),
       comments: (activeDocument?.comments ?? []).map((comment) => ({
+        // The id rides along so the drawn mark is a followable pointer (ADR 0054) —
+        // a click on the tint can name the exact card to light in the Inspector.
+        id: comment.id,
         sectionId: comment.anchor.sectionId,
         start: comment.anchor.start,
         end: comment.anchor.end,
@@ -391,6 +417,7 @@ export function ProseCanvas({
         end: link.manuscript.end,
         attached: link.manuscript.state === 'attached',
       })),
+      onOpenAnchoredRecords,
     }),
     [
       find,
@@ -399,6 +426,7 @@ export function ProseCanvas({
       sectionInfo,
       handlers,
       marks,
+      onOpenAnchoredRecords,
       // The whole document, because the screen-note anchors are read through
       // `deliverablesOf` rather than off a field of their own. The repaint is still
       // guarded by `chromeSignature`, so an ordinary keystroke costs a memo and nothing

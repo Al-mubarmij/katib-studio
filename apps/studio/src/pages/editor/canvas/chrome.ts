@@ -54,6 +54,8 @@ export interface CanvasMarkVisibility {
   comments: boolean
   sourceLinks: boolean
   screenNotes: boolean
+  /** Shot-list passages (ADR 0054) — the fourth anchored kind finally drawn (B9(1)). */
+  shotPassages: boolean
 }
 
 /** Marks are shown by default — every tool surveyed that ships a toggle starts here. */
@@ -61,6 +63,19 @@ export const ALL_MARKS_SHOWN: CanvasMarkVisibility = {
   comments: true,
   sourceLinks: true,
   screenNotes: true,
+  shotPassages: true,
+}
+
+/**
+ * One anchored record a drawn mark points at (ADR 0054): the KIND names its one home
+ * (a comment card, a Sources row, a screen-note card, a shot-list row) and the id names
+ * the record in it. This is what a click on a marked range resolves to — the page above
+ * decides where each kind opens; the canvas only says what was under the pointer.
+ */
+export type AnchoredRecordKind = 'comment' | 'sourceLink' | 'screenNote' | 'shotRow'
+export interface AnchoredRecordRef {
+  kind: AnchoredRecordKind
+  id: string
 }
 
 export interface CanvasChrome {
@@ -72,7 +87,7 @@ export interface CanvasChrome {
   handlers: SectionToolsHandlers
   /** Which anchored kinds to draw. Absent means all of them (the default). */
   marks?: CanvasMarkVisibility
-  comments?: readonly { sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
+  comments?: readonly { id: string; sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
   passageLinks?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
   /**
    * On-screen text and quote-card anchors (ADR 0025) — the third member of the one
@@ -81,6 +96,19 @@ export interface CanvasChrome {
    * (`reference/canvas-markup-conventions-2026-08-17.md`, item 10).
    */
   screenNotes?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
+  /**
+   * Shot-list passages (ADR 0025 addendum, drawn by ADR 0054) — the fourth member of
+   * the same anchored family, the one B9(1) recorded as deliberately deferred: "a shot
+   * anchor has no in-canvas decoration yet". Same shape, same detached gate.
+   */
+  shots?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
+  /**
+   * A plain click landed on a marked range: here is every anchored record whose mark
+   * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
+   * to its one home — or raises its chooser when several records share the words. The
+   * canvas never decides; a canvas mounted without the page simply has inert marks.
+   */
+  onOpenAnchoredRecords?: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -114,14 +142,15 @@ export function chromeSignature(chrome: CanvasChrome): string {
         `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}.${s.delivery ?? ''}`,
     )
     .join(',')
-  const comments = (chrome.comments ?? []).map((comment) => `${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
+  const comments = (chrome.comments ?? []).map((comment) => `${comment.id}.${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
   const passageLinks = (chrome.passageLinks ?? []).map((link) => `${link.id}.${link.sectionId}.${link.start}.${link.end}.${link.attached ? 1 : 0}`).join(',')
   const screenNotes = (chrome.screenNotes ?? []).map((note) => `${note.id}.${note.sectionId}.${note.start}.${note.end}.${note.attached ? 1 : 0}`).join(',')
+  const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
-  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shown}`
+  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -149,6 +178,91 @@ export function caretSectionPos(doc: PMNode, headPos: number): number {
 export function sectionIdOfElement(target: EventTarget | null): string | null {
   if (!(target instanceof Element)) return null
   return target.closest('[data-section-id]')?.getAttribute('data-section-id') ?? null
+}
+
+/**
+ * The four anchored rungs as decorations (ADR 0028's ladder; the fourth added by
+ * ADR 0054). ONE builder rather than four inline loops, because two callers need the
+ * same answer: the `decorations` prop draws them, and the click handler asks which
+ * records sit under a press — and two hand-copies of "which anchors draw" is exactly
+ * how one of them would come to lie about the other.
+ *
+ * Every kind obeys the same two gates: the writer is showing this kind (View ▸ Marks),
+ * and this anchor still has a range to draw over. A detached anchor draws nothing here
+ * — it has no place left on the page, which is what "detached" means — and is answered
+ * in Findings instead.
+ *
+ * Each spec carries the record's ID, not a bare flag, so a decoration is a pointer
+ * that can be FOLLOWED (`anchoredRecordsAt`), the way the role marker and the delivery
+ * marker already are — the range marks were the only pointer-shaped things on the page
+ * that went nowhere (`research/annotated-text-interaction.md`).
+ */
+export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Decoration[] {
+  const decorations: Decoration[] = []
+  const marks = chrome.marks ?? ALL_MARKS_SHOWN
+  if (marks.comments) {
+    for (const comment of chrome.comments ?? []) {
+      if (!comment.attached) continue
+      for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: comment.id }))
+      }
+    }
+  }
+  if (marks.sourceLinks) {
+    for (const link of chrome.passageLinks ?? []) {
+      if (!link.attached) continue
+      for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
+      }
+    }
+  }
+  if (marks.screenNotes) {
+    for (const note of chrome.screenNotes ?? []) {
+      if (!note.attached) continue
+      for (const range of matchRanges(doc, { sectionId: note.sectionId, field: 'body', start: note.start, end: note.end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note' }, { screenNote: note.id }))
+      }
+    }
+  }
+  if (marks.shotPassages) {
+    for (const shot of chrome.shots ?? []) {
+      if (!shot.attached) continue
+      for (const range of matchRanges(doc, { sectionId: shot.sectionId, field: 'body', start: shot.start, end: shot.end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-shot-passage' }, { shotRow: shot.id }))
+      }
+    }
+  }
+  return decorations
+}
+
+/**
+ * Every anchored record whose drawn mark covers this document position — what a click
+ * on marked words means (ADR 0054). Pure, so the answer is testable without a browser
+ * (the house pattern, per `scrollSpy.ts`): the handler below only finds the position
+ * and hands the result up.
+ *
+ * De-duplicated by kind+id because one record can decorate several ranges (its anchor
+ * split across paragraphs), and a press exactly on the seam would otherwise report the
+ * same record twice.
+ */
+export function anchoredRecordsAt(set: DecorationSet, pos: number): AnchoredRecordRef[] {
+  const records: AnchoredRecordRef[] = []
+  const seen = new Set<string>()
+  const add = (kind: AnchoredRecordKind, id: unknown): void => {
+    if (typeof id !== 'string') return
+    const key = `${kind}:${id}`
+    if (seen.has(key)) return
+    seen.add(key)
+    records.push({ kind, id })
+  }
+  for (const decoration of set.find(pos, pos)) {
+    const spec = decoration.spec as Record<string, unknown>
+    add('comment', spec.comment)
+    add('sourceLink', spec.passageLink)
+    add('screenNote', spec.screenNote)
+    add('shotRow', spec.shotRow)
+  }
+  return records
 }
 
 export function chromePlugin(box: ChromeBox): Plugin {
@@ -197,6 +311,39 @@ export function chromePlugin(box: ChromeBox): Plugin {
       },
 
       /**
+       * A CLICK ON A MARKED RANGE OPENS ITS RECORD — and the caret still lands
+       * (ADR 0054). Docs and Word both do both: the tap/click opens the comment AND
+       * places the cursor (`research/annotated-text-interaction.md`).
+       *
+       * `handleClick` rather than the mousedown funnel above, decided against the
+       * engine's own contract: the mousedown funnel fires before ProseMirror settles
+       * its mouse selection on mouse-UP, and it fires at the START of a drag too — so
+       * a writer selecting words that begin inside a comment would have "opened" the
+       * comment mid-gesture. `handleClick` is the engine's own "this was a click, not
+       * a drag, and here is the resolved position", delivered after the caret has been
+       * placed. Nothing is prevented and `false` is always returned: this handler only
+       * OBSERVES — claiming the event is what would fight the caret (ADR 0003).
+       */
+      handleClick: (view, pos, event) => {
+        // Only a plain press asks for the record. A modifier means something else
+        // (extend the selection, the platform menu) — same rule as the funnel above.
+        if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+          return false
+        }
+        const open = box.current.onOpenAnchoredRecords
+        if (!open) return false
+        // The same builder the `decorations` prop draws from, so the click can never
+        // see a mark the page is not showing (a hidden kind, a detached anchor).
+        const records = anchoredRecordsAt(
+          DecorationSet.create(view.state.doc, anchoredMarkDecorations(view.state.doc, box.current)),
+          pos,
+        )
+        if (records.length === 0) return false
+        open(records, { x: event.clientX, y: event.clientY })
+        return false
+      },
+
+      /**
        * While Focus is on, the editor as a whole is marked — the stylesheet dims the
        * page and the lit block wins it back. Marking the CONTAINER (rather than dimming
        * every other block one by one) is what keeps this to a single decoration and one
@@ -219,35 +366,10 @@ export function chromePlugin(box: ChromeBox): Plugin {
           decorations.push(...findHighlights(doc, chrome.find.matches, chrome.find.current))
         }
         // ---- the anchored marks, each rung only while it is SHOWN --------------
-        // Every one of the three obeys the same two gates: the writer is showing this
-        // kind (View ▸ Marks), and this anchor still has a range to draw over. A
-        // detached anchor draws nothing here — it has no place left on the page, which
-        // is what "detached" means — and is answered in Findings instead.
-        const marks = chrome.marks ?? ALL_MARKS_SHOWN
-        if (marks.comments) {
-          for (const comment of chrome.comments ?? []) {
-            if (!comment.attached) continue
-            for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
-              decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: true }))
-            }
-          }
-        }
-        if (marks.sourceLinks) {
-          for (const link of chrome.passageLinks ?? []) {
-            if (!link.attached) continue
-            for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
-              decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
-            }
-          }
-        }
-        if (marks.screenNotes) {
-          for (const note of chrome.screenNotes ?? []) {
-            if (!note.attached) continue
-            for (const range of matchRanges(doc, { sectionId: note.sectionId, field: 'body', start: note.start, end: note.end })) {
-              decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note' }, { screenNote: note.id }))
-            }
-          }
-        }
+        // The gates (View ▸ Marks, and the detached-draws-nothing rule) live in the
+        // shared builder, because the click handler below must see exactly what is
+        // drawn — no more, no less.
+        decorations.push(...anchoredMarkDecorations(doc, chrome))
 
         // ---- focus: the one paragraph that stays lit --------------------------
         if (chrome.focus) {

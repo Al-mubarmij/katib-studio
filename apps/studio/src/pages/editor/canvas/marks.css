@@ -91,6 +91,26 @@
   text-decoration-color: var(--w-chart-6);
 }
 
+/* ---- rung 3b — shot-list passages (ADR 0025 addendum, drawn by ADR 0054) --- */
+/* The fourth member of the anchored family, the one that reached the ladder drawing
+   NOTHING — ADR 0025's addendum named the gap as deliberately deferred (B9(1)), so a
+   writer could spend a passage on a shot and the page never said so. A 1px DASHED
+   underline: the third underline treatment, told apart from its two siblings without
+   colour at all (solid = source link, dotted = screen note, dashed = shot).
+   The token is `--w-chart-3`, chosen from the three categorical tokens no anchored
+   rung had claimed: `--w-chart-1` is refused because it is literally the accent's own
+   value (`--w-accent-nile`, the same hex), which the current find hit already wears;
+   `--w-chart-5` is refused because a red line under text reads as a verdict however
+   categorical the palette says it is (ADR 0004). Same detached rule as rungs 2 and 3,
+   for the same reason: `chrome.ts` holds the gate. */
+.pc-shot-passage {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-3);
+}
+
 /* ---- rung 4 — find and replace ------------------------------------------- */
 /* Every hit at once — the thing N separate text boxes could never do. The quiet
    highlight is the browser/VS Code "all matches" wash; the current one is the stronger,
@@ -107,24 +127,74 @@
   box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 
-/* ---- THE PRIORITY RULE --------------------------------------------------- */
+/* ---- THE PRIORITY TABLE -------------------------------------------------- */
 /*
  * The rungs are ORDERED, and the order is stated here rather than left to whichever
- * rule happens to be written last: THE CURRENT FIND HIT WINS. Where a search lands
- * inside a commented range, an attached source passage or a screen-note anchor — an
- * entirely ordinary case, since a writer searches for the phrase they sourced — the
- * span shows the find voice and the lower rungs stand down for its length. That is the
- * whole reason Find has a distinct "current" state at all.
+ * rule happens to be written last (ADR 0028's lesson, finished by ADR 0054). Two
+ * levels of the table:
  *
- * It is written as COMPOUND selectors (specificity 0,2,0) so it beats every single-class
- * rung above regardless of where any of them sits in this file or in what order the
- * stylesheets load. Moving a rule can no longer silently change who wins.
- * `marks.priority.test.ts` asserts one of these exists for every lower rung.
+ * FIRST, THE THREE UNDERLINES AMONG THEMSELVES. ProseMirror merges every covering
+ * decoration's class onto ONE span (`computeOuterDeco`), so words that are a source
+ * link AND a screen note AND a shot passage render as one element wearing all three
+ * classes — and three single-class rules setting `text-decoration-*` at equal
+ * specificity would leave FILE ORDER to decide which underline draws. That is the
+ * exact "nothing had CHOSEN that" pathology this file exists to end. The stated
+ * winner is LADDER-RUNG ORDER: source link (solid) > screen note (dotted) > shot
+ * passage (dashed) — for any co-resident pair or the triple, the highest rung's
+ * underline draws and the lower ones stand down for its length. The comment's tint
+ * needs no rule here: it is a fill, a different property, and composes with any
+ * underline.
+ *
+ * Written as COMPOUND selectors — pairs at (0,2,0), the triple at (0,3,0) — so each
+ * winner beats exactly the rules it must beat by SPECIFICITY, never by position.
+ * The triple has its own rule because on a triple-classed span the two pair rules
+ * tie at (0,2,0) and order would decide again.
+ */
+.pc-screen-note.pc-shot-passage {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-6);
+}
+.pc-source-passage.pc-screen-note,
+.pc-source-passage.pc-shot-passage {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-2);
+}
+.pc-source-passage.pc-screen-note.pc-shot-passage {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-2);
+}
+
+/*
+ * SECOND, THE CURRENT FIND HIT WINS OVER ALL OF IT. Where a search lands inside a
+ * commented range, an attached source passage, a screen-note anchor or a shot passage
+ * — an entirely ordinary case, since a writer searches for the phrase they sourced —
+ * the span shows the find voice and every lower rung stands down for its length. That
+ * is the whole reason Find has a distinct "current" state at all.
+ *
+ * The selector list carries the PAIR and TRIPLE combinations too, not just one class
+ * each: against the ladder rules above, `.pc-find-current` plus N classes is always
+ * one class more specific than the strongest underline rule that can match the same
+ * span, so the find voice wins by arithmetic wherever any rule in this file happens
+ * to be written. `marks.priority.test.ts` asserts every one of these exists.
  */
 .pc-find-current.pc-comment,
 .pc-find-current.pc-comment--resolved,
 .pc-find-current.pc-source-passage,
-.pc-find-current.pc-screen-note {
+.pc-find-current.pc-screen-note,
+.pc-find-current.pc-shot-passage,
+.pc-find-current.pc-source-passage.pc-screen-note,
+.pc-find-current.pc-source-passage.pc-shot-passage,
+.pc-find-current.pc-screen-note.pc-shot-passage,
+.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage {
   background-color: var(--w-accent-nile-tint);
   box-shadow: inset 0 0 0 1px var(--w-accent-nile);
   text-decoration-line: none;

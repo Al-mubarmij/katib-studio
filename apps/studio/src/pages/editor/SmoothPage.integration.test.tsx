@@ -209,6 +209,7 @@ describe('View ▸ Marks', () => {
       comments: true,
       sourceLinks: true,
       screenNotes: true,
+      shotPassages: true,
     })
   })
 
