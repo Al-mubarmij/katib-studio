@@ -467,3 +467,17 @@ it needs its own ADR, which would also decide the marker's fate: represent the s
 anchor's delivery if the anchor spans the section (the owner's "unless the whole section is
 selected" case falls out for free here), reduce to a most-common-value summary, or become several
 per-anchor markers via the B9(1) marks-ladder rung.
+
+## Extended 2026-08-22 — camera-angle switching, for the script-timed preview grounding
+
+Grounding the owner-adopted script-timed preview's multicam angle selector found that
+`ShotRow.delivery`'s already-shipped pack vocabulary (`packages/packs/src/deliverableSpecs.ts:369-375`)
+already IS the angle list a "main / cam 1 / cam 2" switcher needs — `delivery.to-camera`,
+`delivery.to-camera-1`, `delivery.to-camera-2` are three of its seven ids, restored onto the row
+by ADR 0058 (this entry's own "Which attributes are per-row" finding, above). No new field, no
+new pack data: the studio already carries per-passage camera-angle intent as data, it has simply
+never been read as a cut list. Full mechanism (Premiere's multicam swap-at-cut-point behaviour,
+the web's `VideoTrackList` selected-index primitive, and how walking `ShotRow`s in front-time
+order produces the cut list) is in
+[Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md#6-camera-angle-switch--confirmed-mechanism-and-the-studios-pack-data-already-names-it),
+checked 2026-08-22.

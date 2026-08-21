@@ -1,0 +1,296 @@
+# Video player controls, scrubbing, and overlay mechanisms
+
+_Checked 2026-08-22, grounding the script-timed preview (the owner-adopted feature that
+plays the script through as a video mockup — teleprompter + captions + on-screen text +
+quote cards + camera angles, all timed against the studio's own estimated pace). This
+entry holds the ONE genuinely new surface's conventions — the player chrome, the
+scrub↔content mapping, and the overlay-timing mechanisms — at MECHANISM level, not just
+concept level, per the owner's explicit "ground the actual mechanism, not just the idea"
+concern. It sits beside `timing-runtime-and-position.md` (front-time position, which this
+reuses rather than repeats), `on-screen-text-and-quote-graphics.md` (the two on-screen
+object kinds, which this reuses), `shot-lists-av-scripts-and-paper-edits.md` (delivery
+per row, which this reuses for camera angles) and `transcripts-captions-and-translation.md`
+(caption derivation, which this reuses)._
+
+## 1. The universal media-player control set — CONFIRMED, browser-native baseline
+
+**The mechanism, not just the look.** A native `<video controls>` element's default
+control set exists because the browser reads a small set of element properties/events and
+renders controls bound to them: `currentTime` (read/write, seconds), `duration`
+(read-only), `paused`/`ended` (state), `play()`/`pause()` (commands), and the
+`timeupdate`/`durationchange`/`play`/`pause`/`ended` events that let any UI (native or
+custom) stay in sync. Every custom player control set — Video.js, Plyr, YouTube's own
+chrome, this studio's future one — is a UI bound to exactly those properties and events;
+none invents a different state model.
+
+- **MDN's own worked example**, building a *custom* control bar to replace the native
+  one, states the baseline it is reproducing: *"Most browser's default video control sets
+  have the following functionality: Play/pause · Mute · Volume control · Progress bar ·
+  Skip ahead · Go fullscreen."* [MDN — Cross-browser video player](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Audio_and_video_delivery/cross_browser_video_player),
+  checked 2026-08-22.
+- **YouTube's chrome adds two to that baseline that matter here**: a **CC (captions)
+  toggle** and a **settings gear** (quality/speed/captions/audio-track submenu) — both
+  named plainly in reference material on the player: *"CC means closed captions... The
+  gear opens a menu of options available for that video and device."* This is the
+  concrete source for why the universal set in the owner's brief (play/pause, scrub bar,
+  elapsed/total time, CC toggle, fullscreen, settings gear) is not invented — it is the
+  browser-native six plus YouTube's own two additions, all bound to the same
+  `currentTime`/`duration`/events model. Checked 2026-08-22 (search-aggregated; YouTube
+  does not publish a single authoritative control-set page, so this is corroborated by
+  the shared behaviour of the trade's dominant player rather than one spec).
+- **The seek bar's own mechanism, from real open-source code**: Video.js's
+  `SeekBar` component (`src/js/control-bar/progress-control/seek-bar.js`) computes the
+  displayed position as `percent = currentTime / duration` on every `timeupdate`, sets
+  `aria-valuenow` to that percentage, and on drag does the inverse — `newTime = distance *
+  duration`, where `distance` is the pointer's fraction across the bar's width — then
+  calls the player's seek. This is the exact two-way mapping (time→percent for drawing,
+  percent→time for scrubbing) any scrub bar needs, native or custom.
+  [videojs/video.js — `seek-bar.js`](https://github.com/videojs/video.js/blob/main/src/js/control-bar/progress-control/seek-bar.js),
+  checked 2026-08-22.
+- **Accessibility contract**: the ARIA Authoring Practices Guide's media-player guidance
+  (as implemented by Video.js and Red Hat's design system, both citing it) requires each
+  control to carry a name (visible label or `aria-label`) and the right role — a seek bar
+  is a **slider** (native `<input type="range">` or `role="slider"` with
+  `aria-valuenow`/`aria-valuemin`/`aria-valuemax`), and state changes (play/pause,
+  captions on/off, fullscreen) are announced through a visually-hidden live region so a
+  screen-reader user hears them without watching the bar. [W3C WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/),
+  [Video.js — Accessibility](https://videojs.org/docs/framework/html/concepts/accessibility),
+  checked 2026-08-22.
+
+**Verdict:** the six-to-eight-control set in the brief (play/pause, seek bar,
+elapsed/total time, CC toggle, fullscreen, settings gear) is CONFIRMED as the browser-
+native baseline plus YouTube's own two additions — not YouTube branding, the shared
+behaviour every mainstream player converges on. **This is the one genuinely NEW surface**
+in the whole feature: the studio has never shipped a control bar bound to a play/pause/
+seek state machine before. Its FORM must be transcribed from this control set, sized and
+styled in the studio's own chrome language (ADR 0033), not invented.
+
+## 2. Scrub → script mapping — CONFIRMED mechanism, and it is the studio's OWN arithmetic
+
+**The real mechanism, generically.** Every player that lets a scrub position resolve to
+"what's showing right now" runs the same shape of lookup: given the current time `T`,
+find the item (video frame, caption cue, chapter) whose `[start, start+duration)` interval
+contains `T`. This is literally the `TextTrack.activeCues` mechanism the browser runs on
+every `timeupdate`: each `TextTrackCue` carries a `startTime`/`endTime`, and the set of
+"active" cues is exactly those whose interval contains the current playback position.
+[MDN — `TextTrack.activeCues`](https://developer.mozilla.org/en-US/docs/Web/API/TextTrack/activeCues),
+checked 2026-08-22. A chapters list resolves the identical way: NLE timeline in-points and
+YouTube's own chapter list are both "find the last start ≤ T" over a sorted array of
+starts — the same shape `timing-runtime-and-position.md` already grounds for front-time.
+
+**This is not a new number to invent — it is `frontTimes`/`sectionFrontTimeSeconds`,
+read the other direction.** The studio already computes, for every section, a cumulative
+start (`packages/core/src/runtime.ts:113` `frontTimes()`, consumed by
+`packages/core/src/document.ts:2171` `sectionFrontTimeSeconds()`) and a duration
+(`packages/core/src/packaging.ts:446` `DerivedChapter.startSeconds`/`durationSeconds`,
+built by `derivedChapters()` at `packaging.ts:504`). Scrubbing to time `T` is the
+**inverse** of the lookup the studio already ships for chapters: instead of "section N →
+its start", it is "given `T`, find the section whose `[startSeconds, startSeconds +
+durationSeconds)` contains `T`" — a linear or binary scan over the same
+`DerivedChapter[]` array `derivedChapters()` already returns, exactly mirroring
+`TextTrack.activeCues`'s comparison and `SeekBar`'s `percent = currentTime / duration`
+direction (here: `T / totalSeconds` for the bar's fill, and the interval-containment scan
+for "which section is showing").
+
+**Honesty label carries over unchanged.** ADR 0051's `~` convention
+(`formatFrontTime()`, `packaging.ts:479`) already states the position is a proxy stacked
+on a proxy, error accumulating down the list. A scrub bar reading this same arithmetic
+must carry the identical label — the preview's elapsed-time readout is `~04:10`, not
+`04:10`, for exactly ADR 0051's stated reason.
+
+## 3. Caption overlay — CONFIRMED, WebVTT's own cue-settings mechanism
+
+**The real mechanism.** WebVTT positions a caption box with five settings on each cue:
+`line` (offset from the viewport edge, orthogonal to the writing direction — default
+`auto`), `position` (indent, orthogonal to `line` — default `auto`), `align` (`start` /
+`center` / `end` / `left` / `right` — default `center`), `size` (cue-box width as a
+percentage — default 100%), and `region` (groups cues into a named rollup area, borrowed
+from CEA-608/708 rollup captioning). [W3C — WebVTT: The Web Video Text Tracks Format
+(TR)](https://www.w3.org/TR/webvtt1/), checked 2026-08-22. The plain-language upshot: a
+caption box's default position is bottom-centre, spanning the width of the frame — which
+is exactly the "safe area, bottom-anchored" box every broadcaster and every video
+platform's caption renderer defaults to, because they are all implementing this same
+default (`line: auto`, `align: center`, `size: 100%`).
+
+- **This is what the studio already derives, one layer down.** `captionsFromSections()`
+  (`packages/core/src/captions.ts:152`) already produces the CUE TEXT — split into lines
+  by the BBC/Netflix rules the file documents — per section, in section order. The
+  preview's caption overlay needs only the TIMING half WebVTT's active-cue mechanism
+  supplies: each cue's on-screen window is its section's `[sectionFrontTimeSeconds,
+  + that section's share of the section's duration)`, and the DEFAULT box position/align/
+  size are WebVTT's own defaults — nothing to invent, nothing pack-specific.
+- **Per-language reuse**: `captionsFromSections` already takes `sections: { id, body
+  }[]`, so a translated language's cues (LANG-011, ADR 0053) reuse the identical deriver
+  and the identical caption-box defaults — one mechanism, N languages, exactly the
+  pattern `transcripts-captions-and-translation.md` already confirms for the caption
+  deliverable itself.
+
+**Verdict:** the caption overlay is CONFIRMED to have a real, load-bearing spec (not a
+convention someone eyeballed) for both its TEXT (already derived) and its BOX (WebVTT's
+default line/position/align/size) — nothing here is a new invention, only a new place to
+render an existing derivation with a real default position.
+
+## 4. On-screen text (lower third) overlay — timing convention added to the existing entry
+
+`on-screen-text-and-quote-graphics.md` already confirms the lower-third/quote-card OBJECT
+model (name+role vs quote+speaker+source) and the studio's `LowerThirdFrame`/
+`QuoteCardFrame` components that draw them as static template frames. What that entry did
+not need and this feature does: **how long one stays on screen.** Broadcast practice
+converges on a **3–7 second display window per lower third**, read within the first few
+seconds of a new speaker or fact appearing, never left up indefinitely (the specific
+figures vary source to source — "5 to 10 seconds," "3 to 6 seconds," "5–7 seconds works
+for most" — but every source agrees on the SHAPE: a short, bounded window, not a duration
+computed from anything else). [Be.Live — Lower Third: Definition and Design
+Strategies](https://blog.be.live/lower-third-definition-and-design-strategies-for-your-live-stream/),
+[School of Motion — Sports Lower Thirds](https://schoolofmotion.com/blog/sports-lower-thirds),
+checked 2026-08-22. Applied here: a `ScreenNote`'s on-screen window in the preview is its
+anchor's front-time as the START, and a STATED, honestly-labelled fixed default duration
+(the research gives no single number to derive from words — this is a genre convention,
+not a words-per-second fact) — closer to Remotion's `<Sequence from={} durationInFrames=
+{}>` model (below) than to the caption overlay's per-sentence timing.
+
+## 5. Quote-card overlay — same mechanism as (4), position confirmed by the existing entry
+
+The quote-card's on-screen POSITION (a portrait/photo slot "beside the quotation," per
+`on-screen-text-and-quote-graphics.md`'s NBCU "fullscreen" citation) is already grounded;
+what it shares with (4) is the timing mechanism — an anchor front-time start plus a
+bounded on-screen window, not a per-word computation. Both are **time-interval overlays**
+in the same sense a code-driven video-overlay framework models them: Remotion's
+`<Sequence>` component "time-shift[s] the display of your components," taking `from`
+(start) and `durationInFrames` (window), and by default renders children absolutely
+positioned so multiple sequences layer/overlay each other automatically — the exact
+shape a lower-third layer and a quote-card layer need to coexist over the same teleprompter
+frame. [Remotion — `<Sequence>`](https://www.remotion.dev/docs/sequence), checked
+2026-08-22. Position (background vs. side, per the owner's brief) is CSS placement on
+that same absolutely-positioned layer — a static choice on the frame, matching
+`QuoteCardFrame`'s own `.dl-frame__slot`/`.dl-frame__card` layout
+(`apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx:416-455`), not a new
+positioning system.
+
+## 6. Camera-angle switch — CONFIRMED mechanism, and the studio's pack data already names it
+
+**The real mechanism, at two levels.** (a) **Editorial**: Premiere Pro's multicam
+mechanism is "swap the active source at a cut point" — angles are synced clips, and the
+editor's action (a click or a number-key press during playback) both changes what's
+shown AND records a cut point on the timeline at the current time: *"Pressing number keys
+during playback automatically cuts between camera angles and generates timeline edits on
+the fly."* [MASV — Multicam Editing in Adobe Premiere Pro](https://masv.io/blog/multicam-editing-premiere),
+checked 2026-08-22. (b) **Platform primitive**: the web's own multi-track media API models
+exactly this — a `VideoTrackList` holds multiple `VideoTrack`s, exactly one of which is
+selected/active at a time (`selectedIndex`), and a `change` event fires when the active
+track swaps — i.e. "one of N sources is live," the same shape as a multicam cut list, one
+level below any editor's UI. [MDN — `VideoTrackList`](https://developer.mozilla.org/en-US/docs/Web/API/VideoTrackList),
+checked 2026-08-22.
+
+**The studio already has the DATA for this, not just the concept.** `ShotRow.delivery`
+(`packages/core/src/documentDeliverables.ts:79-104`, restored on the row by ADR 0058) is
+a pack-declared id per anchored passage, and the pack's own delivery vocabulary
+(`packages/packs/src/deliverableSpecs.ts:369-375`) already enumerates
+`delivery.to-camera`, `delivery.to-camera-1`, `delivery.to-camera-2`,
+`delivery.piece-to-camera`, `delivery.voice-over`, `delivery.off-camera`,
+`delivery.interview` — i.e. **"main / cam 1 / cam 2" is not a UI label to invent, it is
+three of the seven delivery ids the shot list already offers per passage.** Walking
+`ShotRow`s in front-time order (the same order `derivedChapters`/`frontTimes` already
+establish) and reading each row's `delivery` produces exactly the cut-list Premiere's
+multicam mechanism describes: `{ time: <that row's front-time>, angle: <its delivery id>
+}` pairs — the studio's own equivalent of a multicam "generate cuts on the timeline"
+result, built from data the writer already entered, not derived fresh.
+
+**What is genuinely new**: there is no camera FOOTAGE, so the "angle" is a labelled
+static frame (the row's `footageType`/`visual` text, drawn the same honest-drawing way
+`LowerThirdFrame`/`QuoteCardFrame` already draw a picture slot) — never a real video feed
+switching. The mechanism (cut list, active-index swap) is real; the RENDERING is a mock
+frame, matching the studio's pre-production law.
+
+## 7. Teleprompter playback — ALREADY SHIPPED, and it already uses the real mechanism
+
+`TeleprompterLens.tsx` (`apps/studio/src/pages/editor/TeleprompterLens.tsx`) already
+implements Play/Pause (`:246-253`), a measured words-per-line/words-per-screen readout
+(`:146-174`, R10's own "derived, not invented" rule), three named type-size steps in
+R10's 48–72pt band (`:53-57`, ADR 0057), and constant-speed auto-scroll timed to the
+studio's own speaking clock (`:196-225`): `pxPerMs = distance / (seconds * 1000)`, stepped
+every animation frame via `requestAnimationFrame` and `(now - last) * pxPerMs`.
+
+**This is not a studio-only invention — it is the same mechanism a real open-source
+teleprompter uses.** Eyevinn's open-source web teleprompter offers "adjustable reading
+speed from 60–300 words per minute, and smooth text scrolling based on reading speed"
+[GitHub — Eyevinn/teleprompter](https://github.com/Eyevinn/teleprompter); Cuevora's own
+scroll engine explicitly "uses `requestAnimationFrame` over CSS animations… a JS animation
+loop with delta-time interpolation for frame-accurate speed changes" [GitHub —
+iclectic/Cuevora](https://github.com/iclectic/Cuevora) — the identical rAF-plus-elapsed-
+delta pattern `TeleprompterLens.tsx:214-223`'s `step(now)` function already runs. Checked
+2026-08-22. **Verdict: element 7 needs no new grounding — it is confirmed against a real
+open-source implementation and it is already shipped.** The preview reuses this lens's
+scroll engine rather than building a second one.
+
+## 8. Teleprompter Appearance/Scrolling controls — Elgato Prompter's panel, checked control-by-control
+
+Elgato Prompter (a current commercial teleprompter app/hardware companion) ships its
+controls in two named groups, which is the direct real-world precedent for the brief's
+list:
+
+- **Appearance**: Font Size ("select a suitable text size for readability"), Horizontal
+  Margin / Vertical Margin ("adjusts text alignment horizontally/vertically"), Line
+  Spacing ("sets the space between lines"), Text colour, Background colour.
+- **Scrolling**: Scroll Speed ("adjust the auto-scrolling speed to match your speaking
+  rate"), Auto-scroll (return to top when re-enabled), **Auto-loop** ("cycle through the
+  script continuously… for practice sessions or repeated delivery"), **Reading Position**
+  and **Highlight** (present with constant-speed scrolling OR Voice Sync, "highlight the
+  line you're reading"), **Constant mode** (fixed-rate scrolling, the studio's own current
+  behaviour) vs **Voice Sync** ("scrolls automatically as you speak… requires [live mic /
+  GPU], adapts to your reading pace" — explicitly a LIVE recording-time feature).
+  [Elgato Help — Prompter Text Mode](https://help.elgato.com/hc/en-us/articles/25112273601549-Elgato-Prompter-Text-Mode),
+  checked 2026-08-22 (search-aggregated: the source page returned 403 to a direct fetch;
+  the quoted terms are the publisher's own words as surfaced by search, not a paraphrase,
+  and should be re-verified with a direct read if the exact control copy becomes
+  load-bearing).
+
+**Mapped against what the studio already ships:**
+
+| Elgato control | Studio status | Mechanism |
+|---|---|---|
+| Font Size | **Shipped** — `SIZES` ladder, `TeleprompterLens.tsx:53-57` (ADR 0057) | three named steps, not a slider |
+| Scroll Speed | **Shipped** — the format's `tempoWpm` via `spokenWpm()`, Preferences ▸ pace (ADR 0015/ADR 0034) | not a separate number; the same clock every surface reads |
+| Constant mode | **Shipped** — the only mode `TeleprompterLens.tsx` has (`:196-225`) | uniform `distance/seconds` rate |
+| Horizontal/Vertical Margin, Line Spacing, Text/Background colour, Opacity | **NEW** | CSS-only presentation settings; no core data implication |
+| Reading Position + Highlight (current line) | **NEW, and logic-bearing** | needs a "which line is under the reading marker" computation — the natural extension of `measure()`'s existing DOM walk (`TeleprompterLens.tsx:146-174`, which already reads each `.tp-line`'s `getBoundingClientRect()`): the current line is whichever line's rect intersects the configured reading-position fraction of the viewport height at the current `scrollTop`, the geometric sibling of `activeCues`'/the scrub mapping's "does this interval contain the current position" check |
+| Auto-loop | **NEW** | restart scroll at 0 on reaching the end, a one-line change to the existing `step()` completion branch |
+| Voice Sync | **DEFERRED, per the brief** — needs a live mic, which is a recording-time input the pre-production studio has no access to | not grounded further |
+
+**Verdict:** every Appearance/Scrolling control in the brief has a real, named precedent
+(Elgato) and the studio's own shipped baseline already covers three of them from R10's
+research. The two logic-bearing NEW ones (current-line highlight, auto-loop) both extend
+`TeleprompterLens.tsx`'s existing measurement/scroll functions rather than requiring a new
+mechanism family.
+
+## 9. Overlay/layer visibility toggles — CONFIRMED, the NLE per-track "eye" convention
+
+Real precedent for "show/hide one overlay kind without touching its data": Premiere Pro's
+timeline track header carries a per-track visibility toggle (the "eye" icon) that mutes
+that track's contribution to the Program monitor without altering anything on the track —
+*"the eye icon mutes video visibility… Shift-click the visibility icon on any video track
+to toggle visibility on/off."* DaVinci Resolve ships the equivalent per-track show/hide.
+[Creative COW — Toggle visibility video tracks](https://creativecow.net/forums/thread/toggle-visibility-video-tracks/),
+checked 2026-08-22. Applied here: each overlay KIND (captions / on-screen text / quote
+cards / camera angle) is one boolean UI-only toggle — a preview-time display flag, never
+a change to any `ScreenNote`/`ShotRow`/caption record — mirroring the NLE's "the toggle
+changes what's shown, not what's on the track." A settings-gear submenu (YouTube's own
+shape, §1) is the alternate, equally real form for the SAME toggles, grouped behind one
+control instead of one-icon-per-layer; both are attested, and which one fits the studio's
+existing control-bar budget is a form decision for the build brief, not a research gap.
+
+## 10. Where it lives — evidence for the ADR 0013 recommendation (not a decision)
+
+The studio's four read lenses (`Skim`, `Reels`/Shorts, `Coverage`, `Teleprompter` — all
+listed together at `apps/studio/src/pages/editor/EditorPage.tsx:1150`, "target:
+'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'comparison'") are each "a
+derived read view over the one continuous page… never a mode that gates editing," per
+`TeleprompterLens.tsx`'s own header comment. `bottom-panels-across-studios.md` (checked
+2026-08-21) separately confirms the Shelf's bottom position is right for
+navigation/position tooling specifically because the studio owns a DERIVED runtime
+(Timeline), not for a full preview surface. The script-timed preview needs a large
+composited stage (video-frame mockup + overlay layers), which is the shape a LENS takes,
+not the shape a Shelf strip takes (the Shelf's own container budget, ADR 0013, is two
+tabs and a narrow band). **This entry's evidence points at a fifth Lens**, reusing the
+Teleprompter lens's own scroll/measurement engine and the Shelf's Timeline for the scrub
+bar's position math — recorded as evidence for the spec's recommendation, not a decision.

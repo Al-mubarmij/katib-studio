@@ -105,3 +105,20 @@ existing, honest proxy rather than adding a new kind of number.
 - Rundown "Est. Duration" is explicitly an ESTIMATE column that the running total sums —
   the field is authored, then rolled up. The studio's durations are DERIVED from words
   instead of authored, but the roll-up-to-a-running-total pattern is identical.
+
+## Extended 2026-08-22 — reading a front-time BACKWARDS, for the script-timed preview grounding
+
+This entry confirmed a per-element front-time POSITION; the script-timed preview's scrub
+bar needs the INVERSE — given a scrubbed time `T`, which section is "on screen." That
+lookup is the same shape the browser already runs for every `<video>` with captions:
+`TextTrack.activeCues` compares the current playback position against each cue's
+`startTime`/`endTime` and returns whichever cues' intervals contain it — the studio's own
+`derivedChapters()` (`packaging.ts:504`) already returns exactly that interval array
+(`startSeconds`/`durationSeconds` per section), so the scrub mapping is a scan over data
+the studio already derives, not a new number. ADR 0051's `~` honesty convention
+(`formatFrontTime`, `packaging.ts:479`) carries over unchanged onto the scrub bar's own
+elapsed-time readout. Full mechanism (video.js's `SeekBar`
+`percent = currentTime / duration` / `newTime = distance * duration`, and the WebVTT
+active-cue model) is in
+[Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md#2-scrub--script-mapping--confirmed-mechanism-and-it-is-the-studios-own-arithmetic),
+checked 2026-08-22.

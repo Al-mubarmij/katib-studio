@@ -788,3 +788,16 @@ Inspector card, an exact link's Sources row, a screen note's or a shot row's own
 several raise the identical pointer chooser. A detached anchor is excluded — its position is
 no longer known, so it cannot be attributed to any one paragraph. No new writer-facing noun,
 no new navigation, and the target string carries no marks of its own.
+
+## Extended 2026-08-22 — caption-overlay positioning, for the script-timed preview grounding
+
+Grounding the owner-adopted script-timed preview's caption layer confirmed WebVTT's own
+cue-settings mechanism (`line`/`position`/`align`/`size`/`region`, defaulting to a
+bottom-anchored, centred, full-width box) as the real spec behind every caption renderer's
+default box position — the studio's `captionsFromSections()` (`captions.ts:152`, this
+entry's own subject above) already derives the CUE TEXT per language; the preview only
+needs to attach WebVTT's default box position and a per-section timing window (reusing
+`sectionFrontTimeSeconds`/`derivedChapters`, not a new clock) to render it as an overlay.
+Full detail in
+[Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md#3-caption-overlay--confirmed-webvtts-own-cue-settings-mechanism),
+checked 2026-08-22.

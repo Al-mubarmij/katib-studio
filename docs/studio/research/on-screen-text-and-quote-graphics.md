@@ -131,3 +131,19 @@ The audit's conclusion was built, with one owner decision the audit had left ope
 
 _No new web research was needed for #5 — this entry already held the answer, which is why
 it was written. That is the corpus rule working as intended._
+
+## Extended 2026-08-22 — on-screen TIMING, for the script-timed preview grounding
+
+This entry grounded the two OBJECTS but never their on-screen DURATION, which the
+script-timed preview needs. Broadcast practice converges on a **3–7 second display window**
+per lower third (sources vary — "5 to 10 seconds," "3 to 6 seconds" — but agree on a short,
+bounded window, never left up indefinitely). [Be.Live — Lower Third: Definition and Design
+Strategies](https://blog.be.live/lower-third-definition-and-design-strategies-for-your-live-stream/),
+[School of Motion — Sports Lower Thirds](https://schoolofmotion.com/blog/sports-lower-thirds),
+checked 2026-08-22. Both `LowerThirdFrame` and `QuoteCardFrame`
+(`apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx:389-455`) already draw the
+OBJECT; a preview overlay needs only a start (the anchor's front-time,
+`sectionFrontTimeSeconds`) plus this bounded, honestly-labelled default window — not a
+words-based computation. Full detail, plus the quote-card's Remotion-`<Sequence>`-shaped
+timing mechanism, is in
+[Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md#4-on-screen-text-lower-third-overlay--timing-convention-added-to-the-existing-entry).
