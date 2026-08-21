@@ -1,122 +1,133 @@
-# Bottom-shelf candidates — unbuilt features that belong in the Shelf
+# Bottom-panel candidates — the field standard, mapped onto our features
 
-_Analysis, 2026-08-21. **This file schedules nothing and authorizes nothing.**_
-_`roadmap.md` owns sequence, `NOW.md` owns the stop boundary, the ADRs own decisions,
-and [`FEATURE-REGISTER.md`](../FEATURE-REGISTER.md) owns each `FR-U###` identity. This is a
-`reference/` view (evidence, not authority): it re-reads the register's already-existing
-unbuilt rows through ONE lens — "does it fit ADR 0013's bottom shelf?" — and sorts the fits by
-effort and return. Adopting any of them still needs the owner and an ADR. **No register row was
-added or moved to make this file** — every row below already exists in the register; nothing here
-invents a feature._
+_Analysis, 2026-08-21 (rewritten from a first draft that had the question backwards — it asked
+"what fits our current shelf" instead of "what does the field standard say a bottom panel is, and
+which of our features are candidates for it")._
 
----
-
-## What "the bottom shelf" is, and the fit test
-
-From **ADR 0013** (the workspace law), the **bottom shelf** is container 3 of five:
-
-> **Bottom shelf** (≤2 tabs): things positioned ALONG the piece, and jumpable findings lists.
-> Tabs now: **Findings** (all writing checks, one filterable list, click-to-jump — VS Code
-> Problems) · **Rhythm** (the strip; grows into Timeline lanes: threads, promises, reels, held
-> beats, curves).
-
-So a feature **fits the bottom shelf** when it is one of exactly two shapes:
-
-1. **A jumpable check** — a plain, honest observation about a *place* in the piece, arriving as a
-   row (or a filter category) in **Findings**. Never a grade, score or verdict (ADR 0004).
-2. **A positional reading** — something that runs ALONG the length of the piece, arriving as a
-   lane (or a second strip) in **Rhythm/Timeline**.
-
-**The two-tab budget is already spent (Findings + Rhythm).** That is not a blocker — it is the
-whole point of the design (`Shelf.tsx` header comment): "a new reading of the piece arrives as a
-row or a category inside an existing tab, never as a third tab." So every candidate below lands as
-**a Findings check/category** or **a Timeline lane** — nothing here asks for a third tab.
-
-## How cheap each shape is (grounded in the code, not guessed)
-
-I read the real seams before ranking effort:
-
-- **A new deterministic Findings check** = add one member to `CheckId` and one pure function in
-  [`packages/core/src/checks.ts`](../../../packages/core/src/checks.ts), plus a label in
-  `FindingsPanel.tsx`'s `CHECK_LABELS`. **Zero new UI** — it inherits Run / filter chips / count /
-  click-to-jump for free. This is the cheapest thing the studio can add. **(effort: S)**
-- **A new Findings *category*** (the shape comments / shot-rows / promises already use) = a prop
-  plus a render block in `FindingsPanel.tsx`, and — if it marks the manuscript — a voice on the
-  marks ladder (ADR 0028/0054) over the existing anchored-record substrate. **(effort: M)**
-- **A new positional Timeline lane** = add one member to the `TimelineLane` union in
-  [`packages/core/src/types.ts`](../../../packages/core/src/types.ts), have a Format declare it in
-  pack data (ADR 0002), and add a render branch in `TimelineLanes.tsx`. Data-declared. **(effort: M)**
-- **A curve/heatmap lane or anything semantic** = as above PLUS a *measure*, and that measure is
-  where the standing laws bite (ADR 0004 no-fake-scores; the no-AI rule; ADR 0015 proxy validity).
-  Usually blocked on an owner decision before a line is written. **(effort: L / gated)**
+**This file schedules nothing and authorizes nothing.** `roadmap.md` owns sequence, `NOW.md` owns
+the stop boundary, the ADRs own decisions, [`FEATURE-REGISTER.md`](../FEATURE-REGISTER.md) owns each
+`FR-U###` identity. This is a `reference/` view. Its research base — what real bottom panels hold
+across video/audio editors, IDEs, and writing tools — is the corpus entry
+[`../research/bottom-panels-across-studios.md`](../research/bottom-panels-across-studios.md), read
+that first. Adopting anything below needs the owner and an ADR.
 
 ---
 
-## Group 1 — Easy (S): deterministic Findings checks. Honest, no gate. ROI order.
+## 1. What the standard actually says (one paragraph)
 
-These are pure, regex-only heuristics in the shape `checks.ts` already ships seven of. Each is a
-few hours of core + a label, fully covered by the existing Findings UI.
+A bottom panel is for **the current piece**: navigating *within* it, drilling *into* it, or the
+**transient results** of working on it — never asset-browsing (that's the left) or property
+inspection (that's the right). It is a real convention, but it belongs to tools that own something
+**positional/time-based or process-like**: video editors put a **timeline** there (4/4 NLEs), Final
+Cut co-locates a **jumpable markers/index** with it, IDEs put **transient results/process** there
+(Terminal, Output, and — in VS Code/JetBrains/Visual Studio — a jumpable **Problems** list). **Every
+prose tool surveyed has NO bottom panel — only a status bar** — and pushes **checks RIGHT, comments
+RIGHT, outline LEFT**. The dividing line is not writing-vs-video; it is **"does the tool own a
+time-based medium."** Even Final Draft (screenwriting, no footage) stays on the prose side.
 
-| # | Row | Disposition | On the shelf it is… | Why the ROI | Flags |
-|---|-----|-------------|---------------------|-------------|-------|
-| 1 | **FR-U272** (inspector half only) — Invisible-character / hidden-control-char sweep | candidate (later bucket) | A Findings check: one jumpable row per no-break space, zero-width joiner, or stray bidi control | **Highest.** Cheapest possible (one check), pure fact (zero ADR-0004 risk), and it closes the studio's *own* named debt — the deferred no-break-space finding (`FR-U272`; OPEN-QUESTIONS). Everyone who pastes from the web/Docs injects these, and they silently break captions, CSV exports and Find. | Build only the **inspector**; the full `FR-U272` Arabic-editing program (cursive-join-safe styling, palette aliases) is a separate, larger thing. |
-| 2 | **FR-U246** — Deterministic spoken-form checks | candidate | A small family of Findings checks: numeral-reading ambiguity ("1999" = year or count?), tongue-twister consonant clusters, repeated-word proximity | **High.** Zero-AI, honest, and dead-centre for the studio's core audience (text that will be *performed aloud*). The union note says it "would fit the Passes panel exactly." | Ship the checks whose rule is language-independent; anything needing Arabic phonetics data is out until sourced (same caveat class as B8). |
-| 3 | **FR-U271** (consistency half only) — Digit / date convention check | candidate | A Findings check: flag mixed digit families (Western `2024` beside Arabic-Indic `٢٠٢٤`) or mixed calendars in one script | **Med-high (bilingual), med overall.** Cheap, honest, and serves the EN/AR edge directly — a real consistency slip a spoken script suffers from. | The full *profile system* (per-role Hijri/dual dating) is a Preferences feature, not a shelf one — only the **sweep** is S-tier. |
-| 4 | **FR-U026** — Told-vs-shown sweep | candidate | A Findings check: heuristic telling-markers ("he felt", abstract-state verbs), same machinery as filler-words | **Medium.** Cheap, but it is a craft heuristic that leans narrative/fiction and can read as judgy for a broad video-creator audience — lower broad relevance than 1–3. | Must stay "noticed, not graded" (ADR 0004). The full SHOWN/HEARD/TOLD channel-mix readout is explicitly *not* this. |
+## 2. Where our shelf stands against that
 
-## Group 2 — Medium (M): positional lanes / a Findings category with a canvas voice. ROI order.
+Katib is pre-production, script-only — **prose side of the line** — with one thing that pulls it
+back toward the video family: **it derives a runtime** (words → minutes) and already models a
+Timeline of the script along it. **That derived-runtime spine is the studio's single legitimate
+claim to a bottom panel.** Read against the standard, our current two tabs score as follows:
 
-Each is data-declared or reuses the anchored-record + marks-ladder substrate the studio already
-has (ADR 0028/0054), so none is a from-scratch build — but each adds a lane or a mark, not just a
-list row.
+| Current occupant | Standard verdict |
+|------------------|------------------|
+| **Rhythm** (sentence-length strip) | **The odd one out — no bottom-panel precedent in any of the three families.** Likely the source of the "I don't like what it has now." A strong candidate to demote to a lens or drop. |
+| **Rhythm ▸ Timeline lanes** (sections/threads/promises/curves/shorts/held-beats/takes) | **The one part that IS idiomatic** — this is the video family's bottom = timeline, and the studio's runtime is what earns it. Keep and grow. |
+| **Findings** (writing checks) | **A genuine, sourced FORK:** prose tools dock checks RIGHT (Word's Editor pane, Ulysses Suggestions); IDEs dock them at the bottom (VS Code Problems). Defensible either way — an owner decision, not a defect. |
+| **Findings ▸ comments / source-links / screen-notes / shot-rows / promises** | These are a **markers/index** mixed into the checks list. The standard (Final Cut's Timeline Index) says this deserves its own home: one searchable, position-ordered, click-to-jump index. **Splitting it out is the biggest fit-to-standard win available.** |
 
-| # | Row | Disposition | On the shelf it is… | Why the ROI | Flags |
-|---|-----|-------------|---------------------|-------------|-------|
-| 5 | **FR-U018** — Breath Marks / chapter-break gap | candidate | A Findings row ("no break for ~8 min at X") — that half is actually S — plus an optional positional cue on the Timeline/canvas | **Top of M.** Fully deterministic: runtime accumulated since the last section break, at the pace the studio already computes (`sectionPlayableRuntimeMinutes`). Genuinely useful for read-aloud pacing; honest. **Build it with #2** — its "breath length per unit" overlaps FR-U246. | — |
-| 6 | **FR-U090** — Cut-ability marks | candidate | A new Findings category + canvas mark: writer flags where an editor could cut, or flags a span "don't cut" | **Medium.** Reuses the exact anchored-record + marks-ladder substrate shot-rows/screen-notes ride. The *writer's-own-mark* half is honest and cheap-ish; a *heuristic* "natural cut point" half risks feeling arbitrary. Conceptual overlap with Cuts/Shorts. | Keep it the writer's mark, not the app's judgment. |
-| 7 | **FR-U186** — Dated-events Timeline lane | candidate | A real Rhythm lane: deterministically-extracted dates placed along the piece | **Med-low.** True lane fit, but narrower audience (history/factual pieces) and it needs a date-extractor (shared with FR-U271 / FR-U161). | RESERVED-ROI for a history show; not the broad wedge. |
-| 8 | **FR-U160** — Argument-skeleton lane | candidate | The "factual-show analogue of the Promises lane" — a structural lane of claim→evidence links | **Bottom of M / smallest L.** Shelf-native in shape, but needs the writer to mark argument structure (or heuristic extraction), so it is the largest of this group. | Overlaps the claims-ledger family (FR-U161, which is behind a product-split gate). |
+**The three structural moves the standard points at (highest return, before any new feature):**
 
-## Group 3 — Blocked (L): the most shelf-*shaped* ideas, stopped by a standing law
+1. **Give the anchored marks their own Index** (Final Cut Timeline Index model) — a searchable,
+   filterable, position-ordered, click-to-jump list of every comment / source link / screen note /
+   shot row / short / open promise. We already hold all this data and every jump route; today it is
+   jumbled inside Findings. This is what makes a text tool's bottom panel *idiomatic* per the one
+   precedent (FCP) that co-locates an index with a timeline. **Effort M; highest ROI.**
+2. **Demote the sentence-length Rhythm strip** to a lens (or drop it). No standard backs it in a
+   bottom panel. **Effort S; high ROI** — it directly answers the dislike.
+3. **Settle the Findings fork** (checks at bottom vs. checks on the right). Recommendation: if the
+   Index ships, keeping Findings at the bottom is well-grounded (IDE Problems lineage); if the studio
+   goes fully prose-side, checks move RIGHT. **Owner decision.**
 
-These are, ironically, the most "shelf-native" of all — curves and heatmaps running along the
-piece — and that is exactly why they are gated: a positional *measure* is where ADR 0004
-(no fake scores), the no-AI rule, and ADR 0015 (proxy validity) bite. Each needs an **owner
-decision first**, so ROI-now is low however attractive the shape.
+## 3. Which of our features are candidates, by the standard's roles
 
-| Row | Disposition | What it would be | Why it is blocked now |
-|-----|-------------|------------------|-----------------------|
-| **FR-U079** — Surprisal channel | owner-decision | A curve lane: per-token "surprise" as a reading-effort proxy | Needs a language model → the single **highest fake-score risk** in the whole inventory (its own reconciliation note). No-AI + ADR 0015. |
-| **FR-U102** — Attention / deletion / flinch maps | owner-decision | Heatmap lanes along the piece | The deletion half already **is** the Cuts tray; the attention/flinch half is a fake metric (ADR 0004). |
-| **FR-U073** — Divergence map of N minds | owner-decision | A lane of where readers would diverge | AI reader-simulation. Reader-simulator boundary. |
-| **FR-U088** — Eye/Ear desync | candidate | Two aligned streams: seen vs heard | Needs the *visual* stream + judgment; not deterministic. |
-| **FR-U035** — Texture stats | owner-decision | A Rhythm-adjacent readout | Carries a concreteness/"altitude" **score** (ADR 0004); its repeated-words half already shipped as the echo check. |
-| **FR-U050 / FR-U052** — Grease-pencil flags + end-of-read report | candidate | Flags dropped at a playhead; a post-read summary | Need a Play/read-aloud session, audio capture and a Journal that don't exist — and recording is **post**-production (out of the studio's place). |
+Built = already exists (may live elsewhere). Candidate rows are the register's own `FR-U###`; effort
+is graded against the real seams (`checks.ts` for a check; `TimelineLane` + pack data for a lane; the
+anchored-record substrate for a mark). ⚠ = blocked by a standing law (ADR 0004 no-fake-scores / the
+no-AI rule / ADR 0015 proxy validity).
 
-### Findings-shaped but deliberately refused (named so they aren't re-proposed)
+**Role — Timeline / positional lane** _(the studio's legitimate bottom-panel core)_
+- **Built:** the lanes we ship (sections, threads, promises, tension/curve, shorts, held beats, takes).
+- **Candidates:** **FR-U018** breath marks / chapter-gap (deterministic, along runtime) · **FR-U090**
+  cut-ability marks · **FR-U186** dated-events chronology lane (niche: history/factual) · **FR-U160**
+  argument-skeleton lane ("the factual-show analogue of the Promises lane"). ⚠ **FR-U079** surprisal
+  curve, **FR-U102** attention/flinch maps, **FR-U035** texture stats — all need a *measure* that
+  trips ADR 0004 / no-AI.
 
-- **FR-U142 — Title-promise vs script-delivery check** — refused (ADR 0024): a "does the title
-  match?" verdict needs the fake measure ADR 0004 forbids.
-- **FR-U070 semantic echoes**, **FR-U258 close-paraphrase similarity**, **FR-U253 contradiction /
-  script-drift flags** — the deterministic halves already exist (echo check, Coverage's
-  no-source-linked row); what's left needs embeddings/AI.
+**Role — Markers / index** _(FCP Timeline Index; strongest precedent for a text-tool bottom)_
+- **Built, but scattered into Findings/Inspector:** **FR-U039** comments · source links · screen
+  notes / quote cards · shot rows · shorts · open promises.
+- **Candidate:** the unified **Index** occupant of §2 move 1 — a reorganization of what we already
+  have, standard-backed, no new data model.
+
+**Role — Problems / diagnostics** _(jumpable checks — the FORK: IDE-bottom vs prose-right)_
+- **Built:** Findings (7 deterministic checks).
+- **Candidates, cheap (add a `CheckId` + one pure function):** **FR-U272** invisible-character sweep ·
+  **FR-U246** deterministic spoken-form checks · **FR-U271** digit/date consistency · **FR-U026**
+  told-vs-shown. **FR-U010** rough-draft stamp/warning (small). **FR-U253** research flags (partial;
+  the deterministic half only). ⚠ **FR-U142** title-promise-vs-delivery — refused (needs a fake
+  match measure).
+
+**Role — Find / search results** _(JetBrains/Visual Studio put this at the bottom; VS Code left)_
+- **Built:** Find/Replace + concordance (**FR-U170**) — currently a bar, not a results list.
+- **Candidates:** **FR-U175** object / typed omnisearch · ⚠ **FR-U176** deterministic corpus Q&A ·
+  ⚠ **FR-U174** find-a-passage-with-different-words (owner-decision; AI).
+
+**Role — Changes / diff / version** _(JetBrains bottom; VS Code left)_
+- **Built:** two-version comparison (**FR-U177**) — currently right-dock History + a lens.
+- **Candidates:** **FR-U044** sentence genealogy / mutation trail · ⚠ **FR-U158** compare two whole
+  pieces · ⚠ **FR-U236** AI tracked-change diffs (both owner-decision).
+
+**Role — Tasks / TODO** _(JetBrains + Visual Studio bottom)_
+- **Built:** open promises already read as a to-self list.
+- **Candidates:** **FR-U011** quick-capture idea inbox · **FR-U262** deadline mode with recoverable
+  omissions.
+
+**Role — Output / log / terminal** _(the IDE universal anchor)_ — **no writing-tool analogue.** The
+closest is the shipped Hand-off view + its "Before you hand off" report (**FR-U059**), and it is a
+full view, not a panel occupant. Named only to record that the standard's most universal bottom
+occupant does **not** transfer to a writing studio.
+
+## 4. Ranked: grouped by ease, ordered by ROI (the buildable, honest ones)
+
+**Structural (do these first — they make the panel match the standard):**
+1. **Unified Markers/Index** (M) — the single biggest fit-to-standard win; all data already exists.
+2. **Demote the Rhythm sentence-strip** (S) — removes the one occupant no standard supports.
+3. **Settle the Findings fork** (owner decision) — bottom (with the Index) vs. right (full prose).
+
+**Easy (S) — new deterministic checks** _(pure `checks.ts` heuristics; inherit Run/filter/jump):_
+4. **FR-U272** invisible-character sweep — top ROI: cheapest, pure fact, closes the known no-break-space bug.
+5. **FR-U246** deterministic spoken-form checks — zero-AI, core spoken-script audience.
+6. **FR-U271** digit/date consistency — cheap, serves the EN/AR edge.
+7. **FR-U026** told-vs-shown — cheap but narrower/craft-y.
+
+**Medium (M) — positional lanes / promote-from-the-side:**
+8. **FR-U018** breath marks (build with #5) · 9. **FR-U170** find-results-as-a-list · 10. **FR-U090**
+   cut-ability marks · 11. **FR-U186** dated-events lane · 12. **FR-U160** argument-skeleton lane.
+
+**Blocked (L) — need an owner decision on a standing law first:** ⚠ FR-U079, FR-U102, FR-U035
+(fake-score/AI curves) · ⚠ FR-U176, FR-U174, FR-U236, FR-U158 (AI search/diff) · FR-U142 (refused).
 
 ---
 
-## If you build in ROI order (honest, buildable-now only)
-
-Ignoring the gated Group 3, the return-ranked shortlist is:
-
-1. **FR-U272 invisible-character sweep** (S) — cheapest, closes a real known bug, zero risk.
-2. **FR-U246 deterministic spoken-form checks** (S) — core-audience fit, zero-AI.
-3. **FR-U018 breath marks** (S/M) — build with #2; deterministic pacing help.
-4. **FR-U271 digit/date consistency check** (S) — cheap, serves the EN/AR edge.
-5. **FR-U026 told-vs-shown** (S) — cheap but narrower/craft-y.
-6. **FR-U090 cut-ability marks** (M) — honest as a writer's mark; overlaps Cuts.
-7. **FR-U186 dated-events lane** (M) — true lane, narrow audience.
-8. **FR-U160 argument-skeleton lane** (M) — shelf-native but the heaviest; product-split adjacency.
-
-**Recommended first move:** #1 and #2 (optionally folding #3 in with #2), because all three are
-S-tier, pass ADR 0004 cleanly, and serve the broad spoken-script audience the de-personalization
-rule points at — not one workflow. That would be one small phase with its own ADR, and it moves the
-matching `FR-U###` rows only as each ships (register maintenance rule).
+**Bottom line for the owner.** The honest, standards-grounded read is that our bottom shelf is
+half-right: the **Timeline** belongs there (our runtime earns it), but the **sentence-Rhythm strip
+has no precedent** and the **anchored marks deserve their own Final-Cut-style Index** instead of
+being jumbled into the checks list. The highest-return work is therefore *restructuring what's there*
+(Index + demote Rhythm + settle the checks fork), and only then adding new occupants — the cheapest
+and most on-audience of which are the deterministic checks (FR-U272, FR-U246). Everything here is a
+candidate list, not a plan; each item still needs your word and an ADR, and its `FR-U###` row moves
+only when it ships.
