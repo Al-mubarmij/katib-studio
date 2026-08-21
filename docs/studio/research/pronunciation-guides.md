@@ -356,3 +356,103 @@ these were the answers):
   the pronouncer into the prompter too, not only the exported handoff.
 - The caps-for-stress convention in the placeholder/help rides along with the reshaping
   (LEX-027), same pass.
+
+## Part C — the reshaping's two new surfaces, grounded 2026-08-22
+
+The owner's decision above named two things to ground before building: the inline mark and
+the teleprompter surface. Full mechanism-level detail (real source → shipped studio
+control, file:symbol) is the dedicated spec,
+[`reference/pronunciation-reshaping-grounding-2026-08-22.md`](../reference/pronunciation-reshaping-grounding-2026-08-22.md).
+This section keeps the corpus's own promise — every citable finding lands here, not only in
+the spec — including what the spec's design recommendation actually rests on.
+
+### C1. The rendering mechanism — a standing widget, not a seventh underline
+
+**New finding, not previously recorded anywhere:** the marks ladder (`marks.css`,
+guarded by `marks.priority.test.ts`) has **no room left** for a sixth anchored underline.
+All three underline styles are spent — solid (source link, `--w-chart-2`), dotted (screen
+note, `--w-chart-6`), dashed (shot passage `--w-chart-3` **and** do-not-translate
+`--w-chart-4`, told apart only by colour) — and the two remaining categorical tokens are
+both refused (`--w-chart-1` is the find-hit accent, `--w-chart-5` reads as a verdict-red
+under text, ADR 0004). Do-not-translate (ADR 0072) already had to share dashed with the
+shot passage; a seventh kind has nothing left to share.
+
+The studio does not need to solve that constraint, though, because it already ships a
+DIFFERENT anchored-decoration shape that isn't part of the ladder at all: the delivery
+marker. `chrome.ts:401-433` draws a `Decoration.widget` — "its OWN widget, standing, never
+revealed on hover... furniture beside the writing" (the code's own comment,
+`chrome.ts:402-410`) — built by `buildDeliveryMarker`
+(`apps/studio/src/pages/editor/canvas/sectionTools.ts:84-103`): a real `<button>`,
+`tabIndex=-1` (off the manuscript's Tab path), click opens the record it points at. This is
+independently the closest shipped match to the trade's own inline form anyway — a short
+annotation standing right after the word, not a decoration ON the word — so the
+recommendation (spec, Part B fork 1) is to model the inline pronunciation guide on this
+precedent rather than add a ladder rung: no guard-table change needed if taken, versus a
+`marks.priority.test.ts` extension if a future build decides it needs its own underline
+after all. Checked 2026-08-22, code-only (no external source — this is a studio-internal
+mechanism finding).
+
+### C2. Teleprompter pronunciation display — targeted re-check, 2026-08-22
+
+Two fresh, narrow queries beyond what §A4 already covered (not a re-survey — the corpus's
+existing negative result stands and is corroborated, not contradicted):
+
+- **Newsroom prompter software's newsroom-system integration was checked directly** for a
+  carried-through pronouncer field. Fortinge ForPrompt Studio News, Telescript ProNEWS and
+  Autoscript WinPlus-IP News all integrate with ENPS/iNEWS over the MOS protocol to pull
+  scripts into the prompter glass — but no source describes a pronunciation/pronouncer
+  field travelling with that script text. **Honest negative result, corroborating §A4's
+  existing "none found" rather than adding a new positive.** These systems move copy, not
+  copy-plus-annotation. Checked 2026-08-22 (search only — no vendor documentation reached
+  in enough depth to fully rule the feature out on any one product; treat as "not found in
+  public materials," not "confirmed absent").
+- **The mechanism for THIS studio's own teleprompter is architecturally distinct from a
+  product feature and was traced in the studio's own code, not a vendor's.** The
+  teleprompter already threads `TextMark` formatting through a collapsed-whitespace
+  character-index map to survive the sentence-splitting that turns `section.body` into
+  prompter lines (`autocueLines`/`collapseWhitespace`/`runsThroughMap`,
+  `packages/core/src/export.ts:191-261`) — the exact same technique (map a range on the
+  ORIGINAL text through to a derived, reflowed structure) that a `RangeAnchor`-based
+  pronunciation mark would need to reach `AutocueLine`. This is not a new invention for the
+  studio to make; it is the same trick run twice, for two different range-bearing types
+  (`TextMark` today, `RangeAnchor` for pronunciation). Full detail in the spec's element 2.
+
+### C3. The variant field's real mechanism — OED's regional pronunciation labels
+
+Verified with a fresh, targeted search (2026-08-22) after finding the earlier claim in
+`reference/phase3-grounding-2026-08-21.md:132-133` — "already in the corpus" — was not
+actually true; nothing about Oxford/OED variety labels existed here before today. Corrected
+now rather than left as a dangling citation:
+
+**CONFIRMED.** Oxford Dictionaries/OED give British and US pronunciations as standard on
+every non-obsolete entry, plus a labelled "World English" pronunciation where a word
+originates in or is predominantly used in another English-speaking region, with each
+regional usage clearly labelled — British, Australian, Scottish, Irish, Indian, South
+African, US, Canadian, and sub-regional labels (e.g. "Northern," "Yorkshire") within
+Britain itself. Sources: [OED, "Pronunciations for Regional
+Englishes"](https://www.oed.com/information/understanding-entries/pronunciation/british-english-pronunciations/regional-englishes/),
+[OED, "Pronunciations for World
+Englishes"](https://www.oed.com/information/understanding-entries/pronunciation/world-englishes/),
+[Oxford Dictionaries (US), "Guide to the
+dictionary"](https://premium.oxforddictionaries.com/us/words/guide-to-the-dictionary).
+Checked 2026-08-22. **This is the mechanism, not just the idea**: a variety is a per-entry
+LABEL from a real, open-ended, growing set the dictionary itself maintains — not a closed
+enum a single product could own — which is exactly why the field must stay free text
+(matching `ipa`/`transliteration`'s own shape), never a `<select>` of hardcoded dialects.
+
+### Found along the way (C-pass)
+
+- **AP's own guide is implicitly per-person, not just per-word**, which is a softer form of
+  "records a person's own preferred pronunciation" than a single named policy citation
+  states outright: its entries are named individuals' own names, respelled the way that
+  specific person says them (`Sonia Sotomayor -- SOHN'-ya soh-toh-my-YOR'`, already in §A1).
+  Worth keeping distinct from OED's REGIONAL labels — AP's is person-specific, OED's is
+  dialect/region-specific — two different, both real, axes a "variant" field could end up
+  covering; the free-text choice covers both without having to pick one.
+- **CAT-tool termbases vs. inline terminology QA** (memoQ/Trados-style: a standing glossary
+  entirely separate from an inline flag that fires when a termbase word appears in a
+  segment) is a third industry's version of the same "list AND inline" shape broadcast and
+  VO already showed independently — corroborating, not independently verified to primary-
+  source depth this pass (product documentation is well-established as a category; the
+  specific citation was not re-fetched). Recorded because it is the closest structural
+  analogy for the "keep both" recommendation on the detached list's fate.
