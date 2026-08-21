@@ -198,6 +198,32 @@ precedent; keep the four tables green; EN+AR fresh-tab verify. Follow the Shared
 each Atlas row into the Feature Register/roadmap as it ships (owner decision already given).
 ```
 
+**Recommended within-phase build order (grounded 2026-08-21; Phase 1 complete, this is the
+teed-up next-session start).** Cheapest / highest-value first, mostly extending the shipped
+per-section **Translations** surface, then **Pronunciation**, then a cross-cutting check. Nine
+of the ten are already covered by the research corpus — reuse it, don't re-buy it — and only
+one needs a small web check:
+
+| # | Feature | Extends | Corpus entry (reuse first) |
+|---|---|---|---|
+| 1 | Translation/caption **coverage view** (LANG-009) — which sections lack a translation/captions | Translations | `transcripts-captions-and-translation.md` |
+| 2 | **Do-not-translate** marking (LEX-037) | Translations | `transcripts-captions-and-translation.md` |
+| 3 | **Translator's note** per paragraph (LEX-036) | Translations | `transcripts-captions-and-translation.md` |
+| 4 | Source-change **staleness flags** (LEX-035) — edit EN → its AR paragraphs marked stale | Translations | `transcripts-captions-and-translation.md` |
+| 5 | **Marks survive translation** (LEX-038) | Translations / marks | `annotated-text-interaction.md` |
+| 6 | **Numeral display profile** (LEX-015) — Arabic-Indic vs Western | display setting | `rtl-and-localization.md` |
+| 7 | **Transliteration field** (LEX-016) | Pronunciation | `pronunciation-guides.md` |
+| 8 | **Richer pronunciation** entries (LEX-027) — syllable/stress/dialect | Pronunciation | `pronunciation-guides.md` |
+| 9 | **Register tag** Fusha/dialect (LANG-011) | Translations / Pronunciation | **needs a small web check** (no corpus entry yet) |
+| 10 | **RTL/bidi hygiene check** (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
+
+Shipped surfaces to build on: `packages/core/src/translations.ts` (`Translation = { id, language,
+sections: Record<sectionId,string> }`; a missing section key = untranslated, residue-free),
+`captions.ts` (`captionsFromSections`), the `PronunciationTerm` model in `documentDeliverables.ts`,
+and the `Translations`/`Captions`/`Pronunciation` views in `DeliverablesView.tsx`. No AI, no
+machine translation, no fake scores — a coverage/staleness readout is a plain labeled fact
+(ADR 0004), never a verdict.
+
 ## Phase 4 — Honest derivation & one-click inspection (adopted)
 
 **Goal:** the studio's "show the basis, never a verdict" identity, made systematic; cheap.
