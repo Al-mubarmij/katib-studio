@@ -1,0 +1,91 @@
+# Efficient build mode — finishing the YouTube type fast (owner directive, 2026-08-21)
+
+**Why this exists.** The owner asked to speed up: the orchestrator was reading too many files
+and browser-verifying every feature, filling its context window and slowing the burn-down. This
+is the leaner mode for finishing the YouTube project type end-to-end, then moving to the
+copywriter product. Read this at the start of a build session and follow it.
+
+## The model: a lean orchestrator + full-cycle subagents
+
+**The orchestrator (main conversation) stays lean.** It reads ONLY: this playbook, `NOW.md`,
+`HANDOFF.md`, the current phase's grounding spec, and each subagent's REPORT. It does **not**
+read full source files, and does **not** browser-verify every feature. It tracks progress with
+`git log --oneline`. It dives into detail ONLY when a subagent flags a decision or the gate
+fails. Its jobs: pick the model, launch the subagent with a tight brief pointing at the spec
+section, confirm the report is green + committed, and handle anything needing an owner decision.
+
+**Subagents do the FULL cycle, per feature, and COMMIT.** Each one: reads its spec section + the
+files it names, implements, runs the **full gate** green, writes the records + corpus entry +
+drafts the ADR (next free number — coordinate numbers so two don't collide), and makes **one
+gate-green commit**. It reports back: the commit hash, the gate result per step, a 2-line summary,
+and any risk/decision. (This delegates more than the old flow — the guard tables enforce
+"nothing invented ships" mechanically, and the owner's look-pass is the visual backstop, so the
+orchestrator no longer hand-writes each ADR or browser-checks each feature.)
+
+**Model selection (owner: default Sonnet, Opus when needed).**
+- **Sonnet** (default): field additions, display settings, checks, label/string changes, a new
+  Findings check, records passes — anything that executes a clear spec against a shipped control.
+- **Opus**: architecture changes (e.g. the language free-text → chosen-from-a-list model), a NEW
+  anchored-record family (do-not-translate exact-phrase), reshaping a shipped surface
+  (pronunciation → inline + teleprompter), or any feature whose spec still has a real design fork.
+
+## Grounding and verification (the two standing rules, applied leanly)
+
+- **Ground once per phase, batched, into a committed spec** (the CLAUDE.md rule). One Sonnet
+  grounds all of a phase's features (real implementation → shipped control) before building; the
+  spec is the durable source of truth. Phase 3's spec is `phase3-grounding-2026-08-21.md` (+ its
+  mid-phase owner-decisions section). Ground each later phase the same way when it is reached.
+- **Verify in batches, not per feature.** The gate (typecheck · core test · studio test · lint ·
+  build · feature-register · a11y · git diff --check) + the four guard tables ARE the correctness
+  proof. Do ONE browser look-pass per group of shipped features (or lean on the owner's look-pass)
+  rather than a browser check per feature. Only browser-verify mid-stream when a feature's visual
+  behaviour is genuinely uncertain.
+
+## Sequencing
+
+Sequential when features touch shared files (the Translations view, `deliverables.css`,
+`documentDeliverables.ts`) — one commit before the next starts (the one-change-in-the-tree rule).
+Parallel git **worktrees** when features are genuinely independent, for speed. The orchestrator
+decides from the files each spec section names.
+
+## What's left to finish the YouTube type (the burn-down map)
+
+Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065). Decisions recorded (0064-guide,
+`88174e8`). Order and sizes below; grounding spec per phase before building it.
+
+**Phase 3 — Arabic & translation, wave 1 (in progress).** Remaining, in the owner's build order:
+- **COMIC-010** bidi hygiene check — Sonnet. New Findings check; reuse `BIDI_CONTROL` +
+  `arabicScriptShare` (`searchNormalization.ts`); one finding per invisible bidi-control char, and
+  ONE per mixed-direction paragraph (not per word — keep it low-noise).
+- **LANG-011** language picker + register — **Opus**. Language becomes chosen-from-a-list (real
+  language DATA, packs), replacing ADR 0053's free-text; register shows only when the chosen
+  language is Arabic. **LEX-015** numerals folds in here (Arabic-only, same gate).
+- **LEX-035** source-change staleness — Sonnet. Per-section source fingerprint; the shot-list
+  detached-warning shape; "Mark reviewed" re-captures. Whole-section grain.
+- **LEX-038** marks survive translation — Sonnet. Read existing per-section anchors, show beside
+  the target; reuse the `.dl-locator` + count badge. No new data.
+- Queued after (owner to confirm): **LEX-036** translator's note (Sonnet, whole-section),
+  **LEX-037** do-not-translate (**Opus**, exact-phrase RangeAnchor family — the heaviest).
+
+**Pronunciation reshaping — Opus** (roadmap Phase 9's "pronunciation re-grounding", now DECIDED):
+move the guide INLINE in the script anchored to the word, AND surface it in the teleprompter;
+LEX-027 (stress hint + variant) folds in. Corpus decisions marked resolved in
+`research/pronunciation-guides.md`.
+
+**Then the remaining adopted phases** (see `phase-launchers-2026-08-21.md` for launchers; ground
+each before building): **P4** honest derivation & one-click inspection · **P5** sourcing &
+disclosure (needs A4) · **P6** packaging fit · **P7** timeline/rundown/delivery marks · **P8**
+Hand off completeness (do once — Theme 6 + F9 + Batch B) · **P9** Batch A remainder (seed
+structure, highlight palette; pronunciation reshaping lives here) · **P10** chrome debt & string
+honesty · **P11** de-personalization finish (empty the precedents exceptions) · **P13** end-to-end
+acceptance (the run that closes the goal). P12 (DOCX / read-aloud / reclaimed craft) is owner-go
+per item. Feature-completeness is roughly P3–P9; P10–P11 are polish/debt; P13 proves it end to end.
+
+## Next product: the copywriter type — DISCUSS FIRST
+
+After the YouTube type, the owner wants to start the **copywriter** project type(s) — and wants to
+**discuss it first**. This is the real test of the "feature availability is DATA per project type"
+rule (`CLAUDE.md`): a copywriter type is a NEW project type with its OWN deliverables profile,
+formats, and packs — not the video one. The plumbing exists and is data-driven (`deliverablesProfileId`
+→ a `DeliverablesProfile`; a type with none shows no Deliverables), but only the YouTube profile is
+populated today. Do not start building the copywriter type until its scope is discussed with the owner.
