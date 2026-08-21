@@ -121,6 +121,48 @@ occupant does **not** transfer to a writing studio.
 **Blocked (L) — need an owner decision on a standing law first:** ⚠ FR-U079, FR-U102, FR-U035
 (fake-score/AI curves) · ⚠ FR-U176, FR-U174, FR-U236, FR-U158 (AI search/diff) · FR-U142 (refused).
 
+## 5. Cross-checked against the Idea Atlas ([`../STUDIO-IDEA-ATLAS.md`](../STUDIO-IDEA-ATLAS.md))
+
+The Atlas is the studio's cross-discipline idea bank, **not build authority** (every candidate
+defaults to `UNDECIDED`; CLAUDE.md: it "does not alter the current sequence"). It already places our
+two shelf occupants together — **ROOM-001 "Compose Room" = "continuous manuscript, selection-led
+properties, linked Materials, History, Timeline, and Findings"** — so it agrees Timeline + Findings
+belong in the writing room. What it **adds** for the bottom panel, by role (all `UNDECIDED`, all still
+bound by the Atlas's own loud "no dashboard / no score / no automated insight" rejections — ADR 0004):
+
+- **Timeline role — richest here; its strongest single addition is broadcast.**
+  - **LIVE-013 Rundown** — a running order with durations, dependencies, assets, roles, alternates,
+    status, and a last-safe-change point. This is the broadcast control-room's bottom-panel form, and
+    it matches the field-standard research (rundowns are a real positional bottom occupant / the
+    front-time precedent). **The most concrete Atlas-native shelf candidate.**
+  - **The future-Timeline projection set** (the Atlas "Timeline" row): as-run markers, cue-basis /
+    dependency projections, automation curves, story/publication/encounter clocks as separate lanes,
+    exposure plans, and **edit-effect previews** — insert/overwrite/lift/extract/ripple/roll/slip/slide
+    made visible *before* adoption (Relationship-Preserving Sequence Editing).
+  - **PERF-020 Temporal Coordinate Contract** — the Timeline honouring several named clocks (scene-
+    relative, media timecode, wall clock) rather than one universal timebase; aligns with the studio's
+    "runtime is an estimate" honesty.
+  - **IDE-049 State-and-Flow Scrubber** · **ANIM-003 Exposure Plan** (rows for parts/voices/captions/
+    assets; cells = existing / reusable-hold / named not-yet-made placeholder) · **ENG-002
+    Design-Intent Timeline** (a lane for *why* a structure exists, separate from edit history).
+- **Findings role — honest, deterministic additions.**
+  - **TRUST-014 No-resurrect memory** — a dismissed/corrected finding does not silently return when the
+    same content + rule recur. A concrete improvement to the checks list.
+  - Three deterministic sweeps the Atlas names "Inspector" but which are really *checks* (Findings
+    entries, not a right-dock inspector): **CRAFT-011 Gutter-Risk** (context/speaker/disclosure/source
+    trapped across a boundary), **CRAFT-024 Warp** (form bending meaning — crop reverses emphasis,
+    order changes causality), **PRESS-005 Channel-Separation**. Each reports difference/risk, never a
+    score.
+- **False friend to flag:** the Atlas's **LIB-032 "Creative Shelf" / LIB-029 "Living Finding Aid" /
+  CMP-015** are **NOT** this bottom shelf — they are a *library/corpus browse* surface (cross-document
+  neighbours, series, finding aids), which belongs to the Navigator/left, not the bottom. Don't let
+  the shared word "shelf" merge them.
+
+**Net:** the Atlas doesn't change the earlier verdict (bottom = timeline + index + honest checks). It
+enriches the **Timeline** side — the **Rundown** above all — and adds a few honest **Findings** ideas,
+while its own rejection rules reinforce that any positional *measure* stays honest: the exact ADR-0004
+line the register-side gated items already hit.
+
 ---
 
 **Bottom line for the owner.** The honest, standards-grounded read is that our bottom shelf is
