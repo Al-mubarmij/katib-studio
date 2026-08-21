@@ -30,6 +30,7 @@ const LABELS: AnchoredRecordKindLabels = {
   onScreenText: 'On-screen text',
   quoteCard: 'Quote card',
   shotList: 'Shot list',
+  doNotTranslate: 'Keep as-is',
 }
 
 const DOC: StudioDocument = {

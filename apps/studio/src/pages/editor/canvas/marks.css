@@ -111,6 +111,26 @@
   text-decoration-color: var(--w-chart-3);
 }
 
+/* ---- rung 3c — do-not-translate passages (LEX-037, ADR 0072) -------------- */
+/* The FIFTH member of the anchored family: a passage the writer marks "keep as-is (do not
+   translate)". The three CSS underline styles are already spent — solid = source link,
+   dotted = screen note, dashed = shot passage — and wavy is refused (the browser's error
+   language), so a fifth underline rung MUST share a style and be told apart by COLOUR. It
+   is DASHED (owner decision, grounding spec) in `--w-chart-4`, the one categorical token no
+   UNDERLINE rung had claimed: `--w-chart-1` is the accent the find hit wears, `--w-chart-3`
+   is the shot passage, and `--w-chart-5` is a red that reads as a verdict under text
+   (ADR 0004). `--w-chart-4` is the comment's FILL, a different treatment entirely, so a
+   dashed underline in it collides with no other underline's colour. The "kept as-is" look is
+   this labelled dashed line plus the plain "keep verbatim" reference in the grid — never a
+   padlock or a warning colour (ADR 0004). Same detached rule as the rungs above. */
+.pc-do-not-translate {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-4);
+}
+
 /* ---- rung 4 — find and replace ------------------------------------------- */
 /* Every hit at once — the thing N separate text boxes could never do. The quiet
    highlight is the browser/VS Code "all matches" wash; the current one is the stronger,
@@ -174,6 +194,42 @@
 }
 
 /*
+ * AND THE DO-NOT-TRANSLATE RUNG IS THE LOWEST UNDERLINE (ADR 0072). It is the newest and
+ * carries no field, so on any span it shares with a higher underline that higher one draws
+ * and the dashed do-not-translate line stands down for its length — the same "highest rung
+ * wins" rule, extended one rung down. Every subset of {source, screen, shot} that can meet
+ * the do-not-translate mark gets a rule at its own specificity (pairs 0,2,0; triples 0,3,0;
+ * the quad 0,4,0), restating the HIGHEST present rung's voice, so the winner is decided by
+ * arithmetic and never by file order. Where the do-not-translate mark is the ONLY underline,
+ * its own single-class rule above draws it.
+ */
+.pc-shot-passage.pc-do-not-translate {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-3);
+}
+.pc-screen-note.pc-do-not-translate,
+.pc-screen-note.pc-shot-passage.pc-do-not-translate {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-6);
+}
+.pc-source-passage.pc-do-not-translate,
+.pc-source-passage.pc-screen-note.pc-do-not-translate,
+.pc-source-passage.pc-shot-passage.pc-do-not-translate,
+.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--w-chart-2);
+}
+
+/*
  * SECOND, THE CURRENT FIND HIT WINS OVER ALL OF IT. Where a search lands inside a
  * commented range, an attached source passage, a screen-note anchor or a shot passage
  * — an entirely ordinary case, since a writer searches for the phrase they sourced —
@@ -191,10 +247,18 @@
 .pc-find-current.pc-source-passage,
 .pc-find-current.pc-screen-note,
 .pc-find-current.pc-shot-passage,
+.pc-find-current.pc-do-not-translate,
 .pc-find-current.pc-source-passage.pc-screen-note,
 .pc-find-current.pc-source-passage.pc-shot-passage,
 .pc-find-current.pc-screen-note.pc-shot-passage,
-.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage {
+.pc-find-current.pc-source-passage.pc-do-not-translate,
+.pc-find-current.pc-screen-note.pc-do-not-translate,
+.pc-find-current.pc-shot-passage.pc-do-not-translate,
+.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage,
+.pc-find-current.pc-source-passage.pc-screen-note.pc-do-not-translate,
+.pc-find-current.pc-source-passage.pc-shot-passage.pc-do-not-translate,
+.pc-find-current.pc-screen-note.pc-shot-passage.pc-do-not-translate,
+.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate {
   background-color: var(--w-accent-nile-tint);
   box-shadow: inset 0 0 0 1px var(--w-accent-nile);
   text-decoration-line: none;

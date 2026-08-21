@@ -893,6 +893,37 @@
   display: block;
   margin-block-start: var(--w-space-2);
 }
+/* Do-not-translate (LEX-037, ADR 0072): a plain "keep verbatim" reference beside the
+   paragraph's source words — a reminder, never an editable protected-span box (a textarea
+   cannot protect an inline span; Weblate's read-only segment shows the source the same
+   way). `.w-meta` supplies the quiet type; this sets it apart from the words above it and
+   lays the phrases out inline. Never a lock icon or a colour verdict (ADR 0004). */
+.dl-tr-dnt {
+  margin-block: var(--w-space-2) 0;
+}
+.dl-tr-dnt__label {
+  font-weight: var(--w-weight-medium);
+}
+.dl-tr-dnt__item {
+  white-space: nowrap;
+}
+/* A bare remove control — the grid is the mark's one home, so this is where a kept phrase
+   is un-kept. Reuses the quiet-button posture of the row's other inline controls. */
+.dl-tr-dnt__remove {
+  margin-inline-start: 0.15em;
+  padding: 0 0.2em;
+  border: 0;
+  background: transparent;
+  color: var(--w-ink-secondary);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.dl-tr-dnt__remove:hover,
+.dl-tr-dnt__remove:focus-visible {
+  color: var(--w-ink-primary);
+}
 
 /* ---- untranslated sections (LANG-009) --------------------------------------
    A count + a per-section grid of what is present, above the pairing grid. It reuses

@@ -24,7 +24,10 @@
  * comment — both attached to the SOURCE segment, never one target language
  * (research/translator-notes-and-non-translatables.md) — reusing the SAME textarea the
  * translations already use, revealed by an "Add a note" button in Pronunciation's own
- * "Add a term" shape (`.ed-control.dl-btn`), shown at the section group row.
+ * "Add a term" shape (`.ed-control.dl-btn`), shown at the section group row. Its
+ * do-not-translate "keep verbatim" list (LEX-037) is Weblate's read-only segment — source
+ * shown, kept as-is, never an editable box
+ * (research/translator-notes-and-non-translatables.md).
  * Precedent: the "Add a language" step is a picker over a curated BCP 47 language list —
  * the shape a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara),
  * transcribed as a native `<select>` (research/register-and-language-variety.md, LANG-011).
@@ -56,6 +59,8 @@ import {
   captionsText,
   derivedCaptions,
   documentPlayableRuntimeMinutes,
+  doNotTranslateByParagraph,
+  doNotTranslateForSection,
   formatSeconds,
   isArabicCode,
   longestCaptionLine,
@@ -86,6 +91,7 @@ import {
   paceBasis,
   spokenWpm,
   type Deliverables,
+  type DoNotTranslatePhrase,
   type ExportedFile,
   type Format,
   type ScreenNote,
@@ -179,6 +185,9 @@ export interface DeliverablesViewProps {
    *  beside the pair for every language, not only the selected one. A blank note clears
    *  it (residue-free). */
   onSetTranslatorNote: (sectionId: string, text: string) => void
+  /** Remove one do-not-translate mark (LEX-037, ADR 0072) — the grid is the mark's one
+   *  home, so it is where a "keep verbatim" phrase is un-kept. */
+  onRemoveDoNotTranslate: (id: string) => void
   /**
    * A click on a source paragraph's marks handle (LEX-038) — the SAME route a click on
    * an annotated canvas range already takes (`EditorPage`'s `onOpenAnchoredRecords`,
@@ -677,12 +686,17 @@ function TranslationSectionRows({
   section,
   translation,
   marksByParagraph,
+  dntByParagraph,
+  onRemoveDoNotTranslate,
   onOpenAnchoredRecords,
   onSetSection,
 }: {
   section: { id: string; title: string; body: string }
   translation: Translation
   marksByParagraph: readonly (readonly SourceMarkRef[])[]
+  /** This section's do-not-translate phrases per paragraph (LEX-037), same split order. */
+  dntByParagraph: readonly (readonly DoNotTranslatePhrase[])[]
+  onRemoveDoNotTranslate: (id: string) => void
   onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   onSetSection: (sectionId: string, text: string) => void
 }) {
@@ -718,6 +732,7 @@ function TranslationSectionRows({
         const source = sourceChunks[i]
         const target = storedChunks[i]
         const marks = marksByParagraph[i] ?? []
+        const kept = dntByParagraph[i] ?? []
         return (
           <Fragment key={i}>
             <div className="dl-tr-cell">
@@ -749,6 +764,31 @@ function TranslationSectionRows({
                     {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
                   </span>
                 </button>
+              )}
+              {/* Do-not-translate (LEX-037): a plain "keep verbatim" reference listing the
+                  phrases the writer marked keep-as-is in this paragraph — a textarea cannot
+                  protect an inline span, so the translator is REMINDED (Weblate's read-only
+                  segment shows the source the same way). Each phrase carries a plain remove
+                  control, because this grid is the mark's one home. Never a lock icon or a
+                  colour verdict (ADR 0004). */}
+              {source && kept.length > 0 && (
+                <p className="w-meta dl-tr-dnt">
+                  <span className="dl-tr-dnt__label">keep verbatim:</span>{' '}
+                  {kept.map((phrase, k) => (
+                    <span className="dl-tr-dnt__item" key={phrase.id}>
+                      {k > 0 && ', '}
+                      <Bidi>{phrase.text}</Bidi>
+                      <button
+                        type="button"
+                        className="dl-tr-dnt__remove"
+                        aria-label={`Stop keeping “${phrase.text}” as-is`}
+                        onClick={() => onRemoveDoNotTranslate(phrase.id)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </p>
               )}
             </div>
             <div className="dl-tr-cell">
@@ -803,6 +843,7 @@ function Translations({
   onSetTranslationSection,
   onMarkTranslationReviewed,
   onSetTranslatorNote,
+  onRemoveDoNotTranslate,
   onOpenAnchoredRecords,
 }: NodeProps) {
   const translations = useMemo(() => translationsOf(doc), [doc])
@@ -1048,6 +1089,14 @@ function Translations({
                 screenNotesForSection(deliverables, section.id),
                 shotRowsForSection(deliverables, section.id),
               )
+              // Do-not-translate phrases per paragraph (LEX-037): the "keep verbatim" list
+              // beside each pair, so the translator sees what to keep as-is. Read-only marks
+              // beside it (above) are other features' records; these are removable here,
+              // because this grid is the do-not-translate mark's one home.
+              const dntByParagraph = doNotTranslateByParagraph(
+                section,
+                doNotTranslateForSection(deliverables, section.id),
+              )
               // The translator's note (LEX-036): guidance about this section's SOURCE, so
               // it shows here regardless of `selected` — the language switcher above it
               // never touches this row. A note already written reveals itself; otherwise
@@ -1105,6 +1154,8 @@ function Translations({
                     section={section}
                     translation={selected}
                     marksByParagraph={marksByParagraph}
+                    dntByParagraph={dntByParagraph}
+                    onRemoveDoNotTranslate={onRemoveDoNotTranslate}
                     onOpenAnchoredRecords={onOpenAnchoredRecords}
                     onSetSection={(sectionId, text) =>
                       onSetTranslationSection(selected.id, sectionId, text, section.body)

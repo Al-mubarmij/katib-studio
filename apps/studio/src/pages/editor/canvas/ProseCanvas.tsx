@@ -409,6 +409,15 @@ export function ProseCanvas({
         end: link.manuscript.end,
         attached: link.manuscript.state === 'attached',
       })),
+      // The fifth member (LEX-037, ADR 0072): do-not-translate passages, read exactly the
+      // way the screen notes above are — same record store, same attached gate.
+      doNotTranslate: (activeDocument ? (deliverablesOf(activeDocument).doNotTranslate ?? []) : []).map((mark) => ({
+        id: mark.id,
+        sectionId: mark.anchor.sectionId,
+        start: mark.anchor.start,
+        end: mark.anchor.end,
+        attached: mark.anchor.state === 'attached',
+      })),
       onOpenAnchoredRecords,
     }),
     [

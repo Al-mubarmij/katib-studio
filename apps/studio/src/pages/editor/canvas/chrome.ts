@@ -56,6 +56,8 @@ export interface CanvasMarkVisibility {
   screenNotes: boolean
   /** Shot-list passages (ADR 0054) — the fourth anchored kind finally drawn (B9(1)). */
   shotPassages: boolean
+  /** Do-not-translate passages (ADR 0072) — the fifth anchored kind. */
+  doNotTranslate: boolean
 }
 
 /** Marks are shown by default — every tool surveyed that ships a toggle starts here. */
@@ -64,6 +66,7 @@ export const ALL_MARKS_SHOWN: CanvasMarkVisibility = {
   sourceLinks: true,
   screenNotes: true,
   shotPassages: true,
+  doNotTranslate: true,
 }
 
 /**
@@ -72,7 +75,7 @@ export const ALL_MARKS_SHOWN: CanvasMarkVisibility = {
  * the record in it. This is what a click on a marked range resolves to — the page above
  * decides where each kind opens; the canvas only says what was under the pointer.
  */
-export type AnchoredRecordKind = 'comment' | 'sourceLink' | 'screenNote' | 'shotRow'
+export type AnchoredRecordKind = 'comment' | 'sourceLink' | 'screenNote' | 'shotRow' | 'doNotTranslate'
 export interface AnchoredRecordRef {
   kind: AnchoredRecordKind
   id: string
@@ -107,6 +110,13 @@ export interface CanvasChrome {
    * standing per-passage marker at this anchor's line.
    */
   shots?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean; delivery?: string }[]
+  /**
+   * Do-not-translate passages (ADR 0072) — the fifth member of the anchored family. Same
+   * shape and same detached gate: a passage marked "keep as-is" draws its own dashed rung
+   * over the words, and a click on it opens the Translations grid where the phrase is
+   * listed to keep verbatim.
+   */
+  doNotTranslate?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
   /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
@@ -153,11 +163,12 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // A shot's delivery rides in the fingerprint (ADR 0058): changing a row's mark must
   // redraw its per-passage marker, exactly as the per-section signature once did.
   const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}.${shot.delivery ?? ''}`).join(',')
+  const doNotTranslate = (chrome.doNotTranslate ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.start}.${mark.end}.${mark.attached ? 1 : 0}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
-  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${shown}`
+  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -239,6 +250,14 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
       }
     }
   }
+  if (marks.doNotTranslate) {
+    for (const mark of chrome.doNotTranslate ?? []) {
+      if (!mark.attached) continue
+      for (const range of matchRanges(doc, { sectionId: mark.sectionId, field: 'body', start: mark.start, end: mark.end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-do-not-translate' }, { doNotTranslate: mark.id }))
+      }
+    }
+  }
   return decorations
 }
 
@@ -268,6 +287,7 @@ export function anchoredRecordsAt(set: DecorationSet, pos: number): AnchoredReco
     add('sourceLink', spec.passageLink)
     add('screenNote', spec.screenNote)
     add('shotRow', spec.shotRow)
+    add('doNotTranslate', spec.doNotTranslate)
   }
   return records
 }

@@ -60,6 +60,8 @@ import {
   createShotRow as createShotRowPure,
   editShotRow as editShotRowPure,
   deleteShotRow as deleteShotRowPure,
+  createDoNotTranslate as createDoNotTranslatePure,
+  deleteDoNotTranslate as deleteDoNotTranslatePure,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -634,6 +636,9 @@ export interface StudioValue {
    *  (`FR-U264`, on the row per ADR 0058). */
   editShotRow: (id: string, field: ShotRowField, value: string) => void
   removeShotRow: (id: string) => void
+  /** Mark a live manuscript body selection "keep as-is (do not translate)" (LEX-037, ADR 0072). */
+  addDoNotTranslate: (sectionId: string, start: number, end: number) => string | null
+  removeDoNotTranslate: (id: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -3208,6 +3213,37 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * Mark the writer's live selection "keep as-is (do not translate)" — the `addShotRow`
+   * shape (LEX-037, ADR 0072): capture the phrase through the shared substrate, refuse an
+   * invalid selection with a plain notice, commit one undoable step, and hand the caller
+   * the new mark's id so it can post the "listed to keep verbatim" notice.
+   */
+  const addDoNotTranslate = useCallback(
+    (sectionId: string, start: number, end: number) => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      const markId = crypto.randomUUID()
+      const next = createDoNotTranslatePure(cur, sectionId, start, end, {
+        markId, anchorId: crypto.randomUUID(), now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Select the manuscript phrase to keep as-is, inside one Section.'))
+        return null
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      return markId
+    },
+    [commitEdit],
+  )
+
+  const removeDoNotTranslate = useCallback(
+    (id: string) => {
+      applyEdit((cur) => deleteDoNotTranslatePure(cur, id))
+    },
+    [applyEdit],
+  )
+
   const addMaterial = useCallback(() => {
     applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
   }, [applyEdit])
@@ -4002,6 +4038,8 @@ export function StudioProvider({
       addShotRow,
       editShotRow,
       removeShotRow,
+      addDoNotTranslate,
+      removeDoNotTranslate,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -4136,6 +4174,8 @@ export function StudioProvider({
       addShotRow,
       editShotRow,
       removeShotRow,
+      addDoNotTranslate,
+      removeDoNotTranslate,
       addMaterial,
       editMaterial,
       removeMaterial,

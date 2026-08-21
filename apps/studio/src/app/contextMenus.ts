@@ -123,6 +123,9 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       SEPARATOR,
       'edit.addComment',
       'edit.linkSourcePassage',
+      // Keep as-is (do not translate) attaches to the selection without changing it, the
+      // same as the two above it (LEX-037, ADR 0072).
+      'edit.addDoNotTranslate',
     ],
   },
 

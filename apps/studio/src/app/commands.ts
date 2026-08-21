@@ -1162,6 +1162,22 @@ const REGISTRY: CommandEntry[] = [
         : 'Open a project first.',
     run: (c) => c.editor?.addShotRow?.(),
   },
+  {
+    // Mark a passage "keep as-is (do not translate)" — a brand, a legal name, a quotation
+    // — from the same selection gesture (LEX-037, ADR 0072). Offered only where this
+    // project type declares translations (the real condition; the mark is a translation
+    // aid). The web's own words for the act are the label.
+    id: 'edit.addDoNotTranslate',
+    label: 'Keep as-is (do not translate)',
+    menu: ['Insert'],
+    group: 'notes',
+    enabled: (c) => inEditor(c) && c.editor?.canAddDoNotTranslate === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select the phrase in the script to keep as-is first.'
+        : 'Open a project first.',
+    run: (c) => c.editor?.addDoNotTranslate?.(),
+  },
 
   // ---- Markers -----------------------------------------------------------
   /**
@@ -1545,6 +1561,18 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.shotPassages ?? true,
     run: (c) => c.editor?.toggleMark('shotPassages'),
+  },
+  {
+    id: 'view.marks.doNotTranslate',
+    // The fifth anchored kind (LEX-037, ADR 0072). "Kept as-is" is the studio's own
+    // universal word for the mark — like the "Comments" and "Source links" rows above it,
+    // which are hardcoded here rather than pack-read, because a do-not-translate mark is a
+    // studio-wide concept (not a per-deliverable node with a configurable pack label).
+    label: 'Kept as-is',
+    menu: ['View', 'Marks'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.marks.doNotTranslate ?? true,
+    run: (c) => c.editor?.toggleMark('doNotTranslate'),
   },
 
   /**

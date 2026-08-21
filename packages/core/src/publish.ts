@@ -402,7 +402,13 @@ export function publishableItems(
 // 2026-08-22: the translator's note (LEX-036, ADR 0071). The handoff page states a
 // section's note for the translator, when one exists, right under its script text. The
 // bytes change for any script that carries a translator's note.
-const PUBLISH_BUILDER_REVISION = '2026-08-22'
+// 2026-08-22b: do-not-translate (LEX-037, ADR 0072) — a SECOND behaviour change on the
+// same day, so the revision takes a `b` suffix (ADR 0021 §5: the revision must change
+// whenever behaviour changes, and it was already this date). The handoff page names each
+// "keep as-is" passage "[kept as-is]" under its section, and a translation's captions emit
+// a do-not-translate phrase's source verbatim where its section has no translation yet. The
+// bytes change for any script that carries a do-not-translate mark.
+const PUBLISH_BUILDER_REVISION = '2026-08-22b'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

@@ -488,6 +488,10 @@ export interface EditorCommandBridge {
   /** True when a valid selection exists AND this project declares a shot list. */
   canAddShotRow?: boolean
   addShotRow?: () => void
+  /** True when a valid selection exists AND this project declares translations — the real
+   *  condition for the do-not-translate mark (LEX-037, ADR 0072). */
+  canAddDoNotTranslate?: boolean
+  addDoNotTranslate?: () => void
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
@@ -605,6 +609,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     addShotRow,
     editShotRow,
     removeShotRow,
+    addDoNotTranslate,
+    removeDoNotTranslate,
     // The alternates, for the Shelf's new Takes lane (N5). They live in their own
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
@@ -734,6 +740,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       shotList: deliverablesProfile
         ? (deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')?.label ?? 'Shot list')
         : 'Shot list',
+      // Universal like `comment` and `sourcePassage` above — a do-not-translate mark is a
+      // studio-wide concept, not a per-deliverable node with a configurable pack label.
+      doNotTranslate: 'Keep as-is',
     }),
     [deliverablesProfile],
   )
@@ -1211,7 +1220,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const [marks, setMarks] = useState<CanvasMarkVisibility>(ALL_MARKS_SHOWN)
   const setAllMarks = useCallback((shown: boolean) => {
-    setMarks({ comments: shown, sourceLinks: shown, screenNotes: shown, shotPassages: shown })
+    setMarks({ comments: shown, sourceLinks: shown, screenNotes: shown, shotPassages: shown, doNotTranslate: shown })
   }, [])
   const toggleMark = useCallback((kind: keyof CanvasMarkVisibility) => {
     setMarks((current) => ({ ...current, [kind]: !current[kind] }))
@@ -2195,6 +2204,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [activeDocId],
   )
+  /** Open the Translations grid — the do-not-translate mark's one home, where its phrase is
+   *  listed to keep verbatim and can be removed (LEX-037, ADR 0072). */
+  const openTranslations = useCallback(() => {
+    setProjectView('deliverables')
+    setActiveDeliverableId('deliverable.translations')
+    setExpandedNodes((current) =>
+      activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+    )
+  }, [activeDocId])
   /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
@@ -2298,6 +2316,37 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [addShotRow, deliverablesProfile, openShotRow, showNotice, dismissNotice])
 
   /**
+   * Mark the live selection "keep as-is (do not translate)" (LEX-037, ADR 0072) — the exact
+   * `startShotRow` shape: read the same body selection, let the provider refuse an invalid
+   * one, and on success the dashed mark lands and the writer STAYS PUT (F6, C-046), with one
+   * sticky notice naming where the phrase is listed and offering the way to it.
+   */
+  const startDoNotTranslate = useCallback(() => {
+    const selection = rangeActions.current?.read() ?? null
+    if (!selection) {
+      addDoNotTranslate('', 0, 0)
+      return
+    }
+    const markId = addDoNotTranslate(selection.sectionId, selection.start, selection.end)
+    if (markId === null) return
+    const where = deliverablesProfile
+      ? (deliverableNodeFor(deliverablesProfile, 'deliverable.translations')?.label ?? 'Translations')
+      : 'Translations'
+    showNotice({
+      kind: 'info',
+      text: `Kept as-is. It is listed under Deliverables ▸ ${where} to keep verbatim. You are still where you were in the script.`,
+      action: {
+        label: 'Open it',
+        run: () => {
+          dismissNotice()
+          openTranslations()
+        },
+      },
+      sticky: true,
+    })
+  }, [addDoNotTranslate, deliverablesProfile, openTranslations, showNotice, dismissNotice])
+
+  /**
    * A CLICK ON A MARKED RANGE OPENS ITS RECORD (ADR 0054). One record, one home —
    * every route below is a door that already exists, never a new surface:
    *
@@ -2339,9 +2388,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         }
         case 'shotRow':
           openShotRow(record.id)
+          return
+        case 'doNotTranslate':
+          // The mark's one home is the Translations grid, where its phrase is listed to
+          // keep verbatim and can be removed (LEX-037, ADR 0072).
+          openTranslations()
       }
     },
-    [activeDocument, revealInProperties, openScreenNote, openShotRow],
+    [activeDocument, revealInProperties, openScreenNote, openShotRow, openTranslations],
   )
   /** Several records under one click: the chooser's place and rows (null = closed). */
   const [recordChooser, setRecordChooser] = useState<{
@@ -2974,6 +3028,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canAddShotRow:
         canAddComment && deliverablesProfile !== null &&
         deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list') !== undefined,
+      // Keep as-is (do not translate) is offered only where this project type declares
+      // TRANSLATIONS — the real condition, since the mark is a translation aid (LEX-037,
+      // ADR 0072; the feature-availability-is-data rule, gated on the pack's own node).
+      addDoNotTranslate: startDoNotTranslate,
+      canAddDoNotTranslate:
+        canAddComment && deliverablesProfile !== null &&
+        deliverableNodeFor(deliverablesProfile, 'deliverable.translations') !== undefined,
       // File ▸ Hand off opens the Hand off view. What it opens is an ordinary project
       // view, so the manuscript is hidden rather than unmounted (ADR 0027).
       //
@@ -3039,6 +3100,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openOnScreenText,
       openQuoteCard,
       startShotRow,
+      startDoNotTranslate,
       deliverablesProfile,
       handoff,
     ],
@@ -3427,6 +3489,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetTranslationSection={setTranslationSection}
             onMarkTranslationReviewed={markTranslationReviewed}
             onSetTranslatorNote={setTranslatorNote}
+            onRemoveDoNotTranslate={removeDoNotTranslate}
             onOpenAnchoredRecords={onOpenAnchoredRecords}
             onOpen={(id) => {
               setActiveDeliverableId(id)

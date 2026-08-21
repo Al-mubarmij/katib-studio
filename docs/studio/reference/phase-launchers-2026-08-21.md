@@ -207,7 +207,7 @@ one needs a small web check:
 | # | Feature | Extends | Corpus entry (reuse first) |
 |---|---|---|---|
 | 1 | ✅ **SHIPPED 2026-08-21 (ADR 0064)** — untranslated-sections readout (LANG-009): which sections lack a translation/captions | Translations | `transcripts-captions-and-translation.md` |
-| 2 | **Do-not-translate** marking (LEX-037) | Translations | `transcripts-captions-and-translation.md` |
+| 2 | ✅ **SHIPPED 2026-08-22 (ADR 0072)** — do-not-translate marking (LEX-037), exact-phrase grain: a FIFTH anchored record (mirrors shot-row/screen-note lifecycle), a dashed marks-ladder rung, a "keep verbatim" grid reference, `[kept as-is]`/verbatim-caption hand-off. Closes the wave-1 build set | Translations | `translator-notes-and-non-translatables.md` |
 | 3 | ✅ **SHIPPED 2026-08-22 (ADR 0071)** — translator's note, one per SECTION (LEX-036; the grounding pass's whole-section grain decision superseded this row's original "per paragraph" wording), document-owned, shown regardless of the selected language | Translations | `translator-notes-and-non-translatables.md` |
 | 4 | ✅ **SHIPPED 2026-08-21 (ADR 0069)** — source-change staleness flag (LEX-035): edit EN → its AR section flagged "Source changed — re-check" (whole-section grain) | Translations | `transcripts-captions-and-translation.md` |
 | 5 | ✅ **SHIPPED 2026-08-21 (ADR 0070)** — marks survive translation, read-only (LEX-038): a source paragraph's comment/shot/screen-note/source-link records shown beside its pair | Translations / marks | `annotated-text-interaction.md`, `transcripts-captions-and-translation.md` |

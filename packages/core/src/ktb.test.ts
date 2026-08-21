@@ -12,6 +12,7 @@ import {
 import {
   addRangeComment,
   createDocument,
+  createDoNotTranslate,
   createScreenNote,
   createShotRow,
   editScreenNote,
@@ -513,6 +514,8 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     record = editShotRow(record, 'shot', 'footageType', 'footage.archival')
     // The row's OWN delivery (`FR-U264`, ADR 0058) — the same edit seam as every field.
     record = editShotRow(record, 'shot', 'delivery', 'delivery.voice-over')
+    // A do-not-translate mark over "line" (offsets 12–16 of "The opening line.") (LEX-037).
+    record = createDoNotTranslate(record, 'section', 12, 16, { markId: 'dnt', anchorId: 'dnt-anchor', now: NOW })
     let value = deliverablesOf(record)
     value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
     value = setShortPlanField(value, 'section', 'title', 'The 2 a.m. test')
@@ -555,6 +558,25 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(note?.primary).toBe('Anatoly Dyatlov')
     expect(note?.anchor.quote).toBe('opening')
     expect(note?.anchor.sectionId).toBe('section')
+    // The do-not-translate mark survives with its phrase and anchor (LEX-037, ADR 0072).
+    const mark = record.doNotTranslate?.[0]
+    expect(mark?.id).toBe('dnt')
+    expect(mark?.anchor.quote).toBe('line')
+    expect(mark?.anchor.sectionId).toBe('section')
+  })
+
+  it('refuses a do-not-translate mark whose attached anchor lies about its phrase (LEX-037)', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      doNotTranslate: value.doNotTranslate?.map((mark) => ({
+        ...mark,
+        anchor: { ...mark.anchor, quote: 'not-the-line' },
+      })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
   })
 
   it('accepts the pre-ADR-0058 per-section deliveries map, folds it onto the rows, and writes the new shape', () => {

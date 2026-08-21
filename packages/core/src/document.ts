@@ -13,15 +13,20 @@
 // Same shape of edge as `packaging.ts` below: this module's TYPES only travel the
 // other way, so the cycle disappears at compile time.
 import {
+  addDoNotTranslate,
   addScreenNote,
   addShotRow,
   deliverablesOf,
   isDeliverablesEmpty,
+  makeDoNotTranslate,
   makeScreenNote,
   makeShotRow,
+  reanchorDoNotTranslate,
   reanchorScreenNotes,
   reanchorShotRows,
   remapDeliverables,
+  removeDoNotTranslate,
+  removeDoNotTranslateForSection,
   removeScreenNote,
   removeScreenNotesForSection,
   removeSectionKeyedDeliverables,
@@ -34,6 +39,7 @@ import {
   setScreenNoteField,
   setShotRowField,
   type Deliverables,
+  type DoNotTranslateStamp,
   type ScreenNoteKind,
   type ScreenNoteStamp,
   type ShotRowField,
@@ -1120,11 +1126,13 @@ export function updateSection(
   if (patch.body === undefined) return next
   next = reanchorCommentsForSection(next, sectionId, patch.body)
   next = reanchorPassageLinksForSection(next, sectionId, patch.body)
-  // On-screen text, quote cards AND shot rows ride the same substrate as the two above,
-  // so they re-anchor in the same breath and detach by exactly the same rules (ADR 0025,
-  // and its addendum for the anchored shot list).
+  // On-screen text, quote cards, shot rows AND do-not-translate marks ride the same
+  // substrate as the two above, so they re-anchor in the same breath and detach by exactly
+  // the same rules (ADR 0025, its addendum for the anchored shot list, and ADR 0072 for the
+  // do-not-translate mark).
   next = reanchorScreenNotesForSection(next, sectionId, patch.body)
-  return reanchorShotRowsForSection(next, sectionId, patch.body)
+  next = reanchorShotRowsForSection(next, sectionId, patch.body)
+  return reanchorDoNotTranslateForSection(next, sectionId, patch.body)
 }
 
 /**
@@ -1222,6 +1230,17 @@ export function reanchorShotRowsForSection(
   return withDeliverables(doc, reanchorShotRows(current, sectionId, nextBody))
 }
 
+/** Re-anchor every do-not-translate mark in one Section against its new body (ADR 0072). */
+export function reanchorDoNotTranslateForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  nextBody: string,
+): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, reanchorDoNotTranslate(current, sectionId, nextBody))
+}
+
 /**
  * Drop everything the deliverables record holds FOR one section — its screen notes,
  * its shot row and its short plan. The move a Cut makes, so a removed section leaves
@@ -1234,7 +1253,10 @@ export function removeDeliverablesForSection(
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   const next = removeSectionKeyedDeliverables(
-    removeShotRowsForSection(removeScreenNotesForSection(current, sectionId), sectionId),
+    removeDoNotTranslateForSection(
+      removeShotRowsForSection(removeScreenNotesForSection(current, sectionId), sectionId),
+      sectionId,
+    ),
     sectionId,
   )
   return withDeliverables(doc, next)
@@ -1364,6 +1386,35 @@ export function deleteShotRow(doc: StudioDocument, id: string): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   return withDeliverables(doc, removeShotRow(current, id))
+}
+
+/**
+ * Mark one exact body passage "keep as-is (do not translate)" over an exact range, capturing
+ * its phrase through the shared durable-range substrate (LEX-037, ADR 0072) — the
+ * `createShotRow` move, so it refuses and detaches by exactly the same rules as a shot row.
+ */
+export function createDoNotTranslate(
+  doc: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  stamp: DoNotTranslateStamp,
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const captured = section ? captureDurableTextRange(section.body, start, end, stamp.anchorId) : null
+  if (!section || !captured || !stamp.markId.trim() || !stamp.anchorId.trim()) return doc
+  if (!isValidIsoTimestamp(stamp.now)) return doc
+  const current = deliverablesOf(doc)
+  const next = addDoNotTranslate(current, makeDoNotTranslate(sectionId, stamp, captured))
+  if (next === current) return doc
+  return withDeliverables(doc, next)
+}
+
+/** Remove one do-not-translate mark. */
+export function deleteDoNotTranslate(doc: StudioDocument, id: string): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, removeDoNotTranslate(current, id))
 }
 
 /**

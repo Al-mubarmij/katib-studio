@@ -104,27 +104,27 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 265,
+    line: 274,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 547,
+    line: 556,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 613,
+    line: 622,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1292,
+    line: 1343,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',

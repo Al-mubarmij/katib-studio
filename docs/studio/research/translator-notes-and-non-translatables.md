@@ -71,11 +71,11 @@ rather than proposing an alternative.
   equivalent; leaving the note out of it would be the one place all four sources agree it
   belongs.
 
-## LEX-037 — do-not-translate (for the next pass; not built by this one)
+## LEX-037 — do-not-translate (BUILT 2026-08-22, ADR 0072)
 
-Recorded here, from the same research pass, so LEX-037's build starts from checked
-ground rather than re-buying it. Not yet implemented — this section states the standards
-only.
+The standards below were recorded by the LEX-036 pass so this build started from checked
+ground; the "confirm or extend" questions they left are answered under them now that the
+feature has shipped. Built 2026-08-22.
 
 **HTML's `translate="no"` attribute.** The W3C/WHATWG-documented way to mark a span of
 HTML content as content that should NOT be machine- or human-translated when the page is
@@ -94,17 +94,38 @@ practical implementation of the same idea at the whole-string level: a string fl
 read-only shows its source to every translator but refuses an edit to the target,
 because the string (a placeholder token, a legal name) must not vary by language.
 
-### For LEX-037's own pass to confirm or extend
+### Verdict: CONFIRMED — the concept is real, standard, and span-level
 
-- Whether the exact-phrase span (already decided, reusing `RangeAnchor`) should render
-  in the Translations grid as a reference list beside the paragraph (the phase-3
-  grounding spec's own recommendation) or some other shipped list shape — a form check,
-  not a standards check, since the standards above only establish that the CONCEPT is
-  real and where it attaches.
-- Whether the hand-off page's `[kept as-is]` annotation (named in the grounding spec)
-  matches any published convention for how a DNT span reads in a delivered document, or
-  is the studio's own reasonable extension of the standards above (which are file
-  formats, not documents meant for human reading).
+Three independent lines (an HTML content attribute, an interchange standard, a modern
+localization platform) mark an exact run of content to keep VERBATIM rather than
+translate. XLIFF's inline `translate="no"` is the standard's own precedent for the
+EXACT-PHRASE grain the owner chose. Weblate's read-only segment is the clearest
+UI precedent: it shows the SOURCE to the translator beside the pair and refuses an edit,
+which is a reminder-not-an-editor — exactly what a whole-string translation model can do
+honestly, since it cannot protect an inline span inside a free-typed target box.
+
+### As built (2026-08-22), and how the two open form questions were answered
+
+- **The grid renders a plain "keep verbatim: …" reference beside each paragraph**, each
+  phrase carrying a bare remove control (the grid is the mark's one home). This is
+  Weblate's read-only-segment shape — the source shown, kept as-is, never an editable
+  protected-span box — and it is why the studio does NOT invent a rich protected-span
+  editor: a textarea cannot protect an inline span, so the honest move is to REMIND the
+  translator, not to fake enforcement.
+- **The hand-off page annotates each passage `[kept as-is]`** under its section. The
+  standards above are file formats (`translate="no"` is a machine flag), not documents a
+  person reads, so no published convention dictates how a DNT span reads in a delivered
+  human-readable document; `[kept as-is]` is the studio's own plain-language extension of
+  the concept, a labelled value rather than a padlock or a colour (ADR 0004).
+- **Captions honest limit.** At exact-phrase grain with an independent per-section
+  translation string, the studio cannot weave a verbatim phrase into a translated
+  sentence (there is no span alignment between source and a free-typed target). So the
+  verbatim emission happens where the studio owns the WHOLE output: a section that has no
+  translation yet emits its do-not-translate phrases' source text verbatim into that
+  language's captions (a brand reads the same in every language), while a translated
+  section uses the writer's own text unchanged — the translator kept the phrase. This is
+  the honest realization of "emit the source verbatim for a DNT span" against the shipped
+  data model, stated rather than pretended.
 
 ## Found along the way
 

@@ -335,14 +335,14 @@ describe('the marks the canvas draws', () => {
 
   it('hides exactly the kind View ▸ Marks names, and leaves the others drawn', () => {
     const { view: editor, box } = mount(
-      chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true } }),
+      chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true } }),
     )
     expect(editor.dom.querySelector('.pc-comment')).toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-screen-note')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-shot-passage')).not.toBeNull()
 
-    box.current = { ...box.current, marks: { comments: true, sourceLinks: false, screenNotes: false, shotPassages: false } }
+    box.current = { ...box.current, marks: { comments: true, sourceLinks: false, screenNotes: false, shotPassages: false, doNotTranslate: false } }
     editor.dispatch(editor.state.tr)
     expect(editor.dom.querySelector('.pc-comment')).not.toBeNull()
     expect(editor.dom.querySelector('.pc-source-passage')).toBeNull()
@@ -352,7 +352,7 @@ describe('the marks the canvas draws', () => {
 
   it('takes a change of what is SHOWN as a change worth redrawing', () => {
     const shown = chromeWith({ ...ANCHORS })
-    const hidden = chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: false, screenNotes: false, shotPassages: false } })
+    const hidden = chromeWith({ ...ANCHORS, marks: { comments: false, sourceLinks: false, screenNotes: false, shotPassages: false, doNotTranslate: false } })
     expect(chromeSignature(shown)).not.toBe(chromeSignature(hidden))
   })
 
@@ -486,7 +486,7 @@ describe('the marks the canvas draws', () => {
     ])
     // Hide comments (View ▸ Marks) and the same click sees only the shot passage: a
     // mark that is not drawn is not a click target either.
-    box.current = { ...box.current, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true } }
+    box.current = { ...box.current, marks: { comments: false, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true } }
     editor.dispatch(editor.state.tr)
     editor.someProp('handleClick', (f) => f(editor, inBoth.from + 1, event))
     expect(opened[1]).toEqual([{ kind: 'shotRow', id: 's1' }])

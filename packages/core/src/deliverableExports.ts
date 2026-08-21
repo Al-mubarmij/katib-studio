@@ -35,6 +35,7 @@ import { type PaceDefaults } from './pace'
 import { type Format } from './types'
 import {
   deliverablesOf,
+  doNotTranslateForSection,
   screenNoteSource,
   screenNotesOfKind,
   shortRows,
@@ -424,9 +425,36 @@ export function translationCaptionsText(
   translation: Translation,
   labels: DeliverableExportLabels,
 ): ExportedFile {
-  const cues = captionsFromSections(translationSectionBodies(doc.sections, translation), labels.captions)
+  const cues = captionsFromSections(translationCaptionSectionBodies(doc, translation), labels.captions)
   const language = translation.language.trim() || 'translation'
   return captionFile(doc, cues, labels, language)
+}
+
+/**
+ * A translation's caption section bodies, with do-not-translate phrases kept VERBATIM
+ * (LEX-037, ADR 0072). A do-not-translate phrase — a brand, a legal name, a quotation —
+ * reads the same in every language, so it must appear in a language's captions even
+ * before that section has been translated. So: a section that HAS translated text uses it
+ * unchanged (the translator kept the phrase themselves — the studio never machine-weaves
+ * words into the writer's own sentence, ADR 0004); a section with NO translated text yet
+ * but attached do-not-translate marks contributes those phrases' SOURCE text verbatim,
+ * rather than dropping out silently the way a plain untranslated section does. This is the
+ * one place the studio owns the whole output, so it is the one place the verbatim span can
+ * be emitted honestly — the honest limit is stated in the ADR.
+ */
+function translationCaptionSectionBodies(
+  doc: StudioDocument,
+  translation: Translation,
+): { id: string; body: string }[] {
+  const deliverables = deliverablesOf(doc)
+  return translationSectionBodies(doc.sections, translation).map((section) => {
+    if (section.body.trim()) return section
+    const kept = doNotTranslateForSection(deliverables, section.id)
+      .filter((mark) => mark.anchor.state === 'attached')
+      .map((mark) => mark.anchor.quote.trim())
+      .filter((phrase) => phrase.length > 0)
+    return kept.length > 0 ? { id: section.id, body: kept.join('\n\n') } : section
+  })
 }
 
 /* ---- pronunciation ---------------------------------------------------------- */
@@ -584,6 +612,20 @@ function handoffSectionHtml(
     parts.push(
       `<p class="note"><strong>Note for the translator:</strong> <bdi dir="auto">${escapeHtml(translatorNote)}</bdi></p>`,
     )
+  }
+  // Do-not-translate passages (LEX-037, ADR 0072): each phrase the writer marked "keep
+  // as-is" is named for the translator with a plain "[kept as-is]" annotation — a labelled
+  // value, never a lock icon or a colour verdict (ADR 0004), so a recipient keeps the brand,
+  // the legal name or the quotation verbatim. Reuses the `.note` paragraph the translator's
+  // note above uses. A detached mark is dropped — its position is no longer known.
+  const keptAsIs = doNotTranslateForSection(deliverables, section.id).filter(
+    (mark) => mark.anchor.state === 'attached',
+  )
+  if (keptAsIs.length > 0) {
+    const phrases = keptAsIs
+      .map((mark) => `<bdi dir="auto">“${escapeHtml(mark.anchor.quote.trim())}”</bdi> [kept as-is]`)
+      .join('; ')
+    parts.push(`<p class="note"><strong>Do not translate:</strong> ${phrases}</p>`)
   }
   // One facts table per marked passage — a section can carry several shot rows now,
   // and each states its OWN delivery (`FR-U264`, ADR 0058), never one for the section.

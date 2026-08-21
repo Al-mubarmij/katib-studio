@@ -52,7 +52,7 @@ function contextWithEditor(): CommandContext {
       reelsLens: false,
       prompterLens: false,
       coverageLens: false,
-      marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true },
+      marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
       shotListLabel: 'Shot list',
       setAllMarks: noop,
       toggleMark: noop,
@@ -184,7 +184,7 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the six selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum)', () => {
+  it('offers the selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072)', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
       'edit.mark.bold',
@@ -199,6 +199,8 @@ describe('context menus are accelerators, never the only route', () => {
       'edit.toggleReel',
       'edit.addComment',
       'edit.linkSourcePassage',
+      // Keep as-is (do not translate) attaches to the selection without changing it (LEX-037).
+      'edit.addDoNotTranslate',
     ])
   })
 })

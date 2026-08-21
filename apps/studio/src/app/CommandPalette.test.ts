@@ -83,7 +83,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     reelsLens: false,
     prompterLens: false,
     coverageLens: false,
-    marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true },
+    marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
     setAllMarks: () => {},
     toggleMark: () => {},
@@ -222,6 +222,7 @@ describe('buildCommandGroups', () => {
       'view.marks.sourceLinks',
       'view.marks.screenNotes',
       'view.marks.shotPassages',
+      'view.marks.doNotTranslate',
     ])
     // Every kind starts SHOWN — every tool that ships this switch opens that way.
     for (const command of rows.filter((row) => row.checked)) {
@@ -238,6 +239,12 @@ describe('buildCommandGroups', () => {
     expect(toggleMark).toHaveBeenCalledWith('shotPassages')
     const shotRow = rows.find((command) => command.id === 'view.marks.shotPassages')
     expect(typeof shotRow?.label === 'function' ? shotRow.label(ctx) : shotRow?.label).toBe('Shot list')
+    // The fifth kind (LEX-037, ADR 0072): its toggle flips its own key, and its label is
+    // the studio's universal word, hardcoded like Comments/Source links above it.
+    rows.find((command) => command.id === 'view.marks.doNotTranslate')?.run(ctx)
+    expect(toggleMark).toHaveBeenCalledWith('doNotTranslate')
+    const dntRow = rows.find((command) => command.id === 'view.marks.doNotTranslate')
+    expect(typeof dntRow?.label === 'function' ? dntRow.label(ctx) : dntRow?.label).toBe('Kept as-is')
   })
 
   it('offers three named editor widths, with the studied default checked', () => {

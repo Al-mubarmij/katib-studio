@@ -69,6 +69,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onSetTranslationSection={() => {}}
           onMarkTranslationReviewed={() => {}}
           onSetTranslatorNote={() => {}}
+          onRemoveDoNotTranslate={() => {}}
           onOpenAnchoredRecords={() => {}}
           onOpen={() => {}}
           {...over}
@@ -1103,6 +1104,45 @@ describe('translations of the script, aligned by section and paragraph', () => {
       })
       render(document, 'deliverable.translations')
       expect(host.querySelector('.dl-tr-marks')).toBeNull()
+    })
+  })
+
+  // Do-not-translate (LEX-037): a paragraph's kept-as-is phrases listed "keep verbatim"
+  // beside its pair — a plain reference, removable here because the grid is the mark's home.
+  describe('do-not-translate phrases are listed to keep verbatim, and removable', () => {
+    const withDnt = (state: 'attached' | 'detached' = 'attached') =>
+      doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The new Nike shoes.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: {} }],
+        deliverables: {
+          doNotTranslate: [
+            {
+              id: 'd1',
+              anchor: { id: 'da1', sectionId: 's1', start: 8, end: 12, quote: 'Nike', prefix: '', suffix: '', state },
+              createdAt: NOW,
+            },
+          ],
+        },
+      })
+
+    it('lists a paragraph’s kept-as-is phrase beside its pair', () => {
+      render(withDnt(), 'deliverable.translations')
+      const dnt = host.querySelector('.dl-tr-dnt')
+      expect(dnt?.textContent).toContain('keep verbatim:')
+      expect(dnt?.textContent).toContain('Nike')
+    })
+
+    it('the remove control calls onRemoveDoNotTranslate with the mark id', () => {
+      const onRemoveDoNotTranslate = vi.fn()
+      render(withDnt(), 'deliverable.translations', { onRemoveDoNotTranslate })
+      const remove = host.querySelector<HTMLButtonElement>('.dl-tr-dnt__remove')!
+      act(() => remove.click())
+      expect(onRemoveDoNotTranslate).toHaveBeenCalledWith('d1')
+    })
+
+    it('a detached mark lists nothing — its paragraph is no longer known', () => {
+      render(withDnt('detached'), 'deliverable.translations')
+      expect(host.querySelector('.dl-tr-dnt')).toBeNull()
     })
   })
 

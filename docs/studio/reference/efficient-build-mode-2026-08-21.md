@@ -74,8 +74,18 @@ grounding spec per phase before building it.
   regardless of the selected language. Reuses the target-language textarea, revealed by an
   "Add a note" button in Pronunciation's own "Add a term" shape; carried into the hand-off
   page, which bumped `PUBLISH_BUILDER_REVISION` (ADR 0021).
-- Last remaining: **LEX-037** do-not-translate (**Opus**, exact-phrase `RangeAnchor` family —
-  the heaviest, build last, with care).
+- ✅ **LEX-037 — SHIPPED 2026-08-22 (ADR 0072). CLOSES the Phase-3 wave-1 build set.**
+  Do-not-translate, exact-phrase grain: a FIFTH anchored record on `Deliverables`
+  (`DoNotTranslate`), mirroring the shot-row/screen-note lifecycle through every path
+  (capture, the one re-anchor funnel, Cut slice/restore, `.ktb` validate + identity,
+  Duplicate/import remint). Selection route ("Keep as-is (do not translate)" on Insert +
+  right-click), a fifth marks-ladder rung (dashed `--w-chart-4`, its own "Kept as-is" View ▸
+  Marks row, full collision lattice pinned), a "keep verbatim" reference beside each grid
+  paragraph (removable there), and `[kept as-is]`/verbatim-caption hand-off; bytes bump
+  `PUBLISH_BUILDER_REVISION` `2026-08-22` → `2026-08-22b` (same-day second change, ADR 0021 §5).
+  Gated on the project declaring a translations node (ADR 0002). **The Phase-3 wave-1 set is
+  complete; the next work is the pronunciation reshaping pass (Opus), then grounding the later
+  phases.**
 
 **Pronunciation reshaping — Opus** (roadmap Phase 9's "pronunciation re-grounding", now DECIDED):
 move the guide INLINE in the script anchored to the word, AND surface it in the teleprompter;

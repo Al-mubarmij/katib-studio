@@ -28,6 +28,7 @@ export interface AnchoredRecordKindLabels {
   onScreenText: string
   quoteCard: string
   shotList: string
+  doNotTranslate: string
 }
 
 /** One chooser row: the record it opens, and the kind-worded line it shows. */
@@ -66,9 +67,12 @@ export function anchoredChooserRows(
       // kinds: two screen notes over one range must read as two different things.
       kindLabel = note?.kind === 'quote-card' ? labels.quoteCard : labels.onScreenText
       quote = note?.anchor.quote
-    } else {
+    } else if (record.kind === 'shotRow') {
       kindLabel = labels.shotList
       quote = (deliverables.shots ?? []).find((shot) => shot.id === record.id)?.anchor.quote
+    } else {
+      kindLabel = labels.doNotTranslate
+      quote = (deliverables.doNotTranslate ?? []).find((mark) => mark.id === record.id)?.anchor.quote
     }
     if (quote === undefined) continue
     rows.push({

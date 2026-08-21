@@ -286,6 +286,7 @@ The classification column describes an idea's **shape**, not a decision about it
 | LEX-035 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3; shipped as the whole-section source-change staleness flag ("Source changed — re-check"), mirroring gettext's `fuzzy` flag, **ADR 0069**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
 | LEX-038 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3; shipped as the read-only marks-survive-translation reader (a source paragraph's own already-anchored comment/shot/screen-note/source-link records, mapped onto the Translations grid — no new data), **ADR 0070**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
 | LEX-036 | ADOPTED · SHIPPED 2026-08-22 | Owner adopted for Phase 3; shipped as a document-owned, whole-section translator's note shown regardless of the selected language and carried into the hand-off page, **ADR 0071**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
+| LEX-037 | ADOPTED · SHIPPED 2026-08-22 | Owner adopted for Phase 3; shipped as the exact-phrase "keep as-is (do not translate)" mark — a FIFTH anchored record mirroring the shot-row/screen-note lifecycle, a dashed marks-ladder rung, a "keep verbatim" grid reference, and `[kept as-is]`/verbatim-caption hand-off, **ADR 0072**. Closes the Phase-3 wave-1 build set. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
 
 ---
 

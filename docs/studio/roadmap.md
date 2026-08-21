@@ -270,6 +270,26 @@ stale flag.
   section's note under its script text when it has one, which changes the hand-off packet's
   bytes, so `PUBLISH_BUILDER_REVISION` moves `2026-08-21` → `2026-08-22` (ADR 0021). Atlas
   LEX-036 adopted; **no `FR-U###` row moved**.
+- **LEX-037 — do-not-translate, exact phrase — LANDED 2026-08-22 (ADR 0072); CLOSES the wave-1
+  build set.** The writer marks a passage (a brand, a legal name, a quotation) "keep as-is (do
+  not translate)" so a translator keeps it verbatim — HTML `translate="no"`, XLIFF's inline
+  `translate="no"`, Weblate's read-only segment (`research/translator-notes-and-non-translatables.md`).
+  Grain is the EXACT PHRASE (owner decision), so it is a NEW anchored record — the FIFTH member
+  of the family a comment/exact link/screen note/shot row already ride — mirroring `ScreenNote`/
+  `ShotRow` through every lifecycle path (capture, the one re-anchor funnel, Cut slice/restore
+  all-or-nothing, `.ktb` validation + identity, Duplicate/import remint); the phrase is
+  `anchor.quote`, never a field, so it detaches visibly (ADR 0019). All surfaces shipped, no new
+  control type: an Insert/right-click selection row ("Keep as-is (do not translate)"), a fifth
+  marks-ladder rung (a DASHED underline in `--w-chart-4` — the token no other underline claims —
+  clickable, with its own View ▸ Marks row "Kept as-is" and the full collision lattice pinned in
+  `marks.priority.test.ts`; never a padlock or a colour verdict, ADR 0004), and a "keep verbatim: …"
+  reference beside each paragraph in the Translations grid (Weblate's read-only-segment shape; a
+  reminder, not a rich protected-span editor), each phrase removable there. Hand-off names each
+  passage `[kept as-is]`; a translation's captions emit a phrase's source verbatim where its
+  section has no translation yet (the honest limit at exact-phrase grain, stated in the ADR).
+  Bytes change → `PUBLISH_BUILDER_REVISION` moves `2026-08-22` → `2026-08-22b` (a same-day second
+  change, ADR 0021 §5). Offered only where the project declares a translations node (ADR 0002).
+  Atlas LEX-037 adopted; **no `FR-U###` row moved**. **The Phase-3 wave-1 build set is complete.**
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

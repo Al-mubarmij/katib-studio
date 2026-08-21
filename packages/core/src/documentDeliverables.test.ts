@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createDoNotTranslate,
   createScreenNote,
   createShotRow,
+  deleteDoNotTranslate,
   deleteScreenNote,
   deleteShotRow,
   duplicateDocument,
@@ -15,6 +17,8 @@ import {
 import {
   addPronunciationTerm,
   deliverablesOf,
+  doNotTranslateByParagraph,
+  doNotTranslateForSection,
   isDeliverablesEmpty,
   quoteSourceLookup,
   removePronunciationTerm,
@@ -617,6 +621,154 @@ describe('Duplicate copies the record and re-points every id', () => {
   it('a document with no deliverables copies with none — no key is invented', () => {
     const copy = duplicateDocument(doc(), { now: NOW, id: 'doc-2', sectionId: () => 'x' })
     expect(copy.deliverables).toBeUndefined()
+  })
+})
+
+/* ---- do-not-translate, the fifth anchored kind (LEX-037, ADR 0072) --------------- */
+
+describe('do-not-translate marks ride the same anchor substrate as shot rows', () => {
+  /** Mark "reactor" in s1 as do-not-translate — "The reactor was already unstable." */
+  function withMark(sectionId = 's1', start = 4, end = 11): StudioDocument {
+    return createDoNotTranslate(doc(), sectionId, start, end, {
+      markId: 'd1',
+      anchorId: 'da1',
+      now: NOW,
+    })
+  }
+
+  it('captures the exact phrase from the script, attached, with no fields', () => {
+    const mark = deliverablesOf(withMark()).doNotTranslate?.[0]
+    expect(mark?.anchor.quote).toBe('reactor')
+    expect(mark?.anchor.state).toBe('attached')
+    expect(mark?.anchor.sectionId).toBe('s1')
+    expect(mark?.createdAt).toBe(NOW)
+    // A mark carries only its anchor — nothing hand-typed, so nothing to be residue.
+    expect(Object.keys(mark ?? {}).sort()).toEqual(['anchor', 'createdAt', 'id'])
+  })
+
+  it('refuses an unknown section, a collapsed range, and a duplicate id', () => {
+    const base = doc()
+    expect(createDoNotTranslate(base, 'nope', 0, 3, { markId: 'd', anchorId: 'a', now: NOW })).toBe(base)
+    expect(createDoNotTranslate(base, 's1', 4, 4, { markId: 'd', anchorId: 'a', now: NOW })).toBe(base)
+    const one = withMark()
+    // Same mark id refused; same anchor id refused.
+    expect(createDoNotTranslate(one, 's1', 0, 3, { markId: 'd1', anchorId: 'da2', now: NOW })).toBe(one)
+    expect(createDoNotTranslate(one, 's1', 0, 3, { markId: 'd2', anchorId: 'da1', now: NOW })).toBe(one)
+  })
+
+  it('follows the phrase when the line around it is rewritten', () => {
+    const moved = updateSection(withMark(), 's1', { body: 'By then the reactor was already unstable.' })
+    const mark = deliverablesOf(moved).doNotTranslate?.[0]
+    expect(mark?.anchor.state).toBe('attached')
+    expect(mark?.anchor.quote).toBe('reactor')
+    expect(moved.sections[0]?.body.slice(mark?.anchor.start, mark?.anchor.end)).toBe('reactor')
+  })
+
+  it('detaches VISIBLY, keeping its phrase, when the words it held are gone', () => {
+    const gone = updateSection(withMark(), 's1', { body: 'Nothing of the sort was written here.' })
+    const mark = deliverablesOf(gone).doNotTranslate?.[0]
+    expect(mark?.anchor.state).toBe('detached')
+    expect(mark?.anchor.quote).toBe('reactor')
+  })
+
+  it('lists the section’s marks, and removing the last one takes the key away', () => {
+    let document = withMark()
+    document = createDoNotTranslate(document, 's1', 0, 3, { markId: 'd2', anchorId: 'da2', now: NOW }) // "The"
+    expect(doNotTranslateForSection(deliverablesOf(document), 's1')).toHaveLength(2)
+    document = deleteDoNotTranslate(document, 'd2')
+    expect(doNotTranslateForSection(deliverablesOf(document), 's1')).toHaveLength(1)
+    document = deleteDoNotTranslate(document, 'd1')
+    expect(document.deliverables).toBeUndefined()
+  })
+
+  it('reads a damaged do-not-translate field as no marks rather than throwing', () => {
+    expect(deliverablesOf({ deliverables: { doNotTranslate: 42 } })).toEqual({})
+    expect(deliverablesOf({ deliverables: { doNotTranslate: [{ id: 'x' }] } })).toEqual({})
+  })
+})
+
+describe('a Cut takes a section’s do-not-translate marks, all-or-nothing on restore', () => {
+  it('cuts one section’s marks and leaves another’s; restores them whole', () => {
+    let document = createDoNotTranslate(doc(), 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
+    document = createDoNotTranslate(document, 's2', 0, 3, { markId: 'd2', anchorId: 'da2', now: NOW })
+
+    const slice = sliceDeliverablesForSection(deliverablesOf(document), 's1')
+    expect(slice.doNotTranslate).toHaveLength(1)
+
+    const cut = removeDeliverablesForSection(document, 's1')
+    const afterCut = deliverablesOf(cut)
+    expect(afterCut.doNotTranslate?.some((m) => m.anchor.sectionId === 's1')).toBe(false)
+    expect(afterCut.doNotTranslate?.some((m) => m.anchor.sectionId === 's2')).toBe(true)
+
+    const restored = restoreDeliverablesForSection(afterCut, 's1', slice)
+    expect(restored.doNotTranslate?.map((m) => m.id).sort()).toEqual(['d1', 'd2'])
+  })
+
+  it('refuses the restore rather than half-applying when an id already exists', () => {
+    const slice: Deliverables = {
+      doNotTranslate: [
+        { id: 'd1', anchor: { id: 'da1', sectionId: 's1', start: 4, end: 11, quote: 'reactor', prefix: '', suffix: '', state: 'attached' }, createdAt: NOW },
+      ],
+    }
+    const existing: Deliverables = {
+      doNotTranslate: [
+        { id: 'd1', anchor: { id: 'daX', sectionId: 's1', start: 0, end: 3, quote: 'The', prefix: '', suffix: '', state: 'attached' }, createdAt: NOW },
+      ],
+    }
+    // A clashing mark id makes the whole restore a no-op (the shot-row/screen-note rule).
+    expect(restoreDeliverablesForSection(existing, 's1', slice)).toBe(existing)
+  })
+})
+
+describe('Duplicate re-mints a do-not-translate mark’s ids and re-points its section', () => {
+  it('remints owned ids, re-keys the section, keeps the phrase; source untouched', () => {
+    const source = createDoNotTranslate(doc(), 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
+    let owned = 0
+    let section = 0
+    const copy = duplicateDocument(source, {
+      now: NOW,
+      id: 'doc-2',
+      sectionId: () => `copy-s${(section += 1)}`,
+      ownedId: () => `copy-o${(owned += 1)}`,
+    })
+    const mark = deliverablesOf(copy).doNotTranslate?.[0]
+    expect(mark?.anchor.sectionId).toBe('copy-s1')
+    expect(mark?.id).not.toBe('d1')
+    expect(mark?.anchor.id).not.toBe('da1')
+    expect(mark?.anchor.quote).toBe('reactor')
+    // The source keeps its own identity.
+    expect(deliverablesOf(source).doNotTranslate?.[0]?.id).toBe('d1')
+  })
+})
+
+describe('doNotTranslateByParagraph lists a section’s kept-as-is phrases per paragraph', () => {
+  // "The reactor was already unstable." then a blank line then "The test was delayed."
+  const body = 'The reactor was already unstable.\n\nThe test was delayed.'
+  function marked(): StudioDocument {
+    const base = doc({ sections: [{ id: 's1', title: 'Hook', body }] })
+    // "reactor" (paragraph 0) and "test" (paragraph 1).
+    let d = createDoNotTranslate(base, 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
+    d = createDoNotTranslate(d, 's1', body.indexOf('test'), body.indexOf('test') + 4, {
+      markId: 'd2', anchorId: 'da2', now: NOW,
+    })
+    return d
+  }
+
+  it('maps each attached mark onto the paragraph its anchor overlaps, in split order', () => {
+    const doc0 = marked()
+    const section = doc0.sections[0]!
+    const byPara = doNotTranslateByParagraph(section, deliverablesOf(doc0).doNotTranslate ?? [])
+    expect(byPara).toHaveLength(2)
+    expect(byPara[0]?.map((p) => p.text)).toEqual(['reactor'])
+    expect(byPara[1]?.map((p) => p.text)).toEqual(['test'])
+    expect(byPara[0]?.[0]?.id).toBe('d1')
+  })
+
+  it('drops a detached mark — its paragraph is no longer known', () => {
+    const rewritten = updateSection(marked(), 's1', { body: 'Everything here is different now.\n\nStill different.' })
+    const section = rewritten.sections[0]!
+    const byPara = doNotTranslateByParagraph(section, deliverablesOf(rewritten).doNotTranslate ?? [])
+    expect(byPara.flat()).toEqual([])
   })
 })
 

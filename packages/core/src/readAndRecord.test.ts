@@ -14,8 +14,10 @@ import {
   isArabicCode,
   isTranslationsEmpty,
   marksOf,
+  createDoNotTranslate,
   createShotRow,
   editShotRow,
+  translationCaptionsText,
   markTranslationSectionReviewed,
   removeSection,
   replaceAll,
@@ -664,6 +666,46 @@ describe('a translator’s note is a plain string per section, never interpreted
   it('never renders for a section whose note is blank or absent', () => {
     const page = editorHandoffHtml(doc('Plain hook, no note.'), LABELS).content
     expect(page).not.toContain('Note for the translator')
+  })
+})
+
+/* ---- do-not-translate, kept verbatim (LEX-037, ADR 0072) ------------------- */
+
+describe('a do-not-translate passage is kept verbatim in the hand-off and the captions', () => {
+  // "The new Nike shoes." — mark "Nike" (offsets 8–12).
+  const withDnt = (): StudioDocument =>
+    createDoNotTranslate(doc('The new Nike shoes.'), 's1', 8, 12, { markId: 'd1', anchorId: 'da1', now: NOW })
+
+  it('names each kept-as-is passage "[kept as-is]" in the handed-off page', () => {
+    const page = editorHandoffHtml(withDnt(), LABELS).content
+    expect(page).toContain('Do not translate:')
+    expect(page).toContain('Nike')
+    expect(page).toContain('[kept as-is]')
+  })
+
+  it('renders no do-not-translate line for a section that carries no mark', () => {
+    const page = editorHandoffHtml(doc('Plain hook, nothing kept.'), LABELS).content
+    expect(page).not.toContain('[kept as-is]')
+  })
+
+  it('emits the source phrase VERBATIM in a translation caption where the section is untranslated', () => {
+    // One language added, but NO text typed for the section — normally it drops out of the
+    // translation captions entirely. Its do-not-translate phrase still appears, verbatim,
+    // because a brand reads the same in every language.
+    const withLang = withTranslations(withDnt(), addTranslation([], { id: 't1', language: 'Arabic', sections: {} }))
+    const translation = translationsOf(withLang)[0]!
+    expect(translationCaptionsText(withLang, translation, LABELS).content).toContain('Nike')
+  })
+
+  it('uses the writer’s own translated text where the section HAS a translation — nothing woven in', () => {
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', 's1', 'أحذية نايكي الجديدة.')
+    const withLang = withTranslations(withDnt(), list)
+    const translation = translationsOf(withLang)[0]!
+    const content = translationCaptionsText(withLang, translation, LABELS).content
+    expect(content).toContain('أحذية نايكي الجديدة')
+    // The English "Nike" is NOT injected on top of a real translation — the translator kept it.
+    expect(content).not.toContain('Nike')
   })
 })
 

@@ -227,6 +227,28 @@ export interface ShortPlan {
 
 export const EMPTY_SHORT_PLAN: ShortPlan = { title: '', hook: '', coverLine: '', caption: '' }
 
+/* ---- do-not-translate (LEX-037, ADR 0072) ----------------------------------
+ *
+ * A passage the writer marks "keep as-is (do not translate)" — a brand, a legal name, a
+ * quotation — so it is kept verbatim rather than translated. The web's own convention is
+ * to mark a SPAN and keep it verbatim: HTML `translate="no"`, XLIFF `translate="no"`,
+ * Weblate's `read-only` segment (target present but non-editable, source shown). Grain is
+ * the EXACT PHRASE (owner decision), so it is an ANCHORED record on the same durable-range
+ * substrate comments, exact links, screen notes and shot rows already ride: it carries the
+ * phrase as `anchor.quote` — never a field, so it cannot drift and it detaches visibly when
+ * the line is rewritten (ADR 0019) — and it holds nothing else, because the mark IS the
+ * decision. Zero-to-many per section. It is the fifth member of the anchored family and
+ * shares every one of that family's lifecycle paths (capture, re-anchor, Cut slice/restore,
+ * `.ktb` validation + identity, Duplicate/import remint) rather than a second copy of them.
+ */
+
+export interface DoNotTranslate {
+  id: string
+  /** The exact phrase to keep verbatim. Carries the quote; detaches visibly (ADR 0019). */
+  anchor: RangeAnchor
+  createdAt: string // ISO
+}
+
 /* ---- the record ----------------------------------------------------------- */
 
 export interface Deliverables {
@@ -240,6 +262,9 @@ export interface Deliverables {
   terms?: PronunciationTerm[]
   /** Hook and caption per marked short candidate, keyed by section. */
   shorts?: Record<string, ShortPlan>
+  /** Passages marked "keep as-is (do not translate)", anchored to the phrase each covers,
+   *  in the order they were added (LEX-037, ADR 0072). The fifth anchored kind. */
+  doNotTranslate?: DoNotTranslate[]
 }
 
 const EMPTY: Deliverables = {}
@@ -359,6 +384,33 @@ function isAnchor(value: unknown): value is RangeAnchor {
   )
 }
 
+/**
+ * Do-not-translate marks, read as an ANCHORED array (LEX-037) — the same shape and the
+ * same tolerance `readShots`/`readScreenNotes` use. A non-array reads as none; a record
+ * with no valid anchor, a blank id, or an id already seen (its own or its anchor's) is
+ * skipped rather than throwing, so a damaged field can never be the reason a document
+ * will not open.
+ */
+function readDoNotTranslate(value: unknown): DoNotTranslate[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const seen = new Set<string>()
+  const marks: DoNotTranslate[] = []
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue
+    const raw = item as Record<string, unknown>
+    if (typeof raw.id !== 'string' || !raw.id || seen.has(raw.id)) continue
+    if (!isAnchor(raw.anchor) || seen.has(raw.anchor.id)) continue
+    seen.add(raw.id)
+    seen.add(raw.anchor.id)
+    marks.push({
+      id: raw.id,
+      anchor: structuredClone(raw.anchor),
+      createdAt: readText(raw.createdAt),
+    })
+  }
+  return marks.length > 0 ? marks : undefined
+}
+
 function readScreenNotes(value: unknown): ScreenNote[] | undefined {
   if (!Array.isArray(value)) return undefined
   const seen = new Set<string>()
@@ -447,6 +499,8 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   if (terms) next.terms = terms
   const shorts = readKeyed(value.shorts, readShortPlan)
   if (shorts) next.shorts = shorts
+  const doNotTranslate = readDoNotTranslate(value.doNotTranslate)
+  if (doNotTranslate) next.doNotTranslate = doNotTranslate
   return next
 }
 
@@ -481,7 +535,8 @@ export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
     deliverables.shots === undefined &&
     deliverables.screenNotes === undefined &&
     deliverables.terms === undefined &&
-    deliverables.shorts === undefined
+    deliverables.shorts === undefined &&
+    deliverables.doNotTranslate === undefined
   )
 }
 
@@ -678,6 +733,84 @@ export function removeShotRowsForSection(deliverables: Deliverables, sectionId: 
   return next
 }
 
+/* ---- do-not-translate: add, remove, re-anchor (LEX-037) --------------------
+ *
+ * A do-not-translate mark is anchored exactly like a shot row and a screen note, so these
+ * are its siblings and detach by identical rules. The CAPTURE happens in `document.ts`
+ * (`createDoNotTranslate`), through the same one `captureDurableTextRange` implementation.
+ * There are no hand-typed fields: the mark carries only its anchor, so it is never blank
+ * and never residue.
+ */
+
+export interface DoNotTranslateStamp {
+  markId: string
+  anchorId: string
+  now: string
+}
+
+/** A do-not-translate mark over an already-captured durable range. */
+export function makeDoNotTranslate(
+  sectionId: string,
+  stamp: DoNotTranslateStamp,
+  captured: DurableTextRange,
+): DoNotTranslate {
+  return {
+    id: stamp.markId,
+    anchor: { ...captured, sectionId },
+    createdAt: stamp.now,
+  }
+}
+
+/** Append a mark, refusing a duplicate mark or anchor id. Same reference on refusal. */
+export function addDoNotTranslate(deliverables: Deliverables, mark: DoNotTranslate): Deliverables {
+  const marks = deliverables.doNotTranslate ?? []
+  const ids = new Set(marks.flatMap((item) => [item.id, item.anchor.id]))
+  if (ids.has(mark.id) || ids.has(mark.anchor.id)) return deliverables
+  return { ...deliverables, doNotTranslate: [...marks, mark] }
+}
+
+export function removeDoNotTranslate(deliverables: Deliverables, id: string): Deliverables {
+  const marks = deliverables.doNotTranslate ?? []
+  if (!marks.some((mark) => mark.id === id)) return deliverables
+  const next: Deliverables = { ...deliverables }
+  const remaining = marks.filter((mark) => mark.id !== id)
+  if (remaining.length > 0) next.doNotTranslate = remaining
+  else delete next.doNotTranslate
+  return next
+}
+
+export const doNotTranslateForSection = (
+  deliverables: Deliverables,
+  sectionId: string,
+): DoNotTranslate[] => (deliverables.doNotTranslate ?? []).filter((mark) => mark.anchor.sectionId === sectionId)
+
+/** Re-anchor every do-not-translate mark in one section against its new body — the
+ *  screen-note move, through the same substrate, so it detaches when a comment would. */
+export function reanchorDoNotTranslate(deliverables: Deliverables, sectionId: string, nextBody: string): Deliverables {
+  const marks = deliverables.doNotTranslate
+  if (!marks) return deliverables
+  let changed = false
+  const list = marks.map((mark) => {
+    if (mark.anchor.sectionId !== sectionId) return mark
+    const anchor: RangeAnchor = { ...reanchorDurableTextRange(mark.anchor, nextBody), sectionId }
+    if (JSON.stringify(anchor) === JSON.stringify(mark.anchor)) return mark
+    changed = true
+    return { ...mark, anchor }
+  })
+  return changed ? { ...deliverables, doNotTranslate: list } : deliverables
+}
+
+/** Drop every do-not-translate mark belonging to a section — the move a Cut makes. */
+export function removeDoNotTranslateForSection(deliverables: Deliverables, sectionId: string): Deliverables {
+  const marks = deliverables.doNotTranslate ?? []
+  const remaining = marks.filter((mark) => mark.anchor.sectionId !== sectionId)
+  if (remaining.length === marks.length) return deliverables
+  const next: Deliverables = { ...deliverables }
+  if (remaining.length > 0) next.doNotTranslate = remaining
+  else delete next.doNotTranslate
+  return next
+}
+
 /* ---- screen notes: add, edit, remove, re-anchor ----------------------------- */
 
 export interface ScreenNoteStamp {
@@ -821,6 +954,8 @@ export function sliceDeliverablesForSection(
   // delivery entry — the cut rows travel whole.
   const shots = shotRowsForSection(deliverables, sectionId)
   if (shots.length > 0) slice.shots = structuredClone(shots)
+  const dnt = doNotTranslateForSection(deliverables, sectionId)
+  if (dnt.length > 0) slice.doNotTranslate = structuredClone(dnt)
   const short = deliverables.shorts?.[sectionId]
   if (short) slice.shorts = { [sectionId]: { ...short } }
   return slice
@@ -848,9 +983,11 @@ export function restoreDeliverablesForSection(
     slice.shots ?? [],
     (slice as { deliveries?: unknown }).deliveries,
   )
+  const dnt = slice.doNotTranslate ?? []
   const owned = new Set([
     ...(deliverables.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]),
     ...(deliverables.shots ?? []).flatMap((row) => [row.id, row.anchor.id]),
+    ...(deliverables.doNotTranslate ?? []).flatMap((mark) => [mark.id, mark.anchor.id]),
   ])
   if (notes.some((note) => note.anchor.sectionId !== sectionId || owned.has(note.id) || owned.has(note.anchor.id))) {
     return deliverables
@@ -858,9 +995,13 @@ export function restoreDeliverablesForSection(
   if (shots.some((row) => row.anchor.sectionId !== sectionId || owned.has(row.id) || owned.has(row.anchor.id))) {
     return deliverables
   }
+  if (dnt.some((mark) => mark.anchor.sectionId !== sectionId || owned.has(mark.id) || owned.has(mark.anchor.id))) {
+    return deliverables
+  }
   let next: Deliverables = { ...deliverables }
   if (notes.length > 0) next.screenNotes = [...(deliverables.screenNotes ?? []), ...structuredClone(notes)]
   if (shots.length > 0) next.shots = [...(deliverables.shots ?? []), ...structuredClone(shots)]
+  if (dnt.length > 0) next.doNotTranslate = [...(deliverables.doNotTranslate ?? []), ...structuredClone(dnt)]
   const short = slice.shorts?.[sectionId]
   if (short && !next.shorts?.[sectionId]) {
     next = withKeyed(next, 'shorts', { ...(next.shorts ?? {}), [sectionId]: short })
@@ -1161,6 +1302,17 @@ export function remapDeliverables(
       },
     }))
   }
+  if (deliverables.doNotTranslate) {
+    next.doNotTranslate = deliverables.doNotTranslate.map((mark) => ({
+      ...structuredClone(mark),
+      id: mapOwnedId(mark.id),
+      anchor: {
+        ...mark.anchor,
+        id: mapOwnedId(mark.anchor.id),
+        sectionId: mapSectionId(mark.anchor.sectionId),
+      },
+    }))
+  }
   if (deliverables.terms) {
     next.terms = deliverables.terms.map((term) => ({ ...term, id: mapOwnedId(term.id) }))
   }
@@ -1210,6 +1362,22 @@ export interface SourceMarkRef {
  * `screenNotesForSection`, `shotRowsForSection`) — this function only maps them onto
  * paragraphs, it does not re-filter by section.
  */
+/** Each paragraph's UTF-16 range in a body, in `splitBody` order — the one splitter both
+ *  paragraph-indexed readers below share, so a mark and a do-not-translate phrase land on
+ *  the same paragraph index the Translations grid renders them under. */
+function paragraphRanges(body: string): { start: number; end: number }[] {
+  const parts = body.split(PARAGRAPH_SPLIT)
+  const ranges: { start: number; end: number }[] = []
+  let offset = 0
+  for (let i = 0; i < parts.length; i += 2) {
+    const text = parts[i] ?? ''
+    const sep = parts[i + 1] ?? ''
+    ranges.push({ start: offset, end: offset + text.length })
+    offset += text.length + sep.length
+  }
+  return ranges
+}
+
 export function sourceMarksByParagraph(
   section: { body: string },
   comments: readonly RangeComment[],
@@ -1217,17 +1385,7 @@ export function sourceMarksByParagraph(
   screenNotes: readonly ScreenNote[],
   shotRows: readonly ShotRow[],
 ): SourceMarkRef[][] {
-  const parts = section.body.split(PARAGRAPH_SPLIT)
-  const paragraphs: { start: number; end: number }[] = []
-  let offset = 0
-  for (let i = 0; i < parts.length; i += 2) {
-    const text = parts[i] ?? ''
-    const sep = parts[i + 1] ?? ''
-    paragraphs.push({ start: offset, end: offset + text.length })
-    offset += text.length + sep.length
-  }
-
-  return paragraphs.map((paragraph) => {
+  return paragraphRanges(section.body).map((paragraph) => {
     const marks: SourceMarkRef[] = []
     for (const comment of comments) {
       if (comment.anchor.state === 'attached' && overlaps(paragraph, comment.anchor)) {
@@ -1250,5 +1408,38 @@ export function sourceMarksByParagraph(
       }
     }
     return marks
+  })
+}
+
+/* ---- do-not-translate, per paragraph, for the Translations grid (LEX-037) ----
+ *
+ * A paragraph containing do-not-translate marks lists them as "keep verbatim: …" beside
+ * its pair in the Translations grid — a plain reference, because a textarea cannot protect
+ * an inline span (there is deliberately no rich protected-span editor; the writer is
+ * REMINDED to keep the phrase, the way Weblate's read-only segment shows the source).
+ * `result[i]` is paragraph `i`'s own kept-as-is phrases, in the SAME `splitBody` order the
+ * grid renders paragraphs in, so index `i` names the same paragraph on both sides. Each
+ * entry is a `{ id, text }`: the text is the phrase to show (trimmed — an anchor may store
+ * the writer's trailing space), the id is the mark's own, so the grid can offer to remove
+ * it (the do-not-translate mark has no other home). DETACHED marks are excluded — their
+ * position is no longer known, so they cannot be attributed to a paragraph.
+ */
+export interface DoNotTranslatePhrase {
+  id: string
+  text: string
+}
+
+export function doNotTranslateByParagraph(
+  section: { body: string },
+  marks: readonly DoNotTranslate[],
+): DoNotTranslatePhrase[][] {
+  return paragraphRanges(section.body).map((paragraph) => {
+    const phrases: DoNotTranslatePhrase[] = []
+    for (const mark of marks) {
+      if (mark.anchor.state === 'attached' && overlaps(paragraph, mark.anchor)) {
+        phrases.push({ id: mark.id, text: mark.anchor.quote.trim() })
+      }
+    }
+    return phrases
   })
 }

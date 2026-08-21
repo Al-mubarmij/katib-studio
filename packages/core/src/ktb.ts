@@ -26,6 +26,7 @@ import {
   foldSectionDeliveries,
   isDeliverablesEmpty,
   type Deliverables,
+  type DoNotTranslate,
   type PronunciationTerm,
   type ScreenNote,
   type ShotRow,
@@ -413,6 +414,37 @@ function parseDeliverables(
       return term
     })
     if (terms.length > 0) next.terms = terms
+  }
+
+  // Do-not-translate marks are ANCHORED (LEX-037, ADR 0072) — validated like a screen
+  // note's anchor: their section must exist, their ids (mark and anchor) must be unique,
+  // and an anchor claiming `attached` must really match the phrase it names. An anchor
+  // that lies would keep the wrong words verbatim.
+  if (value.doNotTranslate !== undefined) {
+    const dntPath = `${path}.doNotTranslate`
+    if (!Array.isArray(value.doNotTranslate)) invalidArchiveField(dntPath)
+    const ids = new Set<string>()
+    const marks: DoNotTranslate[] = value.doNotTranslate.map((record, index) => {
+      const markPath = `${dntPath}[${index}]`
+      if (!isPlainObject(record) || !isPlainObject(record.anchor)) invalidArchiveField(markPath)
+      const id = requiredString(record.id, `${markPath}.id`)
+      if (!id.trim() || ids.has(id)) invalidArchiveField(`${markPath}.id`)
+      ids.add(id)
+      const anchor = parseDurableRange(record.anchor, `${markPath}.anchor`)
+      if (ids.has(anchor.id)) invalidArchiveField(`${markPath}.anchor.id`)
+      ids.add(anchor.id)
+      const sectionId = requiredString(record.anchor.sectionId, `${markPath}.anchor.sectionId`)
+      const section = sectionById.get(sectionId)
+      if (!section) invalidArchiveField(`${markPath}.anchor.sectionId`)
+      if (
+        anchor.state === 'attached' &&
+        (anchor.end > section.body.length || section.body.slice(anchor.start, anchor.end) !== anchor.quote)
+      ) invalidArchiveField(`${markPath}.anchor`)
+      const createdAt = requiredString(record.createdAt, `${markPath}.createdAt`)
+      if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${markPath}.createdAt`)
+      return { id, anchor: { ...anchor, sectionId }, createdAt }
+    })
+    if (marks.length > 0) next.doNotTranslate = marks
   }
 
   return isDeliverablesEmpty(next) ? undefined : next
@@ -1073,6 +1105,34 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       shotRowAnchorOwners.set(row.anchor.id, { documentId, rowId: row.id })
     }
   }
+  /**
+   * Do-not-translate identity, with the same tolerance a shot row's has (ADR 0072): the
+   * SAME anchored mark may appear in the live document, in every History snapshot, and in
+   * a Cut it was removed with — but always as the same mark over the same anchor. A second
+   * thing wearing that id is refused.
+   */
+  const dntIdentityOwners = new Map<string, { documentId: string; anchorId: string }>()
+  const dntAnchorOwners = new Map<string, { documentId: string; markId: string }>()
+  const claimDoNotTranslateIdentity = (documentId: string, mark: DoNotTranslate, path: string): void => {
+    const owner = dntIdentityOwners.get(mark.id)
+    if (owner) {
+      if (owner.documentId !== documentId || owner.anchorId !== mark.anchor.id) {
+        invalidArchiveField(`${path}.id`)
+      }
+    } else {
+      claim(mark.id, `${path}.id`)
+      dntIdentityOwners.set(mark.id, { documentId, anchorId: mark.anchor.id })
+    }
+    const anchorOwner = dntAnchorOwners.get(mark.anchor.id)
+    if (anchorOwner) {
+      if (anchorOwner.documentId !== documentId || anchorOwner.markId !== mark.id) {
+        invalidArchiveField(`${path}.anchor.id`)
+      }
+    } else {
+      claim(mark.anchor.id, `${path}.anchor.id`)
+      dntAnchorOwners.set(mark.anchor.id, { documentId, markId: mark.id })
+    }
+  }
   const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
   const claimLineageIdentity = (documentId: string, link: Lineage, path: string): void => {
     const owner = lineageIdentityOwners.get(link.id)
@@ -1198,6 +1258,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const row of document.deliverables?.shots ?? []) {
       claimShotRowIdentity(document.id, row, `documents[${index}].deliverables.shots`)
     }
+    for (const mark of document.deliverables?.doNotTranslate ?? []) {
+      claimDoNotTranslateIdentity(document.id, mark, `documents[${index}].deliverables.doNotTranslate`)
+    }
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -1233,6 +1296,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const row of version.snapshot.deliverables?.shots ?? []) {
         claimShotRowIdentity(docId, row, `versions.${docId}.snapshot.deliverables.shots`)
       }
+      for (const mark of version.snapshot.deliverables?.doNotTranslate ?? []) {
+        claimDoNotTranslateIdentity(docId, mark, `versions.${docId}.snapshot.deliverables.doNotTranslate`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
@@ -1245,6 +1311,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const cutPassageAnchorIds = new Set<string>()
     const cutScreenNoteIds = new Set<string>()
     const cutShotRowIds = new Set<string>()
+    const cutDoNotTranslateIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -1284,6 +1351,15 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         cutShotRowIds.add(row.id)
         cutShotRowIds.add(row.anchor.id)
         claimShotRowIdentity(docId, row, `cuts.${docId}.deliverables.shots`)
+      }
+      for (const mark of cut.deliverables?.doNotTranslate ?? []) {
+        if (mark.anchor.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.deliverables.doNotTranslate.sectionId`)
+        if (cutDoNotTranslateIds.has(mark.id) || cutDoNotTranslateIds.has(mark.anchor.id)) {
+          invalidArchiveField(`cuts.${docId}.deliverables.doNotTranslate.id`)
+        }
+        cutDoNotTranslateIds.add(mark.id)
+        cutDoNotTranslateIds.add(mark.anchor.id)
+        claimDoNotTranslateIdentity(docId, mark, `cuts.${docId}.deliverables.doNotTranslate`)
       }
       for (const link of cut.passageLinks ?? []) {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)

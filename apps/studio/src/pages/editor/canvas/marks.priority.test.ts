@@ -31,7 +31,7 @@ const marks = rulesOf(read('marks.css'))
 const canvas = rulesOf(read('canvas.css'))
 
 /** Every rung the current find hit has to beat where they land on the same words. */
-const LOWER_RUNGS = ['.pc-comment', '.pc-comment--resolved', '.pc-source-passage', '.pc-screen-note', '.pc-shot-passage']
+const LOWER_RUNGS = ['.pc-comment', '.pc-comment--resolved', '.pc-source-passage', '.pc-screen-note', '.pc-shot-passage', '.pc-do-not-translate']
 
 describe('the marks ladder', () => {
   it('states an explicit priority rule for every rung the find hit must beat', () => {
@@ -92,6 +92,43 @@ describe('the marks ladder', () => {
     expect(rung).toContain('text-decoration-color: var(--w-chart-3)')
     expect(rung).toContain('text-decoration-thickness: 1px')
     expect(rung).not.toContain('currentcolor')
+  })
+
+  it('draws the do-not-translate rung dashed in a token no other underline claims (ADR 0072)', () => {
+    // The fifth anchored rung shares the shot passage's dashed STYLE — the three underline
+    // styles are spent — so it is told apart by COLOUR: `--w-chart-4`, the comment's fill
+    // token, which no UNDERLINE uses. Never the find ring's `--w-chart-1`, never the shot's
+    // `--w-chart-3`, never the verdict red `--w-chart-5`.
+    const rung = marks.match(/\.pc-do-not-translate\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rung).toContain('text-decoration-style: dashed')
+    expect(rung).toContain('text-decoration-color: var(--w-chart-4)')
+    expect(rung).toContain('text-decoration-thickness: 1px')
+    expect(rung).not.toContain('var(--w-chart-1)')
+    expect(rung).not.toContain('var(--w-chart-3)')
+    expect(rung).not.toContain('var(--w-chart-5)')
+    expect(rung).not.toContain('currentcolor')
+  })
+
+  it('makes the do-not-translate rung the LOWEST underline — every higher rung wins on a shared span', () => {
+    // On a span the do-not-translate mark shares with a higher underline, that higher one
+    // draws and the dashed line stands down. Each pairing has a stated winner at compound
+    // specificity (0,2,0), never file order — the same discipline the S/N/H table uses.
+    // Anchored on a line start (`\n`) and spanning any grouped selectors up to the `{`, so
+    // a pairing that shares a rule block with longer compounds still resolves to its block.
+    const pair = (a: string, b: string): string =>
+      marks.match(new RegExp(`\\n\\.pc-${a}\\.pc-${b}[^{]*\\{([^}]*)\\}`))?.[1] ?? ''
+    // source link (solid) beats it.
+    expect(pair('source-passage', 'do-not-translate')).toContain('text-decoration-style: solid')
+    // screen note (dotted) beats it.
+    expect(pair('screen-note', 'do-not-translate')).toContain('text-decoration-style: dotted')
+    // shot passage (dashed chart-3) beats it — the dashed line that draws is the shot's.
+    const shotPair = pair('shot-passage', 'do-not-translate')
+    expect(shotPair).toContain('text-decoration-style: dashed')
+    expect(shotPair).toContain('text-decoration-color: var(--w-chart-3)')
+    // The quad has its own rule at (0,4,0), so the four-way span does not fall to file order.
+    expect(marks).toContain('.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate')
+    // And the find hit still beats even the four-way span.
+    expect(marks).toContain('.pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate')
   })
 
   it('has no wavy underline anywhere — that is the browser\'s error language', () => {

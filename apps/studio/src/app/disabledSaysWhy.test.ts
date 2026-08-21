@@ -94,7 +94,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     reelsLens: false,
     prompterLens: false,
     coverageLens: false,
-    marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true },
+    marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
     setAllMarks: () => {},
     toggleMark: () => {},

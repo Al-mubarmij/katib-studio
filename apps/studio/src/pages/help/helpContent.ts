@@ -1041,11 +1041,15 @@ const TRANSLATIONS: HelpPage = {
   title: 'Translations',
   summary: 'The script in other languages, paragraph by paragraph — written by you, never machine-translated.',
   section: 'The pipeline',
-  keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual'],
+  keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual', 'keep as-is', 'do not translate', 'verbatim'],
   blocks: [
     {
       kind: 'para',
       text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one beside the script’s own paragraphs — every paragraph of the script gets its translation in the box beside it. The studio never translates for you; you type or paste each language yourself.',
+    },
+    {
+      kind: 'para',
+      text: 'To keep a phrase as-is — a brand, a legal name, a quotation — select it in the script and choose “Keep as-is (do not translate)” from Insert or the right-click menu. It gets a dashed underline in the script, and the phrase is listed beside its paragraph here as “keep verbatim”, so a translator knows to leave it exactly as written. It travels into the hand-off page marked “[kept as-is]”.',
     },
     {
       kind: 'para',

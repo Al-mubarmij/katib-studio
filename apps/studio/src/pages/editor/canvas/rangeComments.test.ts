@@ -118,7 +118,7 @@ describe('anchoredRecordsAt', () => {
     expect(anchoredRecordsAt(shown, other!.from + 1)).toEqual([])
     // Hide two kinds: what is not drawn is not reported — the click sees the page.
     const partly = stackedChrome()
-    partly.marks = { comments: false, sourceLinks: true, screenNotes: false, shotPassages: true }
+    partly.marks = { comments: false, sourceLinks: true, screenNotes: false, shotPassages: true, doNotTranslate: true }
     const partlySet = DecorationSet.create(doc, anchoredMarkDecorations(doc, partly))
     const [range] = matchRanges(doc, { sectionId: 'a', field: 'body', start: 4, end: 10 })
     expect(anchoredRecordsAt(partlySet, range!.from + 1)).toEqual([
