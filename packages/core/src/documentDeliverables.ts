@@ -34,6 +34,7 @@ import {
   type MaterialItem,
   type MaterialPassageLink,
   type RangeAnchor,
+  type RangeComment,
   type StudioDocument,
 } from './document'
 import { reanchorDurableTextRange, type DurableTextRange } from './textRange'
@@ -898,8 +899,13 @@ export interface ScreenNoteSource {
   origin: 'written' | 'linked' | 'none'
 }
 
-/** Do these two ranges overlap at all? A card's quote need only touch its link. */
-function overlaps(a: { start: number; end: number }, b: { start: number; end: number }): boolean {
+/**
+ * Do these two ranges overlap at all? A card's quote need only touch its link — and
+ * (LEX-038) a paragraph need only touch a mark's anchor to carry it. Exported so the
+ * marks-survive-translation reader below shares this ONE overlap rule rather than a
+ * second copy of it.
+ */
+export function overlaps(a: { start: number; end: number }, b: { start: number; end: number }): boolean {
   return a.start < b.end && b.start < a.end
 }
 
@@ -1159,4 +1165,90 @@ export function remapDeliverables(
     next.terms = deliverables.terms.map((term) => ({ ...term, id: mapOwnedId(term.id) }))
   }
   return next
+}
+
+/* ---- marks survive translation, read-only (LEX-038) ------------------------
+ *
+ * When a source paragraph carries a comment, a shot-list passage, a screen note (an
+ * on-screen-text note or a quote card), or an exact source-passage link, the
+ * Translations grid says so beside that paragraph — so translating a line does not
+ * hide the notes already sitting on it. NO NEW DATA: this only READS the anchored
+ * records every one of those features already stores; nothing here writes, and
+ * nothing here invents a per-paragraph identity of its own. Marks anchor SOURCE-side
+ * only (XLIFF 2.0's `<pc>`/`<ph>`/`<mrk>` — the target reuses the source's own inline
+ * ids, "a mark is an identity that survives translation";
+ * `research/transcripts-captions-and-translation.md`, "Marks survive translation").
+ */
+
+/** Paragraphs split the same way the canvas does — on a blank line: the identical
+ *  capturing regex `splitBody` (`apps/studio/…/canvas/sync.ts`) and `findBidiHazards`
+ *  (`checks.ts`) both use. Kept local rather than imported: core has no dependency on
+ *  the app-layer canvas module, and `checks.ts`'s own copy is private to that file. */
+const PARAGRAPH_SPLIT = /(\n{2,})/
+
+export type SourceMarkKind = 'comment' | 'sourceLink' | 'screenNote' | 'shotRow'
+
+/** One anchored record a source paragraph carries — the shape `AnchoredRecordRef`
+ *  (`apps/studio/…/canvas/chrome.ts`) already gives a click on a canvas mark, reused
+ *  here structurally so the SAME "open its one home" routing handles both. */
+export interface SourceMarkRef {
+  kind: SourceMarkKind
+  id: string
+}
+
+/**
+ * Which of a section's already-anchored records touch EACH of its paragraphs — a
+ * paragraph-indexed array, `result[i]` naming what paragraph `i` (0-based, in
+ * `TranslationSectionRows`' own `splitBody` order) carries. A record belongs to a
+ * paragraph when its anchor's range overlaps that paragraph's range in `section.body`
+ * (`overlaps`, above). DETACHED anchors are excluded — their position is no longer
+ * known, so they cannot be attributed to any one paragraph; the shot list and comment
+ * surfaces already say so themselves, in their own place.
+ *
+ * The four lists are the section's own records, already filtered to it by the
+ * caller's existing queries (`rangeCommentsForSection`, `passageLinksForSection`,
+ * `screenNotesForSection`, `shotRowsForSection`) — this function only maps them onto
+ * paragraphs, it does not re-filter by section.
+ */
+export function sourceMarksByParagraph(
+  section: { body: string },
+  comments: readonly RangeComment[],
+  passageLinks: readonly MaterialPassageLink[],
+  screenNotes: readonly ScreenNote[],
+  shotRows: readonly ShotRow[],
+): SourceMarkRef[][] {
+  const parts = section.body.split(PARAGRAPH_SPLIT)
+  const paragraphs: { start: number; end: number }[] = []
+  let offset = 0
+  for (let i = 0; i < parts.length; i += 2) {
+    const text = parts[i] ?? ''
+    const sep = parts[i + 1] ?? ''
+    paragraphs.push({ start: offset, end: offset + text.length })
+    offset += text.length + sep.length
+  }
+
+  return paragraphs.map((paragraph) => {
+    const marks: SourceMarkRef[] = []
+    for (const comment of comments) {
+      if (comment.anchor.state === 'attached' && overlaps(paragraph, comment.anchor)) {
+        marks.push({ kind: 'comment', id: comment.id })
+      }
+    }
+    for (const link of passageLinks) {
+      if (link.manuscript.state === 'attached' && overlaps(paragraph, link.manuscript)) {
+        marks.push({ kind: 'sourceLink', id: link.id })
+      }
+    }
+    for (const note of screenNotes) {
+      if (note.anchor.state === 'attached' && overlaps(paragraph, note.anchor)) {
+        marks.push({ kind: 'screenNote', id: note.id })
+      }
+    }
+    for (const row of shotRows) {
+      if (row.anchor.state === 'attached' && overlaps(paragraph, row.anchor)) {
+        marks.push({ kind: 'shotRow', id: row.id })
+      }
+    }
+    return marks
+  })
 }

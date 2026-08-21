@@ -866,6 +866,15 @@
   inline-size: 100%;
   font-family: var(--w-font-reading);
 }
+/* Marks survive translation (LEX-038): a paragraph's own comment/shot/screen-note/
+   source-link count, PERSISTENT beside the source words it belongs to — never a hover
+   icon, never a colour tint (ADR 0004; `research/annotated-text-interaction.md`). Shape
+   and underline come from `.dl-locator`; this only sets it apart from the paragraph
+   above it and keeps it inline with its own `.w-stamp` count. */
+.dl-tr-marks {
+  display: block;
+  margin-block-start: var(--w-space-2);
+}
 
 /* ---- untranslated sections (LANG-009) --------------------------------------
    A count + a per-section grid of what is present, above the pairing grid. It reuses

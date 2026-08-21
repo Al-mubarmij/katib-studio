@@ -243,6 +243,18 @@ stale flag.
   no pre-existing translation is retroactively flagged. Reuses the shot list's own detached
   warning span (`.w-note--loud.dl-warn`, no colour, no dot) and the `.dl-btn.dl-btn--quiet`
   button shape — no new control. Atlas LEX-035 adopted; **no `FR-U###` row moved**.
+- **LEX-038 — marks survive translation, read-only — LANDED 2026-08-21 (ADR 0070).** A source
+  paragraph's own already-anchored records (a comment, a shot-list passage, a screen note, an
+  exact source link) now show beside its pair in the Translations grid, so translating the line
+  doesn't hide the notes on it — read-only, source-side only, no new data. A pure core reader,
+  `sourceMarksByParagraph`, maps each record onto the paragraph its ATTACHED anchor overlaps
+  (`overlaps` exported, not duplicated); a DETACHED anchor is excluded. Reuses the shot list's
+  own `.dl-locator` button holding a `.w-stamp` count ("2 marks") on the source cell — PERSISTENT
+  and CLICKABLE, never a hover icon (`research/annotated-text-interaction.md` refutes hover for
+  this exact surface) — and routes a click through the SAME `onOpenAnchoredRecords` a canvas
+  mark click already uses (ADR 0054): no new navigation. XLIFF 2.0's inline elements are the
+  standard's own precedent ("a mark is an identity that survives translation"). No new control,
+  no new writer-facing noun. Atlas LEX-038 adopted; **no `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

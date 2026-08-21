@@ -210,7 +210,7 @@ one needs a small web check:
 | 2 | **Do-not-translate** marking (LEX-037) | Translations | `transcripts-captions-and-translation.md` |
 | 3 | **Translator's note** per paragraph (LEX-036) | Translations | `transcripts-captions-and-translation.md` |
 | 4 | ✅ **SHIPPED 2026-08-21 (ADR 0069)** — source-change staleness flag (LEX-035): edit EN → its AR section flagged "Source changed — re-check" (whole-section grain) | Translations | `transcripts-captions-and-translation.md` |
-| 5 | **Marks survive translation** (LEX-038) | Translations / marks | `annotated-text-interaction.md` |
+| 5 | ✅ **SHIPPED 2026-08-21 (ADR 0070)** — marks survive translation, read-only (LEX-038): a source paragraph's comment/shot/screen-note/source-link records shown beside its pair | Translations / marks | `annotated-text-interaction.md`, `transcripts-captions-and-translation.md` |
 | 6 | ✅ **SHIPPED 2026-08-21 (ADR 0068)** — numeral display profile (LEX-015), Arabic-only, folded into LANG-011's gate | Translations (display) | `rtl-and-localization.md` |
 | 7 | ✅ **SHIPPED 2026-08-21 (ADR 0065)** — transliteration field (LEX-016) | Pronunciation | `pronunciation-guides.md`, `transliteration-and-romanization.md` |
 | 8 | **Richer pronunciation** entries (LEX-027) — syllable/stress/dialect | Pronunciation | `pronunciation-guides.md` |

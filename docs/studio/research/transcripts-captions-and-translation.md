@@ -728,3 +728,63 @@ no dot) beside a plain "Mark reviewed" `.dl-btn.dl-btn--quiet` button that re-ca
 section with NO stored fingerprint — never reviewed, or translated before this feature
 existed — reads as NOT stale (ADR 0008, tolerant migration), never a false alarm. Zero
 machine translation, zero score, and the flag never touches the translated text itself.
+
+## Marks survive translation — checked 2026-08-21 (LEX-038)
+
+_The owner adopted "when a source paragraph carries a comment or a shot-list mark, show
+that in the Translations grid" (Atlas LEX-038, Phase 3, wave 1, fourth item). Checked how a
+localization STANDARD — not just a tool — treats an inline annotation that sits on a source
+segment once that segment gets a translation, and reused this entry's OWN earlier "clicking,
+not hovering" verdict (`annotated-text-interaction.md`) for how the indicator behaves._
+
+**XLIFF 2.0's inline elements are the standard's own answer, and they say the identity is
+what survives, not the annotation's content.** XLIFF (XML Localisation Interchange File
+Format) 2.0 represents anything inline in a source segment — a placeholder, a paired span, a
+standalone marker — as `<ph>`, `<pc>`/`<ec>` or `<mrk>`, each carrying an explicit `id`. The
+core rule: **the TARGET segment is expected to reuse the SOURCE's own inline element ids**
+(the spec calls this out explicitly under "inline elements" and the associated "tag
+verification" processing expectation) — a translation tool (Trados, memoQ, and others) can
+then verify the translator has not dropped, duplicated or mismatched an inline element,
+because the ids are the SAME identities on both sides of the pair. Source: OASIS, [XLIFF
+Version 2.0](https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html),
+"Inline Text" and the module's tag-verification guidance. Checked 2026-08-21. In other
+words: **a mark is an identity that survives translation** — the standard's own framing for
+exactly the owner's complaint ("translating a line hides the notes on it").
+
+**How this maps onto the studio, honestly — not a literal XLIFF import.** The studio has no
+XML inline-element pipeline, and LEX-038 does not build one: `RangeAnchor`-based records
+(comments, exact source links, screen notes, shot-list passages) ALREADY carry a stable id
+independent of any translation, and they already anchor to the SOURCE `section.body` only —
+so the "identity survives" principle XLIFF states is already true of the studio's own data;
+what was missing was SURFACING it beside the pair once a translation exists. LEX-038 is
+therefore a READ, not a new anchor family: map each already-anchored record onto the source
+paragraph its range overlaps (`sourceMarksByParagraph`, `documentDeliverables.ts`), and show
+it there. No new data, no per-paragraph identity invented, no touch to the target string.
+
+**The indicator itself is this entry's own earlier verdict, not a fresh design decision.**
+`annotated-text-interaction.md` (2026-08-21, same pass) already checked seven tools and
+found PERSISTENT + CLICKABLE is the convention (Word's anchor highlight, Google Docs'
+tap-the-highlight, Scrivener's click-reveals-the-Inspector) and explicitly refuted "small
+icons on hover" as the owner had proposed for the canvas — the same refutal applies here: a
+translator working a paragraph at a time should not have to sweep the pointer over every
+line hoping something lights up. Overlap (several records on one paragraph) is disambiguated
+on the RECORD side, that entry's other verdict — here, a plain count.
+
+**Verdict: reuse the shipped locator + a plain count, source-side only, read-only.** No new
+control, no hover, no colour, no invented per-paragraph data model — only a reader over what
+the studio already anchors.
+
+**As shipped (LEX-038, ADR 0070):** a pure core reader, `sourceMarksByParagraph(section,
+comments, passageLinks, screenNotes, shotRows)` in `documentDeliverables.ts`, splits
+`section.body` the same way `TranslationSectionRows`' own `splitBody` does and returns, per
+paragraph, the already-anchored records (`RangeComment`, `MaterialPassageLink`, `ScreenNote`,
+`ShotRow`) whose ATTACHED anchor overlaps that paragraph's range (the shared `overlaps`
+helper, exported rather than duplicated). Rendered in the Translations grid as the shot
+list's own `.dl-locator` button holding a `.w-stamp` count ("2 marks") on the source cell —
+PERSISTENT whenever the paragraph carries at least one mark, never a hover reveal, never a
+colour tint. A click hands the records to the SAME `onOpenAnchoredRecords` route a canvas
+mark click already uses (ADR 0054): one record opens its own home directly (a comment's
+Inspector card, an exact link's Sources row, a screen note's or a shot row's own view);
+several raise the identical pointer chooser. A detached anchor is excluded — its position is
+no longer known, so it cannot be attributed to any one paragraph. No new writer-facing noun,
+no new navigation, and the target string carries no marks of its own.

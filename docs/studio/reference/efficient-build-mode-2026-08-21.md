@@ -51,8 +51,9 @@ decides from the files each spec section names.
 ## What's left to finish the YouTube type (the burn-down map)
 
 Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010** (ADR 0066),
-**LANG-011 + LEX-015** (ADR 0067, ADR 0068), **LEX-035** (ADR 0069). Decisions recorded
-(0064-guide, `88174e8`). Order and sizes below; grounding spec per phase before building it.
+**LANG-011 + LEX-015** (ADR 0067, ADR 0068), **LEX-035** (ADR 0069), **LEX-038** (ADR 0070).
+Decisions recorded (0064-guide, `88174e8`). Order and sizes below; grounding spec per phase
+before building it.
 
 **Phase 3 — Arabic & translation, wave 1 (in progress).** Remaining, in the owner's build order:
 - ✅ **LANG-011 + LEX-015 — SHIPPED 2026-08-21 (ADR 0067, ADR 0068).** Language is chosen from a
@@ -63,10 +64,13 @@ Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010**
 - ✅ **LEX-035 — SHIPPED 2026-08-21 (ADR 0069).** Source-change staleness, whole-section grain: a
   `reviewedSource` fingerprint per section, captured on translating or "Mark reviewed"; the
   shot-list detached-warning shape; a missing fingerprint reads as not stale (ADR 0008).
-- **LEX-038** marks survive translation — Sonnet. Read existing per-section anchors, show beside
-  the target; reuse the `.dl-locator` + count badge. No new data.
-- Queued after (owner to confirm): **LEX-036** translator's note (Sonnet, whole-section),
-  **LEX-037** do-not-translate (**Opus**, exact-phrase RangeAnchor family — the heaviest).
+- ✅ **LEX-038 — SHIPPED 2026-08-21 (ADR 0070).** Marks survive translation, read-only: a pure
+  core reader (`sourceMarksByParagraph`) maps a section's already-anchored comments/shot rows/
+  screen notes/exact links onto its paragraphs; the shot-list `.dl-locator` + a `.w-stamp`
+  count on the source cell, clicking through the same `onOpenAnchoredRecords` a canvas mark
+  click already uses. No new data, no new control, no new navigation.
+- Next up: **LEX-036** translator's note (Sonnet, whole-section), then **LEX-037**
+  do-not-translate (**Opus**, exact-phrase RangeAnchor family — the heaviest, build last).
 
 **Pronunciation reshaping — Opus** (roadmap Phase 9's "pronunciation re-grounding", now DECIDED):
 move the guide INLINE in the script anchored to the word, AND surface it in the teleprompter;

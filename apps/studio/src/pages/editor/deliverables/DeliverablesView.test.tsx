@@ -68,6 +68,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onSetTranslationNumerals={() => {}}
           onSetTranslationSection={() => {}}
           onMarkTranslationReviewed={() => {}}
+          onOpenAnchoredRecords={() => {}}
           onOpen={() => {}}
           {...over}
         />
@@ -988,6 +989,113 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(warning).not.toBeNull()
       expect(warning?.classList.contains('w-note')).toBe(true)
       expect(warning?.classList.contains('w-note--loud')).toBe(true)
+    })
+  })
+
+  // Marks survive translation (LEX-038) — a source paragraph's own already-anchored
+  // records (a comment, a shot-list passage, a screen note, an exact source link),
+  // read-only, so translating the line beside it doesn't hide the notes on it. No new
+  // data: this only reads the shipped per-section queries. Reuses `.dl-locator` as the
+  // handle and a `.w-stamp` count — PERSISTENT and CLICKABLE, never a hover icon.
+  describe('marks survive translation: a paragraph’s own already-anchored records', () => {
+    const COMMENT_ON_FIRST = {
+      id: 'c1',
+      anchor: {
+        id: 'ca1', sectionId: 's1', start: 0, end: 5,
+        quote: 'First', prefix: '', suffix: '', state: 'attached' as const,
+      },
+      body: 'Check this word.',
+      state: 'open' as const,
+      createdAt: NOW,
+      updatedAt: NOW,
+    }
+
+    it('a mark shows on its own paragraph’s source cell, and not on another paragraph', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'First paragraph.\n\nSecond paragraph.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'الأول.\n\nالثاني.' } }],
+        comments: [COMMENT_ON_FIRST],
+      })
+      render(document, 'deliverable.translations')
+      const sourceCells = [...host.querySelectorAll('.dl-tr-source')].map((el) => el.closest('.dl-tr-cell'))
+      expect(sourceCells).toHaveLength(2)
+      expect(sourceCells[0]?.querySelector('.dl-tr-marks')?.textContent).toBe('1 mark')
+      expect(sourceCells[1]?.querySelector('.dl-tr-marks')).toBeNull()
+    })
+
+    it('a section with no marks shows no locators', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Plain paragraph, nothing marked.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'عادي.' } }],
+      })
+      render(document, 'deliverable.translations')
+      expect(host.querySelector('.dl-tr-marks')).toBeNull()
+    })
+
+    it('the count badge counts every anchored kind touching the paragraph, not just one', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Marked paragraph.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'مُعلَّم.' } }],
+        comments: [COMMENT_ON_FIRST],
+        passageLinks: [
+          {
+            id: 'l1',
+            material: {
+              id: 'ma', materialId: 'm1', start: 0, end: 5,
+              quote: 'x', prefix: '', suffix: '', state: 'attached',
+            },
+            manuscript: {
+              id: 'lb', sectionId: 's1', start: 0, end: 6,
+              quote: 'Marked', prefix: '', suffix: '', state: 'attached',
+            },
+            createdAt: NOW,
+          },
+        ],
+        deliverables: {
+          screenNotes: [
+            {
+              id: 'n1',
+              kind: 'lower-third',
+              anchor: {
+                id: 'na1', sectionId: 's1', start: 0, end: 6,
+                quote: 'Marked', prefix: '', suffix: '', state: 'attached',
+              },
+              primary: '',
+              secondary: '',
+              createdAt: NOW,
+            },
+          ],
+        },
+      })
+      render(document, 'deliverable.translations')
+      // The comment (start 0-5) plus the source link and screen note (start 0-6) all
+      // touch this one paragraph — three marks, none of them dropped or double-counted.
+      expect(host.querySelector('.dl-tr-marks')?.textContent).toBe('3 marks')
+    })
+
+    it('a click hands the SAME records and pointer position to the shared onOpenAnchoredRecords route — no new navigation', () => {
+      const onOpenAnchoredRecords = vi.fn()
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Marked paragraph.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'مُعلَّم.' } }],
+        comments: [{ ...COMMENT_ON_FIRST, anchor: { ...COMMENT_ON_FIRST.anchor, end: 6, quote: 'Marked' } }],
+      })
+      render(document, 'deliverable.translations', { onOpenAnchoredRecords })
+      const button = host.querySelector<HTMLButtonElement>('.dl-tr-marks')!
+      act(() => {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 12, clientY: 34 }))
+      })
+      expect(onOpenAnchoredRecords).toHaveBeenCalledWith([{ kind: 'comment', id: 'c1' }], { x: 12, y: 34 })
+    })
+
+    it('a detached anchor names no paragraph — its position is no longer known', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Marked paragraph.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'مُعلَّم.' } }],
+        comments: [{ ...COMMENT_ON_FIRST, anchor: { ...COMMENT_ON_FIRST.anchor, state: 'detached' } }],
+      })
+      render(document, 'deliverable.translations')
+      expect(host.querySelector('.dl-tr-marks')).toBeNull()
     })
   })
 })

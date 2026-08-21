@@ -14,7 +14,12 @@
  * change staleness flag (LEX-035) is the same file's "Source-change staleness" pass —
  * gettext PO's `fuzzy` flag, Weblate's "Needs editing", Poedit's "Needs Work" — drawn in
  * the shot list's own detached-warning span (`.w-note--loud.dl-warn`, just below) with a
- * plain "Mark reviewed" button; never the jargon, never a colour or dot.
+ * plain "Mark reviewed" button; never the jargon, never a colour or dot. Its marks-survive
+ * reading (LEX-038) is the same file's "Marks survive translation" pass — XLIFF 2.0's
+ * inline elements, whose target reuses the source's own ids ("a mark is an identity that
+ * survives translation") — drawn as the shot list's own `.dl-locator` holding a `.w-stamp`
+ * count on the source cell, PERSISTENT and CLICKABLE, never a hover icon
+ * (research/annotated-text-interaction.md refutes hover for this exact surface).
  * Precedent: the "Add a language" step is a picker over a curated BCP 47 language list —
  * the shape a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara),
  * transcribed as a native `<select>` (research/register-and-language-variety.md, LANG-011).
@@ -39,6 +44,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
+import { type AnchoredRecordRef } from '../canvas/chrome'
 import {
   addPronunciationTerm,
   captionsFromSections,
@@ -48,7 +54,12 @@ import {
   formatSeconds,
   isArabicCode,
   longestCaptionLine,
+  passageLinksForSection,
   pronunciationCsv,
+  rangeCommentsForSection,
+  screenNotesForSection,
+  shotRowsForSection,
+  sourceMarksByParagraph,
   toNumerals,
   translationCaptionsText,
   translationCoverage,
@@ -72,6 +83,7 @@ import {
   type Format,
   type ScreenNote,
   type ShotRowField,
+  type SourceMarkRef,
   type StudioDocument,
   type Translation,
 } from '@katib/core'
@@ -156,6 +168,13 @@ export interface DeliverablesViewProps {
   /** "Mark reviewed" (LEX-035): re-capture a section's fingerprint without touching its
    *  translated text — the human confirmation that clears "Source changed — re-check". */
   onMarkTranslationReviewed: (id: string, sectionId: string, sourceBody: string) => void
+  /**
+   * A click on a source paragraph's marks handle (LEX-038) — the SAME route a click on
+   * an annotated canvas range already takes (`EditorPage`'s `onOpenAnchoredRecords`,
+   * ADR 0054): one record opens its own home directly, several raise the pointer
+   * chooser. No new navigation; this view only ever hands it records it already read.
+   */
+  onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   /** Open a child node by id, from the overview's own list. */
   onOpen: (id: string) => void
 }
@@ -636,14 +655,24 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
  * pair per row — the caller places them inside its own CSS grid so every source lands
  * in column 1 and every target in column 2, tops aligned, by ordinary grid
  * auto-placement. No nested grid here; the alignment is the parent's job.
+ *
+ * `marksByParagraph[i]` (LEX-038) is paragraph `i`'s own already-anchored records — a
+ * comment, a shot-list passage, a screen note or an exact source link — read by
+ * `sourceMarksByParagraph` in the SAME `splitBody` order as `sourceChunks` below, so
+ * index `i` names the same paragraph on both sides. Source-side only, read-only: no
+ * new data, and the target string carries no marks of its own.
  */
 function TranslationSectionRows({
   section,
   translation,
+  marksByParagraph,
+  onOpenAnchoredRecords,
   onSetSection,
 }: {
   section: { id: string; title: string; body: string }
   translation: Translation
+  marksByParagraph: readonly (readonly SourceMarkRef[])[]
+  onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   onSetSection: (sectionId: string, text: string) => void
 }) {
   const label = section.title || 'Untitled section'
@@ -677,6 +706,7 @@ function TranslationSectionRows({
       {Array.from({ length: rowCount }, (_, i) => {
         const source = sourceChunks[i]
         const target = storedChunks[i]
+        const marks = marksByParagraph[i] ?? []
         return (
           <Fragment key={i}>
             <div className="dl-tr-cell">
@@ -688,6 +718,26 @@ function TranslationSectionRows({
                 <p className="w-prose dl-tr-source">
                   <Bidi>{source.text}</Bidi>
                 </p>
+              )}
+              {/* Marks survive translation (LEX-038): this paragraph's own already-
+                  anchored records, read-only — a comment, a shot-list passage, a screen
+                  note or an exact source link, so translating the line beside it doesn't
+                  hide the notes already sitting on it. The shot list's own locator button
+                  plus a `w-stamp` count, PERSISTENT and CLICKABLE (never a hover icon,
+                  never a colour tint — `research/annotated-text-interaction.md` refutes
+                  hover; the record side disambiguates several at once, ADR 0054). One
+                  click opens it directly; several raise the same pointer chooser a
+                  canvas mark click already does — no new navigation. */}
+              {source && marks.length > 0 && (
+                <button
+                  type="button"
+                  className="dl-locator dl-tr-marks"
+                  onClick={(event) => onOpenAnchoredRecords(marks, { x: event.clientX, y: event.clientY })}
+                >
+                  <span className="w-stamp dl-tr-marks__stamp">
+                    {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
+                  </span>
+                </button>
               )}
             </div>
             <div className="dl-tr-cell">
@@ -732,6 +782,7 @@ function TranslationSectionRows({
  */
 function Translations({
   document: doc,
+  deliverables,
   profile,
   node,
   onAddTranslation,
@@ -740,6 +791,7 @@ function Translations({
   onSetTranslationNumerals,
   onSetTranslationSection,
   onMarkTranslationReviewed,
+  onOpenAnchoredRecords,
 }: NodeProps) {
   const translations = useMemo(() => translationsOf(doc), [doc])
   // A translation's BCP 47 code decides whether the register + numeral choices show — the
@@ -966,6 +1018,17 @@ function Translations({
               // section's translation was last confirmed against it? Whole-section grain
               // (owner decision) — reused shot-list warning span, never a colour or dot.
               const stale = translationStaleness(section, selected)
+              // Marks survive translation (LEX-038): this section's own already-anchored
+              // records, mapped onto its paragraphs — the same shipped queries every
+              // other deliverable reads (comments, an exact source link, a screen note,
+              // a shot-list passage), read-only.
+              const marksByParagraph = sourceMarksByParagraph(
+                section,
+                rangeCommentsForSection(doc, section.id),
+                passageLinksForSection(doc, section.id),
+                screenNotesForSection(deliverables, section.id),
+                shotRowsForSection(deliverables, section.id),
+              )
               return (
                 <Fragment key={section.id}>
                   <div className="dl-tr-group" data-tr-section={section.id}>
@@ -990,6 +1053,8 @@ function Translations({
                   <TranslationSectionRows
                     section={section}
                     translation={selected}
+                    marksByParagraph={marksByParagraph}
+                    onOpenAnchoredRecords={onOpenAnchoredRecords}
                     onSetSection={(sectionId, text) =>
                       onSetTranslationSection(selected.id, sectionId, text, section.body)
                     }

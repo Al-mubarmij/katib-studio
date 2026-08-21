@@ -30,6 +30,7 @@ import {
   shortRows,
   shotListRows,
   sliceDeliverablesForSection,
+  sourceMarksByParagraph,
   type Deliverables,
 } from './documentDeliverables'
 
@@ -616,5 +617,91 @@ describe('Duplicate copies the record and re-points every id', () => {
   it('a document with no deliverables copies with none — no key is invented', () => {
     const copy = duplicateDocument(doc(), { now: NOW, id: 'doc-2', sectionId: () => 'x' })
     expect(copy.deliverables).toBeUndefined()
+  })
+})
+
+/* ---- marks survive translation, read-only (LEX-038) ------------------------------ */
+
+describe('sourceMarksByParagraph maps a section’s already-anchored records onto its paragraphs', () => {
+  // "First paragraph, with a mark." then a blank line then "Second paragraph, with none."
+  // — the SAME blank-line split `TranslationSectionRows`' own `splitBody` uses, so
+  // paragraph 0 is the first sentence and paragraph 1 is the second.
+  const section = { body: 'First paragraph, with a mark.\n\nSecond paragraph, with none.' }
+
+  const comment = {
+    id: 'c1',
+    anchor: {
+      id: 'ca1', sectionId: 's1', start: 6, end: 15,
+      quote: 'paragraph', prefix: '', suffix: '', state: 'attached' as const,
+    },
+    body: 'Check this name.',
+    state: 'open' as const,
+    createdAt: NOW,
+    updatedAt: NOW,
+  }
+
+  it('a mark on paragraph 1 shows on paragraph 1, and not on paragraph 2', () => {
+    const result = sourceMarksByParagraph(section, [comment], [], [], [])
+    expect(result).toHaveLength(2)
+    expect(result[0]).toEqual([{ kind: 'comment', id: 'c1' }])
+    expect(result[1]).toEqual([])
+  })
+
+  it('a section with no marks shows no locators — every paragraph reads empty', () => {
+    expect(sourceMarksByParagraph(section, [], [], [], [])).toEqual([[], []])
+  })
+
+  it('counts every anchored kind that touches the same paragraph, source-side only', () => {
+    const link = {
+      id: 'l1',
+      material: {
+        id: 'ma', materialId: 'm1', start: 0, end: 5,
+        quote: 'x', prefix: '', suffix: '', state: 'attached' as const,
+      },
+      manuscript: {
+        id: 'lb', sectionId: 's1', start: 0, end: 5,
+        quote: 'First', prefix: '', suffix: '', state: 'attached' as const,
+      },
+      createdAt: NOW,
+    }
+    const note = {
+      id: 'n1',
+      kind: 'lower-third' as const,
+      anchor: {
+        id: 'na1', sectionId: 's1', start: 0, end: 5,
+        quote: 'First', prefix: '', suffix: '', state: 'attached' as const,
+      },
+      primary: '',
+      secondary: '',
+      createdAt: NOW,
+    }
+    const shot = {
+      id: 'r1',
+      anchor: {
+        id: 'ra1', sectionId: 's1', start: 0, end: 5,
+        quote: 'First', prefix: '', suffix: '', state: 'attached' as const,
+      },
+      visual: '', footageType: '', source: '', notes: '',
+      createdAt: NOW,
+    }
+    const result = sourceMarksByParagraph(section, [comment], [link], [note], [shot])
+    // Paragraph 0 carries the shot/note/link (offset 0-5) AND the comment (offset 6-15,
+    // still inside paragraph 0's own 0-30 range); paragraph 1 carries none of them.
+    expect(result[0]).toEqual([
+      { kind: 'comment', id: 'c1' },
+      { kind: 'sourceLink', id: 'l1' },
+      { kind: 'screenNote', id: 'n1' },
+      { kind: 'shotRow', id: 'r1' },
+    ])
+    expect(result[1]).toEqual([])
+  })
+
+  it('excludes a detached anchor — its position is no longer known, so it names no paragraph', () => {
+    const detached = { ...comment, anchor: { ...comment.anchor, state: 'detached' as const } }
+    expect(sourceMarksByParagraph(section, [detached], [], [], [])).toEqual([[], []])
+  })
+
+  it('a blank section still returns one (empty) paragraph, never throws', () => {
+    expect(sourceMarksByParagraph({ body: '' }, [comment], [], [], [])).toEqual([[]])
   })
 })

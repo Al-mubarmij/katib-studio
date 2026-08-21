@@ -3425,6 +3425,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetTranslationNumerals={setTranslationNumerals}
             onSetTranslationSection={setTranslationSection}
             onMarkTranslationReviewed={markTranslationReviewed}
+            onOpenAnchoredRecords={onOpenAnchoredRecords}
             onOpen={(id) => {
               setActiveDeliverableId(id)
               // Opening a child from the overview reveals its row in the tree too, so
