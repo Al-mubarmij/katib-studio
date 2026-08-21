@@ -506,6 +506,18 @@ function pushDocuments(
   if (!isOpen(DOCUMENTS_ID)) return
   if (input.documents.length === 0) push(emptyRow(DOCUMENTS_ID, 1, EMPTY_NOTES.documents))
 
+  // A2e (ADR 0063): the format badge is a QUALIFIER, not structure — it earns its place
+  // only when there is a sibling of ANOTHER format to tell apart. In a project whose
+  // documents are all one format (the common one-Script case), it differentiates nothing,
+  // so it is omitted; it appears the moment a second format joins — a Short, Newsletter,
+  // Thread or Article (ADR 0037/0038), the multi-document case it was built for. Apple's
+  // omit-unnecessary-words and ADR 0049's earned-row test (a mark earns its row by being a
+  // destination or by distinguishing siblings); corpus `startup-and-project-models.md`,
+  // "Single-child groups and one-type badges". The "Documents" GROUP above is a structural
+  // CONTAINER, not a qualifier, so it stays regardless of child count (Scrivener's Draft,
+  // Resolve's Master) — that half of A2e is already how this model behaves.
+  const showFormatNote = new Set(input.documents.map((doc) => doc.formatLabel)).size >= 2
+
   for (const doc of input.documents) {
     const active = doc.id === input.activeDocumentId
     const nodeId = documentNodeId(doc.id)
@@ -518,7 +530,7 @@ function pushDocuments(
       // and versions are loaded state, not library summary. A closed document expands
       // to nothing, so the tree never implies it knows something it has not read.
       expandable: active,
-      note: doc.formatLabel,
+      note: showFormatNote ? doc.formatLabel : undefined,
       // Currency is "whose view fills the middle", and exactly one row may hold it.
       // While a project view is showing, the document is open but is not what you are
       // looking at, so it keeps its open state without claiming the page.

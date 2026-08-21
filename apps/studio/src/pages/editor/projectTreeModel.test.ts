@@ -202,6 +202,29 @@ describe('the project tree model', () => {
     expect(find(rows, 'Newsletter')?.current).toBeFalsy()
   })
 
+  it('shows the format badge as a QUALIFIER — hidden with one format, shown once a second joins (A2e, ADR 0063)', () => {
+    // One format (the common one-Script project): the "Video script" badge would tell
+    // nothing apart, so it is omitted — the owner's A2e point ("nothing to differentiate").
+    const oneFormat = buildProjectTree(input())
+    expect(find(oneFormat, 'Script')?.note).toBeUndefined()
+    // The "Documents" GROUP is a structural container, not a qualifier, so it is present
+    // regardless of child count — the other half of A2e, already how the model behaves.
+    expect(find(oneFormat, 'Documents')).not.toBeUndefined()
+
+    // A second document of ANOTHER format: now the badge differentiates, so every document
+    // row carries its own format again.
+    const twoFormats = buildProjectTree(
+      input({
+        documents: [
+          { id: DOC_ID, title: 'Script', formatLabel: 'Video script' },
+          { id: 'doc-2', title: 'Newsletter', formatLabel: 'Newsletter' },
+        ],
+      }),
+    )
+    expect(find(twoFormats, 'Script')?.note).toBe('Video script')
+    expect(find(twoFormats, 'Newsletter')?.note).toBe('Newsletter')
+  })
+
   it('gives currency to exactly one row, and never to a project view AND a document', () => {
     const onScript = buildProjectTree(input())
     expect(onScript.filter((row) => row.current)).toHaveLength(1)

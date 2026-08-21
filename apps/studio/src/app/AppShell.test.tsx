@@ -147,11 +147,12 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     await openDocument()
     const current = host?.querySelector('[aria-current="page"]')
     expect(current).not.toBeNull()
-    // The Video script format label. It was itself called "Long video" until ADR 0023
-    // §2 renamed it; that name then belonged to the PROJECT type, which ADR 0049
-    // relabelled again to "YouTube video". Both moves were label-only — the stored ids
-    // `format.long-video` and `project.long-video` never changed.
-    expect(current?.querySelector('.pt-note')?.textContent).toBe('Video script')
+    // NO format badge on a one-format project (A2e, ADR 0063): "Video script" is a
+    // qualifier, and with no sibling document of another format it tells nothing apart, so
+    // it is omitted. It reappears the moment a second format joins the project. (The label
+    // itself was "Long video" until ADR 0023 §2; that name then moved to the PROJECT type,
+    // relabelled "YouTube video" by ADR 0049 — both label-only, ids unchanged.)
+    expect(current?.querySelector('.pt-note')).toBeNull()
     expect(treeRow('Sections')).not.toBeNull()
     expect(treeRow('Shorts to cut')).not.toBeNull()
   })

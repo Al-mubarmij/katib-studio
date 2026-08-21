@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. The remaining rows are now **DECIDED, pending build in their phase**: **A2e** (keep the "Documents" group, make the "Video script" badge conditional — its own small ADR + Navigator fix), **A4** (CUT BOTH Material fields — Phase 5's first step, its own ADR), and **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. **A2e** is also now **built** (ADR 0063 — keep the "Documents" group, show the "Video script" badge only when the project spans ≥2 formats; in §C). The remaining rows are **DECIDED, pending build in their phase**: **A4** (CUT BOTH Material fields — Phase 5's first step, its own ADR), and **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -46,35 +46,6 @@ sequenced, and it is a product question rather than a fix: two lenses that answe
 questions might read better as one table with columns, or might be two things a writer
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
-
-### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — DECIDED, pending build
-
-**► DECIDED 2026-08-21 (owner accepted the recommendation): KEEP the "Documents" group,
-make the "Video script" badge CONDITIONAL** — show it only when a second document/format
-exists (it is a qualifier that differentiates nothing with one document), or render type as
-a quiet persistent icon rather than a bold text label. **Not yet built — its own ADR + the
-`projectTreeModel`/Navigator fix, a small self-contained unit.** Evidence (do NOT re-research):
-corpus `startup-and-project-models.md`, "Single-child groups and one-type badges — checked
-2026-08-21", committed `20e1228` — a structural container is shown regardless of child count
-(Scrivener's Draft, Resolve's Master, VS Code never compacts a leaf-holding folder), while a
-one-type badge is a qualifier that earns its place only against a sibling of a different type.
-Do NOT re-ask the decision.
-
-Looking at the Navigator in a YouTube video project, the owner asked why the tree says
-`Documents ▸ Script  Video script` when the project type already implies all of it —
-"these things act as differentiators and there is nothing to differentiate them from."
-By the studio's own rules the point stands: the format note is a qualifier, and a
-qualifier with no siblings differentiates nothing (ADR 0013); it exists for the
-multi-document case (ADR 0037/0038 — Shorts, Newsletter/Thread/Article), and nobody ever
-decided whether it should hide until that case arrives. The "Documents" GROUP is the same
-question one step up, with a wrinkle: it is a container beside Brief/Materials/Packaging,
-and the Script row under it is a real destination (the way back to the manuscript). ADR
-0049's root-row removal used exactly this test — a row is earned by being a destination
-or by telling siblings apart — but only for the project-name row; the level below was
-never examined. **Owner's instruction: do not improvise a fix — decide from established
-practice.** **To close it:** a small research pass (Scrivener always shows its Draft
-group; Obsidian/Ulysses/Resolve treatments of single-child groups and format badges),
-then the owner's decision, then an ADR.
 
 ### A4. Two Material fields: Direct quotation, and Rights — DECIDED, pending build
 
@@ -358,6 +329,14 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
   `shortcuts.test.ts` — no command may advertise `Mod`(+`Shift`)+W/T/N (the browser's
   un-dispatchable tab/window chords; `Option` lifts the ban). **Preferences ⌘, is kept**
   (contested, not dead), and the guard asserts it passes. Full record in ADR 0061.
+- **A2e — a one-Script project's tree qualifiers** — decided and built 2026-08-21 (ADR 0063).
+  The owner accepted the recommendation: **keep the "Documents" group always** (a structural
+  container, already how the model behaved), and **show a document's format badge only when the
+  project spans ≥2 distinct formats** (a qualifier tells nothing apart with one format). One
+  line in `projectTreeModel.ts`; the format is still stated in the Inspector's Document card and
+  the status bar (ADR 0013). The persistent-icon alternative was offered by the corpus and not
+  taken. Fresh-tab verified: a one-Script project reads `Documents ▸ Script` with no badge. Full
+  record in ADR 0063.
 - **A3 — the dock-clearing mode's name** — decided 2026-08-21 (owner, "go with all five"):
   the name is **"Minimal"** (Ulysses' own shipped name for exactly this chrome-hiding job;
   "Focus" was unavailable — it is already the paragraph dimmer). **Records-only** — the mode
