@@ -233,6 +233,7 @@ describe('no branch row swallows a click (C-031c)', () => {
       materialUsage: { materials: [], used: 0, unused: 0 },
       expanded: new Set<string>(),
       activeView: null,
+      visibleSectionId: null,
       deliverableNodes: [{ id: 'deliverable.shot-list', label: 'Shot list' }],
       activeDeliverableId: null,
       showsPackaging: true,

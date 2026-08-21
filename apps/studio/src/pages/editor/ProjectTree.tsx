@@ -49,7 +49,12 @@ import { type TreeRow } from './projectTreeModel'
  * difference shows up in ARIA as currency: `aria-current="page"` marks the ONE row
  * whose view fills the middle, and a locator row never takes it, because a jump does
  * not change what the middle is showing. `aria-selected` is the separate fact of where
- * the tree's own cursor is, and either kind of row can hold it.
+ * the tree's own cursor is, and either kind of row can hold it. A third, quieter fact
+ * rides on section rows only: `aria-current="location"` (ARIA's own value for "the
+ * current location within an environment") marks the section the manuscript viewport
+ * is showing now — the scroll-spy's answer, Word Navigation Pane's convention. It
+ * colours a row that is already on screen and never scrolls the tree (ADR 0023's
+ * damped auto-reveal rule stands).
  *
  * Chrome stays LTR-English (the `FR-U216` bilingual-chrome seam is a separate, unbuilt
  * owner decision), so ←/→ keep their LTR meaning. Content inside a row — a document
@@ -314,8 +319,10 @@ export function ProjectTree({
             aria-disabled={empty || undefined}
             aria-selected={row.id === selectedId}
             // Currency is "whose view is on screen", and only a primary row can own it —
-            // a locator jumps WITHIN the current view, so it never takes it.
-            aria-current={row.current ? 'page' : undefined}
+            // a locator jumps WITHIN the current view, so it never takes it. A section
+            // row instead reads as the writer's LOCATION while the viewport shows it —
+            // ARIA's own distinct value, so the two currencies cannot collide.
+            aria-current={row.current ? 'page' : row.location ? 'location' : undefined}
             // The name lives on the inner span: some screen readers do not take a
             // treeitem's name from its inner text alone.
             aria-labelledby={labelId}
@@ -342,6 +349,7 @@ export function ProjectTree({
             className={cn(
               'pt-row',
               row.current && 'is-current',
+              row.location && 'is-location',
               row.id === selectedId && 'is-selected',
               locator && 'is-locator',
               empty && 'is-empty',

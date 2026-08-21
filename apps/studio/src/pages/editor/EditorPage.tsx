@@ -87,6 +87,7 @@ import {
   type ProjectViewId,
   type TreeRow,
 } from './projectTreeModel'
+import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { PublishView } from './publish/PublishView'
@@ -1328,9 +1329,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [])
   const focusTitle = useCallback(() => canvasTitleFocus.current?.(), [])
 
+  // The scroll-spy's observer lives in a ref so THIS funnel can keep it aimed at the
+  // live elements. A document restore (or any canvas rebuild) replaces the section
+  // DOM nodes without changing their ids, and an observer that only met the elements
+  // at effect time was left watching detached nodes — the spy went silent until the
+  // section LIST changed. Observing at the registration seam ties the observer's
+  // subjects to element identity, which is what it actually watches.
+  const sectionObserver = useRef<IntersectionObserver | null>(null)
   const registerSection = useCallback((id: string, el: HTMLElement | null) => {
-    if (el) sectionEls.current.set(id, el)
-    else sectionEls.current.delete(id)
+    const prev = sectionEls.current.get(id)
+    if (el) {
+      if (prev && prev !== el) sectionObserver.current?.unobserve(prev)
+      sectionEls.current.set(id, el)
+      sectionObserver.current?.observe(el)
+    } else {
+      if (prev) sectionObserver.current?.unobserve(prev)
+      sectionEls.current.delete(id)
+    }
   }, [])
 
   // Jumping to a section (a binder row, a Review finding) is an EXPLICIT pick, so it
@@ -1635,6 +1650,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             materialUsage,
             expanded: expandedNodes,
             activeView: projectView,
+            // The scroll-spy's answer, so the outline can light the section the
+            // viewport is showing (the Binder had this wire before f477e6f; the split
+            // that commit made was right, the re-wire into the unified tree was the
+            // part that went missing).
+            visibleSectionId,
             deliverableNodes: deliverablesProfile?.nodes ?? [],
             activeDeliverableId,
             showsPackaging: packagingProfile !== null,
@@ -1656,6 +1676,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       historyVersions.length,
       expandedNodes,
       projectView,
+      visibleSectionId,
       deliverablesProfile,
       packagingProfile,
       activeDeliverableId,
@@ -2894,24 +2915,39 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   // Scroll-spy: mark the section nearest the top of the manuscript as active, so
   // the binder and Inspector track where you are. Rebuilds when the list changes.
+  // The callback's entries are DELTAS, so the answer folds them into a tracked set
+  // and measures positions live — reducing over the entries alone kept stale and
+  // wrong answers in both directions (the defect scrollSpy.ts records).
   const sectionKey = activeDocument?.sections.map((s) => s.id).join('|') ?? ''
   useEffect(() => {
     const root = scrollRef.current
     if (!root) return
+    const intersecting = new Set<string>()
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting)
-        if (visible.length === 0) return
-        const topmost = visible.reduce((a, b) =>
-          a.boundingClientRect.top <= b.boundingClientRect.top ? a : b,
+        spyUpdate(
+          intersecting,
+          entries.map((e) => ({
+            id: e.target.getAttribute('data-section-id'),
+            isIntersecting: e.isIntersecting,
+          })),
         )
-        const id = topmost.target.getAttribute('data-section-id')
-        if (id) setVisibleSectionId(id)
+        const topmost = spyTopmost(
+          intersecting,
+          (id) => sectionEls.current.get(id)?.getBoundingClientRect().top ?? Infinity,
+        )
+        if (topmost) setVisibleSectionId(topmost)
       },
       { root, rootMargin: '0px 0px -68% 0px', threshold: 0 },
     )
     for (const el of sectionEls.current.values()) observer.observe(el)
-    return () => observer.disconnect()
+    // Hand the observer to the registration funnel, so elements that re-register
+    // after a canvas rebuild (a restore, an import) are observed too.
+    sectionObserver.current = observer
+    return () => {
+      sectionObserver.current = null
+      observer.disconnect()
+    }
   }, [sectionKey])
 
   if (!activeDocument) return null

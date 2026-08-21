@@ -66,6 +66,7 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     materialUsage: { materials: [], used: 0, unused: 0 },
     expanded: defaultExpanded(DOC_ID),
     activeView: null,
+    visibleSectionId: null,
     deliverableNodes: [
       { id: 'deliverable.shot-list', label: 'Shot list' },
       { id: 'deliverable.captions', label: 'Captions' },
@@ -213,6 +214,31 @@ describe('the project tree model', () => {
     expect(find(onPackaging, 'Packaging')?.current).toBe(true)
     // The document is still open — it just is not what you are looking at.
     expect(find(onPackaging, 'Script')?.current).toBe(false)
+  })
+
+  /**
+   * The scroll-spy's answer lights the outline row the viewport is showing — the wire
+   * the pre-refactor Binder had, dropped by accident in f477e6f (research:
+   * tracking-position-in-long-documents). LOCATION is a separate fact from CURRENT:
+   * at most one row carries it, and only while the manuscript itself is on screen —
+   * with a project view up, "the section you are looking at" points at nothing.
+   */
+  it('marks the scrolled-to section as the writer"s LOCATION — manuscript only', () => {
+    const rows = buildProjectTree(input({ visibleSectionId: 's2' }))
+    expect(rows.filter((row) => row.location)).toHaveLength(1)
+    expect(find(rows, 'Payoff')?.location).toBe(true)
+    expect(find(rows, 'Hook')?.location).toBeFalsy()
+    // Location never doubles as currency — the two ARIA values stay distinct.
+    expect(find(rows, 'Payoff')?.current).toBeFalsy()
+
+    // A project view on screen: the location mark stands down entirely.
+    const onPackaging = buildProjectTree(
+      input({ visibleSectionId: 's2', activeView: 'packaging', activeDocumentNodeId: DOC_ID }),
+    )
+    expect(onPackaging.filter((row) => row.location)).toHaveLength(0)
+
+    // No scroll-spy answer yet: no row invents one.
+    expect(buildProjectTree(input()).filter((row) => row.location)).toHaveLength(0)
   })
 
   it('says plainly when a comment"s anchor has detached, and never guesses', () => {

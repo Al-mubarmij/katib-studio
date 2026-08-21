@@ -168,6 +168,16 @@ export interface TreeRow {
   /** True for the row the writer is currently in (the open document, the open view). */
   current?: boolean
   /**
+   * True for the section the manuscript viewport is showing now — the scroll-spy's
+   * answer, so the outline tracks the writer's place the way Word's Navigation Pane
+   * highlights the scrolled-to heading (research: tracking-position-in-long-documents).
+   * A separate fact from `current` (whose view is on screen) and from the tree's own
+   * selection (where the tree's cursor is): it colours a row that is already visible
+   * and never scrolls the tree, which keeps ADR 0023's damped auto-reveal rule intact.
+   * At most one row carries it, and only while the manuscript itself is showing.
+   */
+  location?: boolean
+  /**
    * Rows that can be dragged to reorder each other carry the same group key, and the
    * id they reorder BY. Today only the section outline does — this is the shipped
    * binder's drag-reorder, kept rather than dropped when the binder became tree rows
@@ -243,6 +253,13 @@ export interface ProjectTreeInput {
   expanded: ReadonlySet<string>
   /** The middle view showing now, so the matching row can read as current. */
   activeView: ProjectViewId | null
+  /**
+   * The section the manuscript viewport is showing now (the scroll-spy's answer), or
+   * null. Marks that section's outline row as the writer's location — only while the
+   * manuscript is the showing surface (`activeView === null`), because a project view
+   * on screen makes "the section you are looking at" a claim about nothing visible.
+   */
+  visibleSectionId: string | null
   /**
    * The deliverables this project type declares, in display order (ADR 0025). Empty
    * when the type declares none — and then the Deliverables node does not appear at
@@ -550,6 +567,12 @@ function pushDocumentGroups(
         depth: 3,
         action: { kind: 'locate-section', sectionId: section.id },
         ...(note === undefined ? {} : { note }),
+        // The scroll-spy's answer lights the outline row the viewport is showing —
+        // only while the manuscript is the showing surface. (This wire existed in the
+        // pre-refactor Binder and was dropped by accident in f477e6f, not by decision.)
+        ...(input.activeView === null && input.visibleSectionId === section.id
+          ? { location: true }
+          : {}),
         // The outline is the one list you rearrange by hand, exactly as the binder did.
         reorder: { group: sectionsId, id: section.id },
       })

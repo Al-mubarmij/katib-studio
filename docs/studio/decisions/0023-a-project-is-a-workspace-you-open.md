@@ -177,3 +177,53 @@ and it costs more than it looks: the three test assertions, three rows of the wa
 (including the recorded tab order, which has the Project header as a stop), and — for consistency —
 `MaterialReader.tsx`'s `PaneSection`, which is a hand-copied mirror of `DockSection` rather than a
 shared import, so nothing makes the two move together.
+
+### Corrected 2026-08-21 — the outline follows the scroll again
+
+**The regression.** Before `f477e6f` (2026-08-12, "audit wave A"), the left dock's `<Binder>`
+highlighted the section the manuscript viewport was showing, driven by one shared
+`activeSectionId`. That commit's split of "what am I looking at" (`visibleSectionId`, the
+scroll-spy) from "what am I working on" (`pickedSectionId`) was a genuine improvement — but the
+visual wire into the tree was never rebuilt, and no ADR discusses dropping it, so from that day
+the outline stopped telling the writer where they were. The owner found it in testing
+("when you scroll past a section nothing happens"), and the research pass confirmed the
+convention (Word's Navigation Pane highlights the scrolled-to heading; no tool moves the caret
+or an inspector on scroll alone — `research/tracking-position-in-long-documents.md`). This is a
+plain accident of a recorded phase, fixed as such.
+
+**What shipped.** Section rows can now carry a `location` flag: the scroll-spy's answer, marked
+only while the manuscript itself is the showing surface. It renders as `aria-current="location"`
+— ARIA's own value for "the current location within an environment", distinct by the spec from
+the `aria-current="page"` a view row carries, so the two currencies cannot collide — and as a
+`.is-location` voice that echoes the current row's leading-bar shape at a quieter strength
+(never colour alone, per the same WCAG 1.4.1 reasoning as the current row's own comment). The
+damped auto-reveal rule above stands untouched: the tree colours a row that is already visible
+and never scrolls itself.
+
+**Two defects found under it, each fixed at the root.**
+
+1. **The scroll-spy resolved from the wrong list.** An `IntersectionObserver` callback reports
+   only the entries whose intersection *changed*; the shipped callback reduced over those
+   entries alone. A section leaving the band as the only change produced an empty list and a
+   stale answer that never updated again; a lower section entering while a higher one still sat
+   in the band produced "topmost among the changes" — the wrong section. Found live the day the
+   restored highlight made the answer visible; it had been feeding the Inspector's
+   picked-else-visible fallback silently since the split. The arithmetic now lives in
+   `scrollSpy.ts` as two pure functions (fold the deltas into a tracked set; measure the
+   topmost live), pinned by `scrollSpy.test.ts` including both failure directions — pure
+   because jsdom has neither IntersectionObserver nor layout, so the logic is what a test can
+   honestly pin.
+2. **The observer's subjects were elements, its lifetime was keyed to ids.** A document restore
+   (or any canvas rebuild) replaces the section DOM nodes without changing section ids, so an
+   observer that only met the elements at effect time was left watching detached nodes and the
+   spy went silent until the section *list* changed. The observer now lives in a ref and the
+   one registration funnel (`registerSection`) observes and unobserves elements as they come
+   and go — the subjects track element identity, which is what an observer actually watches.
+
+**Verified live** (fresh tab, 2026-08-21): on open the Hook row carries the location bar and
+`aria-current="location"`; after a restore the spy still answers (the old code's silent case);
+scrolled to the bottom, the bar moved to Context — with the Inspector correctly staying on the
+caret's section, demonstrating the two facts stay split. One harness note recorded in
+`HANDOFF.md` constraint 7: IntersectionObserver delivery starves in the frameless preview pane
+until a screenshot forces a frame, so the scroll-driven change is only observable there after
+one.

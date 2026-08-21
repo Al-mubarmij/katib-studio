@@ -194,6 +194,17 @@
   box-shadow: inset 2px 0 0 var(--w-accent-nile);
 }
 
+/* LOCATION is "the section the manuscript viewport is showing now" — the scroll-spy's
+   answer (Word Navigation Pane's convention; research: tracking-position-in-long-
+   documents). It echoes the current row's own leading-bar shape at a quieter strength,
+   so the studio keeps one visual language for "you are here" — and because it is a
+   shape, it is never carried by colour alone (the same WCAG 1.4.1 reasoning as above).
+   No weight change: a location is a lighter fact than an open view. */
+.pt-row.is-location {
+  color: var(--w-ink-secondary);
+  box-shadow: inset 2px 0 0 var(--w-line-strong);
+}
+
 /* A LOCATOR row goes to a place instead of opening a view, so it reads lighter: it is
    showing you content (a section title, a quoted comment), not naming a destination. */
 .pt-row.is-locator {

@@ -117,3 +117,27 @@ describe('ProjectTree row keydown guards its own nested buttons', () => {
     expect(onActivate).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('the writer\'s LOCATION on a section row (the scroll-spy wire, restored)', () => {
+  /**
+   * The pre-refactor Binder highlighted the scrolled-to section; f477e6f's split of
+   * selection from scroll-spy dropped that wire by accident, not by decision
+   * (research: tracking-position-in-long-documents). The restored fact renders as
+   * ARIA's own distinct currency value — `aria-current="location"` — so it can never
+   * collide with the `aria-current="page"` a view row carries, and as the
+   * `.is-location` class the stylesheet gives a leading-bar shape (never colour
+   * alone).
+   */
+  it('renders aria-current="location" and .is-location on the located row only', () => {
+    const [firstRow, secondRow] = ROWS as [TreeRow, TreeRow]
+    renderTree({
+      rows: [{ ...firstRow, location: true }, secondRow],
+    })
+    const first = container!.querySelector('[data-tree-section-id="first"]')
+    const second = container!.querySelector('[data-tree-section-id="second"]')
+    expect(first?.getAttribute('aria-current')).toBe('location')
+    expect(first?.classList.contains('is-location')).toBe(true)
+    expect(second?.getAttribute('aria-current')).toBeNull()
+    expect(second?.classList.contains('is-location')).toBe(false)
+  })
+})
