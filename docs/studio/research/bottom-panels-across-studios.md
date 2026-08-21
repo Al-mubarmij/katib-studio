@@ -159,3 +159,11 @@ positional boundary (VS Code states it; video family agrees); **medium** on the 
 fork, which is a real convention split (IDE bottom vs prose right), not a thing one source settles.
 The mapping of these roles onto the studio's own feature inventory — which features are candidates
 for each — is worked out in [`../reference/bottom-shelf-candidates-2026-08-21.md`](../reference/bottom-shelf-candidates-2026-08-21.md).
+
+---
+
+_Extended 2026-08-22 (P10 grounding, C-063 — the "Shelf" rename)._
+
+## What does VS Code actually call this region, by its own command id, not just its docs?
+**Verdict: CONFIRMED — "Panel," and the studio's own ⌘J shortcut is already VS Code's Panel-toggle command, not a coincidental key match.** This entry already quoted VS Code's UX guideline naming the region "the Panel" verbatim (above). Checked further for C-063 (the studio's "Shelf" holds Findings/Rhythm but is named for storage, not for what it holds): VS Code's Ctrl+J/Cmd+J keybinding is bound to the command `workbench.action.togglePanel` — labelled "Toggle Panel (Output/Terminal)" in VS Code's own command palette and keybinding docs (confirmed via GitHub issue references to the command id, e.g. [microsoft/vscode#281772](https://github.com/microsoft/vscode/issues/281772), [microsoft/vscode#142493](https://github.com/microsoft/vscode/issues/142493); search-aggregated, no single doc page fetched directly). `Shelf.tsx`'s own header comment already says "View ▸ Show shelf, ⌘J — VS Code's own panel key" — the studio copied the SHORTCUT already; the name it belongs to is "Panel," not "Shelf."
+**For this studio:** this closes the citation C-063 asks for. No writer-facing use of the bare word "Panel" exists anywhere in the studio today (checked: zero hits across `apps/studio/src` JSX text/aria-label/title), so renaming "Shelf" → "Panel" collides with nothing. Full rename mapping (every file:line, and what stays unchanged under ADR 0039's label-only rule) is in `docs/studio/reference/p10-grounding-2026-08-22.md` §3.

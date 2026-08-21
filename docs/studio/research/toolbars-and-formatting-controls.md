@@ -215,3 +215,41 @@ The standard is genuinely MIXED, and neither side of the owner's framing is simp
 - **The named precedent an aligned design should draw from is Word's own Mini Toolbar model — formatting-only, faded-in, dismissible, and separately suppressible from its right-click stacking — not Notion's one-Comment-button bar and certainly not the studio's own current four-button build.** If any object-creation stays in a floating bar at all, Notion's ONE-action ceiling is the outer limit any precedent in this survey supports.
 
 **Recorded for the selection-bar / right-click audit, 2026-08-21. Sources named inline above.**
+
+---
+
+_Extended 2026-08-22 — the P9 build grounding for roadmap #8 (the highlight/text-colour
+palette). No new web research; this is the code-mapping pass CLAUDE.md's grounding rule
+asks for, applied to the fourth pass's already-settled verdict above. Full spec:
+[`p9-grounding-2026-08-22.md`](../reference/p9-grounding-2026-08-22.md)._
+
+## The TRUE file footprint is six files, not the three named in the fourth pass above
+
+The fourth pass named `warraq.css`, `textMarks.ts` and the `.w-mark-*` rules in
+`marks.css` as "the three places the values live today." Tracing the code this pass
+found **three more**, all carrying literal or near-literal copies of the same
+swatch→colour mapping that a palette change must move in lockstep:
+
+- **`apps/studio/src/pages/editor/canvas/canvas.css:465-523`** — `.pc-swatch-chip`, the
+  picker-grid/split-button preview colours `FormatMarkControls.tsx`'s own header comment
+  says "mirrors `marks.css`'s token choice for the SAME id."
+- **`packages/core/src/deliverableExports.ts:734-764`** (`PAGE_STYLE`) — the Hand off
+  packet's standalone HTML page embeds a literal-hex `<style>` copy of the current
+  palette (`.w-mark-highlight-green{background:#d5e2d9}` etc.), because a handed-off file
+  has no access to `warraq.css`'s CSS variables. This makes `schema.ts:170`'s "one
+  record, one look" claim not fully true today: the packet page is a frozen snapshot of
+  whatever the palette WAS when that code was written, not a live reference to it.
+- **`packages/core/src/export.ts:325-337`** (`EMAIL_HIGHLIGHT`/`EMAIL_COLOR`) — the
+  Newsletter's `export.email-html` preset needs its own literal-hex maps for the same
+  reason email clients strip `<style>` blocks and CSS variables entirely.
+
+**A converging argument for the corpus's own "give the marks their own tokens" fix**,
+found by cross-referencing the SAME-DAY pronunciation-reshaping grounding
+(`pronunciation-reshaping-grounding-2026-08-22.md`): the marks ladder's anchor rungs
+(1–5) have independently been found to have almost no `--w-chart-*` budget left
+(`--w-chart-1` is the find-hit accent, `--w-chart-5` is refused as verdict-red, the
+remaining four are already split across five anchored-record kinds by colour alone,
+pinned by `marks.priority.test.ts`). Expanding the SAME token family for a highlight
+yellow would tighten an already-tight, unrelated budget for no reason — rung 6 (the
+writer's own formatting) is explicitly "a different kind of thing" from rungs 1–5
+(`marks.css:288-299`). A dedicated `--w-highlight-*`-style family avoids both problems.

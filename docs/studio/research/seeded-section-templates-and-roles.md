@@ -192,3 +192,31 @@ where the type picks the compile layout). The only place a role changes bytes is
 - **Scrivener lets a folder carry a "default new subdocument type"** — a per-container structure default that
   is still writer-configured, not globally imposed; a model if roles are ever kept but made per-project data.
   ([Scrivener for Dummies](https://www.oreilly.com/library/view/scrivener-for-dummies/9781118312469/a9_24_9781118312469-ch16.html))
+
+## Extended 2026-08-22 — the P9 build grounding: code mapping, and a word-collision flag
+
+This entry's verdict did not change; this pass (Phase 9's batched grounding) adds the
+file:line mapping the build needs and two findings neither Part A nor Part B named. Full
+spec: [`p9-grounding-2026-08-22.md`](../reference/p9-grounding-2026-08-22.md).
+
+- **The mechanism for "seed blank" already exists and needs no new field**:
+  `SectionSlot.seed?: boolean` (`packages/core/src/types.ts:64`) is already the per-slot
+  opt-in switch (the Sponsor-read slot already uses it), and `createDocument()`
+  (`document.ts:539-562`) already produces `sections: []` cleanly when every slot in a
+  Format's `structureTemplate` is `seed: false` — flipping Hook/Context/Payoff/CTA to
+  `seed: false` is a data-only change with no code to write for the "blank" half.
+- **C-072 (a neutral "Chapter"/"Section" role) is the same one-slot-addition mechanism**,
+  and it surfaces a live word-collision this entry's Part B never checked: "Chapter" is
+  ALREADY writer-facing in this studio, for an unrelated concept — `derivedChapters()`
+  (`packaging.ts:446-608`) computes the YouTube-description chapter-timestamp list,
+  shown to the writer as `aria-label="Chapter at {stamp}"` (`PackagingView.tsx:391`).
+  Neither "Chapter" nor "chapters" is in `vocabulary.test.ts`'s `RESERVED` list today, so
+  a new role also called "Chapter" would give the word a second, unguarded meaning —
+  exactly the ADR-0039 failure shape (the N9 Thread/Threads collision), just not yet
+  caught by the guard. "Section" avoids this specific collision (and matches
+  Newsletter/Article's own existing `role: 'section'`) but is self-referential. Presented
+  as a fork for the owner in the P9 spec, not decided here.
+- **The empty-groups half of roadmap #7 is now shipped and out of scope** (ADR 0058, "the
+  empty groups die") — its own Consequences section states plainly: "Roadmap #7 loses its
+  folded-in empty-groups half and re-scopes to seeding alone." This entry's Part B still
+  describes the pre-ADR-0058 shot list; the seeding question above is what remains.

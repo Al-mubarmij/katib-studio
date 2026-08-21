@@ -133,6 +133,51 @@ This turned out more nuanced than a first pass suggested, and the correction mat
 - Final Cut Pro's Used/Unused clip filter (already cited in the studio's own code, `MaterialReader.tsx:744-748`) and Zotero's derived-citation status (§3, confirmed directly off Zotero's fields documentation) are TWO INDEPENDENT tools converging on "usage status is computed, never hand-set" — worth keeping as a two-source confirmation, since the studio code only cites one of the two.
 - **Zotero's Rights field** (§3) is an exact-name match for the studio's own "Rights" field — worth citing directly if a future ADR keeps that field (it is not an invented field, just a currently unread one in this codebase).
 
+## Extended 2026-08-22, for A4's resolution (Phase 5 grounding)
+
+A4 was decided 2026-08-21 (`OPEN-QUESTIONS.md`): cut BOTH `quotation` ("Direct quotation")
+and `rights` ("Rights") from `MaterialItem`. This section traces every consumer found
+above to its actual disposition and records one load-bearing finding the original pass
+did not have reason to look for.
+
+**Rights** (§(d) above): confirmed zero live consumers (`materials.css`'s own comment,
+"Recorded here and read by nothing"). Cutting it is exactly as cheap as this entry already
+found — a field with a real citation-manager precedent (Zotero) but nothing in the studio
+reads it.
+
+**Direct quotation / `screenNoteSourcePull`** (§(d) above, "the owner's report and the
+shipped feature are in direct conflict"): **the conflict resolves, with a better answer
+than either side of it.** Re-reading `screenNoteSourcePull`'s own call graph
+(`documentDeliverables.ts:1136-1167`) alongside the Materials pane's own passage-links list
+(`MaterialReader.tsx:300-380`) found that the pull's `quoteSourceLookup` already resolves
+the SAME `MaterialPassageLink` the passage-links list renders (`linkTouchingNote`,
+`documentDeliverables.ts:1061-1072` — the identical finder both call). That link's
+`material` field is a `MaterialRangeAnchor` (`document.ts:250-252`, extending
+`DurableTextRange`, `textRange.ts:6-14`), which carries its own captured `quote: string` —
+the EXACT substring of `material.body` the writer selected when they linked the passage,
+machine-captured at link time, never retyped. It is already rendered, today, in the
+Materials pane as "In this source" (`MaterialReader.tsx:345-347`), directly beside an
+honest attached/detached state (`:352-356`, ADR 0019 — a re-edited Material body detaches
+the anchor visibly rather than silently going stale).
+
+**This means the pull does not have to die with the field.** `screenNoteSourcePull` can be
+re-pointed from `material.quotation` to `link.material.quote` — the passage-linked
+excerpt's own verbatim text — with **no new field, no new UI, and no new mechanism**: the
+link already exists wherever the pull is offered at all (`linkTouchingNote` finds nothing
+without one), so the `'no-link'` branch is unchanged and the `'no-quotation'` branch
+(reachable only when a link exists but the writer never typed a quotation) becomes
+structurally unreachable, because a captured `quote` can never be empty (`readSelection`,
+`MaterialReader.tsx:206-209`, requires `end > start`). **This is a MORE honest source than
+the free-text field ever was** — guaranteed-verbatim by capture rather than writer-retyped
+and possibly drifted, and it already carries visible staleness. Full grounding, the exact
+file:line list, and the design-fork write-up (repoint vs. remove) are in
+`reference/p5-grounding-2026-08-22.md`.
+
+The one thing this finding does NOT change: the owner's decision to cut both fields
+stands as decided. What it changes is the open sub-question the phase launcher itself
+left open — "re-point/remove `screenNoteSourcePull`" — by showing that "re-point" is
+free, not a consolation prize.
+
 ## Verdict per owner point
 
 | # | Owner's report | Verdict | Precedent named |

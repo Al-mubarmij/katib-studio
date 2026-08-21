@@ -426,3 +426,36 @@ priority rule regardless of any interaction work.
   Comment/Footnote, differing only at compile) — two anchored kinds over one substrate
   with an in-place conversion, adjacent to this studio's one-anchored-family model.
   2026-08-21 (Literature & Latte blog).
+
+## Extended 2026-08-22 — a legend for the marks ladder (P4's MAP-008)
+
+_For the P4 grounding pass (`../reference/p4-grounding-2026-08-22.md`), checking whether a
+dedicated LEGEND — one place naming every canvas mark's colour/style and meaning — is a
+real, documented convention, distinct from the click-opens-the-record work above._
+
+**Verdict: CONFIRMED as a real, vendor-documented convention, and distinct from a
+toggle menu.** Grammarly publishes an explicit colour key for its own underlines — red
+(correctness: spelling/grammar/punctuation), blue (clarity/conciseness), purple (tone),
+green (engagement) — stated as a support-page fact, not left for the writer to infer
+(Grammarly Support, "Grammarly color-codes its suggestions for easier classification";
+corroborated by TechSpot's coverage of the same launch). Google Docs documents its two
+independent colours the same way: red underline = spelling, blue underline = grammar
+(Google Docs Editors Help, "Grammar Highlighting in Google Docs"). Both are a **named
+KEY**, published once, that a reader can consult — the same job MAP-008 asks for.
+
+**Studio-side, the gap is exactly "toggle list, not legend."** `View ▸ Marks`
+(`apps/studio/src/app/commands.ts:1512-1580`) already enumerates every anchored kind by
+name — comments, source links, screen notes, shot passages, do-not-translate — as a
+checkbox SHOW/HIDE list, and each kind's actual colour/style (solid vs dotted vs dashed
+underline, which `--w-chart-N` token) is declared in `apps/studio/src/pages/editor/canvas/
+marks.css` and reasoned about in ADR 0054 §1-2 (the ladder's priority order,
+`marks.priority.test.ts`). Nothing on screen shows a writer the swatch next to the name —
+the menu says WHICH kinds are showing, never WHAT each one looks like or why (chart-1 was
+refused for shot passages because it collides with Find's own ring colour; chart-5 because
+red under words reads as a verdict, ADR 0004 — reasons that live only in the ADR prose
+today, not on any surface a writer opens). A legend is additive to the existing toggle
+list, not a replacement: Grammarly and Google Docs both keep the on/off toggle (Grammarly's
+extension settings, Docs' Tools ▸ Spelling and grammar) SEPARATE from the published colour
+key, which is exactly the split `View ▸ Marks` (toggle) vs a new legend (meaning) would
+be. No score or verdict is implied by naming a colour's meaning — ADR 0004 is satisfied by
+stating the mark's KIND, never a quality judgement.
