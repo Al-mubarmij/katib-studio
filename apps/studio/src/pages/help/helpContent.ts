@@ -676,7 +676,7 @@ function shortsPage(): HelpPage {
     title: 'Shorts',
     summary: 'Marking a moment to cut, and the words that go with it.',
     section: 'Deliverables',
-    keywords: ['reel', 'clip', 'vertical', '9:16', 'hook', 'caption', 'cover'],
+    keywords: ['reel', 'clip', 'vertical', '9:16', 'hook', 'caption', 'cover', 'opening line', 'description'],
     blocks: [
       {
         kind: 'para',
@@ -684,15 +684,15 @@ function shortsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'Each short asks for four things, and they are two different kinds. The hook is a line of the short’s own script — its opening seconds — so it sits with the short’s words. The other three are the words you post the short with: its title, its cover line and its caption. They are a smaller version of Packaging, for one clip instead of the whole video, which is why they are grouped together and drawn in the frame beside them.',
+        text: 'Each short asks for four things, and they are two different kinds. The opening line is a line of the short’s own script — its opening seconds — so it sits with the short’s words. The other three are the words you post the short with: its title, its cover line and its description. They are a smaller version of Packaging, for one clip instead of the whole video, which is why they are grouped together and drawn in the frame beside them.',
       },
       {
         kind: 'facts',
         items: [
-          { term: 'Hook', note: 'The first line, the one that has to earn the next three seconds. It is script, not a posting word — it becomes the opening beat if you make the short its own document.' },
+          { term: 'Opening line', note: 'The first line, the one that has to earn the next three seconds. It is script, not a posting word — it becomes the opening beat if you make the short its own document.' },
           { term: 'Title', note: 'What this short is called where it is published — separate from the video’s own title.' },
           { term: 'Cover line', note: 'The words that go on the cover frame. The studio holds the decision, never the picture.' },
-          { term: 'Caption', note: 'The text under it. Hashtags go in here — every platform folds them into the caption, so there is no separate field for them. (Different from the Captions deliverable, which is the whole script’s subtitle draft.)' },
+          { term: 'Description', note: 'The text under it. Hashtags go in here — every platform folds them into the description, so there is no separate field for them.' },
         ],
       },
       {
@@ -927,7 +927,7 @@ function repurposingPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A Short is not on this list, and that is deliberate: a Short is cut from one marked section, so it has its own better route — mark the section, then “Make this a Short document”, which carries the mark, the hook, the title, the cover line and the caption with it.',
+        text: 'A Short is not on this list, and that is deliberate: a Short is cut from one marked section, so it has its own better route — mark the section, then “Make this a Short document”, which carries the mark, the opening line, the title, the cover line and the description with it.',
       },
     ],
   }

@@ -281,7 +281,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       // that cannot be navigated. This one is the list you hand over (ledger §1.2).
       label: 'Shorts export',
       blurb:
-        'The moments already marked in the script, with the title, hook, cover line and caption each one would be posted with, and how long each is estimated to run.',
+        'The moments already marked in the script, with the title, opening line, cover line and description each one would be posted with, and how long each is estimated to run.',
     },
     {
       id: 'deliverable.handoff',
@@ -357,7 +357,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
   shortDocument: {
     formatId: 'format.short-video',
     action: 'Make this a Short document',
-    note: 'Copies this short into its own document in the same project — its words, its title, its cover line and its caption. The marked short stays in the script exactly as it is; nothing is moved and nothing is removed.',
+    note: 'Copies this short into its own document in the same project — its words, its title, its cover line and its description. The marked short stays in the script exactly as it is; nothing is moved and nothing is removed.',
   },
   shotListNote:
     'One row per passage you mark in the script — the shape of a two-column AV script and a documentary paper edit, where each row is one synchronised moment: what they hear on one side, what they see on the other. You decide where a row goes by marking the words it covers, so a section can have as many rows as it has beats, or none. A classic shot list is one row per camera setup with size, angle, lens and take; the studio knows the script and knows nothing about the camera, so it does not pretend to fill that in.',

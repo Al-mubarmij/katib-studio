@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5, A2b, A2d, A3 are DECIDED** (label-only, pending build — see each row's ► line for the exact chosen value and scope), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5 is BUILT** (2026-08-21, ADR 0059 addendum — the two per-short labels renamed "Caption"→"Description" and "Hook"→"Opening line"; see §C), **A2b, A2d, A3 are DECIDED** (label-only, pending build — see each row's ► line for the exact chosen value and scope), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -136,45 +136,6 @@ fourth input needs to go as well") and checked by the materials audit
   clean; keeping it needs a consumer someday. Owner's call.
 
 The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
-
-### A5. Two per-short labels collide with unrelated features — DECIDED, pending build
-
-**► DECIDED 2026-08-21 (owner, "go with all five"): rename both, label-only.** Per-short
-**"Caption" → "Description"** (it IS the promoted short's description — YouTube Shorts' own
-word for the post text — and it no longer collides with the Captions subtitle deliverable),
-and **"Hook" → "Opening line"** (a line of the short's script; no longer collides with the
-Video-script Hook section role). D8 evidence: YouTube Shorts names the post text
-"description". **Not yet built — a Tier-1 execution item.** Scope: rename the on-screen
-labels (`DeliverablesView.tsx` SHORT_*_FIELDS) + the Shorts Help glossary/prose
-(`helpContent.ts`) + `tutorialProject.ts` + the pack notes (`deliverableSpecs.ts` 284/360) +
-the coupled tests (`DeliverablesView.test.tsx`, `helpContent.test.ts:245`). The CSV
-`shortColumns` headers STAY "Hook"/"Caption" (handed-off bytes = Batch B, ADR 0059 — named
-divergence); NO vocabulary-table row is needed ("Hook"/"Captions" are pervasive legitimate
-words and the rename removes the one competing use). Lands as an **ADR 0059 addendum**, then
-moves to §C. Do NOT re-ask the rename.
-
-Raised by ADR 0059 (the shorts regrouping) and the corpus pass behind it
-(`research/creator-content-types-and-project-axes.md`, "Per-short metadata"). The
-Shorts export view has two field labels that share a writer-facing word with something
-unrelated, and the vocabulary table (ADR 0039) polices neither:
-
-- **Per-short "Caption" vs the "Captions" deliverable.** One is a hand-typed
-  social-post line (hashtags and all — the code writes it into the promoted document's
-  `description`); the other is a derived, untimed subtitle draft of the whole script.
-  They sit in the same Deliverables area under near-identical English names. This is
-  very likely the literal source of the owner's "why caption AND captions" confusion.
-- **Per-short "Hook" vs the Video-script's "Hook" section role.** One is a short's own
-  opening line; the other is the whole video's opening beat (`formats.ts`). The
-  promotion code already had to dodge this once — it relabels a promoted hook "Cold
-  open" so "Hook" does not appear twice on one screen — proof the collision is real.
-
-ADR 0059 fixed the STRUCTURE (the 3+1 grouping) and deliberately left the LABELS alone:
-a rename is label-only (ids, fields, classes never move) and needs broader-than-one-user
-evidence (D8), so it is the owner's decision and its own ADR. **To close it:** the owner
-decides whether either word is renamed; whatever is chosen must clear
-`apps/studio/src/app/vocabulary.test.ts` first (the collision would need a reserved-word
-row, or the rename removes it). Until then the two words are documented here rather than
-found again by accident.
 
 ### A3. The dock-clearing mode's name — DECIDED
 
@@ -425,6 +386,15 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
+- **A5 — the two per-short label collisions** — both renamed and built 2026-08-21 (ADR
+  0059 addendum). Per-short **"Caption" → "Description"** (YouTube Shorts' own word for the
+  post text; kills the clash with the Captions subtitle deliverable) and **"Hook" →
+  "Opening line"** (a line of the short's script; kills the clash with the Video-script
+  Hook section role). Label-only: the `hook`/`caption` field keys, classes and the
+  handed-off CSV columns never moved — the exported `shorts.csv` and its publish-recipe
+  manifest note still read "Hook"/"Caption" as a named Batch-B divergence (the studio's UI
+  reads the new words). No vocabulary row needed ("Description" reuses the video-Packaging
+  meaning, like "Title"). Full record in the ADR 0059 addendum.
 - **B9 — the anchored shot list's two deferred halves** — both closed 2026-08-21. The
   canvas voice by ADR 0054 (the dashed `--w-chart-3` rung, the View ▸ Marks row,
   detached-draws-nothing, the click-through). Per-passage delivery by ADR 0058 (the

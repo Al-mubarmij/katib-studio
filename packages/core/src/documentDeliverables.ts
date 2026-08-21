@@ -202,7 +202,7 @@ export interface PronunciationTerm {
  */
 
 export interface ShortPlan {
-  /** The short's own title — not the video's, and not the caption. */
+  /** The short's own title — not the video's, and not the description. */
   title: string
   /** How the short opens — its first seconds. */
   hook: string

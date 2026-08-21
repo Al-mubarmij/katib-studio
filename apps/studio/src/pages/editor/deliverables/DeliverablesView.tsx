@@ -889,16 +889,19 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
  * and the three upload words are one group in the order the Packaging page states the same
  * three facts (title → thumbnail text → description), drawn in the frame beside them.
  *
- * The labels are unchanged and deliberately so: renaming "Caption" (which collides with the
- * Captions deliverable) or "Hook" (which collides with the Video-script's Hook section
- * role) is a label-only rename that needs broader-than-one-user evidence (D8) and is the
- * owner's call — raised in OPEN-QUESTIONS, not fixed here.
+ * The labels carry the rename A5 decided (ADR 0059 addendum, 2026-08-21): the script field
+ * reads "Opening line" (a line of the short's own script, no longer clashing with the
+ * Video-script's Hook section role), and the description field reads "Description" (YouTube
+ * Shorts' own word for the post text, no longer clashing with the Captions subtitle
+ * deliverable). The rename is label-only — the `hook` and `caption` field keys, the
+ * `dl-short__pack` class and the CSV columns never move (the handed-off CSV headers stay
+ * "Hook"/"Caption" as a named Batch-B divergence, ADR 0059).
  */
 type ShortFieldSpec = { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }
 
 /** The short's opening line — a beat of its script, not upload metadata. */
 const SHORT_SCRIPT_FIELDS: readonly ShortFieldSpec[] = [
-  { field: 'hook', label: 'Hook', help: 'How it opens — its first seconds.' },
+  { field: 'hook', label: 'Opening line', help: 'How it opens — its first seconds.' },
 ]
 
 /** The short's upload words — a scoped-down Packaging, in the Packaging page's own order. */
@@ -906,7 +909,7 @@ const SHORT_PACKAGING_FIELDS: readonly ShortFieldSpec[] = [
   {
     field: 'title',
     label: 'Title',
-    help: 'This short’s own title — not the video’s, and not the caption.',
+    help: 'This short’s own title — not the video’s, and not the description.',
   },
   {
     field: 'coverLine',
@@ -915,7 +918,7 @@ const SHORT_PACKAGING_FIELDS: readonly ShortFieldSpec[] = [
   },
   {
     field: 'caption',
-    label: 'Caption',
+    label: 'Description',
     help: 'The line it is posted with. Hashtags go in here, as they do on every platform.',
   },
 ]

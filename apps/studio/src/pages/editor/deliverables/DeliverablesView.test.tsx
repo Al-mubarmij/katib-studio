@@ -457,13 +457,14 @@ describe('the Shorts export view', () => {
     return withDeliverables(document, value)
   }
 
-  it('presents a short’s words as their true 3+1 shape — the hook with the script, the upload words grouped', () => {
+  it('presents a short’s words as their true 3+1 shape — the opening line with the script, the upload words grouped', () => {
     render(marked(), 'deliverable.shorts')
     const labels = [...host.querySelectorAll('.dl-short .w-label')].map((el) => el.textContent)
-    // Hook first — it is a line of the short's own SCRIPT (it becomes the promoted
+    // Opening line first — it is a line of the short's own SCRIPT (it becomes the promoted
     // document's opening beat) — then the three upload words in the Packaging page's own
-    // order for the same three facts (title → thumbnail text → description). ADR 0059.
-    expect(labels).toEqual(['Hook', 'Title', 'Cover line', 'Caption'])
+    // order for the same three facts (title → thumbnail text → description). ADR 0059; the
+    // labels carry the A5 rename ("Hook"→"Opening line", "Caption"→"Description").
+    expect(labels).toEqual(['Opening line', 'Title', 'Cover line', 'Description'])
     // R9: the caption carries hashtags on every platform researched, so a second
     // hashtag field would be a duplicate. Its absence is a decision.
     expect(labels).not.toContain('Hashtags')
@@ -472,7 +473,7 @@ describe('the Shorts export view', () => {
     const packLabels = [...host.querySelectorAll('.dl-short__pack .w-label')].map(
       (el) => el.textContent,
     )
-    expect(packLabels).toEqual(['Title', 'Cover line', 'Caption'])
+    expect(packLabels).toEqual(['Title', 'Cover line', 'Description'])
   })
 
   it('states each marked short’s OWN estimated duration as m:ss', () => {
@@ -515,7 +516,7 @@ describe('the Shorts export view', () => {
     const text = host.textContent ?? ''
     expect(text).toContain('No title yet')
     expect(text).toContain('No cover line yet')
-    expect(text).toContain('No caption yet')
+    expect(text).toContain('No description yet')
   })
 
   it('says in the writer’s own word what is missing when nothing is marked', () => {

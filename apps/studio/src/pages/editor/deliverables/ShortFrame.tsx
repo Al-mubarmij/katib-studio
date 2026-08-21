@@ -87,7 +87,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
             <Bidi>{caption}</Bidi>
           </p>
         ) : (
-          <p className="w-meta dl-sframe__caption is-empty">No caption yet</p>
+          <p className="w-meta dl-sframe__caption is-empty">No description yet</p>
         )}
       </div>
     </div>

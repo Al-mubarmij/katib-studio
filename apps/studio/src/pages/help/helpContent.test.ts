@@ -242,7 +242,7 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
 
   it('Shorts export still names the four fields and the estimated length (was the node’s own blurb)', () => {
     const shorts = textOf('shorts')
-    for (const field of ['Title', 'Hook', 'Cover line', 'Caption']) expect(shorts).toContain(field)
+    for (const field of ['Title', 'Opening line', 'Cover line', 'Description']) expect(shorts).toContain(field)
     expect(shorts).toMatch(/estimated length/i)
   })
 
