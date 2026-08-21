@@ -15,6 +15,8 @@
  *  · the width is the same setting as View ▸ Editor width (one fact, one home — this is
  *    a second SURFACE on it, exactly as the context menu is a second surface on a
  *    command),
+ *  · text size is the same setting as View ▸ Text size, the identical second-surface
+ *    shape (ADR 0057),
  *  · right-click is the probe's own unresolved option B-versus-C,
  *  · the theme is the `ink` palette `packages/ui/base.css` has kept current all along,
  *  · Shortcuts is a read of the command registry, needing no new data at all,
@@ -38,8 +40,10 @@ import { StudioWindow } from '@/shared/StudioWindow'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import {
   EDITOR_WIDTHS,
+  TEXT_SIZES,
   type EditorWidthId,
   type RightClickChoice,
+  type TextSizeId,
   type ThemeChoice,
 } from '@/features/preferences/preferences'
 
@@ -352,6 +356,21 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
               <p className="w-note pw-note">
                 The same setting as View ▸ Editor width — changing it in either place
                 changes it in both.
+              </p>
+              <ChoiceGroup<TextSizeId>
+                legend="Text size"
+                name="pw-text-size"
+                value={preferences.textSize}
+                options={TEXT_SIZES.map((size) => ({
+                  id: size.id,
+                  label: size.label,
+                  blurb: size.blurb,
+                }))}
+                onChange={(textSize) => setPreferences({ textSize })}
+              />
+              <p className="w-note pw-note">
+                The same setting as View ▸ Text size — changing it in either place changes
+                it in both.
               </p>
               <ChoiceGroup<RightClickChoice>
                 legend="Right-click in the writing"

@@ -268,3 +268,49 @@ describe('View ▸ Editor width', () => {
     expect(bridge?.editorWidth).toBe('full')
   })
 })
+
+/**
+ * ADR 0057. `editor.css`'s `[data-text-size]` override of `--w-reading-size` is what
+ * actually changes the writing's point size, and jsdom applies no external stylesheet
+ * (the same limit `materialsPaneLayout.test.ts` and `typeSystem.test.ts` already state
+ * plainly) — so that override math is pinned as a stylesheet-text check beside those,
+ * not here. What a mounted page CAN prove, and what these tests check, is the WIRING:
+ * the command sets the root's own attribute, the choice persists like every other
+ * preference, and — unlike `editorWidth` — it is not part of the layout at all.
+ */
+describe('View ▸ Text size', () => {
+  it('starts at Standard and sets the root’s data attribute when the writer says so', async () => {
+    await openAScript()
+    const root = () => host?.querySelector<HTMLElement>('.ed-root')
+    expect(bridge?.textSize).toBe('standard')
+    expect(root()?.getAttribute('data-text-size')).toBe('standard')
+
+    act(() => bridge?.setTextSize('large'))
+    expect(bridge?.textSize).toBe('large')
+    expect(root()?.getAttribute('data-text-size')).toBe('large')
+
+    act(() => bridge?.setTextSize('largest'))
+    expect(bridge?.textSize).toBe('largest')
+    expect(root()?.getAttribute('data-text-size')).toBe('largest')
+  })
+
+  it('persists under the plain preferences key, the way theme and right-click do', async () => {
+    await openAScript()
+    act(() => bridge?.setTextSize('large'))
+    const stored = JSON.parse(localStorage.getItem('katib.preferences') ?? '{}') as Record<
+      string,
+      unknown
+    >
+    expect(stored.textSize).toBe('large')
+  })
+
+  it('is a writer preference, not a layout fact — Default layout leaves it alone, and Save/Restore layout does not carry it', async () => {
+    await openAScript()
+    act(() => bridge?.setTextSize('largest'))
+    act(() => bridge?.saveLayout())
+    act(() => bridge?.defaultLayout())
+    expect(bridge?.textSize).toBe('largest')
+    act(() => bridge?.restoreLayout())
+    expect(bridge?.textSize).toBe('largest')
+  })
+})

@@ -89,6 +89,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleMark: () => {},
     editorWidth: 'standard',
     setEditorWidth: () => {},
+    textSize: 'standard',
+    setTextSize: () => {},
     addSection: () => {},
     toggleSections: () => {},
     toggleProperties: () => {},

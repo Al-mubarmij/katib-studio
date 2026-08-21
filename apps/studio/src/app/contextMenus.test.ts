@@ -58,6 +58,8 @@ function contextWithEditor(): CommandContext {
       toggleMark: noop,
       editorWidth: 'standard',
       setEditorWidth: noop,
+      textSize: 'standard',
+      setTextSize: noop,
       addSection: noop,
       toggleSections: noop,
       toggleProperties: noop,

@@ -88,6 +88,62 @@ export function isEditorWidth(value: unknown): value is EditorWidthId {
 }
 
 /**
+ * How big the reading/writing text is — the EDITOR FONT-SIZE model, not page zoom
+ * (ADR 0057, `docs/studio/research/editor-zoom-and-type-size.md`). Word/Docs/Pages/Final
+ * Draft scale a whole PAGE as a percentage because they are page-layout tools; this
+ * studio has no page metaphor to preserve (ADR 0003) and the want — reading/writing
+ * comfort — is exactly what iA Writer, Ulysses and Scrivener's own "Zoom" actually change:
+ * the point size of the writing surface. No `⌘+`/`⌘−`/`⌘0`: that chord is the BROWSER's
+ * own page-zoom shortcut in every desktop browser and is never dispatched to page
+ * JavaScript (the research entry's §2, confirmed three independent ways) — Google Docs,
+ * this studio's closest cohort member, ships the toolbar control with no shortcut of its
+ * own for the identical reason.
+ *
+ * Three named steps, exactly the View ▸ Editor width discipline this table sits beside:
+ * no slider, because "a drag would invite a writer to land on a measure nobody chose"
+ * (the width steps' own recorded reason, `EDITOR_WIDTHS` below) applies to a font size
+ * exactly as it does to a column measure. Large/Largest are not invented numbers: the
+ * type scale already steps `--w-text-body-sm`/`--w-text-body`/`--w-text-subtitle` by
+ * +2px (14 → 16 → 18, `warraq.css`) and Standard's `--w-reading-size` (18px) IS that
+ * `subtitle` rung, so the same +2px cadence carried two steps further gives 20 and 22 —
+ * the second landing exactly on the scale's own `--w-text-title` rung, so nothing here
+ * is a number that appears nowhere else in the design system.
+ *
+ * The actual pixel values live in CSS, not here (`editor.css`'s `[data-text-size]`
+ * override of `--w-reading-size`) — this table only carries the step's id, label and
+ * Preferences blurb, the same shape `EDITOR_WIDTHS` uses for its own non-geometric
+ * fields.
+ */
+export type TextSizeId = 'standard' | 'large' | 'largest'
+
+export const TEXT_SIZES: readonly {
+  id: TextSizeId
+  label: string
+  /** What the step is FOR, in one line — the Preferences row's own description. */
+  blurb: string
+}[] = [
+  {
+    id: 'standard',
+    label: 'Standard',
+    blurb: 'The studio’s own reading size, 18px — unchanged.',
+  },
+  {
+    id: 'large',
+    label: 'Large',
+    blurb: 'One step up the type scale — easier at a distance or on a dim screen.',
+  },
+  {
+    id: 'largest',
+    label: 'Largest',
+    blurb: 'Two steps up — the same size the studio already sets its own titles at.',
+  },
+]
+
+export function isTextSize(value: unknown): value is TextSizeId {
+  return TEXT_SIZES.some((size) => size.id === value)
+}
+
+/**
  * What right-click does IN THE WRITING. Chrome rows are unaffected either way — they
  * have no browser menu worth keeping and they always show the studio's (ADR 0033).
  *
@@ -138,6 +194,13 @@ export interface StudioPreferences {
   /** Speaking aloud, in words a minute. Absent = the Format's own clock. */
   speakingWpm?: number
   editorWidth: EditorWidthId
+  /**
+   * How big the reading/writing text is (View ▸ Text size, ADR 0057). Unlike
+   * `editorWidth`, this field is brand new — there is no pre-existing saved-layout key
+   * to read forward from, so it lives in the JSON blob below with `rightClick`/`theme`
+   * rather than earning its own `localStorage` key.
+   */
+  textSize: TextSizeId
   rightClick: RightClickChoice
   theme: ThemeChoice
 }
@@ -149,6 +212,7 @@ export interface StudioPreferences {
  */
 export const DEFAULT_PREFERENCES: StudioPreferences = {
   editorWidth: 'standard',
+  textSize: 'standard',
   rightClick: 'selection',
   theme: 'paper',
 }
@@ -182,6 +246,7 @@ export function parsePreferences(raw: unknown, width: unknown): StudioPreference
   )
   const out: StudioPreferences = {
     editorWidth: isEditorWidth(width) ? width : DEFAULT_PREFERENCES.editorWidth,
+    textSize: isTextSize(source.textSize) ? source.textSize : DEFAULT_PREFERENCES.textSize,
     rightClick: isRightClickChoice(source.rightClick)
       ? source.rightClick
       : DEFAULT_PREFERENCES.rightClick,

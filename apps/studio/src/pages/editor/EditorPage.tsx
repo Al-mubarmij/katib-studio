@@ -72,6 +72,7 @@ import {
   EDITOR_WIDTHS,
   isEditorWidth,
   type EditorWidthId,
+  type TextSizeId,
 } from '@/features/preferences/preferences'
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { NavigatorDock } from './NavigatorDock'
@@ -407,6 +408,9 @@ export interface EditorCommandBridge {
   /** How wide the writing runs (View ▸ Editor width, N1). */
   editorWidth: EditorWidthId
   setEditorWidth: (width: EditorWidthId) => void
+  /** How big the reading/writing text is (View ▸ Text size, ADR 0057). */
+  textSize: TextSizeId
+  setTextSize: (size: TextSizeId) => void
   /**
    * Add a section and REVEAL it. It is on the bridge so the Edit-menu row, the palette,
    * the per-section "+" and the button at the foot of the page all take one route — the
@@ -1184,6 +1188,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const editorWidth = preferences.editorWidth
   const setEditorWidth = useCallback(
     (next: EditorWidthId) => setPreferences({ editorWidth: next }),
+    [setPreferences],
+  )
+
+  // How big the reading/writing text is (View ▸ Text size, or Preferences ▸ Editor,
+  // ADR 0057) — the same one-fact-two-surfaces shape as `editorWidth` above, but a plain
+  // writer preference rather than a piece of the workspace layout: unlike `editorWidth`
+  // it is not part of `LayoutState` and is not reset by "Default layout" or carried by
+  // Save/Restore layout, the same way `theme` and `rightClick` below are not — it is a
+  // fact about the writer's own eyes, not about how the docks are arranged.
+  const textSize = preferences.textSize
+  const setTextSize = useCallback(
+    (next: TextSizeId) => setPreferences({ textSize: next }),
     [setPreferences],
   )
 
@@ -2895,6 +2911,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       shotListLabel,
       editorWidth,
       setEditorWidth,
+      textSize,
+      setTextSize,
       addSection: addSectionAndReveal,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
@@ -2988,6 +3006,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleMark,
       shotListLabel,
       editorWidth,
+      textSize,
+      setTextSize,
       addSectionAndReveal,
       showSkim,
       showReels,
@@ -3154,7 +3174,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   ) : null
 
   return (
-    <div className="ed-root" onContextMenu={onEditorContextMenu}>
+    // `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor drives
+    // (ADR 0057): `editor.css` overrides `--w-reading-size` under this attribute, which
+    // every reading surface already reads (`canvas.css`'s `.pc-para`, `materials.css`'s
+    // `.mr-text`, this file's own empty-state rows), so setting it once here reaches all
+    // of them. Standard carries the attribute too, purely so a test can read it back —
+    // there is no CSS rule keyed to `[data-text-size="standard"]`, so it changes nothing.
+    <div className="ed-root" data-text-size={textSize} onContextMenu={onEditorContextMenu}>
       <ProjectBar
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}

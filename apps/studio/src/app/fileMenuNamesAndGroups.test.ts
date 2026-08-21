@@ -52,6 +52,8 @@ function editorBridge(): EditorCommandBridge {
     toggleMark: () => {},
     editorWidth: 'standard',
     setEditorWidth: () => {},
+    textSize: 'standard',
+    setTextSize: () => {},
     addSection: () => {},
     toggleSections: () => {},
     toggleProperties: () => {},

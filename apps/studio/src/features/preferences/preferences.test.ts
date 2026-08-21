@@ -41,6 +41,8 @@ describe('the shipped defaults', () => {
 
   it('keep every behaviour that shipped before this window existed', () => {
     expect(DEFAULT_PREFERENCES.editorWidth).toBe('standard')
+    // ADR 0057: the reading/writing text size defaults to the studio's own 18px.
+    expect(DEFAULT_PREFERENCES.textSize).toBe('standard')
     // D2's option C, which is what N5 shipped for everyone.
     expect(DEFAULT_PREFERENCES.rightClick).toBe('selection')
     expect(DEFAULT_PREFERENCES.theme).toBe('paper')
@@ -51,9 +53,9 @@ describe('reading a record', () => {
   it('falls back rather than throwing on anything at all', () => {
     expect(parsePreferences(null, null)).toEqual(DEFAULT_PREFERENCES)
     expect(parsePreferences('not an object', null)).toEqual(DEFAULT_PREFERENCES)
-    expect(parsePreferences({ theme: 'chartreuse', rightClick: 42 }, 'enormous')).toEqual(
-      DEFAULT_PREFERENCES,
-    )
+    expect(
+      parsePreferences({ theme: 'chartreuse', rightClick: 42, textSize: 'enormous' }, 'enormous'),
+    ).toEqual(DEFAULT_PREFERENCES)
   })
 
   it('survives a corrupt store', () => {
@@ -92,12 +94,23 @@ describe('where the record is kept', () => {
       readingWpm: 200,
       speakingWpm: 120,
       editorWidth: 'wide' as const,
+      textSize: 'largest' as const,
       rightClick: 'browser' as const,
       theme: 'ink' as const,
     }
     writePreferences(chosen)
     expect(readPreferences()).toEqual(chosen)
     expect(paceOf(readPreferences())).toEqual({ readingWpm: 200, speakingWpm: 120 })
+  })
+
+  it('keeps the text size in the JSON blob, unlike editorWidth — there is no legacy key to read forward from (ADR 0057)', () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, textSize: 'large' })
+    const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}') as Record<
+      string,
+      unknown
+    >
+    expect(stored.textSize).toBe('large')
+    expect(readPreferences().textSize).toBe('large')
   })
 })
 

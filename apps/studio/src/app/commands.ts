@@ -1577,6 +1577,46 @@ const REGISTRY: CommandEntry[] = [
   },
 
   /**
+   * VIEW ▸ TEXT SIZE — how big the reading/writing text is (ADR 0057,
+   * research/editor-zoom-and-type-size.md).
+   *
+   * The editor-font-size model iA Writer, Ulysses and Scrivener's own "Zoom" all use, not
+   * page zoom (Word/Docs/Pages scale a whole page as a percentage, which this studio has
+   * no page metaphor to preserve for — ADR 0003). No `⌘+`/`⌘−`/`⌘0`: confirmed three ways
+   * in the research entry that chord is the BROWSER's own page-zoom shortcut in every
+   * desktop browser and is never dispatched to page JavaScript, which is why Google Docs
+   * — this studio's closest cohort member — ships the same click-only control this row
+   * does. Three named steps, the exact `view.width.*` discipline right above, for the
+   * exact same reason: "a drag would invite a writer to land on a measure nobody chose."
+   * A plain writer preference, not part of the layout, so it is unaffected by Default
+   * layout / Save layout / Restore layout, the same as `theme` and `rightClick`.
+   */
+  {
+    id: 'view.textSize.standard',
+    label: 'Standard',
+    menu: ['View', 'Text size'],
+    ...NEEDS_PROJECT,
+    checked: (c) => (c.editor?.textSize ?? 'standard') === 'standard',
+    run: (c) => c.editor?.setTextSize('standard'),
+  },
+  {
+    id: 'view.textSize.large',
+    label: 'Large',
+    menu: ['View', 'Text size'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.textSize === 'large',
+    run: (c) => c.editor?.setTextSize('large'),
+  },
+  {
+    id: 'view.textSize.largest',
+    label: 'Largest',
+    menu: ['View', 'Text size'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.textSize === 'largest',
+    run: (c) => c.editor?.setTextSize('largest'),
+  },
+
+  /**
    * VIEW ▸ MATERIALS BESIDE THE SCRIPT — the Centre's one companion pane, wholesale
    * (ADR 0031, reworked as an accordion of every material by ADR 0040). The masthead's
    * Materials chip drives the exact same switch; this is its View-menu handle.

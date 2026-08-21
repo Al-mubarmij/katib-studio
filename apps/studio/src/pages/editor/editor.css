@@ -24,6 +24,41 @@
   font-family: var(--w-font-ui);
 }
 
+/* ---- text size (View ▸ Text size / Preferences ▸ Editor, ADR 0057) -----------------
+ * The editor-font-size model, not page zoom: `research/editor-zoom-and-type-size.md`
+ * found Word/Docs/Pages/Final Draft scale a whole PAGE as a percentage because they are
+ * page-layout tools, while iA Writer, Ulysses and Scrivener's own "Zoom" change the
+ * point size of the writing surface itself — this studio has no page metaphor to
+ * preserve (ADR 0003), so it is the second model. No `⌘+`/`⌘−`/`⌘0`: that chord is the
+ * BROWSER's own page-zoom shortcut in every desktop browser and is never dispatched to
+ * page JavaScript (the research entry's §2) — Google Docs, this studio's closest cohort
+ * member, ships the toolbar/menu control with no shortcut of its own for the identical
+ * reason, so this studio does the same.
+ *
+ * `--w-reading-size` is the ONE token every reading surface already reads — `.pc-para`
+ * below in `canvas.css`, `.mr-text` in `materials.css`, and this file's own `.ed-empty`
+ * and `.ed-skim-none` rows — so overriding it once, here, on the root, reaches all of
+ * them without a second control anywhere. `warraq.css` itself is untouched: Standard is
+ * still its unmodified 18px definition, and simply has no override rule below.
+ *
+ * THREE NAMED STEPS, NO SLIDER — the exact `.ed-column`/View ▸ Editor width discipline
+ * below, and the same recorded reason applies verbatim: "a drag would invite a writer to
+ * land on a measure nobody chose." The values are not invented: the type scale already
+ * steps `--w-text-body-sm` → `--w-text-body` → `--w-text-subtitle` by +2px (14 → 16 →
+ * 18px, `warraq.css`) and Standard's `--w-reading-size` (18px) IS that `subtitle` rung —
+ * so the same +2px cadence carried two steps further gives 20 and 22, the second landing
+ * exactly on the scale's own `--w-text-title` rung. `--w-reading-leading` is left alone
+ * on purpose: it is a unitless multiplier (the generated token ships 1.95; `base.css`
+ * deliberately tightens it to 1.6 for on-screen reading — either way, unitless), so the
+ * actual line height already scales with the font size through the cascade, with no
+ * second number to keep in sync. */
+.ed-root[data-text-size='large'] {
+  --w-reading-size: 20px;
+}
+.ed-root[data-text-size='largest'] {
+  --w-reading-size: 22px;
+}
+
 /* ---- top bar ----------------------------------------------------------- */
 /* THE BAR IS THE WINDOW'S FRAME, not more canvas (N5, second pass).
    It was a flat `--w-surface-card` slab — the identical tone as the manuscript below

@@ -107,6 +107,23 @@
   overflow-wrap: break-word;
   overflow: hidden;
 }
+/* THE READING SCALE, NOT CHROME (ADR 0057, research/editor-zoom-and-type-size.md §5): this
+   was `.w-prose`'s 14px chrome role — the setting built for a preview snippet quoted
+   inside a panel, one step below the app's own 16px base body text — worn by what is
+   functionally a whole reading page (this file's own header: "a research document is
+   read at a page's width, not at a dock column's"). The width already got page treatment
+   (ADR 0031/0040); the size never did. `.w-prose.mr-text` (both classes, so it wins over
+   the plain `.w-prose` rule regardless of stylesheet order) moves it onto the SAME
+   `--w-reading-size`/`--w-reading-leading` tokens the manuscript's own `.pc-para` reads,
+   so it follows View ▸ Text size's steps too (`editor.css`'s `[data-text-size]`
+   override) — a deliberate, cited size INCREASE at Standard as well (14px → 18px). No
+   other rule here depends on the 14px: `min-block-size: 8rem` is root-relative, and the
+   measure math below is `ch` on a plain sibling wrapper, never on this class itself — so
+   nothing needed adjusting beyond this rule. */
+.w-prose.mr-text {
+  font-size: var(--w-reading-size);
+  line-height: var(--w-reading-leading);
+}
 
 /* ---- the pending link target, shown where the reading is ---------------------- */
 
