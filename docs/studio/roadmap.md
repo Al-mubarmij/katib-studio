@@ -174,6 +174,42 @@ the sweep's ADR.
   human-only checks (B3's Enter on Lock draft; B1's open-document lag on a real
   clock). Whatever falls out is the final fix list — then this goal is DONE.
 
+**Adopted 2026-08-21 (owner): the Idea-Atlas feature set for the YouTube type.** After the
+Atlas sweep ([`reference/atlas-sweep-youtube-2026-08-21.md`](reference/atlas-sweep-youtube-2026-08-21.md)),
+the owner adopted the recommended first wave PLUS Themes 4 and 6 for build. New feature work,
+landing the same way (own ADR, gate-green commit); several items close things carried below.
+Each still needs the owner's go per item and its own ADR; the Atlas rows stay `UNDECIDED`
+until each ships.
+- **First wave (8):** translation & caption coverage view · translation staleness flags · a
+  basis card on every derived number · Hand off readiness checklist · sponsor/funding
+  disclosure statement · Materials rights & expiry tracker (closes A4's Rights half) ·
+  thumbnail/title safe-area guide · pre-shoot rundown view.
+- **Theme 4 (timeline/delivery):** exposure-plan readiness grid · delivery/breath/cue marks
+  over the script for the teleprompter read.
+- **Theme 6 (Hand off completeness):** pre-handoff confirmation of revision/language/
+  destination · packet manifest stating what crossed and what was held back (meets B10/B11's
+  honesty half) · per-recipient turnover packages.
+
+**Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
+earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:
+- **The Feature Register sweep landing (ADR 0060)** — correct the stale `FR-U267` transcript
+  row, archive the AI rows and cut the non-AI Deewan-leaning ones (owner decisions), record the
+  classification map + guard updates. Brief:
+  [`reference/feature-sweep-decisions-2026-08-21.md`](reference/feature-sweep-decisions-2026-08-21.md).
+- **The F7–F11 production-run fix phases**
+  ([`reference/production-run-2026-08-18-review/FIX-PHASES.md`](reference/production-run-2026-08-18-review/FIX-PHASES.md))
+  — F7 honest words/readouts, F8 bidi-safe strings everywhere, F9 a package a recipient can
+  use, F10 scroll/responsiveness triage, F11 the re-run. Planned, never formally reconciled:
+  F9 overlaps Batch B, F10 was partly absorbed by ADR 0050's scrollport, F11 overlaps Batch E.
+  A reconciliation pass must confirm what genuinely remains rather than assume they lapsed.
+- **Roadmap Phase 3 unbuilt rows** (see Phase 3 above) — Read-aloud / "cold read" preview
+  (+ typeset lenses), DOCX round-trip + cross-panel drag-to-link, and the reclaimed
+  craft/reference set (piece-prep brief, title/hook + thumbnail pack, sensitivity/voice check,
+  motif tracker, sourcing-status labels).
+- **Standing owner decisions & deferred defects** — OPEN-QUESTIONS §A (A1 Properties dock
+  material, A2 Skim/Coverage, A2b strikethrough chord, A2e one-script tree qualifiers, A3 mode
+  name, A4, A5) and §B are the backlog Batches B/C draw from.
+
 Out of scope for this goal, staying in the later bucket: project-type expansion,
 multi-destination packaging, bilingual chrome (`FR-U216`), the optional craft
 instruments, the fiction runtime multipliers.
