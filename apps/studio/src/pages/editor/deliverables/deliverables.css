@@ -846,6 +846,24 @@
   gap: var(--w-space-2);
   font-weight: var(--w-weight-regular);
 }
+/* The translator's note (LEX-036) — the group row's third piece. Closed, it is one
+   quiet button beside the title; open, the field claims the row's own full width
+   rather than fighting the title (and the stale flag, when both show) for whatever
+   flex space is left over. */
+.dl-tr-group__note {
+  display: flex;
+  font-weight: var(--w-weight-regular);
+}
+.dl-tr-group__note-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  flex: 1 1 100%;
+}
+.dl-tr-note-field {
+  inline-size: 100%;
+  font-family: var(--w-font-reading);
+}
 /* One grid cell. A hairline under every row is the separator — the shot list table's
    own `border-block-end` (`.dl-table th, .dl-table td`), not a gap, so the line reads
    as one continuous rule under both the source and target cell it sits below. */

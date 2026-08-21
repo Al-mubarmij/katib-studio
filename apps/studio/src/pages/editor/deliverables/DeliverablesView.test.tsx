@@ -68,6 +68,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onSetTranslationNumerals={() => {}}
           onSetTranslationSection={() => {}}
           onMarkTranslationReviewed={() => {}}
+          onSetTranslatorNote={() => {}}
           onOpenAnchoredRecords={() => {}}
           onOpen={() => {}}
           {...over}
@@ -793,7 +794,9 @@ describe('translations of the script, aligned by section and paragraph', () => {
 
     it('gives each script section its own group row, in script order', () => {
       render(doc({ translations: [arabic] }), 'deliverable.translations')
-      const groups = [...host.querySelectorAll('.dl-tr-group')].map((el) => el.textContent)
+      // The title alone — the group row also carries the translator's-note button
+      // (LEX-036), covered by its own describe block below.
+      const groups = [...host.querySelectorAll('.dl-tr-group__title')].map((el) => el.textContent)
       expect(groups).toEqual(['Hook', 'Context'])
     })
 
@@ -947,10 +950,14 @@ describe('translations of the script, aligned by section and paragraph', () => {
       // Never the gettext jargon, never a colour verdict — a plain reading-ink sentence.
       expect(groups[0]?.textContent).not.toContain('fuzzy')
       expect(groups[0]?.textContent).not.toContain('Needs editing')
-      // s2's source has not moved — no warning, no button, on the same page (positive
-      // control: proves the flag is section-specific, not a page-wide default).
+      // s2's source has not moved — no warning, no "Mark reviewed" button, on the same
+      // page (positive control: proves the flag is section-specific, not a page-wide
+      // default). It still carries its own "Add a note" button (LEX-036) — a different
+      // feature, covered by its own describe block below.
       expect(groups[1]?.textContent).not.toContain('Source changed')
-      expect(groups[1]?.querySelector('button')).toBeNull()
+      expect([...(groups[1]?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
+        'Add a note',
+      ])
     })
 
     it('a translated section with no stored fingerprint shows no flag (tolerant migration)', () => {
@@ -1096,6 +1103,94 @@ describe('translations of the script, aligned by section and paragraph', () => {
       })
       render(document, 'deliverable.translations')
       expect(host.querySelector('.dl-tr-marks')).toBeNull()
+    })
+  })
+
+  // The translator's note (LEX-036) — guidance about the SOURCE, so it shows on the
+  // section group row regardless of which language is selected. Reuses the same
+  // textarea translations already use, revealed by an "Add a note" button in
+  // Pronunciation's own "Add a term" shape.
+  describe('a translator’s note, one per section, shown regardless of the selected language', () => {
+    it('"Add a note" reveals a plain textarea, labelled "Note for the translator"', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const group = host.querySelector('.dl-tr-group')!
+      const add = [...group.querySelectorAll('button')].find((b) => b.textContent === 'Add a note')
+      expect(add).not.toBeUndefined()
+      expect(group.querySelector('.dl-tr-note-field')).toBeNull()
+      act(() => add!.click())
+      const field = group.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')
+      expect(field).not.toBeNull()
+      expect(group.querySelector('.dl-tr-group__note-field .w-label')?.textContent).toBe(
+        'Note for the translator',
+      )
+      expect(field?.getAttribute('dir')).toBe('auto')
+    })
+
+    it('a section that already carries a note shows the field open, with no "Add a note" button', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook.' }],
+        translations: [arabic],
+        translatorNotes: { s1: 'Keep "reactor" untranslated.' },
+      })
+      render(document, 'deliverable.translations')
+      const group = host.querySelector('.dl-tr-group')!
+      const field = group.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')
+      expect(field?.value).toBe('Keep "reactor" untranslated.')
+      expect([...group.querySelectorAll('button')].some((b) => b.textContent === 'Add a note')).toBe(false)
+    })
+
+    it('typing into the field calls onSetTranslatorNote with the section id and text', () => {
+      const onSetTranslatorNote = vi.fn()
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook.' }],
+        translations: [arabic],
+        translatorNotes: { s1: 'A start.' },
+      })
+      render(document, 'deliverable.translations', { onSetTranslatorNote })
+      const field = host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')!
+      setValue(field, 'A start. And more.')
+      expect(onSetTranslatorNote).toHaveBeenCalledWith('s1', 'A start. And more.')
+    })
+
+    it('the note is unaffected by which language is selected — it belongs to the section, not the pair', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook.' }],
+        translations: [arabic, french],
+        translatorNotes: { s1: 'Keep the brand name untranslated.' },
+      })
+      render(document, 'deliverable.translations')
+      expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(
+        'Keep the brand name untranslated.',
+      )
+      const select = labelledSelect('Language')!
+      act(() => {
+        select.value = 't2' // switch from Arabic to French
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
+      // The note is document-owned, not per-language — still there, unchanged.
+      expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(
+        'Keep the brand name untranslated.',
+      )
+    })
+
+    it('a second section with no note of its own shows its own "Add a note" button, independently', () => {
+      const document = doc({
+        sections: [
+          { id: 's1', title: 'Hook', body: 'The hook.' },
+          { id: 's2', title: 'Context', body: 'The context.' },
+        ],
+        translations: [arabic],
+        translatorNotes: { s1: 'A note on the hook.' },
+      })
+      render(document, 'deliverable.translations')
+      const groups = [...host.querySelectorAll('.dl-tr-group')]
+      expect(groups).toHaveLength(2)
+      expect(groups[0]?.querySelector('.dl-tr-note-field')).not.toBeNull()
+      expect(groups[1]?.querySelector('.dl-tr-note-field')).toBeNull()
+      expect([...groups[1]!.querySelectorAll('button')].some((b) => b.textContent === 'Add a note')).toBe(
+        true,
+      )
     })
   })
 })

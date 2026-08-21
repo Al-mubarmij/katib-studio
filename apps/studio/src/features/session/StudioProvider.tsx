@@ -99,6 +99,9 @@ import {
   setTranslationNumerals as setTranslationNumeralsPure,
   setTranslationSection as setTranslationSectionPure,
   markTranslationSectionReviewed as markTranslationSectionReviewedPure,
+  translatorNotesOf,
+  withTranslatorNotes,
+  setTranslatorNote as setTranslatorNotePure,
   type TextMark,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -606,6 +609,10 @@ export interface StudioValue {
   /** "Mark reviewed" (LEX-035): re-capture a section's fingerprint against the current
    *  source without touching its translated text — clears "Source changed — re-check". */
   markTranslationReviewed: (id: string, sectionId: string, sourceBody: string) => void
+  /** A note for the translator, one per section (LEX-036) — document-owned, not per
+   *  language, so it shows regardless of which translation is selected. A blank note
+   *  clears it (residue-free). */
+  setTranslatorNote: (sectionId: string, text: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (
     sectionId: string,
@@ -3075,6 +3082,21 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // A note for the translator, one per section (LEX-036) — document-owned, so it is a
+  // plain map write like `editPackaging`, not one of the four translations operations
+  // above. Coalesced by section, the same reasoning `setTranslationSection` uses: typed
+  // a character at a time, so consecutive keystrokes into one section's note collapse
+  // into one undo step.
+  const setTranslatorNote = useCallback(
+    (sectionId: string, text: string) => {
+      applyEdit(
+        (cur) => withTranslatorNotes(cur, setTranslatorNotePure(translatorNotesOf(cur), sectionId, text)),
+        { coalesceKey: `translatorNote:${sectionId}` },
+      )
+    },
+    [applyEdit],
+  )
+
   const editTarget = useCallback(
     (
       updater: (target: RuntimeTarget | undefined) => RuntimeTarget | undefined,
@@ -3972,6 +3994,7 @@ export function StudioProvider({
       setTranslationNumerals,
       setTranslationSection,
       markTranslationReviewed,
+      setTranslatorNote,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,
@@ -4105,6 +4128,7 @@ export function StudioProvider({
       setTranslationNumerals,
       setTranslationSection,
       markTranslationReviewed,
+      setTranslatorNote,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,

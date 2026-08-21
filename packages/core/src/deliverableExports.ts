@@ -22,6 +22,7 @@
  */
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { translationSectionBodies, type Translation } from './translations'
+import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import {
   sectionPlayableRuntimeMinutes,
@@ -571,6 +572,17 @@ function handoffSectionHtml(
     // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
     parts.push(
       `<pre class="script" dir="auto">${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+    )
+  }
+  // The translator's note (LEX-036): guidance about this section's SOURCE — how a name
+  // is said, a joke that will not survive translation — so it travels with the section
+  // regardless of which language a recipient is working in. Reuses the same `.note`
+  // paragraph style the untimed-captions note above already uses; `<strong>` names it
+  // so it cannot be mistaken for the writer's own prose.
+  const translatorNote = translatorNoteFor(translatorNotesOf(doc), section.id)
+  if (translatorNote.trim()) {
+    parts.push(
+      `<p class="note"><strong>Note for the translator:</strong> <bdi dir="auto">${escapeHtml(translatorNote)}</bdi></p>`,
     )
   }
   // One facts table per marked passage — a section can carry several shot rows now,

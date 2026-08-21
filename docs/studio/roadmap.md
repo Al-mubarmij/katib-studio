@@ -255,6 +255,21 @@ stale flag.
   mark click already uses (ADR 0054): no new navigation. XLIFF 2.0's inline elements are the
   standard's own precedent ("a mark is an identity that survives translation"). No new control,
   no new writer-facing noun. Atlas LEX-038 adopted; **no `FR-U###` row moved**.
+- **LEX-036 — translator's note, one per section — LANDED 2026-08-22 (ADR 0071).** A short note
+  the writer leaves for the translator about a section's SOURCE — a name to leave alone, a joke
+  that won't survive translation — shown at the section group row regardless of which language
+  is selected, and carried into the hand-off packet. Grain is the WHOLE SECTION (owner
+  decision). Document-owned (`StudioDocument.translatorNotes`, keyed by section id) rather than
+  per-`Translation`, because XLIFF 2.0's `<note>`, gettext PO's `#.` comment, Crowdin's "context"
+  and memoQ/Trados segment comments all attach a translator's note to the SOURCE once, read
+  beside every target language — none offers a "note per language" mode
+  (`research/translator-notes-and-non-translatables.md`). Reuses the same textarea the target
+  field already uses, revealed by an "Add a note" button in Pronunciation's own "Add a term"
+  shape — no new control. Labelled "Note for the translator" (checked against the vocabulary
+  table's overloaded "note"; no new reserved-word row needed). `editorHandoffHtml` states a
+  section's note under its script text when it has one, which changes the hand-off packet's
+  bytes, so `PUBLISH_BUILDER_REVISION` moves `2026-08-21` → `2026-08-22` (ADR 0021). Atlas
+  LEX-036 adopted; **no `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

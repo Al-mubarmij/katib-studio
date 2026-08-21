@@ -22,9 +22,13 @@ import {
   setTranslationNumerals,
   setTranslationRegister,
   setTranslationSection,
+  setTranslatorNote,
   translationStaleness,
+  translatorNoteFor,
+  translatorNotesOf,
   toNumerals,
   type NumeralSystem,
+  type TranslatorNotes,
   shotListCsv,
   splitSentences,
   toAutocue,
@@ -603,6 +607,63 @@ describe('translation staleness is a plain flag, never a score (LEX-035)', () =>
     }
     const translation = translationsOf(document)[0]!
     expect(translation.reviewedSource).toEqual({ s1: 'The hook.' })
+  })
+})
+
+/* ---- LEX-036: a translator's note, one per section, source-side --------------- */
+
+describe('a translator’s note is a plain string per section, never interpreted (LEX-036)', () => {
+  it('is residue-free: a blank note deletes the key, a typed one sets it', () => {
+    let notes: TranslatorNotes = {}
+    notes = setTranslatorNote(notes, 's1', 'Keep "Chernobyl" as-is — do not localise the name.')
+    expect(notes).toEqual({ s1: 'Keep "Chernobyl" as-is — do not localise the name.' })
+    notes = setTranslatorNote(notes, 's1', '')
+    expect(notes).toEqual({})
+    expect('s1' in notes).toBe(false)
+  })
+
+  it('a whitespace-only note is treated as blank — nothing is stored', () => {
+    const notes = setTranslatorNote({}, 's1', '   ')
+    expect(notes).toEqual({})
+  })
+
+  it('reads a document’s notes tolerantly, dropping non-string, blank or keyless entries', () => {
+    const document = {
+      translatorNotes: { s1: 'A real note.', s2: 42, s3: '', '': 'no key' },
+    }
+    expect(translatorNotesOf(document)).toEqual({ s1: 'A real note.' })
+  })
+
+  it('a missing or damaged field reads as no notes, never a reason the document fails to open', () => {
+    expect(translatorNotesOf({})).toEqual({})
+    expect(translatorNotesOf({ translatorNotes: null })).toEqual({})
+    expect(translatorNotesOf({ translatorNotes: 'not a map' })).toEqual({})
+    expect(translatorNotesOf({ translatorNotes: ['not', 'a', 'map'] })).toEqual({})
+  })
+
+  it('translatorNoteFor reads one section’s note, or the empty string when it has none', () => {
+    const notes = setTranslatorNote({}, 's1', 'A note on the hook.')
+    expect(translatorNoteFor(notes, 's1')).toBe('A note on the hook.')
+    expect(translatorNoteFor(notes, 's2')).toBe('')
+  })
+
+  it('appears in the handed-off page for a section that has one, and not for one that does not', () => {
+    let d = doc('The reactor was already unstable.', 'Hook')
+    d = { ...d, sections: [...d.sections, { id: 's2', title: 'Context', body: 'The test was delayed.' }] }
+    d = { ...d, translatorNotes: setTranslatorNote({}, 's1', 'Keep "reactor" as a loanword.') }
+    const page = editorHandoffHtml(d, LABELS).content
+    expect(page).toContain('Note for the translator:')
+    expect(page).toContain('Keep &quot;reactor&quot; as a loanword.')
+    // Section 2 (Context) has no note — its own beat carries none of this text.
+    const beats = page.split('<section class="beat">')
+    const contextBeat = beats.find((beat) => beat.includes('Context'))
+    expect(contextBeat).toBeDefined()
+    expect(contextBeat).not.toContain('Note for the translator')
+  })
+
+  it('never renders for a section whose note is blank or absent', () => {
+    const page = editorHandoffHtml(doc('Plain hook, no note.'), LABELS).content
+    expect(page).not.toContain('Note for the translator')
   })
 })
 

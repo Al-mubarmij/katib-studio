@@ -208,7 +208,7 @@ one needs a small web check:
 |---|---|---|---|
 | 1 | ✅ **SHIPPED 2026-08-21 (ADR 0064)** — untranslated-sections readout (LANG-009): which sections lack a translation/captions | Translations | `transcripts-captions-and-translation.md` |
 | 2 | **Do-not-translate** marking (LEX-037) | Translations | `transcripts-captions-and-translation.md` |
-| 3 | **Translator's note** per paragraph (LEX-036) | Translations | `transcripts-captions-and-translation.md` |
+| 3 | ✅ **SHIPPED 2026-08-22 (ADR 0071)** — translator's note, one per SECTION (LEX-036; the grounding pass's whole-section grain decision superseded this row's original "per paragraph" wording), document-owned, shown regardless of the selected language | Translations | `translator-notes-and-non-translatables.md` |
 | 4 | ✅ **SHIPPED 2026-08-21 (ADR 0069)** — source-change staleness flag (LEX-035): edit EN → its AR section flagged "Source changed — re-check" (whole-section grain) | Translations | `transcripts-captions-and-translation.md` |
 | 5 | ✅ **SHIPPED 2026-08-21 (ADR 0070)** — marks survive translation, read-only (LEX-038): a source paragraph's comment/shot/screen-note/source-link records shown beside its pair | Translations / marks | `annotated-text-interaction.md`, `transcripts-captions-and-translation.md` |
 | 6 | ✅ **SHIPPED 2026-08-21 (ADR 0068)** — numeral display profile (LEX-015), Arabic-only, folded into LANG-011's gate | Translations (display) | `rtl-and-localization.md` |

@@ -36,6 +36,7 @@ import {
 import { briefOf } from './brief'
 import { marksOf } from './textMarks'
 import { translationsOf } from './translations'
+import { translatorNotesOf } from './translatorNotes'
 import { runtimeTargetOf } from './targets'
 import {
   createProject,
@@ -727,12 +728,13 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
 describe('formatting marks and translations survive a .ktb round trip', () => {
   // Deliberately loosely typed: these cases hand the parser values a TypeScript caller
   // could not produce, which is exactly what a hand-edited archive is.
-  const bundle = (marks: unknown, translations?: unknown): KtbBundle => {
+  const bundle = (marks: unknown, translations?: unknown, translatorNotes?: unknown): KtbBundle => {
     const document = createDocument(FORMAT, { now: NOW, id: 'document', title: 'Script' })
     const first = document.sections[0]!
     const section = { ...first, id: 'section', title: 'Hook', body: 'The reactor was running.', marks }
     const doc: Record<string, unknown> = { ...document, sections: [section] }
     if (translations !== undefined) doc.translations = translations
+    if (translatorNotes !== undefined) doc.translatorNotes = translatorNotes
     return {
       ktbFormatVersion: 1,
       app: 'katib-studio',
@@ -792,5 +794,14 @@ describe('formatting marks and translations survive a .ktb round trip', () => {
     ])
     const empty = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined, []))))
     expect(empty.documents[0]!.translations).toBeUndefined()
+  })
+
+  it('carries the translator’s notes, and keeps no key for an empty map (LEX-036)', () => {
+    const parsed = validateKtbAggregate(
+      parseKtb(serializeKtb(bundle(undefined, undefined, { section: 'Keep "reactor" as-is.' }))),
+    )
+    expect(translatorNotesOf(parsed.documents[0]!)).toEqual({ section: 'Keep "reactor" as-is.' })
+    const empty = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined, undefined, {}))))
+    expect(empty.documents[0]!.translatorNotes).toBeUndefined()
   })
 })

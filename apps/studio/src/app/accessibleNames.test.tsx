@@ -350,6 +350,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         onSetTranslationNumerals={() => undefined}
         onSetTranslationSection={() => undefined}
         onMarkTranslationReviewed={() => undefined}
+        onSetTranslatorNote={() => undefined}
         onOpenAnchoredRecords={() => undefined}
         onOpen={() => undefined}
       />,

@@ -71,6 +71,8 @@ import {
 } from './textMarks'
 // TYPE plus a pure reader; `translations.ts` imports nothing from here, so no cycle.
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
+// Same posture, for the translator's note per section (LEX-036).
+import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 import { type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -462,6 +464,15 @@ export interface StudioDocument {
    * merged back into the manuscript, and never part of an ordinary content export.
    */
   translations?: Translation[]
+  /**
+   * A short note the writer leaves the TRANSLATOR, keyed by section id (`translatorNotes.ts`,
+   * LEX-036, ADR 0071). Guidance about the SOURCE — how a name is said, a joke that
+   * will not survive translation — so it belongs to the section's own English, not to
+   * any one language, and shows beside the pair for every language the Translations
+   * grid switches to. Whole-section grain (owner decision), residue-free, read through
+   * `translatorNotesOf`; core never reads the text it stores.
+   */
+  translatorNotes?: TranslatorNotes
   createdAt: string // ISO
   updatedAt: string // ISO
 }
@@ -1172,6 +1183,21 @@ export function withTranslations(doc: StudioDocument, next: Translation[]): Stud
 /** The document's translations, read tolerantly — the sibling of `deliverablesOf`. */
 export function documentTranslations(doc: StudioDocument): Translation[] {
   return translationsOf(doc)
+}
+
+/**
+ * Write the translator's notes back onto a document, residue-free (LEX-036) — the same
+ * `withTranslations` contract: an empty map removes the key, and a no-op returns the
+ * SAME document reference so callers can skip a write.
+ */
+export function withTranslatorNotes(doc: StudioDocument, next: TranslatorNotes): StudioDocument {
+  const empty = isTranslatorNotesEmpty(next)
+  if (empty && doc.translatorNotes === undefined) return doc
+  if (doc.translatorNotes === next) return doc
+  const copy: StudioDocument = { ...doc }
+  if (empty) delete copy.translatorNotes
+  else copy.translatorNotes = next
+  return copy
 }
 
 /** Re-anchor every screen note in one Section against its new body. */

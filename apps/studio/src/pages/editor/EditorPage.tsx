@@ -597,6 +597,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setTranslationNumerals,
     setTranslationSection,
     markTranslationReviewed,
+    setTranslatorNote,
     addScreenNote,
     editScreenNote,
     pullScreenNoteSourceQuote,
@@ -3425,6 +3426,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetTranslationNumerals={setTranslationNumerals}
             onSetTranslationSection={setTranslationSection}
             onMarkTranslationReviewed={markTranslationReviewed}
+            onSetTranslatorNote={setTranslatorNote}
             onOpenAnchoredRecords={onOpenAnchoredRecords}
             onOpen={(id) => {
               setActiveDeliverableId(id)

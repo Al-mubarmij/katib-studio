@@ -41,6 +41,7 @@ import { type Lineage } from './lineage'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { isTranslationsEmpty, translationsOf } from './translations'
+import { isTranslatorNotesEmpty, translatorNotesOf } from './translatorNotes'
 
 /** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
 export const KTB_FORMAT_VERSION = 1
@@ -872,6 +873,12 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (value.translations !== undefined) {
     const translations = translationsOf({ translations: value.translations })
     if (!isTranslationsEmpty(translations)) snapshot.translations = translations
+  }
+  // The translator's note per section (LEX-036), through its own tolerant reader for
+  // the same reason as translations above. An empty map writes no key.
+  if (value.translatorNotes !== undefined) {
+    const translatorNotes = translatorNotesOf({ translatorNotes: value.translatorNotes })
+    if (!isTranslatorNotesEmpty(translatorNotes)) snapshot.translatorNotes = translatorNotes
   }
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`

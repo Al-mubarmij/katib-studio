@@ -399,7 +399,10 @@ export function publishableItems(
 // and HTML state each row's OWN delivery instead of repeating its section's, and the
 // handoff page states delivery inside each marked passage's facts table instead of once
 // under the section heading. The bytes change for any script whose delivery was set.
-const PUBLISH_BUILDER_REVISION = '2026-08-21'
+// 2026-08-22: the translator's note (LEX-036, ADR 0071). The handoff page states a
+// section's note for the translator, when one exists, right under its script text. The
+// bytes change for any script that carries a translator's note.
+const PUBLISH_BUILDER_REVISION = '2026-08-22'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

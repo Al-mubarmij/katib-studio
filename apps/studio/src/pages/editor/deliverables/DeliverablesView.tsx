@@ -19,7 +19,12 @@
  * inline elements, whose target reuses the source's own ids ("a mark is an identity that
  * survives translation") — drawn as the shot list's own `.dl-locator` holding a `.w-stamp`
  * count on the source cell, PERSISTENT and CLICKABLE, never a hover icon
- * (research/annotated-text-interaction.md refutes hover for this exact surface).
+ * (research/annotated-text-interaction.md refutes hover for this exact surface). Its
+ * translator's note (LEX-036) is XLIFF 2.0's `<note>` element and gettext PO's `#.`
+ * comment — both attached to the SOURCE segment, never one target language
+ * (research/translator-notes-and-non-translatables.md) — reusing the SAME textarea the
+ * translations already use, revealed by an "Add a note" button in Pronunciation's own
+ * "Add a term" shape (`.ed-control.dl-btn`), shown at the section group row.
  * Precedent: the "Add a language" step is a picker over a curated BCP 47 language list —
  * the shape a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara),
  * transcribed as a native `<select>` (research/register-and-language-variety.md, LANG-011).
@@ -66,6 +71,8 @@ import {
   translationSectionBodies,
   translationStaleness,
   translationsOf,
+  translatorNoteFor,
+  translatorNotesOf,
   type NumeralSystem,
   removePronunciationTerm,
   setPronunciationField,
@@ -168,6 +175,10 @@ export interface DeliverablesViewProps {
   /** "Mark reviewed" (LEX-035): re-capture a section's fingerprint without touching its
    *  translated text — the human confirmation that clears "Source changed — re-check". */
   onMarkTranslationReviewed: (id: string, sectionId: string, sourceBody: string) => void
+  /** A note for the translator, one per section (LEX-036) — document-owned, so it shows
+   *  beside the pair for every language, not only the selected one. A blank note clears
+   *  it (residue-free). */
+  onSetTranslatorNote: (sectionId: string, text: string) => void
   /**
    * A click on a source paragraph's marks handle (LEX-038) — the SAME route a click on
    * an annotated canvas range already takes (`EditorPage`'s `onOpenAnchoredRecords`,
@@ -791,9 +802,17 @@ function Translations({
   onSetTranslationNumerals,
   onSetTranslationSection,
   onMarkTranslationReviewed,
+  onSetTranslatorNote,
   onOpenAnchoredRecords,
 }: NodeProps) {
   const translations = useMemo(() => translationsOf(doc), [doc])
+  // The translator's note (LEX-036): document-owned, one per SECTION, so it reads the
+  // same regardless of which language `selected` below points at.
+  const translatorNotes = useMemo(() => translatorNotesOf(doc), [doc])
+  // Which sections have their note field open — a plain local reveal, not a document
+  // write; typing into it is what actually stores anything (the empty-state translation
+  // field just above follows the same "revealed but not yet written" shape).
+  const [revealedNotes, setRevealedNotes] = useState<ReadonlySet<string>>(new Set())
   // A translation's BCP 47 code decides whether the register + numeral choices show — the
   // gate is the language, never typed text (the "gate on the real condition" rule). A
   // pre-picker translation carries no code; map its stored name to a pack language so it
@@ -1029,11 +1048,18 @@ function Translations({
                 screenNotesForSection(deliverables, section.id),
                 shotRowsForSection(deliverables, section.id),
               )
+              // The translator's note (LEX-036): guidance about this section's SOURCE, so
+              // it shows here regardless of `selected` — the language switcher above it
+              // never touches this row. A note already written reveals itself; otherwise
+              // "Add a note" opens the same field, Pronunciation's "Add a term" shape.
+              const note = translatorNoteFor(translatorNotes, section.id)
+              const noteOpen = revealedNotes.has(section.id) || note.trim() !== ''
+              const label = section.title || 'Untitled section'
               return (
                 <Fragment key={section.id}>
                   <div className="dl-tr-group" data-tr-section={section.id}>
                     <div className="dl-tr-group__title">
-                      <Bidi>{section.title || 'Untitled section'}</Bidi>
+                      <Bidi>{label}</Bidi>
                     </div>
                     {stale && (
                       <div className="dl-tr-group__stale">
@@ -1049,6 +1075,31 @@ function Translations({
                         </button>
                       </div>
                     )}
+                    <div className="dl-tr-group__note">
+                      {noteOpen ? (
+                        <label className="dl-tr-group__note-field">
+                          <span className="w-label">Note for the translator</span>
+                          <textarea
+                            className="ed-input ed-input--well dl-input dl-tr-note-field"
+                            dir="auto"
+                            rows={2}
+                            aria-label={`Note for the translator, ${label}`}
+                            value={note}
+                            onChange={(event) => onSetTranslatorNote(section.id, event.target.value)}
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ed-control dl-btn dl-btn--quiet"
+                          onClick={() =>
+                            setRevealedNotes((current) => new Set(current).add(section.id))
+                          }
+                        >
+                          Add a note
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <TranslationSectionRows
                     section={section}
