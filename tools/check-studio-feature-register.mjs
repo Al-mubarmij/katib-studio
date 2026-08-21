@@ -11,6 +11,25 @@ const expected = {
   D: 'U020,U023,U032,U033,U034,U035,U060,U073,U077,U078,U079,U082,U086,U089,U092,U095,U097,U098,U100,U102,U138,U236,U244,U134,U156,U216,U158,U174,U180,U120,U121,U273,U181,U205,U226,U228,U161,U234,U252,U254'.split(','),
 };
 const allowed = new Set(['shipped', 'next', 'sequenced', 'candidate', 'owner-decision', 'cut/out-of-scope']);
+// ADR 0060 (the 2026-08-21 Feature Register sweep). The owner closed the sweep: every
+// capability that needs AI is out of scope and archived, and a dismissed non-AI set (the
+// decision brief's Groups 1–5, plus the two Group-6 rows the owner cut — screenplay checks
+// FR-U033 and the too-similar-to-a-source note FR-U258) leaves the build horizon. FR-U267
+// (the as-recorded transcript) also moves here: ADR 0053 removed its code weeks earlier, so
+// its "shipped" had gone stale. These 34 rows carry `cut/out-of-scope`, each citing ADR 0060
+// in its evidence; id|bucket|capability and the row order are unchanged, so the reviewed
+// identity digest below is unchanged. The Bucket-D-stays-owner-decision and
+// every-non-shipped-B-stays-candidate invariants are relaxed for exactly these ids.
+const cut = new Set([
+  // AI — out of scope (17 clearly-AI + 2 borderline the owner archived on 2026-08-21)
+  'FR-U068', 'FR-U070', 'FR-U122', 'FR-U235', 'FR-U239', 'FR-U241', 'FR-U275', 'FR-U176', 'FR-U245',
+  'FR-U079', 'FR-U086', 'FR-U098', 'FR-U120', 'FR-U134', 'FR-U138', 'FR-U174', 'FR-U236', 'FR-U244', 'FR-U273',
+  // Non-AI dismissed set — brief Groups 1–5
+  'FR-U142', 'FR-U073', 'FR-U077', 'FR-U078', 'FR-U102', 'FR-U158', 'FR-U082',
+  'FR-U032', 'FR-U205', 'FR-U095', 'FR-U156', 'FR-U094',
+  // Group 6 rows the owner cut, and the stale shipped row (code removed by ADR 0053)
+  'FR-U033', 'FR-U258', 'FR-U267',
+]);
 const current = {
   // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
   // capabilities it built are recovered ones in their own words. Each row's evidence
@@ -25,17 +44,19 @@ const current = {
   // searchable in-app pages and the tutorial project actually built.
   // N7 (ADR 0036) adds the three rows that phase is due: FR-U264, bounded to ONE
   // per-section delivery mark from a pack vocabulary with its two surfaces; FR-U267,
-  // bounded to two hand-pasted transcripts that are never merged back; and FR-U059,
+  // which shipped bounded to two hand-pasted transcripts and was LATER cut by ADR 0060
+  // (ADR 0053 removed the transcript code, so its "shipped" had gone stale); and FR-U059,
   // which LEAVES `sequenced` — the writer-facing report before the hand off, built on
   // the packet engine's own preflight and never a score.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179', 'FR-U166', 'FR-U250',
     'FR-U008', 'FR-U066', 'FR-U229',
-    'FR-U059', 'FR-U264', 'FR-U267',
+    'FR-U059', 'FR-U264',
   ]),
   next: new Set(),
   sequenced: new Set(['FR-U184', 'FR-U185']),
+  'cut/out-of-scope': cut,
 };
 const reviewedIdentityDigest = 'af1d6c4395df7d9bf3e17aecc259bd8545e1ddbf94738a24c89c575072c094f4';
 
@@ -74,14 +95,14 @@ for (const row of rows) {
   if (row.disposition === 'cut/out-of-scope' && !/ADR \d{4}/.test(row.evidence)) fail(`${row.id} cut/out-of-scope requires an ADR`);
   if (row.disposition === 'shipped' && !(/roadmap/.test(row.evidence) && /NOW/.test(row.evidence) && /automated acceptance/.test(row.evidence))) fail(`${row.id} shipped evidence must name roadmap, NOW, and automated acceptance`);
   if (['next', 'sequenced'].includes(row.disposition) && (!row.phase.startsWith('Next') || !row.evidence.includes('accepted sequence'))) fail(`${row.id} next/sequenced row needs Next phase and accepted-sequence evidence`);
-  if (row.bucket === 'D' && row.disposition !== 'owner-decision') fail(`${row.id} Bucket D must remain owner-decision`);
+  if (row.bucket === 'D' && row.disposition !== 'owner-decision' && !cut.has(row.id)) fail(`${row.id} Bucket D must remain owner-decision unless cut by ADR 0060`);
 }
 for (const [disposition, expectedIds] of Object.entries(current)) {
   const actualIds = new Set(rows.filter((row) => row.disposition === disposition).map((row) => row.id));
   if (actualIds.size !== expectedIds.size || [...expectedIds].some((id) => !actualIds.has(id))) fail(`${disposition} disposition set differs from the accepted current state`);
 }
 const expectedCandidates = rows.filter((row) => row.bucket === 'B').map((row) => row.id)
-  .filter((id) => !current.shipped.has(id) && !current.next.has(id) && !current.sequenced.has(id));
+  .filter((id) => !current.shipped.has(id) && !current.next.has(id) && !current.sequenced.has(id) && !cut.has(id));
 for (const id of expectedCandidates) if (rows.find((row) => row.id === id)?.disposition !== 'candidate') fail(`${id} must remain candidate`);
 
 const roadmap = read('docs/studio/roadmap.md');

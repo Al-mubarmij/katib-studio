@@ -5,6 +5,9 @@ feature from the writer's side so you can choose. Your choices become small foll
 each `FR-U###` row moves only when you say so. Companion to the sweep record (ADR 0060) and
 its evidence in [`FEATURE-REGISTER.md`](../FEATURE-REGISTER.md)._
 
+> **DECIDED 2026-08-21 — recorded in [ADR 0060](../decisions/0060-the-feature-register-sweep.md); this brief is now provenance, nothing here is still waiting.** The owner's calls, row by row:
+> **all AI rows archived** (including the two borderline — corpus Q&A `FR-U176` and prompt-injection `FR-U245`); **Groups 1–5 cut**; the four Group-6 honest halves (research flags `FR-U253`, date/number extractor `FR-U161`, deadline list `FR-U262`, texture counts `FR-U035`) **kept as "later"**; the two remaining Group-6 rows (screenplay checks `FR-U033`, too-similar-to-a-source `FR-U258`) **cut**; and `FR-U267` corrected (stale). **34 rows moved to `cut/out-of-scope`.** `FR-U166`/`FR-U250` stay their own OPEN-QUESTIONS A4 decision, untouched here.
+
 ## What the sweep did
 
 Ten helpers read all 100 recovered-feature rows against the actual code. **99 of 100

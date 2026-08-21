@@ -111,6 +111,14 @@ Required bounds for that sequence:
 - Exact linking has pointer and keyboard paths and records attribution, not fact checking.
 - A Production Packet proves one format and one real recipient first, with a small preflight and stale-output warnings.
 
+**Recorded 2026-08-21 (ADR 0060 — the Feature Register sweep). THIS is where the sweep's needed/later/retire classification lives, because the six-column table below and its dispositions are the mechanically-guarded part and this axis is a second, softer one.** Ten helpers read all 100 rows against the actual code: **99 of 100 claims matched** — the register was accurate. The one mismatch was `FR-U267` (as-recorded transcript), still `shipped` while ADR 0053 had removed its code; that is a correction, not a decision. Every row was then sorted on a NEW axis — **is this needed to take one YouTube video from idea to Hand off?**
+
+- **Needed (~16 rows) — all already `shipped`.** Comments (`FR-U039`), Arabic-correct Find/concordance (`FR-U170`), version comparison (`FR-U177`), bounded import (`FR-U128`/`FR-U261`), the Brief and runtime target (`FR-U015`), used-vs-unused research (`FR-U143`/`FR-U179`), the split-read pane (`FR-U008`), Preferences (`FR-U066`), Help (`FR-U229`), the preflight report (`FR-U059`), delivery marks (`FR-U264`), retained direct quotation (`FR-U166`) and recorded rights (`FR-U250`). No needed row moved.
+- **Later (~65 rows) — kept, dispositions unchanged.** Real ideas no single video needs to reach Hand off. "Later" is not "bad": the owner's own bottom-panel shortlist of plain deterministic checks lives here. **The honest smaller versions are named so they are not lost, aimed at the plain version and never the barred one:** `FR-U253` research/source flags → plain factual flags only ("linked but never quoted," "the link is empty"), never a reliability verdict; `FR-U161` extract dates/numbers/quotes → a neutral utility that just LISTS them (fact-checking stays in Deewan); `FR-U262` deadline helper → a plain omissions list to come back to, never a "mode"; `FR-U035` texture stats → plain labeled counts, never a "texture score." These four stay `candidate`/`owner-decision`.
+- **Retire (34 rows) → `cut/out-of-scope` below, each citing ADR 0060.** **(a) Everything that needs AI is out of scope (19):** 17 clearly-AI rows (`FR-U068`, `FR-U070`, `FR-U122`, `FR-U235`, `FR-U239`, `FR-U241`, `FR-U275`, `FR-U079`, `FR-U086`, `FR-U098`, `FR-U120`, `FR-U134`, `FR-U138`, `FR-U174`, `FR-U236`, `FR-U244`, `FR-U273`) plus two the brief flagged borderline and the owner archived on 2026-08-21 — `FR-U176` corpus Q&A (a plain keyword version could be re-proposed later) and `FR-U245` prompt-injection defense (nothing to defend until AI reads the research). **(b) The non-AI Deewan-leaning set (12 — brief Groups 1–5):** the seven "studio grades your writing" rows that break ADR 0004 with no honest half (`FR-U142`, `FR-U073`, `FR-U077`, `FR-U078`, `FR-U102`, `FR-U158`, `FR-U082` — where a row HAS an honest half it already ships: `FR-U177` for compare-drafts, the Promise tracker for setup-payoff, the Cuts tray for deletions), the two that belong to the separate Deewan product (`FR-U032`, `FR-U205` — ADR 0001/0009), the one "mode" against the non-modal page (`FR-U095` — ADR 0003), the one container-not-a-feature (`FR-U156`), and the one live-transclusion the studio already refused (`FR-U094` — ADR 0031/0038; cutting it makes the refusal official). **(c) Two Group-6 rows the owner cut** for having no clean honest half: `FR-U033` screenplay checks (no screenplay format; screenwriting out of scope) and `FR-U258` too-similar-to-a-source note (a similarity verdict — ADR 0004). **(d) The stale row:** `FR-U267`, citing ADR 0053 (removed the code) and ADR 0060 (records the retirement).
+
+Not touched by the sweep: `FR-U166` and `FR-U250` remain `shipped` — their fate is the separate owner decision in OPEN-QUESTIONS §A4; `FR-U184`/`FR-U185` stay `sequenced`. The sweep changed only `disposition`, `phase` and `evidence` — never a row's `id`, `bucket`, `capability` or order — so the reviewed identity digest is unchanged, and the guard was updated in the same commit to verify the exact 34-row cut set (`tools/check-studio-feature-register.mjs`).
+
 ## Canonical rows
 
 <!-- REGISTER-ROWS-START -->
@@ -130,16 +138,16 @@ Required bounds for that sequence:
 | FR-U018 | B | Chapter-break gap / Breath Marks | candidate | Future — unsequenced | reconciliation |
 | FR-U026 | B | Told-versus-shown sweep | candidate | Future — unsequenced | reconciliation |
 | FR-U044 | B | Sentence genealogy / mutation trail | candidate | Future — unsequenced | reconciliation |
-| FR-U068 | B | Grounded guided AI questions about the text | candidate | Future — unsequenced | reconciliation |
-| FR-U070 | B | Semantic echoes / idea-level repetition | candidate | Future — unsequenced | reconciliation |
+| FR-U068 | B | Grounded guided AI questions about the text | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U070 | B | Semantic echoes / idea-level repetition | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U088 | B | Eye/Ear desync reading | candidate | Future — unsequenced | reconciliation |
 | FR-U090 | B | Cut-ability marks | candidate | Future — unsequenced | reconciliation |
-| FR-U094 | B | Live transcluded snippets | candidate | Future — unsequenced | reconciliation |
-| FR-U235 | B | AI-introduced-fact gate | candidate | Future — unsequenced | reconciliation |
-| FR-U239 | B | Coach mode with honest AI-contribution count | candidate | Future — unsequenced | reconciliation |
-| FR-U241 | B | Derived AI-use disclosure statement | candidate | Future — unsequenced | reconciliation |
-| FR-U245 | B | Prompt-injection defense for imported research | candidate | Future — unsequenced | reconciliation |
-| FR-U142 | B | Title-promise versus script-delivery check | candidate | Future — unsequenced | reconciliation |
+| FR-U094 | B | Live transcluded snippets | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — the studio uses copies not live links, and refused this already; cutting makes the refusal official (ADR 0031, ADR 0038; ADR 0060) |
+| FR-U235 | B | AI-introduced-fact gate | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U239 | B | Coach mode with honest AI-contribution count | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U241 | B | Derived AI-use disclosure statement | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U245 | B | Prompt-injection defense for imported research | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — borderline AI, archived by the owner 2026-08-21; nothing to defend until AI reads research (ADR 0060) |
+| FR-U142 | B | Title-promise versus script-delivery check | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a "does the title match" grade with no honest measure; Packaging already refused it (ADR 0004, ADR 0024; ADR 0060) |
 | FR-U143 | B | Research-to-draft gap audit | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. BOUNDED to the FACT: which sources have and have not reached the writing, derived from the existing links. It states presence and refuses the audit's verdict half — nothing scores a draft against its research (ADR 0004) |
 | FR-U179 | B | Unused-research backlog | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. Final Cut's shape and word: an "Unused" filter, a per-row mark and a count, scoped to the open script. Not a to-do list and not a reminder |
 | FR-U192 | B | Dialect lexicon and spelling-consistency ledger | candidate | Future — unsequenced | reconciliation |
@@ -150,12 +158,12 @@ Required bounds for that sequence:
 | FR-U170 | B | Arabic-normalized concordance and Find | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
 | FR-U173 | B | Corpus memory panel beside the draft | candidate | Future — unsequenced | reconciliation |
 | FR-U175 | B | Object search and typed omnisearch | candidate | Future — unsequenced | reconciliation |
-| FR-U176 | B | Deterministic corpus Q&A with citations | candidate | Future — unsequenced | reconciliation |
+| FR-U176 | B | Deterministic corpus Q&A with citations | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — borderline AI, archived by the owner 2026-08-21; a plain keyword version could be re-proposed later (ADR 0060) |
 | FR-U177 | B | Read-only two-version comparison | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
-| FR-U122 | B | Smart Select by description | candidate | Future — unsequenced | reconciliation |
+| FR-U122 | B | Smart Select by description | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U160 | B | Argument map for factual pieces | candidate | Future — unsequenced | reconciliation |
 | FR-U246 | B | Deterministic spoken-form checks | candidate | Future — unsequenced | reconciliation |
-| FR-U275 | B | Assistance-mode ladder | candidate | Future — unsequenced | reconciliation |
+| FR-U275 | B | Assistance-mode ladder | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U184 | B | Names and terms index with canonical spelling and mention list | sequenced | Next 3 if capacity — names/terms | reconciliation; accepted sequence |
 | FR-U185 | B | Entity curation, merge, split, redirect | sequenced | Next 3 if capacity — names/terms | reconciliation; accepted sequence |
 | FR-U186 | B | Timeline explorer for dated events | candidate | Future — unsequenced | reconciliation |
@@ -163,7 +171,7 @@ Required bounds for that sequence:
 | FR-U229 | B | In-product help | shipped | Completed — N6 (Help and Preferences) | roadmap; NOW; ADR 0034; automated acceptance 2026-08-17 + fresh-browser EN+AR ([`reference/help-and-preferences-walkthrough-2026-08-17.md`](reference/help-and-preferences-walkthrough-2026-08-17.md)). BOUNDED: a reopenable, searchable Help home of 19 in-app pages reached from the Help menu and the palette — the project tree, the pipeline end to end, every deliverable, the craft instruments, saving/history/backups, menus and keys — with seven pages BUILT FROM THE PACKS so they cannot drift, and search running through the studio's own Arabic-correct matcher; plus Scrivener's pattern, an interactive tutorial PROJECT seeded as pack DATA that teaches by being an ordinary project. A first-run tour, coach marks, a checklist, external links, rebindable anything and help content for unbuilt features are NOT included |
 | FR-U125 | B | Punch-in paragraph re-recording | candidate | Future — unsequenced | reconciliation |
 | FR-U264 | B | Delivery marks kept separate from prose | shipped | Completed — N7 (The read and the record) | roadmap; NOW; ADR 0036 §2; automated acceptance 2026-08-18 + fresh-browser EN+AR ([`reference/read-and-record-walkthrough-2026-08-18.md`](reference/read-and-record-walkthrough-2026-08-18.md)). BOUNDED: ONE delivery mark per SHOT ROW from a pack-declared vocabulary (`DeliverablesProfile.deliveryMarks`), stored as a field on `ShotRow` — beside the prose, never inside it — and surfacing in exactly the two places R3 names: a per-row `Delivery` column in the shot list and its CSV, and a quiet upright marker standing at each marked passage's own line that presses through to that row. (The grain moved with the row: N7 shipped it on the then-per-section `ShotRow`, the ADR 0025 addendum re-homed it to a per-section map to preserve the per-section marker, and ADR 0058 returned it to the anchored row on the trade evidence — the AV audio column and the rundown item type are per-item facts — with the old map folded forward at read, ADR 0037's pattern.) Excluded BY CONSTRUCTION from the word count, both clocks, the captions, `toAutocue()` and the teleprompter read, each asserted by a test. Per-PARAGRAPH marks, a placement vocabulary (pre-roll / mid-roll), an ad-length field, and delivery text inside the prose in any typographic register are NOT included |
-| FR-U267 | B | As-recorded text object | shipped | Completed — N7 (The read and the record) | roadmap; NOW; ADR 0036 §3; automated acceptance 2026-08-18 + fresh-browser EN+AR ([`reference/read-and-record-walkthrough-2026-08-18.md`](reference/read-and-record-walkthrough-2026-08-18.md)). BOUNDED: two document-owned plain texts (`StudioDocument.transcripts`) — the as-recorded transcript and a translated one with the writer's own name for its language — pasted BY HAND, in their own tree node and their own view, each clearly not the script. Excluded from the word count, both clocks, the captions, the autocue and the prompter, and exportable as their own `.txt` files and their own `05-transcripts/` folder in Hand off, offered UNTICKED. Transcription, recording, alignment, diffing a transcript against the script, any merge back into it, and any translation the studio itself produces are NOT included — the roadmap's translation lane stays its own later phase |
+| FR-U267 | B | As-recorded text object | cut/out-of-scope | Cut — 2026-08-21 sweep (was shipped in N7) | ADR 0053 removed the code (the `transcripts` record, its `transcript` tree node and view, its `.ktb` persistence and its `05-transcripts/` packet folder) when captions moved to per-language translation, because the studio ends at Hand off before the shoot; cut/out-of-scope — the row's "shipped" had gone stale, the 99/100 sweep correction (ADR 0053; ADR 0060) |
 | FR-U189 | B | Joke-versus-claim marking | candidate | Future — unsequenced | reconciliation |
 | FR-U191 | B | Voice fingerprint from owner corpus | candidate | Future — unsequenced | reconciliation |
 | FR-U166 | B | Retained copy of what a source said | shipped | Completed — Phase 4 (recording it) + N4 (using it) | roadmap; NOW; ADR 0026 and ADR 0032; automated acceptance 2026-08-16 and 2026-08-17 + fresh-browser EN+AR. A Material's "Direct quotation" (Citavi's own field name): the source's words kept apart from the writer's notes, never tidied, never fact checked — AND, since ADR 0032 (D6), selectable as a quote card's displayed text, one of three labelled always-editable states the writer chooses per card, printed with a plain sentence naming the state and the Material. Nothing matches, compares or checks the two texts; `FR-U251`'s travelling rights stay out |
@@ -171,45 +179,45 @@ Required bounds for that sequence:
 | FR-U251 | B | Source rights and cautions travel with a quote | candidate | Future — unsequenced | reconciliation |
 | FR-U253 | B | Quiet provenance, contradiction, and source-drift aids | candidate | Future — unsequenced | reconciliation |
 | FR-U257 | B | Source-link rot and revision detection | candidate | Future — unsequenced | reconciliation |
-| FR-U258 | B | Close-to-source and prior-publication similarity note | candidate | Future — unsequenced | reconciliation |
+| FR-U258 | B | Close-to-source and prior-publication similarity note | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a similarity/originality verdict with no clean honest half (ADR 0004; ADR 0060) |
 | FR-U260 | B | Cross-piece source register — which pieces cite this source | candidate | Future — unsequenced | reconciliation |
 | FR-U261 | B | Provenance-poor import marking | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
 | FR-U262 | B | Deadline mode with recoverable omissions | candidate | Future — unsequenced | reconciliation |
 | FR-U233 | B | Section purpose and question answered | candidate | Future — unsequenced | reconciliation; ADR 0026 ships the PURPOSE half only — a section's role is settable and the outline says what each beat IS — while the question a section answers is not a field and is not built |
 | FR-U020 | D | Scene split/merge at cursor | owner-decision | Decision gate — restructuring | reconciliation; ADR 0018 |
 | FR-U023 | D | Block kinds, statistics, and highlights | owner-decision | Decision gate — format semantics | reconciliation |
-| FR-U032 | D | Continuity sweep against entity canon | owner-decision | Decision gate — scope conflict | reconciliation |
-| FR-U033 | D | Screenplay unfilmable and playable-verb sweeps | owner-decision | Decision gate — format support | reconciliation |
+| FR-U032 | D | Continuity sweep against entity canon | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs a fact-base; belongs to the Deewan show product (ADR 0001, ADR 0009; ADR 0060) |
+| FR-U033 | D | Screenplay unfilmable and playable-verb sweeps | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — no screenplay format; screenwriting out of scope (ADR 0060) |
 | FR-U034 | D | User-editable question passes | owner-decision | Decision gate — craft scope | reconciliation |
 | FR-U035 | D | Texture statistics | owner-decision | Decision gate — honest-measure rule | reconciliation; ADR 0004 |
 | FR-U060 | D | Partial/stems export | owner-decision | Decision gate — export demand | reconciliation |
-| FR-U073 | D | Divergent-reader ambiguity map | owner-decision | Decision gate — reader-simulator boundary | reconciliation |
-| FR-U077 | D | Subtext / playable-objective tool | owner-decision | Decision gate — score boundary | reconciliation; ADR 0004 |
-| FR-U078 | D | Recast test with vocal archetypes | owner-decision | Decision gate — format support | reconciliation |
-| FR-U079 | D | Token surprisal reading proxy | owner-decision | Decision gate — proxy validity | reconciliation; ADR 0015 |
-| FR-U082 | D | Full character and audience knowledge matrix | owner-decision | Decision gate — fiction depth | reconciliation |
-| FR-U086 | D | Effect-to-prose Blueprint Mirror | owner-decision | Decision gate — AI dependence | reconciliation |
+| FR-U073 | D | Divergent-reader ambiguity map | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — invents imaginary viewers and reports their reactions as fact (ADR 0004; ADR 0060) |
+| FR-U077 | D | Subtext / playable-objective tool | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; ADR 0004; cut/out-of-scope — "too on-the-nose" is an opinion, a score in disguise (ADR 0060) |
+| FR-U078 | D | Recast test with vocal archetypes | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a performance verdict with no ground truth, and screenwriting (out of scope) (ADR 0004; ADR 0060) |
+| FR-U079 | D | Token surprisal reading proxy | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; ADR 0015; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U082 | D | Full character and audience knowledge matrix | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — the audience half is unverifiable; the honest setup-payoff half already ships as the Promise tracker; fiction-craft depth (ADR 0004; ADR 0060) |
+| FR-U086 | D | Effect-to-prose Blueprint Mirror | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U089 | D | Authored foreground/background/edge | owner-decision | Decision gate — craft scope | reconciliation |
 | FR-U092 | D | Multi-viewpoint Angles | owner-decision | Decision gate — overlap | reconciliation |
-| FR-U095 | D | Darkroom draft layers | owner-decision | Decision gate — overlap | reconciliation |
+| FR-U095 | D | Darkroom draft layers | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a mode you enter, against the non-modal page; Takes and history already give safe drafts (ADR 0003; ADR 0060) |
 | FR-U097 | D | Prism/Rack of Forms | owner-decision | Decision gate — repurposing overlap | reconciliation |
-| FR-U098 | D | Structure-matched analogies | owner-decision | Decision gate — craft scope | reconciliation |
+| FR-U098 | D | Structure-matched analogies | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U100 | D | Comedy structure as music | owner-decision | Decision gate — overlap | reconciliation |
-| FR-U102 | D | Attention/deletion/flinch maps | owner-decision | Decision gate — metric boundary | reconciliation |
-| FR-U138 | D | Owner-editable AI prompt registry | owner-decision | Decision gate — product split | reconciliation |
-| FR-U236 | D | AI tracked-change diffs | owner-decision | Decision gate — AI review mechanism | reconciliation |
-| FR-U244 | D | Local/offline open-weight model path | owner-decision | Decision gate — deployment | reconciliation |
-| FR-U134 | D | Structural treatments | owner-decision | Decision gate — generation boundary | reconciliation |
-| FR-U156 | D | Full pass catalogue | owner-decision | Decision gate — inventory scope | reconciliation |
+| FR-U102 | D | Attention/deletion/flinch maps | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — reads a state of mind from keystrokes; the deletion half already ships as the Cuts tray (ADR 0004; ADR 0060) |
+| FR-U138 | D | Owner-editable AI prompt registry | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U236 | D | AI tracked-change diffs | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U244 | D | Local/offline open-weight model path | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
+| FR-U134 | D | Structural treatments | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI (drafting), out of scope (ADR 0060) |
+| FR-U156 | D | Full pass catalogue | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a container, not a capability; the useful checks have their own rows (ADR 0060) |
 | FR-U216 | D | Bilingual chrome i18n seam | owner-decision | Decision gate — product language | reconciliation |
-| FR-U158 | D | Compare two whole pieces with separate real measures | owner-decision | Decision gate — composite-score boundary | reconciliation; ADR 0004 |
-| FR-U174 | D | Find a passage with completely different words | owner-decision | Decision gate — AI dependency | reconciliation |
+| FR-U158 | D | Compare two whole pieces with separate real measures | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; ADR 0004; cut/out-of-scope — a "which is better" score; the honest version (two saved drafts of the same script) already ships as FR-U177 (ADR 0060) |
+| FR-U174 | D | Find a passage with completely different words | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U180 | D | Saved library searches and recent documents | owner-decision | Decision gate — library scope | reconciliation |
-| FR-U120 | D | Clause repair in surrounding voice | owner-decision | Decision gate — AI writing scope | reconciliation |
+| FR-U120 | D | Clause repair in surrounding voice | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U121 | D | Deliberate echo / cadence stamping | owner-decision | Decision gate — motif overlap | reconciliation |
-| FR-U273 | D | Craft advice with a source citation | owner-decision | Decision gate — research scope | reconciliation |
+| FR-U273 | D | Craft advice with a source citation | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI (research lanes), out of scope (ADR 0060) |
 | FR-U181 | D | Cross-piece continuity guard | owner-decision | Decision gate — Charter/salvage conflict | reconciliation |
-| FR-U205 | D | User-visible activity feed | owner-decision | Decision gate — signal/noise | reconciliation |
+| FR-U205 | D | User-visible activity feed | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a team/governance surface from the show backend; a single-writer local tool has version history (ADR 0001, ADR 0009; ADR 0060) |
 | FR-U226 | D | External corpus-query interface | owner-decision | Decision gate — external interface | reconciliation |
 | FR-U228 | D | Desktop responsiveness and data-location program | owner-decision | Decision gate — NFR ownership | reconciliation |
 | FR-U161 | D | Deterministic extraction of dates, numbers, and quotes in a draft | owner-decision | Decision gate — product split | reconciliation |

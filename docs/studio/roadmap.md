@@ -192,9 +192,13 @@ until each ships.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:
-- **The Feature Register sweep landing (ADR 0060)** — correct the stale `FR-U267` transcript
-  row, archive the AI rows and cut the non-AI Deewan-leaning ones (owner decisions), record the
-  classification map + guard updates. Brief:
+- **The Feature Register sweep — LANDED 2026-08-21 (ADR 0060).** The sweep verified all 100
+  rows against the code (99/100 accurate), sorted them on a needed/later/retire axis (prose in
+  [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) since the six-column table is guarded), and moved
+  **34 rows** to `cut/out-of-scope`: 19 AI (out of scope), 12 non-AI Deewan-leaning (brief Groups
+  1–5), 2 Group-6 rows the owner cut (screenplay `FR-U033`, similarity `FR-U258`), and the stale
+  `FR-U267` transcript (ADR 0053 removed the code). The guard was updated in the same commit; the
+  identity digest is unchanged. The four honest-half rows stay `later`. Brief (now decided):
   [`reference/feature-sweep-decisions-2026-08-21.md`](reference/feature-sweep-decisions-2026-08-21.md).
 - **The F7–F11 production-run fix phases**
   ([`reference/production-run-2026-08-18-review/FIX-PHASES.md`](reference/production-run-2026-08-18-review/FIX-PHASES.md))
