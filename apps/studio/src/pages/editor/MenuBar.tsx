@@ -95,10 +95,9 @@ interface MenuBarProps {
  * `.ed-menubar` became a horizontal scroll container so a narrow window keeps every
  * menu title reachable (its own `overflow-x: auto` in menubar.css) — but a scroll
  * container clips ANY descendant that overflows its box, dropdown included, and the
- * dropdown is far taller than the bar. `SelectionCommentBar` already solves exactly
- * this shape ("a floating thing that must escape its container") with a portal onto
- * `document.body`; both panels here do the same, measured from their own trigger's
- * `getBoundingClientRect()` the way `ContextMenu` measures from a pointer.
+ * dropdown is far taller than the bar. Both panels here solve "a floating thing that
+ * must escape its container" with a portal onto `document.body`, measured from their
+ * own trigger's `getBoundingClientRect()` the way `ContextMenu` measures from a pointer.
  *
  * The measured position still goes through `inset-inline-start` / `inset-block-start`
  * — never raw `left`/`top` — via two custom properties JS sets, `ContextMenu`'s own

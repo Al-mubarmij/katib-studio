@@ -347,13 +347,14 @@ async function writeAndSelect(): Promise<void> {
   selectInTheScript('reactor', 4, 11)
 }
 
-/** The selection bar's own buttons — the route the writer actually presses (ADR 0025). */
-function selectionBarButton(label: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll<HTMLButtonElement>('.pc-comment-bar-btn')].find(
-    (button) => button.textContent?.trim() === label,
-  )
-  if (!found) throw new Error(`no "${label}" button on the selection bar`)
-  return found
+/**
+ * The Insert menu's own row — one of the two standing routes now that the floating
+ * selection bar is gone (ADR 0055); the right-click menu's fenced group is the other.
+ * This suite presses the menu because it is already driving the real menu bar for C-045
+ * above, through the same `menuRow` helper.
+ */
+function insertMenuRow(label: string): HTMLElement {
+  return menuRow('Insert', label)
 }
 
 const notes = () => deliverablesOf(studio().activeDocument!).screenNotes ?? []
@@ -363,16 +364,16 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
     await writeAndSelect()
     // If this were false the marks below would be refusals, and every "did not navigate"
     // assertion would pass for the wrong reason.
-    expect(document.querySelector('.pc-comment-bar')).not.toBeNull()
+    expect(insertMenuRow('Add on-screen text').getAttribute('aria-disabled')).toBeNull()
   })
 
-  for (const [button, kind, where] of [
-    ['On-screen text', 'lower-third', 'On-screen text'],
-    ['Quote card', 'quote-card', 'Quote cards'],
+  for (const [insertLabel, kind, where] of [
+    ['Add on-screen text', 'lower-third', 'On-screen text'],
+    ['Add quote card', 'quote-card', 'Quote cards'],
   ] as const) {
     it(`lands a ${kind} and does not move the writer`, async () => {
       await writeAndSelect()
-      click(selectionBarButton(button))
+      click(insertMenuRow(insertLabel))
 
       // 1. The mark landed, over exactly the words that were in hand.
       expect(notes()).toHaveLength(1)
@@ -404,7 +405,7 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
 
   it('opens the card, revealed and ready, only when the writer asks', async () => {
     await writeAndSelect()
-    click(selectionBarButton('Quote card'))
+    click(insertMenuRow('Add quote card'))
     expect(manuscriptShowing()).toBe(true)
 
     act(() => studio().notice!.action!.run())
@@ -421,11 +422,15 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
 
   it('refuses a mark with no selection in its own words, and still goes nowhere', async () => {
     await openProject()
-    // No selection at all: the provider's refusal is the answer, and it is an error
-    // notice rather than the success sentence — so a refusal can never read as a landing.
+    // No selection at all: greyed, never hidden (ADR 0047) — the row stays reachable and
+    // says why, and a click on it does nothing rather than an error notice pretending to
+    // have tried.
     act(() => click(treeRow('Script')))
-    const bar = document.querySelector('.pc-comment-bar')
-    expect(bar, 'no selection means no selection bar to press').toBeNull()
+    const row = insertMenuRow('Add on-screen text')
+    expect(row.getAttribute('aria-disabled'), 'no selection means the row stays disabled').toBe(
+      'true',
+    )
+    click(row)
     expect(notes()).toHaveLength(0)
     expect(manuscriptShowing()).toBe(true)
   })

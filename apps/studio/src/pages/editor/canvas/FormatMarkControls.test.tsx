@@ -1,8 +1,7 @@
 /**
- * The six formatting marks, drawn once (F5; ADR 0035 §7 + addendum) — the shared row both the
- * floating selection bar and the persistent toolbar render, so their order and
- * behaviour cannot drift apart. `SelectionCommentBar.test.tsx` already covers the
- * bar's own anchored actions; this file is the row's own contract.
+ * The six formatting marks, drawn once (F5; ADR 0035 §7 + addendum) — the row the
+ * persistent toolbar renders (its only mount since the floating selection bar was
+ * removed, ADR 0055). This file is the row's own contract, independent of its caller.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'

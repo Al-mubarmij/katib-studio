@@ -1,12 +1,14 @@
 /**
  * THE STANDARD FORMATTING TOOLBAR (F5; C-053).
  *
- * A persistent bar above the manuscript — Scrivener's Format Bar position — built
- * from the SAME state and the SAME registry commands the floating selection bar
- * already runs, so this is a second SURFACE for formatting, never a second wiring
- * seam (ADR 0013). Order is **B I U │ Highlight▾ Colour▾ │ Link · Comment**, with both
- * dividers — the first one comes from the marks row itself, which knows where its plain
- * toggles end and its two split buttons begin.
+ * A persistent bar above the manuscript — Scrivener's Format Bar position — the
+ * studio's one surface for formatting since the floating selection bar was removed
+ * (ADR 0055). It always ran through the SAME state and the SAME registry commands the
+ * bar used rather than a wiring seam of its own (ADR 0013), which is what let ADR 0055
+ * remove that second surface with nothing to rewire underneath it. Order is
+ * **B I U │ Highlight▾ Colour▾ │ Link · Comment**, with both dividers — the first one
+ * comes from the marks row itself, which knows where its plain toggles end and its two
+ * split buttons begin.
  *
  * That order is GOOGLE DOCS' arrangement, adopted as this studio's choice — it is not an
  * industry common core, and saying it was is the claim F5's own research pass refuted.

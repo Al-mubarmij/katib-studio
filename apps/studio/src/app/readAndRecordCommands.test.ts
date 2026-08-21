@@ -188,7 +188,7 @@ describe('the six formatting rows (ADR 0035 §7 + addendum)', () => {
     expect(commandEnabled(byId(library, 'edit.mark.bold')!, library)).toBe(false)
   })
 
-  it('runs the ONE toggle the contextual bar runs', () => {
+  it('runs the ONE toggle the persistent toolbar runs', () => {
     const toggleFormatMark = vi.fn()
     const context = editorCtx({ canFormat: true, toggleFormatMark })
     byId(context, 'edit.mark.highlight')!.run(context)

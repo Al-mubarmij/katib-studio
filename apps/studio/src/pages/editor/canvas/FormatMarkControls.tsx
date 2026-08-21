@@ -39,18 +39,11 @@
  * place the Edit menu's rows read them from — this file held a verbatim copy of the mark
  * labels until F5's review found it.
  *
- * This is the ONE place the row is built, used by both the floating selection bar
- * (`SelectionCommentBar`) and the persistent toolbar (`FormattingToolbar`), so the two
- * cannot drift apart by two authors forgetting to keep them in sync.
- *
- * That single-component rule is THIS STUDIO'S OWN, not a borrowed one. F5's research
- * pass looked for "a floating bar is always a strict subset of the fixed one, in the
- * same order" and refuted it: Word's Mini Toolbar reorders its contents and cuts from
- * the middle, and Docs' selection popup is not a formatting subset at all. The two
- * published rules that DO hold are Nielsen Norman Group's — nothing may exist only in
- * the contextual surface, and contextual order should follow frequency of use — and
- * both are satisfied here. Sharing one component is how this codebase keeps the first
- * of them true by construction, which is a maintenance decision, not a convention.
+ * This is the ONE place the row is built. It used to be shared by two surfaces — the
+ * persistent toolbar and the floating selection bar, removed entirely with ADR 0055 —
+ * factored out so the two could not drift apart. It stays its own component now that
+ * `FormattingToolbar` is its only caller: a formatting row is a coherent unit on its
+ * own, and nothing is gained by inlining it back into the toolbar that renders it.
  */
 import { Fragment, useEffect, useRef, useState } from 'react'
 import {
@@ -107,8 +100,10 @@ export interface FormatMarkControlsProps {
   onToggleMark: (kind: TextMarkKind, value?: string) => void
   /**
    * Greyed or live, with the sentence a greyed button carries — the pair ADR 0047 makes
-   * inseparable. Absent means live, which is what the floating bar passes: it only exists
-   * over a real selection, and a mark is not anchored to one section (see `toggleMark`).
+   * inseparable. Absent means live: a mark is not anchored to one section (see
+   * `toggleMark`), so this row has nothing that needs greying on its own — the persistent
+   * toolbar passes it anyway, because ITS anchored buttons (Link, Comment) share the same
+   * `role="toolbar"` and reach for the registry's stricter condition.
    */
   availability?: ControlAvailability
   /**
@@ -118,10 +113,11 @@ export interface FormatMarkControlsProps {
   selectionToken?: string
   /**
    * The swatch each valued kind applies on a plain press. It is owned ABOVE this
-   * component, in `ProseCanvas`, and that is the point: this row is mounted twice (the
-   * persistent toolbar and the floating selection bar), and while the memory lived in
-   * here each copy kept its own — picking Purple in one left the other offering Green.
-   * The Edit menu and the palette read the same memory through `swatchToApply`.
+   * component, in `ProseCanvas`, rather than here — the Edit menu and the palette need to
+   * read and repeat the same choice through `swatchToApply`, which only works if one
+   * memory outlives any single mount of this row (it used to be mounted twice, the
+   * persistent toolbar and the floating selection bar, removed with ADR 0055; owning the
+   * memory locally back then meant picking Purple in one left the other offering Green).
    */
   lastSwatch?: SwatchMemory
   /** Tell the owner which swatch was just chosen, so every surface repeats it next time. */
@@ -190,8 +186,8 @@ export function FormatMarkControls({
         const label = FORMAT_MARK_LABELS[kind]
         const shortcut = FORMAT_MARK_SHORTCUTS[kind]
         // What the wide half acts with — resolved by the SHARED rule, not by a line
-        // written here, so this button, the floating bar, the Edit menu and the palette
-        // all reach for the same colour (`swatches.ts`).
+        // written here, so this button, the Edit menu and the palette all reach for the
+        // same colour (`swatches.ts`).
         const applies = swatchToApply(kind, activeMarks, lastSwatch)
         // The tooltip's second half: the key for a kind that has one, the swatch about to
         // be applied for a kind that does not — Word's own tooltip for the same two.

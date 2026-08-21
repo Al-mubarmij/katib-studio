@@ -2,9 +2,9 @@
  * WHAT THE FORMATTING COMMANDS ARE CALLED, WHAT KEY RUNS THEM, AND WHY THEY GREY.
  *
  * Read by BOTH the command registry (`app/commands.ts`, for the Edit menu, the palette
- * and the right-click menu) and the two formatting surfaces in `pages/editor/canvas`
- * (the persistent toolbar and the floating selection bar) — kept here, below both,
- * because FSD layering (ADR 0002) forbids a `pages/` file importing from `app/`.
+ * and the right-click menu) and the persistent formatting toolbar in
+ * `pages/editor/canvas` — kept here, below both, because FSD layering (ADR 0002)
+ * forbids a `pages/` file importing from `app/`.
  *
  * One label, one key and one sentence per command, in one place either side can reach,
  * rather than copies drifting apart. F5's review found exactly that drift: the toolbar
@@ -100,7 +100,8 @@ export const ADD_COMMENT_SHORTCUT = 'Mod+Alt+M'
  * Why the three ANCHORED kinds — a comment, an on-screen note, a passage link — cannot
  * take a selection that crosses a section break. Each is single-Section by its own model
  * (ADR 0019/0025), so the honest answer is about the selection, not about the command.
- * The floating bar has shown this sentence since N1; the toolbar says the same words.
+ * The persistent toolbar's anchored group (Link, Comment) reads this for its own
+ * `whyDisabled`; on-screen text and quote cards carry their own sentence in `commands.ts`.
  */
 export const CROSS_SECTION_ANCHOR_WHY =
   'These need words inside one section — this selection crosses a section break.'

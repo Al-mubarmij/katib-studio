@@ -208,27 +208,69 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(host?.querySelector('.dl-view')).toBeNull()
   })
 
-  it('the selection bar does not float over a project view (found in the ADR 0025 walkthrough)', async () => {
+  /**
+   * THE CAPABILITY MAP, AFTER THE FLOATING SELECTION BAR IS REMOVED (ADR 0055).
+   *
+   * `SelectionCommentBar` used to be the thing this describe block's now-deleted test
+   * pinned ("does not float over a project view"). It is gone entirely — this is its
+   * replacement, proving what took its place rather than what it no longer does.
+   *
+   * Every capability the bar carried keeps at least two standing routes:
+   *  · Add comment — the persistent toolbar's own Comment button is ADR 0019 condition
+   *    1's "immediately discoverable Comment action", Google Docs' own shape (a fixed
+   *    toolbar, nothing that only appears on selection) — plus the right-click menu.
+   *  · On-screen text / Quote card / Shot list — the Insert menu (covered directly by
+   *    `wayBackAndMarking.integration.test.tsx`'s C-046 suite) and the right-click
+   *    menu's own fenced group, asserted here.
+   */
+  it('no floating bar renders over a real selection, and both standing routes for every action it carried stay reachable', async () => {
     mount()
     await act(async () => { await studio().createProjectOfType('project.long-video') })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'The reactor was already unstable that night.' }))
+    await act(async () => { await Promise.resolve() })
 
-    // Raise the bar over a real body selection in the manuscript.
-    const body = host?.querySelector('.pc-editor p')
-    if (body?.firstChild) {
-      const range = document.createRange()
-      range.setStart(body.firstChild, 0)
-      range.setEnd(body.firstChild, Math.min(3, body.textContent?.length ?? 0))
-      const selection = window.getSelection()
-      selection?.removeAllRanges()
-      selection?.addRange(range)
-      act(() => { document.dispatchEvent(new Event('selectionchange')) })
-    }
+    const paragraph = [...host!.querySelectorAll<HTMLElement>('.pc-para')].find((p) =>
+      p.textContent?.includes('reactor'),
+    )
+    if (!paragraph?.firstChild) throw new Error('no manuscript paragraph holding "reactor"')
+    host!.querySelector<HTMLElement>('.ProseMirror')!.focus()
+    const range = document.createRange()
+    range.setStart(paragraph.firstChild, 4)
+    range.setEnd(paragraph.firstChild, 11)
+    const selection = document.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    act(() => {
+      document.dispatchEvent(new Event('selectionchange'))
+    })
 
-    // Whatever the bar's state, leaving the manuscript must take it with it. It renders
-    // through a PORTAL onto document.body, so hiding `.ed-centre` does not hide it —
-    // it would otherwise hover over Packaging pointing at writing nobody can see.
-    act(() => treeRow('Shot list').click())
+    // 1. No floating bar — not over a caret (that was always true), and not over this
+    //    real, valid, single-section body selection either (that is the whole change).
     expect(document.querySelector('.pc-comment-bar')).toBeNull()
+
+    // 2. Route one for "Add comment": the persistent toolbar's own button, live.
+    const toolbarComment = host!.querySelector<HTMLButtonElement>(
+      '.pc-toolbar-btn[aria-label="Add comment"]',
+    )
+    expect(toolbarComment, 'the persistent toolbar carries an Add comment button').not.toBeNull()
+    expect(toolbarComment?.getAttribute('aria-disabled')).toBeNull()
+
+    // 3. Route two for all four: the right-click menu, resolved from the SAME command
+    //    registry the Insert menu and the toolbar read (`contextMenus.ts`) — so finding
+    //    these rows here, live, is finding the second standing route for each action.
+    act(() => {
+      paragraph.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }),
+      )
+    })
+    for (const label of ['Add comment', 'Add on-screen text', 'Add quote card', 'Add to shot list']) {
+      const row = [...document.querySelectorAll<HTMLElement>('.ed-menu-drop .ed-menu-item')].find(
+        (el) => el.querySelector('.ed-menu-label')?.textContent?.startsWith(label),
+      )
+      expect(row, `no "${label}" row in the right-click menu`).not.toBeUndefined()
+      expect(row?.getAttribute('aria-disabled')).toBeNull()
+    }
   })
 
   it('a locator row is a treeitem that never takes currency from the document', async () => {

@@ -1,8 +1,8 @@
 /**
  * Positions a small, end-aligned dropdown BELOW its trigger, escaping any clipping
- * ancestor via a portal onto `document.body` — `SelectionCommentBar`'s and
- * `MenuBar`'s own answer to "a floating thing that must escape its container",
- * shared here for the studio's other below-anchored menus of the same shape: the
+ * ancestor via a portal onto `document.body` — `MenuBar`'s own answer to "a floating
+ * thing that must escape its container", shared here for the studio's other
+ * below-anchored menus of the same shape: the
  * Keywords lane picker (`ManuscriptMasthead`) and, until the front door replaced the
  * document list it lived on (ADR 0049 §3), the library's Move-to menu. Both used to
  * sit inside `.ed-ms-scroll` / `.app-shell__view` (both scroll containers) as a plain

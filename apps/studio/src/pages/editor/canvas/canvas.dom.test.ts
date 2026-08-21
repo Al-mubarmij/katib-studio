@@ -23,7 +23,6 @@ import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse } from './sync'
 import { firstBodyPos, nearestWritingPos, placeCaretNear } from './caret'
 import {
-  bodySelectionRect,
   canvasChangeMeta,
   createCanvasHistoryHandle,
   focusSectionOn,
@@ -33,7 +32,6 @@ import {
   readCanvasBodySelection,
   readCanvasSelectionSpan,
   routeNativeHistoryInput,
-  spanHasWords,
 } from './useProseCanvas'
 
 /**
@@ -811,17 +809,14 @@ describe('Return inside a section body', () => {
 })
 
 /**
- * The anchor for the contextual "Add comment" affordance (ADR 0019).
+ * How far a selection reaches (ADR 0019), the gate the Edit-menu command, the persistent
+ * toolbar's anchored group and the right-click menu all read their enabled state from.
  *
- * `bodySelectionRect` decides both WHETHER the button shows and WHERE. Its validity gate is
- * `readCanvasBodySelection` — the same gate the Edit-menu command's enabled-state uses — so
- * these pin that the button appears on exactly the selections a comment could be started on,
- * and nowhere else. The coordinates themselves are the browser's job; here they are the
- * jsdom zero-rects, so we only assert presence and shape.
+ * This used to also cover `bodySelectionRect`, the floating selection bar's own
+ * anchor-rect measurement — removed with the bar itself (ADR 0055); nothing reads a
+ * selection's screen coordinates any more.
  */
-describe('body selection rect (the comment affordance anchor)', () => {
-  // `bodySelectionRect` reads only `source.sections`, but the CanvasSource type carries the
-  // document id too, so give it one.
+describe('how far a selection reaches (readCanvasSelectionSpan / readCanvasBodySelection)', () => {
   const SOURCE = { id: 'doc', ...PAGE }
   let restoreGeometry: (() => void) | null = null
   beforeAll(() => {
@@ -854,52 +849,22 @@ describe('body selection rect (the comment affordance anchor)', () => {
     return at
   }
 
-  it('offers an anchor rect for a valid single-section body selection', () => {
-    const { view: editor } = mount(chromeWith())
-    editor.dispatch(
-      editor.state.tr.setSelection(
-        TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'a', 6)),
-      ),
-    )
-    const rect = bodySelectionRect(editor, SOURCE)
-    expect(rect).not.toBeNull()
-    expect(typeof rect?.top).toBe('number')
-    expect(typeof rect?.left).toBe('number')
-    expect(typeof rect?.right).toBe('number')
-    expect(typeof rect?.bottom).toBe('number')
-  })
-
-  it('offers no anchor for an empty selection', () => {
-    const { view: editor } = mount(chromeWith())
-    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2))))
-    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
-  })
-
-  it('offers no anchor for a title selection', () => {
-    const { view: editor } = mount(chromeWith())
-    const title = editor.state.doc.child(0)
-    editor.dispatch(
-      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 1 + title.content.size)),
-    )
-    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
-  })
-
   /**
-   * CHANGED BY N1. A cross-section selection used to be measured as nothing, so the bar
-   * simply vanished and the writer was told nothing at all (QA 4). It is now anchored
-   * like any other real selection — the bar shows there with every action greyed and one
-   * sentence saying why, which is the registry's own "greyed, never hidden" rule.
+   * CHANGED BY N1. A cross-section selection used to be measured as nothing, so the
+   * floating selection bar simply vanished and the writer was told nothing at all (QA 4).
+   * It is now a real span with its own name, which is what lets the persistent toolbar's
+   * anchored group and the right-click menu grey themselves with a reason instead of
+   * disappearing.
    */
-  it('anchors a selection that spans two sections, so the bar can say why it cannot act', () => {
+  it('calls a selection that spans two sections "cross" — real, but not anchorable', () => {
     const { view: editor } = mount(chromeWith())
     editor.dispatch(
       editor.state.tr.setSelection(
         TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2), bodyPos(editor, 'b', 2)),
       ),
     )
-    expect(bodySelectionRect(editor, SOURCE)).not.toBeNull()
     expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('cross')
-    // …and it is still not a selection any of the three actions may act on.
+    // …and it is still not a selection any of the three anchored actions may act on.
     expect(readCanvasBodySelection(editor.state, SOURCE)).toBeNull()
   })
 
@@ -909,9 +874,9 @@ describe('body selection rect (the comment affordance anchor)', () => {
    * the whole formatting toolbar until the writer had words in hand. It is now 'caret':
    * a real place in the writing, enough for the six marks and for nothing else.
    *
-   * The two things the old 'none' was protecting are asserted here directly, so widening
-   * the union cannot quietly hand a caret to the anchored actions: `readCanvasBodySelection`
-   * still returns null, and `spanHasWords` still says no.
+   * What the old 'none' was protecting is asserted here directly, so widening the union
+   * cannot quietly hand a caret to the anchored actions: `readCanvasBodySelection` still
+   * returns null for one.
    */
   it('calls a single-section body selection what it is, and a body caret a caret', () => {
     const { view: editor } = mount(chromeWith())
@@ -921,17 +886,14 @@ describe('body selection rect (the comment affordance anchor)', () => {
       ),
     )
     expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('single')
-    expect(spanHasWords('single')).toBe(true)
 
     editor.dispatch(
       editor.state.tr.setSelection(TextSelection.create(editor.state.doc, bodyPos(editor, 'a', 2))),
     )
     expect(readCanvasSelectionSpan(editor.state, SOURCE)).toBe('caret')
-    // …and it is still not something a comment, a lower third or a passage link may
-    // anchor to, which is what 'none' used to be doing for them.
+    // …and it is still not something a comment or a passage link may anchor to, which is
+    // what 'none' used to be doing for them.
     expect(readCanvasBodySelection(editor.state, SOURCE)).toBeNull()
-    expect(spanHasWords('caret')).toBe(false)
-    expect(bodySelectionRect(editor, SOURCE)).toBeNull()
   })
 
   it('calls the document title and a section heading nothing at all — nowhere to format', () => {
@@ -1332,8 +1294,8 @@ describe('an empty paragraph can be removed (C-017)', () => {
  * how ProseMirror's own `storedMarks` interacts with the schema's `inclusive` setting and
  * neither of those is visible from a component test.
  *
- * `markToggleTransaction` is exactly what the toolbar button, the floating bar and
- * ⌘B/⌘I/⌘U all run — one route, so proving it here proves all three.
+ * `markToggleTransaction` is exactly what the toolbar button and ⌘B/⌘I/⌘U all run —
+ * one route, so proving it here proves both.
  */
 describe('pending formatting at a collapsed caret (F5)', () => {
   let restoreGeometry: (() => void) | null = null

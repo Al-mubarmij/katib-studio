@@ -101,8 +101,8 @@ function button(label: string): HTMLButtonElement {
  * One menu row, by its label — the way Preferences is normally reached. Searched
  * across the whole document, not just `host`: the menu bar's dropdown renders
  * through a portal onto `document.body` so `.ed-menubar`'s own horizontal scrolling
- * (ADR 0044) cannot clip it, the same reason `AppShell.test.tsx` already looks for
- * the selection bar on `document` rather than inside its own mounted host.
+ * (ADR 0044) cannot clip it — every below-anchored dropdown here needs the same
+ * document-wide search (`wayBackAndMarking.integration.test.tsx`'s own `openMenu`).
  */
 function menuItem(label: string): HTMLButtonElement {
   const found = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(

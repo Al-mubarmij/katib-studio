@@ -8,7 +8,7 @@
  * box, so every open menu was invisible past the bar's 41px band.
  *
  * The fix (`MenuBar.tsx`) renders both drops — the top-level panel and the submenu
- * flyout — through a portal onto `document.body`, `SelectionCommentBar`'s own answer
+ * flyout — through a portal onto `document.body`, the studio's own standing answer
  * to "a floating thing that must escape its container". This file asserts the escape
  * held: walking up from an open menu's item, no ancestor between it and the document
  * root may clip.

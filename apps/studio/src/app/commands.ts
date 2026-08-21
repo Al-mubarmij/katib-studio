@@ -391,15 +391,16 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
  * cap being kept rather than an opinion about where formatting belongs: ADR 0033 set the
  * bar at six and said a seventh needs its own decision, and N7 is not a chrome phase.
  * Edit is the honest second home — the history of your typing and what you do to the
- * words you have in hand — and the route a writer actually reaches for is the contextual
- * bar over the selection, which ADR 0035 §7 makes the primary one.
+ * words you have in hand — and the route a writer actually reaches for first is the
+ * persistent formatting toolbar above the manuscript (ADR 0035 §7 made it the primary
+ * one; the floating selection bar it once shared this row with was removed, ADR 0055).
  *
  * The label, the key and the greyed sentence all come from `shared/commandFacts.ts`,
  * which sits below this layer so the formatting TOOLBAR can read the same three facts
  * (ADR 0002 — a `pages/` file may not import from `app/`). F5's review found the toolbar
  * carrying a verbatim copy of the mark labels; one place is what stops that.
  *
- * Every row runs the SAME toggle the bar runs, which is what keeps "never the only
+ * Every row runs the SAME toggle the toolbar runs, which is what keeps "never the only
  * route" true in both directions.
  */
 const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
@@ -412,8 +413,8 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
     // A caret in the writing is enough (F5): ⌘B with nothing selected arms the mark for
     // whatever is typed next, which is what every other editor does. This is the SAME
     // flag the toolbar greys on, so the key and the button can never disagree — and it
-    // is deliberately NOT the rule that keeps the floating comment bar off a bare caret,
-    // which is about having words to anchor to.
+    // is deliberately NOT the stricter rule the three ANCHORED actions use (a comment, an
+    // on-screen note, a passage link), which is about having words to anchor to.
     enabled: (ctx: CommandContext) => inEditor(ctx) && ctx.editor?.canFormat === true,
     whyDisabled: (ctx: CommandContext) =>
       inEditor(ctx) ? FORMAT_MARK_WHY : 'Open a project first.',
@@ -1117,8 +1118,9 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     // On-screen text and quote cards start from the same gesture a comment does — a
-    // selected line — so they sit beside it, share its enabled state, and run the same
-    // route the selection bar's own buttons do (ADR 0025).
+    // selected line — so they sit beside it and share its enabled state (ADR 0025). This
+    // row and the right-click menu's own fenced group are the two standing routes now
+    // that the floating selection bar, which once carried a third, is gone (ADR 0055).
     id: 'edit.addOnScreenText',
     label: 'Add on-screen text',
     menu: ['Insert'],

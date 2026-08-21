@@ -1,5 +1,5 @@
 /**
- * WHICH SWATCH A PRESS APPLIES — decided once, for all four routes (F5).
+ * WHICH SWATCH A PRESS APPLIES — decided once, for every route (F5).
  *
  * Highlight and text colour are the two marks that carry a value (ADR 0035 §2), so a
  * press of either has to answer a question the other three never ask: *which* colour?
@@ -24,14 +24,14 @@
  *    that this studio has no yellow, and ADR 0004 forbids storing a value a later reader
  *    cannot name. `Edit ▸ Text colour` was the same bug with the opposite symptom: a
  *    `<span>` with no rule behind it, so the row did nothing visible whatsoever.
- *  · **The two bars disagreed with each other.** `lastSwatch` was local component state
- *    and BOTH the persistent toolbar and the floating selection bar mount their own
- *    `FormatMarkControls`, so picking Purple in one left the other still offering Green.
+ *  · **The two surfaces that mounted `FormatMarkControls` disagreed with each other.**
+ *    `lastSwatch` was local component state, and both the persistent toolbar and the
+ *    floating selection bar (removed, ADR 0055) mounted their own copy, so picking
+ *    Purple in one left the other still offering Green.
  *
- * Both are the same root: the rule lived in one of its four callers. It now lives here,
- * the memory lives above all of them in `ProseCanvas`, and every route — the toolbar,
- * the floating bar, the Edit menu and the command palette — resolves through this one
- * function.
+ * Both are the same root: the rule lived in one of its callers. It now lives here, the
+ * memory lives above all of them in `ProseCanvas`, and every route — the toolbar, the
+ * Edit menu and the command palette — resolves through this one function.
  */
 import { resolveSwatch, swatchesFor, type TextMarkKind } from '@katib/core'
 

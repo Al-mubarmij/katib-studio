@@ -55,12 +55,12 @@ import {
   deliverableNodeFor,
   deliverablesProfileFor,
   deliveryMarkLabel,
-  screenNoteSpecFor,
   formatFor,
   briefProfileFor,
   packagingProfileFor,
   findPublishRecipe,
   projectTypeFor,
+  screenNoteSpecFor,
 } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -399,9 +399,9 @@ export interface EditorCommandBridge {
   /**
    * The shot list's own pack label ('Shot list' where the pack declares no other) —
    * what the View ▸ Marks row for shot passages is called (ADR 0054). The same value
-   * the selection bar and the tree row already show, resolved here because only this
-   * page holds the deliverables profile; a label hardcoded in `commands.ts` would be
-   * the one surface that stopped following the pack (ADR 0002).
+   * the tree row already shows, resolved here because only this page holds the
+   * deliverables profile; a label hardcoded in `commands.ts` would be the one surface
+   * that stopped following the pack (ADR 0002).
    */
   shotListLabel: string
   /** How wide the writing runs (View ▸ Editor width, N1). */
@@ -698,33 +698,31 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [activeDocument, deliverablesProfile],
   )
-  // The two selection-bar labels come from the pack, never from the component, so the
-  // bar says the same words the deliverable's own node does.
-  //
-  // On-screen text takes the NODE's label, not the kind's. The pack declares two kinds
-  // of screen note ("Lower third", "Quote card") under one umbrella node, and the kind
-  // label is the right word in the places that name the kind — the Editor-handoff page's
-  // script cue, the deliverable's own help text. It is the wrong word for the ACTION:
-  // the Edit menu, the tree row and the view this button lands in all call the feature
-  // "On-screen text", so the bar reading "Lower third" left one command spelled two ways
-  // depending on which door the writer used (walkthrough, 2026-08-16). Naming the button
-  // after the node it opens is what keeps the two from drifting apart again.
-  const screenNoteLabels = useMemo(
-    () =>
-      deliverablesProfile
-        ? {
-            onScreenText:
-              deliverableNodeFor(deliverablesProfile, 'deliverable.on-screen-text')?.label ??
-              'On-screen text',
-            // The quote card's kind and its umbrella are the same words, so this one can
-            // read the kind and still agree with the menu row and the tree.
-            quoteCard: screenNoteSpecFor(deliverablesProfile, 'quote-card')?.label ?? 'Quote card',
-            // The shot list's own node label, so the bar, the menu and the tree agree.
-            shotList: deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')?.label ?? 'Shot list',
-          }
-        : undefined,
+  // The pack's own words for the anchored-record kinds, never invented here. Two
+  // readers survive the selection bar's removal (ADR 0055): the View ▸ Marks row reads
+  // the shot list's word (ADR 0054), and the stacked-marks CHOOSER names every record
+  // by its own kind — the same-day ADR 0054 correction, after two screen notes of
+  // different kinds read as identical rows. On-screen text takes the NODE's label, not
+  // the kind's ("Lower third"), for the recorded one-command-one-spelling reason: the
+  // chooser row is an ACTION into the same view the menu rows open.
+  const recordKindLabels = useMemo(
+    () => ({
+      comment: 'Comment',
+      sourcePassage: 'Source passage',
+      onScreenText: deliverablesProfile
+        ? (deliverableNodeFor(deliverablesProfile, 'deliverable.on-screen-text')?.label ??
+          'On-screen text')
+        : 'On-screen text',
+      quoteCard: deliverablesProfile
+        ? (screenNoteSpecFor(deliverablesProfile, 'quote-card')?.label ?? 'Quote card')
+        : 'Quote card',
+      shotList: deliverablesProfile
+        ? (deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')?.label ?? 'Shot list')
+        : 'Shot list',
+    }),
     [deliverablesProfile],
   )
+  const shotListLabel = recordKindLabels.shotList
   // The open document's deliverables. `deliverablesOf` supplies an empty record for a
   // document that has none, so nothing downstream has to ask whether it exists.
   const deliverables = useMemo(
@@ -2358,20 +2356,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const recordChooserRows = useMemo<MenuBarItem[]>(
     () =>
       recordChooser && activeDocument
-        ? anchoredChooserRows(recordChooser.records, activeDocument, {
-            comment: 'Comment',
-            sourcePassage: 'Source passage',
-            onScreenText: screenNoteLabels?.onScreenText ?? 'On-screen text',
-            quoteCard: screenNoteLabels?.quoteCard ?? 'Quote card',
-            shotList: screenNoteLabels?.shotList ?? 'Shot list',
-          }).map((row) => ({
-            kind: 'action' as const,
-            id: row.id,
-            label: row.label,
-            run: () => openAnchoredRecord(row.record),
-          }))
+        ? anchoredChooserRows(recordChooser.records, activeDocument, recordKindLabels).map(
+            (row) => ({
+              kind: 'action' as const,
+              id: row.id,
+              label: row.label,
+              run: () => openAnchoredRecord(row.record),
+            }),
+          )
         : [],
-    [recordChooser, activeDocument, openAnchoredRecord, screenNoteLabels],
+    [recordChooser, activeDocument, openAnchoredRecord, recordKindLabels],
   )
 
   /**
@@ -2747,8 +2741,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
        * phrase, press ⌘F, right-click the Find field to paste a search term — and
        * because `canAddComment` is still true (focusing the input does not change
        * ProseMirror's selection), the studio's Selection menu opened over a text field
-       * with no Paste and no spellcheck in it. The same applied to the selection
-       * comment bar and the masthead's lens chips, which are also inside the
+       * with no Paste and no spellcheck in it. The same applies to the persistent
+       * formatting toolbar and the masthead's lens chips, which are also inside the
        * manuscript. A field always keeps the browser's menu.
        */
       if (target.closest('input, textarea, [contenteditable="true"]:not(.pc-editor)')) return
@@ -2897,9 +2891,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
-      // The pack's word for the shot list, already resolved for the selection bar —
-      // the View ▸ Marks row reads the same value (ADR 0054).
-      shotListLabel: screenNoteLabels?.shotList ?? 'Shot list',
+      // The pack's word for the shot list — the View ▸ Marks row reads it (ADR 0054).
+      shotListLabel,
       editorWidth,
       setEditorWidth,
       addSection: addSectionAndReveal,
@@ -2993,7 +2986,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
-      screenNoteLabels,
+      shotListLabel,
       editorWidth,
       addSectionAndReveal,
       showSkim,
@@ -3273,14 +3266,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           }}
           onAddComment={openCommentComposer}
           onLinkSourcePassage={openPassageTarget}
-          onAddOnScreenText={deliverablesProfile ? openOnScreenText : undefined}
-          onAddQuoteCard={deliverablesProfile ? openQuoteCard : undefined}
-          onAddShotRow={
-            deliverablesProfile && deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list')
-              ? startShotRow
-              : undefined
-          }
-          screenNoteLabels={screenNoteLabels}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}

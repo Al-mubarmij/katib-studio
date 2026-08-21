@@ -52,7 +52,6 @@ import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
 import { TeleprompterLens } from '../TeleprompterLens'
 import {
-  spanHasWords,
   useProseCanvas,
   type CanvasBodySelection,
   type CanvasChangeMeta,
@@ -60,7 +59,6 @@ import {
 } from './useProseCanvas'
 import { FormattingToolbar } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
-import { SelectionCommentBar } from './SelectionCommentBar'
 import {
   ALL_MARKS_SHOWN,
   type AnchoredRecordRef,
@@ -90,8 +88,9 @@ interface ProseCanvasProps {
   registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
-   * menu reach the same engine call the contextual bar makes (ADR 0035 §7). Same shape
-   * and same lifetime as `registerTitleFocus` above: only the canvas can mark a range.
+   * menu reach the same engine call the persistent toolbar's own buttons make (ADR
+   * 0035 §7). Same shape and same lifetime as `registerTitleFocus` above: only the
+   * canvas can mark a range.
    */
   registerFormatting?: (toggle: ((kind: TextMarkKind) => void) | null) => void
   /**
@@ -102,8 +101,8 @@ interface ProseCanvasProps {
   onCanFormatChange?: (can: boolean) => void
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /**
-   * Start a comment on the current body selection — the contextual button raised over the
-   * selection routes here, the exact same path as Edit ▸ Add comment (ADR 0019).
+   * Start a comment on the current body selection — the persistent toolbar's own Comment
+   * button routes here (ADR 0055), the exact same path as Edit ▸ Add comment (ADR 0019).
    */
   onAddComment?: () => void
   /**
@@ -112,22 +111,14 @@ interface ProseCanvasProps {
    * passage (ADR 0020).
    */
   onLinkSourcePassage?: () => void
-  /** Start an on-screen-text note over the selection (ADR 0025). */
-  onAddOnScreenText?: () => void
-  /** Start a quote card over the selection (ADR 0025). */
-  onAddQuoteCard?: () => void
-  /** Start a shot-list row over the selection (ADR 0025 addendum). */
-  onAddShotRow?: () => void
-  /** The pack's own words for those three, so no label is invented in the canvas. */
-  screenNoteLabels?: { onScreenText: string; quoteCard: string; shotList: string }
   /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
    * The canvas stays MOUNTED when that happens (ADR 0023), which is the whole point —
-   * the caret and the undo history survive. But the selection bar renders through a
-   * PORTAL onto `document.body`, so hiding the manuscript does not hide it, and it
-   * would float over Packaging or a Deliverable pointing at writing nobody can see.
-   * Found in the fresh-browser walkthrough for ADR 0025.
+   * the caret and the undo history survive, and Edit ▸ Add comment must not read as live
+   * over writing nobody can see. `canFormatSelection` and `canAnchorSelection` below both
+   * gate on it for exactly that reason, and the persistent toolbar hides under the same
+   * flag rather than floating over Packaging or a Deliverable (ADR 0025).
    */
   manuscriptHidden?: boolean
   /** The caret moved into a section — what the section commands and the Inspector act on. */
@@ -202,10 +193,6 @@ export function ProseCanvas({
   onBodySelectionChange,
   onAddComment,
   onLinkSourcePassage,
-  onAddOnScreenText,
-  onAddQuoteCard,
-  onAddShotRow,
-  screenNoteLabels,
   manuscriptHidden,
   onSelectSection,
   onAddSection,
@@ -435,14 +422,9 @@ export function ProseCanvas({
     ],
   )
 
-  // The live body selection, kept here so the contextual "Add comment" button can be
-  // raised over it. It rides alongside the page's own `onBodySelectionChange` — the same
-  // signal, just also read locally — so the button appears on exactly the selections the
-  // Edit-menu command is enabled for, and no others.
-  // The selection the bar has already been used on. Acting on a selection must put the
-  // bar away at once, or it hangs over the composer it just opened — but the selection
-  // itself stays exactly as it is, because the composer is about to read it.
-  const [usedToken, setUsedToken] = useState<string | null>(null)
+  // A plain forward of the engine's own selection reads up to the page, which is what
+  // keeps `canAddComment` (and the persistent toolbar's Comment button, and the
+  // right-click menu it gates) reading the SAME body selection the engine holds.
   const handleBodySelectionChange = useCallback(
     (selection: CanvasBodySelection | null) => {
       onBodySelectionChange?.(selection)
@@ -475,9 +457,11 @@ export function ProseCanvas({
    * The last-used swatch for the two valued marks, owned HERE rather than inside the
    * button (F5). Two reasons, and each was a real defect:
    *
-   *  · `FormatMarkControls` is mounted TWICE — the persistent toolbar and the floating
-   *    selection bar — so while the memory lived in the component each copy kept its
-   *    own, and picking Purple in one left the other still offering Green.
+   *  · `FormatMarkControls` used to be mounted TWICE — the persistent toolbar and the
+   *    floating selection bar (removed, ADR 0055) — so while the memory lived in the
+   *    component each copy kept its own, and picking Purple in one left the other still
+   *    offering Green. One mount now, but the memory stays here rather than moving back
+   *    into the toolbar, because the Edit menu and the palette below still need it.
    *  · The Edit menu and the palette had no memory to read at all. `edit.mark.highlight`
    *    reaches `toggleFormatMark(kind)` with no value, so nothing resolved a swatch and
    *    the mark was stored with an empty one — which paints the BROWSER's default yellow,
@@ -495,7 +479,6 @@ export function ProseCanvas({
     focusSection,
     focusTitle,
     readBodySelection,
-    selectionRect,
     focusBodyRange,
     placeCaretNear,
     toggleMark,
@@ -561,10 +544,10 @@ export function ProseCanvas({
   }, [onCanFormatChange, canFormatSelection])
   /*
    * THE ONE FORMATTING ROUTE (F5). Everything that can turn a mark on — the toolbar
-   * button, the floating bar, the Edit menu row, the command palette and ⌘B/⌘I/⌘U —
-   * arrives here, and a caller that names no swatch gets the shared rule's answer rather
-   * than nothing. Before this, the registry's two valued rows passed no value at all and
-   * the mark was stored with an empty one.
+   * button, the Edit menu row, the command palette and ⌘B/⌘I/⌘U — arrives here, and a
+   * caller that names no swatch gets the shared rule's answer rather than nothing.
+   * Before this, the registry's two valued rows passed no value at all and the mark was
+   * stored with an empty one.
    *
    * A caller that DOES name a swatch (the swatch list) is left alone: an explicit choice
    * outranks the memory, which is the next thing the memory will be set to anyway.
@@ -585,28 +568,6 @@ export function ProseCanvas({
     registerRangeActions({ read: readBodySelection, focus: focusBodyRange, focusSection })
     return () => registerRangeActions(null)
   }, [registerRangeActions, readBodySelection, focusBodyRange, focusSection])
-
-  // Does the writing itself hold focus? The floating bar is anchored to a selection the
-  // ENGINE still holds, and ProseMirror keeps that selection after focus has moved
-  // somewhere else entirely — so the bar was seen hanging in its old place over a
-  // selection the writer had plainly abandoned (QA 4, reproduced twice). Focus is the
-  // honest test: the bar belongs to the writing, so it goes when the writing does. The
-  // selection itself is untouched, which is what keeps Edit ▸ Add comment, the palette
-  // and ⌥⌘M enabled on exactly the same selections as before (ADR 0019).
-  const [writingHasFocus, setWritingHasFocus] = useState(false)
-  useEffect(() => {
-    const mount = mountRef.current
-    if (!mount) return
-    const onIn = () => setWritingHasFocus(true)
-    const onOut = () => setWritingHasFocus(false)
-    mount.addEventListener('focusin', onIn)
-    mount.addEventListener('focusout', onOut)
-    setWritingHasFocus(mount.contains(document.activeElement))
-    return () => {
-      mount.removeEventListener('focusin', onIn)
-      mount.removeEventListener('focusout', onOut)
-    }
-  }, [mountRef, source])
 
   /**
    * ONE CONTINUOUS PAGE TO CLICK AT (ADR 0003, QA 9).
@@ -677,8 +638,9 @@ export function ProseCanvas({
           anchored={{
             enabled: canAnchorSelection,
             // Two conditions, two sentences: a selection that reaches across a break gets
-            // the same words the floating bar has shown for it since N1; no selection at
-            // all gets the one both anchored commands share.
+            // the same words this row has shown for it since N1 (the floating bar that
+            // first carried them is gone, ADR 0055); no selection at all gets the one
+            // both anchored commands share.
             whyDisabled:
               selectionSpan.span === 'cross'
                 ? CROSS_SECTION_ANCHOR_WHY
@@ -733,65 +695,6 @@ export function ProseCanvas({
           )}
         </div>
       </div>
-
-      {/* The contextual entry point: shown over a real body selection while writing,
-          hidden the instant it is acted on so it never lingers over the composer — and
-          hidden when the writing loses focus, so it cannot hang over a selection the
-          writer has left behind. Over a CROSS-SECTION selection it still shows, with its
-          actions greyed and one sentence saying why: greyed, never hidden, is the
-          registry's own rule for a command that does not apply. */}
-      {onAddComment &&
-        /* WORDS, not a caret. This bar has never appeared over a bare caret and must
-           not start now that a caret is a formattable place (F5): all three of its
-           anchored actions need a range, and a comment on nothing is meaningless. */
-        spanHasWords(selectionSpan.span) &&
-        selectionSpan.token !== usedToken &&
-        writingHasFocus &&
-        !lensOn &&
-        !manuscriptHidden && (
-          <SelectionCommentBar
-            token={selectionSpan.token}
-            getRect={selectionRect}
-            scrollRef={scrollRef}
-            unavailableReason={
-              selectionSpan.span === 'cross' ? CROSS_SECTION_ANCHOR_WHY : undefined
-            }
-            onAddComment={() => {
-              setUsedToken(selectionSpan.token)
-              onAddComment()
-            }}
-            onAddOnScreenText={
-              onAddOnScreenText &&
-              (() => {
-                setUsedToken(selectionSpan.token)
-                onAddOnScreenText()
-              })
-            }
-            onAddQuoteCard={
-              onAddQuoteCard &&
-              (() => {
-                setUsedToken(selectionSpan.token)
-                onAddQuoteCard()
-              })
-            }
-            onAddShotRow={
-              onAddShotRow &&
-              (() => {
-                setUsedToken(selectionSpan.token)
-                onAddShotRow()
-              })
-            }
-            screenNoteLabels={screenNoteLabels}
-            /* The formatting row does NOT clear `usedToken`: pressing Bold leaves the
-               words selected and the bar up, so the writer can press Italic next. The
-               three anchored actions do clear it, because each of them opens a composer
-               that takes the selection with it. */
-            onToggleMark={applyMark}
-            activeMarks={activeMarkList}
-            lastSwatch={lastSwatch}
-            onSwatchPicked={rememberSwatch}
-          />
-        )}
     </main>
   )
 }

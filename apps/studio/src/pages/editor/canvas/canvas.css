@@ -242,79 +242,6 @@
   opacity: 1;
 }
 
-/* ---- the contextual "Add comment" affordance ---------------------------- */
-/* Selecting body text raises a small floating action over the selection — the Google-Docs
-   / Notion / Word-web convention for "comment on this", and the native ProseMirror
-   bubble-menu shape. It is the visible, discoverable partner to Edit ▸ Add comment and
-   ⌥⌘M; all of them start the same comment (ADR 0013, ADR 0019). Its position is set inline
-   from the engine's own selection coordinates, so it is correct at any width and for
-   Arabic / RTL runs; only the offset lives in JS, everything else is a token here. */
-.pc-comment-bar {
-  position: fixed;
-  z-index: var(--w-z-popover);
-  /* Three actions sit in one bar (ADR 0025). It wraps rather than overflowing, so on a
-     narrow layout it becomes two rows instead of running off the edge. */
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-1);
-  justify-content: center;
-  max-inline-size: min(90vw, 22rem);
-}
-.pc-comment-bar-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-2);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-caption);
-  font-weight: var(--w-weight-medium);
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  box-shadow: var(--w-shadow-popover);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.pc-comment-bar-btn:hover:not(:disabled):not([aria-disabled='true']) {
-  background-color: var(--w-surface-sunken);
-}
-/* GREYED, never hidden — the registry's own convention for a command that does not
-   apply (commands.ts), applied to the bar. A selection that crosses a section boundary
-   can carry none of these three actions, and before N1 the bar simply vanished with no
-   word of why (QA 4). */
-/* `aria-disabled`, never the attribute (ADR 0047 §2) — the `:disabled` half is kept
-   only so a stray native `disabled` could not silently draw as live; nothing sets it. */
-.pc-comment-bar-btn:disabled,
-.pc-comment-bar-btn[aria-disabled='true'] {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-/* The one sentence saying why they are greyed. It sits on its own row under the
-   buttons, in the popover's own card so it reads as part of the bar. */
-.pc-comment-bar-why {
-  flex-basis: 100%;
-  margin: 0;
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  text-align: center;
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  box-shadow: var(--w-shadow-popover);
-}
-.pc-comment-bar-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-/* The bar's speech bubble. Its size now comes from the shared icon set's own `size`
-   prop (`shared/icons.tsx`); the accent stays here, because a colour is a stylesheet's
-   job and this is the one glyph in the bar that carries one. */
-.pc-comment-bar-btn svg {
-  color: var(--w-accent-nile);
-}
-
 /* ---- the persistent formatting toolbar (F5; C-053) ------------------------ */
 /* Scrivener's Format Bar position: pinned above the manuscript, spanning the whole
    PANE rather than the reading column — the citation that moved the lens chips out
@@ -363,33 +290,15 @@
   color: var(--w-ink-faint);
   cursor: default;
 }
-/* ---- the formatting row, shared by the bar and the toolbar (ADR 0035 §7; F5) --- */
-/* `FormatMarkControls` renders `.pc-format-row` for BOTH surfaces (F5) — its base rule
-   is the PERSISTENT toolbar's shape, because that is the one where the row is a cluster
-   among others: a Format Bar's marks sit at the LEADING edge with Link and Comment
-   following them (Scrivener, Word, Docs), which a logical flex row gives for free in
-   both directions. Everything the floating bubble needs on top — its full-width centred
-   row and its raised-card dress (ADR 0045: a shadow means exactly one thing, THIS IS
-   FLOATING) — is scoped to `.pc-comment-bar .pc-format-row` below. Leaving the bubble's
-   `flex-basis: 100%` on the base rule stretched the toolbar's marks across the whole
-   bar and pushed Link and Comment to the far edge. */
+/* ---- the formatting row (ADR 0035 §7; F5) --- */
+/* `FormatMarkControls` renders `.pc-format-row` for the persistent toolbar — its ONE
+   surface since the floating selection bar was removed (ADR 0055), which is why this is
+   a plain flex row and nothing scopes a second, raised-card shape on top of it any more:
+   a Format Bar's marks sit at the LEADING edge with Link and Comment following them
+   (Scrivener, Word, Docs), which a logical flex row gives for free in both directions. */
 .pc-format-row {
   display: flex;
   gap: 2px;
-}
-/* Bear's and Ulysses' shape, which is what Task 3's evidence recommends for a tool of
-   this posture: a small contextual row of single-glyph buttons, never a ribbon. It takes
-   its own full row above the three anchored actions because it answers a different
-   question — what these words LOOK like, rather than what they mean — and because it is
-   live on a selection the three actions cannot take (a cross-section range). */
-.pc-comment-bar .pc-format-row {
-  flex-basis: 100%;
-  justify-content: center;
-  padding: 2px;
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  box-shadow: var(--w-shadow-popover);
 }
 .pc-format-slot {
   position: relative;
