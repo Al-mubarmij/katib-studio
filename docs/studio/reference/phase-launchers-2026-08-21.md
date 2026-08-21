@@ -217,6 +217,14 @@ one needs a small web check:
 | 9 | **Register tag** Fusha/dialect (LANG-011) | Translations / Pronunciation | **needs a small web check** (no corpus entry yet) |
 | 10 | **RTL/bidi hygiene check** (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
 
+**The grounded build spec is on disk (2026-08-21):**
+[`phase3-grounding-2026-08-21.md`](phase3-grounding-2026-08-21.md) — each remaining feature's REAL
+implementation (open-source/standard sources), the exact shipped control it reuses (file:line), the
+data change, and the guard obligations. Implement to it exactly; it is what stops any session
+re-researching or inventing. The owner's grain decision is recorded there: exact-phrase for
+do-not-translate, whole-section for the note and the stale flag; and the corrected cheapest-first
+order (do-not-translate LAST — grounding showed it is the heaviest).
+
 Shipped surfaces to build on: `packages/core/src/translations.ts` (`Translation = { id, language,
 sections: Record<sectionId,string> }`; a missing section key = untranslated, residue-free),
 `captions.ts` (`captionsFromSections`), the `PronunciationTerm` model in `documentDeliverables.ts`,
