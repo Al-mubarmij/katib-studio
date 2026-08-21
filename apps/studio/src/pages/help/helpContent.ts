@@ -977,13 +977,13 @@ const TELEPROMPTER: HelpPage = {
 const TRANSLATIONS: HelpPage = {
   id: 'deliverable.translations',
   title: 'Translations',
-  summary: 'The script in other languages, aligned section by section — written by you, never machine-translated.',
+  summary: 'The script in other languages, paragraph by paragraph — written by you, never machine-translated.',
   section: 'The pipeline',
   keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual'],
   blocks: [
     {
       kind: 'para',
-      text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one section by section — the sections line up with the script’s. The studio never translates for you; you type or paste each language yourself.',
+      text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one beside the script’s own paragraphs — every paragraph of the script gets its translation in the box beside it. The studio never translates for you; you type or paste each language yourself.',
     },
     {
       kind: 'para',
@@ -997,8 +997,8 @@ const TRANSLATIONS: HelpPage = {
           note: 'A translation is not in the word count, the reading or speaking clock, the autocue or the teleprompter. It is beside the script, not part of it.',
         },
         {
-          term: 'Aligned by section',
-          note: 'Each language’s text is kept per section, the same peg comments, materials and captions already use — so the translation and the script stay lined up as you edit either one.',
+          term: 'Aligned to the script',
+          note: 'Each language’s text is kept per section — the same peg comments, materials and captions already use — and edited paragraph by paragraph beside the script’s own words, so the translation and the script stay lined up as you edit either one.',
         },
         {
           term: 'No transcript here',

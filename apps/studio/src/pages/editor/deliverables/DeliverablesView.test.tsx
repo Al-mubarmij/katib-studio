@@ -69,6 +69,17 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
   })
 }
 
+/** Type into a controlled field the React way (PackagingView.test.tsx's own idiom). */
+function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const proto = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')
+  if (!descriptor?.set) throw new Error('value setter is unavailable')
+  act(() => {
+    descriptor.set?.call(field, value)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
 beforeEach(() => {
   host = window.document.createElement('div')
   window.document.body.appendChild(host)
@@ -494,42 +505,245 @@ describe('a quote card carries an outside voice, with a source pull', () => {
 
 /* ---- translations, and captions per language (de-personalization #6) --------- */
 
-describe('translations of the script, aligned by section', () => {
+describe('translations of the script, aligned by section and paragraph', () => {
   const arabic: Translation = {
     id: 't1',
     language: 'Arabic',
     sections: { s1: 'كان المفاعل غير مستقر.' },
   }
+  const french: Translation = {
+    id: 't2',
+    language: 'French',
+    sections: { s1: 'Le réacteur était déjà instable.' },
+  }
 
-  it('empty state offers a language and says what goes here', () => {
+  it('empty state offers a language and says what goes here, with no grid and no per-language controls yet', () => {
     render(doc(), 'deliverable.translations')
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toContain('Add a language')
     expect(host.querySelector('.dl-empty')?.textContent).toContain('Add a language')
-    expect(host.querySelector('.dl-tr')).toBeNull()
+    expect(host.querySelector('.dl-tr-grid')).toBeNull()
+    // Nothing to select, rename or remove until a language exists.
+    expect(host.querySelector('.dl-tr-lang-row__select')).toBeNull()
+    expect(host.querySelector('.dl-tr-name')).toBeNull()
   })
 
-  it('lists a language and gives one editor per section, aligned to the script', () => {
-    render(doc({ translations: [arabic] }), 'deliverable.translations')
-    const name = host.querySelector<HTMLInputElement>('.dl-tr-name')
-    expect(name?.value).toBe('Arabic')
-    // One textarea per script section, in section order, holding this language's text.
-    const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
-    expect(fields).toHaveLength(2)
-    expect(fields[0]?.value).toBe('كان المفاعل غير مستقر.')
-    expect(fields[1]?.value).toBe('')
-    // The section titles name each editor.
-    expect(host.querySelector('.dl-tr-sections')?.textContent).toContain('Hook')
-    expect(host.querySelector('.dl-tr-sections')?.textContent).toContain('Context')
+  // Owner correction, live: not the studio's usual list-then-editor split, but the
+  // shape every segment-level translation tool shares — Crowdin, Lokalise, Trados, the
+  // YouTube subtitle editor (research/transcripts-captions-and-translation.md,
+  // "Translation editing UI"). One language at a time, picked by a select.
+  describe('one language at a time, picked by a select', () => {
+    it('lists every added language in the select, the selected one shown', () => {
+      render(doc({ translations: [arabic, french] }), 'deliverable.translations')
+      const select = host.querySelector<HTMLSelectElement>('.dl-tr-lang-row__select select')
+      expect(select).not.toBeNull()
+      const options = [...(select?.options ?? [])].map((o) => o.textContent)
+      // No "Original" option here (unlike the Captions switcher) — every option IS an
+      // added language, since this is where one of them is authored.
+      expect(options).toEqual(['Arabic', 'French'])
+      expect(select?.value).toBe('t1')
+    })
+
+    it('the name field and the grid both belong to whichever language the select names', () => {
+      render(doc({ translations: [arabic, french] }), 'deliverable.translations')
+      const select = host.querySelector<HTMLSelectElement>('.dl-tr-lang-row__select select')!
+      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('Arabic')
+
+      // The Inspector Role select's own idiom (TargetsAndOutline.test.tsx): a plain
+      // value assignment plus a native 'change' event is enough for a `<select>`.
+      act(() => {
+        select.value = 't2'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('French')
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
+    })
+
+    it('renaming types into the name field, keyed by the selected language’s id', () => {
+      const onSetTranslationLanguage = vi.fn()
+      render(doc({ translations: [arabic] }), 'deliverable.translations', { onSetTranslationLanguage })
+      const name = host.querySelector<HTMLInputElement>('.dl-tr-name')!
+      expect(name.getAttribute('aria-label')).toBe('Language')
+      // The field's one placeholder names what goes in it; the target cells stay bare.
+      expect(name.getAttribute('placeholder')).toBe('Language')
+      setValue(name, 'Modern Standard Arabic')
+      expect(onSetTranslationLanguage).toHaveBeenCalledWith('t1', 'Modern Standard Arabic')
+    })
+
+    it('one language shows no switcher — a picker with one option differentiates nothing', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      expect(host.querySelector('.dl-tr-lang-row__select')).toBeNull()
+      // The name field, Remove and Add still stand; the grid still shows the language.
+      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('Arabic')
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+    })
+
+    it('adding a language calls onAddTranslation — the door the reveal-and-focus effect walks through', () => {
+      // The reveal (select the new language, focus its name field) is driven by the
+      // PROVIDER echoing back a document that already carries the new translation; a
+      // unit test that only mocks the callback cannot fabricate that round trip, so —
+      // like this behaviour everywhere else it already shipped (ScreenNotesView,
+      // ShortFrame) — the reveal itself stays browser-verified. What a unit test CAN
+      // pin is the door it walks through: the click calls the door, with an empty id.
+      const onAddTranslation = vi.fn(() => 't2')
+      render(doc({ translations: [arabic] }), 'deliverable.translations', { onAddTranslation })
+      const buttons = [...host.querySelectorAll('button')]
+      const add = buttons.find((b) => b.textContent === 'Add a language') as HTMLButtonElement
+      act(() => add.click())
+      expect(onAddTranslation).toHaveBeenCalledWith('')
+    })
+
+    it('removing calls onRemoveTranslation with the selected language’s id', () => {
+      const onRemoveTranslation = vi.fn()
+      render(doc({ translations: [arabic] }), 'deliverable.translations', { onRemoveTranslation })
+      const buttons = [...host.querySelectorAll('button')]
+      const remove = buttons.find((b) => b.textContent === 'Remove') as HTMLButtonElement
+      act(() => remove.click())
+      expect(onRemoveTranslation).toHaveBeenCalledWith('t1')
+    })
   })
 
-  it('captions gain a language switcher only once a translation exists', () => {
-    render(doc(), 'deliverable.captions')
-    expect(host.querySelector('.dl-lang')).toBeNull()
+  // YouTube's and every CAT grid's own shape: two column heads naming which side is
+  // the script and which side is the language, a group row per section, tops-aligned
+  // source/target pairs underneath.
+  describe('the grid: column heads, section groups, and aligned pairs', () => {
+    it('names the two columns — the script, and the selected language', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const heads = [...host.querySelectorAll('.dl-tr-grid__head')].map((el) => el.textContent)
+      expect(heads).toEqual(['Original (the script)', 'Arabic'])
+    })
 
-    render(doc({ translations: [arabic] }), 'deliverable.captions')
-    const select = host.querySelector<HTMLSelectElement>('.dl-lang__select')
-    expect(select).not.toBeNull()
-    const options = [...(select?.options ?? [])].map((o) => o.textContent)
-    expect(options).toEqual(['Original (the script)', 'Arabic'])
+    it('falls back to "Untitled language" as the right-hand head when the name is blank', () => {
+      render(doc({ translations: [{ id: 't1', language: '', sections: {} }] }), 'deliverable.translations')
+      const heads = [...host.querySelectorAll('.dl-tr-grid__head')].map((el) => el.textContent)
+      expect(heads).toEqual(['Original (the script)', 'Untitled language'])
+    })
+
+    it('gives each script section its own group row, in script order', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const groups = [...host.querySelectorAll('.dl-tr-group')].map((el) => el.textContent)
+      expect(groups).toEqual(['Hook', 'Context'])
+    })
+
+    // The gap the owner's own test found: the section's ORIGINAL text was not shown
+    // anywhere, so a translation was typed blind. Every editor and its source (Amara,
+    // Netflix Hermes) pair the two — research/transcripts-captions-and-translation.md,
+    // "Translation editing UI" — so each row now shows both, tops aligned.
+    it('shows each section’s own words as the source, beside its input', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const sources = [...host.querySelectorAll('.dl-tr-source')].map((el) => el.textContent)
+      expect(sources).toEqual(['The reactor was already unstable.', 'The test had been delayed. Nobody stopped it.'])
+    })
+
+    it('an empty section shows the standard "nothing written" sentence as its source', () => {
+      render(
+        doc({ sections: [{ id: 's1', title: 'Hook', body: '' }], translations: [arabic] }),
+        'deliverable.translations',
+      )
+      const source = host.querySelector('.dl-tr-source')
+      expect(source?.classList.contains('w-empty')).toBe(true)
+      expect(source?.textContent).toBe('Nothing written in this section yet.')
+    })
+
+    it('the source is read-only text, never an editable control, and the target carries no placeholder', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const sources = [...host.querySelectorAll('.dl-tr-source')]
+      expect(sources).toHaveLength(2)
+      for (const source of sources) {
+        expect(source.tagName).not.toBe('INPUT')
+        expect(source.tagName).not.toBe('TEXTAREA')
+        expect(source.getAttribute('contenteditable')).toBeNull()
+      }
+      // querySelectorAll with a role selector confirms none was dressed up as a control.
+      expect(host.querySelectorAll('.dl-tr-source[role="textbox"]')).toHaveLength(0)
+      for (const field of host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')) {
+        expect(field.getAttribute('placeholder')).toBeNull()
+      }
+    })
+  })
+
+  // A section can be a wall of text, so pairing it whole against one box is still
+  // translating blind, only at a coarser grain — the owner's correction, mid-build, to
+  // the pairing this whole feature exists for. The trade unit below a section is the
+  // PARAGRAPH, exactly as the canvas itself cuts one: a blank line (`splitBody` /
+  // `joinBody`, `../canvas/sync.ts`; ADR 0036 §4 for the soft break inside one).
+  describe('paired by paragraph within a section, not by section as a whole', () => {
+    it('a section with several paragraphs gets one source/target pair per paragraph', () => {
+      const document = doc({
+        sections: [
+          {
+            id: 's1',
+            title: 'Hook',
+            body: 'First paragraph.\n\nSecond paragraph.\n\nThird paragraph.',
+          },
+        ],
+        translations: [{ id: 't1', language: 'Arabic', sections: {} }],
+      })
+      render(document, 'deliverable.translations')
+      const sources = [...host.querySelectorAll('.dl-tr-source')].map((el) => el.textContent)
+      expect(sources).toEqual(['First paragraph.', 'Second paragraph.', 'Third paragraph.'])
+      expect(host.querySelectorAll('.dl-tr-field')).toHaveLength(3)
+    })
+
+    it('a single soft break (⇧⏎) inside one paragraph stays in its own row, not split into two', () => {
+      // One '\n' is a line break INSIDE a paragraph (ADR 0036 §4); only a BLANK line is a
+      // paragraph break. The row must show it, not cut on it.
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Line one\nLine two.\n\nSecond paragraph.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: {} }],
+      })
+      render(document, 'deliverable.translations')
+      const sources = [...host.querySelectorAll('.dl-tr-source')].map((el) => el.textContent)
+      expect(sources).toEqual(['Line one\nLine two.', 'Second paragraph.'])
+    })
+
+    it('typing into one paragraph’s row preserves every other row exactly (join, not overwrite)', () => {
+      const onSetTranslationSection = vi.fn()
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'One.\n\nTwo.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'Uno.\n\nDos.' } }],
+      })
+      render(document, 'deliverable.translations', { onSetTranslationSection })
+      const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
+      expect(fields).toHaveLength(2)
+      expect(fields.map((f) => f.value)).toEqual(['Uno.', 'Dos.'])
+      setValue(fields[1]!, 'Dos, corregido.')
+      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\nDos, corregido.')
+    })
+
+    it('a round trip keeps an existing chunk’s own separator exactly, even a longer blank run, when a DIFFERENT row is edited', () => {
+      const onSetTranslationSection = vi.fn()
+      // Three newlines between the two paragraphs — a writer's own extra blank line.
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'One.\n\nTwo.' }],
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'Uno.\n\n\nDos.' } }],
+      })
+      render(document, 'deliverable.translations', { onSetTranslationSection })
+      const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
+      setValue(fields[1]!, 'Dos nuevo.')
+      // The `\n\n\n` separator between row 0 and row 1 survives, byte for byte.
+      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\n\nDos nuevo.')
+    })
+
+    it('a stored translation with an extra paragraph renders it as a normal row with an empty source cell — never silently dropped, no coined sentence', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Only paragraph.' }],
+        translations: [
+          { id: 't1', language: 'Arabic', sections: { s1: 'Translated.\n\nLeftover from a longer script.' } },
+        ],
+      })
+      render(document, 'deliverable.translations')
+      // Only ONE real source paragraph — the extra row's source cell holds no text at all.
+      const sources = [...host.querySelectorAll('.dl-tr-source')]
+      expect(sources.map((el) => el.textContent)).toEqual(['Only paragraph.'])
+
+      const cells = [...host.querySelectorAll('.dl-tr-cell')]
+      const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
+      expect(fields.map((f) => f.value)).toEqual(['Translated.', 'Leftover from a longer script.'])
+      // The second row's source cell (immediately before its target cell) is empty.
+      const secondTargetIndex = cells.indexOf(fields[1]!.closest('.dl-tr-cell')!)
+      expect(cells[secondTargetIndex - 1]?.textContent).toBe('')
+      expect(fields[1]?.disabled).toBe(false)
+      expect(fields[1]?.readOnly).toBe(false)
+    })
   })
 })

@@ -262,7 +262,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       id: 'deliverable.translations',
       label: 'Translations',
       blurb:
-        'The script in other languages, aligned section by section. Type or paste each one — the studio never translates. Captions for each language fall out on the Captions page.',
+        'The script in other languages, paragraph by paragraph. Type or paste each one — the studio never translates. Captions for each language fall out on the Captions page.',
     },
     {
       id: 'deliverable.pronunciation',

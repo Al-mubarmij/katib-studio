@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { PARAGRAPH_BREAK } from '../canvas/schema'
+import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import {
   addPronunciationTerm,
   captionsFromSections,
@@ -31,7 +33,7 @@ import {
   type Translation,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
@@ -572,14 +574,117 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
 /* ---- translations (de-personalization #6) ----------------------------------- */
 
 /**
- * The script's words in other languages, aligned by SECTION — the writer's own, typed or
- * pasted, never machine-translated (ADR 0004). N languages, because YouTube and Netflix
- * both carry unbounded language tracks. This is where a translation is AUTHORED; the
- * captions for each language fall out on the Captions page (its language switcher).
+ * One script section's rows in a translation editor — a source/target PAIR PER
+ * PARAGRAPH, not one per section (the owner's own correction, live, to the pairing
+ * this whole feature exists for). A section can be a wall of text, and pairing it
+ * whole against one box is still translating blind, only at a smaller scale.
  *
- * The shape is the studio's own list-then-editor: a list of languages on one side, the
- * section-by-section editor for the one you are on beside it — the same shape the shorts
- * and screen-note views use, so a third editing surface is not a fourth invention.
+ * The stored translation is still ONE STRING per section (ADR 0053 — nothing about the
+ * data shape changes). A "paragraph" here is exactly what the canvas itself calls one:
+ * `splitBody`/`joinBody` (`../canvas/sync.ts`) cut on a BLANK LINE, keeping each
+ * paragraph's own trailing separator, and a single `\n` inside one is a soft break
+ * (⇧⏎, ADR 0036 §4) that stays inside its one row — rendered, never split, because
+ * `.dl-tr-source`'s `white-space: pre-wrap` already shows it as a line break in place.
+ * Reading and writing both go through the same splitter the editor uses, so nothing a
+ * writer typed into a translation is reformatted by round-tripping it here.
+ *
+ * Renders as a flat run of grid CELLS (source, target, source, target…), one child
+ * pair per row — the caller places them inside its own CSS grid so every source lands
+ * in column 1 and every target in column 2, tops aligned, by ordinary grid
+ * auto-placement. No nested grid here; the alignment is the parent's job.
+ */
+function TranslationSectionRows({
+  section,
+  translation,
+  onSetSection,
+}: {
+  section: { id: string; title: string; body: string }
+  translation: Translation
+  onSetSection: (sectionId: string, text: string) => void
+}) {
+  const label = section.title || 'Untitled section'
+
+  if (!section.body.trim()) {
+    return (
+      <>
+        <div className="dl-tr-cell">
+          <p className="w-empty dl-empty dl-tr-source">Nothing written in this section yet.</p>
+        </div>
+        <div className="dl-tr-cell">
+          <textarea
+            className="ed-input ed-input--well dl-input dl-tr-field"
+            dir="auto"
+            rows={3}
+            aria-label={`${label}, in this language`}
+            value={translation.sections[section.id] ?? ''}
+            onChange={(event) => onSetSection(section.id, event.target.value)}
+          />
+        </div>
+      </>
+    )
+  }
+
+  const sourceChunks = splitBody(section.body)
+  const storedChunks = splitBody(translation.sections[section.id] ?? '')
+  const rowCount = Math.max(sourceChunks.length, storedChunks.length)
+
+  return (
+    <>
+      {Array.from({ length: rowCount }, (_, i) => {
+        const source = sourceChunks[i]
+        const target = storedChunks[i]
+        return (
+          <Fragment key={i}>
+            <div className="dl-tr-cell">
+              {/* The stored translation outran the script — it shrank after this line was
+                  written. The row still shows, still holds the words, still edits; there
+                  is just nothing left on the script's side to align it to (ADR 0008 — the
+                  words are never silently dropped). No coined sentence: an empty cell. */}
+              {source && (
+                <p className="w-prose dl-tr-source">
+                  <Bidi>{source.text}</Bidi>
+                </p>
+              )}
+            </div>
+            <div className="dl-tr-cell">
+              <textarea
+                className="ed-input ed-input--well dl-input dl-tr-field"
+                dir="auto"
+                rows={2}
+                aria-label={`${label}, paragraph ${i + 1}, in this language`}
+                value={target?.text ?? ''}
+                onChange={(event) => {
+                  // Extend the chunk list to reach row i, a fresh paragraph break for any
+                  // row padded in along the way — then patch ONLY this row's text, keeping
+                  // its own separator (a longer blank run survives untouched) exactly as
+                  // `sync.ts`'s own round trip requires.
+                  const next: BodyChunk[] = [...storedChunks]
+                  while (next.length <= i) next.push({ text: '', sep: PARAGRAPH_BREAK })
+                  const current = next[i] ?? { text: '', sep: PARAGRAPH_BREAK }
+                  next[i] = { ...current, text: event.target.value }
+                  onSetSection(section.id, joinBody(next))
+                }}
+              />
+            </div>
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * The script's words in other languages, aligned by SECTION and, inside each section,
+ * by PARAGRAPH (ADR 0053; the paragraph pairing is the owner's live correction to it) —
+ * the writer's own, typed or pasted, never machine-translated (ADR 0004). N languages,
+ * because YouTube and Netflix both carry unbounded language tracks. This is where a
+ * translation is AUTHORED; the captions for each language fall out on the Captions page.
+ *
+ * ONE language edited at a time, in a full-width two-column GRID — the form Crowdin,
+ * Lokalise, Trados and the YouTube subtitle editor all share (this file's own research
+ * corpus entry), not the studio's usual list-then-editor split. The language switcher
+ * reuses the Captions view's own shape (`.dl-lang`, just below): a native `<select>`
+ * beside its `w-label`.
  */
 function Translations({
   document: doc,
@@ -594,22 +699,63 @@ function Translations({
   const [newId, setNewId] = useState<string | null>(null)
   const selected: Translation | null =
     translations.find((item) => item.id === selectedId) ?? translations[0] ?? null
-  const listRef = useRef<HTMLUListElement>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
 
   // A just-added language reveals itself and takes the caret in its name field — the same
-  // reveal rule a new section, short and screen note follow.
+  // reveal rule a new section, short and screen note follow. One name field now (not one
+  // per list row), so revealing it is just selecting the language it already shows.
   useEffect(() => {
     if (!newId) return
-    listRef.current?.querySelector<HTMLInputElement>(`[data-lang-id="${newId}"] input`)?.focus()
     setSelectedId(newId)
+    nameRef.current?.focus()
     setNewId(null)
-  }, [newId, translations])
+  }, [newId])
 
   return (
     <div className="dl-view">
       <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.translations" />
 
-      <div className="dl-actions">
+      <div className="dl-tr-lang-row">
+        {/* The switcher exists only once there are two languages to switch between —
+            a picker with one option differentiates nothing (the same rule the Captions
+            switcher and the tree's qualifier notes already follow). With one language
+            the row is just its name, Remove and Add. */}
+        {selected && translations.length > 1 && (
+          <label className="dl-tr-lang-row__select">
+            <span className="w-label">Language</span>
+            <select
+              className="ed-input dl-lang__select"
+              value={selected.id}
+              onChange={(event) => setSelectedId(event.target.value)}
+            >
+              {translations.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.language.trim() || 'Untitled language'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {selected && (
+          <input
+            ref={nameRef}
+            className="ed-input ed-input--well dl-input dl-tr-name"
+            aria-label="Language"
+            dir="auto"
+            placeholder="Language"
+            value={selected.language}
+            onChange={(event) => onSetTranslationLanguage(selected.id, event.target.value)}
+          />
+        )}
+        {selected && (
+          <button
+            type="button"
+            className="ed-control dl-btn dl-btn--quiet"
+            onClick={() => onRemoveTranslation(selected.id)}
+          >
+            Remove
+          </button>
+        )}
         <button type="button" className="ed-control dl-btn" onClick={() => setNewId(onAddTranslation(''))}>
           Add a language
         </button>
@@ -617,61 +763,29 @@ function Translations({
 
       {translations.length === 0 ? (
         <p className="w-empty dl-empty">
-          Nothing here yet. Add a language, then write the script in it, section by section.
+          Nothing here yet. Add a language, then write the script in it, paragraph by paragraph.
         </p>
       ) : (
-        <div className="dl-tr">
-          <ul className="dl-tr-langs" ref={listRef}>
-            {translations.map((item) => (
-              // Working on a language is what selects it — the same posture as the shorts
-              // and screen-note rows, so the caret never leaves the field to pick one.
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-              <li
-                className={cn('dl-tr-lang', item.id === selected?.id && 'is-shown')}
-                key={item.id}
-                data-lang-id={item.id}
-                onFocusCapture={() => setSelectedId(item.id)}
-                onMouseDown={() => setSelectedId(item.id)}
-              >
-                <input
-                  className="ed-input ed-input--well dl-input dl-tr-name"
-                  aria-label="Language"
-                  dir="auto"
-                  placeholder="Language, e.g. Arabic"
-                  value={item.language}
-                  onChange={(event) => onSetTranslationLanguage(item.id, event.target.value)}
+        selected && (
+          <div className="dl-tr-grid">
+            {/* Two column heads, YouTube's and every CAT grid's own shape: which side is
+                the script, which side is the language being typed into. */}
+            <div className="dl-tr-grid__head w-label">Original (the script)</div>
+            <div className="dl-tr-grid__head w-label">{selected.language.trim() || 'Untitled language'}</div>
+            {doc.sections.map((section) => (
+              <Fragment key={section.id}>
+                <div className="dl-tr-group">
+                  <Bidi>{section.title || 'Untitled section'}</Bidi>
+                </div>
+                <TranslationSectionRows
+                  section={section}
+                  translation={selected}
+                  onSetSection={(sectionId, text) => onSetTranslationSection(selected.id, sectionId, text)}
                 />
-                <button
-                  type="button"
-                  className="ed-control dl-btn dl-btn--quiet"
-                  onClick={() => onRemoveTranslation(item.id)}
-                >
-                  Remove
-                </button>
-              </li>
+              </Fragment>
             ))}
-          </ul>
-
-          {selected && (
-            <div className="dl-tr-sections">
-              {doc.sections.map((section) => (
-                <label className="dl-labelled" key={section.id}>
-                  <span className="w-label">
-                    <Bidi>{section.title || 'Untitled section'}</Bidi>
-                  </span>
-                  <textarea
-                    className="ed-input ed-input--well dl-input dl-tr-field"
-                    dir="auto"
-                    rows={3}
-                    placeholder="This section, in this language"
-                    value={selected.sections[section.id] ?? ''}
-                    onChange={(event) => onSetTranslationSection(selected.id, section.id, event.target.value)}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        )
       )}
     </div>
   )

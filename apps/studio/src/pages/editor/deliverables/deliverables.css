@@ -755,52 +755,83 @@
   min-inline-size: 12rem;
 }
 
-/* ---- translations: the language list beside the per-section editor ------------ */
-.dl-tr {
-  display: grid;
-  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-  gap: var(--w-space-6);
-  align-items: start;
-}
-/* One column once the two would squeeze the section editor — the same posture the
-   notes split takes, threshold set from the fields, not copied. */
-@container (max-width: 44rem) {
-  .dl-tr {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.dl-tr-langs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ---- translations: one language at a time, a full-width source/target grid --------
+   The owner's own live correction to this feature's first draft: not the studio's
+   usual list-then-editor split, but the shape every segment-level translation tool
+   shares — Crowdin, Lokalise, Trados, the YouTube subtitle editor (this file's
+   research corpus entry, "Translation editing UI"). One language selected at a time;
+   the grid runs the FULL width of the view, not capped to a reading measure, because
+   it is read as two aligned columns, not as prose. */
+.dl-tr-lang-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--w-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin-block-end: var(--w-space-4);
 }
-.dl-tr-lang {
+/* The Captions switcher's own shape (`.dl-lang` above: a `w-label` beside a native
+   `<select>`) reused for "which added language am I editing" — but `.dl-lang`'s own
+   `margin-block-end` would sit this control lower than its row-mates on the cross
+   axis, so this is its own class rather than `.dl-lang` itself. */
+.dl-tr-lang-row__select {
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
-  min-inline-size: 0;
-  padding: var(--w-space-3);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-card);
 }
-/* The language whose sections are being edited — the quiet inline-start rule the note
-   cards use, not a fill, because nothing here is "selected" in the ADR 0016 sense. */
-.dl-tr-lang.is-shown {
-  border-inline-start: 3px solid var(--w-line-strong, var(--w-ink-faint));
+/* `.ed-input--well` (editor.css) sets `inline-size: 100%`, sized for a field that owns
+   its own row. This one shares a row with a select and two buttons, so it needs its
+   own bounded width rather than stretching to fill whatever the flex line leaves — the
+   doubled class is `.dl-btn.dl-btn--quiet`'s own trick just above: it has to out-rank
+   `.ed-input--well` and this sheet is not guaranteed to load after editor.css. */
+.dl-input.dl-tr-name {
+  inline-size: 16rem;
+  min-inline-size: 12rem;
+  flex: none;
 }
-.dl-tr-name {
-  flex: 1;
-  min-inline-size: 0;
+
+.dl-tr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--w-space-4);
 }
-.dl-tr-sections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-4);
-  max-inline-size: var(--w-max-content);
+/* One column below this width — source above target. A plain two-up grid with no
+   sidebar spending width first (unlike the language list this view used to keep
+   permanently) can hold two columns down to a narrower point than `.dl-term` needed. */
+@container (max-width: 40rem) {
+  .dl-tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dl-tr-grid__head {
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+/* A section's title, spanning both columns — the shot list's own group-banner look
+   (`.dl-shot-group__head`), so a second section grouping doesn't invent a new one. */
+.dl-tr-group {
+  grid-column: 1 / -1;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+  background-color: var(--w-surface-panel);
+  font-weight: var(--w-weight-medium);
+  unicode-bidi: plaintext;
+}
+/* One grid cell. A hairline under every row is the separator — the shot list table's
+   own `border-block-end` (`.dl-table th, .dl-table td`), not a gap, so the line reads
+   as one continuous rule under both the source and target cell it sits below. */
+.dl-tr-cell {
   min-inline-size: 0;
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+/* The section's own words, read-only. `.w-prose` (or `.w-empty` when there is nothing
+   written yet) supplies the type; this only wraps instead of forcing the column wide. */
+.dl-tr-source {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .dl-tr-field {
   inline-size: 100%;

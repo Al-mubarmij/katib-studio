@@ -617,3 +617,28 @@ _This pass answers a layout question, not a granularity question — it does not
 ADR 0053's section-level decision, it explains in more depth why that decision was right
 and names the specific layout gap ("where do I translate FROM") the owner's report
 actually points at. No decision is made here; that is the owner's / a future ADR's call._
+
+### The segment below the section: paragraph is a real CAT grain — checked 2026-08-21
+
+The owner's live test of the pairing layout raised the granularity again: a section can be a
+wall of text, so a section-source beside a section-textarea still translates blind inside the
+block. Verified for the decision this hinges on: **paragraph-based segmentation is a documented,
+selectable CAT segmentation mode**, not an invention — RWS's own Trados Studio documentation
+describes segmentation as splitting the document into paragraph units first, with
+sentence-splitting rules applied on top, and offers paragraph-based segmentation as a
+translation-memory setting that is mutually exclusive with the sentence rules
+(docs.rws.com, "Segmentation" and "Segmentation rules", Trados Studio 2021/2022 docs); the
+practice is discussed for both Trados and memoQ (translationtribulations.substack.com,
+"Paragraph segmentation in Trados and memoQ"). Checked 2026-08-21.
+
+So the ladder of grains, each with a named precedent: **cue** (subtitle tools — unstable here,
+cues are chunker-derived), **sentence** (the CAT default — needs re-segmentation machinery,
+deferred by ADR 0053 by name), **paragraph** (a CAT mode; the writer's own Enter key draws the
+boundary), **section** (the studio's anchor). The studio's own definition of a paragraph is
+precise and already law: `schema.ts` — a paragraph is what Enter makes, stored-body paragraphs
+are separated by a BLANK LINE (`PARAGRAPH_BREAK = '\n\n'`), a single `\n` is ⇧⏎'s soft break
+INSIDE a paragraph (ADR 0036 §4), and `sync.ts`'s `splitBody`/`joinBody` round-trip the exact
+blank runs so nothing is reformatted. The caption chunker agrees (a blank line starts a new
+caption). The pairing UI's unit moved to this paragraph on this evidence, splitting with the
+one canonical splitter; storage stays one string per section, so the model and the captions
+deriver are untouched.

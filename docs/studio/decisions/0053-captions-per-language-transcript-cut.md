@@ -52,3 +52,55 @@ Translations are AUTHORED, so they get their own home (the owner's call): a `del
 - **No per-language caption files in the Hand off packet yet.** The packet's static recipe would need dynamic per-translation files; that is a packet-revision pass (a `PUBLISH_BUILDER_REVISION` change, like #3's shorts-CSV column), not something to smuggle into this cut. Translations reach a recipient through the Captions deliverable's per-language download today; the packet folder is named for a later pass. The old `05-transcripts` folder is gone, not replaced.
 - **Section-level, not sentence-level, alignment** — the CAT-tool ideal, a bigger feature, recorded as a legitimate later step.
 - **No captions-timing anywhere.** Timecodes need recorded audio; a translation changes the words, not that rule (ADR 0025, ADR 0004).
+
+## Addendum — 2026-08-21: the translation editor pairs source and target, per paragraph
+
+**What the owner's live test found.** Two things, in order. First: the shipped Translations
+view asked the writer to translate each section into a blank box with the script's own words
+nowhere on the page — the manuscript is not even in the DOM while a Deliverables view shows,
+so "translate from memory or flip back and forth" was the only possible workflow. The research
+pass (`research/transcripts-captions-and-translation.md`, "Translation editing UI") found no
+precedent for it anywhere: every subtitle editor, localization grid and CAT tool checked
+(Amara, Crowdin, Lokalise, Phrase, Weblate, Trados, memoQ, OmegaT, Netflix's Hermes) pairs
+source and target per segment, always visible together. Second, on seeing the first fix
+in progress: **a section is too big a segment** — pairing a wall of text against one box is
+still translating blind, just at a smaller scale.
+
+**The unit below the section, decided from the trade and the studio's own law.** The grains
+with named precedents: cue (subtitle tools — unstable here, cues are chunker-derived),
+sentence (the CAT default — the re-segmentation machinery this ADR already deferred by name),
+and **paragraph — a documented CAT segmentation mode in its own right** (RWS's Trados docs
+ship paragraph-based segmentation as a TM setting; the corpus entry carries the citations).
+The studio already defines the paragraph precisely: what Enter makes; stored-body paragraphs
+separated by a blank line (`PARAGRAPH_BREAK`), a single `\n` being ⇧⏎'s soft break INSIDE one
+(ADR 0036 §4); `splitBody`/`joinBody` round-trip the exact blank runs. The editor pairs at
+that unit, splitting with that one canonical splitter — a soft-wrapped line stays one row.
+
+**Nothing about the data changes.** `Translation = { id, language, sections }` stands; a
+section's translation is still one string. Reading splits it; writing patches one paragraph's
+chunk and rejoins, preserving every other chunk's own separator, so round-tripping reformats
+nothing (Charter). The captions deriver is untouched by construction. If the script shrinks
+after a translation outran it, the orphaned translated paragraphs still render (an empty
+source cell beside them) and stay editable — words are never silently dropped (ADR 0008).
+
+**The form is transcribed, not composed.** The owner rejected the first two layouts as
+invented — a permanent language-card column, loose label/textarea blocks — and they matched
+no tool. What shipped is the segment-editor form the surveyed tools share: ONE language
+edited at a time — chosen by the same native-select shape the Captions switcher already
+ships, and the switcher exists only once there are TWO languages to switch between (a
+picker with one option differentiates nothing — the same rule A2e states for qualifiers);
+with one language the row is just its name field (placeholder `Language`), Remove, and Add;
+a full-width two-column grid, the only column heads being `Original (the script)` (the
+Captions page's own existing string) and the language's name; a section's title as a group
+row spanning both columns in the shot list's own group voice; source and target cells sharing
+a grid row so their tops align; a hairline under each row; one column below the container
+width, source above target. Target cells carry **no placeholder** (a CAT target cell is
+empty; the language-name field keeps its one placeholder, since an empty name box beside
+nothing must still say what it is), and no string or control was coined for this view —
+every label already existed in the studio. The old `.dl-tr-langs` card list and both chatty placeholders are gone; the
+pack blurb and the Help page were corrected from "section by section" in the same commit.
+
+**Named as still open:** picking a language from a list instead of typing its name free-text
+(YouTube's add-language flow) needs a language list as pack data — an owner decision, raised
+in the session record, not smuggled in; and sentence-level pairing remains deferred exactly
+as this ADR already states.
