@@ -13,20 +13,25 @@
 // Same shape of edge as `packaging.ts` below: this module's TYPES only travel the
 // other way, so the cycle disappears at compile time.
 import {
+  addAnchoredPronunciationTerm,
   addDoNotTranslate,
   addScreenNote,
   addShotRow,
+  clearPronunciationAnchor,
   deliverablesOf,
   isDeliverablesEmpty,
+  makeAnchoredPronunciationTerm,
   makeDoNotTranslate,
   makeScreenNote,
   makeShotRow,
   reanchorDoNotTranslate,
+  reanchorPronunciationTerms,
   reanchorScreenNotes,
   reanchorShotRows,
   remapDeliverables,
   removeDoNotTranslate,
   removeDoNotTranslateForSection,
+  removePronunciationTermsForSection,
   removeScreenNote,
   removeScreenNotesForSection,
   removeSectionKeyedDeliverables,
@@ -40,6 +45,7 @@ import {
   setShotRowField,
   type Deliverables,
   type DoNotTranslateStamp,
+  type PronunciationAnchorStamp,
   type ScreenNoteKind,
   type ScreenNoteStamp,
   type ShotRowField,
@@ -1132,7 +1138,10 @@ export function updateSection(
   // do-not-translate mark).
   next = reanchorScreenNotesForSection(next, sectionId, patch.body)
   next = reanchorShotRowsForSection(next, sectionId, patch.body)
-  return reanchorDoNotTranslateForSection(next, sectionId, patch.body)
+  next = reanchorDoNotTranslateForSection(next, sectionId, patch.body)
+  // The pronunciation first-mention anchor rides the same substrate (ADR 0073). A rewrite
+  // detaches it but keeps the TERM — its respelling and variant survive the detach.
+  return reanchorPronunciationTermsForSection(next, sectionId, patch.body)
 }
 
 /**
@@ -1241,6 +1250,18 @@ export function reanchorDoNotTranslateForSection(
   return withDeliverables(doc, reanchorDoNotTranslate(current, sectionId, nextBody))
 }
 
+/** Re-anchor every anchored pronunciation term in one Section against its new body (ADR
+ *  0073) — the term is kept, only its first-mention anchor moves or detaches. */
+export function reanchorPronunciationTermsForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  nextBody: string,
+): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, reanchorPronunciationTerms(current, sectionId, nextBody))
+}
+
 /**
  * Drop everything the deliverables record holds FOR one section — its screen notes,
  * its shot row and its short plan. The move a Cut makes, so a removed section leaves
@@ -1253,8 +1274,13 @@ export function removeDeliverablesForSection(
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   const next = removeSectionKeyedDeliverables(
-    removeDoNotTranslateForSection(
-      removeShotRowsForSection(removeScreenNotesForSection(current, sectionId), sectionId),
+    // Anchored pronunciation terms travel with the cut too (ADR 0073); unanchored,
+    // document-wide terms are left in the standing list untouched.
+    removePronunciationTermsForSection(
+      removeDoNotTranslateForSection(
+        removeShotRowsForSection(removeScreenNotesForSection(current, sectionId), sectionId),
+        sectionId,
+      ),
       sectionId,
     ),
     sectionId,
@@ -1415,6 +1441,39 @@ export function deleteDoNotTranslate(doc: StudioDocument, id: string): StudioDoc
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   return withDeliverables(doc, removeDoNotTranslate(current, id))
+}
+
+/**
+ * Place a pronunciation guide at its FIRST MENTION over an exact body range (ADR 0073),
+ * capturing the selected words through the shared durable-range substrate — the
+ * `createDoNotTranslate` move, so it refuses and detaches by exactly the same rules. It
+ * creates a NEW standing term pre-filled with the selection (the writer adds the
+ * respelling); the term then lives in the Pronunciation list AND draws its inline guide.
+ * Returns the term's id on success so the caller can open the list, or the same doc on any
+ * refusal (unknown section, collapsed range, blank ids, bad timestamp, id clash).
+ */
+export function createPronunciationAnchor(
+  doc: StudioDocument,
+  sectionId: string,
+  start: number,
+  end: number,
+  stamp: PronunciationAnchorStamp,
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const captured = section ? captureDurableTextRange(section.body, start, end, stamp.anchorId) : null
+  if (!section || !captured || !stamp.termId.trim() || !stamp.anchorId.trim()) return doc
+  if (!isValidIsoTimestamp(stamp.now)) return doc
+  const current = deliverablesOf(doc)
+  const next = addAnchoredPronunciationTerm(current, makeAnchoredPronunciationTerm(sectionId, stamp, captured))
+  if (next === current) return doc
+  return withDeliverables(doc, next)
+}
+
+/** Take the first-mention anchor off a pronunciation term, keeping the term (ADR 0073). */
+export function detachPronunciationAnchor(doc: StudioDocument, termId: string): StudioDocument {
+  if (doc.deliverables === undefined) return doc
+  const current = deliverablesOf(doc)
+  return withDeliverables(doc, clearPronunciationAnchor(current, termId))
 }
 
 /**

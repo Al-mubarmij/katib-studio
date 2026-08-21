@@ -297,7 +297,8 @@
 }
 .dl-term {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  /* Term · Say it like · Transliteration · IPA · Variant · Remove (ADR 0073 adds Variant). */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--w-space-2);
   align-items: center;
 }

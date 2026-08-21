@@ -289,6 +289,16 @@ describe('pronunciation and shorts', () => {
     expect(content).toContain('"Pripyat","","Prypiat",""')
   })
 
+  it('the pronunciation CSV has a Variant column and carries it when the writer sets one (ADR 0073)', () => {
+    let document = edit(doc(), (d) => addPronunciationTerm(d, 't1'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'term', 'Nevada'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'respelling', 'nuh-VAD-uh'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'variant', 'US'))
+    const content = pronunciationCsv(document).content
+    expect(content).toContain('"Term","Say it like","Transliteration","IPA","Variant"')
+    expect(content).toContain('"Nevada","nuh-VAD-uh","","","US"')
+  })
+
   it('the shorts CSV serializes only the marked candidates, with all four of their words', () => {
     const marked = doc({
       sections: [

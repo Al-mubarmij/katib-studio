@@ -27,7 +27,9 @@ import { attrString } from './schema'
 import {
   buildSectionTools,
   buildDeliveryMarker,
+  buildPronunciationMarker,
   deliveryMarkerKey,
+  pronunciationMarkerKey,
   sectionToolsKey,
   type SectionToolsHandlers,
   type SectionToolsInfo,
@@ -118,6 +120,23 @@ export interface CanvasChrome {
    */
   doNotTranslate?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
   /**
+   * Inline pronunciation guides (ADR 0073) — NOT a member of the underline family: each is
+   * a standing widget after its anchored word (the delivery-marker precedent), so it never
+   * competes for a marks-ladder rung and View ▸ Marks does not govern it (it is furniture
+   * beside the writing, not paint over it). Drawn only for an ATTACHED anchor with a
+   * non-empty `respelling` — an empty pronouncer has nothing to show. `variant` rides the
+   * tooltip. Populated above the canvas from the anchored pronunciation terms.
+   */
+  pronunciation?: readonly {
+    id: string
+    sectionId: string
+    start: number
+    end: number
+    attached: boolean
+    respelling: string
+    variant?: string
+  }[]
+  /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
    * to its one home — or raises its chooser when several records share the words. The
@@ -164,11 +183,14 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // redraw its per-passage marker, exactly as the per-section signature once did.
   const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}.${shot.delivery ?? ''}`).join(',')
   const doNotTranslate = (chrome.doNotTranslate ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.start}.${mark.end}.${mark.attached ? 1 : 0}`).join(',')
+  // The pronunciation guide's respelling and variant ride the fingerprint (ADR 0073):
+  // editing the respelling must redraw the inline widget, the way a shot's delivery does.
+  const pronunciation = (chrome.pronunciation ?? []).map((g) => `${g.id}.${g.sectionId}.${g.start}.${g.end}.${g.attached ? 1 : 0}.${g.respelling}.${g.variant ?? ''}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
   const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${shown}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -425,6 +447,42 @@ export function chromePlugin(box: ChromeBox): Plugin {
               {
                 key: deliveryMarkerKey(shot.id, delivery),
                 side: -1,
+                stopEvent: () => true,
+                ignoreSelection: true,
+              },
+            ),
+          )
+        }
+
+        // ---- the inline pronunciation guides (ADR 0073) -----------------------
+        // The trade prints the pronouncer in parentheses right AFTER the word, at first
+        // mention — an eyes-only annotation, never voiced. So the widget stands at the
+        // anchor's END (`range.to`, `side: 1`), the same resolution the other marks draw
+        // from (`matchRanges`). It is furniture like the delivery marker — View ▸ Marks
+        // does not govern it — but a detached anchor or an empty respelling draws none:
+        // there is nothing to show.
+        for (const guide of chrome.pronunciation ?? []) {
+          if (!guide.attached || !guide.respelling.trim()) continue
+          const range = matchRanges(doc, {
+            sectionId: guide.sectionId,
+            field: 'body',
+            start: guide.start,
+            end: guide.end,
+          })[0]
+          if (!range) continue
+          decorations.push(
+            Decoration.widget(
+              range.to,
+              () =>
+                buildPronunciationMarker(
+                  guide.id,
+                  guide.respelling,
+                  guide.variant,
+                  chrome.handlers.onOpenPronunciation,
+                ),
+              {
+                key: pronunciationMarkerKey(guide.id, `${guide.respelling}|${guide.variant ?? ''}`),
+                side: 1,
                 stopEvent: () => true,
                 ignoreSelection: true,
               },

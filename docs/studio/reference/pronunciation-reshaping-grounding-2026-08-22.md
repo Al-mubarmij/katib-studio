@@ -1,5 +1,16 @@
 # Pronunciation reshaping — the grounded build spec (2026-08-22)
 
+> **BUILD STATUS (2026-08-22): BUILT as ADR 0073.** Every recommendation below held against
+> working software — the widget-not-underline route (fork 1), keep-both-surfaces (fork 2),
+> and always-shown-when-anchored (fork 3) were all taken; the anchor rides `PronunciationTerm`
+> as an optional field with the full ADR-0072 lifecycle mirrored; the variant/stress fields
+> shipped as plain `<input>`/placeholder copy. Built in an isolated worktree that does NOT
+> touch `EditorPage.tsx` or `TeleprompterLens.tsx` (the orchestrator owns those, to merge with
+> a concurrent Preview-lens build); the teleprompter DISPLAY of `AutocueLine.guides` and the
+> EditorPage canvas/command wiring are the orchestrator's remaining integration, specced in the
+> build report. See `decisions/0073-pronunciation-reshaping.md` and `research/pronunciation-guides.md`
+> Part D (as-built).
+
 **What this is.** The durable, on-disk spec for reshaping the Pronunciation deliverable,
 per the owner's decision recorded in `research/pronunciation-guides.md`'s "Open decisions
 — RESOLVED by the owner 2026-08-21" and restated in `NOW.md`: the guide moves **inline in

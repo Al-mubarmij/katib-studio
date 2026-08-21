@@ -48,6 +48,13 @@ export interface SectionToolsHandlers {
    * mounted in a project with no deliverables simply draws no marker.
    */
   onOpenDelivery?: (rowId: string) => void
+  /**
+   * Take the writer to a pronunciation TERM in the Pronunciation list, from the inline
+   * guide standing after its first mention (ADR 0073) — the one home that record has
+   * (ADR 0013). The id is the TERM's. Optional, so a canvas mounted without the
+   * Deliverables view simply has an inert guide rather than a broken one.
+   */
+  onOpenPronunciation?: (termId: string) => void
 }
 
 /**
@@ -98,6 +105,53 @@ export function buildDeliveryMarker(
     // Never let the press throw the caret out of a sentence.
     event.preventDefault()
     onOpen?.(rowId)
+  })
+  return button
+}
+
+/** The inline pronunciation guide's own widget key — it redraws when its term's respelling
+ *  or variant changes and not before. The id is the pronunciation TERM's (ADR 0073). */
+export function pronunciationMarkerKey(termId: string, label: string): string {
+  return `pronunciation:${termId}:${label}`
+}
+
+/**
+ * THE INLINE PRONUNCIATION GUIDE (ADR 0073).
+ *
+ * The broadcast/VO trade prints the pronouncer INLINE, in parentheses, directly after the
+ * word at first mention — `PRIME MINISTER IZATOOTE (ee-za-TOO-tee)` — an eyes-only
+ * annotation the presenter reads to calibrate, never voices (`research/pronunciation-
+ * guides.md` §A2). This is that: a small parenthetical standing right after the anchored
+ * word, built exactly like the delivery marker above — its OWN widget, standing, never
+ * revealed on hover, furniture beside the writing, never painted over one character of the
+ * script. So it needs no marks-ladder rung (the ladder is full; §C1 of the corpus).
+ *
+ * It is a real `<button>` and opens the pronunciation TERM it points at, on the same
+ * reasoning the delivery marker opens its shot row: a guide that does nothing is a guide
+ * that lies about being a control. `tabindex="-1"` keeps it off the Tab path THROUGH the
+ * manuscript, like every other piece of furniture. The label is the respelling in
+ * parentheses; a variety label rides in the tooltip, never the spoken line.
+ */
+export function buildPronunciationMarker(
+  termId: string,
+  respelling: string,
+  variant: string | undefined,
+  onOpen?: (termId: string) => void,
+): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'ed-pronunciation-marker'
+  button.tabIndex = -1
+  button.dir = 'auto'
+  button.textContent = `(${respelling})`
+  const variety = variant?.trim() ? ` [${variant.trim()}]` : ''
+  const label = `Say it like ${respelling}${variety} — open the pronunciation entry`
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onOpen?.(termId)
   })
   return button
 }

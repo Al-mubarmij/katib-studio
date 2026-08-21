@@ -411,6 +411,28 @@ function parseDeliverables(
       }
       const ipa = text(record.ipa, `${termPath}.ipa`).trim()
       if (ipa) term.ipa = ipa
+      const transliteration = text(record.transliteration, `${termPath}.transliteration`).trim()
+      if (transliteration) term.transliteration = transliteration
+      const variant = text(record.variant, `${termPath}.variant`).trim()
+      if (variant) term.variant = variant
+      // The optional first-mention anchor (ADR 0073) — validated like a screen note's when
+      // present: its section must exist, its id must be unique, and an anchor claiming
+      // `attached` must really match the words it names. An anchor that lies would draw the
+      // pronouncer over the wrong word.
+      if (record.anchor !== undefined) {
+        if (!isPlainObject(record.anchor)) invalidArchiveField(`${termPath}.anchor`)
+        const anchor = parseDurableRange(record.anchor, `${termPath}.anchor`)
+        if (ids.has(anchor.id)) invalidArchiveField(`${termPath}.anchor.id`)
+        ids.add(anchor.id)
+        const sectionId = requiredString(record.anchor.sectionId, `${termPath}.anchor.sectionId`)
+        const section = sectionById.get(sectionId)
+        if (!section) invalidArchiveField(`${termPath}.anchor.sectionId`)
+        if (
+          anchor.state === 'attached' &&
+          (anchor.end > section.body.length || section.body.slice(anchor.start, anchor.end) !== anchor.quote)
+        ) invalidArchiveField(`${termPath}.anchor`)
+        term.anchor = { ...anchor, sectionId }
+      }
       return term
     })
     if (terms.length > 0) next.terms = terms
@@ -1133,6 +1155,26 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       dntAnchorOwners.set(mark.anchor.id, { documentId, markId: mark.id })
     }
   }
+  /**
+   * Pronunciation first-mention anchor identity (ADR 0073): only an ANCHORED term carries a
+   * durable id that must be globally unique — an unanchored term is a plain list row and is
+   * untouched here. The SAME anchored term may appear in the live document, in a History
+   * snapshot, and in a Cut it travelled with, but always as the same term owning the same
+   * anchor id; a second thing wearing that anchor id is refused.
+   */
+  const pronAnchorOwners = new Map<string, { documentId: string; termId: string }>()
+  const claimPronunciationAnchorIdentity = (documentId: string, term: PronunciationTerm, path: string): void => {
+    if (!term.anchor) return
+    const owner = pronAnchorOwners.get(term.anchor.id)
+    if (owner) {
+      if (owner.documentId !== documentId || owner.termId !== term.id) {
+        invalidArchiveField(`${path}.anchor.id`)
+      }
+    } else {
+      claim(term.anchor.id, `${path}.anchor.id`)
+      pronAnchorOwners.set(term.anchor.id, { documentId, termId: term.id })
+    }
+  }
   const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
   const claimLineageIdentity = (documentId: string, link: Lineage, path: string): void => {
     const owner = lineageIdentityOwners.get(link.id)
@@ -1261,6 +1303,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const mark of document.deliverables?.doNotTranslate ?? []) {
       claimDoNotTranslateIdentity(document.id, mark, `documents[${index}].deliverables.doNotTranslate`)
     }
+    for (const term of document.deliverables?.terms ?? []) {
+      claimPronunciationAnchorIdentity(document.id, term, `documents[${index}].deliverables.terms`)
+    }
   }
   const orderIds = new Set<string>()
   for (const id of project.documentIds) {
@@ -1299,6 +1344,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const mark of version.snapshot.deliverables?.doNotTranslate ?? []) {
         claimDoNotTranslateIdentity(docId, mark, `versions.${docId}.snapshot.deliverables.doNotTranslate`)
       }
+      for (const term of version.snapshot.deliverables?.terms ?? []) {
+        claimPronunciationAnchorIdentity(docId, term, `versions.${docId}.snapshot.deliverables.terms`)
+      }
     }
   }
   for (const [docId, records] of Object.entries(bundle.cuts ?? {})) {
@@ -1312,6 +1360,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const cutScreenNoteIds = new Set<string>()
     const cutShotRowIds = new Set<string>()
     const cutDoNotTranslateIds = new Set<string>()
+    const cutPronunciationAnchorIds = new Set<string>()
     for (const cut of records) {
       if (ids.has(cut.id)) invalidArchiveField(`cuts.${docId}`)
       ids.add(cut.id)
@@ -1360,6 +1409,18 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         cutDoNotTranslateIds.add(mark.id)
         cutDoNotTranslateIds.add(mark.anchor.id)
         claimDoNotTranslateIdentity(docId, mark, `cuts.${docId}.deliverables.doNotTranslate`)
+      }
+      // Pronunciation terms in a cut are the anchored ones that travelled with it (ADR
+      // 0073): each must anchor to the cut's own section, and its anchor id is unique.
+      for (const term of cut.deliverables?.terms ?? []) {
+        if (term.anchor) {
+          if (term.anchor.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.deliverables.terms.anchor.sectionId`)
+          if (cutPronunciationAnchorIds.has(term.anchor.id)) {
+            invalidArchiveField(`cuts.${docId}.deliverables.terms.anchor.id`)
+          }
+          cutPronunciationAnchorIds.add(term.anchor.id)
+        }
+        claimPronunciationAnchorIdentity(docId, term, `cuts.${docId}.deliverables.terms`)
       }
       for (const link of cut.passageLinks ?? []) {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)

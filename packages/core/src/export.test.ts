@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  autocueBlocks,
   escapeHtml,
   exportDocument,
   exportMenuEntries,
@@ -9,7 +10,15 @@ import {
   toPlainText,
   toScriptWithSources,
 } from './export'
-import { type MaterialItem, type Section, type StudioDocument } from './document'
+import {
+  createPronunciationAnchor,
+  updateSection,
+  withDeliverables,
+  type MaterialItem,
+  type Section,
+  type StudioDocument,
+} from './document'
+import { deliverablesOf, setPronunciationField } from './documentDeliverables'
 import { type Format } from './types'
 
 const NOW = '2026-08-12T00:00:00.000Z'
@@ -292,6 +301,45 @@ describe('toAutocue', () => {
     )
     expect(withMaterials).toBe(bare)
     expect(withMaterials).not.toContain('private research')
+  })
+})
+
+describe('autocueBlocks surfaces inline pronunciation guides in the prompter (ADR 0073)', () => {
+  // Two sentences; "Chernobyl" is the FIRST word of the SECOND sentence (offsets 26–35).
+  const body = 'The reactor was unstable. Chernobyl was the site.'
+  function anchored(respelling = 'chur-NOH-bil', variant?: string): StudioDocument {
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body }] })
+    doc = createPronunciationAnchor(doc, 's1', 26, 35, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', respelling))
+    if (variant) doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'variant', variant))
+    return doc
+  }
+
+  it('attaches the guide to the LINE its anchored word starts on, not another line', () => {
+    const [block] = autocueBlocks(anchored('chur-NOH-bil', 'US'))
+    expect(block?.lines[0]?.guides).toBeUndefined() // "The reactor was unstable."
+    const guide = block?.lines[1]?.guides?.[0] // "Chernobyl was the site."
+    expect(guide?.term).toBe('Chernobyl')
+    expect(guide?.respelling).toBe('chur-NOH-bil')
+    expect(guide?.variant).toBe('US')
+  })
+
+  it('draws NO guide for an empty respelling — an empty pronouncer has nothing to show', () => {
+    const [block] = autocueBlocks(anchored(''))
+    expect(block?.lines.every((line) => line.guides === undefined)).toBe(true)
+  })
+
+  it('drops the guide once its anchored word is rewritten (the anchor detaches)', () => {
+    const rewritten = updateSection(anchored(), 's1', { body: 'Nothing of the sort remains here now.' })
+    const [block] = autocueBlocks(rewritten)
+    expect(block?.lines.every((line) => line.guides === undefined)).toBe(true)
+  })
+
+  it('keeps the guide OUT of the plain-text .txt prompter — it is chrome, never spoken words', () => {
+    expect(toAutocue(anchored())).not.toContain('chur-NOH-bil')
+    // The line text itself is unchanged — the word count and export cannot see the guide.
+    const [block] = autocueBlocks(anchored())
+    expect(block?.lines[1]?.text).toBe('Chernobyl was the site.')
   })
 })
 

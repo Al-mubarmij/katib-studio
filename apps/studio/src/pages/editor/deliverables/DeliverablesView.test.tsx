@@ -1234,3 +1234,30 @@ describe('translations of the script, aligned by section and paragraph', () => {
     })
   })
 })
+
+describe('the Pronunciation row carries a stress hint and a Variant field (ADR 0073)', () => {
+  function withTerm(): StudioDocument {
+    return withDeliverables(doc(), { terms: [{ id: 't1', term: 'Chernobyl', respelling: '' }] })
+  }
+
+  it('teaches caps-for-stress in the respelling placeholder and offers a free-text Variant', () => {
+    render(withTerm(), 'deliverable.pronunciation')
+    const say = host.querySelector<HTMLInputElement>('input[aria-label="Say it like"]')
+    expect(say?.placeholder).toBe('Say it like — chur-NOH-bil')
+    const variant = host.querySelector<HTMLInputElement>('input[aria-label="Variant"]')
+    expect(variant).not.toBeNull()
+    expect(variant?.getAttribute('placeholder')).toBe('Variant (optional)')
+  })
+
+  it('writes the Variant field through onEdit under the term’s own field key', () => {
+    const edits: string[] = []
+    render(withTerm(), 'deliverable.pronunciation', {
+      onEdit: (_change: unknown, tag?: string) => {
+        if (tag) edits.push(tag)
+      },
+    })
+    const variant = host.querySelector<HTMLInputElement>('input[aria-label="Variant"]')!
+    setValue(variant, 'US')
+    expect(edits).toContain('deliverables:term:t1:variant')
+  })
+})

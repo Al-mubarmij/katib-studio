@@ -408,7 +408,11 @@ export function publishableItems(
 // "keep as-is" passage "[kept as-is]" under its section, and a translation's captions emit
 // a do-not-translate phrase's source verbatim where its section has no translation yet. The
 // bytes change for any script that carries a do-not-translate mark.
-const PUBLISH_BUILDER_REVISION = '2026-08-22b'
+// 2026-08-22c: pronunciation reshaping (ADR 0073) — a THIRD behaviour change on the same
+// day, so the revision takes the next `c` suffix (ADR 0021 §5). The pronunciation CSV/HTML
+// table gains a "Variant" column, so its bytes change for any script that carries a
+// pronunciation term (an empty column still changes the header line).
+const PUBLISH_BUILDER_REVISION = '2026-08-22c'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

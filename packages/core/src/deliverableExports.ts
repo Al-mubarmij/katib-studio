@@ -461,9 +461,12 @@ function translationCaptionSectionBodies(
 
 function pronunciationTable(doc: StudioDocument): string[][] {
   const deliverables = deliverablesOf(doc)
-  const rows: string[][] = [['Term', 'Say it like', 'Transliteration', 'IPA']]
+  // "Variant" (ADR 0073) is the reading's variety/dialect label — appended like
+  // "Transliteration" was (LEX-016), so the existing columns keep their place. The
+  // caps-for-stress convention needs no column: it rides inside the respelling itself.
+  const rows: string[][] = [['Term', 'Say it like', 'Transliteration', 'IPA', 'Variant']]
   for (const term of deliverables.terms ?? []) {
-    rows.push([term.term, term.respelling, term.transliteration ?? '', term.ipa ?? ''])
+    rows.push([term.term, term.respelling, term.transliteration ?? '', term.ipa ?? '', term.variant ?? ''])
   }
   return rows
 }

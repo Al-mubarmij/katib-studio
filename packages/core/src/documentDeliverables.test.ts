@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   createDoNotTranslate,
+  createPronunciationAnchor,
   createScreenNote,
   createShotRow,
   deleteDoNotTranslate,
   deleteScreenNote,
   deleteShotRow,
+  detachPronunciationAnchor,
   duplicateDocument,
   editScreenNote,
   pullScreenNoteSourceQuote,
@@ -20,6 +22,7 @@ import {
   doNotTranslateByParagraph,
   doNotTranslateForSection,
   isDeliverablesEmpty,
+  pronunciationTermsForSection,
   quoteSourceLookup,
   removePronunciationTerm,
   restoreDeliverablesForSection,
@@ -855,5 +858,157 @@ describe('sourceMarksByParagraph maps a section’s already-anchored records ont
 
   it('a blank section still returns one (empty) paragraph, never throws', () => {
     expect(sourceMarksByParagraph({ body: '' }, [comment], [], [], [])).toEqual([[]])
+  })
+})
+
+describe('a pronunciation term can be anchored to its first mention (ADR 0073)', () => {
+  /** Anchor "reactor" in s1 — "The reactor was already unstable." */
+  function withAnchor(sectionId = 's1', start = 4, end = 11): StudioDocument {
+    return createPronunciationAnchor(doc(), sectionId, start, end, {
+      termId: 't1',
+      anchorId: 'ta1',
+      now: NOW,
+    })
+  }
+
+  it('creates a NEW term pre-filled with the selected word, anchored and attached', () => {
+    const term = deliverablesOf(withAnchor()).terms?.[0]
+    expect(term?.term).toBe('reactor')
+    expect(term?.respelling).toBe('') // the writer's to add
+    expect(term?.anchor?.quote).toBe('reactor')
+    expect(term?.anchor?.state).toBe('attached')
+    expect(term?.anchor?.sectionId).toBe('s1')
+    expect(term?.id).toBe('t1')
+    expect(term?.anchor?.id).toBe('ta1')
+  })
+
+  it('is UNIVERSAL — it captures on a plain document with no translations node at all', () => {
+    // The gate is "a script exists", never a translations deliverable (unlike do-not-
+    // translate). The core capture has no gating of its own; a plain doc anchors fine.
+    expect(deliverablesOf(withAnchor()).terms?.[0]?.anchor?.state).toBe('attached')
+  })
+
+  it('refuses an unknown section, a collapsed range, a bad timestamp, and clashing ids', () => {
+    const base = doc()
+    expect(createPronunciationAnchor(base, 'nope', 0, 3, { termId: 't', anchorId: 'a', now: NOW })).toBe(base)
+    expect(createPronunciationAnchor(base, 's1', 4, 4, { termId: 't', anchorId: 'a', now: NOW })).toBe(base)
+    expect(createPronunciationAnchor(base, 's1', 0, 3, { termId: 't', anchorId: 'a', now: 'not-iso' })).toBe(base)
+    const one = withAnchor()
+    expect(createPronunciationAnchor(one, 's1', 0, 3, { termId: 't1', anchorId: 'ta2', now: NOW })).toBe(one)
+    expect(createPronunciationAnchor(one, 's1', 0, 3, { termId: 't2', anchorId: 'ta1', now: NOW })).toBe(one)
+  })
+
+  it('follows the word when the line around it is rewritten', () => {
+    const moved = updateSection(withAnchor(), 's1', { body: 'By then the reactor was already unstable.' })
+    const term = deliverablesOf(moved).terms?.[0]
+    expect(term?.anchor?.state).toBe('attached')
+    expect(moved.sections[0]?.body.slice(term?.anchor?.start, term?.anchor?.end)).toBe('reactor')
+  })
+
+  it('detaches VISIBLY but KEEPS the term and its content when the word is rewritten', () => {
+    // The term has real content that outlives its anchor — unlike a do-not-translate mark.
+    let d = withAnchor()
+    d = edit(d, (del) => setPronunciationField(del, 't1', 'respelling', 'ree-AK-tor'))
+    d = edit(d, (del) => setPronunciationField(del, 't1', 'variant', 'US'))
+    const gone = updateSection(d, 's1', { body: 'Nothing of the sort was written here.' })
+    const term = deliverablesOf(gone).terms?.[0]
+    expect(term).toBeDefined()
+    expect(term?.anchor?.state).toBe('detached')
+    expect(term?.respelling).toBe('ree-AK-tor')
+    expect(term?.variant).toBe('US')
+  })
+
+  it('can drop the anchor while keeping the term (detachPronunciationAnchor)', () => {
+    let d = withAnchor()
+    d = edit(d, (del) => setPronunciationField(del, 't1', 'respelling', 'ree-AK-tor'))
+    d = detachPronunciationAnchor(d, 't1')
+    const term = deliverablesOf(d).terms?.[0]
+    expect(term?.anchor).toBeUndefined()
+    expect(term?.respelling).toBe('ree-AK-tor')
+    expect(pronunciationTermsForSection(deliverablesOf(d), 's1')).toHaveLength(0)
+  })
+
+  it('the variant field is residue-free and reads a damaged anchor as an unanchored term', () => {
+    let d = withAnchor()
+    d = edit(d, (del) => setPronunciationField(del, 't1', 'variant', 'British'))
+    expect(deliverablesOf(d).terms?.[0]?.variant).toBe('British')
+    d = edit(d, (del) => setPronunciationField(del, 't1', 'variant', '   '))
+    expect('variant' in (deliverablesOf(d).terms?.[0] ?? {})).toBe(false)
+    // A damaged anchor never stops the document opening — it reads as an unanchored term.
+    const damaged = deliverablesOf({ deliverables: { terms: [{ id: 'x', term: 'A', respelling: 'ay', anchor: 42 }] } })
+    expect(damaged.terms?.[0]?.term).toBe('A')
+    expect(damaged.terms?.[0]?.anchor).toBeUndefined()
+  })
+})
+
+describe('a Cut takes a section’s ANCHORED pronunciation terms, all-or-nothing on restore (ADR 0073)', () => {
+  it('cuts the section’s anchored term, leaves an unanchored one, restores it whole', () => {
+    let document = createPronunciationAnchor(doc(), 's1', 4, 11, { termId: 't1', anchorId: 'ta1', now: NOW })
+    // A standing, unanchored term — document-wide, must NEVER travel with a cut.
+    document = edit(document, (d) => addPronunciationTerm(d, 'free'))
+    document = edit(document, (d) => setPronunciationField(d, 'free', 'term', 'Chernobyl'))
+
+    const slice = sliceDeliverablesForSection(deliverablesOf(document), 's1')
+    expect(slice.terms?.map((t) => t.id)).toEqual(['t1'])
+
+    const cut = removeDeliverablesForSection(document, 's1')
+    const afterCut = deliverablesOf(cut)
+    expect(afterCut.terms?.map((t) => t.id)).toEqual(['free']) // only the unanchored one stays
+
+    const restored = restoreDeliverablesForSection(afterCut, 's1', slice)
+    expect(restored.terms?.map((t) => t.id).sort()).toEqual(['free', 't1'])
+    expect(restored.terms?.find((t) => t.id === 't1')?.anchor?.quote).toBe('reactor')
+  })
+
+  it('refuses the restore rather than half-applying when an anchor id already exists', () => {
+    const slice: Deliverables = {
+      terms: [
+        { id: 't1', term: 'reactor', respelling: '', anchor: { id: 'ta1', sectionId: 's1', start: 4, end: 11, quote: 'reactor', prefix: '', suffix: '', state: 'attached' } },
+      ],
+    }
+    const existing: Deliverables = {
+      terms: [
+        { id: 'other', term: 'The', respelling: '', anchor: { id: 'ta1', sectionId: 's1', start: 0, end: 3, quote: 'The', prefix: '', suffix: '', state: 'attached' } },
+      ],
+    }
+    expect(restoreDeliverablesForSection(existing, 's1', slice)).toBe(existing)
+  })
+})
+
+describe('Duplicate re-mints an anchored pronunciation term’s ids and re-points its section (ADR 0073)', () => {
+  it('remints term id, anchor id, re-keys the section, keeps the word; source untouched', () => {
+    const source = createPronunciationAnchor(doc(), 's1', 4, 11, { termId: 't1', anchorId: 'ta1', now: NOW })
+    let owned = 0
+    let section = 0
+    const copy = duplicateDocument(source, {
+      now: NOW,
+      id: 'doc-2',
+      sectionId: () => `copy-s${(section += 1)}`,
+      ownedId: () => `copy-o${(owned += 1)}`,
+    })
+    const term = deliverablesOf(copy).terms?.[0]
+    expect(term?.anchor?.sectionId).toBe('copy-s1')
+    expect(term?.id).not.toBe('t1')
+    expect(term?.anchor?.id).not.toBe('ta1')
+    expect(term?.anchor?.quote).toBe('reactor')
+    // The source keeps its own identity.
+    expect(deliverablesOf(source).terms?.[0]?.id).toBe('t1')
+    expect(deliverablesOf(source).terms?.[0]?.anchor?.id).toBe('ta1')
+  })
+
+  it('remints an unanchored term’s id without inventing an anchor', () => {
+    let base = edit(doc(), (d) => addPronunciationTerm(d, 'free'))
+    base = edit(base, (d) => setPronunciationField(d, 'free', 'term', 'Chernobyl'))
+    let owned = 0
+    let section = 0
+    const copy = duplicateDocument(base, {
+      now: NOW,
+      id: 'doc-2',
+      sectionId: () => `copy-s${(section += 1)}`,
+      ownedId: () => `copy-o${(owned += 1)}`,
+    })
+    const term = deliverablesOf(copy).terms?.[0]
+    expect(term?.id).not.toBe('free')
+    expect(term?.anchor).toBeUndefined()
   })
 })

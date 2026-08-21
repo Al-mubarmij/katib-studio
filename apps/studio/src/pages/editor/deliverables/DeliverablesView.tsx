@@ -36,10 +36,10 @@
  * preview follows the same form, mapping digits by CLDR's numbering systems
  * (research/rtl-and-localization.md, "Numeral display / CLDR numbering systems", LEX-015). Precedent: the
  * Pronunciation row's fields are the trade's own term+respelling(+IPA) entry
- * (research/pronunciation-guides.md — BBC Pronunciation Unit, AP), extended with a
- * transliteration field confirmed a distinct, standard written-form record by ALA-LC,
- * MARC 21 field 880 and BGN/PCGN (research/transliteration-and-romanization.md) — one
- * more plain `<input>` in the same row, no new control. Captions/shorts precedents
+ * (research/pronunciation-guides.md — BBC Pronunciation Unit, AP; §A1/§C3 also ground ADR
+ * 0073's stress-hint placeholder and Variant field), extended with a transliteration field
+ * confirmed a distinct, standard written-form record by ALA-LC, MARC 21 field 880 and
+ * BGN/PCGN (research/transliteration-and-romanization.md) — plain `<input>`s, no new control. Captions/shorts precedents
  * are per-surface work the feedback pass has not reached yet — see
  * app/precedents.test.ts for the standing rule this line answers to.
  * Precedent: the shared `Head` is title plus one contextual device, never a generated
@@ -1213,7 +1213,11 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
                 className="ed-input ed-input--well dl-input"
                 dir="auto"
                 value={term.respelling}
-                placeholder="Say it like"
+                // Caps-for-stress is the broadcast trade's own convention (BBC/AP;
+                // research/pronunciation-guides.md §A1/§A3). The placeholder TEACHES it by
+                // example — CAPITALS on the stressed syllable, hyphens between syllables —
+                // and nothing ever parses, enforces or auto-capitalises it (ADR 0073).
+                placeholder="Say it like — chur-NOH-bil"
                 aria-label="Say it like"
                 onChange={(event) =>
                   onEdit(
@@ -1246,6 +1250,23 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'ipa', event.target.value),
                     `deliverables:term:${term.id}:ipa`,
+                  )
+                }
+              />
+              {/* Variant (LEX-027, ADR 0073): the variety/dialect this reading is for —
+                  "British", "US", a person's own preferred say. Free text, like IPA and
+                  Transliteration, because the label set is open-ended (OED's own regional
+                  labels grow; research/pronunciation-guides.md §C3) — never a closed enum. */}
+              <input
+                className="ed-input ed-input--well dl-input"
+                dir="auto"
+                value={term.variant ?? ''}
+                placeholder="Variant (optional)"
+                aria-label="Variant"
+                onChange={(event) =>
+                  onEdit(
+                    (current) => setPronunciationField(current, term.id, 'variant', event.target.value),
+                    `deliverables:term:${term.id}:variant`,
                   )
                 }
               />

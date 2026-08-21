@@ -456,3 +456,36 @@ enum a single product could own — which is exactly why the field must stay fre
   source depth this pass (product documentation is well-established as a category; the
   specific citation was not re-fetched). Recorded because it is the closest structural
   analogy for the "keep both" recommendation on the detached list's fate.
+
+## Part D — as built (ADR 0073), 2026-08-22
+
+The reshaping shipped as ADR 0073, and the grounding's recommendations all held against
+working software — no surface had to be re-imagined at build time, which is the point of the
+grounding pass. What the build confirmed, recorded here so the corpus carries the outcome and
+not only the plan:
+
+- **The inline mark IS the delivery-marker widget, not a seventh underline** (§C1's
+  recommendation, taken). `buildPronunciationMarker` (`apps/studio/src/pages/editor/canvas/
+  sectionTools.ts`) is a sibling of `buildDeliveryMarker` — a standing `<button>`, `(respelling)`
+  as its text, `tabindex="-1"`, click opens the term. It sits at the anchor's END (`range.to`,
+  `side: 1`) so it reads as "the word, then its pronouncer," the trade's own order. No
+  marks-ladder file changed; the ladder-exhaustion problem was sidestepped entirely, exactly
+  as §C1 predicted.
+- **The teleprompter reuses the one collapsed-index map** (§C2/element 2, taken). `autocueBlocks`
+  threads each section's anchored terms through the SAME `collapseWhitespace` map
+  `autocueLines` already computes for `TextMark`, attaching each guide to the line its word
+  starts on (`AutocueLine.guides`). It is chrome beside the line, never in `AutocueLine.text`,
+  so `toAutocue` (the `.txt` file) and the word count are untouched — verified by test. No
+  second range engine was built.
+- **Variant stayed free text** (§C3, taken): a plain `<input>` like `ipa`/`transliteration`,
+  not a `<select>`. It reaches the hand-off as an appended "Variant" column on the
+  pronunciation CSV/HTML table.
+- **Both surfaces kept** (§A2/element 5, taken): the standing `Pronunciation` list is
+  untouched; a term GAINS an anchor via a select-the-first-mention gesture, and an unanchored,
+  document-wide term never travels with a Cut. An anchored term whose word is REWRITTEN keeps
+  its content and only detaches its anchor (its content outlives the anchor — the one place it
+  differs from a do-not-translate mark, whose whole record IS its anchor).
+- **Availability is the real condition**: pronunciation is universal to any spoken script and
+  is NOT gated on a translations node (unlike do-not-translate) — the capture has no gating of
+  its own. Honest note for a future session: the caps-for-stress convention is a UI HINT only
+  (placeholder + help copy), never parsed or enforced, matching the model's own no-guess rule.

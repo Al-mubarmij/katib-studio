@@ -415,6 +415,61 @@ describe('the marks the canvas draws', () => {
     expect(chromeSignature(before)).not.toBe(chromeSignature(after))
   })
 
+  /**
+   * THE INLINE PRONUNCIATION GUIDE (ADR 0073) — a widget standing AFTER the anchored word,
+   * built like the delivery marker (furniture beside the writing, never an underline rung).
+   * "a hook line" — "hook" is offsets 2–6 of section a's first paragraph.
+   */
+  it('stands a pronunciation guide after each anchored word that has a respelling', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        pronunciation: [
+          { id: 'p1', sectionId: 'a', start: 2, end: 6, attached: true, respelling: 'HUUK', variant: 'US' },
+          // No respelling yet → nothing to show, so no widget.
+          { id: 'p2', sectionId: 'a', start: 20, end: 24, attached: true, respelling: '' },
+        ],
+      }),
+    )
+    const guides = [...editor.dom.querySelectorAll<HTMLElement>('.ed-pronunciation-marker')]
+    expect(guides.map((el) => el.textContent)).toEqual(['(HUUK)'])
+    expect(guides[0]?.closest('[data-section-id]')?.getAttribute('data-section-id')).toBe('a')
+    // The variety rides the tooltip, never the spoken line.
+    expect(guides[0]?.getAttribute('aria-label')).toContain('[US]')
+  })
+
+  it('a DETACHED pronunciation anchor draws no guide — no range to stand at', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        pronunciation: [{ id: 'p1', sectionId: 'a', start: 2, end: 6, attached: false, respelling: 'HUUK' }],
+      }),
+    )
+    expect(editor.dom.querySelector('.ed-pronunciation-marker')).toBeNull()
+  })
+
+  it('takes the guide press to its TERM — and never moves the caret', () => {
+    const opened: string[] = []
+    const { view: editor } = mount(
+      chromeWith({
+        handlers: { ...handlers, onOpenPronunciation: (termId) => opened.push(termId) },
+        pronunciation: [{ id: 'term-7', sectionId: 'a', start: 2, end: 6, attached: true, respelling: 'HUUK' }],
+      }),
+    )
+    const guide = editor.dom.querySelector<HTMLElement>('.ed-pronunciation-marker')
+    expect(guide).not.toBeNull()
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    guide?.dispatchEvent(event)
+    expect(opened).toEqual(['term-7'])
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('a guide’s respelling and variant ride the redraw fingerprint', () => {
+    const before = chromeWith({ pronunciation: [{ id: 'p1', sectionId: 'a', start: 2, end: 6, attached: true, respelling: 'HUUK' }] })
+    const afterRespelling = chromeWith({ pronunciation: [{ id: 'p1', sectionId: 'a', start: 2, end: 6, attached: true, respelling: 'HOOK' }] })
+    const afterVariant = chromeWith({ pronunciation: [{ id: 'p1', sectionId: 'a', start: 2, end: 6, attached: true, respelling: 'HUUK', variant: 'UK' }] })
+    expect(chromeSignature(before)).not.toBe(chromeSignature(afterRespelling))
+    expect(chromeSignature(before)).not.toBe(chromeSignature(afterVariant))
+  })
+
   it('takes the marker press to the section it names, and never moves the caret', () => {
     const seen: string[] = []
     const box = { current: chromeWith({ handlers: { ...handlers, onEditRole: (id) => seen.push(id) } }) }

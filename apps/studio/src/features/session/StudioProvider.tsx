@@ -62,6 +62,8 @@ import {
   deleteShotRow as deleteShotRowPure,
   createDoNotTranslate as createDoNotTranslatePure,
   deleteDoNotTranslate as deleteDoNotTranslatePure,
+  createPronunciationAnchor as createPronunciationAnchorPure,
+  detachPronunciationAnchor as detachPronunciationAnchorPure,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -639,6 +641,11 @@ export interface StudioValue {
   /** Mark a live manuscript body selection "keep as-is (do not translate)" (LEX-037, ADR 0072). */
   addDoNotTranslate: (sectionId: string, start: number, end: number) => string | null
   removeDoNotTranslate: (id: string) => void
+  /** Place a pronunciation guide at a live manuscript selection's first mention (ADR 0073),
+   *  creating a new anchored term; returns the term's id, or null on an invalid selection. */
+  addPronunciationAnchor: (sectionId: string, start: number, end: number) => string | null
+  /** Take the first-mention anchor off a pronunciation term, keeping the term (ADR 0073). */
+  detachPronunciationAnchor: (termId: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -3244,6 +3251,37 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * Place a pronunciation guide at the writer's live selection (ADR 0073) — the
+   * `addDoNotTranslate` shape: capture the first mention through the shared substrate,
+   * refuse an invalid selection with a plain notice, commit one undoable step, and hand the
+   * caller the new TERM's id so it can post the "listed under Pronunciation" notice.
+   */
+  const addPronunciationAnchor = useCallback(
+    (sectionId: string, start: number, end: number) => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      const termId = crypto.randomUUID()
+      const next = createPronunciationAnchorPure(cur, sectionId, start, end, {
+        termId, anchorId: crypto.randomUUID(), now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Select the word in the script to place a pronunciation on, inside one Section.'))
+        return null
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      return termId
+    },
+    [commitEdit],
+  )
+
+  const detachPronunciationAnchor = useCallback(
+    (termId: string) => {
+      applyEdit((cur) => detachPronunciationAnchorPure(cur, termId))
+    },
+    [applyEdit],
+  )
+
   const addMaterial = useCallback(() => {
     applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
   }, [applyEdit])
@@ -4040,6 +4078,8 @@ export function StudioProvider({
       removeShotRow,
       addDoNotTranslate,
       removeDoNotTranslate,
+      addPronunciationAnchor,
+      detachPronunciationAnchor,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -4176,6 +4216,8 @@ export function StudioProvider({
       removeShotRow,
       addDoNotTranslate,
       removeDoNotTranslate,
+      addPronunciationAnchor,
+      detachPronunciationAnchor,
       addMaterial,
       editMaterial,
       removeMaterial,

@@ -13,10 +13,12 @@ import {
   addRangeComment,
   createDocument,
   createDoNotTranslate,
+  createPronunciationAnchor,
   createScreenNote,
   createShotRow,
   editScreenNote,
   editShotRow,
+  withDeliverables,
   type MaterialItem,
 } from './document'
 import {
@@ -573,6 +575,41 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
         ...mark,
         anchor: { ...mark.anchor, quote: 'not-the-line' },
       })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  /** The bundle's deliverables PLUS an anchored pronunciation term over "opening"
+   *  (offsets 4–11), respelled and given a variant (ADR 0073). */
+  function withAnchoredTerm(): unknown {
+    const base = deliverableBundle().documents[0]!
+    let d = createPronunciationAnchor(base, 'section', 4, 11, { termId: 'pron', anchorId: 'pron-anchor', now: NOW })
+    d = withDeliverables(d, setPronunciationField(deliverablesOf(d), 'pron', 'respelling', 'OH-puh-ning'))
+    d = withDeliverables(d, setPronunciationField(deliverablesOf(d), 'pron', 'variant', 'US'))
+    return deliverablesOf(d)
+  }
+
+  it('carries an anchored pronunciation term — respelling, variant and anchor — through the file (ADR 0073)', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(withAnchoredTerm()))))
+    const term = deliverablesOf(parsed.documents[0]!).terms?.find((t) => t.id === 'pron')
+    expect(term?.anchor?.quote).toBe('opening')
+    expect(term?.anchor?.sectionId).toBe('section')
+    expect(term?.anchor?.state).toBe('attached')
+    expect(term?.respelling).toBe('OH-puh-ning')
+    expect(term?.variant).toBe('US')
+  })
+
+  it('refuses a pronunciation term whose attached anchor lies about its word (ADR 0073)', () => {
+    const value = withAnchoredTerm() as { terms?: { id: string; anchor?: { quote: string } }[] }
+    const broken = {
+      ...value,
+      terms: value.terms?.map((term) =>
+        term.id === 'pron' && term.anchor
+          ? { ...term, anchor: { ...term.anchor, quote: 'not-the-word' } }
+          : term,
+      ),
     }
     expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
       KtbFormatError,

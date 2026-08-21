@@ -20,6 +20,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
 import { type Format } from './types'
@@ -106,6 +107,24 @@ function markdownSectionBlock(doc: StudioDocument, section: Section): string | n
 /* ---- Autocue / teleprompter (export.autocue) ----------------------------- */
 
 /**
+ * ONE inline pronunciation guide for a prompter line (ADR 0073) — the pronouncer shown
+ * where the presenter reads it, the broadcast/VO at-first-mention convention
+ * (`research/pronunciation-guides.md` §A2). It is CHROME beside the line, never spoken
+ * words: it is not in `AutocueLine.text`, so the `.txt` export and the word count never
+ * pick it up (the same posture the prompter takes toward every delivery mark).
+ */
+export interface AutocueGuide {
+  /** The pronunciation term's id, so the reading surface can open it. */
+  id: string
+  /** The written word as it appears in the script, for context. */
+  term: string
+  /** The respelling to show — the pronouncer (caps mark stress; the writer's own). */
+  respelling: string
+  /** Optional variety/dialect label for this reading. */
+  variant?: string
+}
+
+/**
  * ONE prompter line — a complete thought, already cut into runs so a renderer that can
  * show the writer's formatting does, and one that cannot ignores it (ADR 0035 §6).
  */
@@ -114,6 +133,12 @@ export interface AutocueLine {
   text: string
   /** The same line as marked runs. The `.txt` writer never looks at these. */
   runs: readonly TextRun[]
+  /**
+   * The pronunciation guides whose first mention falls on this line (ADR 0073), in the
+   * order they appear. Present only when the line has one; chrome beside the words, never
+   * part of `text`. A renderer that shows them does; the `.txt` file ignores them.
+   */
+  guides?: readonly AutocueGuide[]
 }
 
 /** One section's worth of prompter copy. */
@@ -138,10 +163,20 @@ export interface AutocueBlock {
  * to filter anything out to honour it.
  */
 export function autocueBlocks(doc: StudioDocument): AutocueBlock[] {
+  const terms = deliverablesOf(doc).terms ?? []
   const blocks: AutocueBlock[] = []
   for (const section of doc.sections) {
     const header = section.title.trim() || section.role?.trim() || ''
-    const lines = autocueLines(section.body, marksOf(section))
+    // The pronunciation guides that belong to THIS section (ADR 0073): anchored to it,
+    // still attached, and with a respelling to show — an empty respelling has no pronouncer
+    // to draw, so it stays a standing-list row until the writer fills it.
+    const guides = terms.filter(
+      (term) =>
+        term.anchor?.sectionId === section.id &&
+        term.anchor.state === 'attached' &&
+        term.respelling.trim().length > 0,
+    )
+    const lines = autocueLines(section.body, marksOf(section), guides)
     const cues = sectionHeldBeatCues(doc, section)
     if (!header && lines.length === 0 && cues.length === 0) continue
     blocks.push({ sectionId: section.id, header, lines, cues })
@@ -188,7 +223,11 @@ function autocueBlockText(block: AutocueBlock): string | null {
  * is the highest-stakes text the studio writes — somebody reads it out loud on camera —
  * so it uses the one implementation, in `sentences.ts`.
  */
-function autocueLines(text: string, marks: readonly TextMark[]): AutocueLine[] {
+function autocueLines(
+  text: string,
+  marks: readonly TextMark[],
+  guides: readonly PronunciationTerm[] = [],
+): AutocueLine[] {
   const { text: collapsed, map } = collapseWhitespace(text)
   if (!collapsed) return []
   const lines: AutocueLine[] = []
@@ -202,9 +241,37 @@ function autocueLines(text: string, marks: readonly TextMark[]): AutocueLine[] {
       continue
     }
     cursor = at + sentence.length
-    lines.push({ text: sentence, runs: runsThroughMap(sentence, map.slice(at, cursor), marks) })
+    const lineMap = map.slice(at, cursor)
+    lines.push(withGuides({ text: sentence, runs: runsThroughMap(sentence, lineMap, marks) }, lineMap, guides))
   }
   return lines
+}
+
+/**
+ * Attach to a prompter line every pronunciation guide whose anchored word starts inside
+ * it (ADR 0073). The SAME collapsed-index map that lets a `TextMark` survive the whitespace
+ * collapse (`collapseWhitespace`) does the work again for a `RangeAnchor`: a line's map
+ * covers the ORIGINAL offsets `[first, last]` its characters came from, and a guide belongs
+ * to the line whose original span holds its anchor's start. No second range engine — the
+ * one trick, run for a second range-bearing type.
+ */
+function withGuides(
+  line: AutocueLine,
+  lineMap: readonly number[],
+  guides: readonly PronunciationTerm[],
+): AutocueLine {
+  if (guides.length === 0 || lineMap.length === 0) return line
+  const first = lineMap[0] ?? 0
+  const last = lineMap[lineMap.length - 1] ?? first
+  const here: AutocueGuide[] = []
+  for (const term of guides) {
+    const start = term.anchor?.start
+    if (start === undefined || start < first || start > last) continue
+    const guide: AutocueGuide = { id: term.id, term: term.term, respelling: term.respelling }
+    if (term.variant) guide.variant = term.variant
+    here.push(guide)
+  }
+  return here.length > 0 ? { ...line, guides: here } : line
 }
 
 /**

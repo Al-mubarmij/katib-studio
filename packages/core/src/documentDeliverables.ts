@@ -184,7 +184,13 @@ export interface ScreenNote {
 export interface PronunciationTerm {
   id: string
   term: string
-  /** A plain read-it-like-this respelling, e.g. "chur-NOH-bil". */
+  /**
+   * A plain read-it-like-this respelling, e.g. "chur-NOH-bil". The broadcast trade marks
+   * the STRESSED syllable in CAPITALS and hyphenates syllables (BBC Pronunciation Unit,
+   * AP; `research/pronunciation-guides.md` §A1/§A3). That caps-for-stress convention is a
+   * written HINT only — the studio never parses it, enforces it, or auto-capitalises: a
+   * guessed pronunciation is exactly the confident wrong answer this record refuses.
+   */
   respelling: string
   /** Optional IPA, for whoever wants the exact form. Absent rather than empty. */
   ipa?: string
@@ -193,6 +199,25 @@ export interface PronunciationTerm {
    * not a pronunciation guide. Absent rather than empty, like `ipa`.
    */
   transliteration?: string
+  /**
+   * Optional variety/dialect LABEL for this reading — "British", "US", "Indian", or a
+   * person's own preferred pronunciation (LEX-027). Free text on purpose, like `ipa`: a
+   * variety is an open-ended, growing label the way OED's own regional-pronunciation set
+   * is, never a closed enum a product could own (`research/pronunciation-guides.md` §C3).
+   * Absent rather than empty.
+   */
+  variant?: string
+  /**
+   * Optional first-mention ANCHOR into the script (ADR 0073) — where the pronouncer is
+   * shown INLINE, the broadcast/VO trade's at-first-mention convention
+   * (`research/pronunciation-guides.md` §A2). A term without one is a standing-list
+   * reference only; a term GAINS one when the writer selects its first mention. It rides
+   * the same durable `RangeAnchor` substrate a screen note and a shot row use, so it
+   * detaches visibly when the line is rewritten (ADR 0019) — and the TERM survives that
+   * detach (its content is real, unlike a do-not-translate mark whose whole record IS the
+   * anchor). Absent rather than a detached placeholder.
+   */
+  anchor?: RangeAnchor
 }
 
 /* ---- shorts ----------------------------------------------------------------
@@ -466,6 +491,16 @@ function readTerms(value: unknown): PronunciationTerm[] | undefined {
     if (ipa) term.ipa = ipa
     const transliteration = readText(raw.transliteration).trim()
     if (transliteration) term.transliteration = transliteration
+    const variant = readText(raw.variant).trim()
+    if (variant) term.variant = variant
+    // The first-mention anchor (ADR 0073), read with the same tolerance the anchored
+    // family uses (`readDoNotTranslate`): a term with a damaged or duplicate anchor reads
+    // as an UNANCHORED term rather than a reason the document will not open. The anchor's
+    // own id is deduped against every id already seen, exactly like a screen note's.
+    if (isAnchor(raw.anchor) && !seen.has(raw.anchor.id)) {
+      seen.add(raw.anchor.id)
+      term.anchor = structuredClone(raw.anchor)
+    }
     // A BLANK term is kept, unlike a blank shot row. The difference is who created it:
     // every section has a shot row whether anyone wanted one or not, so an empty one is
     // residue — while a pronunciation row exists only because the writer pressed "Add",
@@ -619,7 +654,7 @@ export function addPronunciationTerm(deliverables: Deliverables, id: string): De
 export function setPronunciationField(
   deliverables: Deliverables,
   id: string,
-  field: 'term' | 'respelling' | 'ipa' | 'transliteration',
+  field: 'term' | 'respelling' | 'ipa' | 'transliteration' | 'variant',
   value: string,
 ): Deliverables {
   const terms = deliverables.terms ?? []
@@ -628,7 +663,7 @@ export function setPronunciationField(
   const current = terms[index]
   if (!current) return deliverables
   const next: PronunciationTerm = { ...current }
-  if (field === 'ipa' || field === 'transliteration') {
+  if (field === 'ipa' || field === 'transliteration' || field === 'variant') {
     if ((current[field] ?? '') === value) return deliverables
     // Residue-free: an emptied field loses its key rather than storing "" (the `ipa` rule).
     if (value.trim()) next[field] = value
@@ -652,6 +687,113 @@ export function removePronunciationTerm(deliverables: Deliverables, id: string):
   if (!terms.some((term) => term.id === id)) return deliverables
   const next: Deliverables = { ...deliverables }
   const remaining = terms.filter((term) => term.id !== id)
+  if (remaining.length > 0) next.terms = remaining
+  else delete next.terms
+  return next
+}
+
+/* ---- pronunciation anchoring (ADR 0073) ------------------------------------
+ *
+ * A pronunciation term GAINS a first-mention anchor when the writer selects its mention in
+ * the script — the broadcast/VO at-first-mention convention (`research/pronunciation-
+ * guides.md` §A2). The anchor rides the SAME durable-range substrate a screen note and a
+ * shot row use, so capture, re-anchor and detach are the family's own moves; the capture
+ * itself happens in `document.ts` (`createPronunciationAnchor`), through the one shared
+ * `captureDurableTextRange`.
+ *
+ * The one place a pronunciation term differs from the do-not-translate mark: the mark IS
+ * its anchor (nothing survives a detach), while a term has real content — `term`,
+ * `respelling`, `variant` — that outlives its anchor. So a REWRITE of the anchored line
+ * detaches the anchor but keeps the term in the standing list (`reanchorPronunciationTerms`
+ * below). A CUT of the whole section is different: the anchored term travels with the cut
+ * exactly like every other anchored deliverable (`removePronunciationTermsForSection` +
+ * the slice/restore below), so a removed section leaves no term anchored to words that are
+ * no longer there — and a restore brings the term and its anchor back together.
+ */
+
+export interface PronunciationAnchorStamp {
+  termId: string
+  anchorId: string
+  now: string
+}
+
+/** A new pronunciation term over an already-captured durable range, pre-filled with the
+ *  selected words as the term (the respelling is the writer's to add). */
+export function makeAnchoredPronunciationTerm(
+  sectionId: string,
+  stamp: PronunciationAnchorStamp,
+  captured: DurableTextRange,
+): PronunciationTerm {
+  return {
+    id: stamp.termId,
+    term: captured.quote.trim(),
+    respelling: '',
+    anchor: { ...captured, sectionId },
+  }
+}
+
+/** Append an anchored term, refusing a duplicate term id or a duplicate anchor id (its own
+ *  or any other term's). Same reference on refusal. */
+export function addAnchoredPronunciationTerm(
+  deliverables: Deliverables,
+  term: PronunciationTerm,
+): Deliverables {
+  const terms = deliverables.terms ?? []
+  const ids = new Set(terms.flatMap((item) => (item.anchor ? [item.id, item.anchor.id] : [item.id])))
+  if (ids.has(term.id) || (term.anchor && ids.has(term.anchor.id))) return deliverables
+  return { ...deliverables, terms: [...terms, term] }
+}
+
+export const pronunciationTermsForSection = (
+  deliverables: Deliverables,
+  sectionId: string,
+): PronunciationTerm[] =>
+  (deliverables.terms ?? []).filter((term) => term.anchor?.sectionId === sectionId)
+
+/** Re-anchor every anchored term in one section against its new body — the screen-note
+ *  move, so it detaches when a comment would. The TERM is kept; only its anchor changes
+ *  (or becomes detached), because a term's content survives its anchor (ADR 0073). */
+export function reanchorPronunciationTerms(
+  deliverables: Deliverables,
+  sectionId: string,
+  nextBody: string,
+): Deliverables {
+  const terms = deliverables.terms
+  if (!terms) return deliverables
+  let changed = false
+  const list = terms.map((term) => {
+    if (term.anchor?.sectionId !== sectionId) return term
+    const anchor: RangeAnchor = { ...reanchorDurableTextRange(term.anchor, nextBody), sectionId }
+    if (JSON.stringify(anchor) === JSON.stringify(term.anchor)) return term
+    changed = true
+    return { ...term, anchor }
+  })
+  return changed ? { ...deliverables, terms: list } : deliverables
+}
+
+/** Drop the anchor from one term, keeping the term (ADR 0073) — the writer un-places a
+ *  first mention without losing the respelling they wrote. Same reference when the term is
+ *  missing or already unanchored. */
+export function clearPronunciationAnchor(deliverables: Deliverables, termId: string): Deliverables {
+  const terms = deliverables.terms ?? []
+  const index = terms.findIndex((term) => term.id === termId)
+  if (index === -1 || !terms[index]?.anchor) return deliverables
+  const list = [...terms]
+  const { anchor: _anchor, ...rest } = terms[index] as PronunciationTerm & { anchor: RangeAnchor }
+  list[index] = rest
+  return { ...deliverables, terms: list }
+}
+
+/** Drop every anchored term belonging to a section — the move a Cut makes (ADR 0073).
+ *  Unanchored, document-wide terms are never touched. */
+export function removePronunciationTermsForSection(
+  deliverables: Deliverables,
+  sectionId: string,
+): Deliverables {
+  const terms = deliverables.terms ?? []
+  const remaining = terms.filter((term) => term.anchor?.sectionId !== sectionId)
+  if (remaining.length === terms.length) return deliverables
+  const next: Deliverables = { ...deliverables }
   if (remaining.length > 0) next.terms = remaining
   else delete next.terms
   return next
@@ -956,6 +1098,10 @@ export function sliceDeliverablesForSection(
   if (shots.length > 0) slice.shots = structuredClone(shots)
   const dnt = doNotTranslateForSection(deliverables, sectionId)
   if (dnt.length > 0) slice.doNotTranslate = structuredClone(dnt)
+  // Anchored pronunciation terms travel with the cut (ADR 0073) — only the terms whose
+  // first mention is IN this section; unanchored, document-wide terms never leave the list.
+  const anchoredTerms = pronunciationTermsForSection(deliverables, sectionId)
+  if (anchoredTerms.length > 0) slice.terms = structuredClone(anchoredTerms)
   const short = deliverables.shorts?.[sectionId]
   if (short) slice.shorts = { [sectionId]: { ...short } }
   return slice
@@ -984,10 +1130,14 @@ export function restoreDeliverablesForSection(
     (slice as { deliveries?: unknown }).deliveries,
   )
   const dnt = slice.doNotTranslate ?? []
+  // The slice's pronunciation terms are anchored ones (ADR 0073); an unanchored term is
+  // never sliced. They restore all-or-nothing on any id clash, the family's own rule.
+  const anchoredTerms = (slice.terms ?? []).filter((term) => term.anchor)
   const owned = new Set([
     ...(deliverables.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]),
     ...(deliverables.shots ?? []).flatMap((row) => [row.id, row.anchor.id]),
     ...(deliverables.doNotTranslate ?? []).flatMap((mark) => [mark.id, mark.anchor.id]),
+    ...(deliverables.terms ?? []).flatMap((term) => (term.anchor ? [term.id, term.anchor.id] : [term.id])),
   ])
   if (notes.some((note) => note.anchor.sectionId !== sectionId || owned.has(note.id) || owned.has(note.anchor.id))) {
     return deliverables
@@ -998,10 +1148,14 @@ export function restoreDeliverablesForSection(
   if (dnt.some((mark) => mark.anchor.sectionId !== sectionId || owned.has(mark.id) || owned.has(mark.anchor.id))) {
     return deliverables
   }
+  if (anchoredTerms.some((term) => term.anchor?.sectionId !== sectionId || owned.has(term.id) || (term.anchor && owned.has(term.anchor.id)))) {
+    return deliverables
+  }
   let next: Deliverables = { ...deliverables }
   if (notes.length > 0) next.screenNotes = [...(deliverables.screenNotes ?? []), ...structuredClone(notes)]
   if (shots.length > 0) next.shots = [...(deliverables.shots ?? []), ...structuredClone(shots)]
   if (dnt.length > 0) next.doNotTranslate = [...(deliverables.doNotTranslate ?? []), ...structuredClone(dnt)]
+  if (anchoredTerms.length > 0) next.terms = [...(deliverables.terms ?? []), ...structuredClone(anchoredTerms)]
   const short = slice.shorts?.[sectionId]
   if (short && !next.shorts?.[sectionId]) {
     next = withKeyed(next, 'shorts', { ...(next.shorts ?? {}), [sectionId]: short })
@@ -1314,7 +1468,22 @@ export function remapDeliverables(
     }))
   }
   if (deliverables.terms) {
-    next.terms = deliverables.terms.map((term) => ({ ...term, id: mapOwnedId(term.id) }))
+    // Re-mint the term id AND, where the term is anchored (ADR 0073), its anchor id and
+    // section — a copy shares no id with its source and re-points at the copy's own
+    // section, exactly like every other anchored kind above.
+    next.terms = deliverables.terms.map((term) =>
+      term.anchor
+        ? {
+            ...structuredClone(term),
+            id: mapOwnedId(term.id),
+            anchor: {
+              ...term.anchor,
+              id: mapOwnedId(term.anchor.id),
+              sectionId: mapSectionId(term.anchor.sectionId),
+            },
+          }
+        : { ...term, id: mapOwnedId(term.id) },
+    )
   }
   return next
 }

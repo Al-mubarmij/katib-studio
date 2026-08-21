@@ -656,7 +656,7 @@ function pronunciationPage(): HelpPage {
     title: 'Pronunciation',
     summary: 'How you want each name said, written by you.',
     section: 'Deliverables',
-    keywords: ['names', 'ipa', 'respelling', 'say', 'transliteration', 'romanization'],
+    keywords: ['names', 'ipa', 'respelling', 'say', 'transliteration', 'romanization', 'stress', 'variant', 'dialect', 'first mention'],
     blocks: [
       {
         kind: 'para',
@@ -664,11 +664,19 @@ function pronunciationPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'Both are yours to write. Nothing here guesses a pronunciation from spelling, and nothing checks one — a guessed pronunciation of a name is exactly the kind of confident wrong answer this studio refuses to give.',
+        text: 'Write the respelling the way broadcasters do: split the word into syllables with hyphens, and put the STRESSED syllable in capitals — chur-NOH-bil, SOHN-ya. That is only a hint to help you write it clearly; the studio never changes your capitals, never checks them, and never guesses a pronunciation from spelling — a guessed pronunciation of a name is exactly the confident wrong answer this studio refuses to give.',
+      },
+      {
+        kind: 'para',
+        text: 'Variant is an optional field for the reading’s variety — “British”, “US”, “Indian”, or how one particular person says their own name. It is free text on purpose: the world’s Englishes and dialects are an open, growing list, not a fixed menu.',
       },
       {
         kind: 'para',
         text: 'Transliteration is a third, optional field, and it is a different thing from the other two: it is the written Latin-letter form of the name (or vice-versa) — how it is spelled in another script — not a guide to how it sounds.',
+      },
+      {
+        kind: 'para',
+        text: 'To place a guide where it is read, select the word at its first mention in the script and add a pronunciation from the Insert or right-click menu. The respelling then stands in small print right after the word, and shows in the teleprompter too — the broadcaster’s own habit of putting the pronouncer in parentheses at first mention. Rewrite that word and the inline guide lets go, but the term stays in this list.',
       },
     ],
   }
