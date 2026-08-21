@@ -59,6 +59,10 @@ const CENSUS: readonly string[] = [
   // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
   // from the owner's 2026-08-21 test-pass audit.
   'pages/editor/materials/MaterialReader.tsx',
+  // The script-timed Preview lens (ADR 0074) — its one new surface, the universal
+  // video-player control bar, transcribed from the browser-native `<video>` baseline +
+  // YouTube's two additions + Video.js's seek-bar, in the video-player corpus entry.
+  'pages/editor/PreviewLens.tsx',
 ]
 
 /**

@@ -5,6 +5,7 @@ import {
   blankPackagingOption,
   chapterFindings,
   chapterLines,
+  chaptersTotalSeconds,
   derivedChapters,
   descriptionFoldIndex,
   emptyPackaging,
@@ -20,8 +21,10 @@ import {
   setPrimaryPackagingOption,
   sourceLines,
   thumbnailWordCount,
+  sectionAtFrontTime,
   updatePackagingOption,
   videoPromise,
+  type DerivedChapter,
   type Packaging,
 } from './packaging'
 import { duplicateDocument, sectionFrontTimeSeconds, type StudioDocument } from './document'
@@ -424,5 +427,58 @@ describe('remapPackaging (Duplicate and .ktb import)', () => {
 describe('blankPackagingOption', () => {
   it('mints an id when none is given, so two blanks are never the same row', () => {
     expect(blankPackagingOption().id).not.toBe(blankPackagingOption().id)
+  })
+})
+
+describe('sectionAtFrontTime — derivedChapters read backwards (ADR 0074)', () => {
+  // Three chapters on the running clock: [0,10) [10,25) [25,40). The last chapter ends
+  // at 40, which is chaptersTotalSeconds.
+  const chapters: DerivedChapter[] = [
+    { sectionId: 'a', label: 'A', edited: false, startSeconds: 0, durationSeconds: 10, stamp: '00:00' },
+    { sectionId: 'b', label: 'B', edited: false, startSeconds: 10, durationSeconds: 15, stamp: '00:10' },
+    { sectionId: 'c', label: 'C', edited: false, startSeconds: 25, durationSeconds: 15, stamp: '00:25' },
+  ]
+
+  it('resolves both directions: a section maps to its start, and each start maps back', () => {
+    // derivedChapters gives "section → start"; sectionAtFrontTime is its inverse. Each
+    // start lands inside its own half-open interval, never the previous one.
+    for (const chapter of chapters) {
+      expect(sectionAtFrontTime(chapters, chapter.startSeconds)?.sectionId).toBe(chapter.sectionId)
+    }
+  })
+
+  it('contains T on the half-open interval [start, start+duration)', () => {
+    expect(sectionAtFrontTime(chapters, 0)?.sectionId).toBe('a')
+    expect(sectionAtFrontTime(chapters, 9.99)?.sectionId).toBe('a')
+    // The boundary belongs to the NEXT chapter — [start, end) is half-open, matching
+    // TextTrack.activeCues and derivedChapters' own cumulative starts.
+    expect(sectionAtFrontTime(chapters, 10)?.sectionId).toBe('b')
+    expect(sectionAtFrontTime(chapters, 24.9)?.sectionId).toBe('b')
+    expect(sectionAtFrontTime(chapters, 25)?.sectionId).toBe('c')
+    expect(sectionAtFrontTime(chapters, 39.9)?.sectionId).toBe('c')
+  })
+
+  it('a playhead at or past the end resolves to the last chapter, not to nothing', () => {
+    expect(sectionAtFrontTime(chapters, 40)?.sectionId).toBe('c')
+    expect(sectionAtFrontTime(chapters, 999)?.sectionId).toBe('c')
+    expect(chaptersTotalSeconds(chapters)).toBe(40)
+  })
+
+  it('a negative T clamps to the first chapter, and an empty list is null', () => {
+    expect(sectionAtFrontTime(chapters, -5)?.sectionId).toBe('a')
+    expect(sectionAtFrontTime([], 3)).toBeNull()
+    expect(chaptersTotalSeconds([])).toBe(0)
+  })
+
+  it('skips a zero-duration (empty) section, since it takes no time on the clock', () => {
+    // b is an empty section: [10,10). No T can be inside it, so scrubbing never lands
+    // there — the section after it owns the same instant.
+    const withEmpty: DerivedChapter[] = [
+      { sectionId: 'a', label: 'A', edited: false, startSeconds: 0, durationSeconds: 10, stamp: '00:00' },
+      { sectionId: 'b', label: 'B', edited: false, startSeconds: 10, durationSeconds: 0, stamp: '00:10' },
+      { sectionId: 'c', label: 'C', edited: false, startSeconds: 10, durationSeconds: 20, stamp: '00:10' },
+    ]
+    expect(sectionAtFrontTime(withEmpty, 10)?.sectionId).toBe('c')
+    expect(sectionAtFrontTime(withEmpty, 9.5)?.sectionId).toBe('a')
   })
 })

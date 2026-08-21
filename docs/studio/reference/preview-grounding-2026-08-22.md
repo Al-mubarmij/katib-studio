@@ -1,5 +1,14 @@
 # The script-timed preview — the grounded spec (2026-08-22)
 
+> **Status (2026-08-22): BUILT as ADR 0074** — the fifth read lens (`PreviewLens`), scrub +
+> play with the four timed overlay layers, from this spec. Both forks decided (A = both scrub
+> AND play; B = a fifth lens). The one new surface (the control bar) is transcribed from §1;
+> `sectionAtFrontTime` is the core reader for §2; overlays reuse `LowerThirdFrame`/
+> `QuoteCardFrame` and `captionsFromSections`; the camera cut list walks `ShotRow.delivery`.
+> Play is delegated to an injected driver (default `wallClockDriver`); lens registration into
+> `EditorPage.tsx`/`ProseCanvas` and the teleprompter-engine play wiring are the
+> orchestrator's integration step (see ADR 0074 § Integration).
+
 **What this is.** The durable, on-disk grounding for the script-timed preview — a
 preview screen that plays the script through as a video mockup, using the timing the
 studio already estimates: teleprompter words scrolling at the script's pace, and

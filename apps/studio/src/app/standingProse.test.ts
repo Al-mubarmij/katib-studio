@@ -280,6 +280,13 @@ const TABLE: StandingNoteRow[] = [
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },
+  {
+    file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
+    line: 362,
+    classes: 'w-note pv-estimate',
+    reason:
+      'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview), and each overlay carries its own “a drawing, never a file” caption.',
+  },
 ]
 
 const ROOT = resolve(process.cwd(), '../..')

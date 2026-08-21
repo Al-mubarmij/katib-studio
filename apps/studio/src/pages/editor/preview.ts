@@ -1,0 +1,275 @@
+import {
+  captionsFromSections,
+  deliverablesOf,
+  derivedChapters,
+  screenNotesOfKind,
+  sectionAtFrontTime,
+  validHeldBeats,
+  type CaptionCue,
+  type DerivedChapter,
+  type Format,
+  type ScreenNote,
+  type StudioDocument,
+} from '@katib/core'
+import { deliveryMarkLabel, type DeliverablesProfile } from '@katib/packs'
+
+/**
+ * THE PREVIEW LENS — pure arithmetic (ADR 0074).
+ *
+ * Every number below is `derivedChapters()` read forward or backward — no new clock is
+ * invented (ADR 0051). The seek bar's fill is `currentTime / totalSeconds` (Video.js
+ * `seek-bar.js`); the "what is on screen" state is `sectionAtFrontTime`, the
+ * interval-containment scan `TextTrack.activeCues` runs on every `timeupdate`. This module
+ * holds only the data derivations and the play-driver seam; the drawing lives in
+ * `PreviewLens.tsx`.
+ */
+
+/** The four overlay layers a script-timed preview can composite over the reading surface. */
+export type PreviewLayer = 'captions' | 'lower-third' | 'quote-card' | 'camera'
+
+/**
+ * How long an on-screen graphic (a lower third or a quote card) stays up in the preview.
+ *
+ * Broadcast practice converges on a short, BOUNDED window — sources vary (3–6s, 5–7s,
+ * 5–10s) but agree it is never left up indefinitely
+ * (`research/video-player-and-preview-patterns.md` §4). Five seconds sits inside that
+ * cited band. It is a CONVENTION, shown as one and labelled as one — NOT a measurement,
+ * and NOT derived from word count (no source ties a graphic's duration to how many words
+ * its anchor holds).
+ */
+export const GRAPHIC_WINDOW_SECONDS = 5
+
+/** The seek bar's fill: `currentTime / duration`, clamped to 0..1 (Video.js seek-bar). */
+export function seekPercent(currentSeconds: number, totalSeconds: number): number {
+  if (!(totalSeconds > 0)) return 0
+  return Math.min(1, Math.max(0, currentSeconds / totalSeconds))
+}
+
+/** The inverse the seek bar runs on drag: a fraction across the bar → a clock time. */
+export function seekTimeFromPercent(percent: number, totalSeconds: number): number {
+  return Math.min(1, Math.max(0, percent)) * Math.max(0, totalSeconds)
+}
+
+/**
+ * The chapter list this script makes, timed by the studio's own speaking clock — the
+ * same construction Packaging's Timeline uses (`PackagingView.tsx`), lifted here so the
+ * preview scrubs along exactly the chapters the writer sees on the Timeline. Held silence
+ * is added to the section that holds it, and only when the Format declares that lane
+ * (ADR 0017).
+ */
+export function previewChapters(
+  doc: StudioDocument,
+  format: Format | null,
+  tempo: number,
+): DerivedChapter[] {
+  const declaresBeats = format?.timelineLanes.includes('held-beats') === true
+  const beats = declaresBeats ? validHeldBeats(doc) : []
+  return derivedChapters(doc, {
+    speakingWpm: tempo,
+    heldSecondsForSection: (sectionId) =>
+      beats
+        .filter((beat) => beat.sectionId === sectionId)
+        .reduce((total, beat) => total + beat.durationSeconds, 0),
+  })
+}
+
+/** A per-section `{ start, duration }` lookup, so a note or a shot reads its section's clock. */
+export function sectionWindows(
+  chapters: readonly DerivedChapter[],
+): Map<string, { start: number; duration: number }> {
+  const map = new Map<string, { start: number; duration: number }>()
+  for (const chapter of chapters) {
+    map.set(chapter.sectionId, { start: chapter.startSeconds, duration: chapter.durationSeconds })
+  }
+  return map
+}
+
+/** One drawn overlay and the clock window it is up for. `end` is exclusive. */
+export interface OverlayWindow {
+  id: string
+  startSeconds: number
+  endSeconds: number
+  note: ScreenNote
+}
+
+/** Is `seconds` inside `[start, end)` — the same half-open test the scrub mapping runs. */
+export function isActiveAt(window: { startSeconds: number; endSeconds: number }, seconds: number): boolean {
+  return seconds >= window.startSeconds && seconds < window.endSeconds
+}
+
+/**
+ * The on-screen graphics of one kind (lower-third or quote-card), each with its clock
+ * window: its anchor section's front-time is the START, and the window runs the cited
+ * `GRAPHIC_WINDOW_SECONDS` convention — never a words-based duration (§4). A note whose
+ * section has no clock (an orphaned anchor) is dropped rather than pinned at zero.
+ */
+export function graphicOverlays(
+  doc: StudioDocument,
+  chapters: readonly DerivedChapter[],
+  kind: 'lower-third' | 'quote-card',
+): OverlayWindow[] {
+  const windows = sectionWindows(chapters)
+  const out: OverlayWindow[] = []
+  for (const note of screenNotesOfKind(deliverablesOf(doc), kind)) {
+    const section = windows.get(note.anchor.sectionId)
+    if (!section) continue
+    out.push({
+      id: note.id,
+      startSeconds: section.start,
+      endSeconds: section.start + GRAPHIC_WINDOW_SECONDS,
+      note,
+    })
+  }
+  return out
+}
+
+/** One camera cut: the second it happens, the delivery id it switches to, and its label. */
+export interface CameraCut {
+  seconds: number
+  deliveryId: string
+  label: string
+}
+
+/**
+ * The camera cut list — the studio's own equivalent of Premiere's "generate cuts on the
+ * timeline" (`research/video-player-and-preview-patterns.md` §6). Every delivery-bearing
+ * shot row, walked in front-time order (its section's start, then its anchor offset within
+ * the section), reading each row's pack-declared `delivery` — main / cam 1 / cam 2 and the
+ * other four ids are DATA (`profile.deliveryMarks`), not a UI label invented here. A row
+ * with no `delivery` records no cut, so the previously live angle persists (§6). Timing is
+ * section-granular, the same honest spine the captions and the scrub bar use.
+ */
+export function cameraCutList(
+  doc: StudioDocument,
+  chapters: readonly DerivedChapter[],
+  profile: DeliverablesProfile | null,
+): CameraCut[] {
+  if (!profile || profile.deliveryMarks.length === 0) return []
+  const windows = sectionWindows(chapters)
+  const rows = (deliverablesOf(doc).shots ?? [])
+    .filter((row) => Boolean(row.delivery) && windows.has(row.anchor.sectionId))
+    .map((row) => ({
+      seconds: windows.get(row.anchor.sectionId)!.start,
+      offset: row.anchor.start,
+      deliveryId: row.delivery!,
+    }))
+    .sort((a, b) => a.seconds - b.seconds || a.offset - b.offset)
+  return rows.map((row) => ({
+    seconds: row.seconds,
+    deliveryId: row.deliveryId,
+    label: deliveryMarkLabel(profile, row.deliveryId),
+  }))
+}
+
+/** The angle live at `seconds`: the last cut at or before it, or null before the first cut. */
+export function activeCameraAt(cuts: readonly CameraCut[], seconds: number): CameraCut | null {
+  let live: CameraCut | null = null
+  for (const cut of cuts) {
+    if (cut.seconds <= seconds) live = cut
+    else break
+  }
+  return live
+}
+
+/** The caption cues of the section showing at `seconds` — WebVTT's section-level anchor (§3). */
+export function activeCaptionCues(
+  doc: StudioDocument,
+  chapters: readonly DerivedChapter[],
+  seconds: number,
+  rules: { charactersPerLine: number; linesPerCaption: number },
+): CaptionCue[] {
+  const chapter = sectionAtFrontTime(chapters, seconds)
+  if (!chapter) return []
+  const section = doc.sections.find((candidate) => candidate.id === chapter.sectionId)
+  if (!section) return []
+  return captionsFromSections([{ id: section.id, body: section.body }], rules)
+}
+
+/** Which overlay layers this document actually carries — availability is DATA (ADR 0002). */
+export interface AvailableLayers {
+  captions: boolean
+  'lower-third': boolean
+  'quote-card': boolean
+  camera: boolean
+}
+
+/**
+ * A layer's toggle only appears when the document HAS that layer's content, so a project
+ * type that ships no shot list simply shows no camera layer, with no code change — the
+ * data drives it, never a hardcoded "always four layers".
+ */
+export function availableLayers(
+  doc: StudioDocument,
+  chapters: readonly DerivedChapter[],
+  profile: DeliverablesProfile | null,
+): AvailableLayers {
+  const deliverables = deliverablesOf(doc)
+  const hasProse = doc.sections.some((section) => section.body.trim().length > 0)
+  return {
+    captions: hasProse,
+    'lower-third': screenNotesOfKind(deliverables, 'lower-third').length > 0,
+    'quote-card': screenNotesOfKind(deliverables, 'quote-card').length > 0,
+    camera: cameraCutList(doc, chapters, profile).length > 0,
+  }
+}
+
+/* ---- the play driver seam (ADR 0074) --------------------------------------------------
+ *
+ * PLAY is delegated, never re-implemented. The lens owns one master clock (currentTime in
+ * seconds); a driver advances it and the reading surface + overlays follow. In isolation
+ * the lens uses `wallClockDriver` below — a requestAnimationFrame loop stepping the clock
+ * by elapsed-delta, the SAME rAF-plus-elapsed-delta mechanism `TeleprompterLens.tsx`'s
+ * scroll engine runs (§7), advancing seconds instead of pixels. At integration the
+ * orchestrator may pass a driver built from the teleprompter engine's own extracted step,
+ * so play scrolls exactly as the Teleprompter lens does — one engine, not two.
+ */
+
+export interface PreviewPlayDriver {
+  /**
+   * Begin advancing from `fromSeconds` toward `totalSeconds`. Call `onFrame(seconds)` each
+   * frame with the new clock position, and `onEnd()` once it reaches the end. Return a
+   * function that stops the run.
+   */
+  start(args: {
+    fromSeconds: number
+    totalSeconds: number
+    onFrame: (seconds: number) => void
+    onEnd: () => void
+  }): () => void
+}
+
+/** The isolation-fallback driver: a real-time rAF clock (the teleprompter's own mechanism). */
+export const wallClockDriver: PreviewPlayDriver = {
+  start({ fromSeconds, totalSeconds, onFrame, onEnd }) {
+    if (!(totalSeconds > 0) || fromSeconds >= totalSeconds) {
+      onEnd()
+      return () => {}
+    }
+    let seconds = Math.max(0, fromSeconds)
+    let last: number | null = null
+    let frame = 0
+    const raf =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame
+        : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number
+    const cancel =
+      typeof cancelAnimationFrame === 'function'
+        ? cancelAnimationFrame
+        : (id: number) => clearTimeout(id)
+    const step = (now: number) => {
+      // seconds += elapsed-delta × 1s-per-1000ms — the teleprompter's `scrollTop += (now
+      // - last) * pxPerMs`, with the master clock as the quantity instead of scrollTop.
+      if (last !== null) seconds += (now - last) / 1000
+      last = now
+      if (seconds >= totalSeconds) {
+        onFrame(totalSeconds)
+        onEnd()
+        return
+      }
+      onFrame(seconds)
+      frame = raf(step)
+    }
+    frame = raf(step)
+    return () => cancel(frame)
+  },
+}

@@ -1,0 +1,212 @@
+/*
+ * THE PREVIEW LENS (ADR 0074) — the script-timed preview.
+ *
+ * A mock video STAGE (the reading surface plus the composited overlay layers) above the
+ * universal player CONTROL BAR. The stage takes N5's panel treatment, like the
+ * teleprompter's glass: it is a read surface, not the canvas. Every colour is a studio
+ * token, so it is correct in `paper` and `ink` alike. Nothing here draws footage — the
+ * frames are drawings, and the camera "angle" is a labelled badge.
+ */
+
+.pv-lens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  min-block-size: 0;
+}
+
+.pv-none {
+  margin: 0;
+  padding-block: var(--w-space-6);
+  color: var(--w-ink-secondary);
+  text-align: center;
+}
+
+/* The stage — a 16:9 mock video frame. */
+.pv-stage {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  max-block-size: min(60vh, 34rem);
+  overflow: hidden;
+  background-color: var(--w-surface-sunken);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+}
+
+.pv-stage--full {
+  max-block-size: min(80vh, 48rem);
+  max-inline-size: 100%;
+}
+
+/* The reading surface, filling the stage and scrolling with the clock. */
+.pv-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding-block: 22%;
+  padding-inline: var(--w-space-6);
+  text-align: center;
+  font-family: var(--w-font-ui);
+  font-weight: var(--w-weight-medium);
+  font-size: clamp(1.25rem, 3.2vw, 2rem);
+  line-height: 1.5;
+  color: var(--w-ink-primary);
+  scroll-behavior: auto;
+}
+
+.pv-block {
+  margin-block-end: var(--w-space-4);
+}
+
+.pv-cue {
+  margin: 0 0 var(--w-space-2);
+  font-size: 0.6em;
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pv-line {
+  margin: 0 0 0.35em;
+}
+
+/* The overlay layers, over the reading surface. Decorative echo of the clock state — the
+   authoritative readouts are the time and the layer toggles — so it never blocks a click. */
+.pv-overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Camera angle — a labelled badge, top-left, the multicam "which angle is live" made honest. */
+.pv-camera {
+  position: absolute;
+  inset-block-start: var(--w-space-3);
+  inset-inline-start: var(--w-space-3);
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--w-space-1) var(--w-space-2);
+  background-color: color-mix(in srgb, var(--w-ink-primary) 78%, transparent);
+  color: var(--w-surface-sunken);
+  border-radius: var(--w-radius-control);
+  font-family: var(--w-font-ui);
+}
+
+.pv-camera__label {
+  font-weight: var(--w-weight-medium);
+  font-size: 0.85rem;
+}
+
+.pv-camera__note {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+/* The drawn graphics reuse ScreenNotesView's `dl-frame` (§4/§5) — scaled and positioned as
+   overlays. Lower third sits low; a quote card sits centred, the "fullscreen" graphic shape. */
+.pv-overlay {
+  position: absolute;
+  inline-size: min(70%, 30rem);
+}
+
+.pv-overlay--lower {
+  inset-block-end: 8%;
+  inset-inline-start: 6%;
+}
+
+.pv-overlay--quote {
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Captions — WebVTT's own default box: bottom-anchored, centred (§3). */
+.pv-caption {
+  position: absolute;
+  inset-block-end: var(--w-space-4);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+
+.pv-caption__box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: 80%;
+  padding: 0.15em 0.5em;
+  background-color: color-mix(in srgb, var(--w-ink-primary) 82%, transparent);
+  color: var(--w-surface-sunken);
+  border-radius: var(--w-radius-control);
+  font-family: var(--w-font-ui);
+  font-size: clamp(0.9rem, 2vw, 1.15rem);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.pv-caption__line {
+  display: block;
+}
+
+/* THE CONTROL BAR — the one new surface (§1). */
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+
+.pv-seek {
+  flex: 1 1 12rem;
+  min-inline-size: 8rem;
+  accent-color: var(--w-line-strong);
+  cursor: pointer;
+}
+
+.pv-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}
+
+.pv-play[aria-pressed='true'],
+.pv-cc[aria-pressed='true'],
+.pv-full[aria-pressed='true'],
+.pv-layer[aria-pressed='true'] {
+  background-color: var(--w-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+}
+
+/* The settings gear's submenu — the YouTube-gear form of the per-layer toggles (§9). */
+.pv-settings {
+  position: relative;
+  display: inline-flex;
+}
+
+.pv-settings__menu {
+  position: absolute;
+  inset-block-end: calc(100% + var(--w-space-1));
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--w-space-2);
+  background-color: var(--w-surface-sunken);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+  white-space: nowrap;
+}
+
+.pv-estimate {
+  margin: 0;
+  color: var(--w-ink-secondary);
+}

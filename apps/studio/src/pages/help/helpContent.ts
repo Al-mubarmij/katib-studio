@@ -1035,6 +1035,51 @@ const TELEPROMPTER: HelpPage = {
   ],
 }
 
+/**
+ * THE PREVIEW LENS (ADR 0074). It plays the script through as a video mockup on the
+ * studio's own estimated clock — the same clock the chapters and the status bar read.
+ * Everything on the stage is a drawing or a labelled frame; there is no footage and no
+ * audio, because the studio ends before the shoot.
+ */
+const PREVIEW: HelpPage = {
+  id: 'preview',
+  title: 'The preview',
+  summary: 'The script played through as a video mockup — captions, on-screen text, quote cards and camera angles at the moment each is anchored to.',
+  section: 'Writing',
+  keywords: ['preview', 'play', 'scrub', 'seek', 'timeline', 'captions', 'lower third', 'quote card', 'camera', 'angle', 'overlay'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'View ▸ Preview, or the chip at the top of the page, plays the script through as a mock video frame: the words read past on the speaking clock, and your captions, on-screen text, quote cards and camera-angle calls appear over them at the moment each one is anchored to. It is a read-only view of the live script — nothing here is edited, nothing is a separate copy, and nothing is footage.',
+    },
+    {
+      kind: 'para',
+      text: 'Press Play to watch it read through, or drag the seek bar to jump to any moment and see what is on screen then. Both run on the studio’s own estimated clock — your words at your pace, plus any held silence — which is why every time shows a ~ in front of it. It is an estimate, not a measured runtime, and it is rougher the further into the script it sits.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'The seek bar and the time',
+          note: 'The playhead is the same front-time the chapters use, read backwards: drag it and the frame, the captions and the camera angle all follow. The ~ time is the estimate that position adds up to.',
+        },
+        {
+          term: 'Captions · On-screen text · Quote cards · Camera angle',
+          note: 'Each is drawn from what you already wrote — the caption draft, your lower thirds and quote cards, and each shot row’s delivery (main / cam 1 / cam 2). A layer only offers a toggle when your document actually carries it.',
+        },
+        {
+          term: 'It is a drawing, never footage',
+          note: 'A camera angle is a labelled frame, not a feed; an on-screen graphic is a drawing of where the words sit, never a file. The studio shows how it will look — it does not shoot it.',
+        },
+        {
+          term: 'Show and hide a layer',
+          note: 'Captions has its own button; the Layers control holds the rest. Turning a layer off only changes what the preview shows — it never touches the caption, the note or the shot row itself.',
+        },
+      ],
+    },
+  ],
+}
+
 /** TRANSLATIONS of the script, aligned by section (de-personalization #6). */
 const TRANSLATIONS: HelpPage = {
   id: 'deliverable.translations',
@@ -1083,6 +1128,7 @@ export function buildHelpPages(): HelpPage[] {
     WRITING,
     FORMATTING,
     TELEPROMPTER,
+    PREVIEW,
     RESEARCH,
     CRAFT,
     BRIEF,

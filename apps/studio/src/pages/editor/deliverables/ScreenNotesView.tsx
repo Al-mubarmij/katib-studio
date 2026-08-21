@@ -386,7 +386,7 @@ function SourceOrigin({
  * placeholder rectangle, a stated aspect, and the words where they would sit. It says
  * it is a drawing, and it draws nothing it does not know.
  */
-function LowerThirdFrame({ note }: { note: ScreenNote }) {
+export function LowerThirdFrame({ note }: { note: ScreenNote }) {
   return (
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
@@ -413,7 +413,7 @@ function LowerThirdFrame({ note }: { note: ScreenNote }) {
  * file (de-personalization #5, refining ADR 0025). The words are `quoteText`, the outside
  * voice the writer authored — never `anchor.quote`, which is the POSITION, not the text.
  */
-function QuoteCardFrame({
+export function QuoteCardFrame({
   note,
   doc,
   materialSource,

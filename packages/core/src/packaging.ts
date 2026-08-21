@@ -529,6 +529,44 @@ export function derivedChapters(
   })
 }
 
+/**
+ * The chapter SHOWING at front-time `T` — `derivedChapters()` read the other direction
+ * (ADR 0074, the script-timed Preview lens).
+ *
+ * Scrubbing a preview to a moment is the inverse of the chapter derivation: instead of
+ * "section N → its start", it is "given `T`, which section's `[startSeconds, startSeconds
+ * + durationSeconds)` contains it". That half-open interval-containment scan is exactly
+ * the shape the browser's own `TextTrack.activeCues` runs on every `timeupdate` — the set
+ * of cues whose interval contains the current position — and it reuses the numbers
+ * `derivedChapters()` already derived, so the preview invents no new clock (ADR 0051).
+ *
+ * Two edges, handled the way the interval model itself dictates. An empty section has
+ * `durationSeconds` 0, so no `T` ever satisfies `T < start + 0`; it is skipped, which is
+ * right — it takes no time on the running clock. And at or past the end of the last
+ * chapter, where the half-open intervals no longer reach, the last chapter is returned,
+ * so a playhead dragged to the very end still resolves to "what is on screen" rather than
+ * to nothing. Returns null only for an empty list.
+ */
+export function sectionAtFrontTime(
+  chapters: readonly DerivedChapter[],
+  seconds: number,
+): DerivedChapter | null {
+  if (chapters.length === 0) return null
+  const t = Math.max(0, seconds)
+  for (const chapter of chapters) {
+    if (t >= chapter.startSeconds && t < chapter.startSeconds + chapter.durationSeconds) {
+      return chapter
+    }
+  }
+  return chapters[chapters.length - 1] ?? null
+}
+
+/** The whole running length a chapter list describes: the last chapter's end. */
+export function chaptersTotalSeconds(chapters: readonly DerivedChapter[]): number {
+  const last = chapters[chapters.length - 1]
+  return last ? last.startSeconds + last.durationSeconds : 0
+}
+
 /** The destination's chapter rules, passed in so core never imports a pack. */
 export interface ChapterRules {
   firstStamp: string
