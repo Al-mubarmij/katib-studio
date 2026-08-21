@@ -953,7 +953,7 @@ const FORMATTING: HelpPage = {
       // "A small bar appears over them" named the floating selection bar ADR 0055
       // removed; corrected to the standing toolbar rather than left stale.
       kind: 'para',
-      text: 'Select some words, then reach for the toolbar above the page: bold, italic, underline, strikethrough, highlight and text colour. ⌘B, ⌘I and ⌘U cover the first three; the rest are on the toolbar and in the Edit menu — the toolbar is the quick way, never the only way. A strikethrough draws a line through the words but changes nothing else: they are still counted, still on both clocks and still read out, because it is a mark over your text, not a way to cut it (for that, delete the words or use Cuts).',
+      text: 'Select some words, then reach for the toolbar above the page: bold, italic, underline, strikethrough, highlight and text colour. ⌘B, ⌘I and ⌘U cover the first three and ⌘⇧X strikes through; highlight and text colour are on the toolbar and in the Edit menu — the toolbar is the quick way, never the only way. A strikethrough draws a line through the words but changes nothing else: they are still counted, still on both clocks and still read out, because it is a mark over your text, not a way to cut it (for that, delete the words or use Cuts).',
     },
     {
       kind: 'para',

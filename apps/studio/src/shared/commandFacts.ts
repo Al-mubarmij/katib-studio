@@ -132,16 +132,18 @@ export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
 }
 
 /**
- * ⌘B / ⌘I / ⌘U are the three keys every editor carries. The other three take no key.
- * Highlight and text colour each need a swatch, so a bare chord would have to pick one
- * for the writer. Strikethrough could take one, but there is no UNIVERSAL chord for it
- * (Docs/Slack/GitHub ⌘⇧X, Notion ⌘⇧S, Word none) — so picking one would import a single
- * app's convention as if it were the standard, which the de-personalization pass exists
- * to avoid; a chosen chord is an owner follow-up (`OPEN-QUESTIONS.md`). ADR 0035 addendum.
+ * ⌘B / ⌘I / ⌘U are the three keys every editor carries. Highlight and text colour each
+ * need a swatch, so a bare chord would have to pick one for the writer — they stay keyless.
+ * Strikethrough had no UNIVERSAL chord (Docs/Slack/GitHub/Discord ⌘⇧X, Notion ⌘⇧S, Word
+ * none), so ADR 0035 shipped it keyless and left the choice to the owner; the owner chose
+ * **⌘⇧X** (A2b, 2026-08-21 — the most common in the modern web-editor cohort, ADR 0062). It
+ * clears BOTH shortcut guards: nothing else claims Mod+Shift+X (`shortcuts.test.ts`
+ * one-key-one-command), and X is not a browser-reserved chord (the A2d forbidden-key guard).
  * Platform-neutral, e.g. 'Mod+B' — `shared/shortcutLabel.ts` turns it into ⌘B / Ctrl+B.
  */
 export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
   bold: 'Mod+B',
   italic: 'Mod+I',
   underline: 'Mod+U',
+  strikethrough: 'Mod+Shift+X',
 }

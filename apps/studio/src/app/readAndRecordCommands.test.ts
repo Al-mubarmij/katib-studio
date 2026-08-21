@@ -136,13 +136,14 @@ describe('the six formatting rows (ADR 0035 §7 + addendum)', () => {
     expect(rows.map((row) => row.id)).toEqual(TEXT_MARK_KINDS.map((kind) => `edit.mark.${kind}`))
   })
 
-  it('carries ⌘B, ⌘I and ⌘U, and gives the other three kinds no key', () => {
+  it('carries ⌘B/⌘I/⌘U and strikethrough’s ⌘⇧X, and gives highlight and colour no key', () => {
     const shortcut = (kind: string) => byId(editorCtx(), `edit.mark.${kind}`)?.shortcut
     expect(shortcut('bold')).toBe('Mod+B')
     expect(shortcut('italic')).toBe('Mod+I')
     expect(shortcut('underline')).toBe('Mod+U')
-    // Strikethrough is keyless on purpose — no universal chord (ADR 0035 addendum).
-    expect(shortcut('strikethrough')).toBeUndefined()
+    // Strikethrough took ⌘⇧X — the owner’s A2b choice (ADR 0062). Highlight and colour
+    // stay keyless: a bare chord would have to pick a swatch for the writer.
+    expect(shortcut('strikethrough')).toBe('Mod+Shift+X')
     expect(shortcut('highlight')).toBeUndefined()
     expect(shortcut('color')).toBeUndefined()
   })

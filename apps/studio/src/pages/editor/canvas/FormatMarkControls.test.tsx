@@ -115,13 +115,14 @@ describe('the six formatting marks, in the research base\'s own order', () => {
     expect(onToggleMark).toHaveBeenCalledWith('strikethrough', undefined)
   })
 
-  it('strikethrough carries no keyboard shortcut — deliberately (ADR 0035 addendum)', () => {
-    // No universal chord exists for it, so it ships keyless like highlight and colour do,
-    // rather than importing one app's convention. Its tooltip is the bare name.
+  it('strikethrough carries ⌘⇧X — the owner’s chosen chord (A2b; ADR 0062)', () => {
+    // ADR 0035 shipped it keyless (no universal chord); the owner chose ⌘⇧X, the most
+    // common in the modern web-editor cohort. Its tooltip now names the key, like B/I/U.
     mount({ onToggleMark: () => undefined })
     const strike = named('Strikethrough')
-    expect(strike.getAttribute('aria-keyshortcuts')).toBeNull()
-    expect(strike.title).toBe('Strikethrough')
+    expect(strike.getAttribute('aria-keyshortcuts')).toBeTruthy()
+    expect(strike.title.startsWith('Strikethrough — ')).toBe(true)
+    expect(strike.title).toContain('X')
   })
 
   it('carries the name and the key in the tooltip, and the key in aria-keyshortcuts', () => {

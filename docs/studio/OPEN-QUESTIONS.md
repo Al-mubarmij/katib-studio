@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5 and A2d are BUILT** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; both in §C), **A2b, A3 are DECIDED** (A2b label-only pending build; A3 records-only — see each row's ► line), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5, A2d and A2b are BUILT** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; A2b strikethrough's ⌘⇧X, ADR 0062; all in §C), **A3 is DECIDED, records-only** (the "Minimal" name; the mode is unbuilt), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -46,25 +46,6 @@ sequenced, and it is a product question rather than a fix: two lenses that answe
 questions might read better as one table with columns, or might be two things a writer
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
-
-### A2b. Should strikethrough get a keyboard shortcut? — DECIDED, pending build
-
-**► DECIDED 2026-08-21 (owner, "go with all five"): the chord is ⌘⇧X.** Not yet wired — a
-Tier-1 execution item: add ⌘⇧X for strikethrough, checked against the duplicate-shortcut
-guard AND the A2d forbidden-key guard, then move this row to §C. Do NOT re-ask.
-
-Strikethrough shipped as the sixth mark (ADR 0035 addendum) **without a chord**, and
-deliberately: unlike ⌘B/⌘I/⌘U there is no universal one — Google Docs (Mac), Slack, GitHub
-and Discord use ⌘⇧X; Notion uses ⌘⇧S; Word ships none by default — so picking one would
-import a single app's convention as if it were the standard, the exact move the
-de-personalization pass exists to avoid. It is reachable from the contextual bar, the Edit
-menu and right-click, exactly as highlight and text colour are. **To close it:** the owner
-picks a chord (⌘⇧X is the most common in the modern web-editor cohort), and it is checked
-against the duplicate-shortcut guard AND the forbidden-key concern A2d raises (browsers
-eat some accel chords) before it is wired.
-
-_The original A2b — "should strikethrough become a sixth mark?" — is answered: yes, it
-shipped. See §C._
 
 ### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — RESEARCHED, awaiting owner's yes
 
@@ -427,8 +408,10 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
   removes nothing (the struck words stay counted, clocked and spoken), so the two are
   different operations — and every surveyed editor, including the genre peer Final Draft,
   ships strikethrough as an ordinary mark. It is a value-less span like B/I/U, rendered as
-  the semantic `<s>`. What is NOT yet decided is only its keyboard shortcut — see §A2b,
-  reframed to that remaining question.
+  the semantic `<s>`. **Its keyboard shortcut is now decided too** — the owner chose **⌘⇧X**
+  (`Mod+Shift+X`, the majority chord in the modern web-editor cohort) and it is wired
+  (2026-08-21, ADR 0062), checked against both the one-key-one-command guard and the A2d
+  forbidden-key guard. A2b is fully closed.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.
