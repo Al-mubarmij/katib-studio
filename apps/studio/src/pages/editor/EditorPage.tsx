@@ -67,7 +67,16 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { HANDOFF_NO_RECIPE_WHY, NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
-import { BookIcon, ClipIcon, EyeIcon, FocusIcon, LinkIcon, PrompterIcon } from '@/shared/icons'
+import {
+  BookIcon,
+  ClipIcon,
+  EyeIcon,
+  FocusIcon,
+  LinkIcon,
+  PanelLeftIcon,
+  PanelRightIcon,
+  PrompterIcon,
+} from '@/shared/icons'
 import {
   EDITOR_WIDTHS,
   isEditorWidth,
@@ -3686,18 +3695,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           a permanent panel toggle in its status bar at all times, and Word's status bar
           carries its own view controls. So Shelf and Findings landed here in N5.
 
-          THE CLUSTER NOW HOLDS EIGHT, AND THE BUDGET IS STILL SIX. F5 moved the five
+          THE CLUSTER NOW HOLDS TEN, AND THE BUDGET IS STILL SIX. F5 moved the five
           read lenses and Materials out of the manuscript's own masthead and into this
           cluster (C-055), on the citation ADR 0033 already used for it: Word puts its
           view buttons AND its Focus toggle in the status bar, and no surveyed tool
           aligns a view switcher to a text column's margins. ADR 0013 caps this bar at
           SIX SLOTS and it holds five — format · save-state · clocks · length · target,
           of which SAVE-STATE and TARGET are the conditional ones (not the last two).
-          The eight toggles are ONE of the remaining slots, not eight of them: a single
+          The ten toggles are ONE of the remaining slots, not ten of them: a single
           trailing cluster of view controls, which is how VS Code groups its own, read
           as one thing and counted as one. That is the same move ADR 0033 made when it
           counted Shelf + Findings as one, so no budget is broken and no ADR against
           ADR 0013 is needed. Six stands.
+
+          NAVIGATOR AND PROPERTIES JOINED THE SAME CLUSTER (ADR 0033 §3 addendum). They
+          were the two containers with a way IN (a View-menu row) but no way BACK short of
+          it once collapsed — `NavigatorDock`'s and `PropertiesPanel`'s own headers carry
+          only a collapse chevron, never a reopen. VS Code, Xcode and Ulysses all cluster
+          every panel toggle into ONE group at ONE chrome end rather than splitting across
+          the window's two edges; where a real mirror shows up is the ORDER within that one
+          cluster, tracking each panel's own screen position — Xcode's own Navigator /
+          Debug / Inspector trio, left-panel button first and right-panel button last
+          (docs/studio/research/view-switchers-and-window-chrome.md, "Where dock and panel
+          toggles live — checked 2026-08-21"). So Navigator sits FIRST here (the left dock)
+          and Properties sits LAST (the right dock), with the six already here unmoved in
+          between — the same "added at the edge closest to the panel's own side" reading
+          that put Materials right after the lenses and never disturbed Shelf/Findings.
 
           TWO CLOCKS (ADR 0015): the reading time and the speaking time sit side by
           side, because apart they can't be compared and "reads short, plays long" is
@@ -3751,7 +3774,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             {targetLine}
           </span>
         ) : null}
-        {/* ONE slot, now eight toggles — see the footer's comment for the budget
+        {/* ONE slot, now ten toggles — see the footer's comment for the budget
             arithmetic. `aria-pressed` rather than a checkbox: these are toggle
             buttons for a thing that is showing or not, which is what a screen
             reader should hear.
@@ -3781,8 +3804,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             MATERIALS DOES NOT GREY, and looks like it should. `toggleBesidePane` clears
             the project view on its way, so asking for the pane from inside Packaging
             takes you back to the script and opens it beside the writing. It always does
-            what it says, which is the only test that matters here. */}
+            what it says, which is the only test that matters here.
+
+            NAVIGATOR AND PROPERTIES DO NOT GREY EITHER, on the same posture as Materials
+            just above: unlike the five read lenses, which change how the manuscript is
+            drawn and so have nothing to switch while a project view hides it, the two
+            docks exist on EVERY view — Brief, Packaging, Deliverables, the manuscript
+            itself — so showing or hiding either always does something visible, whichever
+            screen is up. */}
         <span className="ed-statusbar-toggles">
+          <button
+            type="button"
+            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+            aria-pressed={showNavigator}
+            aria-label="Navigator"
+            title="Navigator"
+            onClick={() => setShowNavigator((v) => !v)}
+          >
+            <PanelLeftIcon />
+          </button>
           {[
             { label: 'Focus', Icon: FocusIcon, on: focusLens, toggle: () => setFocusLens((v) => !v) },
             { label: 'Skim', Icon: EyeIcon, on: skimLens, toggle: () => showSkim(!skimLens) },
@@ -3845,6 +3885,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
           >
             Findings
+          </button>
+          <button
+            type="button"
+            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+            aria-pressed={showProperties}
+            aria-label="Properties"
+            title="Properties"
+            onClick={() => setShowProperties((v) => !v)}
+          >
+            <PanelRightIcon />
           </button>
         </span>
       </footer>

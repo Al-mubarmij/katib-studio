@@ -1834,10 +1834,11 @@ button.ed-chip--outline:hover:not(:disabled) {
   color: var(--w-ink-faint);
   background-color: transparent;
 }
-/* The six read-lens/Materials toggles (F5; C-055) — icon-only, so the label lives in
-   `aria-label` and the hover tooltip lives in `title` (HIG's own rule past three
-   controls in a row), never drawn as text. Square rather than the text buttons'
-   inline padding, so a 16px glyph centres in the same 24×24 hit area. */
+/* The icon-only toggles — the five read lenses and Materials (F5; C-055), joined by
+   Navigator and Properties (ADR 0033 §3 addendum) — so the label lives in `aria-label`
+   and the hover tooltip lives in `title` (HIG's own rule past three controls in a row),
+   never drawn as text. Square rather than the text buttons' inline padding, so a 16px
+   glyph centres in the same 24×24 hit area. */
 .ed-statusbar-toggle--icon {
   padding-inline: var(--w-space-1);
   justify-content: center;

@@ -240,6 +240,36 @@ export function BookIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/**
+ * The panel-toggle glyph: a rectangle with its LEADING third filled — VS Code's title-bar
+ * Primary Side Bar button and Xcode's Navigator button (the left of its three-button
+ * toolbar cluster) both draw this exact shape for "the panel on this side, on or off"
+ * (docs/studio/research/view-switchers-and-window-chrome.md, "Where dock and panel
+ * toggles live — checked 2026-08-21"). This studio's chrome is LTR, so leading = left —
+ * the Navigator status-bar toggle wears this one. {@link PanelRightIcon} is its mirror.
+ */
+export function PanelLeftIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <rect x="4" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** {@link PanelLeftIcon}'s mirror — the TRAILING third filled, for a right-hand panel
+ *  toggle. The Properties status-bar toggle wears this one (same citation). */
+export function PanelRightIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M15 4v16" />
+      <rect x="16" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 export function LockIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>

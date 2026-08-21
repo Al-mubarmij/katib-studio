@@ -46,7 +46,16 @@ import { DeliverablesView } from '@/pages/editor/deliverables/DeliverablesView'
 import { FormattingToolbar } from '@/pages/editor/canvas/FormattingToolbar'
 import { ProjectRow } from '@/pages/library/ProjectRow'
 import { TrashCard } from '@/pages/library/TrashCard'
-import { BookIcon, ClipIcon, EyeIcon, FocusIcon, LinkIcon, PrompterIcon } from '@/shared/icons'
+import {
+  BookIcon,
+  ClipIcon,
+  EyeIcon,
+  FocusIcon,
+  LinkIcon,
+  PanelLeftIcon,
+  PanelRightIcon,
+  PrompterIcon,
+} from '@/shared/icons'
 import { findNamelessControls } from '@/shared/accessibleName'
 
 declare global {
@@ -248,20 +257,22 @@ describe('the persistent formatting toolbar (F5, C-053/C-076)', () => {
   })
 })
 
-describe('the status bar\'s lens cluster (F5, C-055)', () => {
+describe('the status bar\'s lens cluster (F5, C-055; Navigator/Properties joined it via the ADR 0033 §3 addendum)', () => {
   /**
-   * The six icon-only toggles as `EditorPage` builds them — label in `aria-label`, name
+   * The eight icon-only toggles as `EditorPage` builds them — label in `aria-label`, name
    * in `title`, glyph `aria-hidden` inside. A faithful fixture rather than the whole page,
    * because the page needs a live project, a repository and a provider to render at all,
    * and what this asserts is exactly the markup below.
    */
   const LENSES = [
+    { label: 'Navigator', Icon: PanelLeftIcon },
     { label: 'Focus', Icon: FocusIcon },
     { label: 'Skim', Icon: EyeIcon },
     { label: 'Shorts', Icon: ClipIcon },
     { label: 'Coverage', Icon: LinkIcon },
     { label: 'Teleprompter', Icon: PrompterIcon },
     { label: 'Materials', Icon: BookIcon },
+    { label: 'Properties', Icon: PanelRightIcon },
   ]
 
   it('names every wordless glyph, pressed, greyed or plain', () => {
@@ -282,7 +293,7 @@ describe('the status bar\'s lens cluster (F5, C-055)', () => {
         ))}
       </span>,
     )
-    expect(host!.querySelectorAll('button')).toHaveLength(6)
+    expect(host!.querySelectorAll('button')).toHaveLength(8)
     expect(findNamelessControls(host!)).toEqual([])
     expect(nameless('<button class="ed-statusbar-toggle--icon"><svg></svg></button>')).toEqual([
       'button.ed-statusbar-toggle--icon',

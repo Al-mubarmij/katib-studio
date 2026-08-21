@@ -179,3 +179,30 @@ The **manuscript is included**, against the researched recommendation to exclude
 - 710 core tests and 706 Studio tests, all workspace typechecks, Studio ESLint and Stylelint, the production build, the Feature Register guard, and `git diff --check`.
 - New guards: `contextMenus.test.ts` (five, including the parity rule and D2's exact five-command order), the Takes-lane and duration-width groups in `TimelineLanes.test.tsx`, and the empty-neighbour guard in `PackagingView.test.tsx`.
 - A fresh-browser walkthrough in English and Arabic at **1280px, 700px and 420px**, with zero horizontal overflow measured at each (`documentElement.scrollWidth === innerWidth`) and every panel seam confirmed at 8px. Recorded in `reference/studio-chrome-walkthrough-2026-08-17.md`.
+
+## §3 addendum — 2026-08-21: the Navigator and Properties docks join the toggle cluster
+
+The owner's test pass asked why the panel controls are scattered ("why don't we have all
+the buttons in one place"). The research
+(`research/view-switchers-and-window-chrome.md`, "Where dock and panel toggles live")
+found the convention: VS Code, Xcode and Ulysses cluster EVERY panel toggle in ONE group
+at ONE chrome end, internal order tracking each panel's position — Xcode's three are one
+row ordered left-panel/bottom/right-panel. The studio's status-bar cluster already
+followed the pattern for six lenses + Shelf + Findings; the two docks were the odd ones
+out, reachable only through the View menu and their own collapse chevrons — no way back
+short of the menu once hidden.
+
+**Shipped:** a Navigator toggle at the cluster's leftmost slot and a Properties toggle
+at its rightmost (position-tracking order: left panel | lenses | bottom | right panel),
+icon-only like their siblings, running the SAME state the registry rows
+`view.toggleSections`/`view.toggleProperties` run — one fact, one home. Labels follow
+the cluster's own precedent (static noun + `aria-pressed`; the brief's assumed dynamic
+Show/Hide wording exists nowhere in the codebase and was correctly refused by the build
+agent). Two icons joined `shared/icons.tsx` — the near-universal panel glyph (a
+rectangle with its leading/trailing third filled), cited to VS Code's side-bar buttons
+and Xcode's Navigator/Inspector cluster. Neither toggle ever greys (the docks exist on
+every view — the Materials toggle's own recorded posture). The owner's "put Properties
+where Findings is" was weighed and answered by the evidence: one cluster holds ALL, in
+position order — nothing is swapped out.
+
+Ten toggles now, order pinned by test with the research cited. No `FR-U###` row moved.
