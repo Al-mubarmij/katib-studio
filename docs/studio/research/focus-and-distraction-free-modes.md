@@ -22,7 +22,9 @@ Every tool sorts into one of two jobs, and the tools that do both keep them sepa
 
 ## What should the dock-clearing mode be CALLED?
 
-**Verdict: OPEN — deferred by the owner on 2026-08-20, reason given: harden what is already there first.** Four candidates carried forward with their sources so the choice is not made from scratch.
+**Verdict: DECIDED — the owner chose _Minimal_ on 2026-08-21 ("go with all five", OPEN-QUESTIONS A3).** Ulysses' own shipped name for exactly this chrome-hiding job (the fifth candidate below): it has a writer-facing pedigree, is plain English, and collides with nothing. **The mode itself is still UNBUILT (C-048)** — this is a NAME decision only, so **nothing is reserved yet**; when the mode is built it must add a `Minimal` row to `apps/studio/src/app/vocabulary.test.ts` (ADR 0039), because by then the word will carry a writer-facing meaning. ("Focus" was unavailable — it is already the paragraph dimmer, `focusLens`.) The four-candidate survey is kept below for the provenance of the choice.
+
+Four candidates were carried forward with their sources so the choice is not made from scratch.
 
 | Candidate | Where it comes from | Cost |
 | --- | --- | --- |

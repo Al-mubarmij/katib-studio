@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5, A2d and A2b are BUILT** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; A2b strikethrough's ⌘⇧X, ADR 0062; all in §C), **A3 is DECIDED, records-only** (the "Minimal" name; the mode is unbuilt), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5, A2d, A2b and A3 are SETTLED** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; A2b strikethrough's ⌘⇧X, ADR 0062; A3 the "Minimal" mode name, records-only since the mode is unbuilt; all in §C), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -102,27 +102,6 @@ fourth input needs to go as well") and checked by the materials audit
   clean; keeping it needs a consumer someday. Owner's call.
 
 The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
-
-### A3. The dock-clearing mode's name — DECIDED
-
-**► DECIDED 2026-08-21 (owner, "go with all five"): the name is "Minimal"** (Ulysses' own
-shipped name for exactly this job; "Focus" is already the paragraph dimmer). The mode itself
-is UNBUILT (C-048), so this is a recorded NAME decision only — when the mode is built it must
-add its "Minimal" row to `apps/studio/src/app/vocabulary.test.ts`. No build now; do NOT
-re-ask the name.
-
-The survey of what real tools call this now lives in the corpus at
-`research/focus-and-distraction-free-modes.md` (moved and re-verified from FIX-PHASES'
-F6 section on 2026-08-20, with two corrections: Ulysses' current controls are named
-**Hide Toolbar** and **Highlight**, and Scrivener ships *both* kinds — a Focus dimmer
-nested inside Composition Mode — though still as two separately named controls). It
-holds **five** candidates now, the fifth being **Minimal** — Ulysses' own shipped name
-for exactly this job. The owner deferred the choice.
-
-**Whatever is chosen must clear `apps/studio/src/app/vocabulary.test.ts` first** — ADR
-0039's rule is one word, one meaning, and that table has already caught a collision
-nobody knew about. A rename is label-only: ids, fields and classes never move, and per
-D8 a rename needs broader-than-one-user evidence.
 
 ### A6. Owner-decisions surfaced by the F7–F11 reconciliation (2026-08-21)
 
@@ -367,6 +346,12 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
   `shortcuts.test.ts` — no command may advertise `Mod`(+`Shift`)+W/T/N (the browser's
   un-dispatchable tab/window chords; `Option` lifts the ban). **Preferences ⌘, is kept**
   (contested, not dead), and the guard asserts it passes. Full record in ADR 0061.
+- **A3 — the dock-clearing mode's name** — decided 2026-08-21 (owner, "go with all five"):
+  the name is **"Minimal"** (Ulysses' own shipped name for exactly this chrome-hiding job;
+  "Focus" was unavailable — it is already the paragraph dimmer). **Records-only** — the mode
+  itself is UNBUILT (C-048), so nothing is reserved yet; when the mode is built it must add a
+  `Minimal` row to `apps/studio/src/app/vocabulary.test.ts` (ADR 0039). The choice is recorded
+  in the corpus at `research/focus-and-distraction-free-modes.md` (the five-candidate survey).
 - **B9 — the anchored shot list's two deferred halves** — both closed 2026-08-21. The
   canvas voice by ADR 0054 (the dashed `--w-chart-3` rung, the View ▸ Marks row,
   detached-draws-nothing, the click-through). Per-passage delivery by ADR 0058 (the
