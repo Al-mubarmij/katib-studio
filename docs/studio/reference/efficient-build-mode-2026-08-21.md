@@ -50,13 +50,11 @@ decides from the files each spec section names.
 
 ## What's left to finish the YouTube type (the burn-down map)
 
-Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065). Decisions recorded (0064-guide,
-`88174e8`). Order and sizes below; grounding spec per phase before building it.
+Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010** (ADR 0066).
+Decisions recorded (0064-guide, `88174e8`). Order and sizes below; grounding spec per phase
+before building it.
 
 **Phase 3 — Arabic & translation, wave 1 (in progress).** Remaining, in the owner's build order:
-- **COMIC-010** bidi hygiene check — Sonnet. New Findings check; reuse `BIDI_CONTROL` +
-  `arabicScriptShare` (`searchNormalization.ts`); one finding per invisible bidi-control char, and
-  ONE per mixed-direction paragraph (not per word — keep it low-noise).
 - **LANG-011** language picker + register — **Opus**. Language becomes chosen-from-a-list (real
   language DATA, packs), replacing ADR 0053's free-text; register shows only when the chosen
   language is Arabic. **LEX-015** numerals folds in here (Arabic-only, same gate).

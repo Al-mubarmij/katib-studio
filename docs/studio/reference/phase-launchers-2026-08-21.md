@@ -215,7 +215,7 @@ one needs a small web check:
 | 7 | ✅ **SHIPPED 2026-08-21 (ADR 0065)** — transliteration field (LEX-016) | Pronunciation | `pronunciation-guides.md`, `transliteration-and-romanization.md` |
 | 8 | **Richer pronunciation** entries (LEX-027) — syllable/stress/dialect | Pronunciation | `pronunciation-guides.md` |
 | 9 | **Register tag** Fusha/dialect (LANG-011) | Translations / Pronunciation | **needs a small web check** (no corpus entry yet) |
-| 10 | **RTL/bidi hygiene check** (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
+| 10 | ✅ **SHIPPED 2026-08-21 (ADR 0066)** — RTL/bidi hygiene check (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
 
 **The grounded build spec is on disk (2026-08-21):**
 [`phase3-grounding-2026-08-21.md`](phase3-grounding-2026-08-21.md) — each remaining feature's REAL

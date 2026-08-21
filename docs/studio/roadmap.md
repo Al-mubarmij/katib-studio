@@ -209,6 +209,14 @@ stale flag.
   Pronunciation row, identical to "Say it like" — no new control. `pronunciationTable` gains a
   "Transliteration" column, feeding both the CSV and HTML exports. Atlas LEX-016 adopted; **no
   `FR-U###` row moved**.
+- **COMIC-010 — RTL/bidi hygiene Findings check — LANDED 2026-08-21 (ADR 0066).** A pull-only
+  check over each section's own text: every invisible bidi control/format character (UAX #9's
+  `Bidi_Control` set) gets its own named, located finding, and every paragraph with a Latin/digit
+  run sitting un-isolated inside Arabic-dominant text gets ONE finding (never per word). Reuses
+  the shipped `BIDI_CONTROL` regex, `arabicScriptShare` and `PREDOMINANTLY_ARABIC_SHARE`
+  (`searchNormalization.ts`, `document.ts`) and the whole Findings engine — `'bidi'` joins
+  `CheckId`, a `Bidi` chip joins the filter row, no new control (`research/rtl-and-localization.md`).
+  Atlas COMIC-010 adopted; **no `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

@@ -51,6 +51,7 @@ const CHECK_LABELS: Record<CheckId, string> = {
   number: 'Numbers',
   'weak-opening': 'Weak openings',
   coverage: 'Coverage',
+  bidi: 'Bidi',
 }
 
 /** The chip order — declaration order of the labels above, promises first. */

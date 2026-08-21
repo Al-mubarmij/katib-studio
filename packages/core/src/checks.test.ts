@@ -7,6 +7,7 @@ import {
   findCliches,
   findFilterWords,
   findCoverage,
+  findBidiHazards,
   runChecks,
   type CheckFinding,
 } from './checks'
@@ -209,6 +210,55 @@ describe('findCoverage — structural gaps (empty sections + stubs), never a sco
         { id: 'c', title: 'Three', body: TEN },
       ]),
     )
+    expect(out).toEqual([])
+  })
+})
+
+describe('findBidiHazards — RTL/bidi hygiene (COMIC-010), read-only, never a fix (ADR 0004)', () => {
+  it('returns nothing for a clean Arabic paragraph', () => {
+    expect(
+      findBidiHazards(SID, TITLE, 'مرحبا بكم في هذا النص العربي النظيف اليوم.'),
+    ).toEqual([])
+  })
+
+  it('returns nothing for clean English prose', () => {
+    expect(findBidiHazards(SID, TITLE, 'The door swung open and rain came in.')).toEqual([])
+  })
+
+  it('flags each invisible bidi control character, named and located — one per occurrence', () => {
+    const text = 'Hello‏world and ‫more‬ text.'
+    const out = findBidiHazards(SID, TITLE, text)
+    expect(out).toHaveLength(3) // U+200F, U+202B, U+202C
+    expect(out.every((f) => f.check === 'bidi')).toBe(true)
+    expect(out[0]?.message).toContain('U+200F RIGHT-TO-LEFT MARK')
+    expect(out[1]?.message).toContain('U+202B RIGHT-TO-LEFT EMBEDDING')
+    expect(out[2]?.message).toContain('U+202C POP DIRECTIONAL FORMATTING')
+    assertContext(out)
+  })
+
+  it('flags exactly ONE finding for a mixed-direction Arabic paragraph, never one per word', () => {
+    const text =
+      'هذا النص يحتوي على كلمتين English و Second بداخل فقرة عربية طويلة بما يكفي.'
+    const out = findBidiHazards(SID, TITLE, text)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.check).toBe('bidi')
+    expect(out[0]?.message).toContain('un-isolated')
+    assertContext(out)
+  })
+
+  it('judges each paragraph on its own — two mixed paragraphs give two findings', () => {
+    const text = [
+      'الفقرة الأولى تحتوي على كلمة English بداخلها ضمن نص عربي طويل بما فيه الكفاية.',
+      'والفقرة الثانية تحتوي أيضا على رقم 42 بداخل نص عربي طويل آخر هنا أيضا.',
+    ].join('\n\n')
+    const out = findBidiHazards(SID, TITLE, text)
+    expect(out).toHaveLength(2)
+    expect(out.every((f) => f.check === 'bidi')).toBe(true)
+  })
+
+  it('leaves a Latin/digit run alone when its paragraph is not Arabic-dominant', () => {
+    // Mostly English with one Arabic word — the share stays well under the threshold.
+    const out = findBidiHazards(SID, TITLE, 'This is mostly English text with a little عربي in it.')
     expect(out).toEqual([])
   })
 })

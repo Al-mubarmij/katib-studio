@@ -14,7 +14,8 @@
  * craft heuristics, not truth — easy to read, easy to extend by adding a string.
  * Core owns them; nothing here depends on @katib/packs.
  */
-import type { StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { arabicScriptShare, BIDI_CONTROL } from './searchNormalization'
 
 /** The closed set of checks this engine runs. Adding a check adds a member here. */
 export type CheckId =
@@ -25,6 +26,7 @@ export type CheckId =
   | 'cliche'
   | 'filter-word'
   | 'coverage'
+  | 'bidi'
 
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
@@ -239,6 +241,102 @@ function isSentenceInitial(text: string, start: number): boolean {
  * The individual checks. Each takes ONE (sectionId, sectionTitle, text) and
  * returns findings for it, in reading order.
  * ------------------------------------------------------------------------- */
+
+/**
+ * Official Unicode names for the `Bidi_Control` characters (UAX #9 / UnicodeData.txt) —
+ * U+061C plus the legacy embeddings/overrides (202A-202E) and the modern isolates
+ * (2066-2069). `Bidi_Control` is exactly this set, so every codepoint `BIDI_CONTROL` can
+ * match has a name here; the fallback exists only in case a future Unicode version
+ * widens the property.
+ */
+const BIDI_CONTROL_NAMES: Readonly<Record<number, string>> = {
+  0x061c: 'ARABIC LETTER MARK',
+  0x200e: 'LEFT-TO-RIGHT MARK',
+  0x200f: 'RIGHT-TO-LEFT MARK',
+  0x202a: 'LEFT-TO-RIGHT EMBEDDING',
+  0x202b: 'RIGHT-TO-LEFT EMBEDDING',
+  0x202c: 'POP DIRECTIONAL FORMATTING',
+  0x202d: 'LEFT-TO-RIGHT OVERRIDE',
+  0x202e: 'RIGHT-TO-LEFT OVERRIDE',
+  0x2066: 'LEFT-TO-RIGHT ISOLATE',
+  0x2067: 'RIGHT-TO-LEFT ISOLATE',
+  0x2068: 'FIRST STRONG ISOLATE',
+  0x2069: 'POP DIRECTIONAL ISOLATE',
+}
+
+/** A run of plain Latin letters / Western digits — what needs isolating inside RTL text. */
+const LATIN_OR_DIGIT_RUN = /[A-Za-z0-9]+/
+
+/** Paragraphs split the same way the canvas does — on a blank line (`splitBody`, `sync.ts`). */
+const PARAGRAPH_SPLIT = /(\n{2,})/
+
+/** `U+XXXX NAME`, the form Unicode's own charts use, for a bidi-control finding's message. */
+function bidiControlName(codePoint: number): string {
+  const hex = codePoint.toString(16).toUpperCase().padStart(4, '0')
+  return `U+${hex} ${BIDI_CONTROL_NAMES[codePoint] ?? 'BIDI CONTROL CHARACTER'}`
+}
+
+/**
+ * RTL/bidi hygiene (COMIC-010) — two read-only hazard classes over the section's own text,
+ * never a fix (ADR 0004): (i) an invisible bidi control/format character, one finding per
+ * occurrence, named and located; (ii) a Latin/digit run sitting un-isolated inside an
+ * Arabic-dominant paragraph, ONE finding per paragraph (not per run/word — kept low-noise
+ * on purpose). "Arabic-dominant" reuses the same share and threshold the manuscript-level
+ * `documentIsPredominantlyArabic` already uses (`PREDOMINANTLY_ARABIC_SHARE`, ADR 0042 §2),
+ * so a paragraph is judged by the identical rule the rest of the app judges the document by.
+ * `Section.body` never contains isolate characters by construction (ADR 0035 keeps marks
+ * beside the string, never in it), so any Latin/digit run found here IS un-isolated —
+ * nothing more to check. See `research/rtl-and-localization.md` for the sources.
+ */
+export function findBidiHazards(sectionId: string, sectionTitle: string, text: string): CheckFinding[] {
+  if (!text.trim()) return []
+  const out: CheckFinding[] = []
+
+  // (i) Every invisible bidi control/format character, named and located.
+  let offset = 0
+  for (const ch of text) {
+    if (BIDI_CONTROL.test(ch)) {
+      out.push(
+        makeFinding(
+          'bidi',
+          'Bidi',
+          sectionId,
+          sectionTitle,
+          `A hidden bidi control character (${bidiControlName(ch.codePointAt(0) ?? 0)}) appears in "${sectionTitle}".`,
+          contextSnippet(text, offset, offset + ch.length),
+        ),
+      )
+    }
+    offset += ch.length
+  }
+
+  // (ii) A Latin/digit run un-isolated inside an Arabic-dominant paragraph — one finding
+  // per paragraph. The capturing split keeps the separators, so offsets stay exact
+  // (the same shape `sync.ts`'s `splitBody`/`joinBody` use).
+  let paraStart = 0
+  const parts = text.split(PARAGRAPH_SPLIT)
+  for (let i = 0; i < parts.length; i += 2) {
+    const para = parts[i] ?? ''
+    if (para.trim() && arabicScriptShare(para) > PREDOMINANTLY_ARABIC_SHARE) {
+      const run = LATIN_OR_DIGIT_RUN.exec(para)
+      if (run) {
+        out.push(
+          makeFinding(
+            'bidi',
+            'Bidi',
+            sectionId,
+            sectionTitle,
+            `A Latin/number run sits un-isolated inside an Arabic paragraph in "${sectionTitle}".`,
+            contextSnippet(text, paraStart + run.index, paraStart + run.index + run[0].length),
+          ),
+        )
+      }
+    }
+    paraStart += para.length + (parts[i + 1]?.length ?? 0)
+  }
+
+  return out
+}
 
 /** Crutch words — just / really / very / actually / basically / literally / "kind of" / a removable "that". */
 export function findFiller(sectionId: string, sectionTitle: string, text: string): CheckFinding[] {
@@ -503,7 +601,7 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
 /**
  * Run every check over every section, in document order. Within a section the
  * checks run in a fixed order (filler, echo, weak-opening, number, cliché,
- * filter-word, coverage) so the output is deterministic and stable.
+ * filter-word, coverage, bidi) so the output is deterministic and stable.
  *
  * Coverage is whole-document (it needs the piece's average length), so it is
  * computed once up front and its findings are folded back into each section's
@@ -523,6 +621,7 @@ export function runChecks(doc: StudioDocument): CheckFinding[] {
       ...findCliches(id, title, body),
       ...findFilterWords(id, title, body),
       ...coverage.filter((f) => f.sectionId === id),
+      ...findBidiHazards(id, title, body),
     )
   }
   return findings

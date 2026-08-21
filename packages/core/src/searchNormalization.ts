@@ -45,7 +45,13 @@ const ALEF_VARIANTS: Readonly<Record<string, string>> = {
 
 const ARABIC_MARK = /\p{M}/u
 const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
-const BIDI_CONTROL = /\p{Bidi_Control}/u
+/**
+ * Exported so the bidi-hygiene Findings check (COMIC-010) can test a single character
+ * against the exact same Unicode `Bidi_Control` property this module already uses to
+ * strip these characters for search — one detector, not two (UAX #9;
+ * `docs/studio/research/rtl-and-localization.md`).
+ */
+export const BIDI_CONTROL = /\p{Bidi_Control}/u
 /** Any Unicode letter — the denominator for a script share, so punctuation, digits,
  *  marks and whitespace (which carry no script information for this purpose) neither
  *  inflate nor dilute the count. */

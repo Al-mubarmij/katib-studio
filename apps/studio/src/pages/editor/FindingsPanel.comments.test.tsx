@@ -5,6 +5,7 @@ import { FindingsPanel } from './FindingsPanel'
 import { type RangeComment } from '@katib/core'
 import { type MaterialPassageLink } from '@katib/core'
 import { type ScreenNote } from '@katib/core'
+import { type CheckFinding } from '@katib/core'
 
 const comment: RangeComment = {
   id: 'c', body: 'راجع هذا', state: 'open', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: '2026-08-13T00:00:00.000Z',
@@ -69,6 +70,29 @@ describe('open comments in Findings', () => {
     expect(host.textContent).toContain('مرحبًا')
     act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
     expect(jump).toHaveBeenCalledWith(note)
+    act(() => root.unmount())
+  })
+})
+
+describe('a bidi-hygiene finding (COMIC-010) renders through the shared checks list', () => {
+  it('shows the "Bidi" chip and label, and jumps to the section like any other check', () => {
+    const finding: CheckFinding = {
+      check: 'bidi',
+      label: 'Bidi',
+      message: 'A hidden bidi control character (U+200F RIGHT-TO-LEFT MARK) appears in "Hook".',
+      sectionId: 's1',
+      sectionTitle: 'Hook',
+      snippet: 'مرحبا',
+    }
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const jump = vi.fn()
+    act(() => root.render(<FindingsPanel findings={[finding]} onRun={() => undefined} onJump={jump} />))
+    expect(host.textContent).toContain('Bidi')
+    expect(host.textContent).toContain('U+200F RIGHT-TO-LEFT MARK')
+    act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
+    expect(jump).toHaveBeenCalledWith('s1')
     act(() => root.unmount())
   })
 })
