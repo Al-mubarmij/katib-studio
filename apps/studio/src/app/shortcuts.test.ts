@@ -200,3 +200,57 @@ describe('one key, one command', () => {
     expect(commandForEvent(eventFor('Mod+Shift+Alt+Y'), context)).toBeNull()
   })
 })
+
+/**
+ * NO MENU ADVERTISES A BROWSER-RESERVED CHORD (A2d, 2026-08-21).
+ *
+ * The check above catches two commands fighting over one key. It cannot catch the other
+ * dead-binding class: a chord the BROWSER eats before the page ever sees it. `File ▸
+ * Close` was exactly this — it printed ⌘W, but Chrome and Safari reserve accel+W/T/N for
+ * tab and window management and never dispatch them to page content, and `preventDefault()`
+ * cannot rescue them (Mozilla bug 1052569; `research/keyboard-and-popover-contracts.md`).
+ * So the row advertised a key that could never fire. A2d dropped that key and added this
+ * table, so a future command taking a reserved chord fails the build instead of shipping a
+ * lie to the writer least able to discover it (the `aria-keyshortcuts` obligation, same
+ * research entry).
+ *
+ * The set is the DEAD chords, not the merely contested ones. `Mod+,` (Preferences) opens
+ * Chrome's own settings on macOS and is contested the same way — but it is the
+ * platform-standard Preferences chord and the owner's A2d call is to keep it, so it is NOT
+ * forbidden here. What IS forbidden is the universally-un-dispatchable accelerator set:
+ * `Mod` (with or without `Shift`) + W/T/N. Adding `Option`/`Alt` changes the chord away
+ * from the browser's reservation (⌥⌘B is a real, dispatchable studio shortcut), so `alt`
+ * lifts the ban.
+ */
+const BROWSER_RESERVED_KEYS = ['W', 'T', 'N'] // accel + these = the browser's tab/window management
+
+/** Is this chord one the browser keeps for itself and never hands to the page? */
+function isBrowserReserved(shortcut: string): boolean {
+  const spec = parseShortcut(shortcut)
+  return spec.mod && !spec.alt && BROWSER_RESERVED_KEYS.includes(spec.key.toUpperCase())
+}
+
+describe('no menu advertises a browser-reserved chord (A2d)', () => {
+  it.each(CONTEXTS)('every advertised shortcut is one the browser will dispatch, in $name', ({ ctx: context }) => {
+    const dead = withShortcuts(context)
+      .filter((command) => isBrowserReserved(command.shortcut!))
+      .map((command) => `${command.shortcut!} on ${command.id}`)
+    // Named in the failure, because the whole point is that a dead chord is otherwise
+    // silent — the menu prints it and the key simply does nothing.
+    expect(dead).toEqual([])
+  })
+
+  it('catches a reserved chord, lets Option lift the ban, and keeps the contested Preferences chord', () => {
+    // Proved by construction, the way vocabulary/patterns prove themselves.
+    expect(isBrowserReserved('Mod+W')).toBe(true) // the dead binding A2d removed
+    expect(isBrowserReserved('Mod+T')).toBe(true)
+    expect(isBrowserReserved('Mod+Shift+N')).toBe(true) // ⌘⇧N (new incognito window) is reserved too
+    // Option changes the chord away from the browser's reservation.
+    expect(isBrowserReserved('Mod+Alt+W')).toBe(false)
+    // The contested-but-kept Preferences chord (owner's A2d call) is not forbidden.
+    expect(isBrowserReserved('Mod+,')).toBe(false)
+    // And ordinary letter chords are fine — including ⌘⇧X, which A2b takes for strikethrough.
+    expect(isBrowserReserved('Mod+Shift+X')).toBe(false)
+    expect(isBrowserReserved('Mod+S')).toBe(false)
+  })
+})

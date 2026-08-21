@@ -849,10 +849,14 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.close',
+    // NO SHORTCUT, on purpose (A2d, 2026-08-21). It used to print ⌘W, but browsers reserve
+    // accel+W for closing the tab and never dispatch it to page content — `preventDefault`
+    // cannot rescue it — so the row advertised a key that could never fire (Mozilla bug
+    // 1052569; research/keyboard-and-popover-contracts.md). Do NOT re-add a Mod+W/T/N chord:
+    // `shortcuts.test.ts`'s forbidden-key guard now fails the build on any of them.
     label: 'Close',
     menu: ['File'],
     group: 'close',
-    shortcut: 'Mod+W',
     ...NEEDS_EDITOR_VIEW,
     run: (c) => c.close(),
   },

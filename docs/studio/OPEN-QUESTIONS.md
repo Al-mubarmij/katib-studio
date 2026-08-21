@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5 is BUILT** (2026-08-21, ADR 0059 addendum — the two per-short labels renamed "Caption"→"Description" and "Hook"→"Opening line"; see §C), **A2b, A2d, A3 are DECIDED** (label-only, pending build — see each row's ► line for the exact chosen value and scope), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5 and A2d are BUILT** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; both in §C), **A2b, A3 are DECIDED** (A2b label-only pending build; A3 records-only — see each row's ► line), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -65,21 +65,6 @@ eat some accel chords) before it is wired.
 
 _The original A2b — "should strikethrough become a sixth mark?" — is answered: yes, it
 shipped. See §C._
-
-### A2d. File ▸ Close prints ⌘W, and ⌘W can never fire — DECIDED, pending build
-
-**► DECIDED 2026-08-21 (owner, "go with all five"): drop the dead ⌘W from File ▸ Close
-(show no shortcut), and add a forbidden-key guard so no menu advertises a browser-reserved
-chord. Leave Preferences ⌘, as-is.** A Tier-1 execution item, not yet built. Do NOT re-ask.
-
-Found by F5's shortcut work (`research/keyboard-and-popover-contracts.md`): browsers
-reserve accel+W for closing the tab and never dispatch it to page content — `preventDefault`
-cannot rescue it — so the File menu advertises a key that is structurally dead in this
-runtime. `Mod+,` (Preferences) is contested the same way in some browsers. The duplicate-
-shortcut guard F5 added cannot catch this class; it needs a small forbidden-key table
-beside it, and a NEW key for Close is a File-menu decision the owner should make (the
-research entry holds the candidates). Until then the menu row overstates what the key
-can do.
 
 ### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — RESEARCHED, awaiting owner's yes
 
@@ -395,6 +380,12 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
   manifest note still read "Hook"/"Caption" as a named Batch-B divergence (the studio's UI
   reads the new words). No vocabulary row needed ("Description" reuses the video-Packaging
   meaning, like "Title"). Full record in the ADR 0059 addendum.
+- **A2d — File ▸ Close printed a dead ⌘W** — closed 2026-08-21 (ADR 0061). The owner's call:
+  the dead ⌘W is dropped (Close shows no shortcut, stays reachable from the menu), and a
+  **forbidden-key guard** now sits beside F5's duplicate-shortcut check in
+  `shortcuts.test.ts` — no command may advertise `Mod`(+`Shift`)+W/T/N (the browser's
+  un-dispatchable tab/window chords; `Option` lifts the ban). **Preferences ⌘, is kept**
+  (contested, not dead), and the guard asserts it passes. Full record in ADR 0061.
 - **B9 — the anchored shot list's two deferred halves** — both closed 2026-08-21. The
   canvas voice by ADR 0054 (the dashed `--w-chart-3` rung, the View ▸ Marks row,
   detached-draws-nothing, the click-through). Per-passage delivery by ADR 0058 (the
