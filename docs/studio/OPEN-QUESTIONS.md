@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after a **decision-recording pass** stamped **§A** with the owner's Phase-1 calls so no session re-asks a settled decision: **A5, A2d, A2b and A3 are SETTLED** (2026-08-21 — A5 the two per-short label renames, ADR 0059 addendum; A2d the dead-⌘W drop + forbidden-key guard, ADR 0061; A2b strikethrough's ⌘⇧X, ADR 0062; A3 the "Minimal" mode name, records-only since the mode is unbuilt; all in §C), **A2e is researched with a recommendation** (awaiting the owner's yes), and **A4 and §A6 carry Claude's recommendations** pending the owner. Every ► line says whether a row is DECIDED, RECOMMENDED, or still open. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. The remaining rows are now **DECIDED, pending build in their phase**: **A2e** (keep the "Documents" group, make the "Video script" badge conditional — its own small ADR + Navigator fix), **A4** (CUT BOTH Material fields — Phase 5's first step, its own ADR), and **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -47,16 +47,18 @@ questions might read better as one table with columns, or might be two things a 
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
 
-### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — RESEARCHED, awaiting owner's yes
+### A2e. Does a one-script project need the "Documents" group and the "Video script" note? — DECIDED, pending build
 
-**► RESEARCHED + RECOMMENDATION 2026-08-21** (corpus: `startup-and-project-models.md`,
-"Single-child groups and one-type badges — checked 2026-08-21", committed `20e1228` — do
-NOT re-research): **KEEP the "Documents" group** (a structural container is shown regardless
-of child count — Scrivener's Draft, Resolve's Master, VS Code never compacts a leaf-holding
-folder), and make the **"Video script" badge CONDITIONAL** — show it only when a second
-document/format exists (it is a qualifier that differentiates nothing with one document), or
-render type as a quiet persistent icon rather than a bold text label. **Awaiting the owner's
-yes → then its own ADR + the projectTreeModel/Navigator fix.**
+**► DECIDED 2026-08-21 (owner accepted the recommendation): KEEP the "Documents" group,
+make the "Video script" badge CONDITIONAL** — show it only when a second document/format
+exists (it is a qualifier that differentiates nothing with one document), or render type as
+a quiet persistent icon rather than a bold text label. **Not yet built — its own ADR + the
+`projectTreeModel`/Navigator fix, a small self-contained unit.** Evidence (do NOT re-research):
+corpus `startup-and-project-models.md`, "Single-child groups and one-type badges — checked
+2026-08-21", committed `20e1228` — a structural container is shown regardless of child count
+(Scrivener's Draft, Resolve's Master, VS Code never compacts a leaf-holding folder), while a
+one-type badge is a qualifier that earns its place only against a sibling of a different type.
+Do NOT re-ask the decision.
 
 Looking at the Navigator in a YouTube video project, the owner asked why the tree says
 `Documents ▸ Script  Video script` when the project type already implies all of it —
@@ -74,18 +76,19 @@ practice.** **To close it:** a small research pass (Scrivener always shows its D
 group; Obsidian/Ulysses/Resolve treatments of single-child groups and format badges),
 then the owner's decision, then an ADR.
 
-### A4. Two Material fields wait on the owner: Direct quotation, and Rights — RECOMMENDATION on the table
+### A4. Two Material fields: Direct quotation, and Rights — DECIDED, pending build
 
-**► RECOMMENDATION 2026-08-21 (Claude — pending the owner's final call): CUT BOTH.** The
-reasoning the owner and Claude worked through together: a quote card cites the MATERIAL,
-which is only a copy pasted from outside — never the source of truth — and the studio cannot
-verify a quote (that is Deewan / out of scope), so both fields promise a rigor the studio
-does not back. Cutting **Direct quotation** means the ADR 0052 quote-card "pull" goes (the
-writer pastes the quote onto the card, which already works); cutting **Rights** means Phase
-5's rights tracker (ROOM-019) is re-scoped from scratch when it is built, rather than
-inheriting a dangling field. **A4 gates Phase 5.** The owner has NOT finalised — the three
-options remain: cut both (rec), keep both, or keep DQ + cut Rights. If cut, re-point/remove
-the pull — its own ADR.
+**► DECIDED 2026-08-21 (owner accepted the recommendation): CUT BOTH.** A quote card cites
+the MATERIAL, which is only a copy pasted from outside — never the source of truth — and the
+studio cannot verify a quote (that is Deewan / out of scope), so both fields promise a rigor
+the studio does not back. Cutting **Direct quotation** means the ADR 0052 quote-card "pull"
+goes (the writer pastes the quote onto the card, which already works — the pull falls back to
+its `no-quotation` message forever); cutting **Rights** means Phase 5's rights tracker
+(ROOM-019) is re-scoped from scratch when it is built, rather than inheriting a dangling
+field. **Not yet built. A4 gates Phase 5, so the cut is Phase 5's first step (its own ADR) —
+remove both fields from the Material model, re-point/remove `screenNoteSourcePull`
+(`documentDeliverables.ts`), drop the fields from the materials editor, and tolerant-read
+existing materials.** Do NOT re-ask the decision.
 
 Raised by the owner's 2026-08-21 test pass ("this Direct quotation needs to go and the
 fourth input needs to go as well") and checked by the materials audit
@@ -111,13 +114,22 @@ old fix plan itself parked for the owner. They are raised here so a decision ses
 them; the full evidence is the [Reconciliation section of
 `FIX-PHASES.md`](../reference/production-run-2026-08-18-review/FIX-PHASES.md#reconciliation-of-f7f11-against-head--2026-08-21-phased-plan-phase-2).
 
-**► CLAUDE'S RECOMMENDATIONS 2026-08-21 (pending the owner's accept/adjust — the owner has
-seen a writer's-eye tl;dr of each, has not finalised):** C-072 **add** the neutral
-"Chapter"/"Section" role (feeds Phase 9 seed-structure); C-059 **keep** tick-dirtiness; C-080
-**keep** the held-back default; C-083 add a **runtime line only** to the package index (skip
-roles/keywords/promise); C-084 **keep** Shorts geometry excluded; C-086 **keep** verbatim;
-C-069/C-088 **keep** the derived-doc naming. Each is recorded into its owning ADR/phase (8/9)
-once accepted.
+**► DECIDED by the owner 2026-08-21 (accepted every recommendation).** Two of the seven add
+or change something and land in a later phase; the other five keep the current behaviour, so
+they are settled with no build:
+- **C-072 — ADD a neutral "Chapter"/"Section" role** → **Phase 9** (pack-data, feeds the
+  seed-structure work). Its ADR is written with the Phase 9 build.
+- **C-083 — the package index states the RUNTIME line ONLY** (skip roles, keywords, and the
+  verbatim promise) → **Phase 8** (Hand off completeness). Its ADR is written with that build.
+- **C-059 — KEEP** tick-dirtiness (a beat mark IS document state; no change).
+- **C-080 — KEEP** the held-back-by-default Hand off posture (no change).
+- **C-084 — KEEP** Shorts in/out + safe-area EXCLUDED (pre-production; no change).
+- **C-086 — KEEP** verbatim (no digit-to-words in derived documents; no change).
+- **C-069/C-088 — KEEP** the derived-doc "Script —"/`project-` naming, and KEEP the
+  verbatim-copy notice as a transient toast (no persistent on-page line; no change).
+
+The five "keep" calls need no build and are closed here. The two build-items (C-072, C-083)
+stay listed until their phase ships, so Phase 8/9 build exactly what was decided.
 
 - **C-059 — do craft beat-ticks mark the document "Unsaved"?** Toggling a 15-beat tick runs an
   `applyEdit`, so it dirties the document. That is coherent (a beat mark IS document state) and
