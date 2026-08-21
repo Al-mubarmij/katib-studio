@@ -593,6 +593,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     addTranslation,
     removeTranslation,
     setTranslationLanguage,
+    setTranslationRegister,
+    setTranslationNumerals,
     setTranslationSection,
     addScreenNote,
     editScreenNote,
@@ -3418,6 +3420,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onAddTranslation={addTranslation}
             onRemoveTranslation={removeTranslation}
             onSetTranslationLanguage={setTranslationLanguage}
+            onSetTranslationRegister={setTranslationRegister}
+            onSetTranslationNumerals={setTranslationNumerals}
             onSetTranslationSection={setTranslationSection}
             onOpen={(id) => {
               setActiveDeliverableId(id)

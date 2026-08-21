@@ -211,10 +211,10 @@ one needs a small web check:
 | 3 | **Translator's note** per paragraph (LEX-036) | Translations | `transcripts-captions-and-translation.md` |
 | 4 | Source-change **staleness flags** (LEX-035) — edit EN → its AR paragraphs marked stale | Translations | `transcripts-captions-and-translation.md` |
 | 5 | **Marks survive translation** (LEX-038) | Translations / marks | `annotated-text-interaction.md` |
-| 6 | **Numeral display profile** (LEX-015) — Arabic-Indic vs Western | display setting | `rtl-and-localization.md` |
+| 6 | ✅ **SHIPPED 2026-08-21 (ADR 0068)** — numeral display profile (LEX-015), Arabic-only, folded into LANG-011's gate | Translations (display) | `rtl-and-localization.md` |
 | 7 | ✅ **SHIPPED 2026-08-21 (ADR 0065)** — transliteration field (LEX-016) | Pronunciation | `pronunciation-guides.md`, `transliteration-and-romanization.md` |
 | 8 | **Richer pronunciation** entries (LEX-027) — syllable/stress/dialect | Pronunciation | `pronunciation-guides.md` |
-| 9 | **Register tag** Fusha/dialect (LANG-011) | Translations / Pronunciation | **needs a small web check** (no corpus entry yet) |
+| 9 | ✅ **SHIPPED 2026-08-21 (ADR 0067)** — language picker + register tag (LANG-011), Arabic-gated | Translations | `register-and-language-variety.md` |
 | 10 | ✅ **SHIPPED 2026-08-21 (ADR 0066)** — RTL/bidi hygiene check (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
 
 **The grounded build spec is on disk (2026-08-21):**

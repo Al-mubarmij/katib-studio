@@ -64,6 +64,8 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onAddTranslation={() => 't-new'}
           onRemoveTranslation={() => {}}
           onSetTranslationLanguage={() => {}}
+          onSetTranslationRegister={() => {}}
+          onSetTranslationNumerals={() => {}}
           onSetTranslationSection={() => {}}
           onOpen={() => {}}
           {...over}
@@ -603,23 +605,41 @@ describe('a quote card carries an outside voice, with a source pull', () => {
 /* ---- translations, and captions per language (de-personalization #6) --------- */
 
 describe('translations of the script, aligned by section and paragraph', () => {
+  // Since LANG-011 a language is CHOSEN from the pack list, so a translation carries its
+  // BCP 47 code beside the display name (the code is what gates the Arabic-only controls).
   const arabic: Translation = {
     id: 't1',
+    code: 'ar',
     language: 'Arabic',
     sections: { s1: 'كان المفاعل غير مستقر.' },
   }
   const french: Translation = {
     id: 't2',
+    code: 'fr',
     language: 'French',
     sections: { s1: 'Le réacteur était déjà instable.' },
   }
 
-  it('empty state offers a language and says what goes here, with no grid and no per-language controls yet', () => {
+  /** The `<select>` inside the language row whose `w-label` reads `label`, or null. */
+  function labelledSelect(label: string): HTMLSelectElement | null {
+    for (const wrap of host.querySelectorAll('.dl-tr-lang-row__select')) {
+      if (wrap.querySelector('.w-label')?.textContent === label) {
+        return wrap.querySelector<HTMLSelectElement>('select')
+      }
+    }
+    return null
+  }
+
+  it('empty state offers the add-a-language picker and says what goes here, no grid, no controls yet', () => {
     render(doc(), 'deliverable.translations')
-    expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toContain('Add a language')
+    // "Add a language" is now a picker (a subtitle tool's own "Add language" dropdown),
+    // not a button — its placeholder option names the act.
+    const add = host.querySelector<HTMLSelectElement>('.dl-tr-add')
+    expect(add).not.toBeNull()
+    expect([...(add?.options ?? [])][0]?.textContent).toBe('Add a language…')
     expect(host.querySelector('.dl-empty')?.textContent).toContain('Add a language')
     expect(host.querySelector('.dl-tr-grid')).toBeNull()
-    // Nothing to select, rename or remove until a language exists.
+    // Nothing to switch, tag or remove until a language exists.
     expect(host.querySelector('.dl-tr-lang-row__select')).toBeNull()
     expect(host.querySelector('.dl-tr-name')).toBeNull()
   })
@@ -629,9 +649,9 @@ describe('translations of the script, aligned by section and paragraph', () => {
   // YouTube subtitle editor (research/transcripts-captions-and-translation.md,
   // "Translation editing UI"). One language at a time, picked by a select.
   describe('one language at a time, picked by a select', () => {
-    it('lists every added language in the select, the selected one shown', () => {
+    it('lists every added language in the switcher, the selected one shown', () => {
       render(doc({ translations: [arabic, french] }), 'deliverable.translations')
-      const select = host.querySelector<HTMLSelectElement>('.dl-tr-lang-row__select select')
+      const select = labelledSelect('Language')
       expect(select).not.toBeNull()
       const options = [...(select?.options ?? [])].map((o) => o.textContent)
       // No "Original" option here (unlike the Captions switcher) — every option IS an
@@ -640,53 +660,47 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(select?.value).toBe('t1')
     })
 
-    it('the name field and the grid both belong to whichever language the select names', () => {
+    it('the switcher governs which language the grid edits', () => {
       render(doc({ translations: [arabic, french] }), 'deliverable.translations')
-      const select = host.querySelector<HTMLSelectElement>('.dl-tr-lang-row__select select')!
-      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('Arabic')
-
+      const select = labelledSelect('Language')!
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
       // The Inspector Role select's own idiom (TargetsAndOutline.test.tsx): a plain
       // value assignment plus a native 'change' event is enough for a `<select>`.
       act(() => {
         select.value = 't2'
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('French')
       expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
     })
 
-    it('renaming types into the name field, keyed by the selected language’s id', () => {
-      const onSetTranslationLanguage = vi.fn()
-      render(doc({ translations: [arabic] }), 'deliverable.translations', { onSetTranslationLanguage })
-      const name = host.querySelector<HTMLInputElement>('.dl-tr-name')!
-      expect(name.getAttribute('aria-label')).toBe('Language')
-      // The field's one placeholder names what goes in it; the target cells stay bare.
-      expect(name.getAttribute('placeholder')).toBe('Language')
-      setValue(name, 'Modern Standard Arabic')
-      expect(onSetTranslationLanguage).toHaveBeenCalledWith('t1', 'Modern Standard Arabic')
-    })
-
-    it('one language shows no switcher — a picker with one option differentiates nothing', () => {
+    it('one language shows no switcher but names itself — a picker with one option differentiates nothing', () => {
       render(doc({ translations: [arabic] }), 'deliverable.translations')
-      expect(host.querySelector('.dl-tr-lang-row__select')).toBeNull()
-      // The name field, Remove and Add still stand; the grid still shows the language.
-      expect(host.querySelector<HTMLInputElement>('.dl-tr-name')?.value).toBe('Arabic')
+      expect(labelledSelect('Language')).toBeNull()
+      // The language is CHOSEN now, so its name is a label (`.dl-tr-name`), not a field;
+      // Remove and Add still stand, and the grid still shows the language.
+      expect(host.querySelector('.dl-tr-name')?.textContent).toBe('Arabic')
+      expect(host.querySelector('.dl-tr-name input')).toBeNull()
       expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
     })
 
-    it('adding a language calls onAddTranslation — the door the reveal-and-focus effect walks through', () => {
-      // The reveal (select the new language, focus its name field) is driven by the
-      // PROVIDER echoing back a document that already carries the new translation; a
-      // unit test that only mocks the callback cannot fabricate that round trip, so —
-      // like this behaviour everywhere else it already shipped (ScreenNotesView,
-      // ShortFrame) — the reveal itself stays browser-verified. What a unit test CAN
-      // pin is the door it walks through: the click calls the door, with an empty id.
+    it('picking a language in the add picker calls onAddTranslation with its code and name', () => {
+      // The reveal (select the new language) is driven by the PROVIDER echoing back a
+      // document that already carries the new translation; a unit test that only mocks
+      // the callback cannot fabricate that round trip, so — like this behaviour
+      // everywhere it already shipped — the reveal itself stays browser-verified. What a
+      // unit test CAN pin is the door it walks through: choosing an option adds it by
+      // BCP 47 code + display name, and languages already added drop out of the list.
       const onAddTranslation = vi.fn(() => 't2')
       render(doc({ translations: [arabic] }), 'deliverable.translations', { onAddTranslation })
-      const buttons = [...host.querySelectorAll('button')]
-      const add = buttons.find((b) => b.textContent === 'Add a language') as HTMLButtonElement
-      act(() => add.click())
-      expect(onAddTranslation).toHaveBeenCalledWith('')
+      const add = host.querySelector<HTMLSelectElement>('.dl-tr-add')!
+      const offered = [...add.options].map((o) => o.value)
+      expect(offered).toContain('fr')
+      expect(offered).not.toContain('ar') // already added
+      act(() => {
+        add.value = 'fr'
+        add.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(onAddTranslation).toHaveBeenCalledWith('fr', 'French')
     })
 
     it('removing calls onRemoveTranslation with the selected language’s id', () => {
@@ -696,6 +710,66 @@ describe('translations of the script, aligned by section and paragraph', () => {
       const remove = buttons.find((b) => b.textContent === 'Remove') as HTMLButtonElement
       act(() => remove.click())
       expect(onRemoveTranslation).toHaveBeenCalledWith('t1')
+    })
+  })
+
+  // Register + numerals (LANG-011, LEX-015) — Arabic-only, gated on the picked language's
+  // code (the real condition), never on typed text.
+  describe('register and numerals show only for an Arabic language', () => {
+    it('an Arabic language shows the register and numeral selects, with a live numeral preview', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const register = labelledSelect('Register')
+      expect(register).not.toBeNull()
+      expect([...(register?.options ?? [])].map((o) => o.textContent)).toEqual([
+        'Unspecified',
+        ...PROFILE.arabicRegisters.map((option) => option.label),
+      ])
+      const numerals = host.querySelector<HTMLSelectElement>('.dl-tr-numerals select')
+      expect(numerals).not.toBeNull()
+      // Default is Western, so the preview reads the plain digits until a family is chosen.
+      expect(host.querySelector('.dl-tr-numerals__preview')?.textContent).toBe('0123456789')
+    })
+
+    it('a non-Arabic language shows neither', () => {
+      render(doc({ translations: [french] }), 'deliverable.translations')
+      expect(labelledSelect('Register')).toBeNull()
+      expect(host.querySelector('.dl-tr-numerals')).toBeNull()
+    })
+
+    it('an old free-text "Arabic" translation with no code still gates Arabic (tolerant migration)', () => {
+      // ADR 0008: nothing on disk is rewritten, but the name maps to a pack language so
+      // the Arabic-only controls still appear for a translation authored before the picker.
+      const legacy: Translation = { id: 't9', language: 'Arabic', sections: {} }
+      render(doc({ translations: [legacy] }), 'deliverable.translations')
+      expect(labelledSelect('Register')).not.toBeNull()
+      expect(host.querySelector('.dl-tr-numerals')).not.toBeNull()
+    })
+
+    it('choosing a register calls onSetTranslationRegister with the subtag', () => {
+      const onSetTranslationRegister = vi.fn()
+      render(doc({ translations: [arabic] }), 'deliverable.translations', { onSetTranslationRegister })
+      const register = labelledSelect('Register')!
+      act(() => {
+        register.value = 'arz'
+        register.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(onSetTranslationRegister).toHaveBeenCalledWith('t1', 'arz')
+    })
+
+    it('choosing a numeral family calls onSetTranslationNumerals and previews the mapped digits', () => {
+      const onSetTranslationNumerals = vi.fn()
+      const numeralArabic: Translation = { ...arabic, numerals: 'arab' }
+      render(doc({ translations: [numeralArabic] }), 'deliverable.translations', {
+        onSetTranslationNumerals,
+      })
+      // Already on Arabic-Indic, so the preview shows those digits, not the Western ones.
+      expect(host.querySelector('.dl-tr-numerals__preview')?.textContent).toBe('٠١٢٣٤٥٦٧٨٩')
+      const numerals = host.querySelector<HTMLSelectElement>('.dl-tr-numerals select')!
+      act(() => {
+        numerals.value = 'arabext'
+        numerals.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(onSetTranslationNumerals).toHaveBeenCalledWith('t1', 'arabext')
     })
   })
 

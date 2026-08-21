@@ -24,22 +24,79 @@
  * without the finished video, so it has no place in a pre-production tool.
  */
 
+import { isNumeralSystem, type NumeralSystem } from './numerals'
+
 /** One language version of the script, its text aligned to the script by section. */
 export interface Translation {
   /** Stable id for this language version — the provider mints it. */
   id: string
   /**
-   * The writer's own name for the language — "Arabic", "français", whatever they call
-   * it. Free text on purpose: a language TAG would imply the studio does something with
-   * it (matching, machine translation), and it does not.
+   * The writer's own name for the language — "Arabic", "français". Since LANG-011 the
+   * language is CHOSEN from a list rather than typed (settling ADR 0053's open question),
+   * so this is the display name of the picked language, kept beside its `code`. It is
+   * still read tolerantly: a translation written before the picker existed carries only
+   * this free-text name and no `code`, and it still opens and edits — the code is filled
+   * in only when the writer re-picks (ADR 0008, nothing on disk is rewritten under them).
    */
   language: string
+  /**
+   * The BCP 47 language code the writer picked (LANG-011) — the ONLY reliable way to know
+   * a translation is Arabic, which is what gates the register and numeral choices. Absent
+   * on a pre-picker translation, and never invented from the free-text name here (a name
+   * is mapped to a code at the surface, which has the pack's language data; core does not).
+   */
+  code?: string
+  /**
+   * For an Arabic translation, its register/variety, stored as the BCP 47 subtag —
+   * `ar` (Modern Standard), `arz`, `apc`, `afb`, `ary` (LANG-011). A declared, authored
+   * choice; core never interprets it, exactly like a shot row's `footageType`. Residue-
+   * free: cleared back to "unspecified" writes no key.
+   */
+  register?: string
+  /**
+   * For an Arabic translation, which numeral family its DERIVED output displays (LEX-015).
+   * Display only — it never touches the stored `sections` strings, only how a caption cue
+   * or preview renders them. Residue-free: the default `latn` writes no key.
+   */
+  numerals?: NumeralSystem
   /**
    * The script's text in this language, keyed by section id. A missing key is a section
    * the writer has not translated yet, not an empty string — residue-free, like every
    * other keyed record here.
    */
   sections: Record<string, string>
+}
+
+/**
+ * Arabic language codes, for the register/numeral gate (LANG-011, LEX-015). The picker
+ * offers a single "Arabic" (`ar`) entry and the register select refines the variety, but
+ * this recognises the variant subtags too so a translation stored with one still gates
+ * correctly. The primary subtag is compared, lowercased, so `ar-EG` reads as Arabic.
+ *
+ * Source: BCP 47 / the IANA language-subtag registry — `ar` is the Arabic macrolanguage
+ * and each listed subtag is one of its varieties (`research/register-and-language-variety.md`).
+ */
+const ARABIC_CODES = new Set([
+  'ar',
+  'arb',
+  'arz',
+  'apc',
+  'ajp',
+  'afb',
+  'ary',
+  'aeb',
+  'acm',
+  'ars',
+  'apd',
+  'arq',
+  'ayl',
+])
+
+/** Does this BCP 47 code name Arabic (the macrolanguage or one of its varieties)? */
+export function isArabicCode(code: string | undefined | null): boolean {
+  if (!code) return false
+  const primary = code.trim().toLowerCase().split(/[-_]/)[0] ?? ''
+  return ARABIC_CODES.has(primary)
 }
 
 function readText(value: unknown): string {
@@ -73,7 +130,19 @@ export function translationsOf(doc: { translations?: unknown }): Translation[] {
     const raw = item as Record<string, unknown>
     if (typeof raw.id !== 'string' || !raw.id || seen.has(raw.id)) continue
     seen.add(raw.id)
-    list.push({ id: raw.id, language: readText(raw.language), sections: readSections(raw.sections) })
+    const translation: Translation = {
+      id: raw.id,
+      language: readText(raw.language),
+      sections: readSections(raw.sections),
+    }
+    // The new LANG-011/LEX-015 fields, each read tolerantly and only when present, so a
+    // pre-picker translation round-trips byte-identical (no key appears from nowhere).
+    const code = readText(raw.code).trim()
+    if (code) translation.code = code
+    const register = readText(raw.register).trim()
+    if (register) translation.register = register
+    if (isNumeralSystem(raw.numerals) && raw.numerals !== 'latn') translation.numerals = raw.numerals
+    list.push(translation)
   }
   return list
 }
@@ -119,6 +188,44 @@ export function setTranslationSection(
     if (text) sections[sectionId] = text
     else delete sections[sectionId]
     return { ...item, sections }
+  })
+}
+
+/**
+ * Set (or clear) an Arabic translation's register/variety subtag (LANG-011), residue-free:
+ * a blank value deletes the key, so "unspecified" leaves no residue. Core stores it and
+ * never interprets it — the same posture as a shot row's `footageType`.
+ */
+export function setTranslationRegister(
+  list: readonly Translation[],
+  id: string,
+  register: string,
+): Translation[] {
+  return list.map((item) => {
+    if (item.id !== id) return item
+    const next = { ...item }
+    if (register.trim()) next.register = register.trim()
+    else delete next.register
+    return next
+  })
+}
+
+/**
+ * Set (or clear) an Arabic translation's numeral display profile (LEX-015), residue-free:
+ * the default `latn` (and anything not a known family) deletes the key, so only a non-
+ * default choice is stored. Display only — this never touches `sections`.
+ */
+export function setTranslationNumerals(
+  list: readonly Translation[],
+  id: string,
+  numerals: NumeralSystem | string,
+): Translation[] {
+  return list.map((item) => {
+    if (item.id !== id) return item
+    const next = { ...item }
+    if (isNumeralSystem(numerals) && numerals !== 'latn') next.numerals = numerals
+    else delete next.numerals
+    return next
   })
 }
 

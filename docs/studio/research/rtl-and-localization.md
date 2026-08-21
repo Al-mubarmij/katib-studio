@@ -27,3 +27,18 @@ Unicode UAX #9, the Bidirectional Algorithm ([unicode.org/reports/tr9](https://w
 
 ## Found along the way — the shipped detector this check reuses
 The studio already has both pieces this needed, so COMIC-010 wrote no new codepoint logic: `BIDI_CONTROL = /\p{Bidi_Control}/u` and `arabicScriptShare(text)` (built on `ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u`), both in `packages/core/src/searchNormalization.ts`, already used to fold search matching. And the "how Arabic-dominant is enough" threshold already exists too — `PREDOMINANTLY_ARABIC_SHARE = 0.5` in `packages/core/src/document.ts`, the same constant `documentIsPredominantlyArabic` judges the whole manuscript by — so a paragraph is judged "Arabic-dominant" by the identical rule the rest of the app already uses, rather than a second invented threshold.
+
+---
+
+_Extended 2026-08-21 (Phase 3, LEX-015 — grounding the numeral display profile)._
+
+## Numeral display / CLDR numbering systems — how do you show a number in Arabic-Indic digits without touching the stored text?
+**Verdict: CONFIRMED — a per-family, contiguous codepoint block, mapped at display time; three families are the standard set (Western, Arabic-Indic, Extended/Eastern).**
+Unicode CLDR names numbering systems by a stable id in UTS #35 LDML Part 3 ([unicode.org/reports/tr35/tr35-numbers.html](https://unicode.org/reports/tr35/tr35-numbers.html)), and the JavaScript platform exposes exactly this as `Intl.NumberFormat`'s `numberingSystem` option / `Intl.Locale.prototype.numberingSystem` ([MDN, Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat)). The three families a script written in Arabic actually reaches for:
+
+- `latn` — Western digits, U+0030–U+0039 (`0123456789`).
+- `arab` — Arabic-Indic digits, U+0660–U+0669 (`٠١٢٣٤٥٦٧٨٩`), used across the Arab world.
+- `arabext` — Extended (Eastern) Arabic-Indic, U+06F0–U+06F9 (`۰۱۲۳۴۵۶۷۸۹`), the Persian/Urdu shapes.
+
+Each family is a CONTIGUOUS block of ten codepoints, so a digit maps from one family to another by a constant offset from the family's base codepoint — there is no per-digit table to get wrong.
+**For this studio:** the text a translation carries is prose and caption lines — digits embedded among words, not a bare number to format. So the map is a `String.replace(/[0-9]/g, …)` over the ASCII digits (core's `toNumerals`, LEX-015), NOT `Intl.NumberFormat.format` — the latter would reformat a whole number and impose grouping/decimal separators, while a digit-map leaves every non-digit character, and any separator the writer typed, exactly as it was. And it is applied at DISPLAY only (the caption cue lines, the picker's own preview): the stored translation string is never rewritten (ADR 0008), because the family is how a reader sees the digits, not a fact about the words. Arabic-Indic digits are an Arabic-specific choice, so the studio only offers the numeral picker for a translation whose picked language is Arabic (owner decision, 2026-08-21) — the same Arabic gate the register tag uses. Note the honest limit CSS cannot help with: `font-feature-settings`/`font-variant` cannot remap a digit's codepoint to another family — only a text transform (or `Intl`) does — so this has to be a render-time string map, not a stylesheet trick.

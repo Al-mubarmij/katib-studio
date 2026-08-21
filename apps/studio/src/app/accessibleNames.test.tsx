@@ -346,6 +346,8 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         onAddTranslation={() => 't-new'}
         onRemoveTranslation={() => undefined}
         onSetTranslationLanguage={() => undefined}
+        onSetTranslationRegister={() => undefined}
+        onSetTranslationNumerals={() => undefined}
         onSetTranslationSection={() => undefined}
         onOpen={() => undefined}
       />,

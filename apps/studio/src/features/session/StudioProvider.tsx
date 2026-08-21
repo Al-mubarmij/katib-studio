@@ -95,6 +95,8 @@ import {
   addTranslation as addTranslationPure,
   removeTranslation as removeTranslationPure,
   setTranslationLanguage as setTranslationLanguagePure,
+  setTranslationRegister as setTranslationRegisterPure,
+  setTranslationNumerals as setTranslationNumeralsPure,
   setTranslationSection as setTranslationSectionPure,
   type TextMark,
   heldBeatIntegrity,
@@ -588,10 +590,15 @@ export interface StudioValue {
    * `undefined` rather than throwing.
    */
   readDocument: (id: string) => Promise<StudioDocument | undefined>
-  /** The script's per-section translations (de-personalization #6). */
-  addTranslation: (language: string) => string
+  /** The script's per-section translations (de-personalization #6). Since LANG-011 the
+   *  language is CHOSEN from the pack list: `addTranslation` takes the BCP 47 code + name. */
+  addTranslation: (code: string, language: string) => string
   removeTranslation: (id: string) => void
   setTranslationLanguage: (id: string, language: string) => void
+  /** Tag an Arabic translation's register/variety, or numeral display family (LANG-011,
+   *  LEX-015). Residue-free; core stores but never interprets them. */
+  setTranslationRegister: (id: string, register: string) => void
+  setTranslationNumerals: (id: string, numerals: string) => void
   setTranslationSection: (id: string, sectionId: string, text: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (
@@ -3013,9 +3020,11 @@ export function StudioProvider({
    * had one. `addTranslation` mints the id here and returns it, so the view can reveal
    * the new language and focus its name field.
    */
-  const addTranslation = useCallback((language: string): string => {
+  const addTranslation = useCallback((code: string, language: string): string => {
     const id = crypto.randomUUID()
-    applyEdit((cur) => withTranslations(cur, addTranslationPure(translationsOf(cur), { id, language, sections: {} })))
+    applyEdit((cur) =>
+      withTranslations(cur, addTranslationPure(translationsOf(cur), { id, code, language, sections: {} })),
+    )
     return id
   }, [applyEdit])
 
@@ -3027,6 +3036,14 @@ export function StudioProvider({
     applyEdit((cur) => withTranslations(cur, setTranslationLanguagePure(translationsOf(cur), id, language)), {
       coalesceKey: `translation:lang:${id}`,
     })
+  }, [applyEdit])
+
+  const setTranslationRegister = useCallback((id: string, register: string) => {
+    applyEdit((cur) => withTranslations(cur, setTranslationRegisterPure(translationsOf(cur), id, register)))
+  }, [applyEdit])
+
+  const setTranslationNumerals = useCallback((id: string, numerals: string) => {
+    applyEdit((cur) => withTranslations(cur, setTranslationNumeralsPure(translationsOf(cur), id, numerals)))
   }, [applyEdit])
 
   const setTranslationSection = useCallback((id: string, sectionId: string, text: string) => {
@@ -3928,6 +3945,8 @@ export function StudioProvider({
       addTranslation,
       removeTranslation,
       setTranslationLanguage,
+      setTranslationRegister,
+      setTranslationNumerals,
       setTranslationSection,
       addScreenNote,
       editScreenNote,
@@ -4058,6 +4077,8 @@ export function StudioProvider({
       addTranslation,
       removeTranslation,
       setTranslationLanguage,
+      setTranslationRegister,
+      setTranslationNumerals,
       setTranslationSection,
       addScreenNote,
       editScreenNote,

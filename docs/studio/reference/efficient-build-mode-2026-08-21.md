@@ -50,14 +50,16 @@ decides from the files each spec section names.
 
 ## What's left to finish the YouTube type (the burn-down map)
 
-Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010** (ADR 0066).
-Decisions recorded (0064-guide, `88174e8`). Order and sizes below; grounding spec per phase
-before building it.
+Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010** (ADR 0066),
+**LANG-011 + LEX-015** (ADR 0067, ADR 0068). Decisions recorded (0064-guide, `88174e8`). Order
+and sizes below; grounding spec per phase before building it.
 
 **Phase 3 — Arabic & translation, wave 1 (in progress).** Remaining, in the owner's build order:
-- **LANG-011** language picker + register — **Opus**. Language becomes chosen-from-a-list (real
-  language DATA, packs), replacing ADR 0053's free-text; register shows only when the chosen
-  language is Arabic. **LEX-015** numerals folds in here (Arabic-only, same gate).
+- ✅ **LANG-011 + LEX-015 — SHIPPED 2026-08-21 (ADR 0067, ADR 0068).** Language is chosen from a
+  pack language list (native `<select>` picker, BCP 47 code + name, tolerant read of old
+  free-text); the register tag + numeral display profile show ONLY for an Arabic language
+  (gated on the code). `toNumerals` in core; residue-free model; every `Translation.language`
+  consumer kept working.
 - **LEX-035** source-change staleness — Sonnet. Per-section source fingerprint; the shot-list
   detached-warning shape; "Mark reviewed" re-captures. Whole-section grain.
 - **LEX-038** marks survive translation — Sonnet. Read existing per-section anchors, show beside

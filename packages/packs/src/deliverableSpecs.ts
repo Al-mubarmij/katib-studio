@@ -78,6 +78,45 @@ export interface DeliveryMarkOption {
   label: string
 }
 
+/* ---- translations: languages, register, numerals (LANG-011, LEX-015) -------- */
+
+/**
+ * One language the writer can translate the script into — the option a subtitle tool's
+ * "Add language" dropdown offers (YouTube Studio, Amara). DATA for the reason every list
+ * in this file is: the codes are BCP 47 / the IANA subtag registry, not the studio's.
+ */
+export interface LanguageOption {
+  /** BCP 47 language code — the stable id stored on the translation. */
+  code: string
+  /** The writer-facing name, in the studio's own chrome language (English). */
+  label: string
+  /** Base text direction, so the picker and the language's own name render bidi-correct. */
+  dir: 'ltr' | 'rtl'
+}
+
+/**
+ * One Arabic register/variety — shown only for an Arabic translation (LANG-011). The id is
+ * the BCP 47 subtag; the label is writer-friendly. `ar` is Modern Standard (Fusha); the
+ * others are the region varieties (`research/register-and-language-variety.md`).
+ */
+export interface RegisterOption {
+  /** BCP 47 subtag, stored as the register id. */
+  id: string
+  label: string
+}
+
+/**
+ * One numeral family the writer can choose to DISPLAY (LEX-015) — shown only for an Arabic
+ * translation. The id is the CLDR numbering-system name; core's `toNumerals` maps to it.
+ */
+export interface NumeralSystemOption {
+  /** CLDR numbering-system id: 'latn' | 'arab' | 'arabext'. */
+  id: string
+  label: string
+  /** A short sample string, so the picker can preview the family beside its name. */
+  sample: string
+}
+
 /* ---- captions -------------------------------------------------------------- */
 
 export interface CaptionNorms {
@@ -156,6 +195,23 @@ export interface DeliverablesProfile {
    * both disappear — a surface never opens onto something that does not exist here.
    */
   deliveryMarks: readonly DeliveryMarkOption[]
+  /**
+   * The languages this production's Translations node offers in its "Add a language"
+   * picker (LANG-011). DATA per project type (ADR 0002): a production that ships a
+   * Translations node ships its own language list; one that declares none can leave this
+   * empty. The set is a curated list of real subtitle languages, each with its BCP 47 code.
+   */
+  languages: readonly LanguageOption[]
+  /**
+   * The Arabic register/variety options a translation can be tagged with (LANG-011),
+   * shown only when the picked language is Arabic. Data, same shape as `deliveryMarks`.
+   */
+  arabicRegisters: readonly RegisterOption[]
+  /**
+   * The numeral families an Arabic translation can DISPLAY its derived output in (LEX-015),
+   * shown only when the picked language is Arabic. Data; core's `toNumerals` does the map.
+   */
+  numeralSystems: readonly NumeralSystemOption[]
   captions: CaptionNorms
   screenNotes: readonly ScreenNoteSpec[]
   /**
@@ -318,6 +374,56 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     { id: 'delivery.off-camera', label: 'Off camera' },
     { id: 'delivery.interview', label: 'Interview answer' },
   ],
+  // A curated set of real subtitle languages — the set a subtitle tool's "Add language"
+  // dropdown offers (YouTube Studio's own list is this shape). Codes are BCP 47 / the IANA
+  // subtag registry; `dir` is the language's base direction, so RTL languages render right.
+  // Not the full IANA registry (~8000 entries): the common subtitle languages, which is
+  // what every tool actually lists (research/register-and-language-variety.md).
+  languages: [
+    { code: 'ar', label: 'Arabic', dir: 'rtl' },
+    { code: 'en', label: 'English', dir: 'ltr' },
+    { code: 'es', label: 'Spanish', dir: 'ltr' },
+    { code: 'fr', label: 'French', dir: 'ltr' },
+    { code: 'de', label: 'German', dir: 'ltr' },
+    { code: 'pt', label: 'Portuguese', dir: 'ltr' },
+    { code: 'it', label: 'Italian', dir: 'ltr' },
+    { code: 'nl', label: 'Dutch', dir: 'ltr' },
+    { code: 'pl', label: 'Polish', dir: 'ltr' },
+    { code: 'ru', label: 'Russian', dir: 'ltr' },
+    { code: 'uk', label: 'Ukrainian', dir: 'ltr' },
+    { code: 'tr', label: 'Turkish', dir: 'ltr' },
+    { code: 'fa', label: 'Persian', dir: 'rtl' },
+    { code: 'ur', label: 'Urdu', dir: 'rtl' },
+    { code: 'he', label: 'Hebrew', dir: 'rtl' },
+    { code: 'hi', label: 'Hindi', dir: 'ltr' },
+    { code: 'bn', label: 'Bengali', dir: 'ltr' },
+    { code: 'ta', label: 'Tamil', dir: 'ltr' },
+    { code: 'id', label: 'Indonesian', dir: 'ltr' },
+    { code: 'vi', label: 'Vietnamese', dir: 'ltr' },
+    { code: 'th', label: 'Thai', dir: 'ltr' },
+    { code: 'ja', label: 'Japanese', dir: 'ltr' },
+    { code: 'ko', label: 'Korean', dir: 'ltr' },
+    { code: 'zh', label: 'Chinese', dir: 'ltr' },
+    { code: 'sw', label: 'Swahili', dir: 'ltr' },
+  ],
+  // The Arabic varieties, each a BCP 47 subtag. `ar` is Modern Standard (Fusha) — the
+  // pan-Arab subtitle default; the others are the region varieties a conversational piece
+  // may want (research/register-and-language-variety.md). `ajp` (South Levantine) is
+  // deprecated in favour of `apc`, so Levantine stores `apc`.
+  arabicRegisters: [
+    { id: 'ar', label: 'Modern Standard (Fusha)' },
+    { id: 'arz', label: 'Egyptian' },
+    { id: 'apc', label: 'Levantine' },
+    { id: 'afb', label: 'Gulf' },
+    { id: 'ary', label: 'Moroccan (Maghrebi)' },
+  ],
+  // The three numeral families CLDR names (UTS #35 Part 3). `latn` is the default, so a
+  // translation left on it stores nothing. The sample previews the family beside its name.
+  numeralSystems: [
+    { id: 'latn', label: 'Western', sample: '0123456789' },
+    { id: 'arab', label: 'Arabic-Indic', sample: '٠١٢٣٤٥٦٧٨٩' },
+    { id: 'arabext', label: 'Extended (Eastern)', sample: '۰۱۲۳۴۵۶۷۸۹' },
+  ],
   shotColumns: {
     ordinal: '#',
     section: 'Section',
@@ -460,6 +566,19 @@ export function footageTypeLabel(profile: DeliverablesProfile, id: string): stri
 /** The same, for the delivery vocabulary (ADR 0036 §2). An unknown id prints itself. */
 export function deliveryMarkLabel(profile: DeliverablesProfile, id: string): string {
   return profile.deliveryMarks.find((option) => option.id === id)?.label ?? id
+}
+
+/** One language option by code, or undefined — so a surface can name a picked language. */
+export function languageOptionFor(
+  profile: DeliverablesProfile,
+  code: string,
+): LanguageOption | undefined {
+  return profile.languages.find((option) => option.code === code)
+}
+
+/** One Arabic register's writer-facing label (LANG-011), or the raw subtag when unknown. */
+export function registerLabel(profile: DeliverablesProfile, id: string): string {
+  return profile.arabicRegisters.find((option) => option.id === id)?.label ?? id
 }
 
 /**

@@ -778,15 +778,26 @@
   align-items: center;
   gap: var(--w-space-2);
 }
-/* `.ed-input--well` (editor.css) sets `inline-size: 100%`, sized for a field that owns
-   its own row. This one shares a row with a select and two buttons, so it needs its
-   own bounded width rather than stretching to fill whatever the flex line leaves — the
-   doubled class is `.dl-btn.dl-btn--quiet`'s own trick just above: it has to out-rank
-   `.ed-input--well` and this sheet is not guaranteed to load after editor.css. */
-.dl-input.dl-tr-name {
-  inline-size: 16rem;
+/* The picked language's own name (LANG-011) — a label, not a field, shown when there is
+   one language and so no switcher. A plain subject, set apart from the row's controls. */
+.dl-tr-name {
+  margin-inline-end: var(--w-space-2);
+}
+/* The numeral picker (LEX-015) carries a live preview of the chosen family beside it,
+   so the choice is visible where it is made — the select and its sample as one group. */
+.dl-tr-numerals {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.dl-tr-numerals__preview {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+/* "Add a language" is a picker that resets to its placeholder after each add, the shape
+   a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara). */
+.dl-tr-add {
   min-inline-size: 12rem;
-  flex: none;
 }
 
 .dl-tr-grid {

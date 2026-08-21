@@ -281,6 +281,8 @@ The classification column describes an idea's **shape**, not a decision about it
 | LANG-009 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3 (Arabic & translation wave 1); shipped as the untranslated-sections readout, **ADR 0064**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
 | LEX-016 | ADOPTED · SHIPPED 2026-08-21 | ADR 0065 |
 | COMIC-010 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3 (Arabic & translation wave 1); shipped as the RTL/bidi hygiene Findings check, **ADR 0066**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
+| LANG-011 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3; shipped as the chosen-from-a-list language picker + the Arabic-only register tag, **ADR 0067** (settles ADR 0053's open question). See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
+| LEX-015 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3; shipped as the Arabic-only numeral display profile folded into LANG-011's Arabic gate, **ADR 0068**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
 
 ---
 

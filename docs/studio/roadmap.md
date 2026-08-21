@@ -217,6 +217,20 @@ stale flag.
   (`searchNormalization.ts`, `document.ts`) and the whole Findings engine — `'bidi'` joins
   `CheckId`, a `Bidi` chip joins the filter row, no new control (`research/rtl-and-localization.md`).
   Atlas COMIC-010 adopted; **no `FR-U###` row moved**.
+- **LANG-011 — language picker + register, and LEX-015 — numerals — LANDED 2026-08-21 (ADR 0067,
+  ADR 0068).** The translation LANGUAGE becomes CHOSEN from a list, not free text (settling ADR
+  0053's open question): "Add a language" is a native `<select>` over pack language DATA (a
+  curated set of real subtitle languages, each a BCP 47 code + name + dir — the YouTube/Amara
+  "Add language" dropdown form), and a translation stores the code + display name, read
+  tolerantly (a pre-picker free-text value still opens; nothing on disk is rewritten, ADR 0008).
+  That code is the only reliable Arabic test, which gates two Arabic-ONLY controls (owner
+  decision): a **register** `<select>` over the BCP 47 Arabic varieties (`ar`/`arz`/`apc`/`afb`/
+  `ary`; `register?` on `Translation`, declared not detected, core never interprets it) and a
+  **numeral display profile** (`numerals?` — Western/Arabic-Indic/Extended via the new core
+  `toNumerals`, display-only, applied to caption cue lines + a live preview, never mutating a
+  stored string). Every existing `Translation.language` consumer keeps working (the display name
+  is still `language`). `research/register-and-language-variety.md` (new) + a numerals section in
+  `research/rtl-and-localization.md`. Atlas LANG-011 + LEX-015 adopted; **no `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

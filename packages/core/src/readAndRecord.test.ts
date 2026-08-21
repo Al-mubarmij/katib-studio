@@ -11,13 +11,18 @@ import {
   editorHandoffHtml,
   derivedCaptions,
   findMatches,
+  isArabicCode,
   isTranslationsEmpty,
   marksOf,
   createShotRow,
   editShotRow,
   removeSection,
   replaceAll,
+  setTranslationNumerals,
+  setTranslationRegister,
   setTranslationSection,
+  toNumerals,
+  type NumeralSystem,
   shotListCsv,
   splitSentences,
   toAutocue,
@@ -382,6 +387,88 @@ describe('translations are not the script', () => {
     expect(cues.length).toBeGreaterThan(0)
     expect(cues[0]?.sectionId).toBe(sectionId)
     expect(cues.map((cue) => cue.lines.join(' ')).join(' ')).toContain('اختُبر المفاعل')
+  })
+})
+
+/* ---- LANG-011 / LEX-015: language code, register, numerals ---------------- */
+
+describe('a translation carries a language code, register and numeral profile', () => {
+  const arabic = () => addTranslation([], { id: 't1', code: 'ar', language: 'Arabic', sections: {} })
+
+  it('reads the new fields tolerantly, and a pre-picker translation round-trips with none of them', () => {
+    // A translation written before the picker: only the free-text name, no code/register/
+    // numerals — it must read back byte-identical (no key invented from nowhere, ADR 0008).
+    const legacy = { id: 't0', language: 'Arabic', sections: {} }
+    const read = translationsOf({ translations: [legacy] })[0]!
+    expect(read.code).toBeUndefined()
+    expect(read.register).toBeUndefined()
+    expect(read.numerals).toBeUndefined()
+    // A modern one carries them, and a bad numerals value is dropped rather than stored.
+    const modern = translationsOf({
+      translations: [{ id: 't1', code: 'ar', language: 'Arabic', register: 'arz', numerals: 'arab', sections: {} }],
+    })[0]!
+    expect(modern.code).toBe('ar')
+    expect(modern.register).toBe('arz')
+    expect(modern.numerals).toBe('arab')
+    expect(translationsOf({ translations: [{ id: 't2', language: 'x', numerals: 'nope', sections: {} }] })[0]?.numerals).toBeUndefined()
+    // `latn` is the default and stores no key, so it never round-trips as a value.
+    expect(translationsOf({ translations: [{ id: 't3', language: 'x', numerals: 'latn', sections: {} }] })[0]?.numerals).toBeUndefined()
+  })
+
+  it('register is residue-free: a value sets the subtag, a blank deletes it', () => {
+    let list = setTranslationRegister(arabic(), 't1', 'apc')
+    expect(list[0]?.register).toBe('apc')
+    list = setTranslationRegister(list, 't1', '')
+    expect(list[0]?.register).toBeUndefined()
+    expect('register' in list[0]!).toBe(false)
+  })
+
+  it('numerals is residue-free: a non-default family stores, latn and junk clear it', () => {
+    let list = setTranslationNumerals(arabic(), 't1', 'arab')
+    expect(list[0]?.numerals).toBe('arab')
+    list = setTranslationNumerals(list, 't1', 'latn') // default clears
+    expect(list[0]?.numerals).toBeUndefined()
+    list = setTranslationNumerals(setTranslationNumerals(list, 't1', 'arabext'), 't1', 'not-a-system')
+    expect(list[0]?.numerals).toBeUndefined()
+  })
+
+  it('the Arabic gate is on the code, not on typed text', () => {
+    expect(isArabicCode('ar')).toBe(true)
+    expect(isArabicCode('arz')).toBe(true) // a variety subtag
+    expect(isArabicCode('apc')).toBe(true)
+    expect(isArabicCode('ar-EG')).toBe(true) // region subtag ignored
+    expect(isArabicCode('fr')).toBe(false)
+    expect(isArabicCode('en')).toBe(false)
+    expect(isArabicCode(undefined)).toBe(false)
+    expect(isArabicCode('')).toBe(false)
+    // The gate never reads the display name — a translation literally NAMED "Arabic" but
+    // coded French is not Arabic (the whole reason the code, not the text, decides).
+    expect(isArabicCode('fr')).toBe(false)
+  })
+})
+
+describe('toNumerals maps ASCII digits to a family, both directions verified', () => {
+  it('latn is the identity map, arab and arabext shift by the CLDR base offset', () => {
+    expect(toNumerals('0123456789', 'latn')).toBe('0123456789')
+    expect(toNumerals('0123456789', 'arab')).toBe('٠١٢٣٤٥٦٧٨٩')
+    expect(toNumerals('0123456789', 'arabext')).toBe('۰۱۲۳۴۵۶۷۸۹')
+    // Each digit lands on its family's base codepoint plus the digit — the arithmetic both
+    // ways: latn '0' is U+0030, arab '0' is U+0660, arabext '0' is U+06F0.
+    for (let d = 0; d <= 9; d++) {
+      expect(toNumerals(String(d), 'arab').codePointAt(0)).toBe(0x660 + d)
+      expect(toNumerals(String(d), 'arabext').codePointAt(0)).toBe(0x6f0 + d)
+    }
+  })
+
+  it('leaves every non-ASCII-digit character alone, digits embedded among words included', () => {
+    expect(toNumerals('Chapter 3, at 04:10 — الفصل 3', 'arab')).toBe('Chapter ٣, at ٠٤:١٠ — الفصل ٣')
+    expect(toNumerals('no digits here', 'arab')).toBe('no digits here')
+    expect(toNumerals('', 'arab')).toBe('')
+    // Digits already in another family are not ASCII, so they pass through unchanged.
+    expect(toNumerals('٥ apples', 'latn')).toBe('٥ apples')
+    // The map only ever emits its own family — round-tripping via each keeps ASCII stable.
+    const systems: NumeralSystem[] = ['latn', 'arab', 'arabext']
+    for (const system of systems) expect(toNumerals(toNumerals('42', 'latn'), system)).toBe(toNumerals('42', system))
   })
 })
 
