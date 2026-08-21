@@ -196,3 +196,42 @@ Each was deliberately violated and the violation reverted:
   The census found several independent implementations of each, and deciding which is
   canonical is a design decision, not a guard decision. The table is data precisely so
   those rows can be added the day somebody makes that call.
+
+## Addendum — 2026-08-21: the third table — one surface, one named precedent
+
+This record's own argument ran out of road again. The owner's test-feedback pass
+(2026-08-21) found writer-facing surfaces composed from taste — a permanent
+language-card list no tool ships, a translation editor with the source hidden, a
+twelve-control selection bar heavier than any precedent — every one shipped past the
+CLAUDE.md working rule that has said "research familiar patterns before designing"
+since the beginning. The written rule did not hold. In this repository only the
+executable kind has: the vocabulary table caught a collision nobody knew about, the
+patterns table makes a second hand-rolled copy fail the build. So the design rule
+becomes the third declared table.
+
+**`apps/studio/src/app/precedents.test.ts`**, in the same shape as the other two:
+
+- a **census** of surface files whose leading comment must carry a `Precedent:` line
+  naming the real-world form the surface transcribes and citing the corpus entry that
+  checked it — and every cited `research/`/`reference/` path must exist on disk, so a
+  claim cannot point at nothing;
+- an **exceptions** table for the surfaces built before the rule, each closable the
+  same way (check the real form, write or extend the corpus entry, add the line, move
+  the row up) — and an exception whose file has already gained its line FAILS as
+  stale, this record's own cannot-outlive-the-code mechanic;
+- a **suffix-net sweep** (`View|Lens|Window|Page|Panel|Dock|Reader|Tab`) so a new
+  surface in neither table fails with instructions rather than shipping silently.
+
+Proved by breaking, all three ways: the census line removed from `LibraryPage` failed
+naming the file; a planted `Precedent:` line on `CraftTab` failed as a stale
+exception; a planted `FakeView.tsx` failed the sweep. Two files seed the census with
+citations that were genuinely checked — `DeliverablesView.tsx` (the shot list's
+scene-grouped table; the translations grid's CAT/subtitle pair form) and
+`LibraryPage.tsx` (the eleven-tool launch-surface survey).
+
+**Stated limit, honestly:** this guard proves the claim EXISTS and points at a real
+entry. It cannot prove the claim true — a wrong precedent can be cited, a right one
+badly transcribed. The two practices that close that gap are written beside the rule
+in CLAUDE.md: the real product's UI is LOOKED AT before building, and a build brief
+pins the form, not just the data rules — the translations editor needed three live
+owner corrections precisely because its first brief pinned only the data.

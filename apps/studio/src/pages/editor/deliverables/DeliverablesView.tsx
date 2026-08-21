@@ -1,3 +1,16 @@
+/**
+ * The deliverable views — what the edit needs, one node at a time (ADR 0025, ADR 0037).
+ *
+ * Precedent: the shot list is the trade's numbered, scene-grouped table
+ * (research/shot-lists-av-scripts-and-paper-edits.md — StudioBinder, Boords, the
+ * film-school templates; one row per writer-marked passage per its 2026-08-20 pass).
+ * Precedent: the translations editor is the segment-pair grid every CAT/subtitle tool
+ * shares (research/transcripts-captions-and-translation.md, "Translation editing UI" —
+ * Crowdin, Lokalise, Trados, the YouTube subtitle editor; source beside target, one
+ * language at a time, paired per paragraph). Captions/pronunciation/shorts precedents
+ * are per-surface work the feedback pass has not reached yet — see
+ * app/precedents.test.ts for the standing rule this line answers to.
+ */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'

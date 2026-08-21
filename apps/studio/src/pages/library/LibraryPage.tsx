@@ -1,3 +1,11 @@
+/**
+ * The front door — the project list a writer lands on (ADR 0049 §3).
+ *
+ * Precedent: the project-first launch surface of tools whose projects are database
+ * records, DaVinci Resolve's Project Manager the structural match, from the
+ * eleven-tool survey in research/startup-and-project-models.md (chooser in front,
+ * workspace hidden until chosen; first-run empty state doing NN/g's three jobs).
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   groupDocumentsByProject,
