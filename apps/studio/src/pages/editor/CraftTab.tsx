@@ -129,10 +129,13 @@ function CraftCardBox({ title, children }: { title: string; children: ReactNode 
 function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
   return (
     <>
-      <p className="w-note ed-craft-lede">
-        A template is something to lay over what you have written. Pick one when you want
-        it; nothing here changes a word of your page.
-      </p>
+      {/* No lede here: "pick one, nothing here changes a word of your page" restated the
+          Craft drawer's own umbrella promise a level down, and "more methods join this
+          list" was a roadmap note rather than a description of anything on screen — Help
+          content is not a place to promise a future feature (ADR 0034's own "not
+          included, deliberately" list). The umbrella promise is stated once, on the Help
+          "craft" page, and asserted in helpContent.test.ts
+          (research/view-headers-and-standing-explainers.md, 2026-08-21 census). */}
       <ul className="ed-craft-picker">
         {CRAFT_TEMPLATES.map((t) => (
           <li key={t.id}>
@@ -144,7 +147,6 @@ function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
           </li>
         ))}
       </ul>
-      <p className="w-note ed-craft-note">More methods join this list as they are built.</p>
     </>
   )
 }
@@ -225,9 +227,11 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
               </li>
             ))}
           </ul>
+          {/* "The ruler is a way of looking — it never moves anything" removed: the same
+              promise the Craft drawer already states once (Help "craft" page), so only
+              the live value stays here. */}
           <p className="w-note ed-craft-note">
-            {view.totalWords.toLocaleString('en-US')} words measured. The ruler is a way of
-            looking — it never moves anything.
+            {view.totalWords.toLocaleString('en-US')} words measured.
           </p>
         </>
       )}
@@ -248,10 +252,8 @@ function BeatSheetView() {
 
   return (
     <>
-      <p className="w-note ed-craft-lede">
-        Fifteen beats at the places they usually fall. Tick what you have — nothing is
-        checked for you, and nothing here says your piece is wrong.
-      </p>
+      {/* "Nothing here says your piece is wrong" removed: the same pull-only promise the
+          Craft drawer already states once (Help "craft" page). */}
       <p className="w-meta ed-craft-count">
         {done} of {BEAT_SHEET.length} ticked
       </p>
@@ -454,11 +456,9 @@ function IdeatePanel({ section }: { section: Section | null }) {
           Shuffle
         </button>
       </CraftCardBox>
-
-      <p className="w-note ed-craft-note">
-        These are prompts, not judgments. Nothing here reads your writing, scores it, or
-        changes it.
-      </p>
+      {/* "These are prompts, not judgments..." removed: a near-verbatim restatement of
+          the Craft drawer's own umbrella promise (Help "craft" page's opening sentence),
+          the clearest duplication the 2026-08-21 census found in this file. */}
     </>
   )
 }

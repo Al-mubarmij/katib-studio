@@ -15,6 +15,7 @@ import {
   type Translation,
 } from '@katib/core'
 import { LONG_VIDEO_DELIVERABLES_PROFILE } from '@katib/packs'
+import { HelpLinkProvider } from '@/shared/helpLink'
 import { DeliverablesView } from './DeliverablesView'
 
 const NOW = '2026-08-16T00:00:00.000Z'
@@ -42,29 +43,33 @@ let root: Root
 function render(document: StudioDocument, activeId: string | null, over: Partial<Parameters<typeof DeliverablesView>[0]> = {}) {
   act(() => {
     root.render(
-      <DeliverablesView
-        document={document}
-        format={null}
-        profile={PROFILE}
-        deliverables={deliverablesOf(document)}
-        activeId={activeId}
-        onEdit={() => {}}
-        onEditScreenNote={() => {}}
-        onPullSourceQuote={() => {}}
-        onRemoveScreenNote={() => {}}
-        onEditShotRow={() => {}}
-        onRemoveShotRow={() => {}}
-        onSetSectionDelivery={() => {}}
-        onLocateSection={() => {}}
-        onLinkSourcePassage={() => {}}
-        onOpenMaterial={() => {}}
-        onAddTranslation={() => 't-new'}
-        onRemoveTranslation={() => {}}
-        onSetTranslationLanguage={() => {}}
-        onSetTranslationSection={() => {}}
-        onOpen={() => {}}
-        {...over}
-      />,
+      // Wrapped in the real provider (PublishView.test.tsx's own idiom) — outside one,
+      // HelpLink renders nothing, which would make "does the Head carry one" untestable.
+      <HelpLinkProvider openHelp={() => {}}>
+        <DeliverablesView
+          document={document}
+          format={null}
+          profile={PROFILE}
+          deliverables={deliverablesOf(document)}
+          activeId={activeId}
+          onEdit={() => {}}
+          onEditScreenNote={() => {}}
+          onPullSourceQuote={() => {}}
+          onRemoveScreenNote={() => {}}
+          onEditShotRow={() => {}}
+          onRemoveShotRow={() => {}}
+          onSetSectionDelivery={() => {}}
+          onLocateSection={() => {}}
+          onLinkSourcePassage={() => {}}
+          onOpenMaterial={() => {}}
+          onAddTranslation={() => 't-new'}
+          onRemoveTranslation={() => {}}
+          onSetTranslationLanguage={() => {}}
+          onSetTranslationSection={() => {}}
+          onOpen={() => {}}
+          {...over}
+        />
+      </HelpLinkProvider>,
     )
   })
 }
@@ -102,6 +107,37 @@ describe('the Deliverables overview', () => {
     )
     act(() => (rows[0] as HTMLButtonElement).click())
     expect(onOpen).toHaveBeenCalledWith('deliverable.shot-list')
+  })
+})
+
+/**
+ * THE SHARED `Head`: title + HelpLink, no generated "For {document}" sentence, no
+ * standing blurb paragraph (re-grounded 2026-08-21,
+ * research/view-headers-and-standing-explainers.md — no tool surveyed prints either;
+ * context is already ambient in the project bar and the tree, and the "How this works"
+ * link is the ADR 0034 door to the explanation instead).
+ */
+describe('the shared Head', () => {
+  it('is title + HelpLink — no "For {document}" sentence, no standing blurb', () => {
+    render(doc(), 'deliverable.shot-list')
+    const head = host.querySelector('.dl-head')!
+    expect(head.querySelector('.dl-head__title')?.textContent).toBe('Shot list')
+    expect(head.querySelector('.ed-help-link')).not.toBeNull()
+    expect(head.textContent).not.toContain('For ')
+    expect(head.textContent).not.toContain(doc().title)
+    // The blurb paragraph is gone from the header entirely — no `.dl-head__blurb` at
+    // all on a page reached through `Head` (Captions and Shorts draw their own copy of
+    // the header and are covered by their own describe blocks below).
+    expect(head.querySelector('.dl-head__blurb')).toBeNull()
+  })
+
+  it('the Overview page carries the same shape, and now has its own "How this works" link', () => {
+    render(doc(), null)
+    const head = host.querySelector('.dl-head')!
+    expect(head.querySelector('.dl-head__title')?.textContent).toBe('Deliverables')
+    expect(head.querySelector('.ed-help-link')).not.toBeNull()
+    expect(head.textContent).not.toContain('For ')
+    expect(head.querySelector('.dl-head__blurb')).toBeNull()
   })
 })
 
@@ -223,11 +259,22 @@ describe('the caption node', () => {
     expect(text).not.toMatch(/\d\d:\d\d:\d\d[.,]\d\d\d/)
   })
 
-  it('states the norms with the body that published them', () => {
+  it('states each norm’s own number as a plain fact, with the citation moved to Help (helpContent.test.ts)', () => {
     render(doc(), 'deliverable.captions')
+    const facts = [...host.querySelectorAll('.dl-facts dd')].map((el) => el.textContent ?? '')
+    expect(facts.some((text) => text.includes('42'))).toBe(true)
+    expect(facts.some((text) => text.includes('160') && text.includes('180'))).toBe(true)
+    // The "Netflix"/"BBC" citations that used to sit inline on each row are gone from
+    // the view — they duplicated the Captions Help page's own facts (2026-08-21).
     const text = host.textContent ?? ''
-    expect(text).toContain('Netflix')
-    expect(text).toContain('BBC')
+    expect(text).not.toContain('Netflix')
+    expect(text).not.toContain('BBC')
+  })
+
+  it('no longer prints the untimed-draft paragraph — the header stamp carries the fact, the explanation moved to Help', () => {
+    render(doc(), 'deliverable.captions')
+    expect(host.querySelector('.dl-warn')).toBeNull()
+    expect(host.querySelector('.dl-head__stamp')?.textContent).toBe('Untimed draft')
   })
 
   it('renders one row per derived caption', () => {

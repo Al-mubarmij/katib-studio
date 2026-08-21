@@ -202,8 +202,13 @@ export interface DeliverablesProfile {
     /** The frame's aspect, as two numbers so the drawing can compute its own box. */
     aspectWidth: number
     aspectHeight: number
-    /** One plain sentence: what this frame shows, and which of its parts are real. */
-    blurb: string
+    // `blurb` was removed here (view-headers-and-standing-explainers.md, 2026-08-21
+    // census): `ShortFrame.tsx` never read it — `grep -rn "shortFrame\." apps/studio/src
+    // packages/packs/src` found only `.aspectWidth`/`.aspectHeight` outside tests — and
+    // the sentence that actually renders is the hardcoded, load-bearing figcaption at
+    // `DeliverablesView.tsx` ("A drawing, not the real thing — and never a file."),
+    // which the census's verdict keeps. Dead pack data plus a hardcoded duplicate of its
+    // own meaning; this field is the dead half.
   }
   /**
    * Promoting a marked short into its OWN document — the item ADR 0023 logged as
@@ -345,8 +350,6 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     label: 'Short',
     aspectWidth: 9,
     aspectHeight: 16,
-    blurb:
-      'A drawing of one short, at the shape it is watched in. The words are yours; the grey plate is where the video would be, and the studio has no video. Nothing here becomes a file.',
   },
   // A short cut from this script becomes a document in the Short Format — the peer
   // Format that has existed since ADR 0007, not a new kind of thing (R7: "a Short is

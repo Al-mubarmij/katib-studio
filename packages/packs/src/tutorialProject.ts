@@ -47,13 +47,13 @@ const TUTORIAL_SECTIONS = [
     role: 'context',
     title: 'Select some words',
     body: [
-      'Three things attach to a range of your words, and all three start the same way: select the words and a small bar appears over them.',
+      'Three things attach to a range of your words, and all three start the same way: select the words, then use the Insert menu or right-click.',
       '',
       'Select this sentence and press "Add comment". A composer opens in the panel on the right and the words you chose are quoted in it. The comment sticks to those words as you edit around them, and if it ever comes loose it says so plainly rather than pointing at the wrong sentence.',
       '',
       'The other two do the same thing for different reasons: "On-screen text" writes the words that will appear over this moment in the edit, and "Link source passage" records that this line rests on a particular passage in one of your sources. Try one. Nothing here can be broken.',
       '',
-      'One rule to know: a selection that crosses a section break shows the bar with everything greyed out and one line saying why. None of the three can span two sections.',
+      'One rule to know: a selection that crosses a section break greys all three, with one line saying why. None of the three can span two sections.',
     ].join('\n'),
   },
   {

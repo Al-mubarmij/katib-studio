@@ -22,7 +22,12 @@ import { type DeliverablesViewProps } from './DeliverablesView'
  * STRICTLY READ-ONLY, and that is a contract rather than a style: there is not a single
  * input, button or command in this file, and it calls no editing function, so it cannot
  * mutate the draft even by mistake. It renders what the other views hold; nothing here
- * writes anything.
+ * writes anything. THIS IS WHY THE HEADER CARRIES NO "How this works" LINK EITHER
+ * (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md): `HelpLink`
+ * is a `<button>`, and this page's own test asserts zero of those exist anywhere in it.
+ * Its Help page ("Editor handoff", helpContent.ts) is reachable through Help's own
+ * search/menu instead — the trade's own pattern for a page with no per-panel link at all
+ * (VS Code's Output/Problems/Terminal panels, Docs, Sheets, Slides, per that entry).
  *
  * It also invents nothing. A section with no shot row shows no shot row. The captions
  * are labelled untimed here as loudly as they are in their own view, because this is
@@ -92,15 +97,7 @@ export function HandoffView(props: HandoffViewProps) {
         <h2 className="w-page-title dl-head__title">
           {node.label} <span className="w-stamp dl-head__stamp">Read only</span>
         </h2>
-        <p className="w-meta dl-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi>
-        </p>
-        <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
-      <p className="w-note dl-note">
-        Nothing on this page can be edited. It shows the script and what has been written
-        beside it; change any of it in its own view or in the manuscript.
-      </p>
 
       <section className="dl-handoff__part">
         <h3 className="w-view-title dl-handoff__title">The script, with what goes over it</h3>

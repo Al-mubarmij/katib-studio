@@ -423,17 +423,13 @@ export function PublishView(props: PublishViewProps) {
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
           else. Nothing is uploaded anywhere. <HelpLink topic="handoff" />
         </p>
-        {/* What the names in that folder will look like. It sat beside the button at the
-            very bottom of the page until F6 (C-052) pinned the button to the foot of the
-            surface; three lines of prose is not what belongs in a bar you can never
-            scroll away from, and this is the same kind of statement as the sentence
-            above it — what this page will produce, said before you choose anything. */}
-        <p className="w-note pb-head__names">
-          Every file inside starts with the project's name, so it still says where it came
-          from once somebody forwards it on its own. The names are plain ASCII so every
-          unzipping tool agrees about them; your own words — Arabic included — are in the
-          files and in the name of the zip itself.
-        </p>
+        {/* The file-naming paragraph that used to sit here (what a filename looks like,
+            and why it is plain ASCII) moved to the "handoff" Help page: no surveyed tool
+            prints a standing explanation permanently under its title
+            (research/view-headers-and-standing-explainers.md, 2026-08-21) — this header
+            already named the project once, with no generated "For {project}" sentence,
+            which is why it needed no change there. The fact is asserted against the
+            "handoff" Help page in helpContent.test.ts. */}
         {props.dirty ? (
           <p className="w-note pb-head__note">
             This document has edits you have not saved. The folder is made from what is on

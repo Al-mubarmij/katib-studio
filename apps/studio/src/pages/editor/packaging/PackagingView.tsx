@@ -25,7 +25,6 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { type PackagingProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
 import { CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -190,8 +189,12 @@ export function PackagingView({
     <div className="pk-view">
       <header className="pk-head">
         <h2 className="w-page-title pk-head__title">Packaging</h2>
+        {/* No generated "For {document} · published to {destination}" sentence
+            (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md):
+            context is already ambient (the project bar, the tree), and which destination
+            this counts against is stated beside every limit and count on the page
+            itself, so the header does not need to say it a second time. */}
         <p className="w-meta pk-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi> · published to {profile.label}{' '}
           <HelpLink topic="packaging" label="Where these numbers come from" />
         </p>
       </header>

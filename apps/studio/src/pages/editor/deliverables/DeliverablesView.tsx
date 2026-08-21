@@ -10,6 +10,12 @@
  * language at a time, paired per paragraph). Captions/pronunciation/shorts precedents
  * are per-surface work the feedback pass has not reached yet — see
  * app/precedents.test.ts for the standing rule this line answers to.
+ * Precedent: the shared `Head` is title plus one contextual device, never a generated
+ * context sentence or a standing explanation (research/view-headers-and-standing-explainers.md
+ * — VS Code's panel guidance, Notion's conditional breadcrumb, Premiere's header bar; no
+ * tool checked in that 2026-08-21 pass prints a "For {document}" sentence or a permanent
+ * explanatory paragraph under a title). The "How this works" link is the ADR 0034 door
+ * and is the header's one remaining device.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
@@ -132,34 +138,26 @@ function DownloadButton({ file, label }: { file: () => ExportedFile; label: stri
 
 function Head({
   title,
-  blurb,
-  doc,
   helpTopic,
 }: {
   title: string
-  blurb: string
-  doc: StudioDocument
   /**
-   * The Help page holding the paragraphs this view used to print permanently (N6).
-   * The node's own one-line `blurb` stays here — a label is not an instruction — while
-   * the conventions, the citations and the reasoning are one click away instead of
-   * being re-read every time the view opens.
+   * The Help page holding the paragraphs this header used to print permanently (N6;
+   * re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md). A Head is
+   * title plus this one quiet link — no generated "For {document}" sentence (context is
+   * already ambient: the project bar and the tree name where you are) and no standing
+   * blurb paragraph (no surveyed tool prints one; the explanation lives one click away).
    */
   helpTopic?: string
 }) {
   return (
     <header className="dl-head">
       <h2 className="w-page-title dl-head__title">{title}</h2>
-      <p className="w-meta dl-head__meta">
-        For <Bidi>{doc.title || 'Untitled'}</Bidi>
-        {helpTopic ? (
-          <>
-            {' '}
-            <HelpLink topic={helpTopic} />
-          </>
-        ) : null}
-      </p>
-      <p className="w-note dl-head__blurb">{blurb}</p>
+      {helpTopic ? (
+        <p className="w-meta dl-head__meta">
+          <HelpLink topic={helpTopic} />
+        </p>
+      ) : null}
     </header>
   )
 }
@@ -192,14 +190,10 @@ export function DeliverablesView(props: DeliverablesViewProps) {
 
 /* ---- the overview ---------------------------------------------------------- */
 
-function Overview({ document: doc, profile, onOpen }: DeliverablesViewProps) {
+function Overview({ profile, onOpen }: DeliverablesViewProps) {
   return (
     <div className="dl-view">
-      <Head
-        title="Deliverables"
-        blurb="What the edit needs, derived from the script you already wrote. Each one below is words, data or a spec — the studio never makes the picture itself."
-        doc={doc}
-      />
+      <Head title="Deliverables" helpTopic="deliverables" />
       <ul className="dl-overview">
         {profile.nodes.map((node) => (
           <li key={node.id}>
@@ -291,17 +285,17 @@ function ShotList({
 
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.shot-list" />
+      <Head title={node.label} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
         <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels)} />
         <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
       </div>
 
-      <p className="w-note dl-note">
-        Select the words in the script a shot goes over, then add it — from the selection
-        bar, the Insert menu or right-click. Mark as many passages as the piece needs, or none.
-      </p>
+      {/* The how-to note that used to sit here duplicated the shot-list blurb's own
+          second sentence (2026-08-21 census) and named "the selection bar" — a route
+          ADR 0055 removed. Corrected and moved to the "deliverable.shot-list" Help page
+          rather than left stale and duplicated (research/view-headers-and-standing-explainers.md). */}
 
       {groups.length === 0 ? (
         <p className="w-empty dl-empty">Your script has no sections yet.</p>
@@ -483,18 +477,18 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
           {node.label} <span className="w-stamp dl-head__stamp">Untimed draft</span>
         </h2>
         <p className="w-meta dl-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi> · {cues.length}{' '}
-          {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
+          {cues.length} {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
           {longestCaptionLine(cues)} characters <HelpLink topic="deliverable.captions" />
         </p>
         <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
-      {/* The one sentence that must never move: whoever opens this has to read WHY
-          there are no timecodes before they read a caption line (ADR 0004, ADR 0025).
-          What the file is for, and the broadcasters' warning about automatic line
-          breaking, are explanation — they are in Help now (N6). */}
-      <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
+      {/* The paragraph explaining WHY there are no timecodes used to sit here (N6 had
+          called it the one sentence that must never move). Re-grounded 2026-08-21,
+          research/view-headers-and-standing-explainers.md: the header's own "Untimed
+          draft" stamp and title already carry the fact where ADR 0004 needs it read
+          first; the explanatory paragraph is standing explanation like any other and
+          moved to the Captions Help page, asserted there in helpContent.test.ts. */}
 
       {/* Captions per language (de-personalization #6): the original, plus any language
           the writer has translated on the Translations page. The switcher only appears
@@ -524,25 +518,28 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
         />
       </div>
 
+      {/* Each fact below used to carry its own citation sentence inline (`dl-facts__src`
+          — Netflix's/BBC's own published standards). Re-grounded 2026-08-21,
+          research/view-headers-and-standing-explainers.md: the SHORT qualifier stays
+          with its value; the explanatory citation prose is Help's job, and the Captions
+          Help page already carries these three verbatim (N6) — nothing new to write,
+          only the duplicate copy here to remove. The Speaking clock's own basis sentence
+          is a live derived-value method line (ADR 0034 §5's own named example), not an
+          external citation, so it is untouched. */}
       <dl className="dl-facts">
         <div>
           <dt className="w-label">Characters a line</dt>
-          <dd className="w-value">
-            {norms.charactersPerLine.value} <span className="w-note dl-facts__src">{norms.charactersPerLine.source}</span>
-          </dd>
+          <dd className="w-value">{norms.charactersPerLine.value}</dd>
         </div>
         <div>
           <dt className="w-label">Lines a caption</dt>
-          <dd className="w-value">
-            {norms.linesPerCaption.value} <span className="w-note dl-facts__src">{norms.linesPerCaption.source}</span>
-          </dd>
+          <dd className="w-value">{norms.linesPerCaption.value}</dd>
         </div>
         <div>
           <dt className="w-label">Reading speed</dt>
           <dd className="w-value">
             {norms.charactersPerSecond.value} characters a second ·{' '}
-            {norms.wordsPerMinute.low}–{norms.wordsPerMinute.high} words a minute{' '}
-            <span className="w-note dl-facts__src">{norms.charactersPerSecond.source}</span>
+            {norms.wordsPerMinute.low}–{norms.wordsPerMinute.high} words a minute
           </dd>
         </div>
         <div>
@@ -726,7 +723,7 @@ function Translations({
 
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.translations" />
+      <Head title={node.label} helpTopic="deliverable.translations" />
 
       <div className="dl-tr-lang-row">
         {/* The switcher exists only once there are two languages to switch between —
@@ -810,7 +807,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
   const terms = deliverables.terms ?? []
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="deliverable.pronunciation" />
+      <Head title={node.label} helpTopic="deliverable.pronunciation" />
 
       <div className="dl-actions">
         <button
@@ -930,7 +927,7 @@ function Shorts({
 
   return (
     <div className="dl-view">
-      <Head title={node.label} blurb={node.blurb} doc={doc} helpTopic="shorts" />
+      <Head title={node.label} helpTopic="shorts" />
 
       <div className="dl-actions">
         <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format, pace)} />

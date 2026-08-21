@@ -161,10 +161,16 @@ function words(count: number): string {
 }
 
 describe('the Packaging node (ADR 0024)', () => {
-  it('opens from the project tree, named and honest about where it publishes', async () => {
+  it('opens from the project tree, named — with no generated "For {doc} · published to" sentence (re-grounded 2026-08-21)', async () => {
     await openPackaging()
     expect(q('.pk-head__title').textContent).toBe('Packaging')
-    expect(q('.pk-head__meta').textContent).toContain('YouTube')
+    // No surveyed tool prints a generated "For {document} · published to {destination}"
+    // sentence (research/view-headers-and-standing-explainers.md) — which destination
+    // this counts against is stated beside every limit and count on the page itself.
+    expect(q('.pk-head__meta').textContent).not.toContain('YouTube')
+    // HelpLink renders nothing outside a HelpLinkProvider, which this page-level mount
+    // does not supply — its wiring is verified in AppShell's own tests.
+    expect(host?.textContent).toContain('YouTube')
     // It says it is a drawing, in the frame, before anything else about the preview.
     expect(q('.pk-preview__disclaimer').textContent).toMatch(/not the real thing/i)
   })

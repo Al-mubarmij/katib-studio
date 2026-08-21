@@ -47,8 +47,6 @@ export interface BriefProfile {
   id: string
   /** What this brief is called in the tree and at the top of its page. */
   label: string
-  /** One honest sentence: what this page is for, and that it is never required. */
-  blurb: string
   /** The fields, in the order they are asked. */
   fields: readonly BriefField[]
   /**
@@ -70,7 +68,10 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
   // paragraph about what it is NOT (never required, never read back against the script,
   // three fields deliberately left out) is a Help page. The rule it protects is
   // unchanged — nothing here gates anything, and nothing reads a brief back.
-  blurb: 'The few lines this video is decided by. Every one is optional.',
+  // The one-sentence blurb this profile used to carry was DELETED with its last
+  // consumer (the Brief header's standing paragraph, ADR 0056) — dead pack data is the
+  // shortFrame.blurb lesson (the census found that field feeding nothing while a
+  // drifted hardcoded twin rendered instead). Its substance lives on the brief Help page.
   fields: [
     {
       id: 'key-message',

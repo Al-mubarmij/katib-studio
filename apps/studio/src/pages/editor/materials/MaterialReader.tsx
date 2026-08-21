@@ -517,11 +517,12 @@ function MaterialFieldStack({
           placeholder="What the source said, word for word…"
           onChange={(event) => onEdit(material.id, { quotation: event.target.value })}
         />
-        <p className="w-note mr-field__note">
-          A quote card can be set to show these exact words while your script paraphrases.
-          Nothing compares the two. To link a passage to your script, select it in the
-          source’s own text above — a link points there, not here.
-        </p>
+        {/* The standing note that used to sit here (a quote card can show these words
+            while the script paraphrases; nothing compares the two; link a passage from
+            the source's own text above) duplicated the Help "research" page's own
+            "Direct quotation and Rights" fact almost exactly — the strongest removal
+            case the 2026-08-21 census found (research/view-headers-and-standing-explainers.md).
+            Asserted against that page in helpContent.test.ts. */}
       </div>
 
       {/* Free text on purpose: a licence identifier would imply the studio checks it,
@@ -539,9 +540,9 @@ function MaterialFieldStack({
           placeholder="Licence, permission, embargo — in your words"
           onChange={(event) => onEdit(material.id, { rights: event.target.value })}
         />
-        <p className="w-note mr-field__note">
-          Recorded here and read by nothing. It does not travel with a quote.
-        </p>
+        {/* "Recorded here and read by nothing" moved: the Help "research" page's own
+            "Direct quotation and Rights" fact already says nothing reads this field to
+            permit or refuse anything (2026-08-21 census). */}
       </div>
 
       <PassageLinks

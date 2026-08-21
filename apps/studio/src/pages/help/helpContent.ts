@@ -257,8 +257,10 @@ const WRITING: HelpPage = {
       ],
     },
     {
+      // "A small bar appears over them" named the floating selection bar ADR 0055
+      // removed; corrected to the standing routes rather than left stale.
       kind: 'para',
-      text: 'Select any words and a small bar appears over them, offering the three things that attach to a range: a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break shows the bar with everything greyed and one line saying why — none of the three can span two sections.',
+      text: 'Select any words, then use the Insert menu or right-click: either offers the three things that attach to a range — a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break greys all three, with one line saying why — none of the three can span two sections.',
     },
     {
       kind: 'para',
@@ -299,7 +301,7 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Direct quotation and Rights',
-          note: 'A source can hold the exact words it said, kept apart from your notes, and a free-text note about what may be done with it. Nothing reads the rights field to permit or refuse anything.',
+          note: 'A source can hold the exact words it said, kept apart from your notes, and a free-text note about what may be done with it. A quote card can be set to show these exact words while your script paraphrases — nothing compares the two. Rights is recorded here and read by nothing: it does not travel onto a quote card or into an export, and nothing reads it to permit or refuse anything.',
         },
         {
           term: 'Coverage',
@@ -397,6 +399,15 @@ const BRIEF: HelpPage = {
     {
       kind: 'para',
       text: 'The Brief holds the few plain lines this video is decided by. Every field is optional, an empty brief is a good brief, and nothing anywhere reads the brief back to judge whether the script keeps it. It is a note to yourself, not a form.',
+    },
+    {
+      // Moved from the Brief view's own header (BriefView.tsx; ADR 0037 §1 re-homed the
+      // record to the PROJECT) — re-grounded 2026-08-21,
+      // research/view-headers-and-standing-explainers.md: a standing paragraph under a
+      // title has no precedent in any tool checked, so the fact that made the Brief's
+      // scope worth stating moved here instead of printing every time the header opens.
+      kind: 'para',
+      text: 'It belongs to the whole job. Every document in this project shares it — the script, and anything cut from it.',
     },
     {
       kind: 'facts',
@@ -530,6 +541,13 @@ function shotListPage(): HelpPage {
     keywords: ['b-roll', 'footage', 'av script', 'paper edit', 'camera'],
     blocks: [
       { kind: 'para', text: profile.shotListNote },
+      {
+        // Moved from the Shot list view's own how-to note (DeliverablesView.tsx), which
+        // duplicated the shot-list blurb's own second sentence and named "the selection
+        // bar" — a route ADR 0055 removed. Corrected here rather than left stale.
+        kind: 'para',
+        text: 'Select the words in the script a shot goes over, then add it — from the Insert menu or right-click. Mark as many passages as the piece needs, or none.',
+      },
       {
         kind: 'para',
         text: `The column is called “${profile.shotColumns.footageType}”, not “shot type”, and the difference matters: in a shot list “shot type” already means the camera angle, and framing is “shot size”. This column is the other axis entirely — where the picture comes from — so it takes a different word and cannot be mistaken for a camera spec the studio has no business having an opinion about.`,
@@ -682,6 +700,29 @@ function shortsPage(): HelpPage {
   }
 }
 
+/**
+ * EDITOR HANDOFF (the Deliverables node, `HandoffView.tsx`) — the one deliverable page
+ * with no Help twin before this pass: it draws its own header rather than using the
+ * shared `Head`, so the 2026-08-21 header sweep never reached it
+ * (research/view-headers-and-standing-explainers.md, census verdict item 5). Both
+ * sentences that used to print permanently on that page move here, verbatim.
+ */
+function editorHandoffPage(): HelpPage {
+  return {
+    id: 'deliverable.handoff',
+    title: 'Editor handoff',
+    summary: 'The script and everything above, on one read-only page to hand over.',
+    section: 'Deliverables',
+    keywords: ['read-only', 'assemble', 'review', 'give to my editor'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'Nothing here can be edited. It shows the script and what has been written beside it; change any of it in its own view or in the manuscript.',
+      },
+    ],
+  }
+}
+
 function handoffPage(): HelpPage {
   return {
     id: 'handoff',
@@ -701,6 +742,14 @@ function handoffPage(): HelpPage {
       {
         kind: 'para',
         text: 'The index page is also the manifest: it names every file, what it is for, and its SHA-256 — the same digest `shasum -a 256` returns — and it states what was held back.',
+      },
+      {
+        // Moved from the Hand off view's own header (PublishView.tsx; N6 had put it
+        // there as a paragraph beside the button) — re-grounded 2026-08-21,
+        // research/view-headers-and-standing-explainers.md: no surveyed tool prints a
+        // standing explanation permanently under a title.
+        kind: 'para',
+        text: 'Every file inside starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names are plain ASCII so every unzipping tool agrees about them; your own words — Arabic included — are in the files and in the name of the zip itself.',
       },
       {
         kind: 'facts',
@@ -894,8 +943,10 @@ const FORMATTING: HelpPage = {
   keywords: ['bold', 'italic', 'underline', 'strikethrough', 'strike', 'highlight', 'colour', 'color', 'format', 'emphasis'],
   blocks: [
     {
+      // "A small bar appears over them" named the floating selection bar ADR 0055
+      // removed; corrected to the standing toolbar rather than left stale.
       kind: 'para',
-      text: 'Select some words and a small bar appears over them. Its top row is formatting: bold, italic, underline, strikethrough, highlight and text colour. ⌘B, ⌘I and ⌘U cover the first three; the rest are on the bar and in the Edit menu — the bar is the quick way, never the only way. A strikethrough draws a line through the words but changes nothing else: they are still counted, still on both clocks and still read out, because it is a mark over your text, not a way to cut it (for that, delete the words or use Cuts).',
+      text: 'Select some words, then reach for the toolbar above the page: bold, italic, underline, strikethrough, highlight and text colour. ⌘B, ⌘I and ⌘U cover the first three; the rest are on the toolbar and in the Edit menu — the toolbar is the quick way, never the only way. A strikethrough draws a line through the words but changes nothing else: they are still counted, still on both clocks and still read out, because it is a mark over your text, not a way to cut it (for that, delete the words or use Cuts).',
     },
     {
       kind: 'para',
@@ -1029,6 +1080,7 @@ export function buildHelpPages(): HelpPage[] {
     captionsPage(),
     pronunciationPage(),
     shortsPage(),
+    editorHandoffPage(),
     SAVING,
     MENUS_AND_KEYS,
     formatsPage(),

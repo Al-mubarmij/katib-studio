@@ -1,6 +1,5 @@
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 
@@ -33,8 +32,6 @@ import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
  * the lines the writer already wrote, and nothing on disk is rewritten until they type.
  */
 interface BriefViewProps {
-  /** The job this brief belongs to — named in the header, because it is the whole job's. */
-  projectTitle: string
   profile: BriefProfile
   brief: Brief
   onEdit: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
@@ -49,7 +46,6 @@ interface BriefViewProps {
 }
 
 export function BriefView({
-  projectTitle,
   profile,
   brief,
   onEdit,
@@ -59,18 +55,17 @@ export function BriefView({
     <div className="br-view">
       <header className="br-head">
         <h2 className="w-page-title br-head__title">{profile.label}</h2>
+        {/* No generated "For the whole job — {project}" sentence and no standing blurb
+            paragraph (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md):
+            no surveyed tool prints either — context is already ambient in the project bar
+            and the tree, and "every document in this project shares it" is now said on
+            the Brief Help page instead of every time this header opens (helpContent.test.ts). */}
         <p className="w-meta br-head__meta">
-          For the whole job — <Bidi>{projectTitle}</Bidi> <HelpLink topic="brief" />
+          <HelpLink topic="brief" />
         </p>
-        <p className="w-note br-head__blurb">{profile.blurb}</p>
-        {/* Said once, where the writer is looking at it: one idea for the job, and
-            everything cut from the script is the same job. */}
-        <p className="w-note br-head__blurb">
-          Every document in this project shares it — the script, and anything cut from it.
-        </p>
-        {/* The one fact writers came here for and never found (C-051). It sits with the
-            other two header notes because that is where this page already explains
-            itself, and because a note in the field list would read as a field. */}
+        {/* The one fact writers came here for and never found (C-051). It is the one
+            header note left, because it points at a live control rather than explaining
+            something (ADR 0034 §5's kept-always-visible class). */}
         <RuntimeTargetPointer className="br-head__blurb" onShow={onShowRuntimeTarget} />
       </header>
 

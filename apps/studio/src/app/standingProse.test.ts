@@ -1,0 +1,421 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
+
+/**
+ * THE STANDING-PROSE GUARD — closes the faucet the 2026-08-21 header-and-census pass
+ * emptied by hand.
+ *
+ * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────
+ *
+ * The census (`docs/studio/research/view-headers-and-standing-explainers.md`) found 15
+ * permanently-rendering explanations by reading every view file by hand — a pass, not a
+ * guard. Nothing stops the SAME shape recurring the next time a view grows a paragraph:
+ * `.w-note`, unconditional, explaining something rather than qualifying a value. The
+ * owner's own words asking for this (2026-08-21): the census protected too much by
+ * class alone ("method lines under derived clocks") when the actual ADR 0034 rule is
+ * narrower — the short qualifier stays, the paragraph and its citation move — so a
+ * PASS is not enough; the shape needs a mechanical net the same way a reserved word
+ * (`vocabulary.test.ts`), an interactive pattern (`patterns.test.ts`) and a precedent
+ * (`precedents.test.ts`) already have one.
+ *
+ * ── THE RULE ────────────────────────────────────────────────────────────────────
+ *
+ * Every `.w-note` paragraph or span that renders UNCONDITIONALLY in `pages/**\/*.tsx`
+ * must be a row in `TABLE` below, naming the file, the line and the class-(a) reason
+ * ADR 0034 §5 gives it (a value qualifier, a method line, a field caption, a live
+ * status, and so on). A hit with no row fails the build, naming the file and the text
+ * — so a paragraph landing back on a view has to be JUSTIFIED in the same commit that
+ * adds it, not merely written. A row whose line no longer carries a `.w-note` (the text
+ * moved, was deleted, or the file changed shape) is STALE and fails too, the same
+ * mechanic `precedents.test.ts` already uses — an excuse cannot outlive the code it
+ * excuses.
+ *
+ * ── HOW IT LOOKS, AND WHAT IT DELIBERATELY DOES NOT SEE ────────────────────────
+ *
+ * Sources are PARSED (the TypeScript compiler API), not grepped, and the shape looked
+ * for is narrow and stated honestly:
+ *
+ *   · Only `<p className="...">` and `<span className="...">` with a LITERAL string —
+ *     `<dd className={cn(...)}>`, a computed class, or any other tag name is not seen.
+ *     `patterns.test.ts` already guards `className` more broadly for PATTERN classes;
+ *     this file is deliberately narrower, matching the census's own method by hand.
+ *   · "Unconditional" means: walking up from the JSX element, no `&&` (as its right
+ *     side) or `? :` (as either branch) wraps it in the SAME expression. That is the
+ *     shape NN/g's empty-state rule and this codebase's own `.w-empty` convention both
+ *     use — `{list.length === 0 && <p className="w-empty">…</p>}` — so a note guarded
+ *     that way is already known-conditional and is not reported.
+ *   · What this CANNOT see, stated rather than hidden: a guard one level up (an early
+ *     `if (!x) return …` before the JSX, or a whole component that is ITSELF only ever
+ *     mounted conditionally by its caller — `ProjectNodeView`, `TensionStrip`'s empty
+ *     branch). Both shapes exist in `TABLE` below with that limit named in their own
+ *     reason, because the guard cannot tell them apart from a genuinely permanent note
+ *     — a person can, which is exactly what writing the row asks for.
+ *
+ * ── PROVING IT (do this before trusting a change to this file) ─────────────────
+ *
+ * Add `<p className="w-note qa-probe">temporary</p>` to any page component, run this
+ * file, watch `no undeclared standing prose` fail naming `qa-probe`, then remove it.
+ */
+
+interface StandingNoteRow {
+  /** Repo-relative path. */
+  file: string
+  /** 1-based line the JSX element's opening tag starts on. */
+  line: number
+  /** The exact `className` value found there — checked so a row cannot silently drift
+   *  onto different text than the one it was written to justify. */
+  classes: string
+  /** The class-(a) reason this note stays, in ADR 0034 §5's own terms. */
+  reason: string
+}
+
+const TABLE: StandingNoteRow[] = [
+  {
+    file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
+    line: 82,
+    classes: 'w-note br-field__help',
+    reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 144,
+    classes: 'w-note ed-craft-pick-summary',
+    reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 277,
+    classes: 'w-note ed-craft-beat-note',
+    reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 300,
+    classes: 'w-note ed-craft-lede',
+    reason: 'The scene card’s two questions, named — a field-group qualifier, not general explanation (census).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 454,
+    classes: 'w-note ed-craft-note',
+    reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
+    line: 202,
+    classes: 'w-note dl-overview__blurb',
+    reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
+    line: 483,
+    classes: 'w-note dl-head__blurb',
+    reason:
+      'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
+    line: 549,
+    classes: 'w-note dl-facts__src',
+    reason:
+      'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
+    line: 935,
+    classes: 'w-note dl-facts__src',
+    reason:
+      'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/HandoffView.tsx',
+    line: 224,
+    classes: 'w-note w-note--loud dl-warn',
+    reason:
+      'The untimed-draft explanation, kept here deliberately: this read-only page is also what an editor OUTSIDE the studio reads from the exported handoff file, with no "How this works" link to fall back on — unlike the interactive Captions page, whose own copy of this citation moved to Help.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
+    line: 366,
+    classes: 'w-note dl-note',
+    reason:
+      'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
+    line: 375,
+    classes: 'w-note dl-note',
+    reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
+    line: 1199,
+    classes: 'w-note ed-insp-note',
+    reason: 'The Two Clocks method line — ADR 0034 §5’s own named example of a value qualifier that stays.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
+    line: 300,
+    classes: 'w-note pk-field__note',
+    reason:
+      'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
+    line: 309,
+    classes: 'w-note pk-field__note',
+    reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
+    line: 357,
+    classes: 'w-note pk-field__note',
+    reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
+    line: 476,
+    classes: 'w-note pk-preview__disclaimer',
+    reason: '"A drawing, not the real thing — and never a file" — ADR 0034 §5’s own named example, load-bearing.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
+    line: 575,
+    classes: 'w-note pk-field__note',
+    reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
+    line: 88,
+    classes: 'w-note ed-node-view__blurb',
+    reason:
+      'The whole component IS an honestly-empty state (its own file header: "for a project view whose DATA this project does not have") — a component-level empty state the JSX-local guard cannot see, only a caller\'s choice of WHICH view to mount.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
+    line: 89,
+    classes: 'w-note ed-node-view__note',
+    reason: 'Same component-level empty state as the row above — the reason a project type has nothing here.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
+    line: 422,
+    classes: 'w-note pb-head__blurb',
+    reason:
+      'Hand off’s own one-line "what this page does" caption, plus the honesty qualifier that nothing is uploaded — an ADR 0004-shaped action qualifier, not general explanation; the 2026-08-21 census’s own sweep did not flag this row.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
+    line: 504,
+    classes: 'w-note pb-item__note',
+    reason: 'A chosen document’s own live format/size, the manifest-row shape.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
+    line: 523,
+    classes: 'w-note pb-folder__label',
+    reason: 'The scope choice named directly above the checkbox list it describes.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
+    line: 536,
+    classes: 'w-note pb-folder__label',
+    reason: 'A folder group’s own one-line label, the manifest-row shape.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
+    line: 559,
+    classes: 'w-note pb-item__note',
+    reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/TensionStrip.tsx',
+    line: 51,
+    classes: 'w-note ed-tension-caption',
+    reason:
+      'The strip’s own short proxy-caption, in its empty branch — an early `if (!strip …) return …` the guard cannot see, not a discovered new violation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/TensionStrip.tsx',
+    line: 61,
+    classes: 'w-note ed-tension-caption',
+    reason: 'The same short proxy-caption in the strip’s main branch — "a rough proxy, not a judgment" (ADR 0004).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/TensionStrip.tsx',
+    line: 85,
+    classes: 'w-note ed-tension-method',
+    reason:
+      'The strip’s own method line — the census’s own named load-bearing example. No external citation rides with it (it is the studio’s own proxy, not a Netflix/BBC figure), so the owner’s 2026-08-21 citation-prose note does not reach it.',
+  },
+  {
+    file: 'apps/studio/src/pages/help/HelpWindow.tsx',
+    line: 58,
+    classes: 'w-note hw-source',
+    reason: 'Help rendering a page’s own "source" block — this IS destination 2 (ADR 0034), not an instance of the violation.',
+  },
+  {
+    file: 'apps/studio/src/pages/library/LibraryPage.tsx',
+    line: 330,
+    classes: 'w-note new-start__caption',
+    reason: 'A project type’s own one-line caption under its "New project" button — the template-picker-caption shape.',
+  },
+  {
+    file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
+    line: 117,
+    classes: 'w-note pw-choice-blurb',
+    reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
+  },
+  {
+    file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
+    line: 184,
+    classes: 'w-note pw-note',
+    reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
+  },
+  {
+    file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
+    line: 185,
+    classes: 'w-note pw-note',
+    reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
+  },
+]
+
+const ROOT = resolve(process.cwd(), '../..')
+const PAGES_ROOT = 'apps/studio/src/pages'
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      out.push(...sourceFiles(full))
+      continue
+    }
+    if (!/\.tsx$/.test(entry) || /\.(test|spec)\.tsx$/.test(entry)) continue
+    out.push(full)
+  }
+  return out
+}
+
+function literalValue(attribute: ts.JsxAttribute): string | null {
+  const init = attribute.initializer
+  if (!init) return null
+  if (ts.isStringLiteral(init)) return init.text
+  if (ts.isJsxExpression(init) && init.expression) {
+    const inner = init.expression
+    if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return inner.text
+  }
+  return null
+}
+
+/** Is this JSX element the right side of `cond && …` or a branch of `cond ? … : …`,
+ *  in the SAME expression? The stated mechanical limit: an `if`/early-return guard, or
+ *  a whole component only ever mounted conditionally by its caller, is invisible here —
+ *  those rows carry that limit in their own `reason` in `TABLE`. */
+function isGuarded(node: ts.Node): boolean {
+  let cur: ts.Node = node
+  for (let steps = 0; steps < 40; steps++) {
+    const parent: ts.Node | undefined = cur.parent
+    if (!parent) return false
+    if (
+      ts.isBinaryExpression(parent) &&
+      parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+      parent.right === cur
+    ) {
+      return true
+    }
+    if (ts.isConditionalExpression(parent) && (parent.whenTrue === cur || parent.whenFalse === cur)) {
+      return true
+    }
+    if (
+      ts.isReturnStatement(parent) ||
+      ts.isVariableStatement(parent) ||
+      ts.isFunctionDeclaration(parent) ||
+      ts.isArrowFunction(parent) ||
+      ts.isSourceFile(parent)
+    ) {
+      return false
+    }
+    cur = parent
+  }
+  return false
+}
+
+interface Hit {
+  relativePath: string
+  line: number
+  classes: string
+}
+
+function scan(file: string, relativePath: string): Hit[] {
+  const text = readFileSync(file, 'utf8')
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const hits: Hit[] = []
+  const lineOf = (node: ts.Node): number =>
+    source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
+
+  function walk(node: ts.Node): void {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ts.isIdentifier(node.tagName)) {
+      const tag = node.tagName.text
+      if (tag === 'p' || tag === 'span') {
+        const classAttr = node.attributes.properties.find(
+          (property): property is ts.JsxAttribute =>
+            ts.isJsxAttribute(property) && ts.isIdentifier(property.name) && property.name.text === 'className',
+        )
+        const value = classAttr ? literalValue(classAttr) : null
+        if (value) {
+          const tokens = value.split(/\s+/).filter(Boolean)
+          const hasWNote = tokens.some((token) => token === 'w-note' || token.startsWith('w-note--'))
+          if (hasWNote && !isGuarded(node)) {
+            hits.push({ relativePath, line: lineOf(node), classes: value })
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(source)
+  return hits
+}
+
+function everyHit(): Hit[] {
+  const out: Hit[] = []
+  for (const file of sourceFiles(join(ROOT, PAGES_ROOT))) {
+    out.push(...scan(file, relative(ROOT, file)))
+  }
+  return out
+}
+
+describe('standing prose: every unconditional .w-note is a declared, reasoned row (owner directive, 2026-08-21)', () => {
+  it('no undeclared standing prose', () => {
+    const hits = everyHit()
+    const undeclared = hits.filter(
+      (hit) => !TABLE.some((row) => row.file === hit.relativePath && row.line === hit.line),
+    )
+    expect(
+      undeclared.map((hit) => `${hit.relativePath}:${hit.line} — ${hit.classes}`),
+      'an unconditional .w-note with no row in TABLE — either it is a genuine class-(a) qualifier and needs a row naming why, or it is standing explanation and belongs in Help instead (research/view-headers-and-standing-explainers.md)',
+    ).toEqual([])
+  })
+
+  it('no stale row — a row whose line no longer carries the .w-note it was written for', () => {
+    const hits = everyHit()
+    const stale = TABLE.filter(
+      (row) => !hits.some((hit) => hit.relativePath === row.file && hit.line === row.line && hit.classes === row.classes),
+    )
+    expect(
+      stale.map((row) => `${row.file}:${row.line} — ${row.classes}`),
+      'a TABLE row naming a line that no longer carries that exact standing .w-note — the text moved, was deleted, or the file changed shape; delete the row rather than leaving a licence nothing needs',
+    ).toEqual([])
+  })
+
+  it('every row carries a real reason, and no row is declared twice', () => {
+    for (const row of TABLE) {
+      expect(row.reason.length, `${row.file}:${row.line} has no reason`).toBeGreaterThan(20)
+    }
+    const keys = TABLE.map((row) => `${row.file}:${row.line}`)
+    expect(keys).toEqual([...new Set(keys)])
+  })
+})

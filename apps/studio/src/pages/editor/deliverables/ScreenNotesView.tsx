@@ -118,11 +118,9 @@ export function ScreenNotesView({
       <header className="dl-head">
         <h2 className="w-page-title dl-head__title">{node.label}</h2>
         <p className="w-meta dl-head__meta">
-          For <Bidi>{doc.title || 'Untitled'}</Bidi> · {notes.length}{' '}
-          {notes.length === 1 ? 'entry' : 'entries'}{' '}
+          {notes.length} {notes.length === 1 ? 'entry' : 'entries'}{' '}
           <HelpLink topic={kind === 'quote-card' ? 'deliverable.quote-card' : 'deliverable.lower-third'} />
         </p>
-        <p className="w-note dl-head__blurb">{node.blurb}</p>
       </header>
 
 
@@ -140,18 +138,13 @@ export function ScreenNotesView({
         </button>
       </div>
 
-      {spec?.lineCharacters && (
-        <p className="w-note dl-note">
-          About {spec.lineCharacters.low}–{spec.lineCharacters.high} characters fit on a
-          line — a convention, not a rule.
-        </p>
-      )}
-      {spec?.screenSeconds && (
-        <p className="w-note dl-note">
-          Usually on screen {spec.screenSeconds.low}–{spec.screenSeconds.high} seconds —
-          a convention, not a rule.
-        </p>
-      )}
+      {/* The two convention notes that used to sit here (about how many characters fit
+          on a line; how long a card is usually on screen) qualified no value on the
+          page — the numbers were not shown anywhere near them — so they were standing
+          explanation, not a value qualifier (ADR 0034 §5). Both are already in the
+          on-screen-text / quote-card Help pages, WITH their real citation, which this
+          view's own short "a convention, not a rule" never carried
+          (research/view-headers-and-standing-explainers.md, 2026-08-21). */}
 
       {/* The one instruction that stays IN the view, and only while the list is empty:
           NN/g's rule is that a blank container says what will appear there and offers

@@ -204,6 +204,133 @@ describe('what the views stopped printing is still said here', () => {
   })
 })
 
+/**
+ * THE HEADER SWEEP (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md).
+ * `Head` and its non-Head copies (Captions, ScreenNotesView) stopped printing a generated
+ * "For {document}" sentence and a standing `blurb` paragraph, and the 15-row census's
+ * genuine violations moved out of their views. Each assertion below re-makes the rule
+ * the removed sentence protected, against the page it moved to — the same promise
+ * `helpContent.test.ts` has kept since N6, extended to this pass's own removals.
+ */
+describe('the header sweep: what moved out of headers and drawer notes is still said here', () => {
+  it('the Deliverables overview still says the studio makes words, data and specs — never a visual design (was the Overview node’s own blurb)', () => {
+    const deliverables = textOf('deliverables')
+    expect(deliverables).toMatch(/derived from the script/i)
+    expect(deliverables).toMatch(/never a visual design/i)
+  })
+
+  it('on-screen text and quote cards still say the studio never makes the graphic (was each node’s own blurb)', () => {
+    // "The words only" (on-screen text) and "never makes the card itself" (quote cards)
+    // are the SAME promise the Deliverables overview page already states once.
+    const deliverables = textOf('deliverables')
+    expect(deliverables).toMatch(/a lower third is two lines of text/i)
+    expect(deliverables).toMatch(/a quote card is a quote, a speaker and a source/i)
+    // And each screen-note page still says the card is anchored to the writer's own
+    // words, which is the other half of what the removed blurb said.
+    expect(textOf('deliverable.quote-card')).toMatch(/attach to a range of your words/i)
+  })
+
+  it('Translations still says the studio never translates, and where captions fall out (was the node’s own blurb)', () => {
+    const translations = textOf('deliverable.translations')
+    expect(translations).toMatch(/the studio never translates/i)
+    expect(translations).toMatch(/captions fall out/i)
+  })
+
+  it('Pronunciation still says the respelling is for whoever reads it aloud (was the node’s own blurb)', () => {
+    expect(textOf('deliverable.pronunciation')).toMatch(/whoever reads (it|the script) aloud/i)
+  })
+
+  it('Shorts export still names the four fields and the estimated length (was the node’s own blurb)', () => {
+    const shorts = textOf('shorts')
+    for (const field of ['Title', 'Hook', 'Cover line', 'Caption']) expect(shorts).toContain(field)
+    expect(shorts).toMatch(/estimated length/i)
+  })
+
+  it('says what the Brief page IS, plainly (was `profile.blurb` in the header)', () => {
+    const brief = textOf('brief')
+    expect(brief).toMatch(/few (plain )?lines this video is decided by/i)
+    expect(brief).toMatch(/every (field|one) is optional/i)
+  })
+
+  it('says the Brief belongs to the whole job (was the header’s second stacked paragraph)', () => {
+    const brief = textOf('brief')
+    expect(brief).toMatch(/belongs to the whole job/i)
+    expect(brief).toMatch(/every document in this project shares it/i)
+  })
+
+  it('states the craft drawer’s pull-only promise once, so the instrument-level ledes could be removed as duplicates', () => {
+    const craft = textOf('craft')
+    expect(craft).toMatch(/judges your writing, or gives it a score/i)
+    expect(craft).toMatch(/you decide what that is worth/i)
+  })
+
+  it('the research page still carries the Direct-quotation-and-Rights fact the two field notes duplicated', () => {
+    const research = textOf('research')
+    expect(research).toMatch(/while your script paraphrases/i)
+    expect(research).toMatch(/nothing compares the two/i)
+    expect(research).toMatch(/read by nothing/i)
+    expect(research).toMatch(/does not travel/i)
+  })
+
+  it('has a Help page for the Editor handoff deliverable, the one that drew its own header (was the node’s blurb and its read-only note)', () => {
+    const handoffNode = LONG_VIDEO_DELIVERABLES_PROFILE.nodes.find(
+      (node) => node.id === 'deliverable.handoff',
+    )
+    expect(handoffNode).toBeDefined()
+    const editorHandoff = textOf('deliverable.handoff')
+    expect(editorHandoff).toContain(handoffNode!.blurb)
+    expect(editorHandoff).toMatch(/nothing here can be edited/i)
+  })
+
+  it('the Hand off page states the ASCII-filename fact (was PublishView’s own file-naming paragraph)', () => {
+    const handoff = textOf('handoff')
+    expect(handoff).toMatch(/plain ASCII/i)
+    expect(handoff).toMatch(/arabic included/i)
+  })
+
+  /* ---- the owner's review extension (2026-08-21): citation prose, not just ledes -- */
+
+  it('the Captions page carries the three citations (Netflix/BBC/Teletext) that used to sit inline on each dl-facts row', () => {
+    const norms = LONG_VIDEO_DELIVERABLES_PROFILE.captions
+    const captions = textOf('deliverable.captions')
+    expect(captions).toContain(norms.charactersPerLine.source)
+    expect(captions).toContain(norms.linesPerCaption.source)
+    expect(captions).toContain(norms.charactersPerSecond.source)
+    expect(captions).toMatch(/netflix/i)
+    expect(captions).toMatch(/bbc/i)
+  })
+
+  it('the Captions page still carries the untimed-draft explanation (the view keeps only the "Untimed draft" stamp now)', () => {
+    const norms = LONG_VIDEO_DELIVERABLES_PROFILE.captions
+    expect(textOf('deliverable.captions')).toContain(norms.untimedNote)
+  })
+
+  it('the on-screen-text and quote-card pages state the line-length and on-screen-time conventions, WITH their real citation (was each view’s own "a convention, not a rule")', () => {
+    for (const spec of LONG_VIDEO_DELIVERABLES_PROFILE.screenNotes) {
+      const text = textOf(`deliverable.${spec.kind}`)
+      if (spec.lineCharacters) {
+        expect(text).toContain(String(spec.lineCharacters.low))
+        expect(text).toContain(spec.lineCharacters.source)
+      }
+      if (spec.screenSeconds) {
+        expect(text).toContain(String(spec.screenSeconds.low))
+        expect(text).toContain(spec.screenSeconds.source)
+      }
+    }
+  })
+
+  it('names the standing routes, not the floating selection bar ADR 0055 removed (writing, formatting and the shot list)', () => {
+    for (const id of ['writing', 'formatting', 'deliverable.shot-list']) {
+      const text = textOf(id)
+      expect(text).not.toMatch(/small bar appears/i)
+      expect(text).not.toMatch(/\bthe selection bar\b/i)
+    }
+    expect(textOf('writing')).toMatch(/insert menu or right-click/i)
+    expect(textOf('formatting')).toMatch(/toolbar above the page/i)
+    expect(textOf('deliverable.shot-list')).toMatch(/insert menu or right-click/i)
+  })
+})
+
 describe('searching help', () => {
   it('returns every page for an empty query', () => {
     expect(searchHelpPages(PAGES, '   ')).toHaveLength(PAGES.length)

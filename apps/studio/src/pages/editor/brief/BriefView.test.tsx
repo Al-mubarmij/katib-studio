@@ -155,15 +155,22 @@ async function openBrief() {
 }
 
 describe('the Brief node (ADR 0026)', () => {
-  it('opens from the project tree and names the JOB it is for', async () => {
+  it('opens from the project tree, named — with no generated "For the whole job" sentence (re-grounded 2026-08-21)', async () => {
     await openBrief()
     expect(q('.br-head__title').textContent).toBe('Brief')
-    // The JOB, not the document: one idea decides the video, and everything cut from
-    // the script is the same video (ADR 0029 → ADR 0037 §1).
-    expect(q('.br-head__meta').textContent).toContain('YouTube video')
-    expect(q('.br-head__meta').textContent).toContain('the whole job')
+    // No surveyed tool prints a generated context sentence (project bar and tree
+    // already name where you are) — research/view-headers-and-standing-explainers.md.
+    // The header keeps only the "How this works" link and the runtime-target pointer.
+    expect(q('.br-head__meta').textContent).not.toContain('YouTube video')
+    expect(q('.br-head__meta').textContent).not.toContain('the whole job')
+    // HelpLink renders nothing outside a HelpLinkProvider (`shared/helpLink.tsx`),
+    // which this page-level mount does not supply — its wiring is `AppShell`'s job and
+    // is verified there. What matters here is the header prints no generated sentence.
+    // The project's own title is still ambient — the project bar names it, unchanged
+    // by this pass — so nothing the writer needs to know is actually lost.
+    expect(host?.textContent).toContain('YouTube video')
     // The page's own name takes the ONE page-title role (type.css: "exactly one size
-    // for it"); the strapline underneath is a fact ABOUT the page, not the page's name.
+    // for it"); the strapline underneath is chrome, not the page's name.
     expect(q('.br-head__title').classList.contains('w-page-title')).toBe(true)
     expect(q('.br-head__meta').classList.contains('w-meta')).toBe(true)
   })

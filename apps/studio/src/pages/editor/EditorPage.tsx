@@ -3361,7 +3361,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         <div className="ed-project-stage" role="main" aria-label={projectViewTitle(projectView)}>
         {projectView === 'brief' && briefProfile ? (
           <BriefView
-            projectTitle={activeProjectTitle}
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}
