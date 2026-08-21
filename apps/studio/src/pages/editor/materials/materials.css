@@ -46,25 +46,11 @@
   margin-inline: auto;
 }
 
-.mr-head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--w-space-3);
-  flex-wrap: wrap;
-}
-.mr-head__beside {
-  flex: none;
-}
-
 .mr-field {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);
   min-inline-size: 0;
-}
-.mr-field--title {
-  flex: 1;
-  min-inline-size: 12rem;
 }
 .mr-field__label {
   color: var(--w-ink-faint);
@@ -329,8 +315,41 @@
 }
 /* The usage filter (`.ed-status`, `properties.css`) and Add material sit between the
    title and Close, moved here from the dock's own list (ADR 0040 second addendum) —
-   this is the survey surface now, which is where Final Cut keeps its own filter. */
-.mr-pane__add,
+   this is the survey surface now, which is where Final Cut keeps its own filter.
+
+   ICON-ONLY (the 2026-08-21 audit's (b) and (h)) — sized and coloured off the studio's
+   own two shipped icon-button idioms rather than invented: Add borrows the tree's own
+   quiet "+" (`ProjectTree.tsx`'s `.pt-add-btn`, `projectTree.css`), Close borrows
+   `.ed-dock-collapse` (`editor.css`, `NavigatorDock.tsx`/`PropertiesPanel.tsx`) by
+   reusing that EXACT class alongside this one, never a second copy of its rule. */
+.mr-pane__add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  color: var(--w-ink-faint);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.mr-pane__add:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.mr-pane__add:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.mr-pane__add svg {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+}
+/* `.ed-dock-collapse` (`editor.css`) already supplies Close's full look; this only
+   keeps it from stretching to fill the header row. */
 .mr-pane__close {
   flex: none;
 }
@@ -373,25 +392,22 @@
   align-items: center;
   gap: var(--w-space-2);
 }
+/* THE NAME MOVED OUT OF THE TOGGLE (the 2026-08-21 audit's (c)/(e); `MaterialReader.tsx`'s
+   own comment on `PaneSection` has the full reasoning): a rename field cannot live
+   inside a `<button>`, so the toggle is icon-only now and the name is its sibling,
+   double-click-renameable. The toggle keeps its own small hit target rather than the
+   name's — DockSection's chevron is the same size. */
 .mr-pane-section__toggle {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: var(--w-space-1);
-  padding-block: var(--w-space-1);
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
   border: none;
   background: transparent;
   cursor: pointer;
-  text-align: start;
-  overflow-wrap: break-word;
-}
-/* The used/unused mark (ADR 0026), moved onto this row since ADR 0040's second
-   addendum took it off the dock's own rows — a plain sibling of the toggle button, so
-   the button's accessible name stays the material's title alone. `.w-stamp` carries the
-   mark's own look. */
-.mr-pane-section__usage {
-  flex: none;
 }
 .mr-pane-section__toggle:hover {
   background-color: var(--w-surface-sunken);
@@ -406,6 +422,39 @@
   block-size: var(--w-space-3);
   color: var(--w-ink-faint);
   transition: transform var(--w-motion-overlay) var(--w-motion-easing);
+}
+/* The name, read or being renamed — the ONE place left to do either in the pane
+   (`showTitle={false}` drops the field stack's own Title row). Flat, no bordered box,
+   the same "takes the role of what it replaces" rule `VersionsTab`'s own inline rename
+   follows (`properties.css`'s `.ed-versions-name-input`), so nothing shifts under the
+   writer's eye when the field opens. */
+.mr-pane-section__name,
+.mr-pane-section__name-input {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+.mr-pane-section__name {
+  cursor: text;
+}
+.mr-pane-section__name-input {
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.mr-pane-section__name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* The used/unused mark (ADR 0026), moved onto this row since ADR 0040's second
+   addendum took it off the dock's own rows — a plain sibling of the name, so neither
+   the toggle's nor the name's own accessible name/role carries an extra word. `.w-stamp`
+   carries the mark's own look; its `title` (`MaterialReader.tsx`) states the mechanical
+   fact — reused verbatim from the Help glossary, not a new sentence. */
+.mr-pane-section__usage {
+  flex: none;
 }
 /* Closed points along the reading direction; open points down — the same disclosure
    language the dock's own sections and the project tree already use. */

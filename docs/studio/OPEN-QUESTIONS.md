@@ -91,6 +91,24 @@ practice.** **To close it:** a small research pass (Scrivener always shows its D
 group; Obsidian/Ulysses/Resolve treatments of single-child groups and format badges),
 then the owner's decision, then an ADR.
 
+### A4. Two Material fields wait on the owner: Direct quotation, and Rights
+
+Raised by the owner's 2026-08-21 test pass ("this Direct quotation needs to go and the
+fourth input needs to go as well") and checked by the materials audit
+(`research/research-materials-and-reference-readers.md`):
+
+- **Direct quotation** is the SOLE data source of ADR 0052's quote-card "pull the
+  source's exact words" button (`documentDeliverables.ts` — `screenNoteSourcePull`),
+  shipped the day before the report. Removing the field silently breaks that pull.
+  The honest choice is the owner's: keep both, or cut both (the pull falls back to
+  its `no-quotation` message forever), or re-point the pull at something else — each
+  is its own small ADR.
+- **Rights** matches a real Zotero field name but has ZERO live consumers in the
+  studio (its own footnote already says "read by nothing"). Cutting it is cheap and
+  clean; keeping it needs a consumer someday. Owner's call.
+
+The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
+
 ### A3. The dock-clearing mode still has no name
 
 The survey of what real tools call this now lives in the corpus at

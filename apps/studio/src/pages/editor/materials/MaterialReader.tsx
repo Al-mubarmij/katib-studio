@@ -1,4 +1,17 @@
 /**
+ * Precedent: research/research-materials-and-reference-readers.md — the 2026-08-21
+ * audit this file's own owner-report fixes transcribe from: icon-only Add/Close
+ * (Material Design 3's icon-button guidance; the studio's own `ProjectTree.tsx` "+"
+ * and `NavigatorDock.tsx`/`PropertiesPanel.tsx` hide chevron), one title in the pane
+ * with rename by the studio's own `useInlineRename` (no surveyed tool shows an item's
+ * name twice in a row — Obsidian/Notion pane-titling, the project bar's own
+ * double-click), the derived-stamp legibility fix (Zotero's own citation status and
+ * Final Cut's Used/Unused filter agree: computed, never hand-set), and cutting the
+ * full page's now-duplicate "Read beside" toggle (Google Docs' and Notion's single
+ * open/close control, plus ADR 0039 turned back on this feature — the masthead chip,
+ * View ▸ Read beside and the tree row's context menu already carry the same fact).
+ */
+/**
  * THE RESEARCH READING SURFACE (ADR 0031, reworked by ADR 0040) — a Material's body at
  * the size a research document actually is, in two shapes over one field stack.
  *
@@ -102,7 +115,8 @@ import {
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
-import { ChevronRightIcon } from '@/shared/icons'
+import { ChevronRightIcon, PlusIcon } from '@/shared/icons'
+import { useInlineRename } from '@/shared/useInlineRename'
 import { ChipRadioGroup } from '../ChipRadioGroup'
 import { Resizer } from '../Resizer'
 import './materials.css'
@@ -394,7 +408,7 @@ function MaterialFieldStack({
   material,
   idPrefix,
   titleClassName = 'w-page-title',
-  headerAction,
+  showTitle = true,
   onEdit,
   passageTarget,
   onCancelPassageTarget,
@@ -412,8 +426,16 @@ function MaterialFieldStack({
   material: MaterialItem
   idPrefix: string
   titleClassName?: string
-  /** Full page only: the "Read beside the script" toggle, laid out beside Title. */
-  headerAction?: ReactNode
+  /**
+   * The 2026-08-21 audit's (c): expanding a pane section used to show the material's
+   * name TWICE in immediate succession — once as the accordion toggle's own heading
+   * text, once again as this Title input right below it. No surveyed tool repeats an
+   * item's name like that (Obsidian/Notion pane-titling name it once). The full page
+   * has no other place the name renders, so it keeps the field; the pane omits it and
+   * the accordion header itself becomes the one place to read AND rename the title
+   * (`PaneSection`'s own `useInlineRename`, below).
+   */
+  showTitle?: boolean
   onEdit: MaterialReaderProps['onEdit']
   passageTarget: MaterialReaderProps['passageTarget']
   onCancelPassageTarget: () => void
@@ -434,8 +456,8 @@ function MaterialFieldStack({
   const rightsId = `${idPrefix}-rights`
   return (
     <>
-      <div className="mr-head">
-        <div className="mr-field mr-field--title">
+      {showTitle && (
+        <div className="mr-field">
           <label className="w-label mr-field__label" htmlFor={titleId}>
             Title
           </label>
@@ -448,8 +470,7 @@ function MaterialFieldStack({
             onChange={(event) => onEdit(material.id, { title: event.target.value })}
           />
         </div>
-        {headerAction}
-      </div>
+      )}
 
       <div className="mr-field">
         <label className="w-label mr-field__label" htmlFor={sourceId}>
@@ -550,9 +571,7 @@ export function MaterialView({
   onLinkPassage,
   onJumpPassage,
   onUnlinkPassage,
-  onReadBeside,
   focusToken,
-  besideOpen,
   sectionLinks = [],
   onJumpSection,
   onUnlinkSection,
@@ -561,6 +580,15 @@ export function MaterialView({
   onRepinPassage,
 }: MaterialReaderProps & {
   focusToken: number
+  /**
+   * Kept for the caller's own shape (`EditorPage`'s masthead chip, View ▸ Read beside
+   * and the tree row's context menu still read/write these), but no longer rendered
+   * here — the 2026-08-21 audit's (k): this page's own "Read beside the script" button
+   * was a SECOND, look-alike control for the exact fact those three already carry
+   * (Google Docs' and Notion's own toggles are each exactly ONE control, never two;
+   * ADR 0039, "one word, one thing", turned back on this feature). Deliberately not
+   * destructured below, so nothing here reads a value it no longer uses.
+   */
   besideOpen: boolean
   /**
    * The coarse Material↔Section links this Material carries (ADR 0008) — a material is
@@ -615,18 +643,6 @@ export function MaterialView({
         material={material}
         idPrefix={`mv-${material.id}`}
         titleClassName="w-page-title"
-        headerAction={
-          // A VISIBLE way into the second pane, beside the View menu and the palette —
-          // the recorded comment-discoverability lesson applied before the fact.
-          <button
-            type="button"
-            className="ed-control mr-head__beside"
-            aria-pressed={besideOpen}
-            onClick={() => onReadBeside(material.id)}
-          >
-            {besideOpen ? 'Stop reading beside the script' : 'Read beside the script'}
-          </button>
-        }
         onEdit={onEdit}
         passageTarget={passageTarget}
         onCancelPassageTarget={onCancelPassageTarget}
@@ -681,6 +697,17 @@ export function MaterialView({
 /* ---- mount 2: one accordion section in the pane ------------------------------- */
 
 /**
+ * Reused verbatim from the Help glossary's own "Used and unused" entry
+ * (`pages/help/helpContent.ts`, the Research page's facts list) — the 2026-08-21
+ * audit's fix for (a): the mark was already correct (derived, never a toggle, the same
+ * shape Zotero's citation status and Final Cut's Used/Unused filter both take), the
+ * actual gap was that nothing on the mark itself SAID so. One sentence, two homes,
+ * ADR 0039's rule working as intended rather than a second, drifting explanation.
+ */
+const USAGE_STAMP_TITLE =
+  'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.'
+
+/**
  * ONE material's row in the pane's accordion, mirroring `NavigatorDock`'s `DockSection`
  * markup and ARIA exactly (ADR 0040 §1) — the same APG Accordion pattern, its second
  * surface: a heading whose only content is the toggle button, then the region that
@@ -688,12 +715,25 @@ export function MaterialView({
  * second addendum: it left the dock's own rows) sits beside the toggle, inside the same
  * heading, as a plain sibling — never inside the button, which stays named for the
  * material alone.
+ *
+ * THE NAME MOVED OUT OF THE TOGGLE BUTTON (the 2026-08-21 audit's (c) and (e)): the
+ * pane omits the field stack's own Title row now (`showTitle={false}` below), so the
+ * heading is the ONE place left to read AND rename a material in the pane. A rename
+ * field cannot live inside a `<button>` — invalid content model, the same reason
+ * `DockSection`'s own × sits BESIDE its toggle rather than inside it — so the name is a
+ * sibling too, double-click-renameable through the studio's own `useInlineRename`
+ * (`ProjectBar.tsx`'s exact call shape: a plain element with `onDoubleClick`, no
+ * separate keyboard affordance invented beyond what that shipped call site already
+ * carries), committing through the same `onEdit(id, { title })` route the field used.
+ * The toggle button keeps `aria-expanded`/`aria-controls` and now carries the material's
+ * name as its `aria-label` instead of visible text, so its accessible name is unchanged.
  */
 function PaneSection({
   material,
   expanded,
   used,
   onToggle,
+  onEdit,
   registerSection,
   children,
 }: {
@@ -702,12 +742,19 @@ function PaneSection({
   /** Has this source made it into the writing? Derived, never ticked (ADR 0026). */
   used: boolean
   onToggle: () => void
+  onEdit: MaterialReaderProps['onEdit']
   /** Hands the section's own element up so the pane can scroll it into view (reveal). */
   registerSection: (el: HTMLElement | null) => void
   children: ReactNode
 }) {
   const buttonId = `mr-pane-${material.id}-toggle`
   const regionId = `mr-pane-${material.id}-region`
+  const nameId = `mr-pane-${material.id}-name`
+  // The RAW title, not `materialName`'s fallback: starting a rename on an untitled
+  // material must open an EMPTY field (matching the Title input it replaces), never
+  // pre-fill the literal words "Untitled material" as if the writer had typed them —
+  // committing an unchanged draft would otherwise write that placeholder text in for real.
+  const rename = useInlineRename(material.title, (next) => onEdit(material.id, { title: next }))
   return (
     <section
       className={cn('mr-pane-section', !expanded && 'mr-pane-section--collapsed')}
@@ -717,15 +764,35 @@ function PaneSection({
         <button
           type="button"
           id={buttonId}
-          className="mr-pane-section__toggle w-card-title"
+          className="mr-pane-section__toggle"
           aria-expanded={expanded}
           aria-controls={regionId}
+          aria-label={materialName(material)}
           onClick={onToggle}
         >
           <ChevronRightIcon className="mr-pane-section__twisty" />
-          <Bidi>{materialName(material)}</Bidi>
         </button>
-        <span className="w-stamp mr-pane-section__usage">{used ? 'Used' : 'Unused'}</span>
+        {rename.isEditing ? (
+          <input
+            ref={rename.inputRef}
+            id={nameId}
+            className="w-card-title mr-pane-section__name-input"
+            dir="auto"
+            value={rename.draft}
+            aria-label="Title"
+            placeholder="e.g. a report or interview"
+            onChange={(event) => rename.setDraft(event.target.value)}
+            onKeyDown={rename.onKeyDown}
+            onBlur={rename.commit}
+          />
+        ) : (
+          <span id={nameId} className="w-card-title mr-pane-section__name" onDoubleClick={rename.start}>
+            <Bidi>{materialName(material)}</Bidi>
+          </span>
+        )}
+        <span className="w-stamp mr-pane-section__usage" title={USAGE_STAMP_TITLE}>
+          {used ? 'Used' : 'Unused'}
+        </span>
       </h3>
       <div
         id={regionId}
@@ -881,16 +948,36 @@ export function ReadBesidePane({
             onChange={setFilter}
           />
         )}
-        <button type="button" className="ed-control mr-pane__add" onClick={onAddMaterial}>
-          Add material
-        </button>
+        {/* Icon-only "+" (the 2026-08-21 audit's (b)): Material Design 3's own guidance
+            reserves a text button for a low-priority action and an icon button for a
+            frequent, compact one — a list pane's own "add one more" is the latter, and
+            the studio already ships this exact shape one file away
+            (`ProjectTree.tsx`'s `.pt-add-btn`, `<PlusIcon />`, `aria-label="Add
+            material"`). The word survives in `aria-label` and `title`, never on screen. */}
         <button
           type="button"
-          className="ed-control mr-pane__close"
+          className="mr-pane__add"
+          aria-label="Add material"
+          title="Add material"
+          onClick={onAddMaterial}
+        >
+          <PlusIcon />
+        </button>
+        {/* Icon-only chevron (the audit's (h)): no surveyed tool spends a labelled text
+            button on closing this kind of panel — Google Docs and Notion each use ONE
+            icon that opens and closes, Obsidian falls back to a bare collapse arrow.
+            The studio's own two docks already ship the exact idiom this reuses
+            (`NavigatorDock.tsx`'s and `PropertiesPanel.tsx`'s `.ed-dock-collapse` +
+            chevron); this pane sits on the manuscript's trailing side the same way
+            Properties does, so it takes Properties' own `ChevronRightIcon`. The
+            accessible name is unchanged. */}
+        <button
+          type="button"
+          className="ed-dock-collapse mr-pane__close"
           aria-label="Close the materials pane"
           onClick={onClose}
         >
-          Close
+          <ChevronRightIcon />
         </button>
       </header>
 
@@ -919,8 +1006,14 @@ export function ReadBesidePane({
           <p className="w-empty">
             No materials yet — research you add appears here to read beside the script.
           </p>
-          <button type="button" className="ed-control ed-control--accent" onClick={onAddMaterial}>
-            Add material
+          <button
+            type="button"
+            className="mr-pane__add"
+            aria-label="Add material"
+            title="Add material"
+            onClick={onAddMaterial}
+          >
+            <PlusIcon />
           </button>
         </div>
       ) : shown.length === 0 ? (
@@ -935,6 +1028,7 @@ export function ReadBesidePane({
             expanded={expandedIds.has(material.id)}
             used={usedIds.has(material.id)}
             onToggle={() => onToggleExpanded(material.id)}
+            onEdit={onEdit}
             registerSection={(el) => {
               if (el) sectionEls.current.set(material.id, el)
               else sectionEls.current.delete(material.id)
@@ -944,6 +1038,10 @@ export function ReadBesidePane({
               material={material}
               idPrefix={`mr-pane-${material.id}`}
               titleClassName="w-card-title"
+              // ONE title in the pane (the audit's (c)): the accordion header above
+              // already names and renames the material, so the field stack's own Title
+              // row would repeat the identical string right below it.
+              showTitle={false}
               onEdit={onEdit}
               passageTarget={passageTarget}
               onCancelPassageTarget={onCancelPassageTarget}

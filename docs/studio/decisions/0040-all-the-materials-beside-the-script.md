@@ -152,3 +152,39 @@ Materials section becomes a list and `MaterialView` becomes the one editing surf
 model, no persistence shape, no export and no container changes — the pane remains the
 Centre's one companion under ADR 0031/0013. `Section.body`, links, comments and every count
 are untouched.
+
+## Addendum — 2026-08-21: the materials chrome moves to the studio's own conventions
+
+The owner's test pass reported the Materials surfaces element by element; the audit
+(`research/research-materials-and-reference-readers.md`) checked each report against
+Scrivener's Research folder/Copyholder, Notion, Obsidian, Ulysses, Zotero and the studio's
+own shipped conventions. What shipped, each item transcribed:
+
+- **The two labeled "Add material" buttons became the icon `+`** (the tree's own add
+  affordance one file away; Material Design's icon-button guidance) — the exact string
+  stays as the accessible name and tooltip; the empty state keeps its sentence.
+- **The pane's text "Close" button became the docks' own collapse icon** — literally the
+  `ed-dock-collapse` class NavigatorDock and PropertiesPanel already wear, chevron toward
+  the trailing edge the pane sits on. Accessible name unchanged.
+- **The pane shows a material's name once.** The accordion header is now the one place the
+  name is read AND renamed (double-click, `useInlineRename` — the project bar's own
+  pattern); the field stack's Title row is omitted in the pane (`showTitle=false`) and kept
+  on the full page, where it is the page title. No surveyed tool prints an item's name
+  twice in a row.
+- **The Used/Unused stamp says it is computed** — a tooltip carrying the Help glossary's
+  own sentence verbatim (Zotero's citation-derived status and Final Cut's clip filter are
+  the precedents: derived, never hand-set; the mechanism was already right, only its
+  legibility was missing).
+- **The full page lost its "Read beside the script" toggle** — a second look-alike control
+  for a fact three surfaces already carry (the status bar's Materials chip, View ▸ Read
+  beside, the tree row's menu). Docs and Notion ship exactly one control for such a
+  toggle. A test pins the absence and names the three remaining routes.
+- **The pane's "Materials" heading stays** — the audit CONFIRMED the category label as the
+  convention (VS Code's required view-container title; Docs' "Comments" pane), so the
+  owner's report on this one element is answered with the evidence, not a change.
+
+`MaterialReader.tsx` moved from the precedent guard's exceptions into its census, citing
+the audit. **Left untouched on purpose, waiting on the owner (OPEN-QUESTIONS A4):** the
+Direct-quotation field (removing it breaks ADR 0052's quote-card pull — its sole data
+source) and the Rights field (a real Zotero field name with zero live consumers here).
+The 70ch reading measure and text size belong to the reading-comfort unit (its own ADR).

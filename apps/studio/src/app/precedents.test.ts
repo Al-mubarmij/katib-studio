@@ -55,6 +55,10 @@ const CENSUS: readonly string[] = [
   'pages/editor/deliverables/DeliverablesView.tsx',
   // The project-first front door — eleven-tool launch-surface survey (ADR 0049).
   'pages/library/LibraryPage.tsx',
+  // The research reading surface — icon-only Add/Close, one renameable title in the
+  // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
+  // from the owner's 2026-08-21 test-pass audit.
+  'pages/editor/materials/MaterialReader.tsx',
 ]
 
 /**
@@ -85,7 +89,6 @@ const EXCEPTIONS: readonly string[] = [
   'pages/editor/brief/BriefView.tsx',
   'pages/editor/deliverables/HandoffView.tsx',
   'pages/editor/deliverables/ScreenNotesView.tsx',
-  'pages/editor/materials/MaterialReader.tsx',
   'pages/editor/packaging/PackagingView.tsx',
   'pages/editor/publish/PublishView.tsx',
   'pages/help/HelpWindow.tsx',

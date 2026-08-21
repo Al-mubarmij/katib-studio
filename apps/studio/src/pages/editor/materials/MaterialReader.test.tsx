@@ -133,6 +133,10 @@ const toggleFor = (materialId: string): HTMLButtonElement =>
   host.querySelector<HTMLButtonElement>(`#mr-pane-${materialId}-toggle`)!
 const regionFor = (materialId: string): HTMLElement =>
   host.querySelector<HTMLElement>(`#mr-pane-${materialId}-region`)!
+/** The material's own name, read OR being renamed — the toggle no longer carries the
+ *  text (it split from the name so the name could become an inline-editable field). */
+const nameFor = (materialId: string): HTMLElement =>
+  host.querySelector<HTMLElement>(`#mr-pane-${materialId}-name`)!
 
 describe('a Material gets a real reading surface', () => {
   it('shows the body and every recorded field, and the body is editable', () => {
@@ -147,27 +151,32 @@ describe('a Material gets a real reading surface', () => {
     expect(labels).toEqual(['Title', 'Source', 'Direct quotation', 'Rights'])
   })
 
-  it('carries a VISIBLE way into the pane, and says which state it is in', () => {
-    const readBeside = vi.fn()
+  // The 2026-08-21 audit's (k): the full page used to carry its OWN "Read beside the
+  // script" / "Stop reading beside the script" toggle beside Title — a second, look-alike
+  // control for the exact state the masthead's Materials chip already tracks. Google
+  // Docs and Notion each use exactly ONE control that opens and closes; ADR 0039 ("one
+  // word, one thing") turned back on this feature says the same. The capability itself
+  // is NOT gone — it keeps three routes, none of which are this page: the bottom bar's
+  // Materials toggle (`EditorPage.tsx`'s masthead chip), `View ▸ Read beside` (the
+  // `view.readBesideMaterial` command, `app/commands.ts`), and the material's own row in
+  // the project tree's context menu (`app/contextMenus.ts`'s `tree-material` entry).
+  it('carries no "Read beside" control of its own any more — three routes remain, elsewhere', () => {
     act(() => {
       root.render(
-        <MaterialView {...shared} onReadBeside={readBeside} besideOpen={false} focusToken={0} />,
+        <MaterialView {...shared} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
       )
     })
-    const button = host.querySelector<HTMLButtonElement>('.mr-head__beside')!
-    expect(button.textContent).toBe('Read beside the script')
-    expect(button.getAttribute('aria-pressed')).toBe('false')
-    act(() => button.click())
-    expect(readBeside).toHaveBeenCalledWith('m1')
+    expect(host.querySelector('.mr-head__beside')).toBeNull()
+    expect(
+      [...host.querySelectorAll('button')].some((b) => /read beside/i.test(b.textContent ?? '')),
+    ).toBe(false)
 
     act(() => {
-      root.render(
-        <MaterialView {...shared} onReadBeside={readBeside} besideOpen focusToken={0} />,
-      )
+      root.render(<MaterialView {...shared} onReadBeside={NOOP} besideOpen focusToken={0} />)
     })
-    const pressed = host.querySelector<HTMLButtonElement>('.mr-head__beside')!
-    expect(pressed.textContent).toBe('Stop reading beside the script')
-    expect(pressed.getAttribute('aria-pressed')).toBe('true')
+    expect(
+      [...host.querySelectorAll('button')].some((b) => /reading beside/i.test(b.textContent ?? '')),
+    ).toBe(false)
   })
 })
 
@@ -288,7 +297,7 @@ describe('what the dock card also did, carried onto the full page (ADR 0040 Adde
 describe('the pane is an accordion of every material (ADR 0040)', () => {
   it('renders one section per material, in project order', () => {
     renderPane()
-    const headings = [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent)
+    const headings = [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent)
     expect(headings).toEqual(['INSAG-7 report', 'Interview transcript'])
   })
 
@@ -334,7 +343,7 @@ describe('the pane is an accordion of every material (ADR 0040)', () => {
       'No materials yet — research you add appears here to read beside the script.',
     )
     const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )!
     act(() => add.click())
     expect(onAddMaterial).toHaveBeenCalled()
@@ -360,35 +369,90 @@ describe('APG accordion semantics, mirrored from NavigatorDock\'s DockSection', 
 
   it('renders the title bidi-isolated, and falls back to the writer\'s own "Untitled material"', () => {
     renderPane({ materials: [{ ...MATERIAL, title: '   ' }] })
-    const button = toggleFor('m1')
-    expect(button.querySelector('bdi')).not.toBeNull()
-    expect(button.textContent).toBe('Untitled material')
+    const name = nameFor('m1')
+    expect(name.querySelector('bdi')).not.toBeNull()
+    expect(name.textContent).toBe('Untitled material')
+    // The toggle button's OWN accessible name carries the same fact, off screen —
+    // it lost its visible text when the name became renameable beside it.
+    expect(toggleFor('m1').textContent).toBe('')
+    expect(toggleFor('m1').getAttribute('aria-label')).toBe('Untitled material')
+  })
+
+  // The 2026-08-21 audit's (a): "used/unused with no way to change it makes no sense"
+  // was standard confirming the MECHANISM (Zotero's citation status and Final Cut's
+  // Used/Unused filter are both exactly this derived, never hand-set shape) — the real
+  // gap was that nothing SAID so. The fix reuses the Help glossary's own sentence
+  // verbatim, not an invented one.
+  it('says the mark is derived, in the Help glossary\'s own words, verbatim', () => {
+    renderPane()
+    const stamp = host.querySelector<HTMLElement>('.mr-pane-section__usage')!
+    expect(stamp.title).toBe(
+      'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.',
+    )
   })
 })
 
 describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
-  it('offers the SAME field set the full page does, once expanded', () => {
+  it('offers the field set the full page does, MINUS Title — one title in the pane', () => {
     // Collapsed sections stay mounted (only their region is `hidden`), so a single
     // material keeps this query unambiguous rather than picking up a second, hidden
-    // copy of the same four labels.
+    // copy of the same labels.
     renderPane({ materials: [MATERIAL], expandedIds: new Set(['m1']) })
     for (const textarea of host.querySelectorAll<HTMLTextAreaElement>('.mr-text')) {
       expect(textarea.readOnly).toBe(false)
     }
+    // The 2026-08-21 audit's (c): the field stack's own Title row used to repeat the
+    // accordion header's own name right below it. The header is now the one place the
+    // pane reads AND renames the title, so the field stack omits its copy here.
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Title', 'Source', 'Direct quotation', 'Rights'])
+    expect(labels).toEqual(['Source', 'Direct quotation', 'Rights'])
+    expect(host.querySelector('#mr-pane-m1-title')).toBeNull()
   })
 
-  it('types into the Title field and it reaches onEdit — the manuscript is not the only editable surface any more', () => {
+  // The audit's (c)/(e): renaming in the pane now happens on the accordion header
+  // itself, through the studio's OWN shipped inline-rename (`useInlineRename` —
+  // `ProjectBar.tsx`'s exact double-click shape), writing through the same
+  // `onEdit(id, { title })` route the field used to.
+  it('renames through the accordion header\'s own double-click, the same title route the field used', () => {
     const onEdit = vi.fn()
     renderPane({ expandedIds: new Set(['m1']), onEdit })
-    const title = host.querySelector<HTMLInputElement>('#mr-pane-m1-title')!
+    const name = nameFor('m1')
+    expect(name.tagName).not.toBe('INPUT')
+
+    act(() => {
+      name.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    const input = nameFor('m1') as HTMLInputElement
+    expect(input.tagName).toBe('INPUT')
+    expect(input.value).toBe('INSAG-7 report')
+
     const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
     act(() => {
-      descriptor.set?.call(title, 'A renamed source')
-      title.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A renamed source' }))
+      descriptor.set?.call(input, 'A renamed source')
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A renamed source' }))
     })
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }))
+    })
+
     expect(onEdit).toHaveBeenCalledWith('m1', { title: 'A renamed source' })
+  })
+
+  it('opens the rename field EMPTY for an untitled material, never pre-filled with the fallback text', () => {
+    const onEdit = vi.fn()
+    renderPane({ materials: [{ ...MATERIAL, title: '' }], expandedIds: new Set(['m1']), onEdit })
+    act(() => {
+      nameFor('m1').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    const input = nameFor('m1') as HTMLInputElement
+    expect(input.value).toBe('')
+
+    // Clicking away without typing keeps the blank title as-is — it must NOT commit
+    // the literal words "Untitled material" as if the writer had typed them.
+    act(() => {
+      input.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+    })
+    expect(onEdit).not.toHaveBeenCalled()
   })
 
   it('types into the body and it reaches onEdit, exactly like the full page', () => {
@@ -433,17 +497,16 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
 
   it('keeps the full page and the pane\'s own DOM ids apart, so a global lookup cannot focus the wrong mount', () => {
     renderPane({ expandedIds: new Set(['m1']) })
-    expect(host.querySelector('#mr-pane-m1-title')).not.toBeNull()
-    expect(host.querySelector('#mv-m1-title')).toBeNull()
+    expect(host.querySelector('#mr-pane-m1-source')).not.toBeNull()
+    expect(host.querySelector('#mv-m1-source')).toBeNull()
   })
 
   it('says what it is, and offers the way out', () => {
     const close = vi.fn()
     renderPane({ onClose: close })
     expect(host.querySelector('.mr-pane__title')?.textContent).toBe('Materials')
-    const closeButton = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Close',
-    )!
+    const closeButton = host.querySelector<HTMLButtonElement>('.mr-pane__close')!
+    expect(closeButton.getAttribute('aria-label')).toBe('Close the materials pane')
     act(() => closeButton.click())
     expect(close).toHaveBeenCalled()
   })
@@ -487,17 +550,17 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
 
     act(() => radios.find((r) => r.value === 'used')!.click())
     expect(
-      [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report'])
 
     act(() => radios.find((r) => r.value === 'unused')!.click())
     expect(
-      [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
     ).toEqual(['Interview transcript'])
 
     act(() => radios.find((r) => r.value === 'all')!.click())
     expect(
-      [...host.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report', 'Interview transcript'])
   })
 
@@ -524,21 +587,26 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
     expect(host.querySelector('[role="radiogroup"]')).toBeNull()
   })
 
-  it('carries an "Add material" header action that creates and reveals a new source', () => {
+  // Icon-only now (the 2026-08-21 audit's (b)) — the tree's own `+` idiom
+  // (`ProjectTree.tsx`'s `.pt-add-btn`), so "Add material" lives in `aria-label`/`title`
+  // rather than on screen.
+  it('carries an icon-only "Add material" header action that creates and reveals a new source', () => {
     const onAddMaterial = vi.fn()
     renderPane({ onAddMaterial })
     const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )!
+    expect(add.title).toBe('Add material')
+    expect(add.textContent).toBe('')
     act(() => add.click())
     expect(onAddMaterial).toHaveBeenCalled()
   })
 
-  it('the empty state carries its OWN "Add material" button too, replacing "Open Materials"', () => {
+  it('the empty state carries its OWN icon-only "Add material" button too, replacing "Open Materials"', () => {
     const onAddMaterial = vi.fn()
     renderPane({ materials: [], onAddMaterial })
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')].filter(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )
     // The header's own button (always present) plus the empty state's own.
     expect(buttons).toHaveLength(2)

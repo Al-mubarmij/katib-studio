@@ -2441,13 +2441,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   useEffect(() => {
     if (!pendingMaterialFocus) return
     // The right mount re-renders around the material that was just opened, so the
-    // Title input for THIS id exists only after that render — which is exactly when an
+    // field for THIS id exists only after that render — which is exactly when an
     // effect runs. A timer here would be a guess about how long React takes (the same
     // reasoning `pendingRoleFocus`, above, already states).
+    //
+    // The PANE targets Source, not Title: the 2026-08-21 audit's (c) moved the pane's
+    // own title into the accordion header itself (read AND renamed there, double-click,
+    // `PaneSection`'s own `useInlineRename`), so the field stack mounted in the pane no
+    // longer carries a Title input at all (`showTitle={false}`) — there is nothing left
+    // at `mr-pane-{id}-title` to focus. Source is the field stack's own first field now.
     const domId =
       pendingMaterialFocus.target === 'page'
         ? `mv-${pendingMaterialFocus.id}-title`
-        : `mr-pane-${pendingMaterialFocus.id}-title`
+        : `mr-pane-${pendingMaterialFocus.id}-source`
     const input = document.getElementById(domId)
     if (!(input instanceof HTMLInputElement)) return
     setPendingMaterialFocus(null)

@@ -11,9 +11,17 @@
  * Materials section outright), so a specific material's read-beside state is now
  * reached the way the pane's own accordion IS the per-material toggle surface once it
  * is open — its own chevron already calls `toggleReadBeside`, the very function the old
- * dock button called — or, for the FIRST material (opening the pane from closed), the
- * material's own full page carries the same "Read beside the script" button it always
- * has (ADR 0031 §4).
+ * dock button called.
+ *
+ * The material's own full page no longer carries a "Read beside the script" button of
+ * its own (the 2026-08-21 audit's (k): it was a second, look-alike control for the
+ * exact fact the masthead's Materials chip already tracks — `MaterialReader.test.tsx`
+ * pins its removal). `toggleReadBeside` keeps its OTHER routes — the masthead chip
+ * (`materialsChip()` below), `View ▸ Read beside` and the tree row's context menu — so
+ * tests below that used to click that button now call it through the real command
+ * bridge instead (`readBeside()`, the same route the View menu and the context menu
+ * both resolve to; see `EditorCommandBridge.readBeside` and `app/commands.ts`'s
+ * `view.readBesideMaterial`), which is the SAME function the removed button called.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -212,27 +220,39 @@ function addMaterialViaTree(title: string): string {
   return active.id.replace(/^mv-/, '').replace(/-title$/, '')
 }
 
-/** The current full page's own "Read beside the script" toggle — unambiguous, since
- *  only one material's full page is ever showing at once. */
-function besidePageButton(): HTMLButtonElement {
-  const found = document.querySelector<HTMLButtonElement>('.mr-head__beside')
-  if (!found) throw new Error('No "Read beside the script" button on the open page')
-  return found
+function editor(): EditorCommandBridge {
+  if (!bridge) throw new Error('EditorPage did not publish its command bridge')
+  return bridge
+}
+
+/** Toggle one material's read-beside state through the real command bridge — the SAME
+ *  function the masthead chip, `View ▸ Read beside` and the tree row's context menu all
+ *  call (`EditorCommandBridge.readBeside`), and the same one the material's own page
+ *  used to call from its now-removed button. */
+function readBeside(materialId: string): void {
+  act(() => {
+    editor().readBeside?.(materialId)
+  })
 }
 
 const pane = (): HTMLElement | null => document.querySelector<HTMLElement>('.mr-pane')
-const paneToggleFor = (title: string): HTMLButtonElement | undefined =>
-  [...document.querySelectorAll<HTMLButtonElement>('.mr-pane-section__toggle')].find(
-    (b) => b.textContent === title,
+/** One accordion section's own toggle button, found via its name (the toggle itself
+ *  went icon-only once the name became an inline-renameable sibling — `MaterialReader
+ *  .tsx`'s `PaneSection`). */
+const paneToggleFor = (title: string): HTMLButtonElement | undefined => {
+  const name = [...document.querySelectorAll<HTMLElement>('.mr-pane-section__name')].find(
+    (el) => el.textContent === title,
   )
+  return name?.closest('.mr-pane-section')?.querySelector<HTMLButtonElement>('.mr-pane-section__toggle') ?? undefined
+}
 
 describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () => {
   it('opens the pane WITH that material expanded and revealed, from closed', async () => {
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
+    const id = addMaterialViaTree('INSAG-7 report')
     expect(pane()).toBeNull()
 
-    click(besidePageButton())
+    readBeside(id)
 
     expect(pane()).not.toBeNull()
     const toggle = paneToggleFor('INSAG-7 report')!
@@ -243,11 +263,11 @@ describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () 
 
   it('expands (and reveals) a second material, leaving the first exactly as it was', async () => {
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    click(besidePageButton())
-    addMaterialViaTree('Interview transcript')
+    const firstId = addMaterialViaTree('INSAG-7 report')
+    readBeside(firstId)
+    const secondId = addMaterialViaTree('Interview transcript')
 
-    click(besidePageButton())
+    readBeside(secondId)
 
     expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
     expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
@@ -255,13 +275,13 @@ describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () 
 
   it('collapses one material without closing the pane, through the pane\'s own accordion toggle', async () => {
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    click(besidePageButton())
-    addMaterialViaTree('Interview transcript')
-    click(besidePageButton())
+    const firstId = addMaterialViaTree('INSAG-7 report')
+    readBeside(firstId)
+    const secondId = addMaterialViaTree('Interview transcript')
+    readBeside(secondId)
 
     // The pane's own chevron IS `toggleReadBeside` for that row — the exact function
-    // the old dock button called, now reached the way the pane itself already offers.
+    // the bridge call above uses too, now reached the way the pane itself already offers.
     click(paneToggleFor('INSAG-7 report')!)
 
     expect(pane()).not.toBeNull()
@@ -269,30 +289,27 @@ describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () 
     expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('marks the full page\'s own button pressed only while that material is expanded in an open pane', async () => {
+  it('does not navigate away from the full page on collapse, only on expand', async () => {
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    expect(besidePageButton().getAttribute('aria-pressed')).toBe('false')
-    expect(besidePageButton().textContent).toBe('Read beside the script')
+    const id = addMaterialViaTree('INSAG-7 report')
 
     // Expanding it returns the Centre to the manuscript (the pane is beside the
     // SCRIPT), so the full page itself closes — the same "no visible change otherwise"
     // fix the reborn D42/D43 test above covers from the other material's side.
-    click(besidePageButton())
+    readBeside(id)
     expect(document.querySelector('.mr-view')).toBeNull()
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
 
-    // Reopening the SAME material's page shows its own button already pressed.
+    // Reopen the SAME material's own page — a writer's own tree click, unrelated to
+    // read-beside — then collapse it (as the tree row's context menu or View menu
+    // would): unlike expanding, this must NOT navigate away.
     expandMaterialsBranch()
     clickTreeRow('INSAG-7 report')
-    expect(besidePageButton().getAttribute('aria-pressed')).toBe('true')
-    expect(besidePageButton().textContent).toBe('Stop reading beside the script')
-
-    // Collapsing, unlike expanding, does NOT navigate away — folding a row shut is not
-    // a request to go anywhere, so the writer stays exactly where they were reading.
-    click(besidePageButton())
     expect(document.querySelector('.mr-view')).not.toBeNull()
-    expect(besidePageButton().getAttribute('aria-pressed')).toBe('false')
-    expect(besidePageButton().textContent).toBe('Read beside the script')
+
+    readBeside(id)
+    expect(document.querySelector('.mr-view')).not.toBeNull()
+    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('returns the Centre to the manuscript when a project view was showing (the reborn D42/D43 complaint)', async () => {
@@ -303,13 +320,13 @@ describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () 
     // complaint ("the screen did not visibly change"). `.ed-centre`'s own `hidden`
     // attribute IS `projectView !== null`, so it doubles as the assertion.
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    click(besidePageButton()) // first is now expanded, pane open
-    addMaterialViaTree('Interview transcript')
+    const firstId = addMaterialViaTree('INSAG-7 report')
+    readBeside(firstId) // first is now expanded, pane open
+    const secondId = addMaterialViaTree('Interview transcript')
     expect(document.querySelector('.mr-view')).not.toBeNull() // the full page is showing
     expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(true)
 
-    click(besidePageButton()) // toggles the SECOND material's own row
+    readBeside(secondId) // toggles the SECOND material's own row
 
     expect(document.querySelector('.mr-view')).toBeNull() // the full page is gone
     expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(false)
@@ -346,8 +363,8 @@ describe('the Materials chip and View ▸ Materials beside the script (ADR 0040 
   it('restores whatever was expanded before, on re-opening', async () => {
     await openAScript()
     addMaterialViaTree('INSAG-7 report')
-    addMaterialViaTree('Interview transcript')
-    click(besidePageButton()) // expands "Interview transcript" — its own page is open
+    const secondId = addMaterialViaTree('Interview transcript')
+    readBeside(secondId) // expands "Interview transcript" — its own page is open
     click(materialsChip()) // close
     expect(pane()).toBeNull()
 
@@ -385,27 +402,31 @@ describe('the empty pane (ADR 0040 §5, its Add action from the second addendum)
       false,
     )
     const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )!
     expect(addButton).toBeTruthy()
   })
 
-  it('creates a material, expands it IN the pane and focuses the pane\'s own Title field', async () => {
+  // The 2026-08-21 audit's (c) moved the pane's own title into the accordion header
+  // itself (`showTitle={false}` on the field stack mounted in the pane), so there is no
+  // Title input left at `mr-pane-{id}-title` to focus — Source, the field stack's own
+  // first field, is what "Add material" focuses in the pane now.
+  it('creates a material, expands it IN the pane and focuses its Source field', async () => {
     await openAScript()
     click(materialsChip())
     const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )!
 
     click(addButton)
 
     const active = document.activeElement
-    if (!(active instanceof HTMLInputElement) || !/^mr-pane-.+-title$/.test(active.id)) {
-      throw new Error("Add material from the pane did not focus the pane's OWN Title field")
+    if (!(active instanceof HTMLInputElement) || !/^mr-pane-.+-source$/.test(active.id)) {
+      throw new Error("Add material from the pane did not focus the pane's OWN Source field")
     }
     // The pane never left — the full page never opened.
     expect(document.querySelector('.mr-view')).toBeNull()
-    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-title$/, '')
+    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-source$/, '')
     expect(paneToggleFor('Untitled material')?.getAttribute('aria-controls')).toBe(
       `mr-pane-${materialId}-region`,
     )
@@ -417,7 +438,7 @@ describe('the pane\'s own fields are editable (ADR 0040 second addendum)', () =>
     await openAScript()
     click(materialsChip())
     const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Add material',
+      (b) => b.getAttribute('aria-label') === 'Add material',
     )!
     click(addButton)
     const id = studio().activeDocument!.materials![0]!.id
@@ -444,12 +465,12 @@ describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock
     const radios = [...document.querySelectorAll<HTMLInputElement>('.mr-pane input[type="radio"]')]
     click(radios.find((r) => r.value === 'used')!)
     expect(
-      [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+      [...document.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
     ).toEqual(['INSAG-7 report'])
 
     click(radios.find((r) => r.value === 'unused')!)
     expect(
-      [...document.querySelectorAll('.mr-pane-section__toggle')].map((b) => b.textContent),
+      [...document.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
     ).toEqual(['Interview transcript'])
   })
 })
@@ -467,11 +488,6 @@ describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock
  * the shortcut all call — there is one implementation, not three.
  */
 describe('the layout commands include the companion pane (F6)', () => {
-  function editor(): EditorCommandBridge {
-    if (!bridge) throw new Error('EditorPage did not publish its command bridge')
-    return bridge
-  }
-
   it('closes the pane on Hide panels, along with every other container', async () => {
     await openAScript()
     click(materialsChip())
