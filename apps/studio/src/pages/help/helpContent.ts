@@ -656,7 +656,7 @@ function pronunciationPage(): HelpPage {
     title: 'Pronunciation',
     summary: 'How you want each name said, written by you.',
     section: 'Deliverables',
-    keywords: ['names', 'ipa', 'respelling', 'say'],
+    keywords: ['names', 'ipa', 'respelling', 'say', 'transliteration', 'romanization'],
     blocks: [
       {
         kind: 'para',
@@ -665,6 +665,10 @@ function pronunciationPage(): HelpPage {
       {
         kind: 'para',
         text: 'Both are yours to write. Nothing here guesses a pronunciation from spelling, and nothing checks one — a guessed pronunciation of a name is exactly the kind of confident wrong answer this studio refuses to give.',
+      },
+      {
+        kind: 'para',
+        text: 'Transliteration is a third, optional field, and it is a different thing from the other two: it is the written Latin-letter form of the name (or vice-versa) — how it is spelled in another script — not a guide to how it sounds.',
       },
     ],
   }

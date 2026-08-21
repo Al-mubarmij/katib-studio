@@ -279,6 +279,7 @@ The classification column describes an idea's **shape**, not a decision about it
 | Candidate ID | Owner disposition | Authority / reason |
 |---|---|---|
 | LANG-009 | ADOPTED · SHIPPED 2026-08-21 | Owner adopted for Phase 3 (Arabic & translation wave 1); shipped as the untranslated-sections readout, **ADR 0064**. See [`roadmap.md`](roadmap.md) Phase 3 shipping log. |
+| LEX-016 | ADOPTED · SHIPPED 2026-08-21 | ADR 0065 |
 
 ---
 

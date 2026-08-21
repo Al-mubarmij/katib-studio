@@ -272,13 +272,21 @@ describe('on-screen text and quote cards', () => {
 })
 
 describe('pronunciation and shorts', () => {
-  it('the pronunciation CSV writes term, respelling and IPA', () => {
+  it('the pronunciation CSV writes term, respelling, transliteration and IPA', () => {
     let document = edit(doc(), (d) => addPronunciationTerm(d, 't1'))
     document = edit(document, (d) => setPronunciationField(d, 't1', 'term', 'Pripyat'))
     document = edit(document, (d) => setPronunciationField(d, 't1', 'respelling', 'PRIP-yat'))
     const content = pronunciationCsv(document).content
-    expect(content).toContain('"Term","Say it like","IPA"')
-    expect(content).toContain('"Pripyat","PRIP-yat",""')
+    expect(content).toContain('"Term","Say it like","Transliteration","IPA"')
+    expect(content).toContain('"Pripyat","PRIP-yat","",""')
+  })
+
+  it('the pronunciation CSV carries the transliteration when the writer sets one', () => {
+    let document = edit(doc(), (d) => addPronunciationTerm(d, 't1'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'term', 'Pripyat'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'transliteration', 'Prypiat'))
+    const content = pronunciationCsv(document).content
+    expect(content).toContain('"Pripyat","","Prypiat",""')
   })
 
   it('the shorts CSV serializes only the marked candidates, with all four of their words', () => {

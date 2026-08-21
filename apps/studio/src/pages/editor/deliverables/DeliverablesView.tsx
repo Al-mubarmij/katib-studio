@@ -10,7 +10,12 @@
  * language at a time, paired per paragraph). Its untranslated-sections readout (LANG-009)
  * is the same file's "Translation coverage / progress views" pass (Weblate/Crowdin: a
  * plain count + a per-unit present/absent list, never a score), drawn in the source-
- * lineage Coverage lens's own "presence, not a verdict" form (ADR 0004). Captions/pronunciation/shorts precedents
+ * lineage Coverage lens's own "presence, not a verdict" form (ADR 0004). Precedent: the
+ * Pronunciation row's fields are the trade's own term+respelling(+IPA) entry
+ * (research/pronunciation-guides.md — BBC Pronunciation Unit, AP), extended with a
+ * transliteration field confirmed a distinct, standard written-form record by ALA-LC,
+ * MARC 21 field 880 and BGN/PCGN (research/transliteration-and-romanization.md) — one
+ * more plain `<input>` in the same row, no new control. Captions/shorts precedents
  * are per-surface work the feedback pass has not reached yet — see
  * app/precedents.test.ts for the standing rule this line answers to.
  * Precedent: the shared `Head` is title plus one contextual device, never a generated
@@ -919,6 +924,20 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'respelling', event.target.value),
                     `deliverables:term:${term.id}:respelling`,
+                  )
+                }
+              />
+              <input
+                className="ed-input ed-input--well dl-input"
+                dir="auto"
+                value={term.transliteration ?? ''}
+                placeholder="Transliteration (optional)"
+                aria-label="Transliteration"
+                onChange={(event) =>
+                  onEdit(
+                    (current) =>
+                      setPronunciationField(current, term.id, 'transliteration', event.target.value),
+                    `deliverables:term:${term.id}:transliteration`,
                   )
                 }
               />

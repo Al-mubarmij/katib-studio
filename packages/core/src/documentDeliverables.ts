@@ -171,6 +171,13 @@ export interface ScreenNote {
  * A respelling is for the person reading it aloud; IPA is the precise reference for
  * anyone who reads it. Both are the writer's own; nothing is generated, and no
  * pronunciation is ever guessed from spelling.
+ *
+ * Transliteration is a THIRD, different thing: the written Latin-letter form of a
+ * name (or vice-versa), not a guide to saying it aloud. Confirmed against three
+ * standards — the Library of Congress's ALA-LC romanization tables, MARC 21 field
+ * 880 ("Alternate Graphic Representation," a name held in two scripts), and BGN/PCGN,
+ * which states plainly that transliteration is a written-form mapping and explicitly
+ * not a pronunciation guide (`research/transliteration-and-romanization.md`).
  */
 
 export interface PronunciationTerm {
@@ -180,6 +187,11 @@ export interface PronunciationTerm {
   respelling: string
   /** Optional IPA, for whoever wants the exact form. Absent rather than empty. */
   ipa?: string
+  /**
+   * Optional Latin-letter written form of the term (or vice-versa) — a romanization,
+   * not a pronunciation guide. Absent rather than empty, like `ipa`.
+   */
+  transliteration?: string
 }
 
 /* ---- shorts ----------------------------------------------------------------
@@ -399,6 +411,8 @@ function readTerms(value: unknown): PronunciationTerm[] | undefined {
     }
     const ipa = readText(raw.ipa).trim()
     if (ipa) term.ipa = ipa
+    const transliteration = readText(raw.transliteration).trim()
+    if (transliteration) term.transliteration = transliteration
     // A BLANK term is kept, unlike a blank shot row. The difference is who created it:
     // every section has a shot row whether anyone wanted one or not, so an empty one is
     // residue — while a pronunciation row exists only because the writer pressed "Add",
@@ -452,7 +466,12 @@ export function isBlankShortPlan(plan: ShortPlan): boolean {
 }
 
 export function isBlankTerm(term: PronunciationTerm): boolean {
-  return term.term.trim() === '' && term.respelling.trim() === '' && !term.ipa?.trim()
+  return (
+    term.term.trim() === '' &&
+    term.respelling.trim() === '' &&
+    !term.ipa?.trim() &&
+    !term.transliteration?.trim()
+  )
 }
 
 /** True when nothing has been written into the deliverables record yet. */
@@ -544,7 +563,7 @@ export function addPronunciationTerm(deliverables: Deliverables, id: string): De
 export function setPronunciationField(
   deliverables: Deliverables,
   id: string,
-  field: 'term' | 'respelling' | 'ipa',
+  field: 'term' | 'respelling' | 'ipa' | 'transliteration',
   value: string,
 ): Deliverables {
   const terms = deliverables.terms ?? []
@@ -553,11 +572,11 @@ export function setPronunciationField(
   const current = terms[index]
   if (!current) return deliverables
   const next: PronunciationTerm = { ...current }
-  if (field === 'ipa') {
-    if ((current.ipa ?? '') === value) return deliverables
-    // Residue-free: an emptied IPA loses its key rather than storing "".
-    if (value.trim()) next.ipa = value
-    else delete next.ipa
+  if (field === 'ipa' || field === 'transliteration') {
+    if ((current[field] ?? '') === value) return deliverables
+    // Residue-free: an emptied field loses its key rather than storing "" (the `ipa` rule).
+    if (value.trim()) next[field] = value
+    else delete next[field]
   } else {
     if (current[field] === value) return deliverables
     next[field] = value

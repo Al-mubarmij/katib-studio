@@ -201,6 +201,14 @@ stale flag.
   (ADR 0004) and the shot-list table. Same fact answers "lacks captions in that language". No
   new data, no machine translation, no score. Not titled "Coverage" (ADR 0039). Atlas LANG-009
   adopted; **no `FR-U###` row moved**.
+- **LEX-016 — transliteration field (Pronunciation) — LANDED 2026-08-21 (ADR 0065).** Each
+  pronunciation entry gains an optional transliteration — the Latin-letter written form of a
+  name (or vice-versa), distinct from the respelling and the IPA — confirmed a real, standard,
+  distinct thing by the Library of Congress's ALA-LC romanization tables, MARC 21 field 880 and
+  BGN/PCGN (`research/transliteration-and-romanization.md`). One more plain `<input>` in the
+  Pronunciation row, identical to "Say it like" — no new control. `pronunciationTable` gains a
+  "Transliteration" column, feeding both the CSV and HTML exports. Atlas LEX-016 adopted; **no
+  `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

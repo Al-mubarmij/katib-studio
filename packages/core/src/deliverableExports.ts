@@ -432,9 +432,9 @@ export function translationCaptionsText(
 
 function pronunciationTable(doc: StudioDocument): string[][] {
   const deliverables = deliverablesOf(doc)
-  const rows: string[][] = [['Term', 'Say it like', 'IPA']]
+  const rows: string[][] = [['Term', 'Say it like', 'Transliteration', 'IPA']]
   for (const term of deliverables.terms ?? []) {
-    rows.push([term.term, term.respelling, term.ipa ?? ''])
+    rows.push([term.term, term.respelling, term.transliteration ?? '', term.ipa ?? ''])
   }
   return rows
 }

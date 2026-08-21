@@ -169,13 +169,17 @@ the words aloud (or direct someone who does).
 export interface PronunciationTerm {
   id: string
   term: string
-  respelling: string   // "A plain read-it-like-this respelling, e.g. 'chur-NOH-bil'."
-  ipa?: string          // optional, absent rather than empty
+  respelling: string        // "A plain read-it-like-this respelling, e.g. 'chur-NOH-bil'."
+  ipa?: string              // optional, absent rather than empty
+  transliteration?: string  // LEX-016 (ADR 0065): the WRITTEN form, not a pronouncer
 }
 ```
-Three fields only — no origin/note field, no language tag, no audio, matching §A2's
-honest negative result that a note/origin column is not a trade-attested part of the
-core entry either. The doc comment at `documentDeliverables.ts:155-160` states the
+_Updated 2026-08-21 (LEX-016, ADR 0065): a fourth field, `transliteration`, was added — the
+Latin-letter written form of a name (or the Arabic form of a Latin one), confirmed a distinct,
+standard record by ALA-LC / MARC 21 field 880 / BGN-PCGN (`research/transliteration-and-romanization.md`).
+It is a written form, deliberately NOT a pronouncer, so it does not disturb the respelling/IPA
+pair below._ Still no origin/note field, no language tag, no audio, matching §A2's honest
+negative result that a note/origin column is not a trade-attested part of the core entry either. The doc comment at `documentDeliverables.ts:155-160` states the
 intent plainly: "A respelling is for the person reading it aloud; IPA is the precise
 reference for anyone who reads it. Both are the writer's own; nothing is generated, and
 no pronunciation is ever guessed from spelling." — this matches the studio's

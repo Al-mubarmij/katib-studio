@@ -237,6 +237,31 @@ describe('the pronunciation list', () => {
     document = edit(document, (d) => setPronunciationField(d, 't1', 'ipa', ''))
     expect(deliverablesOf(document).terms?.[0]).not.toHaveProperty('ipa')
   })
+
+  it('round-trips a transliteration and drops it, residue-free, when emptied', () => {
+    let document = edit(doc(), (d) => addPronunciationTerm(d, 't1'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'term', 'Chernobyl'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'transliteration', 'Chornobyl'))
+    expect(deliverablesOf(document).terms?.[0]?.transliteration).toBe('Chornobyl')
+
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'transliteration', ''))
+    expect(deliverablesOf(document).terms?.[0]).not.toHaveProperty('transliteration')
+  })
+
+  it('reads a stored transliteration tolerantly and keeps it apart from IPA and respelling', () => {
+    let document = edit(doc(), (d) => addPronunciationTerm(d, 't1'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'term', 'Chernobyl'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'respelling', 'chur-NOH-bil'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'ipa', 'tʃɛrˈnɔbɪl'))
+    document = edit(document, (d) => setPronunciationField(d, 't1', 'transliteration', 'Chornobyl'))
+    expect(deliverablesOf(document).terms?.[0]).toEqual({
+      id: 't1',
+      term: 'Chernobyl',
+      respelling: 'chur-NOH-bil',
+      ipa: 'tʃɛrˈnɔbɪl',
+      transliteration: 'Chornobyl',
+    })
+  })
 })
 
 describe('shorts read the marks the writer already made', () => {
