@@ -159,9 +159,10 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     await withScript()
     // F5 relocated all six lens/Materials toggles out of the masthead into the
     // status bar's own toggle cluster, as icon-only controls (C-055) — named by
-    // `aria-label` rather than by visible text. Navigator and Properties (ADR 0033 §3
-    // addendum) are icon-only too, so they now bracket this same selector — the fuller
-    // "Navigator ... Properties" order is pinned in the test right below this one.
+    // `aria-label` rather than by visible text. Navigator (at the bar's LEADING corner,
+    // the owner's 2026-08-21 decision) and Properties (the cluster's trailing slot) are
+    // icon-only too, so both match this selector — the full bar order is pinned in the
+    // test right below this one.
     const chips = all<HTMLElement>('.ed-statusbar-toggle--icon').map((el) =>
       el.getAttribute('aria-label'),
     )
@@ -179,15 +180,16 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     ])
   })
 
-  it('is followed, at the cluster\'s two ends, by Navigator and Properties (ADR 0033 §3 addendum)', async () => {
+  it('is bracketed by Navigator at the bar\'s leading corner and Properties at the cluster\'s end', async () => {
     await withScript()
-    // The WHOLE cluster's order, icon-only and text buttons together — Shelf and
+    // The WHOLE bar's toggle order, icon-only and text buttons together — Shelf and
     // Findings (N5) keep their words, so they are matched by textContent the way
-    // `button()` above does. VS Code, Xcode and Ulysses all cluster every panel
-    // toggle into ONE group, and within that group Xcode's own Navigator/Debug/
-    // Inspector trio orders left-panel first, right-panel last — so Navigator (the
-    // LEFT dock) leads the whole cluster and Properties (the RIGHT dock) trails it,
-    // with the eight already here left exactly where they were
+    // `button()` above does. The Navigator toggle sits at the status bar's LEADING
+    // corner — the owner's decision (2026-08-21), recorded in the ADR 0033 §3
+    // addendum: the edge-mirroring family (Scrivener's binder toggle, Final Cut's
+    // sidebar control) puts a left panel's control at the left edge, chosen over the
+    // one-cluster majority. Properties keeps the cluster's trailing slot, so both
+    // ends of the bar mirror the panels they control
     // (docs/studio/research/view-switchers-and-window-chrome.md, "Where dock and
     // panel toggles live — checked 2026-08-21").
     const names = all<HTMLElement>('.ed-statusbar-toggle').map(

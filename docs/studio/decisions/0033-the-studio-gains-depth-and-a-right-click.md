@@ -206,3 +206,12 @@ where Findings is" was weighed and answered by the evidence: one cluster holds A
 position order — nothing is swapped out.
 
 Ten toggles now, order pinned by test with the research cited. No `FR-U###` row moved.
+
+**Owner decision, same day (2026-08-21):** the Navigator toggle moved from the cluster's
+leftmost slot to the status bar's LEADING corner — the owner's call, made with the
+evidence in hand and over the one-cluster majority (VS Code/Xcode/Ulysses). The minority
+family it follows is real and citable: Scrivener's binder toggle and Final Cut's sidebar
+control both put a left panel's control at the left edge, beside the thing it controls.
+Properties keeps the cluster's trailing slot, so the bar's two corners mirror the two
+docks. The cluster holds the remaining eight. Verified live: Navigator is the bar's
+first child at its leading edge, Properties at its trailing edge, both 16px in.

@@ -3735,6 +3735,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           duplication itself survived). So a spoken Format shows Reading alone here and
           leaves the speaking figure to the ticker; every other Format is unchanged. */}
       <footer className="ed-statusbar">
+        {/* The Navigator toggle sits at the bar's LEADING corner — the owner's decision
+            (2026-08-21), over the majority one-cluster convention and recorded as such
+            in the ADR 0033 §3 addendum: the edge-mirroring family (Scrivener's binder
+            toggle, Final Cut's sidebar) puts a left panel's control at the left edge,
+            so the button sits beside the dock it controls. Properties keeps the
+            cluster's trailing slot — both ends still mirror their panels. */}
+        <button
+          type="button"
+          className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+          aria-pressed={showNavigator}
+          aria-label="Navigator"
+          title="Navigator"
+          onClick={() => setShowNavigator((v) => !v)}
+        >
+          <PanelLeftIcon />
+        </button>
         <span className="ed-statusbar-item">{formatLabel}</span>
         {saveState ? (
           <>
@@ -3813,16 +3829,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             itself — so showing or hiding either always does something visible, whichever
             screen is up. */}
         <span className="ed-statusbar-toggles">
-          <button
-            type="button"
-            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-            aria-pressed={showNavigator}
-            aria-label="Navigator"
-            title="Navigator"
-            onClick={() => setShowNavigator((v) => !v)}
-          >
-            <PanelLeftIcon />
-          </button>
           {[
             { label: 'Focus', Icon: FocusIcon, on: focusLens, toggle: () => setFocusLens((v) => !v) },
             { label: 'Skim', Icon: EyeIcon, on: skimLens, toggle: () => showSkim(!skimLens) },
