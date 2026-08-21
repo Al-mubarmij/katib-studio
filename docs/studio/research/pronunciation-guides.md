@@ -341,16 +341,18 @@ one; PrompterOne's inline-tag-rendered-at-the-reading-surface as the nearest att
 precedent for actually showing a pronouncer where a presenter reads, if the studio ever
 extends into the prompter.
 
-**Open decisions that would be the owner's** (none decided here, per this corpus's own
-rule that research informs, not designs):
-- Whether pronunciation terms should gain the same `RangeAnchor` the shot list and
-  on-screen-text already use, linking a term to where it occurs in the script — a
-  genuinely bigger structural change than a copy fix, and the kind of call ADR 0025
-  addendum made for shot rows before it, not something to do silently.
-- Whether the teleprompter should ever surface pronunciation guidance at all — this
-  studio ends at Hand off, before the shoot (`docs/studio/CLAUDE.md`, pre-production
-  rule); whether "the teleprompter is a rehearsal surface, not the shoot itself" is
-  close enough to pre-production to justify wiring pronunciation into it is a real
-  boundary question, not a research one.
-- Whether the caps-for-stress convention belongs in the placeholder/help text now, as a
-  same-shape copy fix, independent of the anchor question above.
+**Open decisions — RESOLVED by the owner 2026-08-21** (the owner questioned the whole
+surface — "who sees this and where? where does it fit when the shooting happens?" — and
+these were the answers):
+- **DECIDED — YES, anchor the pronouncer to the word in the script.** Pronunciation terms
+  gain the same `RangeAnchor` the shot list and on-screen-text use, so the guide lives
+  INLINE at the word (the trade's at-first-mention convention, §A2), travels in the Hand
+  off, and reaches the presenter where they read — replacing the detached-list-only shape
+  this audit named as the weak half. Its own reshaping pass (the "pronunciation
+  re-grounding" build); LEX-027's stress-hint + variant fold into it. LEX-016
+  (transliteration, ADR 0065) already shipped as a field valid in any shape.
+- **DECIDED — YES, surface pronunciation in the teleprompter.** The owner accepted the
+  teleprompter crossing toward the read (a rehearsal/read surface); so the reshaping wires
+  the pronouncer into the prompter too, not only the exported handoff.
+- The caps-for-stress convention in the placeholder/help rides along with the reshaping
+  (LEX-027), same pass.

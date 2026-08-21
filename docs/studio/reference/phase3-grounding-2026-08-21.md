@@ -49,6 +49,34 @@ that's what the web's `translate="no"` marks — reuse the studio's `RangeAnchor
 machinery). **Translator's note and the stale flag = WHOLE SECTION** (stable `sectionId`,
 matching ADR 0053; simplest and drift-free).
 
+## Owner decisions mid-phase (2026-08-21) — READ THESE, they change several features
+
+The owner questioned the Pronunciation surface and steered the translation set. Binding:
+
+1. **Language is CHOSEN from a list, not handwritten** (settles ADR 0053's named-open question).
+   The Translations "Add a language" step becomes a real language PICKER over comprehensive
+   language DATA (the way YouTube/Amara/subtitle tools pick a language) — a stored language CODE
+   + display name, not the free-text `language: string` ADR 0053 shipped. This is the ONLY way to
+   reliably know a translation is Arabic. Pack DATA (ADR 0002); tolerant read of an old free-text
+   value. This is now part of **LANG-011**.
+2. **Register (LANG-011) shows ONLY when the chosen language is Arabic.** It gates on the chosen
+   language's code (Arabic macrolanguage/variants), the "gate on the real condition" rule — never
+   for a non-Arabic language, never on typed text.
+3. **Numerals (LEX-015) gate the SAME way** — Arabic-Indic digits are Arabic-only, so the numeral
+   profile appears only when the chosen language is Arabic. Fold it in with the register/language
+   work rather than as a standalone always-present control.
+4. **Pronunciation is reshaped, its own pass (NOT the field additions):** the guide moves to live
+   INLINE in the script, anchored to the word (like a comment/shot-mark, the trade's
+   at-first-mention convention — `research/pronunciation-guides.md`'s open decision, now DECIDED),
+   AND is surfaced in the TELEPROMPTER (the owner accepted the teleprompter crossing toward the
+   read). It travels in the Hand off. LEX-027 (stress hint + variant) folds into that reshaping —
+   do NOT bolt more fields onto the detached list. LEX-016 (transliteration) already shipped as a
+   valid field in any shape (ADR 0065).
+5. **The immediate build set the owner named, in build order:** COMIC-010 (bidi hygiene — fully
+   independent) → LANG-011 (language picker + register, Arabic-gated) → LEX-035 (source-change
+   staleness) → LEX-038 (marks survive). LEX-015 folds into LANG-011's Arabic-gate. The
+   translator's note (LEX-036) and do-not-translate (LEX-037) are queued after, pending the owner.
+
 ## Reference implementation already shipped: LANG-009 (ADR 0064)
 
 The untranslated-sections readout is the pattern to copy for shape/records: a pure core reader
