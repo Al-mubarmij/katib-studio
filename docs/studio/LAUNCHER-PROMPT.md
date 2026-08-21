@@ -73,14 +73,23 @@ vs the Hook section role) to the vocabulary table / OPEN-QUESTIONS as a rename d
 — a rename is label-only and needs broader-than-one-user evidence (D8), never a silent
 fix. Its own ADR.
 
-## Then: the owner's next big batch
+## Then: the adopted end-to-end sequence (roadmap.md, "Finishing YouTube end to end")
 
-The owner said the next big batch comes after the shorts regrouping, defined by them.
-Their own planning docs from 2026-08-21 (`docs/studio/` — the bottom-panel field
-standard and candidate mapping, the Idea-Atlas cross-check, the writer-clusters note)
-are the likely source. Those docs are the owner's ANALYSIS, not build authority —
-planning only, not standing implementation authorization; a batch starts when the
-owner names it in-session.
+The owner adopted the full remaining sequence on 2026-08-21 — read it in `roadmap.md`,
+it is the authority; the shape: **the Feature Register sweep first** (every `FR-U###`
+row classified needed-for-YouTube-end-to-end / later-product / retire-by-ADR — fan the
+row-by-row code verification out to subagents), then **Batch A** (shorts regroup — the
+FIRST item — then #7, #8, pronunciation, the A4/A1 decisions), **Batch B** (the packet-
+revision pass: the three named Hand off holes, one builder bump), **Batch C** (the
+chrome debt burn-down over §B's real defects), **Batch D** (emptying the precedents
+exceptions table, surface by surface — the de-personalization pass finished
+systematically), **Batch E** (the end-to-end acceptance run, EN + AR). **Use subagents
+of appropriate models throughout** — research and mechanical muscle to smaller models,
+core/canvas-delicate builds to the strongest, design decisions and ADR wording never
+delegated, builds always in isolated worktrees. The owner's own planning docs
+(bottom-panel field standard, Idea-Atlas cross-check, writer-clusters) remain ANALYSIS
+— planning only, not standing implementation authorization — until a batch or the
+owner names them.
 
 ## Standing queue and open decisions (do not start these unbidden)
 

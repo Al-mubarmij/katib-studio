@@ -124,3 +124,52 @@ Cheap craft tools pulled in **now**:
 
 ## How this stays honest
 Every good idea is **named in a phase**, and every complementary pair ships **together**. New candidates get scored value ÷ effort, but carried-forward capabilities are scheduled, not shelved — and a capability leaves the plan only via an ADR, never by omission (ADR 0008). The recovered 60+40 inventory is additionally permanent in `FEATURE-REGISTER.md` (ADR 0018); run `pnpm run studio:feature-register` when it or this roadmap changes. Before any plan is called done, re-run the completeness sweep (roadmap vs `reference/salvage.md` vs the archived feature union).
+
+## Finishing YouTube end to end — the batch sequence (owner-adopted 2026-08-21)
+
+The owner's question, verbatim intent: what remains until the studio serves a YouTube
+project type end to end — every feature and fix, idea to Hand off. The pipeline itself
+exists and works; what remains was mapped in-session and **adopted as the sequence**.
+Each batch still lands through the standing discipline — its own ADR(s), gate-green
+commits, records in the same commit — and nothing here re-authorizes anything the
+roadmap's later bucket holds (that bucket stays planning only). Use subagents of
+appropriate models throughout: research and mechanical muscle to smaller models,
+core/canvas-delicate builds and all design decisions to the strongest available, builds
+always in isolated worktrees.
+
+**First, before the batches: the Feature Register sweep.** One session that walks every
+`FR-U###` row and marks it *needed-for-YouTube-end-to-end / later-product / retire (by
+ADR, never by omission)* — the definitive completeness map this sequence is a sketch
+of, and the ADR 0006 check-the-record-against-working-software step that must precede
+new planning anyway. Fan the row-verification out to subagents (each row's claim
+checked against the code at HEAD); the classifications land in the register itself with
+the sweep's ADR.
+
+- **Batch A — adopted, unbuilt:** the shorts regrouping (FIRST); roadmap #7 seed
+  structure (re-scoped — its empty-groups half shipped with delivery-per-row); roadmap
+  #8 the familiar highlight/text palette; the pronunciation re-grounding (corpus entry
+  complete); the owner's A4 decisions (Direct quotation × the quote-card pull; Rights)
+  and A1 (the Properties dock material pass, coupled with the card tone).
+- **Batch B — the packet-revision pass:** one pass over the Hand off packet closing its
+  three named holes — per-language caption files (B10), the shorts position column
+  (ADR 0051's deferral), the per-row delivery column — one builder-revision bump, so
+  the packet carries everything the studio makes. This batch is what makes "end to
+  end" literally true.
+- **Batch C — the chrome debt burn-down:** an F-style fix pass over §B's real defects —
+  the File menu taller than a 720p viewport with no scroll (B7d, urgency recorded as
+  rising), the unsourced `▸` separators (B7e), the two where-am-I disagreements (B7h),
+  the silent Open on an empty project (B7i), the dead ⌘W (A2d, owner picks the new
+  key), the two floating-menu positioners (B5).
+- **Batch D — emptying the precedents exceptions table:** the surfaces still in
+  `precedents.test.ts`'s exceptions list (23 at adoption), each checked against a named
+  real-world precedent and moved up or fixed — the systematic completion of the
+  de-personalization pass; the table counts down to "nothing in this studio is
+  invented". Several sessions; parallel worktree builds where files allow.
+- **Batch E — the end-to-end acceptance run:** one real YouTube project written start
+  to hand-off, English and Arabic content, every step fresh-browser verified, plus the
+  human-only checks (B3's Enter on Lock draft; B1's open-document lag on a real
+  clock). Whatever falls out is the final fix list — then this goal is DONE.
+
+Out of scope for this goal, staying in the later bucket: project-type expansion,
+multi-destination packaging, bilingual chrome (`FR-U216`), the optional craft
+instruments, the fiction runtime multipliers.
