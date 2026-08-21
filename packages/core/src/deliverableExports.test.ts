@@ -93,14 +93,15 @@ function edit(document: StudioDocument, change: (current: Deliverables) => Deliv
   return withDeliverables(document, change(deliverablesOf(document)))
 }
 
-/** Mark a passage as a shot row and set its hand-typed fields (ADR 0025 addendum). */
+/** Mark a passage as a shot row and set its hand-typed fields (ADR 0025 addendum) —
+ *  `delivery` among them, per-row since ADR 0058. */
 let shotSeq = 0
 function shot(
   document: StudioDocument,
   sectionId: string,
   start: number,
   end: number,
-  fields: Partial<Record<'visual' | 'footageType' | 'source' | 'notes', string>> = {},
+  fields: Partial<Record<'visual' | 'footageType' | 'source' | 'notes' | 'delivery', string>> = {},
 ): StudioDocument {
   shotSeq += 1
   const rowId = `sh-${shotSeq}`
@@ -133,6 +134,24 @@ describe('the shot list CSV', () => {
     const document = shot(doc(), 's1', 0, 3, { footageType: 'footage.archival' })
     expect(shotListCsv(document, LABELS).content).toContain('"Archival"')
     expect(shotListCsv(document, LABELS).content).not.toContain('footage.archival')
+  })
+
+  it('writes each ROW’s own delivery label — two rows of two modes inside one section', () => {
+    // Delivery is per-row (`FR-U264`, ADR 0058): the value in a cell is that passage's
+    // own mark, never its section's repeated — a section genuinely can switch modes
+    // mid-way, which is the whole trade case for the row grain.
+    let document = shot(doc(), 's1', 0, 3, { delivery: 'delivery.to-camera-2' })
+    document = shot(document, 's1', 4, 11, { delivery: 'delivery.voice-over' })
+    const lines = shotListCsv(document, LABELS).content.split('\r\n')
+    expect(lines[1]).toContain('"To camera 2"')
+    // An id the label map does not know prints itself — the pack lookup's own rule.
+    expect(lines[2]).toContain('"delivery.voice-over"')
+  })
+
+  it('a row with no delivery leaves its cell empty — nothing is inherited from anywhere', () => {
+    const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
+    const lines = shotListCsv(document, LABELS).content.split('\r\n')
+    expect(lines[1]).toBe('"1","Hook","The","","Control room","","",""')
   })
 
   it('survives a comma, a quote and a formula in the writer’s own words', () => {

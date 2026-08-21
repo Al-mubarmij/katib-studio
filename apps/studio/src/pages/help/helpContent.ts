@@ -536,7 +536,7 @@ function shotListPage(): HelpPage {
   return {
     id: 'deliverable.shot-list',
     title: 'Shot list',
-    summary: 'One row per section: what to show, where it comes from, and what is said over it.',
+    summary: 'One row per marked passage: what to show, where it comes from, and how it is performed.',
     section: 'Deliverables',
     keywords: ['b-roll', 'footage', 'av script', 'paper edit', 'camera'],
     blocks: [
@@ -557,8 +557,11 @@ function shotListPage(): HelpPage {
         items: profile.footageTypes.map((option) => option.label),
       },
       {
+        // Stale since the ADR 0025 addendum moved rows onto marked passages; corrected
+        // with ADR 0058, which also moved Delivery onto the row (the AV-script grain —
+        // every documented form carries the performance mode per row, never per scene).
         kind: 'para',
-        text: 'It is one row per SECTION rather than one per shot, because that is the AV-script / paper-edit shape a writer hands over — a camera plan is the director’s document, made later, from this one.',
+        text: 'It is one row per passage YOU mark — as many or as few as the piece needs — grouped by section for reading order. Each row carries its own Delivery (how that passage is performed). What the studio still refuses to have an opinion about is the camera: a camera plan is the director’s document, made later, from this one.',
       },
     ],
   }

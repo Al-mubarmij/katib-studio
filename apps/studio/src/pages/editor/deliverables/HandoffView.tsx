@@ -4,7 +4,6 @@ import {
   marksOf,
   screenNotesOfKind,
   screenNoteSource,
-  sectionDelivery,
   shortRows,
   shotListRows,
   type ShotListRow,
@@ -43,7 +42,7 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
   const { deliverables } = props
   return useMemo(() => {
     // A section can carry several shot rows now (ADR 0025 addendum), so gather a LIST per
-    // section rather than one row; delivery is per-section.
+    // section rather than one row; each row carries its own delivery (ADR 0058).
     const shotsBySection = new Map<string, ShotListRow[]>()
     for (const row of shotListRows(doc, deliverables)) {
       const list = shotsBySection.get(row.sectionId) ?? []
@@ -55,7 +54,6 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
     return doc.sections.map((section) => ({
       section,
       shots: shotsBySection.get(section.id) ?? [],
-      delivery: sectionDelivery(deliverables, section.id),
       lowerThirds: lowerThirds.filter((note) => note.anchor.sectionId === section.id),
       quoteCards: quoteCards.filter((note) => note.anchor.sectionId === section.id),
     }))
@@ -104,16 +102,11 @@ export function HandoffView(props: HandoffViewProps) {
         {rows.length === 0 ? (
           <p className="w-empty dl-empty">The script has no sections yet.</p>
         ) : (
-          rows.map(({ section, shots, delivery, lowerThirds, quoteCards }) => (
+          rows.map(({ section, shots, lowerThirds, quoteCards }) => (
             <article className="dl-handoff__section" key={section.id}>
               <h4 className="w-row-title dl-handoff__section-title" dir="auto">
                 {section.title || 'Untitled section'}
               </h4>
-              {profile.deliveryMarks.length > 0 && delivery && (
-                <p className="w-meta dl-handoff__cue">
-                  <strong>{profile.shotColumns.delivery}</strong> {deliveryMarkLabel(profile, delivery)}
-                </p>
-              )}
               {section.body.trim() ? (
                 /* The writer's own formatting, drawn exactly as the exported
                    `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
@@ -125,9 +118,11 @@ export function HandoffView(props: HandoffViewProps) {
                 <p className="w-empty dl-empty">Nothing written in this section yet.</p>
               )}
 
-              {/* One facts block per marked passage — a section can carry several. */}
+              {/* One facts block per marked passage — a section can carry several, and
+                  each states its OWN delivery (`FR-U264`, ADR 0058), right after the
+                  passage as the CSV orders it. */}
               {shots.map((shot) =>
-                shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes ? (
+                shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes || shot.row.delivery ? (
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
                       <dt>{profile.shotColumns.passage}</dt>
@@ -136,6 +131,12 @@ export function HandoffView(props: HandoffViewProps) {
                         {shot.detached ? ' (detached — check the line)' : ''}
                       </dd>
                     </div>
+                    {profile.deliveryMarks.length > 0 && shot.row.delivery && (
+                      <div>
+                        <dt>{profile.shotColumns.delivery}</dt>
+                        <dd>{deliveryMarkLabel(profile, shot.row.delivery)}</dd>
+                      </div>
+                    )}
                     {shot.row.visual && (
                       <div>
                         <dt>{profile.shotColumns.visual}</dt>

@@ -57,12 +57,17 @@ import { reanchorDurableTextRange, type DurableTextRange } from './textRange'
  * from the prose: the studio knows the script and knows nothing about the camera.
  * Zero-to-many per section, read back in script order.
  *
- * DELIVERY moved OUT of the row and stays per-SECTION (`deliveries`, below): how a part
- * is performed ("To camera", "Voice-over") is a property of the presenter's mode over a
- * whole section, and FR-U264's canvas gutter marker is per-section by construction. The
- * reason ADR 0036 §2 gave for putting it on the row — "the row already IS this studio's
- * video column, keyed by section" — was exactly the per-section grain this addendum
- * removes, so its home follows the grain, not the row.
+ * DELIVERY is a field ON THE ROW (`FR-U264`, restored by ADR 0058). The trade keys a
+ * performance/delivery fact to the ITEM everywhere it is documented — an AV script's
+ * audio column belongs to one synchronized moment, a broadcast rundown's PKG/VO/SOT is
+ * a property of one story — and no surveyed tool puts an editable mode control in a
+ * scene header (`research/shot-lists-av-scripts-and-paper-edits.md`, "Which attributes
+ * are per-row and which per-scene"). The ADR 0025 addendum's per-SECTION `deliveries`
+ * map was engineering continuity (it preserved the then per-section canvas gutter
+ * marker), not a trade claim; with the marker per-passage too (ADR 0058), both reasons
+ * point at the row. A record stored under the old map folds forward at READ — see
+ * `foldSectionDeliveries` below — so nothing on disk is rewritten until the writer
+ * edits (ADR 0037's pattern).
  *
  * The column names are still the trade's, with one trap avoided: "Shot Type" already
  * means CAMERA ANGLE in StudioBinder's own template, so the column that says where the
@@ -86,13 +91,22 @@ export interface ShotRow {
   source: string
   /** Anything else the edit needs to know about this row. */
   notes: string
+  /**
+   * How this passage is performed ("To camera", "Voice-over"), as a pack-declared id
+   * (`delivery.voice-over`, …) — `FR-U264`, on the row per ADR 0058 (see the header
+   * note above for why the grain is the row). Core never interprets it: the vocabulary
+   * is pack DATA, exactly like `footageType`. Absent rather than empty (residue-free,
+   * the same rule a term's `ipa` follows).
+   */
+  delivery?: string
   createdAt: string // ISO
 }
 
-/** The blank hand-typed fields a freshly-marked shot row starts with. */
+/** The blank hand-typed fields a freshly-marked shot row starts with. (`delivery` is
+ *  absent-when-unset, so it is not among them.) */
 const EMPTY_SHOT_FIELDS = { visual: '', footageType: '', source: '', notes: '' } as const
 
-export type ShotRowField = 'visual' | 'footageType' | 'source' | 'notes'
+export type ShotRowField = 'visual' | 'footageType' | 'source' | 'notes' | 'delivery'
 
 /* ---- on-screen text and quote cards ----------------------------------------
  *
@@ -203,14 +217,11 @@ export const EMPTY_SHORT_PLAN: ShortPlan = { title: '', hook: '', coverLine: '',
 /* ---- the record ----------------------------------------------------------- */
 
 export interface Deliverables {
-  /** Shot rows, anchored to the passage each covers, in script order (ADR 0025 addendum). */
+  /** Shot rows, anchored to the passage each covers, in script order (ADR 0025 addendum).
+   *  Each row carries its own `delivery` (`FR-U264`, ADR 0058) — the per-section
+   *  `deliveries` map this record held between the ADR 0025 addendum and ADR 0058 is
+   *  GONE from the live shape and folds onto the rows at read (`foldSectionDeliveries`). */
   shots?: ShotRow[]
-  /**
-   * The delivery mark per SECTION — a pack-declared id (`delivery.to-camera-2`, …), how
-   * the presenter delivers that part (`FR-U264`, ADR 0036 §2). Keyed by section, blank
-   * value keeps no key. It left the shot row when the row stopped being per-section.
-   */
-  deliveries?: Record<string, string>
   /** On-screen text and quote cards, in the order they were added. */
   screenNotes?: ScreenNote[]
   terms?: PronunciationTerm[]
@@ -227,9 +238,9 @@ function readText(value: unknown): string {
 /**
  * Shot rows, read as an ANCHORED array (ADR 0025 addendum) — the same shape and the
  * same tolerance `readScreenNotes` uses. A legacy per-SECTION `shots` object (a keyed
- * map, from before this addendum) is NOT an array, so it reads as `undefined` here and
- * is folded forward by `migrateLegacyShots`, which has the section bodies this reader
- * deliberately does not.
+ * map, from before this addendum) is NOT an array, so it reads as no shots — there is
+ * no legacy shot data to fold (the addendum's own record of the removed
+ * `foldLegacyShotMap`), only tolerance so a stray old field can never crash a document.
  */
 function readShots(value: unknown): ShotRow[] | undefined {
   if (!Array.isArray(value)) return undefined
@@ -242,7 +253,7 @@ function readShots(value: unknown): ShotRow[] | undefined {
     if (!isAnchor(raw.anchor) || seen.has(raw.anchor.id)) continue
     seen.add(raw.id)
     seen.add(raw.anchor.id)
-    rows.push({
+    const row: ShotRow = {
       id: raw.id,
       anchor: structuredClone(raw.anchor),
       visual: readText(raw.visual),
@@ -250,12 +261,17 @@ function readShots(value: unknown): ShotRow[] | undefined {
       source: readText(raw.source),
       notes: readText(raw.notes),
       createdAt: readText(raw.createdAt),
-    })
+    }
+    // Residue-free like it is written: only a non-blank id lands on the row.
+    const delivery = readText(raw.delivery).trim()
+    if (delivery) row.delivery = delivery
+    rows.push(row)
   }
   return rows.length > 0 ? rows : undefined
 }
 
-/** The per-section delivery map — a keyed table of non-blank id strings. */
+/** The old per-section delivery map — a keyed table of non-blank id strings. Read only
+ *  so `foldSectionDeliveries` can interpret it; the live record never carries it. */
 function readDeliveries(value: unknown): Record<string, string> | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
   const out: Record<string, string> = {}
@@ -265,6 +281,32 @@ function readDeliveries(value: unknown): Record<string, string> | undefined {
     if (id) out[key] = id
   }
   return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * THE READ-TIME FOLD for the old per-section delivery map (ADR 0058, by ADR 0037's
+ * pattern). Between the ADR 0025 addendum and ADR 0058 the record kept delivery once
+ * per SECTION (`deliveries: Record<sectionId, string>`); the live shape keeps it on
+ * the ROW. "This section performs as X" means its marked passages perform as X, so a
+ * stored map's value is read onto that section's rows that lack their own — a lossless
+ * interpretation, applied at READ so nothing on disk is rewritten until the writer
+ * edits (the `resolveProjectBrief` shape: a function, never a pass over the store).
+ * A row's own value always wins. A section value with no rows to land on has no
+ * per-row meaning and is not carried — stated here rather than hidden. Returns the
+ * same reference when there is nothing to fold, so a caller can skip a write.
+ */
+export function foldSectionDeliveries(rows: ShotRow[], rawDeliveries: unknown): ShotRow[] {
+  const map = readDeliveries(rawDeliveries)
+  if (!map) return rows
+  let changed = false
+  const next = rows.map((row) => {
+    if (row.delivery) return row
+    const delivery = map[row.anchor.sectionId]
+    if (!delivery) return row
+    changed = true
+    return { ...row, delivery }
+  })
+  return changed ? next : rows
 }
 
 function readShortPlan(value: unknown): ShortPlan | null {
@@ -381,9 +423,9 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   const value = raw as Record<string, unknown>
   const next: Deliverables = {}
   const shots = readShots(value.shots)
-  if (shots) next.shots = shots
-  const deliveries = readDeliveries(value.deliveries)
-  if (deliveries) next.deliveries = deliveries
+  // A record stored before ADR 0058 kept delivery per section; the fold reads it onto
+  // the rows (see `foldSectionDeliveries`) and the map itself is never carried live.
+  if (shots) next.shots = foldSectionDeliveries(shots, value.deliveries)
   const screenNotes = readScreenNotes(value.screenNotes)
   if (screenNotes) next.screenNotes = screenNotes
   const terms = readTerms(value.terms)
@@ -397,7 +439,8 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
 export function isBlankShotRow(row: Pick<ShotRow, ShotRowField>): boolean {
   return (
     row.visual.trim() === '' && row.footageType.trim() === '' &&
-    row.source.trim() === '' && row.notes.trim() === ''
+    row.source.trim() === '' && row.notes.trim() === '' &&
+    (row.delivery ?? '').trim() === ''
   )
 }
 
@@ -416,7 +459,6 @@ export function isBlankTerm(term: PronunciationTerm): boolean {
 export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
   return (
     deliverables.shots === undefined &&
-    deliverables.deliveries === undefined &&
     deliverables.screenNotes === undefined &&
     deliverables.terms === undefined &&
     deliverables.shorts === undefined
@@ -429,7 +471,7 @@ export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
  * Drop a key whose map has gone empty, so a record the writer has emptied leaves no
  * `shorts: {}` behind. The `delete` is on a fresh copy, never on the input.
  */
-function withKeyed<K extends 'shorts' | 'deliveries'>(
+function withKeyed<K extends 'shorts'>(
   deliverables: Deliverables,
   key: K,
   map: Record<string, Deliverables[K] extends Record<string, infer V> | undefined ? V : never>,
@@ -440,28 +482,12 @@ function withKeyed<K extends 'shorts' | 'deliveries'>(
   return next
 }
 
-/* ---- shot rows: this section's delivery mark, and per-passage rows ---------- */
-
-/** This section's delivery mark id, or '' when unset. */
-export function sectionDelivery(deliverables: Deliverables, sectionId: string): string {
-  return deliverables.deliveries?.[sectionId] ?? ''
-}
-
-/** Set (or, on a blank value, clear) one section's delivery mark. Residue-free. */
-export function setSectionDelivery(
-  deliverables: Deliverables,
-  sectionId: string,
-  value: string,
-): Deliverables {
-  if (sectionDelivery(deliverables, sectionId) === value.trim()) return deliverables
-  const map = { ...(deliverables.deliveries ?? {}) }
-  if (value.trim()) map[sectionId] = value.trim()
-  else delete map[sectionId]
-  return withKeyed(deliverables, 'deliveries', map)
-}
+/* ---- shot rows: the per-passage fields, delivery among them (ADR 0058) ------ */
 
 /** Patch one field of one shot row, by its own id. A blank-fielded row is KEPT — its
- * anchor is the writer's mark, so unlike the old per-section rows it is not residue. */
+ * anchor is the writer's mark, so unlike the old per-section rows it is not residue.
+ * `delivery` is the one residue-free field: a blank value deletes its key (the same
+ * rule a term's `ipa` follows), because absent is what "unset" means there. */
 export function setShotRowField(
   deliverables: Deliverables,
   rowId: string,
@@ -471,7 +497,18 @@ export function setShotRowField(
   const rows = deliverables.shots ?? []
   const index = rows.findIndex((row) => row.id === rowId)
   const current = rows[index]
-  if (!current || current[field] === value) return deliverables
+  if (!current) return deliverables
+  if (field === 'delivery') {
+    const delivery = value.trim()
+    if ((current.delivery ?? '') === delivery) return deliverables
+    const next: ShotRow = { ...current }
+    if (delivery) next.delivery = delivery
+    else delete next.delivery
+    const list = [...rows]
+    list[index] = next
+    return { ...deliverables, shots: list }
+  }
+  if (current[field] === value) return deliverables
   const list = [...rows]
   list[index] = { ...current, [field]: value }
   return { ...deliverables, shots: list }
@@ -760,10 +797,10 @@ export function sliceDeliverablesForSection(
   const slice: Deliverables = {}
   const notes = screenNotesForSection(deliverables, sectionId)
   if (notes.length > 0) slice.screenNotes = structuredClone(notes)
+  // A row carries its own `delivery` (ADR 0058), so the slice needs no separate
+  // delivery entry — the cut rows travel whole.
   const shots = shotRowsForSection(deliverables, sectionId)
   if (shots.length > 0) slice.shots = structuredClone(shots)
-  const delivery = deliverables.deliveries?.[sectionId]
-  if (delivery) slice.deliveries = { [sectionId]: delivery }
   const short = deliverables.shorts?.[sectionId]
   if (short) slice.shorts = { [sectionId]: { ...short } }
   return slice
@@ -783,7 +820,14 @@ export function restoreDeliverablesForSection(
   // The anchored records (screen notes AND shot rows) are restored all-or-nothing on any
   // id clash, the `restoreRangeComments` rule, so a conflicting restore changes nothing.
   const notes = slice.screenNotes ?? []
-  const shots = slice.shots ?? []
+  // The Cuts tray PERSISTS (localStorage), so a slice stored before ADR 0058 can still
+  // carry the old per-section `deliveries` map. Fold it onto the slice's own rows,
+  // exactly as `deliverablesOf` folds a stored document — an old cut restores with its
+  // delivery on the rows, losslessly, and the map itself is never carried forward.
+  const shots = foldSectionDeliveries(
+    slice.shots ?? [],
+    (slice as { deliveries?: unknown }).deliveries,
+  )
   const owned = new Set([
     ...(deliverables.screenNotes ?? []).flatMap((note) => [note.id, note.anchor.id]),
     ...(deliverables.shots ?? []).flatMap((row) => [row.id, row.anchor.id]),
@@ -797,11 +841,6 @@ export function restoreDeliverablesForSection(
   let next: Deliverables = { ...deliverables }
   if (notes.length > 0) next.screenNotes = [...(deliverables.screenNotes ?? []), ...structuredClone(notes)]
   if (shots.length > 0) next.shots = [...(deliverables.shots ?? []), ...structuredClone(shots)]
-  const delivery = slice.deliveries?.[sectionId]
-  // A value the writer has since set wins: restoring must never overwrite live work.
-  if (delivery && !next.deliveries?.[sectionId]) {
-    next = withKeyed(next, 'deliveries', { ...(next.deliveries ?? {}), [sectionId]: delivery })
-  }
   const short = slice.shorts?.[sectionId]
   if (short && !next.shorts?.[sectionId]) {
     next = withKeyed(next, 'shorts', { ...(next.shorts ?? {}), [sectionId]: short })
@@ -810,14 +849,10 @@ export function restoreDeliverablesForSection(
 }
 
 /** Drop the per-section keyed records belonging to a section — the other half of a Cut.
- * (Anchored shot rows are dropped by `removeShotRowsForSection`, the screen-note move.) */
+ * (Anchored shot rows are dropped by `removeShotRowsForSection`, the screen-note move;
+ * a row's `delivery` rides on the row, so `shorts` is the one keyed record left.) */
 export function removeSectionKeyedDeliverables(deliverables: Deliverables, sectionId: string): Deliverables {
   let next = deliverables
-  if (next.deliveries?.[sectionId]) {
-    const map = { ...next.deliveries }
-    delete map[sectionId]
-    next = withKeyed(next, 'deliveries', map)
-  }
   if (next.shorts?.[sectionId]) {
     const map = { ...next.shorts }
     delete map[sectionId]
@@ -1077,8 +1112,6 @@ export function remapDeliverables(
     for (const [sectionId, value] of Object.entries(map)) out[mapSectionId(sectionId)] = value
     return out
   }
-  const deliveries = remapKeyed(deliverables.deliveries)
-  if (deliveries) next.deliveries = deliveries
   const shorts = remapKeyed(deliverables.shorts)
   if (shorts) next.shorts = shorts
   if (deliverables.shots) {

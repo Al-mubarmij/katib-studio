@@ -23,6 +23,7 @@ import {
   type StudioDocument,
 } from './document'
 import {
+  foldSectionDeliveries,
   isDeliverablesEmpty,
   type Deliverables,
   type PronunciationTerm,
@@ -317,7 +318,7 @@ function parseDeliverables(
       ) invalidArchiveField(`${rowPath}.anchor`)
       const createdAt = requiredString(record.createdAt, `${rowPath}.createdAt`)
       if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${rowPath}.createdAt`)
-      return {
+      const row: ShotRow = {
         id,
         anchor: { ...anchor, sectionId },
         visual: text(record.visual, `${rowPath}.visual`),
@@ -326,13 +327,23 @@ function parseDeliverables(
         notes: text(record.notes, `${rowPath}.notes`),
         createdAt,
       }
+      // The row's own delivery mark (`FR-U264`, ADR 0058). `text` reads an absent
+      // field as '', so an archive written before the field validates unchanged.
+      const delivery = text(record.delivery, `${rowPath}.delivery`).trim()
+      if (delivery) row.delivery = delivery
+      return row
     })
     if (shots.length > 0) next.shots = shots
   }
 
-  // The per-section delivery map (`FR-U264`) — a keyed table of non-blank id strings.
+  // BOTH delivery shapes are accepted; only the new one is ever written back. An
+  // archive from before ADR 0058 carries the per-section `deliveries` map — still
+  // validated as strictly as it always was (a malformed field is refused, same as any
+  // other), then FOLDED onto that section's rows that lack their own value, the same
+  // lossless read `deliverablesOf` makes. The map itself never lands on the record,
+  // so serializing writes the new shape.
   const deliveries = parseKeyedText(value.deliveries, `${path}.deliveries`)
-  if (deliveries) next.deliveries = deliveries
+  if (deliveries && next.shots) next.shots = foldSectionDeliveries(next.shots, deliveries)
 
   // `title` and `coverLine` arrived with ADR 0030. `text` reads an ABSENT field as '',
   // so an archive written by an older build still validates and reads back with those

@@ -131,13 +131,14 @@ interface ProseCanvasProps {
   /** Take the writer to a section's role, from the marker that prints it (N1). */
   onEditRole?: (id: string) => void
   /**
-   * This section's DELIVERY mark as writer-facing words, or '' (`FR-U264`, ADR 0036 §2).
-   * Resolved above the canvas because the vocabulary is pack DATA and the value lives in
-   * the deliverables record — the canvas is told the word, never how to find it.
+   * A delivery-mark id ("delivery.to-camera-2") as writer-facing words, or '' when
+   * this production declares no delivery vocabulary (`FR-U264`; on the ROW per
+   * ADR 0058). Resolved above the canvas because the vocabulary is pack DATA — the
+   * canvas holds the row's id and is told the word, never how to find it.
    */
-  deliveryLabels?: (sectionId: string) => string
-  /** Take the writer to that section's row in the shot list — the mark's one home. */
-  onOpenDelivery?: (sectionId: string) => void
+  deliveryLabels?: (markId: string) => string
+  /** Take the writer to that ROW in the shot list — the mark's one home (ADR 0058). */
+  onOpenDelivery?: (rowId: string) => void
   /**
    * A click landed on a marked range: the record(s) whose marks cover it, and where the
    * pointer was (ADR 0054). The page routes one record to its home and raises its
@@ -312,11 +313,9 @@ export function ProseCanvas({
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
       const alternates = takesForSection(section.id)
-      const delivery = deliveryLabels?.(section.id) ?? ''
       map.set(section.id, {
         label: section.title || 'Untitled section',
         reel: section.reel === true,
-        ...(delivery ? { delivery } : {}),
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
         sources: activeDocument
@@ -328,7 +327,7 @@ export function ProseCanvas({
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo, deliveryLabels])
+  }, [activeDocument, sections, takesForSection, activeSolo])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -379,14 +378,20 @@ export function ProseCanvas({
         attached: note.anchor.state === 'attached',
       })),
       // The fourth member (ADR 0054, closing B9(1)): shot passages, read exactly the
-      // way the screen notes above are — same record store, same attached gate.
-      shots: (activeDocument ? (deliverablesOf(activeDocument).shots ?? []) : []).map((shot) => ({
-        id: shot.id,
-        sectionId: shot.anchor.sectionId,
-        start: shot.anchor.start,
-        end: shot.anchor.end,
-        attached: shot.anchor.state === 'attached',
-      })),
+      // way the screen notes above are — same record store, same attached gate. Each
+      // carries its row's delivery as the pack's WORDS (`FR-U264`, ADR 0058), resolved
+      // through the page's lookup, so the chrome can stand the marker at the passage.
+      shots: (activeDocument ? (deliverablesOf(activeDocument).shots ?? []) : []).map((shot) => {
+        const delivery = shot.delivery ? (deliveryLabels?.(shot.delivery) ?? '') : ''
+        return {
+          id: shot.id,
+          sectionId: shot.anchor.sectionId,
+          start: shot.anchor.start,
+          end: shot.anchor.end,
+          attached: shot.anchor.state === 'attached',
+          ...(delivery ? { delivery } : {}),
+        }
+      }),
       comments: (activeDocument?.comments ?? []).map((comment) => ({
         // The id rides along so the drawn mark is a followable pointer (ADR 0054) —
         // a click on the tint can name the exact card to light in the Inspector.
@@ -414,6 +419,7 @@ export function ProseCanvas({
       handlers,
       marks,
       onOpenAnchoredRecords,
+      deliveryLabels,
       // The whole document, because the screen-note anchors are read through
       // `deliverablesOf` rather than off a field of their own. The repaint is still
       // guarded by `chromeSignature`, so an ordinary keystroke costs a memo and nothing

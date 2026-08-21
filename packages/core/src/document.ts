@@ -32,7 +32,6 @@ import {
   screenNoteSourcePull,
   quoteSourceLookup,
   setScreenNoteField,
-  setSectionDelivery,
   setShotRowField,
   type Deliverables,
   type ScreenNoteKind,
@@ -1322,7 +1321,8 @@ export function createShotRow(
   return withDeliverables(doc, next)
 }
 
-/** Change one shot row's hand-typed fields, by its own id. */
+/** Change one shot row's hand-typed fields, by its own id. `delivery` is among them
+ *  (`FR-U264`, ADR 0058) — the one seam every shot-row edit goes through. */
 export function editShotRow(
   doc: StudioDocument,
   id: string,
@@ -1338,16 +1338,6 @@ export function deleteShotRow(doc: StudioDocument, id: string): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
   return withDeliverables(doc, removeShotRow(current, id))
-}
-
-/** Set (or clear) one section's delivery mark (`FR-U264`, per-section since ADR 0025 addendum). */
-export function setSectionDeliveryMark(
-  doc: StudioDocument,
-  sectionId: string,
-  value: string,
-): StudioDocument {
-  const current = deliverablesOf(doc)
-  return withDeliverables(doc, setSectionDelivery(current, sectionId, value))
 }
 
 /**

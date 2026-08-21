@@ -60,7 +60,6 @@ import {
   createShotRow as createShotRowPure,
   editShotRow as editShotRowPure,
   deleteShotRow as deleteShotRowPure,
-  setSectionDeliveryMark as setSectionDeliveryMarkPure,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -151,6 +150,7 @@ import {
   type Packaging,
   type RuntimeTarget,
   type ScreenNoteKind,
+  type ShotRowField,
   type Project,
   type RangeComment,
   type ProjectRepository,
@@ -610,11 +610,10 @@ export interface StudioValue {
   removeScreenNote: (id: string) => void
   /** Start a shot-list row over a live manuscript body selection (ADR 0025 addendum). */
   addShotRow: (sectionId: string, start: number, end: number) => string | null
-  /** Patch one shot row's hand-typed fields, by its own id. */
-  editShotRow: (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => void
+  /** Patch one shot row's hand-typed fields, by its own id — `delivery` among them
+   *  (`FR-U264`, on the row per ADR 0058). */
+  editShotRow: (id: string, field: ShotRowField, value: string) => void
   removeShotRow: (id: string) => void
-  /** Set (or clear) one section's delivery mark (`FR-U264`, per-section). */
-  setSectionDelivery: (sectionId: string, value: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -3132,7 +3131,7 @@ export function StudioProvider({
   )
 
   const editShotRow = useCallback(
-    (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => {
+    (id: string, field: ShotRowField, value: string) => {
       applyEdit((cur) => editShotRowPure(cur, id, field, value), {
         coalesceKey: `deliverables:shot:${id}:${field}`,
       })
@@ -3143,13 +3142,6 @@ export function StudioProvider({
   const removeShotRow = useCallback(
     (id: string) => {
       applyEdit((cur) => deleteShotRowPure(cur, id))
-    },
-    [applyEdit],
-  )
-
-  const setSectionDelivery = useCallback(
-    (sectionId: string, value: string) => {
-      applyEdit((cur) => setSectionDeliveryMarkPure(cur, sectionId, value))
     },
     [applyEdit],
   )
@@ -3944,7 +3936,6 @@ export function StudioProvider({
       addShotRow,
       editShotRow,
       removeShotRow,
-      setSectionDelivery,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -4075,7 +4066,6 @@ export function StudioProvider({
       addShotRow,
       editShotRow,
       removeShotRow,
-      setSectionDelivery,
       addMaterial,
       editMaterial,
       removeMaterial,

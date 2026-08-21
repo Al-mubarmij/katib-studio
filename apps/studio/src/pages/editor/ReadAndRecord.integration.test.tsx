@@ -279,34 +279,42 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
   })
 })
 
-describe('a delivery mark, beside the prose (FR-U264, ADR 0036 §2)', () => {
-  async function openShotList() {
-    await withScript()
+describe('a delivery mark, beside the prose (FR-U264; on the row per ADR 0058)', () => {
+  /** Mark "reactor" as a shot row the way the writer's selection does, then open its list. */
+  async function openShotList(): Promise<{ sectionId: string; rowId: string }> {
+    const sectionId = await withScript()
+    let rowId: string | null = null
+    act(() => {
+      rowId = studio().addShotRow(sectionId, 4, 11) // "reactor"
+    })
+    if (!rowId) throw new Error('the provider refused the shot row')
     act(() => treeRow('Deliverables').click())
     act(() => treeRow('Shot list').click())
+    return { sectionId, rowId }
   }
 
-  it('offers the pack’s own vocabulary in its own column', async () => {
+  it('offers the pack’s own vocabulary in the ROW’s own column', async () => {
     await openShotList()
-    const select = q<HTMLSelectElement>('.dl-select')
+    // The row's first select is Delivery (ADR 0058) — a column, not a banner control.
+    const select = q<HTMLSelectElement>('[data-shot-row-id] .dl-select')
     expect(select.getAttribute('aria-label')).toContain('Delivery')
     expect([...select.options].map((option) => option.textContent)).toContain('To camera 2')
   })
 
-  it('prints a quiet marker in the canvas margin once it is set — and never in the prose', async () => {
-    const sectionId = await withScript()
-    act(() => treeRow('Deliverables').click())
-    act(() => treeRow('Shot list').click())
-    const select = q<HTMLSelectElement>('.dl-select')
+  it('prints a quiet marker at the marked passage once it is set — and never in the prose', async () => {
+    const { sectionId } = await openShotList()
+    const select = q<HTMLSelectElement>('[data-shot-row-id] .dl-select')
     act(() => {
       select.value = 'delivery.to-camera-2'
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    // Back to the writing, where the mark shows as furniture beside the heading.
+    // Back to the writing, where the mark stands as furniture at its row's passage —
+    // one marker for the one marked row, not one per section (ADR 0058).
     act(() => treeRow('Script').click())
-    const marker = q<HTMLElement>('.ed-delivery-marker')
-    expect(marker.textContent).toBe('To camera 2')
-    expect(marker.tagName).toBe('BUTTON')
+    const markers = all<HTMLElement>('.ed-delivery-marker')
+    expect(markers).toHaveLength(1)
+    expect(markers[0]!.textContent).toBe('To camera 2')
+    expect(markers[0]!.tagName).toBe('BUTTON')
     // The words themselves are untouched.
     expect(studio().activeDocument!.sections.find((s) => s.id === sectionId)!.body).not.toContain(
       'camera',

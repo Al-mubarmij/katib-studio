@@ -36,7 +36,6 @@ import {
   deliverablesOf,
   screenNoteSource,
   screenNotesOfKind,
-  sectionDelivery,
   shortRows,
   shotListRows,
   type Deliverables,
@@ -107,8 +106,9 @@ function shotTable(
   const columns = labels.shotColumns
   // Delivery sits FIRST among the shot columns, before what is seen over it: it is how
   // the part is performed, and a presenter or an editor reads that before the B-roll. It
-  // is per-SECTION (ADR 0025 addendum), so every row in a section carries its section's
-  // mark; the column disappears entirely when the production declares no vocabulary.
+  // is per-ROW (`FR-U264`, ADR 0058) — the AV audio-column / rundown-item shape, each
+  // marked passage stating its own mode; the column disappears entirely when the
+  // production declares no vocabulary.
   const delivery = labels.hasDeliveryMarks
   const rows: string[][] = [
     [
@@ -123,7 +123,7 @@ function shotTable(
     ],
   ]
   for (const entry of shotListRows(doc, deliverables)) {
-    const mark = sectionDelivery(deliverables, entry.sectionId)
+    const mark = entry.row.delivery ?? ''
     rows.push([
       String(entry.ordinal),
       entry.sectionTitle,
@@ -552,7 +552,6 @@ function handoffSectionHtml(
   if (!section) return ''
   const deliverables = deliverablesOf(doc)
   const shots = shotListRows(doc, deliverables).filter((row) => row.sectionId === section.id)
-  const deliveryMark = sectionDelivery(deliverables, section.id)
   const lowerThirds = screenNotesOfKind(deliverables, 'lower-third').filter(
     (note) => note.anchor.sectionId === section.id,
   )
@@ -566,13 +565,6 @@ function handoffSectionHtml(
     `<section class="beat">`,
     `<h2 dir="auto"><span class="num" dir="ltr">${index + 1}.</span> ${escapeHtml(section.title || 'Untitled section')}</h2>`,
   ]
-  if (labels.hasDeliveryMarks && deliveryMark) {
-    // How this whole part is delivered, stated once before its beats (per-section since
-    // the ADR 0025 addendum).
-    parts.push(
-      `<p class="cue"><strong>${escapeHtml(labels.shotColumns.delivery)}</strong> ${escapeHtml(labels.deliveryMarkLabel(deliveryMark))}</p>`,
-    )
-  }
   if (section.body.trim()) {
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
     // <pre> keeps every space, every soft line break and every blank line exactly as
@@ -581,9 +573,10 @@ function handoffSectionHtml(
       `<pre class="script" dir="auto">${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
     )
   }
-  // One facts table per marked passage — a section can carry several shot rows now.
+  // One facts table per marked passage — a section can carry several shot rows now,
+  // and each states its OWN delivery (`FR-U264`, ADR 0058), never one for the section.
   for (const shot of shots) {
-    if (!(shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim())) {
+    if (!(shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim() || shot.row.delivery)) {
       continue
     }
     const rows: string[] = []
@@ -593,6 +586,11 @@ function handoffSectionHtml(
     add(
       labels.shotColumns.passage,
       shot.detached ? `${shot.passage} (detached — check the line)` : shot.passage,
+    )
+    // Delivery right after the passage, before what is seen over it — the CSV's order.
+    add(
+      labels.shotColumns.delivery,
+      labels.hasDeliveryMarks && shot.row.delivery ? labels.deliveryMarkLabel(shot.row.delivery) : '',
     )
     add(labels.shotColumns.visual, shot.row.visual)
     add(labels.shotColumns.footageType, shot.row.footageType ? labels.footageTypeLabel(shot.row.footageType) : '')

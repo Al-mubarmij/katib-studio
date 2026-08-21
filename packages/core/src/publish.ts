@@ -267,8 +267,11 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
   'publish.deliverables.handoff': ({ document, labels }) => editorHandoffHtml(document, labels).content,
-  // The shot list is the exception, and deliberately: it has one row per SECTION, so
-  // a script with sections always has a real shot list, even an unfilled one.
+  // The shot list is the exception, and deliberately: it ships whenever the script has
+  // sections. (Its rows are writer-marked passages since the ADR 0025 addendum — the
+  // "one row per SECTION" reason this gate was written under no longer holds, so an
+  // unmarked script now yields the headed, row-less table. The gate is kept as shipped;
+  // changing what the packet omits is a packet decision, not this fix's.)
   'publish.deliverables.shot-list-csv': ({ document, labels }) =>
     document.sections.length > 0 ? shotListCsv(document, labels).content : '',
   'publish.deliverables.shot-list-html': ({ document, labels }) =>
@@ -392,7 +395,11 @@ export function publishableItems(
 // pace, this script's own target, or the writer's own — and gain the Arabic caution
 // when a predominantly-Arabic script is silently counted at the English clock (§2). The
 // bytes change for every writer, not only one who has set a pace.
-const PUBLISH_BUILDER_REVISION = '2026-08-19'
+// 2026-08-21: delivery moves onto the shot row (`FR-U264`, ADR 0058). The shot-list CSV
+// and HTML state each row's OWN delivery instead of repeating its section's, and the
+// handoff page states delivery inside each marked passage's facts table instead of once
+// under the section heading. The bytes change for any script whose delivery was set.
+const PUBLISH_BUILDER_REVISION = '2026-08-21'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

@@ -38,25 +38,12 @@ against this list alone:
   recorded in that addendum with its minority-family citation (Scrivener/Final Cut).
   The record already matches the app; do not "fix" it back.
 
-## IN FLIGHT — check this FIRST
+## Nothing is in flight
 
-A build agent may have left the **delivery-per-row unit** unlanded. Check
-`git worktree list` and `git log` for ADR 0058 ("delivery moves onto the shot row").
-
-- If a commit citing ADR 0058 exists: it landed; remove any stale worktree and move on.
-- If a dirty worktree sits under `.claude/worktrees/` and no ADR 0058 exists: LAND IT —
-  read the agent's design below, take the worktree's diff onto main (`git -C <worktree>
-  diff` + `git apply`, plus copying its untracked files), run the FULL gate, write ADR
-  0058 from the design, update NOW/HANDOFF/OPEN-QUESTIONS (B9 closes fully) and the
-  FR-U264 register row, verify in a fresh tab, one commit, remove the worktree.
-- The fixed design (research: `shot-lists-av-scripts-and-paper-edits.md`, the per-row
-  section): `ShotRow` gains `delivery` (restoring the shape FR-U264 describes); the
-  per-section map leaves the write path with a READ-TIME fold (a section's value reads
-  onto its rows that lack one — ADR 0037's pattern, nothing rewritten on disk); the
-  gutter marker moves to each marked passage's own line; the Delivery select becomes a
-  table column (the AV audio-column shape); **the empty section groups die** — only
-  sections with rows draw, the audit's own precondition now satisfied; exports state
-  delivery per row (check the publish builder revision's own bump rule).
+The delivery-per-row unit (ADR 0058) LANDED before the last session closed — B9 is
+fully closed, B11 opened (the packet's row-less shot CSV, a Batch B decision), and
+roadmap #7 re-scoped to seeding alone. No worktrees should exist; if `git worktree
+list` shows one anyway, it is stale residue — inspect before removing.
 
 ## The FIRST work item of this session: the shorts regrouping (owner's word)
 

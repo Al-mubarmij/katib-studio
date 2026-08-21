@@ -18,6 +18,7 @@ import {
   isDeliverablesEmpty,
   quoteSourceLookup,
   removePronunciationTerm,
+  restoreDeliverablesForSection,
   screenNoteSource,
   screenNoteSourcePull,
   screenNotesOfKind,
@@ -28,6 +29,7 @@ import {
   shortPlanFor,
   shortRows,
   shotListRows,
+  sliceDeliverablesForSection,
   type Deliverables,
 } from './documentDeliverables'
 
@@ -125,6 +127,91 @@ describe('the deliverables record is optional and residue-free', () => {
     const base = doc({ sections: [{ id: 's1', title: '', body: 'Some words here.' }] })
     const { document } = addShot(base, 's1', 0, 4)
     expect(shotListRows(document, deliverablesOf(document))[0]?.sectionTitle).toBe('Untitled section')
+  })
+})
+
+describe("a shot row's delivery mark (FR-U264, on the row per ADR 0058)", () => {
+  it('sets through the one row-edit seam, and blanking it is residue-free', () => {
+    const { document, rowId } = addShot(doc(), 's1', 0, 3)
+    const marked = edit(document, (d) => setShotRowField(d, rowId, 'delivery', 'delivery.voice-over'))
+    expect(deliverablesOf(marked).shots?.[0]?.delivery).toBe('delivery.voice-over')
+    // Same record on a no-op, so a caller can skip the write (the house convention).
+    const record = deliverablesOf(marked)
+    expect(setShotRowField(record, rowId, 'delivery', 'delivery.voice-over')).toBe(record)
+    // Residue-free: clearing deletes the key rather than storing '' (the `ipa` rule).
+    const cleared = edit(marked, (d) => setShotRowField(d, rowId, 'delivery', ''))
+    expect(deliverablesOf(cleared).shots?.[0]).not.toHaveProperty('delivery')
+  })
+
+  /** The exact shape a document stored between the ADR 0025 addendum and ADR 0058:
+   *  anchored rows with no `delivery` of their own, plus the per-section map. */
+  function legacyStored(): { stored: Record<string, unknown>; sectionOfRow: (i: number) => string } {
+    let document = doc()
+    ;({ document } = addShot(document, 's1', 0, 3))
+    ;({ document } = addShot(document, 's2', 0, 3))
+    const rows = deliverablesOf(document).shots ?? []
+    return {
+      stored: {
+        shots: rows.map(({ delivery: _delivery, ...row }) => row),
+        deliveries: { s1: 'delivery.voice-over' },
+      },
+      sectionOfRow: (i) => rows[i]?.anchor.sectionId ?? '',
+    }
+  }
+
+  it("folds the old per-section map onto that section's rows at read — rows elsewhere untouched", () => {
+    const { stored } = legacyStored()
+    const record = deliverablesOf({ deliverables: stored })
+    const bySection = new Map(record.shots?.map((row) => [row.anchor.sectionId, row]))
+    // "This section performs as X" → its rows perform as X: the lossless interpretation.
+    expect(bySection.get('s1')?.delivery).toBe('delivery.voice-over')
+    expect(bySection.get('s2')).not.toHaveProperty('delivery')
+    // The map itself never lands on the live record.
+    expect(record).not.toHaveProperty('deliveries')
+  })
+
+  it('the reader is PURE: nothing on disk is rewritten by looking (ADR 0037’s pattern)', () => {
+    const { stored } = legacyStored()
+    const document = { ...doc(), deliverables: stored }
+    const before = structuredClone(stored)
+    deliverablesOf(document)
+    // The stored field is the same object, byte for byte — the fold built a NEW record
+    // and touched nothing. The old shape leaves disk only when the writer edits.
+    expect(document.deliverables).toBe(stored)
+    expect(stored).toEqual(before)
+  })
+
+  it("a row's own value wins over the old map's section value", () => {
+    const { document, rowId } = addShot(doc(), 's1', 0, 3)
+    const marked = edit(document, (d) => setShotRowField(d, rowId, 'delivery', 'delivery.interview'))
+    const stored = {
+      ...(marked.deliverables as Record<string, unknown>),
+      deliveries: { s1: 'delivery.voice-over' },
+    }
+    expect(deliverablesOf({ deliverables: stored }).shots?.[0]?.delivery).toBe('delivery.interview')
+  })
+
+  it('travels inside a Cut slice and restores on the row — no separate delivery entry', () => {
+    let document = doc()
+    let rowId: string
+    ;({ document, rowId } = addShot(document, 's1', 0, 3))
+    document = edit(document, (d) => setShotRowField(d, rowId, 'delivery', 'delivery.voice-over'))
+    const slice = sliceDeliverablesForSection(deliverablesOf(document), 's1')
+    expect(slice.shots?.[0]?.delivery).toBe('delivery.voice-over')
+    expect(slice).not.toHaveProperty('deliveries')
+    const restored = restoreDeliverablesForSection({}, 's1', slice)
+    expect(restored.shots?.[0]?.delivery).toBe('delivery.voice-over')
+  })
+
+  it('an old slice still carrying the per-section map restores folded onto its rows', () => {
+    // The Cuts tray PERSISTS (localStorage), so a slice cut before ADR 0058 can arrive
+    // in the old shape long after the code moved on. Same fold, same lossless read.
+    let document = doc()
+    ;({ document } = addShot(document, 's1', 0, 3))
+    const bare = sliceDeliverablesForSection(deliverablesOf(document), 's1')
+    const oldSlice = { ...bare, deliveries: { s1: 'delivery.off-camera' } } as Deliverables
+    const restored = restoreDeliverablesForSection({}, 's1', oldSlice)
+    expect(restored.shots?.[0]?.delivery).toBe('delivery.off-camera')
   })
 })
 
@@ -466,6 +553,7 @@ describe('Duplicate copies the record and re-points every id', () => {
     let shotRowId: string
     ;({ document: source, rowId: shotRowId } = addShot(source, 's1', 0, 3))
     source = edit(source, (d) => setShotRowField(d, shotRowId, 'visual', 'Control room'))
+    source = edit(source, (d) => setShotRowField(d, shotRowId, 'delivery', 'delivery.voice-over'))
     source = edit(source, (d) => addPronunciationTerm(d, 't1'))
     source = edit(source, (d) => setPronunciationField(d, 't1', 'term', 'Pripyat'))
 
@@ -484,6 +572,8 @@ describe('Duplicate copies the record and re-points every id', () => {
     expect(shot?.anchor.sectionId).toBe('copy-s1')
     expect(shot?.id).not.toBe(shotRowId)
     expect(shot?.visual).toBe('Control room')
+    // The row's own delivery travels in the clone (ADR 0058) — no map to re-key.
+    expect(shot?.delivery).toBe('delivery.voice-over')
 
     const note = record.screenNotes?.[0]
     expect(note?.anchor.sectionId).toBe('copy-s1')

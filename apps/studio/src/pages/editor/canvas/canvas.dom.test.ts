@@ -356,6 +356,65 @@ describe('the marks the canvas draws', () => {
     expect(chromeSignature(shown)).not.toBe(chromeSignature(hidden))
   })
 
+  /**
+   * THE DELIVERY MARKER, per marked passage (`FR-U264`, ADR 0058). It rode the section
+   * heading while delivery was per-section; now one marker stands at each shot row's
+   * own anchor — placed from the SAME resolution the dashed underline draws from
+   * (`matchRanges`), so marker and underline can never disagree about where a passage is.
+   */
+  it('stands one delivery marker at each marked passage that has one — not one per section', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        shots: [
+          { id: 's1', sectionId: 'a', start: 7, end: 11, attached: true, delivery: 'To camera 2' },
+          { id: 's2', sectionId: 'a', start: 16, end: 20, attached: true, delivery: 'Voice-over' },
+          // A row with no delivery draws no marker — the underline still marks its range.
+          { id: 's3', sectionId: 'b', start: 0, end: 5, attached: true },
+        ],
+      }),
+    )
+    const markers = [...editor.dom.querySelectorAll<HTMLElement>('.ed-delivery-marker')]
+    expect(markers.map((el) => el.textContent)).toEqual(['To camera 2', 'Voice-over'])
+    // Both stand INSIDE section a's own writing, at their passages — section b has none.
+    for (const marker of markers) {
+      expect(marker.closest('[data-section-id]')?.getAttribute('data-section-id')).toBe('a')
+      expect(marker.closest('.pc-para')).not.toBeNull()
+    }
+    expect(editor.dom.querySelector('[data-section-id="b"] .ed-delivery-marker')).toBeNull()
+  })
+
+  it('a DETACHED row draws no marker — no range, no line to stand at', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        shots: [{ id: 's1', sectionId: 'a', start: 7, end: 11, attached: false, delivery: 'To camera 2' }],
+      }),
+    )
+    expect(editor.dom.querySelector('.ed-delivery-marker')).toBeNull()
+  })
+
+  it('takes the marker press to its ROW — and never moves the caret', () => {
+    const opened: string[] = []
+    const { view: editor } = mount(
+      chromeWith({
+        handlers: { ...handlers, onOpenDelivery: (rowId) => opened.push(rowId) },
+        shots: [{ id: 'row-9', sectionId: 'a', start: 7, end: 11, attached: true, delivery: 'To camera 2' }],
+      }),
+    )
+    const marker = editor.dom.querySelector<HTMLElement>('.ed-delivery-marker')
+    expect(marker).not.toBeNull()
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    marker?.dispatchEvent(event)
+    expect(opened).toEqual(['row-9'])
+    // Prevented, so reaching for the marker cannot throw the caret out of a sentence.
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('a row’s delivery rides the redraw fingerprint, so changing the mark redraws it', () => {
+    const before = chromeWith({ shots: [{ id: 's1', sectionId: 'a', start: 7, end: 11, attached: true, delivery: 'To camera 2' }] })
+    const after = chromeWith({ shots: [{ id: 's1', sectionId: 'a', start: 7, end: 11, attached: true, delivery: 'Voice-over' }] })
+    expect(chromeSignature(before)).not.toBe(chromeSignature(after))
+  })
+
   it('takes the marker press to the section it names, and never moves the caret', () => {
     const seen: string[] = []
     const box = { current: chromeWith({ handlers: { ...handlers, onEditRole: (id) => seen.push(id) } }) }

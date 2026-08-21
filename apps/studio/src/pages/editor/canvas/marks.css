@@ -330,14 +330,16 @@
   color: var(--w-chart-6);
 }
 
-/* ---- rung 7 — the delivery mark in the margin (FR-U264, ADR 0036 §2) ------ */
+/* ---- rung 7 — the delivery mark beside the passage (FR-U264; ADR 0058) ----- */
 /*
  * NOT a mark over the writer's words at all, and that is the point of it: every trade
  * convention R3 cites keeps a delivery cue structurally apart from the spoken prose — a
  * different column, a different field, a different typographic register — precisely so
  * it never reaches the prompter, the captions or the word count. So it is drawn as a
- * quiet upright label in the heading's standing gutter, beside the role marker, and it
- * is never painted over a single character of the script.
+ * quiet upright label standing at its shot row's own marked passage (it rode the
+ * section heading while delivery was per-section; ADR 0058 moved the mark onto the row
+ * and this marker with it), and it is never painted over a single character of the
+ * script — it stands BESIDE the words its row covers.
  *
  * Categorical register like every rung above, and deliberately never `--w-status-*`:
  * "To camera 2" is a fact about how a beat is performed, not a verdict on it.

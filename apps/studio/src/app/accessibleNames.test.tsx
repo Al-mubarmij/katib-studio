@@ -340,7 +340,6 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         onRemoveScreenNote={() => undefined}
         onEditShotRow={() => undefined}
         onRemoveShotRow={() => undefined}
-        onSetSectionDelivery={() => undefined}
         onLocateSection={() => undefined}
         onLinkSourcePassage={() => undefined}
         onOpenMaterial={() => undefined}

@@ -273,18 +273,15 @@ Exactly the control-does-nothing family F4/F6 exist to close, but it lives in AD
 0049's front-door code, not F6's scope. **To close it:** open the project to its empty
 state (or grey the button with the reason), decided against the front-door research.
 
-### B9. Delivery stays per-section, not per-passage — ADR 0025 addendum
+### B11. The packet ships a headed, row-less shot-list CSV for an unmarked script — ADR 0058
 
-_(Its other half — the shot passage's missing canvas voice — closed 2026-08-21 by ADR
-0054: the dashed rung, the View ▸ Marks row and the click-through shipped. See §C.)_
-
-Delivery is per-SECTION, not per-passage. The ADR 0025 addendum kept it there to preserve
-the shipped per-section canvas gutter marker; the 2026-08-21 research pass then found the
-trade puts delivery/mode per ROW everywhere it is documented (AV-script audio columns,
-rundown item types), and the owner's own test verdict points the same way ("sections
-should be for sorting"). **To close it:** the owner's word plus the follow-through — move
-`delivery` onto the anchored row and rework the canvas marker — its own ADR, because it
-changes FR-U264's shipped shape. Queued as a build unit of the feedback pass.
+The publish recipe's "shot list ships whenever the script has sections" gate survives
+ADR 0058, but its recorded reason (one row per section, so always a real list) died
+with the per-row grain — an unmarked script now hands off an empty-but-headed CSV, the
+exact "empty file ambiguity" the surrounding comment warns about. The comment was
+corrected to the truth; the behavior was left as shipped. **To close it:** decide in
+Batch B's packet-revision pass whether the packet omits the file when no rows exist —
+a packet decision with a builder-revision bump, not a patch.
 
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
@@ -316,9 +313,12 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
-- **B9(1) — the shot passage's canvas voice** — closed 2026-08-21 (ADR 0054): the dashed
-  `--w-chart-3` rung, the View ▸ Marks row, detached-draws-nothing, and the click-through
-  to the shot row all shipped together with the marked-text click work.
+- **B9 — the anchored shot list's two deferred halves** — both closed 2026-08-21. The
+  canvas voice by ADR 0054 (the dashed `--w-chart-3` rung, the View ▸ Marks row,
+  detached-draws-nothing, the click-through). Per-passage delivery by ADR 0058 (the
+  trade's per-row grain restored to `ShotRow` with a read-time fold, the gutter marker
+  moved to each passage's own line, the empty groups dead, `FR-U264`'s text true
+  again). What ADR 0058 left open is B11 above.
 - **B7f — three copies of "reveal a Properties row"** — closed 2026-08-21 (ADR 0054):
   the fourth caller arrived (the comment/source-link click reveals), which was the row's
   own stated trigger, and one `revealInProperties` now carries all four with the three

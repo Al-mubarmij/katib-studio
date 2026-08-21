@@ -211,25 +211,16 @@
   font-weight: var(--w-weight-regular);
 }
 
-/* ---- the shot list's section groups (ADR 0025 addendum) --------------------
-   Each section is a group: one banner row states the section (a locator) and its one
-   per-section Delivery, then its marked-passage rows follow. */
+/* ---- the shot list's section groups (ADR 0025 addendum; trimmed by ADR 0058) ----
+   Each section WITH rows is a group: one banner row states the section (a locator),
+   then its marked-passage rows follow. Delivery lives on the rows, not here — no
+   surveyed tool edits anything in a scene header — so the banner carries no control. */
 .dl-shot-group__head {
   background: var(--w-surface-panel);
   padding-block: var(--w-space-2);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--w-space-3);
 }
 .dl-shot-group__section {
   font-weight: var(--w-weight-medium);
-}
-.dl-shot-group__delivery {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--w-space-2);
-  margin-inline-start: auto;
 }
 .dl-shot-remove-col {
   inline-size: 5rem;

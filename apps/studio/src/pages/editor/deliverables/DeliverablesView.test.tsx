@@ -58,7 +58,6 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onRemoveScreenNote={() => {}}
           onEditShotRow={() => {}}
           onRemoveShotRow={() => {}}
-          onSetSectionDelivery={() => {}}
           onLocateSection={() => {}}
           onLinkSourcePassage={() => {}}
           onOpenMaterial={() => {}}
@@ -160,11 +159,28 @@ function withShot(
 }
 
 describe('the shot list', () => {
-  it('groups by section (delivery per section) with no passage rows until a mark is added', () => {
+  it('draws NO section groups until a passage is marked — scenes populate on demand', () => {
+    // No surveyed tool draws empty scene groups (research/shot-lists-av-scripts-and-
+    // paper-edits.md, "UI and presentation"), and with delivery on the ROW (ADR 0058)
+    // an empty banner has nothing left to carry. The empty state says how to mark.
     render(doc(), 'deliverable.shot-list')
-    // Both sections show as groups (delivery is per-section), but no passage rows yet.
-    expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
+    expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(0)
     expect(host.querySelectorAll('[data-shot-row-id]')).toHaveLength(0)
+    expect(host.textContent).not.toContain('No shots marked in this section yet.')
+    expect(host.querySelector('.dl-empty')?.textContent).toContain('Nothing marked yet')
+  })
+
+  it('a sectionless script keeps its own honest empty state', () => {
+    render(doc({ sections: [] }), 'deliverable.shot-list')
+    expect(host.querySelector('.dl-empty')?.textContent).toBe('Your script has no sections yet.')
+  })
+
+  it('only sections that HAVE rows render as groups — never an empty banner between them', () => {
+    const { document } = withShot(doc(), 's2', 0, 3) // only the SECOND section is marked
+    render(document, 'deliverable.shot-list')
+    const banners = [...host.querySelectorAll('.dl-shot-group__section')]
+    expect(banners.map((el) => el.textContent)).toEqual(['Context'])
+    expect(host.textContent).not.toContain('No shots marked in this section yet.')
   })
 
   it('adds one row per mark, in script order — never one-per-section', () => {
@@ -183,11 +199,12 @@ describe('the shot list', () => {
     expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
   })
 
-  it('names the type column "Footage type", never "Shot type"; the passage leads', () => {
+  it('names the type column "Footage type", never "Shot type"; Delivery follows the passage', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list')
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    expect(headers).toEqual(['#', 'Passage', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    // Delivery is a COLUMN, right after the passage as the CSV orders it (ADR 0058).
+    expect(headers).toEqual(['#', 'Passage', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
     expect(headers).not.toContain('Shot type')
     expect(headers).not.toContain('Camera')
   })
@@ -195,23 +212,46 @@ describe('the shot list', () => {
   it('offers the pack’s footage vocabulary on a row, not a hardcoded one', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list')
-    // The row's footage select (a passage row carries `data-shot-row-id`; the section
-    // banner's delivery select does not).
-    const footage = host.querySelector('[data-shot-row-id] .dl-select')
+    // The row's SECOND select is footage (its first is Delivery, ADR 0058).
+    const footage = host.querySelectorAll('[data-shot-row-id] .dl-select')[1]
     const optionValues = [...(footage?.querySelectorAll('option') ?? [])].map((o) => o.value)
     expect(optionValues).toEqual(['', ...PROFILE.footageTypes.map((type) => type.id)])
   })
 
-  it('states the DELIVERY per section, and nothing when the pack declares none', () => {
-    const { document } = withShot(doc(), 's1', 0, 3)
-    render(document, 'deliverable.shot-list')
-    const delivery = host.querySelector('.dl-shot-group__delivery select')
-    expect([...(delivery?.querySelectorAll('option') ?? [])].map((o) => o.textContent)).toContain(
+  it('states the DELIVERY per ROW with the pack’s own words, editing through the row seam', () => {
+    // The trade keys delivery to the item, never the group (AV audio columns, rundown
+    // PKG/VO/SOT — research/shot-lists-av-scripts-and-paper-edits.md §5), so the select
+    // sits in the row like every other per-row fact and edits by ROW id.
+    const onEditShotRow = vi.fn()
+    const { document, rowId } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list', { onEditShotRow })
+    const delivery = host.querySelector<HTMLSelectElement>('[data-shot-row-id] .dl-select')!
+    expect(delivery.getAttribute('aria-label')).toBe('Delivery for this shot')
+    expect([...delivery.querySelectorAll('option')].map((o) => o.textContent)).toContain(
       'To camera 2',
     )
-    // A production with no delivery vocabulary shows no per-section delivery control.
+    act(() => {
+      delivery.value = 'delivery.to-camera-2'
+      delivery.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(onEditShotRow).toHaveBeenCalledWith(rowId, 'delivery', 'delivery.to-camera-2')
+  })
+
+  it('the Delivery column disappears when the production declares no vocabulary', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
-    expect(host.querySelector('.dl-shot-group__delivery')).toBeNull()
+    const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
+    expect(headers).toEqual(['#', 'Passage', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+  })
+
+  it('the group banner carries the locator and NOTHING else — no control in a scene header', () => {
+    // The 2026-08-21 pass found no tool documents an editable control in a scene
+    // header (§4 of the corpus entry); the banner is for sorting, the work is the rows.
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list')
+    const banner = host.querySelector('.dl-shot-group__head')!
+    expect(banner.querySelectorAll('select, input')).toHaveLength(0)
+    expect(banner.querySelectorAll('button')).toHaveLength(1) // the locator alone
   })
 
   it('the section banner is a LOCATOR — it jumps to the writing, it does not open a copy', () => {

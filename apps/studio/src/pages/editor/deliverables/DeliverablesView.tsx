@@ -33,7 +33,6 @@ import {
   translationSectionBodies,
   translationsOf,
   removePronunciationTerm,
-  sectionDelivery,
   setPronunciationField,
   setShortPlanField,
   shortDuration,
@@ -48,6 +47,7 @@ import {
   type ExportedFile,
   type Format,
   type ScreenNote,
+  type ShotRowField,
   type StudioDocument,
   type Translation,
 } from '@katib/core'
@@ -92,11 +92,10 @@ export interface DeliverablesViewProps {
   /** Copy the linked source Material's exact words into a quote card (de-personalization #5). */
   onPullSourceQuote: (id: string) => void
   onRemoveScreenNote: (id: string) => void
-  /** Patch one shot row's hand-typed fields, by its own id (ADR 0025 addendum). */
-  onEditShotRow: (id: string, field: 'visual' | 'footageType' | 'source' | 'notes', value: string) => void
+  /** Patch one shot row's hand-typed fields, by its own id (ADR 0025 addendum) —
+   *  `delivery` among them (`FR-U264`, on the row per ADR 0058). */
+  onEditShotRow: (id: string, field: ShotRowField, value: string) => void
   onRemoveShotRow: (id: string) => void
-  /** Set (or clear) one section's delivery mark (`FR-U264`, per-section). */
-  onSetSectionDelivery: (sectionId: string, value: string) => void
   /** The shot row just created, so the list can reveal it and focus its first field. */
   newShotRowId?: string | null
   onNewShotRowRevealed?: () => void
@@ -221,7 +220,6 @@ function ShotList({
   node,
   onEditShotRow,
   onRemoveShotRow,
-  onSetSectionDelivery,
   onLocateSection,
   newShotRowId,
   onNewShotRowRevealed,
@@ -230,17 +228,17 @@ function ShotList({
   const columns = profile.shotColumns
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const hasDelivery = profile.deliveryMarks.length > 0
-  // The columns a passage row fills: # · Passage · Visual · Footage type · Source ·
-  // Notes · (remove). Delivery is not among them — it is per-SECTION now (ADR 0025
-  // addendum), stated once in each section's group header.
-  const rowColumns = 7
+  // The columns a passage row fills: # · Passage · Delivery · Visual · Footage type ·
+  // Source · Notes · (remove). Delivery is per-ROW (`FR-U264`, ADR 0058 — the AV
+  // audio-column shape), sitting right after the passage as it does in the CSV, and the
+  // whole column disappears when the production declares no delivery vocabulary.
+  const rowColumns = hasDelivery ? 8 : 7
 
-  // One group per SECTION, in script order — the standard grouped-by-scene shot list. A
-  // group states the section and its one per-section Delivery (FR-U264, so delivery is
-  // always settable per section, not only where a passage is marked), then its marked
-  // beats. When the production has no delivery vocabulary, only sections that actually
-  // carry a marked passage appear. Orphan rows (a section since removed) trail at the end,
-  // kept so nothing the writer typed vanishes.
+  // One group per SECTION THAT HAS ROWS, in script order — the standard grouped-by-scene
+  // shot list, populated on demand: no surveyed tool draws an empty scene group
+  // (research/shot-lists-av-scripts-and-paper-edits.md, "UI and presentation"), and with
+  // delivery on the row (ADR 0058) an empty group has nothing left to carry. Orphan rows
+  // (a section since removed) trail at the end, kept so nothing the writer typed vanishes.
   const groups = useMemo(() => {
     const byId = new Map<string, typeof rows>()
     for (const entry of rows) {
@@ -251,15 +249,14 @@ function ShotList({
     const known = new Set(doc.sections.map((section) => section.id))
     const out: { sectionId: string; sectionTitle: string; orphan: boolean; entries: typeof rows }[] = []
     for (const section of doc.sections) {
-      const entries = byId.get(section.id) ?? []
-      if (entries.length > 0 || hasDelivery) {
-        out.push({
-          sectionId: section.id,
-          sectionTitle: section.title || 'Untitled section',
-          orphan: false,
-          entries,
-        })
-      }
+      const entries = byId.get(section.id)
+      if (!entries) continue
+      out.push({
+        sectionId: section.id,
+        sectionTitle: section.title || 'Untitled section',
+        orphan: false,
+        entries,
+      })
     }
     for (const entry of rows) {
       if (known.has(entry.sectionId)) continue
@@ -268,7 +265,7 @@ function ShotList({
       else out.push({ sectionId: entry.sectionId, sectionTitle: entry.sectionTitle, orphan: true, entries: [entry] })
     }
     return out
-  }, [rows, doc.sections, hasDelivery])
+  }, [rows, doc.sections])
 
   // Reveal a freshly-marked row and put the caret in its first field — ADR 0028's rule for
   // a new section, applied to a shot row; a state-flag-plus-effect, never a timer.
@@ -298,7 +295,11 @@ function ShotList({
           rather than left stale and duplicated (research/view-headers-and-standing-explainers.md). */}
 
       {groups.length === 0 ? (
-        <p className="w-empty dl-empty">Your script has no sections yet.</p>
+        <p className="w-empty dl-empty">
+          {doc.sections.length === 0
+            ? 'Your script has no sections yet.'
+            : 'Nothing marked yet. Select the words in the script a shot goes over, then add it — from the Insert menu or right-click.'}
+        </p>
       ) : (
         <div className="dl-table-scroll" ref={listRef}>
           <table className="dl-table dl-shot-table">
@@ -306,6 +307,7 @@ function ShotList({
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
                 <th scope="col" className="w-label">{columns.passage}</th>
+                {hasDelivery && <th scope="col" className="w-label">{columns.delivery}</th>}
                 <th scope="col" className="w-label">{columns.visual}</th>
                 <th scope="col" className="w-label">{columns.footageType}</th>
                 <th scope="col" className="w-label">{columns.source}</th>
@@ -315,9 +317,9 @@ function ShotList({
             </thead>
             {groups.map((group) => (
               <tbody key={group.sectionId}>
-                {/* One banner per section: the section (a locator) and — because delivery
-                    is per-SECTION (`FR-U264`, ADR 0025 addendum) — its one Delivery
-                    control, stated before the beats it governs. */}
+                {/* One banner per section WITH rows: the section, as a locator — nothing
+                    else, since delivery moved onto the rows below it (ADR 0058) and no
+                    surveyed tool edits anything in a scene header. */}
                 <tr className="dl-shot-group">
                   <th scope="colgroup" colSpan={rowColumns} className="dl-shot-group__head">
                     <button
@@ -327,33 +329,8 @@ function ShotList({
                     >
                       <Bidi>{group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}</Bidi>
                     </button>
-                    {/* Delivery is per-section; an orphan section is gone, so its delivery
-                        would be inert — the banner just carries its stranded rows. */}
-                    {hasDelivery && !group.orphan && (
-                      <span className="dl-shot-group__delivery">
-                        <span className="w-label" aria-hidden="true">{columns.delivery}</span>
-                        <select
-                          className="dl-select"
-                          aria-label={`${columns.delivery} for ${group.sectionTitle}`}
-                          value={sectionDelivery(deliverables, group.sectionId)}
-                          onChange={(event) => onSetSectionDelivery(group.sectionId, event.target.value)}
-                        >
-                          <option value="">—</option>
-                          {profile.deliveryMarks.map((option) => (
-                            <option key={option.id} value={option.id}>{option.label}</option>
-                          ))}
-                        </select>
-                      </span>
-                    )}
                   </th>
                 </tr>
-                {group.entries.length === 0 && (
-                  <tr>
-                    <td className="w-note dl-shot-empty" colSpan={rowColumns}>
-                      No shots marked in this section yet.
-                    </td>
-                  </tr>
-                )}
                 {group.entries.map((entry) => (
                   <tr key={entry.id} data-shot-row-id={entry.id}>
                     <td className="w-meta dl-table__num">{entry.ordinal}</td>
@@ -373,6 +350,25 @@ function ShotList({
                         </span>
                       )}
                     </th>
+                    {hasDelivery && (
+                      <td>
+                        {/* How THIS passage is performed (`FR-U264`, ADR 0058) — the same
+                            select, options and pack labels the group banner carried while
+                            delivery was per-section, now one per row like every other
+                            per-row fact beside it. */}
+                        <select
+                          className="dl-select"
+                          value={entry.row.delivery ?? ''}
+                          aria-label={`${columns.delivery} for this shot`}
+                          onChange={(event) => onEditShotRow(entry.id, 'delivery', event.target.value)}
+                        >
+                          <option value="">—</option>
+                          {profile.deliveryMarks.map((option) => (
+                            <option key={option.id} value={option.id}>{option.label}</option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"

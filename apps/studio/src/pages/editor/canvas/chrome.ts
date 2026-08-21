@@ -100,8 +100,13 @@ export interface CanvasChrome {
    * Shot-list passages (ADR 0025 addendum, drawn by ADR 0054) — the fourth member of
    * the same anchored family, the one B9(1) recorded as deliberately deferred: "a shot
    * anchor has no in-canvas decoration yet". Same shape, same detached gate.
+   *
+   * `delivery` is the row's own delivery mark as WRITER-FACING WORDS ("To camera 2"),
+   * resolved above the canvas (`FR-U264`, on the row per ADR 0058) — the canvas is told
+   * the word, never how to find it. Present only when the row has one; it draws the
+   * standing per-passage marker at this anchor's line.
    */
-  shots?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
+  shots?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean; delivery?: string }[]
   /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
@@ -139,13 +144,15 @@ export function chromeSignature(chrome: CanvasChrome): string {
   const sections = [...chrome.sections]
     .map(
       ([id, s]) =>
-        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}.${s.delivery ?? ''}`,
+        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}`,
     )
     .join(',')
   const comments = (chrome.comments ?? []).map((comment) => `${comment.id}.${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
   const passageLinks = (chrome.passageLinks ?? []).map((link) => `${link.id}.${link.sectionId}.${link.start}.${link.end}.${link.attached ? 1 : 0}`).join(',')
   const screenNotes = (chrome.screenNotes ?? []).map((note) => `${note.id}.${note.sectionId}.${note.start}.${note.end}.${note.attached ? 1 : 0}`).join(',')
-  const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}`).join(',')
+  // A shot's delivery rides in the fingerprint (ADR 0058): changing a row's mark must
+  // redraw its per-passage marker, exactly as the per-section signature once did.
+  const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}.${shot.delivery ?? ''}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
@@ -371,6 +378,40 @@ export function chromePlugin(box: ChromeBox): Plugin {
         // drawn — no more, no less.
         decorations.push(...anchoredMarkDecorations(doc, chrome))
 
+        // ---- the delivery markers, one per marked passage that has one ----------
+        // The marker is its OWN widget, standing, never revealed on hover: "To camera
+        // 2" that you have to hover to read is not a cue (ADR 0036 §2). Since ADR 0058
+        // it stands at its ROW's passage — the widget sits at the anchor's start, the
+        // same resolution the dashed underline draws from (`matchRanges`), so a section
+        // with three marked rows of two deliveries shows each at its own line. It is
+        // furniture beside the writing, like the tool row — View ▸ Marks does not
+        // govern it (that switch hides what is painted OVER the writer's words) — but a
+        // DETACHED row draws none, the underline's own gate: no range, no line to
+        // stand at.
+        for (const shot of chrome.shots ?? []) {
+          const delivery = shot.delivery ?? ''
+          if (!delivery || !shot.attached) continue
+          const range = matchRanges(doc, {
+            sectionId: shot.sectionId,
+            field: 'body',
+            start: shot.start,
+            end: shot.end,
+          })[0]
+          if (!range) continue
+          decorations.push(
+            Decoration.widget(
+              range.from,
+              () => buildDeliveryMarker(shot.id, delivery, chrome.handlers.onOpenDelivery),
+              {
+                key: deliveryMarkerKey(shot.id, delivery),
+                side: -1,
+                stopEvent: () => true,
+                ignoreSelection: true,
+              },
+            ),
+          )
+        }
+
         // ---- focus: the one paragraph that stays lit --------------------------
         if (chrome.focus) {
           const lit = litBlockAt(doc, state.selection.head)
@@ -405,24 +446,6 @@ export function chromePlugin(box: ChromeBox): Plugin {
                 offset + node.nodeSize,
                 { class: classes.join(' ') },
                 { section: id },
-              ),
-            )
-          }
-
-          // The delivery marker is its OWN widget, standing, never revealed on hover:
-          // "To camera 2" that you have to hover to read is not a cue (ADR 0036 §2).
-          const delivery = info.delivery ?? ''
-          if (delivery) {
-            decorations.push(
-              Decoration.widget(
-                offset + 1,
-                () => buildDeliveryMarker(id, delivery, chrome.handlers.onOpenDelivery),
-                {
-                  key: deliveryMarkerKey(id, delivery),
-                  side: -1,
-                  stopEvent: () => true,
-                  ignoreSelection: true,
-                },
               ),
             )
           }

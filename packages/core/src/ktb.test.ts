@@ -16,7 +16,6 @@ import {
   createShotRow,
   editScreenNote,
   editShotRow,
-  setSectionDeliveryMark,
   type MaterialItem,
 } from './document'
 import {
@@ -511,7 +510,8 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     record = createShotRow(record, 'section', 4, 11, { rowId: 'shot', anchorId: 'shot-anchor', now: NOW })
     record = editShotRow(record, 'shot', 'visual', 'Archive, control room')
     record = editShotRow(record, 'shot', 'footageType', 'footage.archival')
-    record = setSectionDeliveryMark(record, 'section', 'delivery.voice-over')
+    // The row's OWN delivery (`FR-U264`, ADR 0058) — the same edit seam as every field.
+    record = editShotRow(record, 'shot', 'delivery', 'delivery.voice-over')
     let value = deliverablesOf(record)
     value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
     value = setShortPlanField(value, 'section', 'title', 'The 2 a.m. test')
@@ -539,8 +539,8 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(shot?.anchor.quote).toBe('opening')
     expect(shot?.visual).toBe('Archive, control room')
     expect(shot?.footageType).toBe('footage.archival')
-    // Delivery is per-section now (ADR 0025 addendum), carried in its own map.
-    expect(record.deliveries?.section).toBe('delivery.voice-over')
+    // Delivery rides the row (`FR-U264`, ADR 0058), so it travels inside it.
+    expect(shot?.delivery).toBe('delivery.voice-over')
     // All four of a short's words survive the file, including the two ADR 0030 added.
     expect(record.shorts?.section).toEqual({
       title: 'The 2 a.m. test',
@@ -554,6 +554,34 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(note?.primary).toBe('Anatoly Dyatlov')
     expect(note?.anchor.quote).toBe('opening')
     expect(note?.anchor.sectionId).toBe('section')
+  })
+
+  it('accepts the pre-ADR-0058 per-section deliveries map, folds it onto the rows, and writes the new shape', () => {
+    // An archive written between the ADR 0025 addendum and ADR 0058 kept delivery once
+    // per SECTION. The importer accepts BOTH shapes: the old map is validated as
+    // strictly as ever, then read onto that section's rows that lack their own value —
+    // the same lossless fold `deliverablesOf` makes — and only the new shape is ever
+    // written back.
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const legacy = {
+      ...value,
+      shots: value.shots?.map(({ delivery: _delivery, ...row }) => row),
+      deliveries: { section: 'delivery.to-camera' },
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(legacy))))
+    const record = deliverablesOf(parsed.documents[0]!)
+    expect(record.shots?.[0]?.delivery).toBe('delivery.to-camera')
+    // Re-serializing what was imported writes rows-with-delivery and no map at all.
+    const rewritten = serializeKtb(deliverableBundle(record))
+    expect(rewritten).toContain('"delivery": "delivery.to-camera"')
+    expect(rewritten).not.toContain('"deliveries"')
+  })
+
+  it("a row's own delivery wins over the old map's section value in the fold", () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!) // row says voice-over
+    const legacy = { ...value, deliveries: { section: 'delivery.to-camera' } }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(legacy))))
+    expect(deliverablesOf(parsed.documents[0]!).shots?.[0]?.delivery).toBe('delivery.voice-over')
   })
 
   it('refuses a screen note whose anchor claims a section the file does not contain', () => {

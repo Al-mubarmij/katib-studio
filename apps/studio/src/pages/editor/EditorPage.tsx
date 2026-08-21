@@ -40,7 +40,6 @@ import {
   projectTypeIdOf,
   replaceAll,
   runChecks,
-  sectionDelivery,
   shotListRows,
   twoClocksMethod,
   videoPromise,
@@ -602,7 +601,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     addShotRow,
     editShotRow,
     removeShotRow,
-    setSectionDelivery,
     // The alternates, for the Shelf's new Takes lane (N5). They live in their own
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
@@ -695,21 +693,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeProjectType],
   )
   /**
-   * THE DELIVERY MARK, resolved for the canvas (`FR-U264`, ADR 0036 §2).
+   * THE DELIVERY MARK's words, resolved for the canvas (`FR-U264`; on the ROW per
+   * ADR 0058).
    *
-   * The canvas is told the WORD and never how to find it: the value lives in the
-   * document's deliverables record and the vocabulary is pack DATA, and neither of those
-   * is the canvas's business. A project whose type declares no deliverables — or a
-   * production with no delivery vocabulary — resolves to '' and the marker never draws.
+   * The canvas is told the WORD and never how to find it: the row's id lives in the
+   * deliverables record the canvas already reads, and the vocabulary is pack DATA,
+   * which is not the canvas's business. A project whose type declares no deliverables
+   * — or a production with no delivery vocabulary — resolves to '' and the marker
+   * never draws.
    */
   const deliveryLabelFor = useCallback(
-    (sectionId: string): string => {
-      if (!activeDocument || !deliverablesProfile) return ''
-      if (deliverablesProfile.deliveryMarks.length === 0) return ''
-      const id = sectionDelivery(deliverablesOf(activeDocument), sectionId)
-      return id ? deliveryMarkLabel(deliverablesProfile, id) : ''
+    (markId: string): string => {
+      if (!deliverablesProfile || deliverablesProfile.deliveryMarks.length === 0) return ''
+      return markId ? deliveryMarkLabel(deliverablesProfile, markId) : ''
     },
-    [activeDocument, deliverablesProfile],
+    [deliverablesProfile],
   )
   // The pack's own words for the anchored-record kinds, never invented here. Two
   // readers survive the selection bar's removal (ADR 0055): the View ▸ Marks row reads
@@ -916,19 +914,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
-  /**
-   * The canvas's delivery marker presses through to the shot list, which is that field's
-   * ONE home (ADR 0013; ADR 0036 §2). It is not a second control — exactly the rule N1
-   * applied to the role marker, which reveals the Inspector's own Role select rather
-   * than growing a duplicate of it in the canvas.
-   */
-  const openShotListRow = useCallback(() => {
-    setProjectView('deliverables')
-    setActiveDeliverableId('deliverable.shot-list')
-    setExpandedNodes((current) =>
-      activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
-    )
-  }, [activeDocId])
   /**
    * The research dock's state (ADR 0031, reworked as an accordion by ADR 0040).
    *
@@ -3294,7 +3279,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerFormatting={registerFormatting}
           onCanFormatChange={setCanFormatSelection}
           deliveryLabels={deliveryLabelFor}
-          onOpenDelivery={openShotListRow}
+          onOpenDelivery={openShotRow}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)
@@ -3423,7 +3408,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onRemoveScreenNote={removeScreenNote}
             onEditShotRow={editShotRow}
             onRemoveShotRow={removeShotRow}
-            onSetSectionDelivery={setSectionDelivery}
             newShotRowId={newShotRowId}
             onNewShotRowRevealed={() => setNewShotRowId(null)}
             onLocateSection={locateSection}
