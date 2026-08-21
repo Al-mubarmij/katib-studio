@@ -24,6 +24,7 @@ import {
   toEmailHtml,
   toMarkdown,
   toPlainText,
+  translationCoverage,
   translationSectionBodies,
   translationsOf,
   updateSection,
@@ -381,6 +382,59 @@ describe('translations are not the script', () => {
     expect(cues.length).toBeGreaterThan(0)
     expect(cues[0]?.sectionId).toBe(sectionId)
     expect(cues.map((cue) => cue.lines.join(' ')).join(' ')).toContain('اختُبر المفاعل')
+  })
+})
+
+/* ---- LANG-009: which sections are translated in each language ------------- */
+
+describe('translation coverage is presence, never a score', () => {
+  // Three sections, two of them with prose; the third is empty (nothing to translate).
+  const threeSections = (): StudioDocument => {
+    const base = doc('The hook.', 'Hook')
+    const first = base.sections[0]!
+    return {
+      ...base,
+      sections: [
+        { ...first, id: 's1', title: 'Hook', body: 'The hook.' },
+        { ...first, id: 's2', title: 'Context', body: 'The context.' },
+        { ...first, id: 's3', title: 'Empty', body: '   ' },
+      ],
+    }
+  }
+
+  it('counts non-blank sections per language, over only the sections that have prose', () => {
+    let ar = addTranslation([], { id: 'ar', language: 'Arabic', sections: {} })
+    ar = setTranslationSection(ar, 'ar', 's1', 'الخطاف.')
+    // s2 left untranslated; s3 is empty so it is not in the denominator at all.
+    const document = withTranslations(threeSections(), ar)
+    const coverage = translationCoverage(document.sections, translationsOf(document))
+
+    expect(coverage.sections.map((row) => row.id)).toEqual(['s1', 's2']) // s3 excluded
+    expect(coverage.languages).toEqual([{ id: 'ar', language: 'Arabic' }])
+    expect(coverage.counts).toEqual({ ar: 1 }) // 1 of 2
+    expect(coverage.sections[0]?.translatedIn).toEqual(['ar'])
+    expect(coverage.sections[1]?.translatedIn).toEqual([]) // s2 needs Arabic
+  })
+
+  it('reports every language a section is translated in, and a blank/whitespace value is untranslated', () => {
+    let list = addTranslation([], { id: 'ar', language: 'Arabic', sections: {} })
+    list = addTranslation(list, { id: 'fr', language: 'Français', sections: {} })
+    list = setTranslationSection(list, 'ar', 's1', 'الخطاف.')
+    list = setTranslationSection(list, 'fr', 's1', 'Le hook.')
+    list = setTranslationSection(list, 'ar', 's2', '   ') // whitespace only ⇒ not translated
+    const document = withTranslations(threeSections(), list)
+    const coverage = translationCoverage(document.sections, translationsOf(document))
+
+    expect(coverage.sections[0]?.translatedIn).toEqual(['ar', 'fr']) // s1 in both
+    expect(coverage.sections[1]?.translatedIn).toEqual([]) // s2 whitespace-only ⇒ neither
+    expect(coverage.counts).toEqual({ ar: 1, fr: 1 })
+  })
+
+  it('is empty when there are no languages', () => {
+    const coverage = translationCoverage(threeSections().sections, [])
+    expect(coverage.languages).toEqual([])
+    expect(coverage.counts).toEqual({})
+    expect(coverage.sections.every((row) => row.translatedIn.length === 0)).toBe(true)
   })
 })
 

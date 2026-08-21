@@ -206,7 +206,7 @@ one needs a small web check:
 
 | # | Feature | Extends | Corpus entry (reuse first) |
 |---|---|---|---|
-| 1 | Translation/caption **coverage view** (LANG-009) — which sections lack a translation/captions | Translations | `transcripts-captions-and-translation.md` |
+| 1 | ✅ **SHIPPED 2026-08-21 (ADR 0064)** — untranslated-sections readout (LANG-009): which sections lack a translation/captions | Translations | `transcripts-captions-and-translation.md` |
 | 2 | **Do-not-translate** marking (LEX-037) | Translations | `transcripts-captions-and-translation.md` |
 | 3 | **Translator's note** per paragraph (LEX-036) | Translations | `transcripts-captions-and-translation.md` |
 | 4 | Source-change **staleness flags** (LEX-035) — edit EN → its AR paragraphs marked stale | Translations | `transcripts-captions-and-translation.md` |

@@ -190,6 +190,18 @@ until each ships.
   destination · packet manifest stating what crossed and what was held back (meets B10/B11's
   honesty half) · per-recipient turnover packages.
 
+**Phase 3 — Arabic & translation, wave 1 · shipping log (2026-08-21).** The first-wave
+items land one gate-green commit each, cheapest first, each grounded in a real implementation
+and reusing a shipped control (grounding: five research passes, 2026-08-21). Owner decision
+on the per-text grain: exact-phrase for do-not-translate, whole-section for the note and the
+stale flag.
+- **LANG-009 — untranslated-sections readout — LANDED 2026-08-21 (ADR 0064).** A per-language
+  count ("Arabic — 1 of 2") + a section×language present/absent grid at the top of the
+  Translations page, reusing the source-lineage Coverage lens's "presence, not a verdict" form
+  (ADR 0004) and the shot-list table. Same fact answers "lacks captions in that language". No
+  new data, no machine translation, no score. Not titled "Coverage" (ADR 0039). Atlas LANG-009
+  adopted; **no `FR-U###` row moved**.
+
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:
 - **The Feature Register sweep — LANDED 2026-08-21 (ADR 0060).** The sweep verified all 100

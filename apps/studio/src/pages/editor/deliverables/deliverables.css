@@ -837,3 +837,36 @@
   inline-size: 100%;
   font-family: var(--w-font-reading);
 }
+
+/* ---- untranslated sections (LANG-009) --------------------------------------
+   A count + a per-section grid of what is present, above the pairing grid. It reuses
+   the shot-list table (`.dl-table`) and the source-lineage Coverage lens's honesty:
+   a plain tick for present, a muted dash for absent — no colour verdict (ADR 0004). */
+.dl-tr-cov {
+  margin-block-end: var(--w-space-6);
+}
+.dl-tr-cov__caption {
+  margin-block: 0 var(--w-space-2);
+}
+/* The shot-list table forces a 44rem min so its many columns scroll; the coverage table
+   has few columns, so it sizes to content and left-aligns rather than stretching. */
+.dl-tr-cov__table {
+  min-inline-size: auto;
+  inline-size: auto;
+}
+.dl-tr-cov__count {
+  font-weight: var(--w-weight-regular);
+}
+.dl-tr-cov__section {
+  font-weight: var(--w-weight-regular);
+  unicode-bidi: plaintext;
+}
+/* Present is a plain tick in reading ink; absent is a muted dash — the same quiet-not-
+   alarming treatment `.ed-cov-row.is-bare` uses, never red and never a badge. */
+.dl-tr-cov__cell {
+  text-align: center;
+  color: var(--w-ink-secondary);
+}
+.dl-tr-cov__cell.is-bare {
+  color: var(--w-ink-faint);
+}

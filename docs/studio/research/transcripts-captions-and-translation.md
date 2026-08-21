@@ -642,3 +642,39 @@ blank runs so nothing is reformatted. The caption chunker agrees (a blank line s
 caption). The pairing UI's unit moved to this paragraph on this evidence, splitting with the
 one canonical splitter; storage stays one string per section, so the model and the captions
 deriver are untouched.
+
+## Translation coverage / progress views — checked 2026-08-21 (LANG-009)
+
+_The owner adopted a "which sections still lack a translation/captions" readout (Atlas
+LANG-009, Phase 3). Checked how localization tools present coverage/progress, to lift the
+form rather than invent it — the corpus already surveyed these tools' editing layout above;
+this pass is specifically their progress/untranslated views._
+
+Every localization tool ships the same honest primitive: a COUNT (translated / total) plus
+a filtered LIST of the specific untranslated units — never an opaque quality score.
+
+- **Weblate** exposes translation state as plain filters — `state:empty` (untranslated)
+  and the named alias `is:untranslated` ("Untranslated strings"), plus a per-language
+  progress display; the words are "Untranslated" / "Not translated" / "Empty", never a
+  grade. Sources: [Weblate — Translating](https://docs.weblate.org/en/latest/user/translating.html),
+  [Weblate — Searching](https://docs.weblate.org/en/latest/user/search.html). Checked 2026-08-21.
+- **Crowdin**'s editor ships the filters "Untranslated" ("Show only strings without any
+  translations") and "All, Untranslated First", plus per-language progress bars on the
+  project overview. Source: [Crowdin — Online Editor](https://support.crowdin.com/online-editor/).
+  Checked 2026-08-21.
+- **Lokalise / Phrase** carry the same per-language completion tables (language · progress ·
+  counts), already noted in this entry's translation-UI pass — re-used, not re-bought.
+
+**Verdict: a coverage readout is a plain COUNT plus a per-unit present/absent list, never a
+score or colour grade.** This is also exactly what the studio's own source-lineage Coverage
+lens already does ("presence, not a verdict", `CoverageView.tsx`), so the form is in-house.
+
+**As shipped (LANG-009, ADR 0064):** a readout at the top of the Translations page — a
+per-language count ("Arabic — 1 of 2") and a section×language grid of what is present (a
+plain tick) vs absent (a muted dash), reusing the Coverage lens's "presence, not a verdict"
+treatment (ADR 0004) and the shot-list table (`.dl-table`). It is NOT titled "Coverage" to
+the writer — that word already names the source-lineage lens (ADR 0039); the surface reads
+"untranslated sections". The denominator is only sections that have prose (a section with no
+script text needs no translation), and "translated" = non-blank stored text — the same text
+a language's caption draft is built from, so "lacks a translation" and "lacks captions in
+that language" are one fact answered once. Zero machine translation, zero score.

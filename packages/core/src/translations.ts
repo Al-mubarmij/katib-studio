@@ -134,3 +134,56 @@ export function translationSectionBodies(
 ): { id: string; body: string }[] {
   return sections.map((section) => ({ id: section.id, body: translation.sections[section.id] ?? '' }))
 }
+
+/* ---- coverage: which sections are translated in each language (LANG-009) ------
+ *
+ * A plain readout of what is PRESENT, never a quality score — the same posture the
+ * source-lineage Coverage lens takes ("presence, not a verdict", ADR 0004), and the same
+ * shape every localization tool ships (Weblate's "untranslated strings", Crowdin's
+ * "Untranslated" filter and per-language progress). It is deliberately NOT called
+ * "coverage" to a writer — that word already names the source-lineage lens (ADR 0039);
+ * the surface reads "untranslated sections".
+ *
+ * Two honesty rules decide the arithmetic:
+ *  · The denominator is only sections that HAVE prose. A section with no script text
+ *    needs no translation, so it is never counted "untranslated" — the same sections the
+ *    caption deriver reads (an empty body contributes no captions).
+ *  · "Translated" is non-blank stored text for that section, which is exactly what a
+ *    language's caption draft is built from — so "this section lacks a translation" and
+ *    "this section lacks captions in that language" are the one fact, answered once.
+ */
+export interface TranslationCoverage {
+  /** The languages, in the order they were added. */
+  languages: { id: string; language: string }[]
+  /**
+   * Every section that has prose (the ones that need translating), in document order,
+   * with the ids of the languages that already carry its text.
+   */
+  sections: { id: string; title: string; translatedIn: string[] }[]
+  /** Per language id → how many of `sections` it has non-blank text for. */
+  counts: Record<string, number>
+}
+
+export function translationCoverage(
+  sections: readonly { id: string; title: string; body: string }[],
+  translations: readonly Translation[],
+): TranslationCoverage {
+  const languages = translations.map((translation) => ({
+    id: translation.id,
+    language: translation.language,
+  }))
+  const rows = sections
+    .filter((section) => section.body.trim() !== '')
+    .map((section) => ({
+      id: section.id,
+      title: section.title,
+      translatedIn: translations
+        .filter((translation) => (translation.sections[section.id] ?? '').trim() !== '')
+        .map((translation) => translation.id),
+    }))
+  const counts: Record<string, number> = {}
+  for (const translation of translations) {
+    counts[translation.id] = rows.filter((row) => row.translatedIn.includes(translation.id)).length
+  }
+  return { languages, sections: rows, counts }
+}
