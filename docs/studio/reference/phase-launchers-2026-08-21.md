@@ -27,9 +27,9 @@ uncertain rows, and finally the end-to-end acceptance run that closes the whole 
 
 | # | Phase | What it is | Size |
 |---|---|---|---|
-| 0 | Register sweep landing | Finish the recovered-feature sweep (ADR 0060) | S |
-| 1 | Settle the small decisions | A4, A5, A2b, A2d, A2e, A3 — decide + do the label-only ones | S |
-| 2 | Reconcile F7–F11 | Triage the old fix sequence against what shipped | S |
+| 0 | ✅ Register sweep landing | Finish the recovered-feature sweep (ADR 0060) — **DONE 2026-08-21** | S |
+| 1 | Settle the small decisions | A4, A5, A2b, A2d, A2e, A3 — decide + do the label-only ones (needs owner) | S |
+| 2 | ✅ Reconcile F7–F11 | Triage the old fix sequence against what shipped — **DONE 2026-08-21** (FIX-PHASES reconciliation) | S |
 | 3 | Arabic & translation, wave 1 | The richest adopted vein — cheap wins | M |
 | 4 | Honest derivation & inspection | "Show the basis, click any object" — studio identity | M |
 | 5 | Sourcing & disclosure | Sponsor line, rights, claim discipline (needs A4) | M |
@@ -142,6 +142,11 @@ show broader-than-one-user evidence (D8). Do not silently rename. Follow the Sha
 ```
 
 ## Phase 2 — Reconcile F7–F11 against what shipped
+
+**DONE 2026-08-21.** All F7–F11 cuts (C-058…C-097) verified against HEAD; findings are the
+[Reconciliation section of `FIX-PHASES.md`](production-run-2026-08-18-review/FIX-PHASES.md#reconciliation-of-f7f11-against-head--2026-08-21-phased-plan-phase-2)
+and summarised in the roadmap's carried-forward note; the owner-decisions it surfaced are
+OPEN-QUESTIONS §A6. ~8 closed, ~9 owner-decisions, ~10 → Phase 8, ~10 → Phase 10, ~3–4 → Phase 13.
 
 **Goal:** find what the old production-run fix sequence genuinely still needs, so later phases don't
 rebuild done work. **Items:** for each cut in F7 (honest words/readouts), F8 (bidi-safe strings), F9

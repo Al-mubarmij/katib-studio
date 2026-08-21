@@ -200,12 +200,17 @@ earlier sessions and NOT yet closed; the batches above must absorb or explicitly
   `FR-U267` transcript (ADR 0053 removed the code). The guard was updated in the same commit; the
   identity digest is unchanged. The four honest-half rows stay `later`. Brief (now decided):
   [`reference/feature-sweep-decisions-2026-08-21.md`](reference/feature-sweep-decisions-2026-08-21.md).
-- **The F7–F11 production-run fix phases**
-  ([`reference/production-run-2026-08-18-review/FIX-PHASES.md`](reference/production-run-2026-08-18-review/FIX-PHASES.md))
-  — F7 honest words/readouts, F8 bidi-safe strings everywhere, F9 a package a recipient can
-  use, F10 scroll/responsiveness triage, F11 the re-run. Planned, never formally reconciled:
-  F9 overlaps Batch B, F10 was partly absorbed by ADR 0050's scrollport, F11 overlaps Batch E.
-  A reconciliation pass must confirm what genuinely remains rather than assume they lapsed.
+- **The F7–F11 production-run fix phases — RECONCILED 2026-08-21** (phased-plan Phase 2; the full
+  per-cut verdicts are the [Reconciliation section of
+  `FIX-PHASES.md`](reference/production-run-2026-08-18-review/FIX-PHASES.md#reconciliation-of-f7f11-against-head--2026-08-21-phased-plan-phase-2)).
+  Every F7–F11 cut (C-058…C-097) was verified against HEAD. Result: ~8 cleanly closed (absorbed by
+  ADR 0049/0052/0056/0058/0038 and F4), ~9 are owner-decisions (now OPEN-QUESTIONS §A6), and the
+  genuine remainder is **~10 for Phase 8** (F9 index/format-true/quote-doubling/caption-header
+  package defects), **~10 for Phase 10** (F7 checks/labels/"Shelf" rename/version-label + **F8's
+  non-DOM bidi-isolation seam, the largest single item** + F10's Quote-cards scroll residual), and
+  **~3–4 for Phase 13** (F11 re-run + code-unverifiable sightings). F7's honest-words pass is
+  mostly absorbed; F9's package correctness and F8's bidi seam are the two largest live remainders.
+  Phases 8/10/13 build from that list; nothing was rebuilt here.
 - **Roadmap Phase 3 unbuilt rows** (see Phase 3 above) — Read-aloud / "cold read" preview
   (+ typeset lenses), DOCX round-trip + cross-panel drag-to-link, and the reclaimed
   craft/reference set (piece-prep brief, title/hook + thumbnail pack, sensitivity/voice check,

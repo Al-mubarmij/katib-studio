@@ -24,6 +24,13 @@ current session, and for work to STOP after it. F2+ are planned here so nothing 
 each needs no new authorization — this document records the owner's adoption of the sequence —
 but each later phase still ships one at a time, gate-green, in order, unless the owner reorders.
 
+> **Reconciled 2026-08-21 (phased-plan Phase 2).** F1–F6 shipped; **F7–F11 were never formally
+> run, and a great deal shipped since** (the owner feedback pass, ADRs 0050–0059, the
+> de-personalization pass, the four guard tables). Every F7–F11 cut was verified against HEAD.
+> **See the [Reconciliation section at the end of this file](#reconciliation-of-f7f11-against-head--2026-08-21-phased-plan-phase-2).** The F7–F11 planning text below is
+> kept as the record of what was planned; the reconciliation is the authority on what genuinely
+> remains and where it now belongs.
+
 ---
 
 ## F1 — The research pane: materials beside the script  *(owner priority #1)*
@@ -503,3 +510,100 @@ trust that controls mean what they say — it also unblocks honest verification 
 F5 and F6 are the owner's remaining named directives, in the order he gave them. F7–F9 are
 correctness of words, strings and the delivered package. F10 is triage that needs the earlier
 fixes landed to avoid chasing ghosts. F11 closes the ledger and nothing ships "assumed gone".
+
+---
+
+## Reconciliation of F7–F11 against HEAD — 2026-08-21 (phased-plan Phase 2)
+
+**Why.** F1–F6 shipped; F7–F11 were planned 2026-08-18 and never formally closed, and a great
+deal shipped since (the owner feedback pass, ADRs 0050–0059, the de-personalization pass, the
+four guard tables). This pass verified **every F7–F11 cut against HEAD** so later phases do not
+rebuild done work. Five subagents each verified a contiguous C-range with positive controls
+(the OLD symptom is gone AND the new behaviour exists), applying the **owner-decisions-outrank-the-record**
+rule: a shipped behaviour a later ADR deliberately chose is **DECISION** or **ABSORBED**, never a
+defect. Read-only — nothing was built.
+
+**Legend.** `DONE`/`ABSORBED` = closed (cite the work that closed it). `DECISION` = the owner's
+call, not a defect — decide, don't build. `OPEN` = a genuine remaining defect, with its
+destination phase (8 = Hand off completeness · 10 = chrome & string honesty · 13 = acceptance
+re-run). `ARTIFACT` = a verification-harness artifact, not a studio defect.
+
+### F7 — honest words, honest readouts
+
+| C | What it was | Verdict | Evidence / where it goes |
+| --- | --- | --- | --- |
+| C-058 | Library card counts go stale | **ABSORBED** | ADR 0049 rebuilt the front door; live count via core's one `groupDocumentsByProject`; no word-count card; last-worked honest |
+| C-059 | Craft beat-ticks flip the doc to "Unsaved changes" | **DECISION** | `toggleBeat`→`applyEdit` by design since 2026-08-12 (a beat mark IS document state); F7 named it an owner fork (park the record, or drop the ticks) — coherent as shipped, owner rules |
+| C-060 | Checks panel: stale count · day-vs-year false positive · generic numeral sentence | **OPEN** → 10 | `checks` invalidated only on manual run; `findNumbers` still flags nearby day/year with one generic template (`checks.ts`) |
+| C-061 | Word count didn't reconcile after a large delete | **OPEN** → 13 | `wordCount` is a pure `useMemo` recomputed every edit — derivation sound, so likely a harness artifact; confirm at the re-run |
+| C-062 | Packaging "Chosen / Choose N" mixes a state label with position labels | **OPEN** → 10 | `PackagingView` still renders `'Chosen'` vs "Choose "+n; the radio refactor changed the mechanism, not the words |
+| C-063 | "Shelf" names storage but holds checks (Findings/Rhythm) | **OPEN** → 10 | `Shelf.tsx` aria-label/label still "Shelf"; no ADR renames it, vocabulary table doesn't reserve it (label-only rename + a reserved-word row) |
+| C-064 | File▸Rename = document only; project rename is an unsignposted top-bar double-click | **OPEN (partial)** → 10 | ADR 0049 §4 gave the Library row a visible "Rename"; the in-editor path is unchanged (File▸Rename document-only, `ProjectBar` `onDoubleClick`) |
+| C-065 | "Long video" one string = type + default name + heading; badge unseparated | **ABSORBED** | ADR 0049 renamed → "YouTube video", removed the project-name row, made the type a separate stamp gapped from a bidi-isolated name |
+| C-066 | New sections "Untitled section" (leaks to files); heading==role; red role tag; jammed vs RTL | **OPEN (partial)** → 8 | Canvas visuals fixed (N10/ADR 0039: accent not red, gapped, marker suppressed when title==role). **Residual:** literal "Untitled section" still ships into `shot-list.html` and chapter labels |
+| C-067 | Same version shows raw ISO in the A/B picker but localized two lines down | **OPEN** → 10 | A/B strip prints `v.label` raw; an auto-save's label defaults to the raw ISO `createdAt`, while the row below uses `toLocaleString()` |
+| C-068 | Quote-card Source field pre-fills an instructional paragraph | **ABSORBED** | ADR 0052 rebuilt the card; `makeScreenNote` defaults empty; Source now uses a derived placeholder, not a prefill |
+| C-069 (in-app) | Derived docs relabel roles with no explanation; all four titled "Script —" | **DECISION** | By design ADR 0038 (N9): distinct `{title} — {format}` suffixes, skeleton titled from the target format's own slots, `LineageLine` states provenance + Help. Reopen only if the owner wants it changed |
+| C-070 | Unexplained instruments (Take, Held Beats, Rhythm, prompt-deck counter, pronunciation rows, Memory stale-selection) | **OPEN (partial)** → 10 | Pattern absorbed (ADR 0034/0056 Help doors; Memory selection kept; Rhythm aria-labels). **Residual:** inline Help doors for the craft-drawer instruments, a prompt-deck counter, pronunciation-row distinguishability — needs a browser pass |
+| C-071 | "Direct quotation" purpose had to be reasoned out; no field help | **ABSORBED** | Field placeholder states purpose; ADR 0056 moved the explanation to the Help "research" page (asserted in `helpContent.test.ts`) |
+| C-072 | Role list has no neutral mid-content role (no "Chapter"/"Section") | **DECISION** | Video-script `structureTemplate` is hook/context/payoff/sponsor/cta only, so a long script's middle sections sit at "No role"; a pack-data change awaiting the owner (relates to Phase 9 seed-structure) |
+| C-079 | Delivery badge appears in the manuscript unannounced | **ABSORBED** | ADR 0058 reworked delivery into a followable per-passage gutter marker at the exact row the writer edits; the surprise section badge is gone |
+| C-088 | Derived docs should state ADR 0038's verbatim promise on arrival | **ABSORBED** | Arrival notice "The words are copied — this document is yours now, and the script is untouched" (ADR 0038). It is a transient toast; a *persistent* verbatim line is a small optional Phase-10 add if the owner wants it |
+| C-094 | Search that excludes names should say so | **OPEN** → 10 | `searchDocuments` reads only `section.body`; the placeholder and empty state never state that titles/section-titles/project-names are out of scope |
+
+### F8 — bidi-safe strings everywhere
+
+| C | What it was | Verdict | Evidence / where it goes |
+| --- | --- | --- | --- |
+| C-040 (toast) | Arabic zip filename rendered reversed in the Hand-off success toast | **ABSORBED** | F4 removed the raw filename from `handoffMessage()`; the filename is rendered through `<Bidi>`/`<bdi>` isolate |
+| C-078 | RTL/bidi faults in generated **plain-text** strings and files | **OPEN** → 10 | The DOM `Bidi` seam predates the run and isolates on-screen text, but **non-DOM composed output** (toasts, generated filenames-in-messages, CSV/`.txt` lines) has no isolation seam — `deliverableExports.ts` writes no directional marks; `isolateNoticeText` covers only held-beat notices. This is F8's actual mandate and it is unbuilt |
+
+### F9 — a package a recipient can use
+
+| C | What it was | Verdict | Evidence / where it goes |
+| --- | --- | --- | --- |
+| C-069 (package) | Filenames start "project-"; "script" appears in all four folders | **DECISION** | By design ADR 0037 (N8): each document gets a distinctly-named, collision-disambiguated folder; the entry prefix is the real project slug; "project-" is only the honest empty-slug fallback for the run's Arabic-titled project (real name is in the ZIP name + index) |
+| C-080 | Opt-in ticks silently held back brief/research/rights | **DECISION** | Default OFF for internal items; a per-item "held back — tick it to send it" report shipped (ADR 0027 preflight + N8), but the default itself (in vs out) is the unresolved owner call |
+| C-081 | Editor-handoff template: blank lower-thirds, unused Name/Role, bad CSV | **OPEN** → 8 | On-screen CSV header and the lower-third Name/Role model unchanged since before the run; the template still prints unused fields; no per-view export control |
+| C-082 | Derived text docs (Newsletter/Thread/Article) get full video paperwork | **OPEN** → 8 | The three text formats still declare `deliverableSetIds: ['publish.long-video']`; teleprompter/master/chapters/shot-list aren't empty-gated, so text docs still receive them. Format-true sets is a design decision |
+| C-083.1–.4 | Runtime · roles · keyword · promise not stated inside the package | **DECISION** | The metadata-lines-in-the-recipient-package cluster FIX-PHASES parked as owner-decisions; not added |
+| C-083.5 | Chapters and description ship uncross-referenced | **OPEN** → 8 | Two separate serializers, no cross-reference |
+| C-083.7 | Plain-text quote card doubles quote marks | **OPEN** → 8 | `quoteCardsText` wraps unconditionally in `“…”`, doubling whenever the content already has quotes |
+| C-083.11 | Captions carry four English instruction lines, even in a per-language file | **OPEN** → 8 | `captionFile` header is always English; the "Delete these first lines" note mitigates but the English-in-an-Arabic-file trap persists |
+| C-083.12 | Index page is English-only | **OPEN** → 8 | `publishIndexHtml` is hard `<html lang="en">` |
+| C-083.13 | Index undated / raw ISO stamp | **OPEN** → 8 | `generatedAt` printed raw as an ISO string |
+| C-083.14 | 10 distinct descriptions across 42 files (index describes by repeated per-item note) | **OPEN** → 8 | Index repeats the per-item note across files and folders instead of a distinct per-file description |
+| C-083.6 / .8 / .9 / .10 | Local path ships · pronunciation IPA empty · respelling Arabic-only · a pronunciation row is a source note | **OPEN (data-origin)** → 8 | The serializers reproduce the writer's own input faithfully; any "fix" is an optional UX warning or field-shape change, not a serializer correction |
+| C-084 | Shorts have no in/out, no aspect/safe-area geometry; shot-list grain | **DECISION** | Deliberate pre-production posture (`deliverableSpecs.ts` states it holds no safe-area geometry); in/out + aspect is new capability (owner scope). The "one row per section" half is **ABSORBED** by the ADR 0025 addendum (one row per marked passage) |
+| C-085 | Captions 42-char / dangling-word splitter rules | **OPEN (verify)** → 8 | The wrap rules already exist and **predate** the run (`captions.ts`, `balancePair`); ADR 0053 only refactored the wrapper. Residual is narrow: verify output, plus two by-design gaps (a single word >42 graphemes over-runs; a leftover single-line cue isn't balanced). The English-header half is handled |
+| C-086 | Digit-to-words in derived docs vs ADR 0038's no-rewrite promise | **DECISION** | `copySection` copies the body verbatim; adding normalization would rewrite writer-visible text (an ADR 0008/0038 tension) — owner's call |
+| C-087 | Pre-flight warnings should name their document | **ABSORBED** | `PublishView` prefixes "{title} — {message}" when many docs; job-scoped findings say so once (ADR 0037) |
+
+### F10 — scroll and responsiveness triage
+
+| C | What it was | Verdict | Evidence / where it goes |
+| --- | --- | --- | --- |
+| C-077 | Panel scroll freezes · Packaging won't scroll · Quote-cards Page-Up | **OPEN (partial)** → 10 (+13) | Packaging false-bottom **absorbed** by ADR 0050's scrollport (`.pk-view` is a scrollport citizen). The "unresponsive-renderer freezes" and "wheel dead on some panels" are **likely harness artifacts** (needs a real-browser repro at Phase 13); the Quote-cards mid-scroll Page-Up + the blank-band-with-duplicate-pinned-comment look like genuine Phase-10 defects |
+| C-092 | Automation artifacts (scale offsets, misfiring edits, synthetic Enter) | **ARTIFACT** → 10 | Self-declared by the run; the scale-offset root was already fixed by F4 (HANDOFF constraint 7). Only a formal ledger closure is owed |
+
+### F11 — the re-run
+
+| C | What it was | Verdict | Evidence / where it goes |
+| --- | --- | --- | --- |
+| C-095 | Never-tested surfaces recorded for completeness | **OPEN** → 13 | The re-run's own job by nature; F11 never ran |
+| C-097 | Process facts from handoffs a fixer must keep | **OPEN** → 13 | Same — belongs to the acceptance re-run |
+
+### The genuine remaining list
+
+- **Phase 8 (Hand off completeness) — F9 package defects, plus one F7 residual.** C-066 residual (literal "Untitled section" leaking into `shot-list.html` + chapter labels), C-081 (editor-handoff unused fields + CSV), C-082 (format-true deliverable sets so text docs stop getting video paperwork), C-083.5 (cross-reference chapters↔description), C-083.7 (unconditional quote-mark doubling), C-083.11 (English caption header in a per-language file), C-083.12 (index `lang="en"`), C-083.13 (index date format), C-083.14 (distinct per-file descriptions), C-085 (verify caption wrap output + the two by-design gaps). **Data-origin, optional UX warnings only:** C-083.6/.8/.9/.10. These fold into **Phase 8** alongside Theme-6 / Batch-B packet work — do the packet once.
+- **Phase 10 (chrome & string honesty) — F7/F8/F10 debt.** C-060 (checks staleness + date false-positive), C-062 ("Chosen/Choose" grammar), C-063 ("Shelf" rename), C-064 (editor-side project-rename signposting), C-067 (version A/B raw-ISO label), C-070 residual (instrument Help doors + prompt-deck counter + pronunciation rows), C-094 (search states its excluded scope), **C-078 (the F8 non-DOM bidi-isolation seam — the single biggest F8 item)**, C-077 residual (Quote-cards Page-Up + blank-band), C-092 (formal artifact-ledger closure). Note **B7d** (File menu can't scroll past 720px, OPEN-QUESTIONS §B) is already routed to Phase 10 and is a distinct real scroll defect, not a C-077 sighting.
+- **Phase 13 (acceptance re-run) — F11 + code-unverifiable.** C-061 (word-count-after-delete, likely artifact — confirm), C-095, C-097, and the C-077 "freeze/wheel-dead" sightings that need a real-browser repro before they can be closed or filed.
+
+### Owner-decisions this pass surfaced (decide, don't build)
+
+Not defects — each is a call only the owner can make; raised in **OPEN-QUESTIONS §A6** so they are not lost:
+**C-059** (do craft beat-ticks mark the document dirty, or park their record / drop the ticks — coherent as shipped), **C-072** (a neutral "Chapter"/"Section" role so long-script middle sections aren't "No role" — relates to Phase 9 seed-structure), **C-080** (Hand-off default: include-in vs hold-back for brief/research/rights), **C-083.1–.4** (state runtime/roles/keyword/promise inside the recipient package, or not), **C-084** (Shorts in/out + aspect/safe-area — currently a deliberate pre-production exclusion), **C-086** (digit-to-words in derived docs vs the no-rewrite promise), and **C-069** (both halves are by-design ADR 0037/0038 output the QA disliked — reopen only if the owner wants the shared "Script —" prefix or the empty-slug "project-" filename changed). **C-088** carries an optional sub-decision (a *persistent* verbatim line vs the shipped transient toast).
+
+### Net
+
+Of the ~35 F7–F11 cuts: **~8 are cleanly closed** (C-058, C-065, C-068, C-071, C-079, C-087, C-088-substance, C-040-toast), **three more are partly closed with a real residual** (C-066, C-070, C-085), **~9 are owner-decisions** (above), and the genuine remaining defects are **~10 for Phase 8** (the package/index/format-true work) and **~10 for Phase 10** (checks, labels, the "Shelf" rename, the version-label format, and — the largest — F8's non-DOM bidi-isolation seam), with **~3–4 left for the Phase 13 re-run**. F7's "honest words" pass is mostly **absorbed** by ADR 0056/0049/0039/0052; F9's index/format-true correctness and F8's non-DOM bidi seam are the two largest genuine remainders. **Nothing here is built** — this is the triage that keeps Phases 8/10/13 from rebuilding done work.

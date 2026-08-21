@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -148,6 +148,37 @@ for exactly this job. The owner deferred the choice.
 0039's rule is one word, one meaning, and that table has already caught a collision
 nobody knew about. A rename is label-only: ids, fields and classes never move, and per
 D8 a rename needs broader-than-one-user evidence.
+
+### A6. Owner-decisions surfaced by the F7–F11 reconciliation (2026-08-21)
+
+The phased-plan Phase 2 reconciliation of the F7–F11 fix cuts against HEAD found seven items
+that are **owner-decisions, not defects** — a shipped behaviour a later ADR chose, or a call the
+old fix plan itself parked for the owner. They are raised here so a decision session can settle
+them; the full evidence is the [Reconciliation section of
+`FIX-PHASES.md`](../reference/production-run-2026-08-18-review/FIX-PHASES.md#reconciliation-of-f7f11-against-head--2026-08-21-phased-plan-phase-2).
+
+- **C-059 — do craft beat-ticks mark the document "Unsaved"?** Toggling a 15-beat tick runs an
+  `applyEdit`, so it dirties the document. That is coherent (a beat mark IS document state) and
+  predates the finding, but F7 named it a fork: keep it, park the record outside the dirty flag,
+  or drop the ticks. Owner's call; no silent change.
+- **C-072 — a neutral "Chapter"/"Section" role.** The Video-script structure is hook/context/
+  payoff/sponsor/cta only, so a long script's middle sections sit at "No role". A pack-data
+  addition, and it overlaps the **Phase 9 seed-structure** work — decide there or before it.
+- **C-080 — Hand-off default for brief/research/rights:** included by default, or held back by
+  default (the current posture, with a per-item "tick it to send it" report)?
+- **C-083.1–.4 — metadata inside the recipient package:** should the package state the runtime,
+  the roles, the keywords, and ADR 0038's verbatim promise, or stay silent on them?
+- **C-084 — Shorts geometry:** in/out points and aspect/safe-area are currently a deliberate
+  pre-production exclusion (the studio ends at Hand off). Confirm that stands, or scope it in.
+- **C-086 — digit-to-words in derived documents:** normalising numerals would rewrite the writer's
+  own words, against ADR 0038's no-rewrite promise. Keep verbatim (current), or normalise?
+- **C-069 — derived-doc "Script —" titles and the "project-" empty-slug filename** are by-design
+  ADR 0037/0038 output the original QA disliked. Reopen only if the owner wants the shared "Script
+  —" prefix or the empty-slug fallback changed. (**C-088** carries a minor sub-decision: the
+  verbatim-copy statement ships as a transient toast — add a *persistent* on-page line, or not?)
+
+**To close each:** the owner rules; the label-only / pack-data ones can then land in their owning
+phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 
 ---
 
