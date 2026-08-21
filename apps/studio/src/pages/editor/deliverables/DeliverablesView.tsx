@@ -10,7 +10,11 @@
  * language at a time, paired per paragraph). Its untranslated-sections readout (LANG-009)
  * is the same file's "Translation coverage / progress views" pass (Weblate/Crowdin: a
  * plain count + a per-unit present/absent list, never a score), drawn in the source-
- * lineage Coverage lens's own "presence, not a verdict" form (ADR 0004).
+ * lineage Coverage lens's own "presence, not a verdict" form (ADR 0004). Its source-
+ * change staleness flag (LEX-035) is the same file's "Source-change staleness" pass —
+ * gettext PO's `fuzzy` flag, Weblate's "Needs editing", Poedit's "Needs Work" — drawn in
+ * the shot list's own detached-warning span (`.w-note--loud.dl-warn`, just below) with a
+ * plain "Mark reviewed" button; never the jargon, never a colour or dot.
  * Precedent: the "Add a language" step is a picker over a curated BCP 47 language list —
  * the shape a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara),
  * transcribed as a native `<select>` (research/register-and-language-variety.md, LANG-011).
@@ -49,6 +53,7 @@ import {
   translationCaptionsText,
   translationCoverage,
   translationSectionBodies,
+  translationStaleness,
   translationsOf,
   type NumeralSystem,
   removePronunciationTerm,
@@ -145,7 +150,12 @@ export interface DeliverablesViewProps {
    *  (LANG-011, LEX-015). Shown only for an Arabic language; residue-free in core. */
   onSetTranslationRegister: (id: string, register: string) => void
   onSetTranslationNumerals: (id: string, numerals: string) => void
-  onSetTranslationSection: (id: string, sectionId: string, text: string) => void
+  /** `sourceBody` is the section's current source text, captured as this section's
+   *  staleness fingerprint (LEX-035) — the writer just translated against it. */
+  onSetTranslationSection: (id: string, sectionId: string, text: string, sourceBody: string) => void
+  /** "Mark reviewed" (LEX-035): re-capture a section's fingerprint without touching its
+   *  translated text — the human confirmation that clears "Source changed — re-check". */
+  onMarkTranslationReviewed: (id: string, sectionId: string, sourceBody: string) => void
   /** Open a child node by id, from the overview's own list. */
   onOpen: (id: string) => void
 }
@@ -729,6 +739,7 @@ function Translations({
   onSetTranslationRegister,
   onSetTranslationNumerals,
   onSetTranslationSection,
+  onMarkTranslationReviewed,
 }: NodeProps) {
   const translations = useMemo(() => translationsOf(doc), [doc])
   // A translation's BCP 47 code decides whether the register + numeral choices show — the
@@ -950,18 +961,42 @@ function Translations({
                 the script, which side is the language being typed into. */}
             <div className="dl-tr-grid__head w-label">Original (the script)</div>
             <div className="dl-tr-grid__head w-label">{selected.language.trim() || 'Untitled language'}</div>
-            {doc.sections.map((section) => (
-              <Fragment key={section.id}>
-                <div className="dl-tr-group" data-tr-section={section.id}>
-                  <Bidi>{section.title || 'Untitled section'}</Bidi>
-                </div>
-                <TranslationSectionRows
-                  section={section}
-                  translation={selected}
-                  onSetSection={(sectionId, text) => onSetTranslationSection(selected.id, sectionId, text)}
-                />
-              </Fragment>
-            ))}
+            {doc.sections.map((section) => {
+              // Source-change staleness (LEX-035): has the English changed since this
+              // section's translation was last confirmed against it? Whole-section grain
+              // (owner decision) — reused shot-list warning span, never a colour or dot.
+              const stale = translationStaleness(section, selected)
+              return (
+                <Fragment key={section.id}>
+                  <div className="dl-tr-group" data-tr-section={section.id}>
+                    <div className="dl-tr-group__title">
+                      <Bidi>{section.title || 'Untitled section'}</Bidi>
+                    </div>
+                    {stale && (
+                      <div className="dl-tr-group__stale">
+                        <span className="w-note w-note--loud dl-warn dl-warn--inline">
+                          Source changed — re-check.
+                        </span>
+                        <button
+                          type="button"
+                          className="ed-control dl-btn dl-btn--quiet"
+                          onClick={() => onMarkTranslationReviewed(selected.id, section.id, section.body)}
+                        >
+                          Mark reviewed
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <TranslationSectionRows
+                    section={section}
+                    translation={selected}
+                    onSetSection={(sectionId, text) =>
+                      onSetTranslationSection(selected.id, sectionId, text, section.body)
+                    }
+                  />
+                </Fragment>
+              )
+            })}
           </div>
         )
       )}

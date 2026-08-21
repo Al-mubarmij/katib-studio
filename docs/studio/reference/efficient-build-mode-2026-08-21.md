@@ -51,8 +51,8 @@ decides from the files each spec section names.
 ## What's left to finish the YouTube type (the burn-down map)
 
 Shipped this run: **LANG-009** (ADR 0064), **LEX-016** (ADR 0065), **COMIC-010** (ADR 0066),
-**LANG-011 + LEX-015** (ADR 0067, ADR 0068). Decisions recorded (0064-guide, `88174e8`). Order
-and sizes below; grounding spec per phase before building it.
+**LANG-011 + LEX-015** (ADR 0067, ADR 0068), **LEX-035** (ADR 0069). Decisions recorded
+(0064-guide, `88174e8`). Order and sizes below; grounding spec per phase before building it.
 
 **Phase 3 — Arabic & translation, wave 1 (in progress).** Remaining, in the owner's build order:
 - ✅ **LANG-011 + LEX-015 — SHIPPED 2026-08-21 (ADR 0067, ADR 0068).** Language is chosen from a
@@ -60,8 +60,9 @@ and sizes below; grounding spec per phase before building it.
   free-text); the register tag + numeral display profile show ONLY for an Arabic language
   (gated on the code). `toNumerals` in core; residue-free model; every `Translation.language`
   consumer kept working.
-- **LEX-035** source-change staleness — Sonnet. Per-section source fingerprint; the shot-list
-  detached-warning shape; "Mark reviewed" re-captures. Whole-section grain.
+- ✅ **LEX-035 — SHIPPED 2026-08-21 (ADR 0069).** Source-change staleness, whole-section grain: a
+  `reviewedSource` fingerprint per section, captured on translating or "Mark reviewed"; the
+  shot-list detached-warning shape; a missing fingerprint reads as not stale (ADR 0008).
 - **LEX-038** marks survive translation — Sonnet. Read existing per-section anchors, show beside
   the target; reuse the `.dl-locator` + count badge. No new data.
 - Queued after (owner to confirm): **LEX-036** translator's note (Sonnet, whole-section),

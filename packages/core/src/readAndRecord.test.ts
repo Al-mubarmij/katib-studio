@@ -16,11 +16,13 @@ import {
   marksOf,
   createShotRow,
   editShotRow,
+  markTranslationSectionReviewed,
   removeSection,
   replaceAll,
   setTranslationNumerals,
   setTranslationRegister,
   setTranslationSection,
+  translationStaleness,
   toNumerals,
   type NumeralSystem,
   shotListCsv,
@@ -522,6 +524,85 @@ describe('translation coverage is presence, never a score', () => {
     expect(coverage.languages).toEqual([])
     expect(coverage.counts).toEqual({})
     expect(coverage.sections.every((row) => row.translatedIn.length === 0)).toBe(true)
+  })
+})
+
+/* ---- LEX-035: source-change staleness, mirroring gettext's "fuzzy" flag --------- */
+
+describe('translation staleness is a plain flag, never a score (LEX-035)', () => {
+  const section = (body: string) => ({ id: 's1', body })
+
+  it('is NOT stale both directions: unchanged source stays clean, a changed source flags it', () => {
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', 's1', 'الخطاف.', 'The hook.')
+    const translation = list[0]!
+
+    // Direction 1: the source has not moved since the fingerprint was captured.
+    expect(translationStaleness(section('The hook.'), translation)).toBe(false)
+    // Direction 2: the writer edited the English afterwards.
+    expect(translationStaleness(section('The hook, rewritten.'), translation)).toBe(true)
+  })
+
+  it('a translated section with no stored fingerprint is not stale (tolerant migration, ADR 0008)', () => {
+    // A translation authored before this feature existed: text but no `reviewedSource`.
+    const legacy = addTranslation([], { id: 't1', language: 'Arabic', sections: { s1: 'الخطاف.' } })[0]!
+    expect(legacy.reviewedSource).toBeUndefined()
+    expect(translationStaleness(section('The hook, rewritten since.'), legacy)).toBe(false)
+  })
+
+  it('an untranslated section is never "stale" — LANG-009’s readout already says it needs work', () => {
+    const untranslated = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })[0]!
+    expect(translationStaleness(section('The hook.'), untranslated)).toBe(false)
+  })
+
+  it('reviewedSource is residue-free: set on a translated section, cleared when the text is blanked', () => {
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', 's1', 'الخطاف.', 'The hook.')
+    expect(list[0]?.reviewedSource).toEqual({ s1: 'The hook.' })
+
+    // Blanking the translated text removes the fingerprint too — nothing left to flag.
+    list = setTranslationSection(list, 't1', 's1', '', 'The hook.')
+    expect(list[0]?.reviewedSource).toBeUndefined()
+    expect('reviewedSource' in list[0]!).toBe(false)
+  })
+
+  it('setTranslationSection without a sourceBody leaves reviewedSource untouched (backward-compatible callers)', () => {
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', 's1', 'الخطاف.') // no 5th argument
+    expect(list[0]?.reviewedSource).toBeUndefined()
+    expect(translationStaleness(section('Anything at all.'), list[0]!)).toBe(false)
+  })
+
+  it('"Mark reviewed" re-captures the fingerprint and clears the flag, without touching the translated text', () => {
+    let list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    list = setTranslationSection(list, 't1', 's1', 'الخطاف.', 'The hook.')
+    // The English changed — the translation is now stale.
+    expect(translationStaleness(section('The hook, rewritten.'), list[0]!)).toBe(true)
+
+    list = markTranslationSectionReviewed(list, 't1', 's1', 'The hook, rewritten.')
+    expect(list[0]?.sections.s1).toBe('الخطاف.') // the translated text is untouched
+    expect(translationStaleness(section('The hook, rewritten.'), list[0]!)).toBe(false)
+  })
+
+  it('"Mark reviewed" is a no-op on a section with no translated text', () => {
+    const list = addTranslation([], { id: 't1', language: 'Arabic', sections: {} })
+    const after = markTranslationSectionReviewed(list, 't1', 's1', 'The hook.')
+    expect(after[0]?.reviewedSource).toBeUndefined()
+  })
+
+  it('reads a stored reviewedSource map tolerantly, dropping non-string or blank entries', () => {
+    const document = {
+      translations: [
+        {
+          id: 't1',
+          language: 'Arabic',
+          sections: { s1: 'الخطاف.' },
+          reviewedSource: { s1: 'The hook.', s2: 42, s3: '' },
+        },
+      ],
+    }
+    const translation = translationsOf(document)[0]!
+    expect(translation.reviewedSource).toEqual({ s1: 'The hook.' })
   })
 })
 

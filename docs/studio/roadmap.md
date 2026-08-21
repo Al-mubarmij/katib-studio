@@ -231,6 +231,18 @@ stale flag.
   stored string). Every existing `Translation.language` consumer keeps working (the display name
   is still `language`). `research/register-and-language-variety.md` (new) + a numerals section in
   `research/rtl-and-localization.md`. Atlas LANG-011 + LEX-015 adopted; **no `FR-U###` row moved**.
+- **LEX-035 — source-change staleness flag — LANDED 2026-08-21 (ADR 0069).** When a section's
+  English is edited after its translation was confirmed, that section flags "Source changed —
+  re-check" — mirroring gettext PO's decades-old `fuzzy` flag (Weblate "Needs editing", Poedit
+  "Needs Work"; never the TM "fuzzy match %" score). Grain is the WHOLE SECTION (owner
+  decision). A new optional `Translation.reviewedSource` map stores the exact reviewed source
+  `section.body` per section — the studio's own `RangeAnchor`/`ScreenNote` "store the exact
+  string, compare verbatim" idea at section grain — captured when the writer edits that
+  section's translation, and re-captured on a plain "Mark reviewed" click; it never overwrites
+  or re-translates. A missing fingerprint reads as NOT stale (ADR 0008, tolerant migration), so
+  no pre-existing translation is retroactively flagged. Reuses the shot list's own detached
+  warning span (`.w-note--loud.dl-warn`, no colour, no dot) and the `.dl-btn.dl-btn--quiet`
+  button shape — no new control. Atlas LEX-035 adopted; **no `FR-U###` row moved**.
 
 **Carried forward — reconcile so nothing is dropped (owner check, 2026-08-21).** Decided in
 earlier sessions and NOT yet closed; the batches above must absorb or explicitly re-defer each:

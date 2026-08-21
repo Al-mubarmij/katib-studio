@@ -596,6 +596,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setTranslationRegister,
     setTranslationNumerals,
     setTranslationSection,
+    markTranslationReviewed,
     addScreenNote,
     editScreenNote,
     pullScreenNoteSourceQuote,
@@ -3423,6 +3424,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetTranslationRegister={setTranslationRegister}
             onSetTranslationNumerals={setTranslationNumerals}
             onSetTranslationSection={setTranslationSection}
+            onMarkTranslationReviewed={markTranslationReviewed}
             onOpen={(id) => {
               setActiveDeliverableId(id)
               // Opening a child from the overview reveals its row in the tree too, so

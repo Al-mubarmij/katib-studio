@@ -65,6 +65,19 @@ export interface Translation {
    * other keyed record here.
    */
   sections: Record<string, string>
+  /**
+   * Per section, the exact source `section.body` at the moment this section's
+   * translation was last captured (LEX-035) — set when the writer edits that section's
+   * translation text, and re-set when they click "Mark reviewed". `translationStaleness`
+   * compares it against the LIVE source: a mismatch means the English changed since this
+   * translation was last confirmed against it, mirroring gettext's "fuzzy" flag. Residue-
+   * free like `Packaging.chapterLabels` (`packaging.ts`): a section with no fingerprint —
+   * never translated, or translated before this feature existed — carries no key, and
+   * `translationStaleness` treats that as NOT stale (ADR 0008, tolerant migration). Grain
+   * is the WHOLE SECTION (owner decision): there is no per-paragraph identity here, so
+   * any change anywhere in the section's source flags the whole section.
+   */
+  reviewedSource?: Record<string, string>
 }
 
 /**
@@ -142,6 +155,8 @@ export function translationsOf(doc: { translations?: unknown }): Translation[] {
     const register = readText(raw.register).trim()
     if (register) translation.register = register
     if (isNumeralSystem(raw.numerals) && raw.numerals !== 'latn') translation.numerals = raw.numerals
+    const reviewedSource = readSections(raw.reviewedSource)
+    if (Object.keys(reviewedSource).length > 0) translation.reviewedSource = reviewedSource
     list.push(translation)
   }
   return list
@@ -171,23 +186,67 @@ export function setTranslationLanguage(
   return list.map((item) => (item.id === id ? { ...item, language } : item))
 }
 
+/** Residue-free write of one section's fingerprint (LEX-035) — the same shape as
+ *  `setChapterLabel` (`packaging.ts`): a present value sets the key, blanking the
+ *  section's TEXT deletes it, and an emptied map is dropped rather than stored as `{}`. */
+function withFingerprint(
+  item: Translation,
+  sectionId: string,
+  text: string,
+  sourceBody: string,
+): Translation {
+  const reviewedSource = { ...(item.reviewedSource ?? {}) }
+  if (text) reviewedSource[sectionId] = sourceBody
+  else delete reviewedSource[sectionId]
+  const next: Translation = { ...item }
+  if (Object.keys(reviewedSource).length > 0) next.reviewedSource = reviewedSource
+  else delete next.reviewedSource
+  return next
+}
+
 /**
  * Set (or clear) one section's text for one language, residue-free: blanking it deletes
  * the section key rather than storing `''`, so a translation carries only the sections
  * the writer actually put words into.
+ *
+ * `sourceBody`, when given, is the section's CURRENT source text — captured as this
+ * section's staleness fingerprint (LEX-035) because the writer has just translated
+ * against it. Optional so every existing caller (including a translation that never
+ * touches staleness) keeps working unchanged; the studio surface always passes it.
  */
 export function setTranslationSection(
   list: readonly Translation[],
   id: string,
   sectionId: string,
   text: string,
+  sourceBody?: string,
 ): Translation[] {
   return list.map((item) => {
     if (item.id !== id) return item
     const sections = { ...item.sections }
     if (text) sections[sectionId] = text
     else delete sections[sectionId]
-    return { ...item, sections }
+    const next: Translation = { ...item, sections }
+    return sourceBody === undefined ? next : withFingerprint(next, sectionId, text, sourceBody)
+  })
+}
+
+/**
+ * "Mark reviewed" (LEX-035): re-capture a section's fingerprint against the CURRENT
+ * source without touching its translated text — the human confirmation that clears the
+ * staleness flag, mirroring gettext's manual `fuzzy` clear. A no-op on a section with no
+ * translated text yet (nothing to mark reviewed; LANG-009's readout already covers it).
+ */
+export function markTranslationSectionReviewed(
+  list: readonly Translation[],
+  id: string,
+  sectionId: string,
+  sourceBody: string,
+): Translation[] {
+  return list.map((item) => {
+    if (item.id !== id) return item
+    if (!(item.sections[sectionId] ?? '').trim()) return item
+    return withFingerprint(item, sectionId, item.sections[sectionId] ?? '', sourceBody)
   })
 }
 
@@ -293,4 +352,38 @@ export function translationCoverage(
     counts[translation.id] = rows.filter((row) => row.translatedIn.includes(translation.id)).length
   }
   return { languages, sections: rows, counts }
+}
+
+/* ---- source-change staleness: a plain flag, mirroring gettext's "fuzzy" (LEX-035) ---
+ *
+ * The canonical, decades-old implementation is gettext PO's `#, fuzzy` flag: `msgmerge`
+ * sets it when the SOURCE string changed since the translation was made, the translated
+ * text is left intact (never overwritten, never re-translated), `msgfmt` treats a fuzzy
+ * entry as untranslated for shipping, and only a human clears it — by editing the entry
+ * (https://www.gnu.org/software/gettext/manual/html_node/Fuzzy-Entries.html). Weblate's
+ * "Needs editing" and Poedit's "Needs Work" are the same flag under a plainer name
+ * (`research/transcripts-captions-and-translation.md`, "Source-change staleness"). This
+ * is explicitly NOT a translation-memory "fuzzy match %" — that is a similarity SCORE,
+ * which ADR 0004 already refuses.
+ *
+ * Grain is the WHOLE SECTION (owner decision, 2026-08-21): the fingerprint is stored per
+ * section, not per paragraph, so an edit anywhere in a section's source flags the whole
+ * section — an honest, stated limit, not an attempt at paragraph-level alignment.
+ */
+
+/**
+ * Is this section's translation stale — has the source changed since the fingerprint
+ * was last captured (by typing the translation, or by "Mark reviewed")? A missing
+ * fingerprint reads as NOT stale (ADR 0008's tolerant-migration posture): a translation
+ * authored before this feature existed carries no `reviewedSource` entry, and residue-
+ * free writes mean an untranslated section carries none either, so this only ever fires
+ * for a section that WAS reviewed against an earlier version of the source.
+ */
+export function translationStaleness(
+  section: { id: string; body: string },
+  translation: Translation,
+): boolean {
+  const fingerprint = translation.reviewedSource?.[section.id]
+  if (fingerprint === undefined) return false
+  return fingerprint !== section.body
 }

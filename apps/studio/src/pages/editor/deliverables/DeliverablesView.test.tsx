@@ -67,6 +67,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onSetTranslationRegister={() => {}}
           onSetTranslationNumerals={() => {}}
           onSetTranslationSection={() => {}}
+          onMarkTranslationReviewed={() => {}}
           onOpen={() => {}}
           {...over}
         />
@@ -878,7 +879,7 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(fields).toHaveLength(2)
       expect(fields.map((f) => f.value)).toEqual(['Uno.', 'Dos.'])
       setValue(fields[1]!, 'Dos, corregido.')
-      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\nDos, corregido.')
+      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\nDos, corregido.', 'One.\n\nTwo.')
     })
 
     it('a round trip keeps an existing chunk’s own separator exactly, even a longer blank run, when a DIFFERENT row is edited', () => {
@@ -892,7 +893,7 @@ describe('translations of the script, aligned by section and paragraph', () => {
       const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')]
       setValue(fields[1]!, 'Dos nuevo.')
       // The `\n\n\n` separator between row 0 and row 1 survives, byte for byte.
-      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\n\nDos nuevo.')
+      expect(onSetTranslationSection).toHaveBeenCalledWith('t1', 's1', 'Uno.\n\n\nDos nuevo.', 'One.\n\nTwo.')
     })
 
     it('a stored translation with an extra paragraph renders it as a normal row with an empty source cell — never silently dropped, no coined sentence', () => {
@@ -915,6 +916,78 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(cells[secondTargetIndex - 1]?.textContent).toBe('')
       expect(fields[1]?.disabled).toBe(false)
       expect(fields[1]?.readOnly).toBe(false)
+    })
+  })
+
+  // Source-change staleness (LEX-035) — the shot list's own detached-warning span, reused
+  // verbatim, plus a plain "Mark reviewed" button. No jargon, no colour, no dot.
+  describe('source-change staleness: "Source changed — re-check"', () => {
+    it('flags a section whose source changed since the translation’s fingerprint was captured, and not one that is unchanged', () => {
+      const document = doc({
+        sections: [
+          { id: 's1', title: 'Hook', body: 'The hook, rewritten.' },
+          { id: 's2', title: 'Context', body: 'The context.' },
+        ],
+        translations: [
+          {
+            id: 't1',
+            language: 'Arabic',
+            sections: { s1: 'الخطاف.', s2: 'السياق.' },
+            // s1's fingerprint no longer matches its live source; s2's still does.
+            reviewedSource: { s1: 'The hook.', s2: 'The context.' },
+          },
+        ],
+      })
+      render(document, 'deliverable.translations')
+      const groups = [...host.querySelectorAll('.dl-tr-group')]
+      expect(groups).toHaveLength(2)
+      expect(groups[0]?.textContent).toContain('Source changed — re-check.')
+      expect(groups[0]?.querySelector('button')?.textContent).toBe('Mark reviewed')
+      // Never the gettext jargon, never a colour verdict — a plain reading-ink sentence.
+      expect(groups[0]?.textContent).not.toContain('fuzzy')
+      expect(groups[0]?.textContent).not.toContain('Needs editing')
+      // s2's source has not moved — no warning, no button, on the same page (positive
+      // control: proves the flag is section-specific, not a page-wide default).
+      expect(groups[1]?.textContent).not.toContain('Source changed')
+      expect(groups[1]?.querySelector('button')).toBeNull()
+    })
+
+    it('a translated section with no stored fingerprint shows no flag (tolerant migration)', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook, rewritten since.' }],
+        // A translation authored before LEX-035: text, but no reviewedSource at all.
+        translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'الخطاف.' } }],
+      })
+      render(document, 'deliverable.translations')
+      expect(host.querySelector('.dl-tr-group')?.textContent).not.toContain('Source changed')
+    })
+
+    it('clicking "Mark reviewed" calls onMarkTranslationReviewed with the language, section and current source', () => {
+      const onMarkTranslationReviewed = vi.fn()
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook, rewritten.' }],
+        translations: [
+          { id: 't1', language: 'Arabic', sections: { s1: 'الخطاف.' }, reviewedSource: { s1: 'The hook.' } },
+        ],
+      })
+      render(document, 'deliverable.translations', { onMarkTranslationReviewed })
+      const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Mark reviewed')!
+      act(() => button.click())
+      expect(onMarkTranslationReviewed).toHaveBeenCalledWith('t1', 's1', 'The hook, rewritten.')
+    })
+
+    it('the warning never carries a colour class or a dot — the shot list’s own reading-ink span, reused', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Changed.' }],
+        translations: [
+          { id: 't1', language: 'Arabic', sections: { s1: 'تم التغيير.' }, reviewedSource: { s1: 'Original.' } },
+        ],
+      })
+      render(document, 'deliverable.translations')
+      const warning = host.querySelector('.dl-warn')
+      expect(warning).not.toBeNull()
+      expect(warning?.classList.contains('w-note')).toBe(true)
+      expect(warning?.classList.contains('w-note--loud')).toBe(true)
     })
   })
 })

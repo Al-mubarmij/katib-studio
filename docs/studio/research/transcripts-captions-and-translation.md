@@ -678,3 +678,53 @@ the writer — that word already names the source-lineage lens (ADR 0039); the s
 script text needs no translation), and "translated" = non-blank stored text — the same text
 a language's caption draft is built from, so "lacks a translation" and "lacks captions in
 that language" are one fact answered once. Zero machine translation, zero score.
+
+## Source-change staleness — checked 2026-08-21 (LEX-035)
+
+_The owner adopted a "source changed since this translation was confirmed" flag (Atlas
+LEX-035, Phase 3, wave 1). Checked how localization tools handle a source edit landing on
+an already-translated unit — the exact mechanism, not just the coverage view above._
+
+The canonical, decades-old implementation is gettext PO's **`fuzzy`** flag:
+
+- `msgmerge` sets `#, fuzzy` on an entry when the SOURCE (`msgid`) string changed since the
+  translation (`msgstr`) was made, but the OLD translated text is left intact rather than
+  cleared or overwritten — it is kept as a best-effort starting point for a human to check.
+  `msgfmt` treats a fuzzy entry as untranslated when compiling for shipping (`.mo`), so a
+  stale translation never silently ships as if it were current. The flag is cleared only by
+  a human editing the entry (most tools clear it automatically the moment the translator
+  touches the `msgstr`, but nothing clears it automatically on its own). Source: [GNU
+  gettext manual — Fuzzy
+  Entries](https://www.gnu.org/software/gettext/manual/html_node/Fuzzy-Entries.html). Checked
+  2026-08-21.
+- **Weblate** surfaces the identical mechanism under a plainer label, **"Needs editing"**
+  (its own name for a fuzzy PO entry) — a per-string state, not a score. Source: [Weblate —
+  Translating](https://docs.weblate.org/en/latest/user/translating.html). Checked 2026-08-21.
+- **Poedit** calls the same state **"Needs Work"** in its UI, with the identical
+  keep-the-old-text-flag-it-for-review behaviour. Source: [Poedit —
+  Documentation](https://poedit.net/docs), general product documentation confirming the
+  fuzzy-entry label. Checked 2026-08-21.
+- **Explicitly NOT** translation-memory's "fuzzy match %" (a similarity SCORE a TM engine
+  offers when proposing a match for a NEW segment against past translations) — a different
+  mechanism entirely, and a score, which ADR 0004 already refuses. The gettext/Weblate/
+  Poedit flag above is a boolean STATE on an EXISTING translated unit, never a percentage.
+
+**Verdict: a source-change flag is a plain per-unit STATE — never overwritten, never
+re-translated, cleared only by a human — never a score.** The mechanism (compare a stored
+fingerprint of the source against its current text) is the studio's own anchor-detachment
+precedent applied to a coarser grain: `RangeAnchor`/`ScreenNote` already detect "this quoted
+text no longer matches the live document" by storing the exact original text and comparing
+it verbatim (`documentDeliverables.ts`); LEX-035 reuses that same "store the exact string,
+compare verbatim" idea at the WHOLE-SECTION grain (owner decision) rather than inventing a
+diff or a hash.
+
+**As shipped (LEX-035, ADR 0069):** an optional `Translation.reviewedSource` map, one
+fingerprint per section, storing the exact source `section.body` at the moment that
+section's translation was last captured — when the writer edits the translation, or when
+they click "Mark reviewed". `translationStaleness(section, translation)` compares the live
+`section.body` against the stored fingerprint; a mismatch shows "Source changed —
+re-check." in the shot list's own detached-warning span (`.w-note--loud.dl-warn`, no colour,
+no dot) beside a plain "Mark reviewed" `.dl-btn.dl-btn--quiet` button that re-captures. A
+section with NO stored fingerprint — never reviewed, or translated before this feature
+existed — reads as NOT stale (ADR 0008, tolerant migration), never a false alarm. Zero
+machine translation, zero score, and the flag never touches the translated text itself.

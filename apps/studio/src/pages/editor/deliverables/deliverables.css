@@ -819,14 +819,32 @@
   border-block-end: 1px solid var(--w-line-hairline);
 }
 /* A section's title, spanning both columns — the shot list's own group-banner look
-   (`.dl-shot-group__head`), so a second section grouping doesn't invent a new one. */
+   (`.dl-shot-group__head`), so a second section grouping doesn't invent a new one. The
+   row also carries the source-change staleness flag (LEX-035) when this section's
+   translation is stale, so it is a flex row rather than a plain block. */
 .dl-tr-group {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-2);
   background-color: var(--w-surface-panel);
   font-weight: var(--w-weight-medium);
+}
+.dl-tr-group__title {
   unicode-bidi: plaintext;
+}
+/* "Source changed — re-check" (LEX-035) — the shot list's own detached-warning span
+   (`.w-note--loud.dl-warn.dl-warn--inline`, unchanged) plus a plain "Mark reviewed"
+   button, the same `.dl-btn.dl-btn--quiet` Remove already uses. No new control. */
+.dl-tr-group__stale {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  font-weight: var(--w-weight-regular);
 }
 /* One grid cell. A hairline under every row is the separator — the shot list table's
    own `border-block-end` (`.dl-table th, .dl-table td`), not a gap, so the line reads

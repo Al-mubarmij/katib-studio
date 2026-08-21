@@ -98,6 +98,7 @@ import {
   setTranslationRegister as setTranslationRegisterPure,
   setTranslationNumerals as setTranslationNumeralsPure,
   setTranslationSection as setTranslationSectionPure,
+  markTranslationSectionReviewed as markTranslationSectionReviewedPure,
   type TextMark,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -599,7 +600,12 @@ export interface StudioValue {
    *  LEX-015). Residue-free; core stores but never interprets them. */
   setTranslationRegister: (id: string, register: string) => void
   setTranslationNumerals: (id: string, numerals: string) => void
-  setTranslationSection: (id: string, sectionId: string, text: string) => void
+  /** `sourceBody` is the section's current source text, captured as this section's
+   *  staleness fingerprint (LEX-035) — the writer just translated against it. */
+  setTranslationSection: (id: string, sectionId: string, text: string, sourceBody: string) => void
+  /** "Mark reviewed" (LEX-035): re-capture a section's fingerprint against the current
+   *  source without touching its translated text — clears "Source changed — re-check". */
+  markTranslationReviewed: (id: string, sectionId: string, sourceBody: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection. */
   addScreenNote: (
     sectionId: string,
@@ -3046,11 +3052,28 @@ export function StudioProvider({
     applyEdit((cur) => withTranslations(cur, setTranslationNumeralsPure(translationsOf(cur), id, numerals)))
   }, [applyEdit])
 
-  const setTranslationSection = useCallback((id: string, sectionId: string, text: string) => {
-    applyEdit((cur) => withTranslations(cur, setTranslationSectionPure(translationsOf(cur), id, sectionId, text)), {
-      coalesceKey: `translation:${id}:${sectionId}`,
-    })
-  }, [applyEdit])
+  const setTranslationSection = useCallback(
+    (id: string, sectionId: string, text: string, sourceBody: string) => {
+      applyEdit(
+        (cur) =>
+          withTranslations(cur, setTranslationSectionPure(translationsOf(cur), id, sectionId, text, sourceBody)),
+        { coalesceKey: `translation:${id}:${sectionId}` },
+      )
+    },
+    [applyEdit],
+  )
+
+  // "Mark reviewed" (LEX-035): a human confirming the current source is fine, re-
+  // capturing the section's fingerprint without touching its translated text — a
+  // discrete act, so no coalesce (unlike typing, it is never fired twice in a row).
+  const markTranslationReviewed = useCallback(
+    (id: string, sectionId: string, sourceBody: string) => {
+      applyEdit((cur) =>
+        withTranslations(cur, markTranslationSectionReviewedPure(translationsOf(cur), id, sectionId, sourceBody)),
+      )
+    },
+    [applyEdit],
+  )
 
   const editTarget = useCallback(
     (
@@ -3948,6 +3971,7 @@ export function StudioProvider({
       setTranslationRegister,
       setTranslationNumerals,
       setTranslationSection,
+      markTranslationReviewed,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,
@@ -4080,6 +4104,7 @@ export function StudioProvider({
       setTranslationRegister,
       setTranslationNumerals,
       setTranslationSection,
+      markTranslationReviewed,
       addScreenNote,
       editScreenNote,
       pullScreenNoteSourceQuote,
