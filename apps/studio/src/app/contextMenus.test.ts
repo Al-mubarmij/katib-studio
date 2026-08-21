@@ -51,6 +51,7 @@ function contextWithEditor(): CommandContext {
       skimLens: false,
       reelsLens: false,
       prompterLens: false,
+      previewLens: false,
       coverageLens: false,
       marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
       shotListLabel: 'Shot list',
@@ -70,6 +71,7 @@ function contextWithEditor(): CommandContext {
       toggleSkimLens: noop,
       toggleReelsLens: noop,
       togglePrompterLens: noop,
+      togglePreviewLens: noop,
       toggleCoverageLens: noop,
       defaultLayout: noop,
       hidePanels: noop,
@@ -184,7 +186,7 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072)', () => {
+  it('offers the selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073)', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
       'edit.mark.bold',
@@ -201,6 +203,8 @@ describe('context menus are accelerators, never the only route', () => {
       'edit.linkSourcePassage',
       // Keep as-is (do not translate) attaches to the selection without changing it (LEX-037).
       'edit.addDoNotTranslate',
+      // A pronunciation guide likewise attaches to the selected word without changing it (ADR 0073).
+      'edit.addPronunciation',
     ])
   })
 })

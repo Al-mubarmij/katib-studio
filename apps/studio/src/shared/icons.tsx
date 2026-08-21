@@ -227,6 +227,19 @@ export function PrompterIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps)
   )
 }
 
+/**
+ * The Preview lens (ADR 0074): the universal video-player play triangle inside a frame —
+ * the script played through as a video mockup.
+ */
+export function PlayIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M10 9.5l4.5 2.5-4.5 2.5z" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function BookIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>

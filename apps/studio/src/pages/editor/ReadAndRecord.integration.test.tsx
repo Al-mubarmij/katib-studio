@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  setPronunciationField,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -166,8 +167,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     const chips = all<HTMLElement>('.ed-statusbar-toggle--icon').map((el) =>
       el.getAttribute('aria-label'),
     )
-    // A sixth chip, Materials, joined after this one shipped (ADR 0040 §4) — placed
-    // last because it is not a read lens (it does not replace the page).
+    // Materials joined after this one shipped (ADR 0040 §4) — placed last because it is
+    // not a read lens (it does not replace the page). Preview is the sixth read lens
+    // (ADR 0074), so it sits after Teleprompter and ahead of Materials.
     expect(chips).toEqual([
       'Navigator',
       'Focus',
@@ -175,6 +177,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Shorts',
       'Coverage',
       'Teleprompter',
+      'Preview',
       'Materials',
       'Properties',
     ])
@@ -202,6 +205,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Shorts',
       'Coverage',
       'Teleprompter',
+      'Preview',
       'Materials',
       'Shelf',
       'Findings',
@@ -276,6 +280,36 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     await openPrompter()
     act(() => q<HTMLButtonElement>('.tp-cue-open').click())
     expect(host?.querySelector('.tp-lens')).toBeNull()
+  })
+
+  it('draws a pronunciation guide chip on the line where its anchored word is read (ADR 0073)', async () => {
+    // Anchor "reactor" (offsets 4–11 of the first sentence) and give it a respelling, the
+    // way the writer would — the inline gesture, then the entry's field.
+    const sectionId = await withScript()
+    let termId: string | null = null
+    act(() => { termId = studio().addPronunciationAnchor(sectionId, 4, 11) })
+    expect(termId).not.toBeNull()
+    act(() =>
+      studio().editDeliverables((d) => setPronunciationField(d, termId!, 'respelling', 'ree-AK-tor')),
+    )
+    act(() => button('Teleprompter').click())
+    // The pronouncer stands as a chip beside the line, in parentheses.
+    expect(all<HTMLElement>('.tp-guide').map((el) => el.textContent)).toContain('(ree-AK-tor)')
+    // ...and it is CHROME, outside `.tp-line`, so the presenter's word count never reads it.
+    expect(q('.tp-line').textContent).not.toContain('ree-AK-tor')
+  })
+})
+
+describe('the script-timed Preview lens (ADR 0074)', () => {
+  it('opens from its status-bar toggle, mounted through the real editor page', async () => {
+    await withScript()
+    expect(host?.querySelector('.pv-lens')).toBeNull()
+    act(() => button('Preview').click())
+    // The lens replaced the writing with its player: the universal control bar is up, and
+    // the reading surface reads the script's own words (`autocueBlocks`, the prompter's text).
+    expect(host?.querySelector('.pv-lens')).not.toBeNull()
+    expect(host?.querySelector('.pv-bar')).not.toBeNull()
+    expect(q('.pv-line').textContent).toContain('reactor')
   })
 })
 

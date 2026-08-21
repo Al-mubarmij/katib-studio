@@ -37,6 +37,7 @@ import {
   type TextMark,
   type TextMarkKind,
 } from '@katib/core'
+import { type DeliverablesProfile } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { PlusIcon } from '@/shared/icons'
 import {
@@ -51,6 +52,7 @@ import { ManuscriptMasthead } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
 import { TeleprompterLens } from '../TeleprompterLens'
+import { PreviewLens } from '../PreviewLens'
 import {
   useProseCanvas,
   type CanvasBodySelection,
@@ -139,6 +141,8 @@ interface ProseCanvasProps {
   deliveryLabels?: (markId: string) => string
   /** Take the writer to that ROW in the shot list — the mark's one home (ADR 0058). */
   onOpenDelivery?: (rowId: string) => void
+  /** Take the writer to a pronunciation TERM, from the inline guide after its first mention (ADR 0073). */
+  onOpenPronunciation?: (termId: string) => void
   /**
    * A click landed on a marked range: the record(s) whose marks cover it, and where the
    * pointer was (ADR 0054). The page routes one record to its home and raises its
@@ -172,6 +176,13 @@ interface ProseCanvasProps {
   /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
   prompter: boolean
   onPrompterChange: (on: boolean) => void
+  /** The Preview lens (ADR 0074) — the script played through as a video mockup; fifth of the family. */
+  preview: boolean
+  onPreviewChange: (on: boolean) => void
+  /** The deliverable profile (the pack seam) the Preview lens reads for its layer availability and caption norms. */
+  deliverableProfile: DeliverablesProfile | null
+  /** The one resolved, pace-aware spoken tempo (words a minute) the Preview clock times the script by. */
+  tempo: number
   comparisonLens?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
@@ -200,6 +211,7 @@ export function ProseCanvas({
   onEditRole,
   deliveryLabels,
   onOpenDelivery,
+  onOpenPronunciation,
   onOpenAnchoredRecords,
   marks,
   onRemove,
@@ -214,6 +226,10 @@ export function ProseCanvas({
   onCoverageChange,
   prompter,
   onPrompterChange,
+  preview,
+  onPreviewChange,
+  deliverableProfile,
+  tempo,
   comparisonLens,
   findBar,
   lineage,
@@ -244,7 +260,7 @@ export function ProseCanvas({
 
   // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
   // is one question with one answer.
-  const lensOn = skim || reels || coverage || prompter || comparisonLens != null
+  const lensOn = skim || reels || coverage || prompter || preview || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -355,8 +371,9 @@ export function ProseCanvas({
       onPick: (id) => focusSectionRef.current(id),
       onEditRole,
       onOpenDelivery,
+      onOpenPronunciation,
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation],
   )
 
   const chrome = useMemo<CanvasChrome>(
@@ -418,6 +435,20 @@ export function ProseCanvas({
         end: mark.anchor.end,
         attached: mark.anchor.state === 'attached',
       })),
+      // Inline pronunciation guides (ADR 0073). A term is document-wide until it is
+      // anchored to its first mention; only the ANCHORED ones draw, so an unanchored term
+      // (no `anchor`) is skipped here exactly as its standing-list entry stays put.
+      pronunciation: (activeDocument ? (deliverablesOf(activeDocument).terms ?? []) : [])
+        .filter((term) => term.anchor)
+        .map((term) => ({
+          id: term.id,
+          sectionId: term.anchor!.sectionId,
+          start: term.anchor!.start,
+          end: term.anchor!.end,
+          attached: term.anchor!.state === 'attached',
+          respelling: term.respelling,
+          ...(term.variant ? { variant: term.variant } : {}),
+        })),
       onOpenAnchoredRecords,
     }),
     [
@@ -621,9 +652,10 @@ export function ProseCanvas({
       onReelsChange(false)
       onCoverageChange(false)
       onPrompterChange(false)
+      onPreviewChange(false)
       requestAnimationFrame(() => focusSection(id))
     },
-    [onSkimChange, onReelsChange, onCoverageChange, onPrompterChange, focusSection],
+    [onSkimChange, onReelsChange, onCoverageChange, onPrompterChange, onPreviewChange, focusSection],
   )
 
   // THE MIDDLE IS THE `main` LANDMARK, AND IT IS NAMED (F6, C-050). A landmark with no
@@ -698,6 +730,15 @@ export function ProseCanvas({
           {reels && <ReelsLens onPick={pickSection} />}
           {coverage && <CoverageView onPick={pickSection} />}
           {prompter && <TeleprompterLens onPick={pickSection} />}
+          {preview && activeDocument && (
+            <PreviewLens
+              document={activeDocument}
+              format={activeFormat}
+              profile={deliverableProfile}
+              tempo={tempo}
+              onPick={pickSection}
+            />
+          )}
           {comparisonLens}
 
           {!lensOn && (

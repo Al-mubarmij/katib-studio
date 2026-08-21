@@ -63,6 +63,10 @@ const CENSUS: readonly string[] = [
   // video-player control bar, transcribed from the browser-native `<video>` baseline +
   // YouTube's two additions + Video.js's seek-bar, in the video-player corpus entry.
   'pages/editor/PreviewLens.tsx',
+  // The teleprompter lens — the in-place prompter over the writer's own script (Descript /
+  // SlideModel), now also drawing the pronunciation guide chips it grew in ADR 0073, whose
+  // at-first-mention parenthetical form is checked in research/pronunciation-guides.md.
+  'pages/editor/TeleprompterLens.tsx',
 ]
 
 /**
@@ -87,7 +91,6 @@ const EXCEPTIONS: readonly string[] = [
   'pages/editor/ReelsLens.tsx',
   'pages/editor/RhythmTab.tsx',
   'pages/editor/SkimView.tsx',
-  'pages/editor/TeleprompterLens.tsx',
   'pages/editor/VersionComparisonLens.tsx',
   'pages/editor/VersionsTab.tsx',
   'pages/editor/brief/BriefView.tsx',

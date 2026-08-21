@@ -213,7 +213,7 @@ one needs a small web check:
 | 5 | ✅ **SHIPPED 2026-08-21 (ADR 0070)** — marks survive translation, read-only (LEX-038): a source paragraph's comment/shot/screen-note/source-link records shown beside its pair | Translations / marks | `annotated-text-interaction.md`, `transcripts-captions-and-translation.md` |
 | 6 | ✅ **SHIPPED 2026-08-21 (ADR 0068)** — numeral display profile (LEX-015), Arabic-only, folded into LANG-011's gate | Translations (display) | `rtl-and-localization.md` |
 | 7 | ✅ **SHIPPED 2026-08-21 (ADR 0065)** — transliteration field (LEX-016) | Pronunciation | `pronunciation-guides.md`, `transliteration-and-romanization.md` |
-| 8 | **Richer pronunciation** entries (LEX-027) — syllable/stress/dialect | Pronunciation | `pronunciation-guides.md` |
+| 8 | ✅ **SHIPPED 2026-08-22 (ADR 0073)** — richer pronunciation entries (LEX-027): the caps-for-stress hint + a free-text Variant field folded into the pronunciation reshaping (guide inline in the script + in the teleprompter) | Pronunciation | `pronunciation-guides.md` |
 | 9 | ✅ **SHIPPED 2026-08-21 (ADR 0067)** — language picker + register tag (LANG-011), Arabic-gated | Translations | `register-and-language-variety.md` |
 | 10 | ✅ **SHIPPED 2026-08-21 (ADR 0066)** — RTL/bidi hygiene check (COMIC-010) on the script's own text | Find / script text | `rtl-and-localization.md` |
 
@@ -366,9 +366,11 @@ real zip on disk. Follow the Shared rules.
 
 **Goal:** the originally-planned Batch A features not yet built. **Items:** **#7 seed structure** (the
 seeded Hook/Context/CTA section roles as a starting template — `research/seeded-section-templates-
-and-roles.md`; its empty-groups half already shipped with delivery-per-row) · **the pronunciation
-re-grounding build** (corpus entry `pronunciation-guides.md` is complete — entry form confirmed,
-terms unanchored, prompter never reads them) · **#8 the familiar highlight/text-colour palette**
+and-roles.md`; its empty-groups half already shipped with delivery-per-row) · ~~the pronunciation
+re-grounding build~~ **✅ SHIPPED EARLY 2026-08-22 as ADR 0073** — the owner's 2026-08-21 decision
+superseded the old "terms unanchored, prompter never reads them" framing: a term can now be
+anchored to its first mention, the guide shows inline in the script AND in the teleprompter, and
+LEX-027 folded in · **#8 the familiar highlight/text-colour palette**
 (`research/toolbars-and-formatting-controls.md`, fourth pass). **Depends on:** nothing. **Read:** the
 three named research entries; the formats/pack + Pronunciation + toolbar code.
 

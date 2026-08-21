@@ -1178,6 +1178,22 @@ const REGISTRY: CommandEntry[] = [
         : 'Open a project first.',
     run: (c) => c.editor?.addDoNotTranslate?.(),
   },
+  {
+    // Place a pronunciation guide at a word's first mention (ADR 0073) — the same selection
+    // gesture, beside the two above. UNIVERSAL to any spoken script: unlike do-not-translate,
+    // it is NOT gated on a deliverable node, only on a live selection to place it on. The
+    // respelling shows in small print after the word and in the teleprompter.
+    id: 'edit.addPronunciation',
+    label: 'Add pronunciation guide',
+    menu: ['Insert'],
+    group: 'notes',
+    enabled: (c) => inEditor(c) && c.editor?.canAddPronunciation === true,
+    whyDisabled: (c) =>
+      inEditor(c)
+        ? 'Select the word at its first mention in the script first.'
+        : 'Open a project first.',
+    run: (c) => c.editor?.addPronunciation?.(),
+  },
 
   // ---- Markers -----------------------------------------------------------
   /**
@@ -1488,6 +1504,20 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_MANUSCRIPT,
     checked: (c) => c.editor?.prompterLens ?? false,
     run: (c) => c.editor?.togglePrompterLens(),
+  },
+  {
+    id: 'view.lens.preview',
+    // The script played through as a video mockup (ADR 0074) — the fifth read lens and
+    // the fifth in this exclusive family: turning it on puts whichever other lens was up
+    // away. No shortcut, on the same rule as Shorts, Coverage and the Teleprompter: a lens
+    // you reach for between passes, not one you flip mid-sentence. The word "Preview" is a
+    // generic word (no vocabulary row).
+    label: 'Preview',
+    menu: ['View'],
+    group: 'lenses',
+    ...NEEDS_MANUSCRIPT,
+    checked: (c) => c.editor?.previewLens ?? false,
+    run: (c) => c.editor?.togglePreviewLens(),
   },
   /**
    * VIEW ▸ MARKS — what the manuscript draws over the writing (N1).

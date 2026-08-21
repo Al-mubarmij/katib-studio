@@ -84,19 +84,34 @@ grounding spec per phase before building it.
   paragraph (removable there), and `[kept as-is]`/verbatim-caption hand-off; bytes bump
   `PUBLISH_BUILDER_REVISION` `2026-08-22` → `2026-08-22b` (same-day second change, ADR 0021 §5).
   Gated on the project declaring a translations node (ADR 0002). **The Phase-3 wave-1 set is
-  complete; the next work is the pronunciation reshaping pass (Opus), then grounding the later
-  phases.**
+  complete.**
 
-**Pronunciation reshaping — Opus** (roadmap Phase 9's "pronunciation re-grounding", now DECIDED):
-move the guide INLINE in the script anchored to the word, AND surface it in the teleprompter;
-LEX-027 (stress hint + variant) folds in. Corpus decisions marked resolved in
+**Pronunciation reshaping — SHIPPED 2026-08-22 (ADR 0073).** (Roadmap Phase 9's "pronunciation
+re-grounding".) The guide now moves INLINE in the script, anchored to the word's first mention,
+and shows in the teleprompter too; LEX-027's stress hint + a free-text Variant field folded in.
+`PronunciationTerm` gained `anchor?`/`variant?` with the full ADR-0072 anchored lifecycle; the
+canvas draws the guide as a widget after the word (the delivery-marker precedent), the teleprompter
+draws a chip beside the line (outside `.tp-line`, so the word count never sees it), and the
+Insert/right-click `Add pronunciation guide` gesture is universal to any spoken script (gated on a
+Script existing, NOT on the translations node). Built in a worktree; wired into `EditorPage`/
+`ProseCanvas`/`TeleprompterLens` at integration. Corpus decisions marked resolved in
 `research/pronunciation-guides.md`.
+
+**The script-timed Preview lens — SHIPPED 2026-08-22 (ADR 0074).** Built concurrently in its own
+worktree and integrated in the same pass: the sixth read lens, beside Skim/Shorts/Coverage/the
+Teleprompter, plays the script through as a video mockup (a universal player control bar over a
+mock frame, with captions / on-screen text / quote-card / camera-angle overlays timed to the
+script's own front-times, every time carrying `~`). Play delegates to the same wall-clock driver
+the teleprompter uses; each overlay is a labelled drawing, never footage or a file. Wired as the
+fifth exclusive read-lens in `EditorPage`/`ProseCanvas`, with a status-bar toggle and a
+`View ▸ Preview` command.
 
 **Then the remaining adopted phases** (see `phase-launchers-2026-08-21.md` for launchers; ground
 each before building): **P4** honest derivation & one-click inspection · **P5** sourcing &
 disclosure (needs A4) · **P6** packaging fit · **P7** timeline/rundown/delivery marks · **P8**
 Hand off completeness (do once — Theme 6 + F9 + Batch B) · **P9** Batch A remainder (seed
-structure, highlight palette; pronunciation reshaping lives here) · **P10** chrome debt & string
+structure, highlight palette; the pronunciation reshaping that once lived here SHIPPED early as
+ADR 0073) · **P10** chrome debt & string
 honesty · **P11** de-personalization finish (empty the precedents exceptions) · **P13** end-to-end
 acceptance (the run that closes the goal). P12 (DOCX / read-aloud / reclaimed craft) is owner-go
 per item. Feature-completeness is roughly P3–P9; P10–P11 are polish/debt; P13 proves it end to end.

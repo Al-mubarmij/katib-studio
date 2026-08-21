@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   autocueBlocks,
   countWords,
   markClassName,
   paceBasis,
   spokenWpm,
+  type AutocueGuide,
   type AutocueLine,
   type TextRun,
 } from '@katib/core'
@@ -42,6 +43,11 @@ import './teleprompter.css'
  * And the scroll speed is not a new number either: it is ADR 0015's speaking clock,
  * resolved through N6's pace ladder, the same value the status bar, the chapters and the
  * Shorts lens read.
+ *
+ * Precedent: research/pronunciation-guides.md (the §A2 broadcast/VO habit of printing the
+ * pronouncer in parentheses at a name's first mention) grounds the inline guide chips this
+ * lens now draws beside a line; the reading surface itself is Descript's/SlideModel's
+ * in-place prompter, already transcribed above.
  */
 
 /**
@@ -95,6 +101,30 @@ function Runs({ runs }: { runs: readonly TextRun[] }) {
         )
       })}
     </>
+  )
+}
+
+/**
+ * The pronunciation guides whose first mention falls on a prompter line (ADR 0073) — the
+ * pronouncer the presenter reads to calibrate, in the broadcast/VO at-first-mention habit
+ * (`research/pronunciation-guides.md` §A2). Each is a small standing chip showing
+ * `(respelling)`, the variety (and the word it belongs to) riding the tooltip. It is CHROME
+ * beside the line: it renders OUTSIDE `.tp-line`, so `measure()` and the word count — both
+ * of which read only `.tp-line` — never pick it up, the same posture the `.txt` export takes.
+ */
+function LineGuides({ guides }: { guides: readonly AutocueGuide[] }) {
+  return (
+    <p className="tp-guides" dir="auto">
+      {guides.map((guide) => (
+        <span
+          key={guide.id}
+          className="tp-guide"
+          title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term}
+        >
+          ({guide.respelling})
+        </span>
+      ))}
+    </p>
   )
 }
 
@@ -322,9 +352,12 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               </h2>
             ) : null}
             {block.lines.map((line, index) => (
-              <p className="tp-line" key={index} dir="auto">
-                <Runs runs={line.runs} />
-              </p>
+              <Fragment key={index}>
+                <p className="tp-line" dir="auto">
+                  <Runs runs={line.runs} />
+                </p>
+                {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
+              </Fragment>
             ))}
             {block.cues.map((cue, index) => (
               <p className="tp-line tp-cue-line" key={`cue-${index}`} dir="auto">

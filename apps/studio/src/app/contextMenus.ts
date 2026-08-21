@@ -126,6 +126,9 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       // Keep as-is (do not translate) attaches to the selection without changing it, the
       // same as the two above it (LEX-037, ADR 0072).
       'edit.addDoNotTranslate',
+      // A pronunciation guide likewise attaches to the selected word without changing it,
+      // placing the respelling at its first mention (ADR 0073).
+      'edit.addPronunciation',
     ],
   },
 

@@ -74,6 +74,7 @@ import {
   LinkIcon,
   PanelLeftIcon,
   PanelRightIcon,
+  PlayIcon,
   PrompterIcon,
 } from '@/shared/icons'
 import {
@@ -397,6 +398,8 @@ export interface EditorCommandBridge {
   coverageLens: boolean
   /** Is the teleprompter lens up (ADR 0036 §1)? */
   prompterLens: boolean
+  /** Is the Preview lens up — the script played through as a video mockup (ADR 0074)? */
+  previewLens: boolean
   /**
    * Which anchored kinds the manuscript is drawing (View ▸ Marks, N1). Show/hide only:
    * a mark that is not drawn is still a record, still counted, still reachable, and the
@@ -450,6 +453,8 @@ export interface EditorCommandBridge {
   /** …and the mirror image: turning Reels on turns Skim off. */
   toggleReelsLens: () => void
   togglePrompterLens: () => void
+  /** Turning Preview on puts whichever other read lens was up away (ADR 0074). */
+  togglePreviewLens: () => void
   /** Same rule again: turning Coverage on puts whichever other read lens was up away. */
   toggleCoverageLens: () => void
   defaultLayout: () => void
@@ -492,6 +497,11 @@ export interface EditorCommandBridge {
    *  condition for the do-not-translate mark (LEX-037, ADR 0072). */
   canAddDoNotTranslate?: boolean
   addDoNotTranslate?: () => void
+  /** True when a valid manuscript selection exists — the gate for placing a pronunciation
+   *  guide at a word's first mention (ADR 0073). Universal to any spoken script, so it is
+   *  NOT gated on any deliverable node the way do-not-translate is. */
+  canAddPronunciation?: boolean
+  addPronunciation?: () => void
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
@@ -611,6 +621,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     removeShotRow,
     addDoNotTranslate,
     removeDoNotTranslate,
+    addPronunciationAnchor,
     // The alternates, for the Shelf's new Takes lane (N5). They live in their own
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
@@ -1148,6 +1159,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [coverageLens, setCoverageLens] = useState(false)
   // Teleprompter — the script as the presenter will read it (ADR 0036 §1).
   const [prompterLens, setPrompterLens] = useState(false)
+  // Preview — the script played through as a video mockup (ADR 0074).
+  const [previewLens, setPreviewLens] = useState(false)
   // History-only A/B selection; these are saved snapshots, not the live draft.
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([])
   const [comparisonVersions, setComparisonVersions] = useState<[DocumentVersion, DocumentVersion] | null>(null)
@@ -1156,19 +1169,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'comparison',
+    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'comparison',
     comparison: [DocumentVersion, DocumentVersion] | null = null,
   ) => {
     setSkimLens(target === 'skim')
     setReelsLens(target === 'reels')
     setCoverageLens(target === 'coverage')
     setPrompterLens(target === 'prompter')
+    setPreviewLens(target === 'preview')
     setComparisonVersions(target === 'comparison' ? comparison : null)
   }, [])
   const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
   const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
   const showCoverage = useCallback((on: boolean) => transitionReadLens(on ? 'coverage' : 'manuscript'), [transitionReadLens])
   const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
+  const showPreview = useCallback((on: boolean) => transitionReadLens(on ? 'preview' : 'manuscript'), [transitionReadLens])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -2213,6 +2228,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
     )
   }, [activeDocId])
+  /** Open the Pronunciation list — the inline guide's one home (ADR 0013/0073), where the
+   *  anchored term is listed with its respelling and variant. Reached from the small guide
+   *  standing after the word's first mention in the script. */
+  const openPronunciation = useCallback(() => {
+    setProjectView('deliverables')
+    setActiveDeliverableId('deliverable.pronunciation')
+    setExpandedNodes((current) =>
+      activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
+    )
+  }, [activeDocId])
   /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
@@ -2345,6 +2370,37 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sticky: true,
     })
   }, [addDoNotTranslate, deliverablesProfile, openTranslations, showNotice, dismissNotice])
+
+  /**
+   * Place a pronunciation guide at the selected word's first mention (ADR 0073) — the same
+   * shape as `startDoNotTranslate`: read the live selection, let the provider refuse an
+   * invalid one with its own notice, and on success stay put while a notice names where the
+   * term is listed. The mark itself is one undoable step; the writer never leaves the script.
+   */
+  const startPronunciation = useCallback(() => {
+    const selection = rangeActions.current?.read() ?? null
+    if (!selection) {
+      addPronunciationAnchor('', 0, 0)
+      return
+    }
+    const termId = addPronunciationAnchor(selection.sectionId, selection.start, selection.end)
+    if (termId === null) return
+    const where = deliverablesProfile
+      ? (deliverableNodeFor(deliverablesProfile, 'deliverable.pronunciation')?.label ?? 'Pronunciation')
+      : 'Pronunciation'
+    showNotice({
+      kind: 'info',
+      text: `Pronunciation added. It stands after the word in the script, and is listed under Deliverables ▸ ${where}. You are still where you were in the script.`,
+      action: {
+        label: 'Open it',
+        run: () => {
+          dismissNotice()
+          openPronunciation()
+        },
+      },
+      sticky: true,
+    })
+  }, [addPronunciationAnchor, deliverablesProfile, openPronunciation, showNotice, dismissNotice])
 
   /**
    * A CLICK ON A MARKED RANGE OPENS ITS RECORD (ADR 0054). One record, one home —
@@ -2956,6 +3012,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelsLens,
       coverageLens,
       prompterLens,
+      previewLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -2984,6 +3041,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleReelsLens: () => showReels(!reelsLens),
       toggleCoverageLens: () => showCoverage(!coverageLens),
       togglePrompterLens: () => showPrompter(!prompterLens),
+      togglePreviewLens: () => showPreview(!previewLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -3035,6 +3093,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canAddDoNotTranslate:
         canAddComment && deliverablesProfile !== null &&
         deliverableNodeFor(deliverablesProfile, 'deliverable.translations') !== undefined,
+      // A pronunciation guide is UNIVERSAL to any spoken script (ADR 0073): the gate is a
+      // Script exists — always true for every current project type — plus a live selection
+      // to place it on. Deliberately NOT gated on a deliverable node the way the
+      // translation-specific do-not-translate mark above is.
+      addPronunciation: startPronunciation,
+      canAddPronunciation: canAddComment,
       // File ▸ Hand off opens the Hand off view. What it opens is an ordinary project
       // view, so the manuscript is hidden rather than unmounted (ADR 0027).
       //
@@ -3060,6 +3124,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelsLens,
       coverageLens,
       prompterLens,
+      previewLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -3072,6 +3137,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showReels,
       showCoverage,
       showPrompter,
+      showPreview,
       applyDefaultLayout,
       applyFocusLayout,
       saveCurrentLayout,
@@ -3101,6 +3167,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openQuoteCard,
       startShotRow,
       startDoNotTranslate,
+      startPronunciation,
       deliverablesProfile,
       handoff,
     ],
@@ -3346,6 +3413,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onCanFormatChange={setCanFormatSelection}
           deliveryLabels={deliveryLabelFor}
           onOpenDelivery={openShotRow}
+          onOpenPronunciation={openPronunciation}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)
@@ -3370,6 +3438,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onCoverageChange={showCoverage}
           prompter={prompterLens}
           onPrompterChange={showPrompter}
+          preview={previewLens}
+          onPreviewChange={showPreview}
+          deliverableProfile={deliverablesProfile}
+          tempo={spokenTempo}
           comparisonLens={comparisonVersions && (
             <VersionComparisonLens
               before={comparisonVersions[0]}
@@ -3851,7 +3923,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             buttons for a thing that is showing or not, which is what a screen
             reader should hear.
 
-            The five read lenses plus Materials joined this cluster in F5 (C-055),
+            The read lenses plus Materials joined this cluster in F5 (C-055),
             relocated out of the manuscript masthead: measured at 566px into this
             slot's 303px gap at 1280px width, they fit only as icon-only controls
             with a tooltip carrying the name — HIG's own rule for an icon-only
@@ -3864,7 +3936,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             that did not fit; the icon alone plus the `title` tooltip is what
             HIG asks for past three controls in a row.
 
-            THE FIVE LENSES GREY WHILE A PROJECT VIEW IS SHOWING. Each one changes how
+            THE READ LENSES GREY WHILE A PROJECT VIEW IS SHOWING. Each one changes how
             the MANUSCRIPT is drawn, and a Brief or a Deliverable hides the manuscript
             rather than unmounting it — so in the masthead they went away with it, and
             here they would sit live over a Brief, flipping state with nothing visible
@@ -3879,7 +3951,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             what it says, which is the only test that matters here.
 
             NAVIGATOR AND PROPERTIES DO NOT GREY EITHER, on the same posture as Materials
-            just above: unlike the five read lenses, which change how the manuscript is
+            just above: unlike the read lenses, which change how the manuscript is
             drawn and so have nothing to switch while a project view hides it, the two
             docks exist on EVERY view — Brief, Packaging, Deliverables, the manuscript
             itself — so showing or hiding either always does something visible, whichever
@@ -3891,6 +3963,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             { label: 'Shorts', Icon: ClipIcon, on: reelsLens, toggle: () => showReels(!reelsLens) },
             { label: 'Coverage', Icon: LinkIcon, on: coverageLens, toggle: () => showCoverage(!coverageLens) },
             { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, toggle: () => showPrompter(!prompterLens) },
+            { label: 'Preview', Icon: PlayIcon, on: previewLens, toggle: () => showPreview(!previewLens) },
           ].map(({ label, Icon, on, toggle }) => (
             <button
               key={label}
