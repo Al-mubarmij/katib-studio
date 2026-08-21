@@ -90,3 +90,18 @@ The sticky notice remains the offer at creation; the mark on the words is now th
 door. Findings keeps its jump list. Clicking places the caret exactly as before — proven in
 a live browser with the pulse instrumented. No `FR-U###` row moves: a way into records the
 studio already holds is not a new capability.
+
+## Corrected the same day — a row names the record's own kind
+
+The first cut worded chooser rows by their Findings CATEGORY, and the owner found the
+failure within the hour: an on-screen text and a quote card are both category "Screen
+notes", so stacking the two produced two identical rows — the chooser could not do the
+one job it exists for. Fixed at the wording rule: a row names the record's OWN KIND in
+the pack's words (`On-screen text` / `Quote card` / `Shot list` from the pack lookups;
+`Comment` and `Source passage` from their own commands' nouns), the composition keeps
+the Findings voice (the quote marks, the standing em-dash), and the quote is
+display-trimmed so a stored trailing space is not a menu row's typo. Findings keeps its
+category stamps — a group heading over grouped rows is a different job from telling one
+row from its twin. Pinned by the exact failing case in `anchoredRecords.test.ts` (two
+screen notes of different kinds must read as two different rows); verified live by the
+owner.

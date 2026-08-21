@@ -4,20 +4,33 @@
  * When several anchored records share the same words, the canvas reports them all and
  * the page raises the ONE ContextMenu implementation at the pointer, one row per
  * record. This module is the pure middle of that: given the refs the canvas resolved
- * and the open document, produce the rows — each worded exactly as the Findings panel
- * words the same record (`anchoredRecordRowLabel`), because the overlap is
- * disambiguated on the record side and one record must read one way everywhere
- * (`research/annotated-text-interaction.md`: Final Draft counts them in one marker,
- * Confluence shows "the related comment(s)"; no surveyed tool re-words per surface).
+ * and the open document, produce the rows.
+ *
+ * A row names the record's OWN KIND, never its Findings category — the owner found why
+ * on day one (2026-08-21): an on-screen text and a quote card are both category
+ * "Screen notes", so two stacked records read as two identical rows and the chooser
+ * could not do the one job it exists for. The kind words come in from the caller so
+ * they are the pack's own labels — the same words the menu rows and the tree use —
+ * and the composition keeps the Findings voice (the `“…”` quote, the studio's
+ * standing em-dash joiner). The quote is display-trimmed: an anchor may store the
+ * writer's trailing space, and a menu row ending “word ” reads as a typo.
  *
  * Pure and window-free on purpose (the house pattern, per `scrollSpy.ts`): jsdom
  * cannot click through ProseMirror, so what a click MEANS is tested here directly.
  */
 import { deliverablesOf, type StudioDocument } from '@katib/core'
 import { type AnchoredRecordRef } from './canvas/chrome'
-import { anchoredRecordRowLabel } from './FindingsPanel'
 
-/** One chooser row: the record it opens, and the Findings-worded line it shows. */
+/** The writer-facing kind words, supplied by the caller from the pack's own labels. */
+export interface AnchoredRecordKindLabels {
+  comment: string
+  sourcePassage: string
+  onScreenText: string
+  quoteCard: string
+  shotList: string
+}
+
+/** One chooser row: the record it opens, and the kind-worded line it shows. */
 export interface AnchoredChooserRow {
   /** Stable per record — the menu's row key. */
   id: string
@@ -26,29 +39,41 @@ export interface AnchoredChooserRow {
 }
 
 /**
- * Resolve each ref to its record's own quote and word the row. A ref whose record is
- * gone (the click raced an undo) is dropped rather than shown as an empty line — the
- * mark it came from is about to vanish with the same render.
+ * Resolve each ref to its record's own kind and quote and word the row. A ref whose
+ * record is gone (the click raced an undo) is dropped rather than shown as an empty
+ * line — the mark it came from is about to vanish with the same render.
  */
 export function anchoredChooserRows(
   records: readonly AnchoredRecordRef[],
   document: StudioDocument,
+  labels: AnchoredRecordKindLabels,
 ): AnchoredChooserRow[] {
   const deliverables = deliverablesOf(document)
   const rows: AnchoredChooserRow[] = []
   for (const record of records) {
-    const quote =
-      record.kind === 'comment'
-        ? (document.comments ?? []).find((comment) => comment.id === record.id)?.anchor.quote
-        : record.kind === 'sourceLink'
-          ? (document.passageLinks ?? []).find((link) => link.id === record.id)?.manuscript.quote
-          : record.kind === 'screenNote'
-            ? (deliverables.screenNotes ?? []).find((note) => note.id === record.id)?.anchor.quote
-            : (deliverables.shots ?? []).find((shot) => shot.id === record.id)?.anchor.quote
+    let kindLabel: string
+    let quote: string | undefined
+    if (record.kind === 'comment') {
+      kindLabel = labels.comment
+      quote = (document.comments ?? []).find((comment) => comment.id === record.id)?.anchor.quote
+    } else if (record.kind === 'sourceLink') {
+      kindLabel = labels.sourcePassage
+      quote = (document.passageLinks ?? []).find((link) => link.id === record.id)?.manuscript
+        .quote
+    } else if (record.kind === 'screenNote') {
+      const note = (deliverables.screenNotes ?? []).find((item) => item.id === record.id)
+      // The note's own kind decides the word — the whole reason this module names
+      // kinds: two screen notes over one range must read as two different things.
+      kindLabel = note?.kind === 'quote-card' ? labels.quoteCard : labels.onScreenText
+      quote = note?.anchor.quote
+    } else {
+      kindLabel = labels.shotList
+      quote = (deliverables.shots ?? []).find((shot) => shot.id === record.id)?.anchor.quote
+    }
     if (quote === undefined) continue
     rows.push({
       id: `${record.kind}:${record.id}`,
-      label: anchoredRecordRowLabel(record.kind, quote),
+      label: `${kindLabel} — “${quote.trim()}”`,
       record,
     })
   }

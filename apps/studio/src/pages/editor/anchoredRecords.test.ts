@@ -1,16 +1,16 @@
 /**
- * The chooser's rows, resolved and worded (ADR 0054).
+ * The chooser's rows, resolved and worded (ADR 0054, corrected same-day).
  *
- * What must hold: one row per resolvable record, worded EXACTLY as the Findings panel
- * words the same record — the shared `anchoredRecordRowLabel` — and a ref whose record
- * is gone silently dropped. Pure, so it is tested here directly (the house pattern per
- * `scrollSpy.ts`); the click that produces the refs is covered at the handler level in
- * `canvas/canvas.dom.test.ts`.
+ * What must hold: one row per resolvable record, worded by the record's OWN KIND — the
+ * owner's day-one find pinned below: two screen notes of different kinds over one range
+ * must read as two DIFFERENT rows, which the first cut's category wording ("Screen
+ * notes" for both) could not do. A ref whose record is gone is silently dropped. Pure,
+ * so it is tested here directly (the house pattern per `scrollSpy.ts`); the click that
+ * produces the refs is covered at the handler level in `canvas/canvas.dom.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
 import { type RangeAnchor, type StudioDocument } from '@katib/core'
-import { anchoredChooserRows } from './anchoredRecords'
-import { anchoredRecordRowLabel } from './FindingsPanel'
+import { anchoredChooserRows, type AnchoredRecordKindLabels } from './anchoredRecords'
 
 const anchor = (id: string, sectionId: string, quote: string): RangeAnchor => ({
   id,
@@ -22,6 +22,15 @@ const anchor = (id: string, sectionId: string, quote: string): RangeAnchor => ({
   suffix: '',
   state: 'attached',
 })
+
+/** The pack's own words, as EditorPage supplies them. */
+const LABELS: AnchoredRecordKindLabels = {
+  comment: 'Comment',
+  sourcePassage: 'Source passage',
+  onScreenText: 'On-screen text',
+  quoteCard: 'Quote card',
+  shotList: 'Shot list',
+}
 
 const DOC: StudioDocument = {
   id: 'doc',
@@ -59,6 +68,14 @@ const DOC: StudioDocument = {
         secondary: '',
         createdAt: '2026-01-01',
       },
+      {
+        id: 'n2',
+        kind: 'quote-card',
+        anchor: anchor('rn2', 'a', 'a hook'),
+        primary: '',
+        secondary: '',
+        createdAt: '2026-01-01',
+      },
     ],
     shots: [
       {
@@ -75,7 +92,7 @@ const DOC: StudioDocument = {
 }
 
 describe('anchoredChooserRows', () => {
-  it('words every kind exactly as Findings words the same record', () => {
+  it('words every row by the record"s own kind, in the caller"s pack words', () => {
     const rows = anchoredChooserRows(
       [
         { kind: 'comment', id: 'c1' },
@@ -84,26 +101,59 @@ describe('anchoredChooserRows', () => {
         { kind: 'shotRow', id: 's1' },
       ],
       DOC,
+      LABELS,
     )
-    // The shared composition is the source of every label…
     expect(rows.map((row) => row.label)).toEqual([
-      anchoredRecordRowLabel('comment', 'a hook line'),
-      anchoredRecordRowLabel('sourceLink', 'hook'),
-      anchoredRecordRowLabel('screenNote', 'a hook'),
-      anchoredRecordRowLabel('shotRow', 'hook line'),
+      'Comment — “a hook line”',
+      'Source passage — “hook”',
+      'On-screen text — “a hook”',
+      'Shot list — “hook line”',
     ])
-    // …and the positive control pins the words themselves: the Findings kind labels,
-    // the snippet's own “…”, the studio's standing em-dash join.
-    expect(rows[0]?.label).toBe('Comments — “a hook line”')
-    expect(rows[1]?.label).toBe('Source links — “hook”')
-    expect(rows[2]?.label).toBe('Screen notes — “a hook”')
-    expect(rows[3]?.label).toBe('Shot list — “hook line”')
+  })
+
+  it('two screen notes of different kinds read as two DIFFERENT rows — the owner"s find', () => {
+    // The first cut worded both by their Findings category ("Screen notes"), so an
+    // on-screen text stacked with a quote card produced two identical rows and the
+    // chooser could not do the one job it exists for. The kind is the word.
+    const rows = anchoredChooserRows(
+      [
+        { kind: 'screenNote', id: 'n1' },
+        { kind: 'screenNote', id: 'n2' },
+      ],
+      DOC,
+      LABELS,
+    )
+    expect(rows.map((row) => row.label)).toEqual([
+      'On-screen text — “a hook”',
+      'Quote card — “a hook”',
+    ])
+    expect(rows[0]?.label).not.toBe(rows[1]?.label)
+  })
+
+  it('display-trims the quote — a stored trailing space is not a menu row"s typo', () => {
+    const doc: StudioDocument = {
+      ...DOC,
+      comments: [
+        {
+          id: 'c2',
+          anchor: anchor('rc2', 'a', 'a hook line '),
+          body: '',
+          state: 'open',
+          createdAt: '2026-01-01',
+          updatedAt: '2026-01-01',
+        },
+      ],
+    }
+    const rows = anchoredChooserRows([{ kind: 'comment', id: 'c2' }], doc, LABELS)
+    expect(rows[0]?.label).toBe('Comment — “a hook line”')
+    // The anchor itself is untouched — the trim is display-only.
+    expect(doc.comments?.[0]?.anchor.quote).toBe('a hook line ')
   })
 
   it('carries the record through, with a stable per-record row id', () => {
-    const rows = anchoredChooserRows([{ kind: 'comment', id: 'c1' }], DOC)
+    const rows = anchoredChooserRows([{ kind: 'comment', id: 'c1' }], DOC, LABELS)
     expect(rows).toEqual([
-      { id: 'comment:c1', label: anchoredRecordRowLabel('comment', 'a hook line'), record: { kind: 'comment', id: 'c1' } },
+      { id: 'comment:c1', label: 'Comment — “a hook line”', record: { kind: 'comment', id: 'c1' } },
     ])
   })
 
@@ -114,6 +164,7 @@ describe('anchoredChooserRows', () => {
         { kind: 'shotRow', id: 's1' },
       ],
       DOC,
+      LABELS,
     )
     expect(rows.map((row) => row.id)).toEqual(['shotRow:s1'])
   })

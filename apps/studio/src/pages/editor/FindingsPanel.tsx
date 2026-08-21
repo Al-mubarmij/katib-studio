@@ -74,28 +74,15 @@ const categoryLabel = (category: FindingCategory): string =>
 const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
   kind === 'quote-card' ? 'Quote card' : 'On-screen text'
 
-/**
- * How one anchored record is worded as a single row line — the canvas's click chooser
- * reads THIS (ADR 0054), so a record can never be worded one way in Findings and
- * another way in the menu over the page. Nothing here is new: the kind words are
- * `categoryLabel`'s own (the chips and the row stamps below), the quote wears the same
- * `“…”` the snippet line wears, and the joiner is the studio's standing em-dash voice
- * ("Imported — source trail unknown", "Detached — the original words…").
+/*
+ * The canvas's click chooser used to import a row-label helper from here that worded a
+ * record by its CATEGORY — and the owner found the failure on day one (2026-08-21): an
+ * on-screen text and a quote card are both "Screen notes", so two stacked records read
+ * as two identical rows. The chooser now words rows by the record's OWN kind, with the
+ * pack's labels, in `anchoredRecords.ts` — Findings keeps its category stamps because
+ * a GROUP heading over grouped rows is a different job from telling one row from its
+ * twin (ADR 0054).
  */
-export function anchoredRecordRowLabel(
-  kind: 'comment' | 'sourceLink' | 'screenNote' | 'shotRow',
-  quote: string,
-): string {
-  const category =
-    kind === 'comment'
-      ? COMMENTS
-      : kind === 'sourceLink'
-        ? SOURCE_LINKS
-        : kind === 'screenNote'
-          ? SCREEN_NOTES
-          : SHOT_ROWS
-  return `${categoryLabel(category)} — “${quote}”`
-}
 
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */

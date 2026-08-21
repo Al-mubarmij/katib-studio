@@ -2350,20 +2350,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [openAnchoredRecord],
   )
-  // The chooser's rows, one per record, worded by `anchoredChooserRows` exactly as
-  // Findings words the same records. Built at render (not stored) so an undo that
+  // The chooser's rows, one per record, worded by the record's OWN kind in the pack's
+  // words (a category cannot tell two screen notes apart — the owner's day-one find).
+  // Comment and source passage take the nouns their own commands already ship ("Add
+  // comment", "Link source passage"). Built at render (not stored) so an undo that
   // removes a record while the menu stands drops its row rather than showing a lie.
   const recordChooserRows = useMemo<MenuBarItem[]>(
     () =>
       recordChooser && activeDocument
-        ? anchoredChooserRows(recordChooser.records, activeDocument).map((row) => ({
+        ? anchoredChooserRows(recordChooser.records, activeDocument, {
+            comment: 'Comment',
+            sourcePassage: 'Source passage',
+            onScreenText: screenNoteLabels?.onScreenText ?? 'On-screen text',
+            quoteCard: screenNoteLabels?.quoteCard ?? 'Quote card',
+            shotList: screenNoteLabels?.shotList ?? 'Shot list',
+          }).map((row) => ({
             kind: 'action' as const,
             id: row.id,
             label: row.label,
             run: () => openAnchoredRecord(row.record),
           }))
         : [],
-    [recordChooser, activeDocument, openAnchoredRecord],
+    [recordChooser, activeDocument, openAnchoredRecord, screenNoteLabels],
   )
 
   /**
