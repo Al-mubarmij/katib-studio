@@ -360,3 +360,288 @@ here:**
 4. The four inconsistent "for" phrasings across Deliverables/Brief/Packaging/Hand off,
    named above with file:line, as a single thing to make consistent rather than four
    separate wording fixes.
+
+## The full helper-text census — 2026-08-21
+
+**The owner's directive, verbatim intent:** "locate all of the helper text on all the
+pages and elements — it's not standard practice; they should all be tucked into the Help
+page or window." This section is the COMPLETE inventory that request calls for, checked
+against the studio's own already-written law rather than against taste: ADR 0034 §5's
+three-destination rule (quoted in full above, §"ADR 0034 §5's own rule, restated
+exactly") plus this entry's own header findings. It supersedes nothing above — Sections
+1–4's header-block analysis stands — and extends it to every OTHER standing string in the
+app, not only the four printed by `Head`.
+
+**Method.** `grep -rn` across `apps/studio/src` for `w-note`, `w-empty`, `w-label`,
+`<p className=`, `blurb`, `help`, `note:`, `title="` and `placeholder=`, plus every prose
+field (`blurb`, `note`, `help`) in `packages/packs/src`; every hit read in its source file
+to get the real string and the condition it renders under; cross-checked against
+`apps/studio/src/pages/help/helpContent.ts`'s `buildHelpPages()` list (22 pages, ids
+below) and its `HelpLink`/`helpTopic` wiring (`grep -rn "HelpLink\|helpTopic"`) to find
+which views already have a Help twin. Raw counts before filtering: 114 `w-note` sites, 62
+`w-empty` sites, 23 `title="` tooltips, 29 `placeholder=` attributes, 26 files touching
+`blurb`.
+
+**The classes, restated from the brief:** (a) legitimate destination-1 qualifier — stays;
+(b) destination-2 explanation rendering permanently — the violation class, moves behind
+Help; (c) destination-3 empty-state text, correctly only-while-empty; (d) destination-3
+text wrongly shown always; (e) tooltip (`title=`) — on-demand, judged leniently; (f)
+placeholder sentence — flagged, the owner has been removing these.
+
+**Headline result, stated before the tables:** the overwhelming majority of `w-note`/
+`w-empty` sites are class (a) or (c) — short, value-tied qualifiers and correctly-gated
+empty states, in the exact shape ADR 0034 §5 already prescribes and N6 already mostly
+built. The real violation class (b) is concentrated in a SMALL, nameable set of spots:
+the Deliverables blurbs this entry's Sections 1–4 already found, the Brief header's
+second stacked sentence, five explanatory ledes/notes in the Craft drawer that duplicate
+the Help "craft" page's own opening line almost word for word, two field notes in the
+Materials reader that duplicate the Help "research" page's facts, one standing paragraph
+in the Deliverables "Editor handoff" page, and one standing paragraph in Hand off
+(Publish) about file-naming that has no Help twin at all yet. Nowhere in the sweep did a
+genuinely new, previously-uncounted violation class turn up — every (b) row below is the
+same shape Section 1–4 already diagnosed, just at a different address.
+
+### Library (the front door)
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `LibraryPage.tsx:247-249` | "A workspace for one job — its writing, its research, and what goes out with it." | only on first run (`isFirstRun`), one line, orienting sentence per NN/g's first-run rule (cited in the file's own comment) | (c) — correctly gated, and it is the one sentence in the whole file with a citation behind its *placement* |
+| `LibraryPage.tsx:330` | `{type.blurb}` — e.g. "A video script, its packaging, and what the edit needs." (`packages/packs/src/projectTypes.ts:236`) | caption under each "New project" button, always | (a) — a one-sentence caption under a template-picker button, the exact shape Word/Notion/Canva's own template pickers use (cited in `seeded-section-templates-and-roles.md`); stays |
+| `LibraryPage.tsx:356-358` | "No projects yet — make your first one above." | only when the project list is empty | (c) |
+| `SearchResults.tsx:42-44` | "No matches for {query}" | only when a search returns nothing | (c) |
+
+### Craft drawer (the pull-only instruments)
+
+The Craft tab already has a Help twin — the "craft" page's opening line: *"None of these
+runs on its own, judges your writing, or gives it a score. You ask; it answers with a
+plainly labelled fact, and you decide what that is worth."* Every entry below that
+restates this same idea in the view itself is duplication, not merely explanation with no
+home.
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `CraftTab.tsx:132-135` | "A template is something to lay over what you have written. Pick one when you want it; nothing here changes a word of your page." | always, atop the template picker | (b) — restates the Help page's own "nothing here... changes it" promise one level down; candidate for Help, no dedicated Help sub-section exists for "Method" today |
+| `CraftTab.tsx:147` | "More methods join this list as they are built." | always, under the template list | (b) — a roadmap note, not a description of anything on screen; arguably drop rather than relocate |
+| `CraftTab.tsx:228-231` | "{totalWords} words measured. The ruler is a way of looking — it never moves anything." | always, under the act ruler's own output | (a)/(b) borderline — the word count is a live value, but "it never moves anything" is the same promise as the drawer-level one above, repeated a third time |
+| `CraftTab.tsx:251-254` | "Fifteen beats at the places they usually fall. Tick what you have — nothing is checked for you, and nothing here says your piece is wrong." | always, atop the beat sheet | (b) — restates "nothing... judges your writing" a second time |
+| `CraftTab.tsx:298-300` | "Two questions for the section you are in. Optional, and only ever your own words." | always, atop the scene card | (a) — short, close to a field-group qualifier; borderline keep |
+| `CraftTab.tsx:452` | "Write one paragraph that is both." | always, under the "Two cards together" combo | (a) — an instruction tied to the two words just drawn, functions like a caption |
+| `CraftTab.tsx:458-461` | "These are prompts, not judgments. Nothing here reads your writing, scores it, or changes it." | always, at the foot of the whole Ideate panel | (b) — near-verbatim restatement of the Help "craft" page's opening sentence; the single clearest duplication found in this file |
+| `CraftTab.tsx:515-518` | "Nothing saved yet. Select a line you like and save it — it will come back to you while you are writing something else." | only when `savedLines.length === 0` | (c) — correctly gated, and it also states the "resurfacing" mechanism, which Help's "Saved lines" fact entry already covers in one clause — minor duplication, not a violation |
+| `CraftTab.tsx:180-182`, `:330`, `:417-419` | "Nothing written yet. The ruler measures words..." / "No section selected. Click a section to fill in its card." / "Select a line in your page..., then take a lens." | each only while its own precondition holds (no words / no section / nothing selected) | (c) — all three correctly gated |
+
+### Preferences and Help windows (exempt by design, catalogued for completeness)
+
+ADR 0034 built these two windows precisely to BE destination 2 — so their own standing
+paragraphs are not instances of the violation the owner is naming; they are the target the
+violation should move to. Catalogued here only so the census is honestly complete, not
+because a removal pass should touch them.
+
+| file:line | string (truncated) | note |
+| --- | --- | --- |
+| `PreferencesWindow.tsx:312-317, 352-355, 376-379, 405-408, 415-420, 460-463, 466-482` | pace/editor-width/right-click/theme/shortcuts/backups explanations | (a) — these ARE the destination; each is the qualifier or fact for the control directly above it |
+| `PreferencesWindow.tsx:117, 364-372, 394-401` | radio-choice `blurb`s ("Warm light, the studio's own default.", etc.) | (a) — one-sentence captions beside each radio option, the same shape as `type.blurb` above |
+| `HelpWindow.tsx:126-129, 189-193` | "Nothing here matches that…" / "It makes an ordinary project you can change, break and delete…" | (c) and (a) respectively — search-empty-state and a promotional line for the tutorial project, both inside Help itself |
+
+### Editor canvas, Inspector and the right-dock tabs
+
+Almost everything here is class (a) or (c). `InspectorTab.tsx` alone has ~15 `w-note`/
+`w-empty` sites; every one read is either a method line under a derived value (the exact
+ADR 0034 example, "the method line under a derived figure") or a correctly-gated empty
+state. None is a standing explanatory paragraph unconnected to a value.
+
+| file:line | string (truncated) | class |
+| --- | --- | --- |
+| `InspectorTab.tsx:698-701` | "The section these belonged to is gone. Their text is kept here — select a section to put one back." | (a) — explains an orphaned-takes state, tied to real data present on screen |
+| `InspectorTab.tsx:860-864, 937-940` | "This section is marked as a setup." / "Nothing marked yet. Mark a section as a setup, then mark the section that pays it off." | (a) status line / (c) empty state |
+| `InspectorTab.tsx:1003, 1094` | "Enter a duration greater than zero." / "Held Beats data has integrity issues…" | (a) — form-validation and data-integrity alerts, `role="alert"` |
+| `InspectorTab.tsx:1199-1210, 1370-1376` | `twoClocksMethod(...)` / `targetMethod(...)` output, and "No runtime target yet. Enter the runtime you are aiming at and this says how many words that is — a guide, never a limit." | (a) — the method line under the Two Clocks and the target readout; named directly in ADR 0034 §5 as the kind that does not move |
+| `InspectorTab.tsx:468, 526, 692, 868, 1158, 1177, 1437` | "No comments in this Section." / "No source passages…" / "No section selected." (×3) / "No Held Beats in this Section." / "Select a Section to add a Held Beat." | (c) — all seven correctly gated on an empty/no-selection condition |
+| `RhythmTab.tsx:74, 87` | "Write a few sentences to see the rhythm strip." / "No sentences yet." | (c) |
+| `TensionStrip.tsx:52-54, 85-88` | "Write a little of the opening to compare the rest of the piece with it." / "Counted as shared wording between each part's first N words and the opening's… It measures words, not quality." | (c) empty state / (a) method line |
+| `VersionComparisonLens.tsx:62, 74` | `{comparison.reason}` (why a comparison is unsafe) / "No section or text additions and deletions." | (a) / (c) |
+| `VersionsTab.tsx:121-123, 216-219` | "Restore this version? Your current draft stays one Undo (⌘Z) away." / "No saved versions yet. Each time you save, a version is kept here — or lock a named draft above." | (a) confirmation qualifier / (c) |
+| `SelectionCommentBar.tsx:258-260` | `{unavailableReason}` — why the bar's actions are greyed on a cross-section selection | (a) — a disabled-control reason, matches `disabled-controls.md`'s own convention |
+| `TimelineLanes.tsx:123, 168, 192, 221, 291, 345-347, 371` | "Nothing written yet." / "No sections yet." / "No keywords yet." / "No promises marked yet." / "No Held Beats added yet." / "No takes yet. File a take on a section to keep a version of it." / "Nothing marked as a Short yet." | (c) — seven lanes, seven correctly-gated empty states, one voice |
+| `CutsTab.tsx:99-101, 106` | "No cuts yet. Removed sections are kept here so nothing is lost." / "No cuts match your search." | (c) |
+| `FindingsPanel.tsx:199, 201` | "Run the writing checks to see what to look at." / "Nothing flagged. Clean pass." | (c) |
+| `ClipsTab.tsx:70-72` | "Nothing marked as a Short yet — mark a moment from the Inspector." | (c) |
+| `SkimView.tsx:104` | "empty" | (c) — a one-word per-section placeholder, not a sentence |
+| `CommandPalette.tsx:230` | "No matching commands" | (c) |
+| `ProjectTree.tsx:400-406` | (code comment, not writer-facing) documents the tree's own `.w-empty` convention | n/a |
+
+### Materials (the research pane and full reader)
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `MaterialReader.tsx:236-238, 995-997` | "Select the words in this source that those words rest on, then link them." | only while in link-passage mode | (a) — a transient mode instruction, not a standing explainer |
+| `MaterialReader.tsx:520-524` | "A quote card can be set to show these exact words while your script paraphrases. Nothing compares the two. To link a passage to your script, select it in the source's own text above — a link points there, not here." | always, beside the Direct-quotation field | (b) — this is exactly the "Direct quotation and Rights" fact already written into the Help "research" page (`helpContent.ts:301-303`); a field-level duplicate of an existing Help twin |
+| `MaterialReader.tsx:542-544` | "Recorded here and read by nothing. It does not travel with a quote." | always, beside the Rights field | (b) — same duplication; the Help "research" page's Rights fact already states the field has "zero live consumers" (per `research-materials-and-reference-readers.md`) |
+| `MaterialReader.tsx:1006-1008, 1020-1022` | "No materials yet — research you add appears here to read beside the script." / "No sources are used yet." / "Every source is used." | only while the list/filter is empty | (c) |
+| `MaterialReader.tsx:279-281` | placeholder "Paste the research document here — it can be as long as it needs to be." | only while `material.body` is empty (guarded explicitly — see the file's own comment on why an always-on placeholder is an accessibility bug) | (f) — a placeholder sentence, though better-behaved than most: it is the ONE placeholder in the sweep that visibly guards against showing over real content |
+
+### Brief
+
+Already the subject of Sections 1–4's "stacks three standing paragraphs" finding
+(`BriefView.tsx:65-74`); restated here only to fold it into the complete count and add the
+one row that finding did not cover.
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `BriefView.tsx:65` | `{profile.blurb}` — "The few lines this video is decided by. Every one is optional." | always | (b) — already named above |
+| `BriefView.tsx:68-70` | "Every document in this project shares it — the script, and anything cut from it." | always | (b) — already named above, the second stacked sentence |
+| `BriefView.tsx:74` (`RuntimeTargetPointer`) | "How long it should run is set with the script — Properties ▸ Inspector, under Document." | always | (a) — NOT a violation; this is the "pointing at a fact that lives elsewhere" pattern this corpus already confirmed as trade-correct (`pointing-at-a-fact-that-lives-elsewhere.md`), stated once with a real focus-and-reveal control, not an explanation |
+| `BriefView.tsx:87-92` | `{field.help}` per field — e.g. "The call to action — what you are asking of them by the end." (`packages/packs/src/briefProfiles.ts:99`) | always, one per field, `aria-describedby` | (a) — a one-sentence field description tied to the input directly below it, the standard form-field-help shape; stays |
+
+### Packaging
+
+Packaging is the view N6's own record names as the worst offender pre-Help ("~18
+explanatory paragraphs"). Post-N6 it reads as substantially fixed: most standing notes
+now carry an explicit code comment citing ADR 0034 §5 and explaining why THIS one stays.
+The header's "For {title} · published to {profile}" line is already covered in Sections
+1–4 above.
+
+| file:line | string (truncated) | class |
+| --- | --- | --- |
+| `PackagingView.tsx:216-219, 347-350, 422, 444-446` | field `meta` lines — "You write it. One block of plain text…", "Derived from your script: one chapter per section…", "You write them, separated by commas.", "You write it, and post it yourself after publishing. Plain text." | (a) — short, source-of-the-field qualifiers, the direct field-caption shape |
+| `PackagingView.tsx:297-301` | "Each button appends text you can then edit, once. A sponsorship line in the description is not enough on its own — the US FTC requires the disclosure in the video itself." | (a) — explicitly the ADR 0004 example named in ADR 0034 §5 itself ("the FTC sentence… makes an ACTION honest"); load-bearing, must not move |
+| `PackagingView.tsx:306-312` | "This script marks {N} sponsor read(s)…" / "This script marks no sponsor read. If the video is sponsored, give the section that role in the Inspector…" | (a) — a live fact about the current script, not a general explanation |
+| `PackagingView.tsx:354-365` | "Counted from your words, {basis.sentence} Plus any held silence — an estimate, not a recording." | (a) — the method line under the derived chapter count, ADR 0034's own named category |
+| `PackagingView.tsx:376-378` | "Your script has no sections yet, so there are no chapters to derive." | (c) |
+| `PackagingView.tsx:473-475` | "A drawing, not the real thing — and never a file." | (a) — ADR 0034's own named example verbatim; load-bearing |
+| `PackagingView.tsx:487` (`surface.blurb`, `packagingProfiles.ts:145-181`) | e.g. "A search result: the thumbnail beside the title, with the first line or two of the description." | (a) — the SAME genuine value-qualifier pattern this entry's Section on `deliverableSpecs.ts` already confirmed for `ShortFrame.blurb` ("one plain sentence: where this is, and which fields it actually shows" — the field's own doc comment says so); stays |
+| `PackagingView.tsx:572-576` | "About N characters usually show — an estimate, not a {destination} number." / "N–M words — a convention, not a rule." | (a) — labelled estimates, ADR 0004's own shape |
+| **Confirmed clean:** | `profile.tagsNote`, `paidPromotionNote`, `disclosureNote`, `pinnedCommentNote` (`packagingProfiles.ts`) render ONLY inside `packagingPage()` in `helpContent.ts` — `grep` against `PackagingView.tsx` finds none of the four names. | These four citations are already correctly destination-2-only; no duplication to fix |
+
+### Deliverables (Overview, Shot list, On-screen text/Quote cards, Captions, Translations, Pronunciation, Shorts, Editor handoff)
+
+The `node.blurb` violations reaching `Head` (Overview, Shot list, On-screen text, Quote
+cards, Translations, Pronunciation, Shorts, plus the shot-list/captions duplications and
+the dead `shortFrame.blurb`) are already fully catalogued in Sections 1–4 above — not
+repeated here. This section adds what that pass did not cover: `dl-note` action
+instructions, the value-qualifier figcaptions, and the one deliverable page (Editor
+handoff) that pass never reached because it has no `Head` and no `HelpLink`.
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `DeliverablesView.tsx:301-304` | "Select the words in the script a shot goes over, then add it — from the selection bar, the Insert menu or right-click." | always | (a)/(b) — an always-on HOW-TO instruction rather than a value qualifier; already flagged in Sections 1–4 as duplicating the shot-list blurb's own second sentence — same finding, cited here for the tally |
+| `DeliverablesView.tsx:377, 497` | loose-anchor warning / `{norms.untimedNote}` | conditional / always | (a) — an honesty label on a specific row, and the caption-norms attribution ADR 0024 requires |
+| `DeliverablesView.tsx:409-412, 457-460` | "A drawing of where the words sit — not the graphic, and never a file." / "A drawing of the words on a card — not the card, and never a file." | always, as `<figcaption>` on each preview frame | (a) — the ADR 0034 named pattern, applied per-frame; load-bearing |
+| `DeliverablesView.tsx:373-377, 382-385` | "Leave this blank to use the source the script already records for these words: {source}. That is what you recorded… it is not a check that anything is true." / "The script records no source for these words. Link the passage…" | conditional on the field's own state | (a) — a field-consequence qualifier, not general explanation |
+| `DeliverablesView.tsx:331-353` | "Pull the source's exact words from {material}" / "{material} records no direct quotation to pull yet." / "Link these words to a source passage to pull its exact words." | conditional action prompts | (a) |
+| `DeliverablesView.tsx:778-780` | "Nothing here yet. Add a language, then write the script in it, paragraph by paragraph." | only when `translations.length === 0` | (c) |
+| `DeliverablesView.tsx:827` | "No terms yet. Add the names this script would be read wrong without." | only when `terms.length === 0` | (c) |
+| `DeliverablesView.tsx:938-948, 951-953` | "Each duration is counted {basis.sentence}" / "Nothing marked yet. Mark a section as a Short in the manuscript and it will show here." | always (method line) / empty-gated | (a) / (c) |
+| `DeliverablesView.tsx:996` (`title={entry.help}` from `SHORT_FIELDS`, `:890-907`) | "This short's own title — not the video's, and not the caption." / "How it opens — its first seconds." / "Which moment is the cover, in words…" / "The line it is posted with. Hashtags go in here…" | tooltip on each Short field's input | (e) — tooltip-only, judged leniently; but note this is a genuine Help twin: the Help "shorts" page's `facts` block (`helpContent.ts:665-671`) states these same four facts by name already — the tooltip is a second, undiscoverable copy of content Help already carries |
+| `DeliverablesView.tsx:1018-1020` | "A drawing, not the real thing — and never a file." | always | (a) — load-bearing, already discussed above as the ONE case where the pack's own `blurb` for this is dead code and the hardcoded copy is what actually renders |
+| **`HandoffView.tsx:98`** (`node.blurb`) | the "Editor handoff" node's blurb (`deliverableSpecs.ts`) | always, no `Head`/no `HelpLink` on this page | (b) — this page was NOT reached by Sections 1–4's `Head`-only sweep because `HandoffView` draws its own header rather than using the shared `Head` component; it is the one deliverable page with NO Help twin at all today — `buildHelpPages()` has no page for "Editor handoff" |
+| `HandoffView.tsx:100-103` | "Nothing on this page can be edited. It shows the script and what has been written beside it; change any of it in its own view or in the manuscript." | always | (b) — a standing explanation of what the page IS, unconnected to any one value; same missing-Help-twin gap as the blurb above |
+| `HandoffView.tsx:108, 128, 229` | "The script has no sections yet." / "Nothing written in this section yet." / "There is no prose to caption yet." | conditional | (c) |
+| `HandoffView.tsx:227` (`{norms.untimedNote}`) | same string as `DeliverablesView.tsx:497` | always | (a) — a THIRD render site for this one citation across the app (the Captions view carries it twice on one page per Sections 1–4's duplication finding, and this is a second view entirely); still individually honest, but worth naming as the same fact now printed in three places |
+
+### Hand off (`File ▸ Hand off`, `PublishView.tsx`)
+
+Already covered for its header's "For {title}" divergence in Sections 1–4. New finding
+from this pass:
+
+| file:line | string (truncated) | shows | class |
+| --- | --- | --- | --- |
+| `PublishView.tsx:431-436` | "Every file inside starts with the project's name, so it still says where it came from once somebody forwards it on its own. The names are plain ASCII so every unzipping tool agrees about them; your own words — Arabic included — are in the files and in the name of the zip itself." | always | (b) — a genuine standing explanation (two sentences, no live value in it), with its own code comment explaining it used to sit beside the button and was moved here when the button was pinned to the page foot; the "handoff" Help page (`helpContent.ts:685-719`) does NOT currently state the ASCII-filename fact, so this is explanation with no Help twin yet, not a duplicate |
+| `PublishView.tsx:454-456, 459-463` | "Nothing here would stop the folder being written." / "Something here would stop the folder being written." / "The folder can be written. These are worth knowing first." | always (one of the three, mutually exclusive) | (a) — a live pre-flight status line, ADR 0004's plain-sentence-not-a-score shape |
+| `PublishView.tsx:484-486, 527-531, 540` | "The whole job, or one document out of it…" / "The same choice applies to every document…" / `{folder.label}` | conditional/always, short | (a) |
+| `PublishView.tsx:508-514, 563-565` | per-document / per-item `note` — "{format} · about {size}" / `item.note` from `publishRecipes.ts` (e.g. "One page holding the script and everything derived from it, section by section.") | always, one per checklist row | (a) — a one-sentence description beside each checkbox, the manifest-row shape; the `publishRecipes.ts` `note` fields (11 of them, `:61-188`) are all this same short, per-item form |
+| `PublishView.tsx:585-589` | "Never in the folder" list — `{entry.label} — {entry.reason}` | always | (a) — states what is deliberately excluded and why, a real fact about the current export |
+
+### Placeholder sentences (class f) — full list
+
+Cross-checked against every `placeholder=` in the sweep (29 total). All but one are
+short field labels or one-to-three-word examples ("Search all your writing…", "Term",
+"Say it like", "e.g. a report or interview", "Link or citation") — legitimate, not
+instructional sentences, and not flagged. Two are genuinely sentence-shaped:
+
+| file:line | string | note |
+| --- | --- | --- |
+| `MaterialReader.tsx:279-281` | "Paste the research document here — it can be as long as it needs to be." | guarded to empty-only (see Materials table above); the most defensible placeholder sentence found |
+| `MaterialReader.tsx:517` | "What the source said, word for word…" | a field-purpose placeholder, always-empty by construction (it is the Direct-quotation field before anything is typed) — shorter and closer to a label than an instruction; low-priority |
+
+### Tooltip-only sentences (class e) — full list
+
+All 23 `title="..."` literal attributes found are single words or short phrases (Dismiss,
+Preferences, Replace, Match case, Previous match, Close, Add material, Rename this
+milestone, Use this take, Deliverables) — none carries a standing sentence, so class (e)
+has no violation rows from literal `title=` attributes. The one dynamic exception is
+`DeliverablesView.tsx:996`'s `title={entry.help}`, already listed in the Deliverables
+table above, which does carry sentence-length help text and does duplicate a Help page.
+
+## Tally
+
+| Class | Count (rows catalogued above) | Note |
+| --- | --- | --- |
+| (a) legitimate qualifier — stays | ~55 | The large majority; concentrated in Inspector, Packaging, Publish, Preferences |
+| (b) explanation rendering permanently — the violation | 15 | Overview/Shot-list/On-screen-text/Quote-cards/Translations/Pronunciation/Shorts blurbs (Sections 1–4) + Brief's 2 stacked sentences + 5 Craft-drawer ledes + 2 Materials field notes + Editor-handoff blurb + Editor-handoff read-only note + Hand-off's file-naming paragraph |
+| (c) empty-state, correctly gated | ~45 | Every empty state checked across Timeline, Inspector, Craft, Materials, Deliverables, Cuts, Findings, Clips, Library, Search, Command palette was correctly conditional; **zero (d) rows found** — no standing-container text was caught rendering when it should not |
+| (d) empty-state shown always (wrong) | 0 | None found — the studio's `.w-empty` discipline (confirmed as "used on about twenty surfaces" per `projectTreeModel.ts:49`'s own comment) held everywhere checked |
+| (e) tooltip-only | 1 substantive | `DeliverablesView.tsx:996`'s `title={entry.help}`; all literal `title=` attributes are short, non-sentence tooltips |
+| (f) placeholder sentence | 2 | Both in `MaterialReader.tsx`; one already self-guards to empty-only |
+
+**Which class-(a) rows are genuinely load-bearing and must NOT be swept away**, beyond
+ADR 0034 §5's own five named examples ("an estimate, not a YouTube number", "40
+characters too many", "Untimed draft", "A drawing, not the real thing — and never a
+file", the FTC sentence): every method line under a derived clock or count
+(`twoClocksMethod`, `targetMethod`, the chapter "Counted from your words…" line, the
+Shorts "Each duration is counted…" line, the Tension strip's "Counted as shared wording…"
+line) — removing these would leave a bare number with no honesty label, which is exactly
+what ADR 0004 forbids; every per-frame "A drawing… never a file" figcaption (four sites
+now confirmed: Packaging preview, Overview shorts preview, the two ScreenNotesView
+frames); the `RuntimeTargetPointer` sentence (a confirmed-good "pointing at a fact
+elsewhere" device, not an explanation); and every field-level `meta`/`help` caption that
+states what a field IS or where its value comes from (Packaging's field metas, Brief's
+`field.help`, Publish's per-item `note`).
+
+## Verdict, framed for a removal pass
+
+**Moves to Help** (destination 2 — the true violation class, 15 rows):
+1. The seven `node.blurb` strings already named in Sections 1–4 (Overview, Shot list,
+   On-screen text, Quote cards, Translations, Pronunciation, Shorts) — Help already has a
+   page for six of the seven; only the Overview blurb needs a page-level home confirmed
+   (it likely belongs in the existing `deliverablesOverviewPage()`, which already exists).
+2. `BriefView.tsx:68-70`'s "Every document in this project shares it" sentence — the
+   Brief Help page already exists; this is one sentence to relocate.
+3. The five Craft-drawer ledes/notes (`CraftTab.tsx:132-135, 147, 251-254, 458-461`, and
+   the borderline `:228-231`) — the Help "craft" page already states the umbrella
+   promise; these are redundant restatements of it at the instrument level and are the
+   single most duplicative finding in this pass.
+4. `MaterialReader.tsx:520-524` and `:542-544` — both already have an almost-exact twin
+   in the Help "research" page's "Direct quotation and Rights" fact; this is pure
+   duplication, the strongest removal case in the whole census per the brief's own
+   instruction to prioritize exactly this shape.
+5. `HandoffView.tsx:98` (the Editor-handoff `node.blurb`) and `:100-103` (the read-only
+   note) — this page has NO Help twin today; a removal pass here means writing a new
+   Help page/section for "Editor handoff" first (Help ships before removal, per
+   `helpContent.ts`'s own stated order), then moving both sentences into it.
+6. `PublishView.tsx:431-436` (the file-naming paragraph) — also has no Help twin yet;
+   the "handoff" Help page exists and would gain one more fact block.
+
+**Collapses to empty-state-only** (destination 3): no rows found needing this move — the
+census's (d) count is zero. The studio's empty-state discipline is already sound
+end-to-end; this is a genuine clean result, not an oversight in the sweep (every `w-empty`
+site was individually opened and its render condition checked, not inferred from the
+class name).
+
+**Stays, with its reason** (destination 1 — everything tallied in the "load-bearing"
+paragraph above, plus the ~55 (a) rows in the tables): method lines under derived values,
+per-frame drawing disclaimers, field-level captions/help text, live status/pre-flight
+lines, the `RuntimeTargetPointer` device, and the FTC sponsorship sentence. None of these
+should move — moving them would either strip an honesty label ADR 0004 requires or break
+a field's own description away from its input.
+
+**Judged leniently, not acted on**: the one tooltip (`DeliverablesView.tsx:996`) and the
+two placeholder sentences (`MaterialReader.tsx:279-281, 517`) — on-demand text, lower
+priority than the 15 permanently-rendering violations above, worth a mention in the same
+pass but not the headline of it.
+
+**What this section deliberately does not do**: redesign anything, decide exact new
+Help-page wording, or touch the header-block question Sections 1–4 already answered
+(the "For {title}" line, the four inconsistent phrasings). It is the classified
+inventory the brief asked for — the data a build brief for a removal pass would start
+from.
