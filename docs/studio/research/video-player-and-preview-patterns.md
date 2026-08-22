@@ -347,3 +347,56 @@ one-off bug notes:
   arithmetic `derivedChapters` already runs for whole sections, just applied to a smaller
   span of text. This closes the open question the first pass correctly declined to
   answer without seeing it built first.
+
+## Third pass, 2026-08-22 — UX v2: bar-vs-gear, real YouTube sizes, default frame, language
+
+The owner reviewed the icon/timing/containment rebuild (second pass) and asked for a
+COHERENT UX redesign on top of it: drop the one text button, make the script-text overlay
+opt-in, ground the default frame, offer real YouTube-shaped sizes instead of two fixed
+numbers, consolidate scattered toggles into the gear, and add a subtitle-language picker.
+Full grounding, recommendation and rebuild plan:
+[`reference/preview-lens-ux-v2-grounding-2026-08-22.md`](../reference/preview-lens-ux-v2-grounding-2026-08-22.md).
+New findings kept here as durable conventions:
+
+- **YouTube's real player is RESPONSIVE with NAMED SIZE MODES, not a set of fixed pixel
+  sizes.** Fetched directly (not search-summarised) from Google's own pages: the IFrame
+  Player API doc states a 200×200px floor and recommends 16:9 embeds be **at least
+  480×270px**, with a 640×360px worked example [Google for Developers — YouTube Embedded
+  Players and Player
+  Parameters](https://developers.google.com/youtube/player_parameters), fetched
+  2026-08-22. YouTube's own "Change video player size" help page names **four size modes
+  with no fixed pixel numbers for any of them** — Default (adapts to the browser window),
+  Theater ("a large player without going into full screen"), Full screen, Miniplayer
+  [YouTube Help — Change video player
+  size](https://support.google.com/youtube/answer/6052392?hl=en), fetched 2026-08-22. The
+  historical default-embed-size post (640×385 for 16:9) is kept as a dated data point,
+  not current guidance [YouTube Blog — New Default Size for Embedded
+  Videos](https://blog.youtube/news-and-events/new-default-size-for-embedded-videos/),
+  fetched 2026-08-22 (historical). The studio's own precedent for a "named steps, not a
+  drag handle" size control already ships — View ▸ Editor width's Standard/Wide/Full
+  (`commands.ts:1608-1638`) — so the fix is Standard/Theater/Full-screen named steps, not
+  a pixel picker, and the aspect ratio itself needs a NEW per-Format data field
+  (`Format.aspectRatio`, `packages/packs/src/formats.ts` has none today) so a Short
+  (`SHORT_VIDEO_FORMAT`, 9:16-native) stops previewing inside a 16:9 box.
+- **The gear stays FLAT — YouTube's own gear is text rows, and this studio has already,
+  independently, declined nested flyout submenus.** `toolbars-and-formatting-controls.md`'s
+  fifth pass already found `ContextMenu.tsx:26-28`'s own stated no-submenus decision; this
+  pass applies the same finding to the Preview gear rather than building YouTube's real
+  two-level Subtitles/CC flyout. The bar-vs-gear split settled: Captions keeps its own bar
+  icon (matching YouTube's CC quick-toggle exactly); On-screen text/Quote cards/Camera
+  angle/the new Script-text toggle/the new Language picker all live in the gear, one flat
+  level, text rows — no icons inside an open menu, confirmed again this pass.
+- **The subtitle-language menu needs no new mechanism — it is `DeliverablesView.tsx`'s own
+  `Captions` node's language switcher, verbatim.** `translationsOf(doc)` /
+  `translationSectionBodies` (`packages/core/src/translations.ts`) already back an
+  identical `<select>` (`DeliverablesView.tsx:503-514`), gated on `translations.length > 0`
+  — reused, not reinvented, for the preview's own caption overlay.
+- **The default frame — "Talking head" — is confirmed as the studio's OWN pack data, not
+  an invented label**: `packages/packs/src/deliverableSpecs.ts:353`,
+  `footage.talking-head`, first in the footage-type vocabulary, with the pack's own comment
+  citing "documentary/explainer practice." Script-template surveys and explainer-format
+  breakdowns (search-aggregated, checked 2026-08-22) corroborate talking-head as the BASE
+  shot of exactly this genre, with b-roll composited over it as the augmentation layer, not
+  the base. The studio's own `.dl-frame__slot` placeholder convention
+  (`deliverables.css:643-660`, dashed border, "reads as 'something goes here'") is the
+  visual form to reuse, scaled to fill the stage — not a new placeholder style.
