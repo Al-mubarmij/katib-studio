@@ -294,3 +294,56 @@ not the shape a Shelf strip takes (the Shelf's own container budget, ADR 0013, i
 tabs and a narrow band). **This entry's evidence points at a fifth Lens**, reusing the
 Teleprompter lens's own scroll/measurement engine and the Shelf's Timeline for the scrub
 bar's position math — recorded as evidence for the spec's recommendation, not a decision.
+
+## Second pass, 2026-08-22 — re-grounding after the owner's rejection
+
+ADR 0074 shipped from this entry, and the owner rejected the build on sight: text-labelled
+buttons instead of icons, overlays that never disappear, a quote card spilling past the
+frame. Full defect analysis and rebuild plan:
+[`reference/preview-lens-regrounding-2026-08-22.md`](../reference/preview-lens-regrounding-2026-08-22.md).
+Three findings new to this pass, kept here because they are durable conventions, not
+one-off bug notes:
+
+- **The real icon-by-icon control set, from actual shipped code, not just the concept.**
+  Plyr's own documented default `controls` array (`CONTROLS.md`) gives the exact real
+  order: `play-large, restart, rewind, play, fast-forward, progress, current-time,
+  duration, mute, volume, captions, settings, pip, airplay, download, fullscreen` — icons
+  are SVG **sprite** references (`<use xlink:href="#plyr-play">`), and every toggle
+  control ships BOTH icon states in the DOM, swapping visibility classes rather than
+  printing a text label. [sampotts/plyr —
+  `CONTROLS.md`](https://github.com/sampotts/plyr/blob/master/CONTROLS.md), checked
+  2026-08-22. Video.js's `PlayToggle` (`control-bar/play-toggle.js`) confirms the same
+  shape from a second real player: `setIcon('pause')`/`setIcon('play')` paired with a CSS
+  class swap (`vjs-playing`/`vjs-paused`) and a screen-reader-only control-text update —
+  the visible face is icon-only in both real players checked. [Video.js —
+  `play-toggle.js`
+  source](https://docs.videojs.com/control-bar_play-toggle.js.html), checked 2026-08-22.
+  **No real player checked in either pass prints "Play" or "Full screen" as visible
+  button text** — confirms the owner's report was not a style nitpick but a genuine
+  divergence from every surveyed implementation.
+- **Broadcast title-safe/action-safe percentages, real and citable, for overlay
+  containment** — a gap the first pass never needed (it grounded caption-box position via
+  WebVTT defaults, but never an explicit containment/margin rule for the graphic
+  overlays). SMPTE's updated HDTV standard: **Title Safe 90%, Action Safe 93%** of the
+  frame (superseding the SD-era 80%/90% figures, both still in circulation). [H2R
+  Graphics — Broadcast Safe Area & Title Safe
+  Overlay](https://h2r.graphics/tools/safe-area/), corroborated by
+  [Veneratech](https://www.veneratech.com/blogs/what-is-title-safe-and-why-it-still-matters-in-modern-video-production)
+  and [Wikipedia — Safe area
+  (television)](https://en.wikipedia.org/wiki/Safe_area_(television)), all checked
+  2026-08-22. Applied: every Preview overlay sits within a ~5%-margin safe box inside
+  `.pv-stage`, not flush to the frame edge — the concrete rule the shipped
+  `.pv-overlay`/`.pv-overlay--quote` CSS never stated.
+- **The stuck-captions defect is a granularity bug the first pass explicitly left open,
+  not a fresh mistake.** This entry's own §3 (above) flagged "per-cue vs. per-section
+  timing granularity inside one section" as an open question for the build brief to
+  confirm. The build resolved it as "show every cue of the active section at once,
+  unchanging until the section itself changes" — which is what "stuck" looks like for any
+  section with more than one sentence. The fix (worked out in the reference doc above,
+  not repeated here) needs no new external research: it reuses the studio's OWN
+  `runtimeMinutesForText` and `frontTimes` (`packages/core/src/runtime.ts`) one level
+  down — apportioning a section's already-derived duration across its own caption cues
+  and anchored notes/shots by their own word content and character offset, the same
+  arithmetic `derivedChapters` already runs for whole sections, just applied to a smaller
+  span of text. This closes the open question the first pass correctly declined to
+  answer without seeing it built first.
