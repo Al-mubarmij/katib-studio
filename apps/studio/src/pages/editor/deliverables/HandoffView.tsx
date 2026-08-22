@@ -222,7 +222,6 @@ export function HandoffView(props: HandoffViewProps) {
         <h3 className="w-view-title dl-handoff__title">
           Captions <span className="w-stamp dl-head__stamp">Untimed draft</span>
         </h3>
-        <p className="w-note w-note--loud dl-warn">{norms.untimedNote}</p>
         {cues.length === 0 ? (
           <p className="w-empty dl-empty">There is no prose to caption yet.</p>
         ) : (

@@ -72,7 +72,6 @@ import {
   sourceMarksByParagraph,
   toNumerals,
   translationCaptionsText,
-  translationCoverage,
   translationSectionBodies,
   translationStaleness,
   translationsOf,
@@ -877,21 +876,10 @@ function Translations({
     translations.map(languageCode).filter((code): code is string => Boolean(code)),
   )
   const addable = profile.languages.filter((option) => !addedCodes.has(option.code))
-  // Which sections still lack a translation, per language (LANG-009) — a plain count and
-  // a per-section list, the source-lineage Coverage lens's own "presence, not a verdict"
-  // shape (ADR 0004). Not called "Coverage" to a writer: that word names the other lens.
-  const coverage = useMemo(() => translationCoverage(doc.sections, translations), [doc.sections, translations])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [newId, setNewId] = useState<string | null>(null)
   const selected: Translation | null =
     translations.find((item) => item.id === selectedId) ?? translations[0] ?? null
-  // The pairing grid, so a section named in the readout can scroll its editor into view.
-  const gridRef = useRef<HTMLDivElement>(null)
-  const scrollToSection = (sectionId: string) => {
-    gridRef.current
-      ?.querySelector<HTMLElement>(`[data-tr-section="${sectionId}"]`)
-      ?.scrollIntoView({ block: 'center' })
-  }
 
   // A just-added language reveals itself — the same reveal rule a new section, short and
   // screen note follow. The language is now chosen from the picker (not typed), so there
@@ -1018,72 +1006,13 @@ function Translations({
         </ul>
       )}
 
-      {/* Untranslated sections (LANG-009): a plain "N of M" per language and a per-section
-          list of what is present — the source-lineage Coverage lens's own honesty shape
-          (a count + a muted row for what is absent, "presence, not a verdict"; ADR 0004),
-          the same fact that says which sections still lack captions in that language. Not
-          titled "Coverage": that word names the other lens (ADR 0039). Drawn only once
-          there is a language to be missing AND a section with prose to miss — otherwise
-          the "Add a language" empty state below already says what to do. */}
-      {translations.length > 0 && coverage.sections.length > 0 && (
-        <div className="dl-tr-cov">
-          <p className="w-meta dl-tr-cov__caption">
-            Which sections still need translating — presence, not a verdict.
-          </p>
-          <div className="dl-table-scroll">
-            <table className="dl-table dl-tr-cov__table">
-              <thead>
-                <tr>
-                  <th scope="col" className="w-label">Section</th>
-                  {coverage.languages.map((lang) => (
-                    <th scope="col" className="w-label dl-tr-cov__lang" key={lang.id}>
-                      <Bidi>{lang.language.trim() || 'Untitled language'}</Bidi>{' '}
-                      <span className="w-meta dl-tr-cov__count">
-                        {coverage.counts[lang.id] ?? 0} of {coverage.sections.length}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {coverage.sections.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row" className="w-value dl-tr-cov__section">
-                      <button
-                        type="button"
-                        className="dl-locator"
-                        onClick={() => scrollToSection(row.id)}
-                      >
-                        <Bidi>{row.title || 'Untitled section'}</Bidi>
-                      </button>
-                    </th>
-                    {coverage.languages.map((lang) => {
-                      const done = row.translatedIn.includes(lang.id)
-                      return (
-                        <td
-                          key={lang.id}
-                          className={done ? 'dl-tr-cov__cell' : 'dl-tr-cov__cell is-bare'}
-                        >
-                          <span aria-hidden="true">{done ? '✓' : '—'}</span>
-                          <span className="w-visually-hidden">{done ? 'translated' : 'not yet'}</span>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       {translations.length === 0 ? (
         <p className="w-empty dl-empty">
           Nothing here yet. Add a language, then write the script in it, paragraph by paragraph.
         </p>
       ) : (
         selected && (
-          <div className="dl-tr-grid" ref={gridRef}>
+          <div className="dl-tr-grid">
             {/* Two column heads, YouTube's and every CAT grid's own shape: which side is
                 the script, which side is the language being typed into. */}
             <div className="dl-tr-grid__head w-label">Original (the script)</div>

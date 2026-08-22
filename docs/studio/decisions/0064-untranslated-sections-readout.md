@@ -70,3 +70,16 @@ sections muted; typing an Arabic translation of Hook flipped it live to "Arabic 
 Hook ticked and Context still dashed; the Arabic rendered right-to-left; the readout is hidden
 with no languages; zero console errors. No `FR-U###` row moved (a read over shipped structure
 is not a recovered capability); Atlas **LANG-009** adopted.
+
+## Addendum (2026-08-22) — the readout UI was REMOVED on owner instruction
+
+The owner tested the Translations surface and asked for this readout to go ("remove that
+block from translation") — it read as clutter beside the language list and the pairing grid.
+Removed the whole surface: the `.dl-tr-cov` table block and its caption, the `coverage`
+memo, the orphaned `scrollToSection`/`gridRef`, and the `.dl-tr-cov*` CSS
+(`DeliverablesView.tsx`, `deliverables.css`). **The core reader `translationCoverage`
+(`packages/core/src/translations.ts`) and its tests are KEPT** — pure, tested, and unused by
+the app now, so the logic survives a one-line reinstatement if the owner wants the readout
+back (not a silent half-drop: this note is the record, ADR 0008). Nothing else depended on it;
+which sections lack a translation is still visible directly in the pairing grid. Gate re-run
+green. No `FR-U###` row moved.
