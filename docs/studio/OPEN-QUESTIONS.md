@@ -20,12 +20,24 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ## A. Waiting on the owner — raise these early
 
-### A8. The teleprompter options from the prior session were DROPPED — restate them (NEWEST, 2026-08-22)
+### A8. Teleprompter view options (Elgato-style) — RESTATED by the owner (2026-08-23); grounding underway
 
-The owner asked what happened to "the teleprompter options we talked about yesterday." A full
-search of NOW / this file / roadmap / HANDOFF / every `reference/` doc / memory found **no
-record of them** — they were dropped, the exact failure the owner keeps calling out. **Ask the
-owner to restate the teleprompter options and record them here (and in `roadmap.md`) at once.**
+The previously-dropped options are now restated. The owner's words: **the teleprompter should
+have options "like Elgato" — change the SIZE, the VIEW, the SPEED, and the like — "not
+necessarily all the option, just enough, or all the high-ROI that fits the studio."** So: a
+curated, high-ROI subset of teleprompter view controls modelled on Elgato Prompter, not a
+kitchen sink.
+
+Recorded here so it cannot drop again (the prior loss was the exact drop-failure this file
+exists to stop). **Baseline the lens already has (N7, ADR 0035/0036):** text SIZE steps at
+48 / 60 / 72pt, playback at the labelled speaking clock, a `ch`-based measure — and explicitly
+**no mirror mode**, no manual scroll-speed control. So the likely additions are a **mirror/flip
+VIEW** (absent today) and an adjustable **SPEED**, with size already partly covered.
+
+**Next step (in progress):** a grounding pass maps Elgato Prompter's (and the standard
+teleprompter apps') real, looked-at controls to the studio's existing `TeleprompterLens`, picks
+the high-ROI subset, and lands as `reference/teleprompter-options-grounding-2026-08-23.md`. The
+owner then confirms the subset and it is built (no inventing — transcribe from the real app).
 
 ### A1. The Properties dock does not wear its panel material
 
