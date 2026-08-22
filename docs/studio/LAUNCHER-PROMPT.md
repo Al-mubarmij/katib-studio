@@ -34,9 +34,18 @@ Tree clean, all on `main`; read the exact HEAD from `git log`, never a pinned ha
   whole section's cues at once — the fix reuses `runtimeMinutesForText`/`frontTimes`/
   `isActiveAt`, no new primitive), and SMPTE title-safe containment (content-only overlay
   siblings). Browser-verified live (icon bar + caption timing; containment by code + tests).
-- **THEN the owner reviewed the rebuilt player and asked for a coherent UX v2** — now fully
-  GROUNDED in `reference/preview-lens-ux-v2-grounding-2026-08-22.md` and **AWAITING OWNER
-  APPROVAL, NOT built.** This is the live thread (see below).
+- **THEN the owner reviewed the rebuilt player, asked for a coherent UX v2, made the three
+  calls, and it is now BUILT, browser-verified and landed (ADR 0076 — read the HEAD from
+  `git log`).**
+  The owner's calls: a configurable **Talking-head** frame in a flat settings gear;
+  **Small/Medium/Theater/Full** sizes (Full uses the real Fullscreen API); Captions stays on the
+  bar. The frame is **Auto** — it follows each section's shot-list footage type — with a manual
+  gear `<select>` override over the pack's own footage vocabulary. Also: the "Open in the script"
+  button is gone (the `.pv-cue` section label is now the jump button), a subtitle-**language**
+  picker was added, and `Format.aspectRatio` was added so a 9:16 Short previews vertical.
+  Verified live in a worktree (bar / flat gear / frame slot / sizes / clickable cues, no console
+  errors); the 9:16 case was confirmed by unit test + the live-confirmed `--pv-aspect` mechanism,
+  not by a live Short-document render.
 - Also shipped: the **translations reshape** (ADR 0075 — a language LIST + a duplicate guard)
   and its **grid-layout fix** (ADR 0075 addendum, after the owner caught a stacked-flex
   regression: *"why isn't it a grid"*); **two owner-directed removals** (ADR 0064 addendum —
@@ -49,26 +58,15 @@ Tree clean, all on `main`; read the exact HEAD from `git log`, never a pinned ha
 
 ## The next work, in order
 
-1. **THE LIVE THREAD — Preview lens UX v2 (OPEN-QUESTIONS §A7).** GROUNDED, awaiting owner
-   approval — **do NOT build until the owner approves three calls:** the **default frame** (a
-   static **Talking-head** template slot, recommended — reuses `footage.talking-head` pack
-   vocab + `.dl-frame__slot`), the **size set** (the owner wants YouTube-style named modes
-   **Small / Medium / Full-screen-preview-only** — confirm 3 steps vs + Theater), and whether
-   **Captions** stays on the bar (recommended, YouTube's own split) or moves into the gear.
-   **Clear-to-build with NO decision** once the shape is approved: remove the "Open in the
-   script" bar button → make `.pv-cue` clickable (`tp-cue-open` precedent); the script text
-   becomes a gear toggle **OFF by default**; consolidate the scattered toggles into a FLAT
-   settings gear; a subtitle-**LANGUAGE** picker (reuse the Captions `<select>` + translations);
-   add a `Format.aspectRatio` field so a 9:16 Short stops previewing in a 16:9 box. Build in a
-   worktree, then **browser-verify yourself before landing** (the owner insists — a green gate
-   does NOT prove the surface is right).
-2. **OWED — the teleprompter options (OPEN-QUESTIONS §A8).** The owner discussed teleprompter
+Preview lens UX v2 SHIPPED this session (ADR 0076); §A7 is closed. The remaining queue:
+
+1. **OWED — the teleprompter options (OPEN-QUESTIONS §A8).** The owner discussed teleprompter
    options a prior session; they are in NO record (dropped). ASK the owner to restate them and
    LOG them into OPEN-QUESTIONS/roadmap at once.
-3. **A4 — cut the two Materials fields** (Direct quotation + Rights). DECIDED (CUT BOTH), not
+2. **A4 — cut the two Materials fields** (Direct quotation + Rights). DECIDED (CUT BOTH), not
    built, pullable on the owner's go. P5's grounding confirmed cutting `quotation` need NOT
    break ADR 0052's quote-card pull (re-point at `MaterialPassageLink.material.quote`).
-4. **Then P4 → P11, all grounded.** Build largely SEQUENTIALLY — they share the deliverables /
+3. **Then P4 → P11, all grounded.** Build largely SEQUENTIALLY — they share the deliverables /
    export / packaging core: P4 → P5 → P6 → P7 → P8 → P9; then P10, P11 (**P11 truly last** —
    ~23 head comments). Carry these grounding findings: **P8** — all five Formats share one
    deliverable set, so text documents wrongly get teleprompter scripts and shot lists (the
