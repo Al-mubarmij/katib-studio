@@ -634,56 +634,63 @@ describe('translations of the script, aligned by section and paragraph', () => {
     return null
   }
 
-  it('empty state offers the add-a-language picker and says what goes here, no grid, no controls yet', () => {
+  it('empty state offers the add-a-language picker and says what goes here, no list, no grid yet', () => {
     render(doc(), 'deliverable.translations')
-    // "Add a language" is now a picker (a subtitle tool's own "Add language" dropdown),
-    // not a button — its placeholder option names the act.
+    // "Add a language" is a picker (a subtitle tool's own "Add language" dropdown), now sat
+    // above the list in the shared actions bar — its placeholder option names the act.
     const add = host.querySelector<HTMLSelectElement>('.dl-tr-add')
     expect(add).not.toBeNull()
+    expect(add?.closest('.dl-actions')).not.toBeNull()
     expect([...(add?.options ?? [])][0]?.textContent).toBe('Add a language…')
     expect(host.querySelector('.dl-empty')?.textContent).toContain('Add a language')
     expect(host.querySelector('.dl-tr-grid')).toBeNull()
-    // Nothing to switch, tag or remove until a language exists.
-    expect(host.querySelector('.dl-tr-lang-row__select')).toBeNull()
-    expect(host.querySelector('.dl-tr-name')).toBeNull()
+    // No language rows and nothing to remove until a language exists.
+    expect(host.querySelector('.dl-tr-langs')).toBeNull()
+    expect(host.querySelector('.dl-tr-lang')).toBeNull()
   })
 
-  // Owner correction, live: not the studio's usual list-then-editor split, but the
-  // shape every segment-level translation tool shares — Crowdin, Lokalise, Trados, the
-  // YouTube subtitle editor (research/transcripts-captions-and-translation.md,
-  // "Translation editing UI"). One language at a time, picked by a select.
-  describe('one language at a time, picked by a select', () => {
-    it('lists every added language in the switcher, the selected one shown', () => {
-      render(doc({ translations: [arabic, french] }), 'deliverable.translations')
-      const select = labelledSelect('Language')
-      expect(select).not.toBeNull()
-      const options = [...(select?.options ?? [])].map((o) => o.textContent)
-      // No "Original" option here (unlike the Captions switcher) — every option IS an
-      // added language, since this is where one of them is authored.
-      expect(options).toEqual(['Arabic', 'French'])
-      expect(select?.value).toBe('t1')
-    })
+  // The languages already added show as a LIST — one row each, each naming its language,
+  // clicking the name selects it for the grid below (LANG-011 list reshape, ADR 0075). The
+  // shape every subtitle tool shows (YouTube Studio, Amara) and Pronunciation already ships
+  // in this same view — no hidden one-at-a-time switcher.
+  describe('the added languages are a list, one row each', () => {
+    /** The `.dl-locator` name button text in each language row, in order. */
+    function langNames(): string[] {
+      return [...host.querySelectorAll('.dl-tr-lang .dl-tr-lang__name')].map((el) => el.textContent ?? '')
+    }
 
-    it('the switcher governs which language the grid edits', () => {
+    it('lists every added language as its own row, the first one current', () => {
       render(doc({ translations: [arabic, french] }), 'deliverable.translations')
-      const select = labelledSelect('Language')!
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
-      // The Inspector Role select's own idiom (TargetsAndOutline.test.tsx): a plain
-      // value assignment plus a native 'change' event is enough for a `<select>`.
-      act(() => {
-        select.value = 't2'
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
-    })
-
-    it('one language shows no switcher but names itself — a picker with one option differentiates nothing', () => {
-      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      expect(host.querySelectorAll('.dl-tr-lang')).toHaveLength(2)
+      expect(langNames()).toEqual(['Arabic', 'French'])
+      // The first is the one the grid shows — marked current (`aria-current`), not hidden
+      // behind a switcher. No Language `<select>` exists at all now.
+      const names = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__name')]
+      expect(names[0]?.getAttribute('aria-current')).toBe('true')
+      expect(names[1]?.getAttribute('aria-current')).toBeNull()
       expect(labelledSelect('Language')).toBeNull()
-      // The language is CHOSEN now, so its name is a label (`.dl-tr-name`), not a field;
-      // Remove and Add still stand, and the grid still shows the language.
-      expect(host.querySelector('.dl-tr-name')?.textContent).toBe('Arabic')
-      expect(host.querySelector('.dl-tr-name input')).toBeNull()
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+    })
+
+    it('clicking a language’s name selects it for the grid, and marks it current', () => {
+      render(doc({ translations: [arabic, french] }), 'deliverable.translations')
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+      const names = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__name')]
+      act(() => names[1]!.click())
+      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
+      expect(names[1]?.getAttribute('aria-current')).toBe('true')
+      expect(names[0]?.getAttribute('aria-current')).toBeNull()
+    })
+
+    it('one language is a single row that names itself — a plain button, never an input', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      expect(host.querySelectorAll('.dl-tr-lang')).toHaveLength(1)
+      const name = host.querySelector('.dl-tr-lang__name')
+      // The language is CHOSEN now (LANG-011), so its name is a button that selects it, not
+      // an editable field; Remove and Add still stand, and the grid still shows it.
+      expect(name?.textContent).toBe('Arabic')
+      expect(name?.tagName).toBe('BUTTON')
+      expect(host.querySelector('.dl-tr-lang input')).toBeNull()
       expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
     })
 
@@ -707,13 +714,29 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(onAddTranslation).toHaveBeenCalledWith('fr', 'French')
     })
 
-    it('removing calls onRemoveTranslation with the selected language’s id', () => {
+    it('each row’s Remove removes THAT row’s language, named in its accessible label', () => {
       const onRemoveTranslation = vi.fn()
-      render(doc({ translations: [arabic] }), 'deliverable.translations', { onRemoveTranslation })
-      const buttons = [...host.querySelectorAll('button')]
-      const remove = buttons.find((b) => b.textContent === 'Remove') as HTMLButtonElement
-      act(() => remove.click())
-      expect(onRemoveTranslation).toHaveBeenCalledWith('t1')
+      render(doc({ translations: [arabic, french] }), 'deliverable.translations', { onRemoveTranslation })
+      const removes = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__remove')]
+      expect(removes).toHaveLength(2)
+      // The button that removes a language sits on that language's own row, its accessible
+      // label naming which — no more "which one does this remove?" (the reshape's reason).
+      expect(removes[0]?.getAttribute('aria-label')).toBe('Remove Arabic')
+      expect(removes[1]?.getAttribute('aria-label')).toBe('Remove French')
+      act(() => removes[1]!.click())
+      expect(onRemoveTranslation).toHaveBeenCalledWith('t2')
+    })
+
+    it('a free-text pre-picker language cannot be re-added — its name maps to a pack code', () => {
+      // Footgun the list makes visible (ADR 0075, guard option 4): a translation authored
+      // before the picker carries no code, but its name normalises (trim + collapse
+      // whitespace + case-fold) to a pack label, so it is excluded from the add picker —
+      // no second "Arabic" row (ADR 0008: nothing on disk is rewritten to do this).
+      const legacy: Translation = { id: 't9', language: '  arabic ', sections: {} }
+      render(doc({ translations: [legacy] }), 'deliverable.translations')
+      const add = host.querySelector<HTMLSelectElement>('.dl-tr-add')
+      const offered = [...(add?.options ?? [])].map((o) => o.value)
+      expect(offered).not.toContain('ar')
     })
   })
 
@@ -1202,11 +1225,11 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(
         'Keep the brand name untranslated.',
       )
-      const select = labelledSelect('Language')!
-      act(() => {
-        select.value = 't2' // switch from Arabic to French
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
+      // Select French by clicking its row's name (the reshape's list, not a switcher).
+      const frenchName = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__name')].find(
+        (button) => button.textContent === 'French',
+      )!
+      act(() => frenchName.click())
       expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
       // The note is document-owned, not per-language — still there, unchanged.
       expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(

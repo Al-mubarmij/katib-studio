@@ -166,9 +166,20 @@ export function isTranslationsEmpty(list: readonly Translation[]): boolean {
   return list.length === 0
 }
 
-/** Append a language, refusing a duplicate or blank id. Same reference on refusal. */
+/**
+ * Append a language, refusing a duplicate or blank id — a copy of the list, unchanged, on
+ * refusal.
+ *
+ * It ALSO refuses a translation whose `code` matches an existing entry's `code`, the same
+ * copy-on-refusal shape, so a language already added cannot become a second row (LANG-011).
+ * Only NON-EMPTY codes dedupe: a blank or absent code — a pre-picker free-text translation
+ * that carries no `code` — never dedupes against another blank, so two code-less languages
+ * still both add (there is nothing to compare, and core never invents a code from a name).
+ */
 export function addTranslation(list: readonly Translation[], translation: Translation): Translation[] {
   if (!translation.id.trim() || list.some((item) => item.id === translation.id)) return [...list]
+  const code = translation.code?.trim()
+  if (code && list.some((item) => item.code?.trim() === code)) return [...list]
   return [...list, translation]
 }
 

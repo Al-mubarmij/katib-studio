@@ -28,12 +28,12 @@
  * do-not-translate "keep verbatim" list (LEX-037) is Weblate's read-only segment — source
  * shown, kept as-is, never an editable box
  * (research/translator-notes-and-non-translatables.md).
- * Precedent: the "Add a language" step is a picker over a curated BCP 47 language list —
- * the shape a subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara),
- * transcribed as a native `<select>` (research/register-and-language-variety.md, LANG-011).
- * The Arabic-only register `<select>` reuses the Captions language switcher's form over the
- * pack's BCP 47 Arabic subtags (same entry); the numeral-family `<select>` with its live
- * preview follows the same form, mapping digits by CLDR's numbering systems
+ * Precedent: "Add a language" is a curated BCP 47 picker (YouTube Studio, Amara), a native
+ * `<select>` above a LIST of the added languages — one removable row each, its own name
+ * selecting that language for the grid, never a hidden one-at-a-time switcher
+ * (research/register-and-language-variety.md, "Managing the languages already added",
+ * LANG-011). An Arabic row adds a register `<select>` (the Captions switcher's form) and a
+ * numeral-family `<select>` with a live preview, mapping digits by CLDR's numbering systems
  * (research/rtl-and-localization.md, "Numeral display / CLDR numbering systems", LEX-015). Precedent: the
  * Pronunciation row's fields are the trade's own term+respelling(+IPA) entry
  * (research/pronunciation-guides.md — BBC Pronunciation Unit, AP; §A1/§C3 also ground ADR
@@ -858,11 +858,20 @@ function Translations({
   // gate is the language, never typed text (the "gate on the real condition" rule). A
   // pre-picker translation carries no code; map its stored name to a pack language so it
   // still gates, display-only (nothing on disk is rewritten under the writer, ADR 0008).
-  const languageCode = (item: Translation): string | undefined =>
-    item.code ??
-    profile.languages.find(
-      (option) => option.label.toLowerCase() === item.language.trim().toLowerCase(),
-    )?.code
+  // Match a free-text name to a pack label tolerantly — trim, collapse internal whitespace,
+  // case-insensitive on both sides — so a pre-picker translation ("  arabic ", "Arabic")
+  // still resolves to its BCP 47 code and so cannot be re-added as a duplicate through the
+  // picker (footgun the reshape's list makes visible). Nothing on disk is rewritten under
+  // the writer (ADR 0008); this only decides display gating and the addable set.
+  const normalizeLanguageName = (name: string): string =>
+    name.trim().replace(/\s+/g, ' ').toLowerCase()
+  const languageCode = (item: Translation): string | undefined => {
+    if (item.code) return item.code
+    const name = normalizeLanguageName(item.language)
+    return name
+      ? profile.languages.find((option) => normalizeLanguageName(option.label) === name)?.code
+      : undefined
+  }
   // Languages not already added, for the "Add a language" picker (excluded by code).
   const addedCodes = new Set(
     translations.map(languageCode).filter((code): code is string => Boolean(code)),
@@ -876,9 +885,6 @@ function Translations({
   const [newId, setNewId] = useState<string | null>(null)
   const selected: Translation | null =
     translations.find((item) => item.id === selectedId) ?? translations[0] ?? null
-  // The register + numeral choices appear ONLY for an Arabic language (LANG-011, LEX-015) —
-  // gated on the picked language's code, the real condition, never on typed text.
-  const selectedArabic = selected ? isArabicCode(languageCode(selected)) : false
   // The pairing grid, so a section named in the readout can scroll its editor into view.
   const gridRef = useRef<HTMLDivElement>(null)
   const scrollToSection = (sectionId: string) => {
@@ -900,90 +906,13 @@ function Translations({
     <div className="dl-view">
       <Head title={node.label} helpTopic="deliverable.translations" />
 
-      <div className="dl-tr-lang-row">
-        {/* The switcher exists only once there are two languages to switch between —
-            a picker with one option differentiates nothing (the same rule the Captions
-            switcher and the tree's qualifier notes already follow). With one language
-            the row just names it, then Remove and Add. */}
-        {selected && translations.length > 1 && (
-          <label className="dl-tr-lang-row__select">
-            <span className="w-label">Language</span>
-            <select
-              className="ed-input dl-lang__select"
-              value={selected.id}
-              onChange={(event) => setSelectedId(event.target.value)}
-            >
-              {translations.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.language.trim() || 'Untitled language'}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {/* With one language there is no switcher, so its name is stated here — the
-            language is CHOSEN now (LANG-011), so it is a label, not an editable field. */}
-        {selected && translations.length === 1 && (
-          <span className="w-subject dl-tr-name">
-            <Bidi>{selected.language.trim() || 'Untitled language'}</Bidi>
-          </span>
-        )}
-        {/* Register + numerals show ONLY for an Arabic language (owner decision) — the
-            varieties and numeral families are Arabic-specific, so they gate on the code. */}
-        {selected && selectedArabic && (
-          <label className="dl-tr-lang-row__select">
-            <span className="w-label">Register</span>
-            <select
-              className="ed-input dl-lang__select"
-              value={selected.register ?? ''}
-              onChange={(event) => onSetTranslationRegister(selected.id, event.target.value)}
-            >
-              <option value="">Unspecified</option>
-              {profile.arabicRegisters.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {selected && selectedArabic && (
-          <div className="dl-tr-numerals">
-            <label className="dl-tr-lang-row__select">
-              <span className="w-label">Numerals</span>
-              <select
-                className="ed-input dl-lang__select"
-                value={selected.numerals ?? 'latn'}
-                onChange={(event) => onSetTranslationNumerals(selected.id, event.target.value)}
-              >
-                {profile.numeralSystems.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/* A live preview of the chosen family, so the choice is visible where it is
-                made — 0–9 mapped by the same core map the caption cues use (LEX-015). */}
-            <span className="w-meta dl-tr-numerals__preview" dir="ltr" aria-hidden="true">
-              {toNumerals('0123456789', selected.numerals ?? 'latn')}
-            </span>
-          </div>
-        )}
-        {selected && (
-          <button
-            type="button"
-            className="ed-control dl-btn dl-btn--quiet"
-            onClick={() => onRemoveTranslation(selected.id)}
-          >
-            Remove
-          </button>
-        )}
-        {/* "Add a language" is a picker over the pack's language list, the shape a subtitle
-            tool's own "Add language" dropdown uses (YouTube Studio, Amara). Choosing a
-            language adds it with its BCP 47 code + name and resets to the placeholder;
-            languages already added drop out of the list. */}
-        {addable.length > 0 && (
+      {/* "Add a language" is a picker over the pack's language list, the shape a subtitle
+          tool's own "Add language" dropdown uses (YouTube Studio, Amara). It sits ABOVE the
+          list, in the shared `.dl-actions` bar Pronunciation's own "Add a term" uses.
+          Choosing a language adds it with its BCP 47 code + name and resets to the
+          placeholder; languages already added drop out of the list. */}
+      {addable.length > 0 && (
+        <div className="dl-actions">
           <select
             className="ed-input dl-lang__select dl-tr-add"
             aria-label="Add a language"
@@ -1000,8 +929,90 @@ function Translations({
               </option>
             ))}
           </select>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Every added language, one row each — a LIST, not a hidden switcher (LANG-011 list
+          reshape). Each row names its language (clicking the name selects it for the grid
+          below, `aria-current` when it is the one shown), carries the Arabic-only register
+          + numeral choices, and its own Remove button. One code path for one language or
+          many — the list shape Pronunciation already ships in this view, and every subtitle
+          tool shows (YouTube Studio, Amara). */}
+      {translations.length > 0 && (
+        <ul className="dl-tr-langs">
+          {translations.map((item) => {
+            // Register + numerals show ONLY for an Arabic language (owner decision) — gated
+            // per row on the picked language's code, the real condition, never typed text.
+            const itemArabic = isArabicCode(languageCode(item))
+            const isCurrent = item.id === selected?.id
+            const name = item.language.trim() || 'Untitled language'
+            return (
+              <li className="dl-tr-lang" key={item.id}>
+                {/* The name is a button that selects this language for the grid below — the
+                    tree's own `.dl-locator`, the shape this file already uses for "click this
+                    item to act on it", never a radio (no surveyed subtitle tool selects a
+                    caption language with a radio). */}
+                <button
+                  type="button"
+                  className="dl-locator dl-tr-lang__name"
+                  aria-current={isCurrent ? 'true' : undefined}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  <Bidi>{name}</Bidi>
+                </button>
+                {itemArabic && (
+                  <label className="dl-tr-lang-row__select">
+                    <span className="w-label">Register</span>
+                    <select
+                      className="ed-input dl-lang__select"
+                      value={item.register ?? ''}
+                      onChange={(event) => onSetTranslationRegister(item.id, event.target.value)}
+                    >
+                      <option value="">Unspecified</option>
+                      {profile.arabicRegisters.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {itemArabic && (
+                  <div className="dl-tr-numerals">
+                    <label className="dl-tr-lang-row__select">
+                      <span className="w-label">Numerals</span>
+                      <select
+                        className="ed-input dl-lang__select"
+                        value={item.numerals ?? 'latn'}
+                        onChange={(event) => onSetTranslationNumerals(item.id, event.target.value)}
+                      >
+                        {profile.numeralSystems.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {/* A live preview of the chosen family, so the choice is visible where it
+                        is made — 0–9 mapped by the same core map the caption cues use (LEX-015). */}
+                    <span className="w-meta dl-tr-numerals__preview" dir="ltr" aria-hidden="true">
+                      {toNumerals('0123456789', item.numerals ?? 'latn')}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="ed-control dl-btn dl-btn--quiet dl-tr-lang__remove"
+                  aria-label={`Remove ${name}`}
+                  onClick={() => onRemoveTranslation(item.id)}
+                >
+                  Remove
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       {/* Untranslated sections (LANG-009): a plain "N of M" per language and a per-section
           list of what is present — the source-lineage Coverage lens's own honesty shape

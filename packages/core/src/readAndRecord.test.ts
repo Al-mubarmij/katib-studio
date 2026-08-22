@@ -398,6 +398,35 @@ describe('translations are not the script', () => {
   })
 })
 
+describe('addTranslation refuses a duplicate — by id, and by language code (LANG-011)', () => {
+  it('refuses a second translation whose code matches an existing one, unchanged', () => {
+    const list = addTranslation([], { id: 't1', code: 'ar', language: 'Arabic', sections: {} })
+    // Same code, different id — still a duplicate language, so it is refused.
+    const again = addTranslation(list, { id: 't2', code: 'ar', language: 'العربية', sections: {} })
+    expect(again).toHaveLength(1)
+    expect(again[0]?.id).toBe('t1')
+    // A code that no existing entry carries is added as normal.
+    const french = addTranslation(list, { id: 't3', code: 'fr', language: 'French', sections: {} })
+    expect(french).toHaveLength(2)
+    expect(french.map((item) => item.code)).toEqual(['ar', 'fr'])
+  })
+
+  it('still refuses a duplicate id — the original guard is untouched', () => {
+    const list = addTranslation([], { id: 't1', code: 'ar', language: 'Arabic', sections: {} })
+    const dupId = addTranslation(list, { id: 't1', code: 'fr', language: 'French', sections: {} })
+    expect(dupId).toHaveLength(1)
+    expect(dupId[0]?.code).toBe('ar')
+  })
+
+  it('never dedupes two code-less (pre-picker) translations against each other', () => {
+    // A blank/absent code carries nothing to compare, so two free-text languages both add
+    // (ADR 0008: core never invents a code from a name to fabricate a match).
+    let list = addTranslation([], { id: 't1', language: 'Levantine', sections: {} })
+    list = addTranslation(list, { id: 't2', language: 'Gulf', sections: {} })
+    expect(list).toHaveLength(2)
+  })
+})
+
 /* ---- LANG-011 / LEX-015: language code, register, numerals ---------------- */
 
 describe('a translation carries a language code, register and numeral profile', () => {
