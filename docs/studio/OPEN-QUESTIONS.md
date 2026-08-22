@@ -34,10 +34,23 @@ exists to stop). **Baseline the lens already has (N7, ADR 0035/0036):** text SIZ
 **no mirror mode**, no manual scroll-speed control. So the likely additions are a **mirror/flip
 VIEW** (absent today) and an adjustable **SPEED**, with size already partly covered.
 
-**Next step (in progress):** a grounding pass maps Elgato Prompter's (and the standard
-teleprompter apps') real, looked-at controls to the studio's existing `TeleprompterLens`, picks
-the high-ROI subset, and lands as `reference/teleprompter-options-grounding-2026-08-23.md`. The
-owner then confirms the subset and it is built (no inventing — transcribe from the real app).
+**Grounded (2026-08-23, `reference/teleprompter-options-grounding-2026-08-23.md`, corpus
+`research/teleprompter-apps-and-view-controls.md`).** Four real apps checked (Elgato Prompter,
+PromptSmart, Parrot, Teleprompter Pro). Findings:
+- **Size** — already covered (48/60/72pt); no 4th step warranted.
+- **Speed** — BUILD it, as a bounded practice **multiplier** (e.g. 0.75×/1×/1.25×/1.5×) over the
+  honest speaking clock, NOT a raw number (a second absolute "speed" would fight the measured
+  pace — the "two clocks disagree" failure ADR 0015 exists to prevent). Same shape as YouTube's
+  named playback-speed steps, already shipped one lens over.
+- **Mirror/"view"** — the grounding recommends **NOT building it**: all four apps tie mirror
+  solely to physical beam-splitter/glass-rig hardware, and the studio *already* deliberately
+  excluded mirror mode (code `TeleprompterLens.tsx:34-36`, ADR 0036, a published Help entry). This
+  is a real tension with the owner's Elgato analogy — flagged, not silently resolved.
+
+**Waiting on the owner:** (1) build Mirror as an override despite the studio's stance (and rewrite
+the "No mirror mode" Help page), OR did "view" mean a different control (text width/margins,
+contrast/theme)? (2) the exact speed steps; (3) controls behind a new gear vs. inline; (4) does
+the multiplier persist across sessions. The build is HELD until (1)/(2) are answered.
 
 ### A1. The Properties dock does not wear its panel material
 
