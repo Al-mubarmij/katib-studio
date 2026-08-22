@@ -20,6 +20,33 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ## A. Waiting on the owner — raise these early
 
+### A7. Preview lens UX v2 — approve the shape before it is built (NEWEST, 2026-08-22)
+
+The owner reviewed the rebuilt Preview player and asked for a coherent, researched redesign
+(*"think before you execute, don't improvise or patch"*). It is fully grounded in
+[`reference/preview-lens-ux-v2-grounding-2026-08-22.md`](reference/preview-lens-ux-v2-grounding-2026-08-22.md)
+(committed `c39008d`) and **must not be built until the owner approves these three calls:**
+
+- **The default frame** — recommended: a static **"Talking head" template slot** (reuses the
+  studio's own `footage.talking-head` pack vocab + `.dl-frame__slot`).
+- **The size set** — the owner wants YouTube-style **named modes: Small / Medium /
+  Full-screen-preview-only** (not fixed CSS numbers). Confirm three steps, or add Theater (4).
+- **Captions placement** — keep the CC quick-toggle on the bar (recommended, YouTube's own
+  split) or move it into the gear too.
+
+Clear-to-build with NO decision (once the shape is approved): remove the "Open in the script"
+bar button (make `.pv-cue` clickable), consolidate the scattered toggles into a FLAT settings
+gear, add the subtitle-language picker (reuse the Captions `<select>` + translations), and add
+a `Format.aspectRatio` field so a 9:16 Short stops previewing in a 16:9 box. Build in a
+worktree and **browser-verify before landing.**
+
+### A8. The teleprompter options from the prior session were DROPPED — restate them (NEWEST, 2026-08-22)
+
+The owner asked what happened to "the teleprompter options we talked about yesterday." A full
+search of NOW / this file / roadmap / HANDOFF / every `reference/` doc / memory found **no
+record of them** — they were dropped, the exact failure the owner keeps calling out. **Ask the
+owner to restate the teleprompter options and record them here (and in `roadmap.md`) at once.**
+
 ### A1. The Properties dock does not wear its panel material
 
 **Deferred by the owner to after F4, on 2026-08-20. F4 has shipped, so this is due.**
