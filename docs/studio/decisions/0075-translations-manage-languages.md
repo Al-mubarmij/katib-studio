@@ -163,3 +163,29 @@ selection, and the free-text-cannot-be-re-added guard); `@katib/studio` lint and
 The `rec.mov` screen recording was never watched (the sandbox is confined to the project
 directory) — the reshape addresses the switcher-UX the code diagnosis identified; a stated
 loose end in `HANDOFF.md` if the owner perceives a hard add-second-language bug beyond it.
+
+## Addendum (2026-08-22) — the flex row was wrong; the row is a GRID
+
+The "Alternatives considered" choice above (a **flex row** over a grid) shipped a visible
+regression the owner caught immediately on the live surface, and it is corrected here. The
+flex row carried `.dl-term`'s own `@container (max-width: 40rem)` collapse to
+`flex-direction: column`. But the Translations language list renders in a container measured
+at **302px** with both docks open — far under 640px — so that collapse fired at ALL realistic
+pane widths, stacking every language's name ABOVE its own Remove on a separate line. That
+stacked shape is not a layout any real product ships; the owner named it directly ("why isn't
+it a grid — that's against responsive design; don't invent layouts").
+
+The row is now a **2-column CSS grid**, which is what the original grounding spec (§7) asked
+for and what `.dl-term` itself is: `grid-template-columns: minmax(0, 1fr) auto` — a content
+column and a trailing `auto` column for Remove, so every row's Remove aligns straight down the
+list. The "controls vary" objection that drove the flex choice is answered by a
+`.dl-tr-lang__main` flex wrapper INSIDE the content column: the name and (Arabic only) the
+register/numeral selects share that column and wrap within it, while Remove stays in its own
+column regardless. The Arabic selects' default `min-inline-size: 12rem` is dropped to `0`
+*scoped to the row* so they shrink to the content column at narrow widths (the option text
+truncates) instead of overflowing the Remove column — the picker's own 12rem elsewhere is
+untouched. No `@container` rule is needed at all. Verified on the live DOM (`display: grid`,
+name and Remove on one line, Remove right-aligned identically across every row, no overlap on
+the Arabic row) at the 302px worst case. Gate re-run green (studio 1,442, core 966, lint,
+build, a11y, feature-register, `git diff --check`); `standingProse.test.ts`'s Shorts-export
+row re-pinned 1375 → 1379 for the four lines the wrapper added.

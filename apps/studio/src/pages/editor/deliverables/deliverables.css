@@ -775,15 +775,34 @@
   flex-direction: column;
   gap: var(--w-space-2);
 }
-/* One language's row — the horizontal-controls-then-collapse technique `.dl-term` uses,
-   as a flex row rather than `.dl-term`'s fixed grid, because a row's controls VARY (only
-   an Arabic language shows register + numerals), which a fixed column template cannot
-   align. The `@container (max-width: 40rem)` breakpoint is `.dl-term`'s own. */
+/* One language's row — a grid the same shape as `.dl-term`: a content column holding the
+   language name and (for an Arabic language only) its register + numeral choices, then a
+   trailing `auto` column for Remove, so every row's Remove aligns straight down the list. The
+   content column wraps its own controls at narrow widths, so the row never collapses into a
+   vertical stack — which is why it needs no `@container` rule of its own (unlike `.dl-term`,
+   whose five equal columns genuinely cannot fit a narrow pane). */
 .dl-tr-lang {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.dl-tr-lang__main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+/* An Arabic row's register/numeral controls carry a 12rem select; in a content column
+   narrower than that they must shrink to it (the option text truncates) rather than overflow
+   the Remove column. Scoped to the row so the picker's own 12rem elsewhere is untouched. */
+.dl-tr-lang__main .dl-tr-lang-row__select,
+.dl-tr-lang__main .dl-tr-numerals {
+  min-inline-size: 0;
+}
+.dl-tr-lang__main .dl-lang__select {
+  min-inline-size: 0;
 }
 /* The row's name is the tree's own `.dl-locator` button; when it is the language the grid
    below is showing, it reads as the current one — a plain medium weight and a solid (not
@@ -791,20 +810,6 @@
 .dl-tr-lang__name[aria-current='true'] {
   font-weight: var(--w-weight-medium);
   text-decoration-style: solid;
-}
-/* Remove sits at the row's trailing edge, so every row's Remove aligns down the list — the
-   trailing `auto` column `.dl-term`'s grid gives its own Remove, expressed in flex terms. */
-.dl-tr-lang__remove {
-  margin-inline-start: auto;
-}
-@container (max-width: 40rem) {
-  .dl-tr-lang {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .dl-tr-lang__remove {
-    margin-inline-start: 0;
-  }
 }
 /* A `w-label` beside a native `<select>` (Register, Numerals), reused inside each language
    row — its own class rather than `.dl-lang` because `.dl-lang`'s own `margin-block-end`

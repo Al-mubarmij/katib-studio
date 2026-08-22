@@ -948,58 +948,62 @@ function Translations({
             const name = item.language.trim() || 'Untitled language'
             return (
               <li className="dl-tr-lang" key={item.id}>
-                {/* The name is a button that selects this language for the grid below — the
-                    tree's own `.dl-locator`, the shape this file already uses for "click this
-                    item to act on it", never a radio (no surveyed subtitle tool selects a
-                    caption language with a radio). */}
-                <button
-                  type="button"
-                  className="dl-locator dl-tr-lang__name"
-                  aria-current={isCurrent ? 'true' : undefined}
-                  onClick={() => setSelectedId(item.id)}
-                >
-                  <Bidi>{name}</Bidi>
-                </button>
-                {itemArabic && (
-                  <label className="dl-tr-lang-row__select">
-                    <span className="w-label">Register</span>
-                    <select
-                      className="ed-input dl-lang__select"
-                      value={item.register ?? ''}
-                      onChange={(event) => onSetTranslationRegister(item.id, event.target.value)}
-                    >
-                      <option value="">Unspecified</option>
-                      {profile.arabicRegisters.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {itemArabic && (
-                  <div className="dl-tr-numerals">
+                {/* The name and (Arabic only) its register/numeral choices share the grid's
+                    content column; Remove is the trailing column, so it aligns down the list. */}
+                <div className="dl-tr-lang__main">
+                  {/* The name is a button that selects this language for the grid below — the
+                      tree's own `.dl-locator`, the shape this file already uses for "click this
+                      item to act on it", never a radio (no surveyed subtitle tool selects a
+                      caption language with a radio). */}
+                  <button
+                    type="button"
+                    className="dl-locator dl-tr-lang__name"
+                    aria-current={isCurrent ? 'true' : undefined}
+                    onClick={() => setSelectedId(item.id)}
+                  >
+                    <Bidi>{name}</Bidi>
+                  </button>
+                  {itemArabic && (
                     <label className="dl-tr-lang-row__select">
-                      <span className="w-label">Numerals</span>
+                      <span className="w-label">Register</span>
                       <select
                         className="ed-input dl-lang__select"
-                        value={item.numerals ?? 'latn'}
-                        onChange={(event) => onSetTranslationNumerals(item.id, event.target.value)}
+                        value={item.register ?? ''}
+                        onChange={(event) => onSetTranslationRegister(item.id, event.target.value)}
                       >
-                        {profile.numeralSystems.map((option) => (
+                        <option value="">Unspecified</option>
+                        {profile.arabicRegisters.map((option) => (
                           <option key={option.id} value={option.id}>
                             {option.label}
                           </option>
                         ))}
                       </select>
                     </label>
-                    {/* A live preview of the chosen family, so the choice is visible where it
-                        is made — 0–9 mapped by the same core map the caption cues use (LEX-015). */}
-                    <span className="w-meta dl-tr-numerals__preview" dir="ltr" aria-hidden="true">
-                      {toNumerals('0123456789', item.numerals ?? 'latn')}
-                    </span>
-                  </div>
-                )}
+                  )}
+                  {itemArabic && (
+                    <div className="dl-tr-numerals">
+                      <label className="dl-tr-lang-row__select">
+                        <span className="w-label">Numerals</span>
+                        <select
+                          className="ed-input dl-lang__select"
+                          value={item.numerals ?? 'latn'}
+                          onChange={(event) => onSetTranslationNumerals(item.id, event.target.value)}
+                        >
+                          {profile.numeralSystems.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {/* A live preview of the chosen family, so the choice is visible where it
+                          is made — 0–9 mapped by the same core map the caption cues use (LEX-015). */}
+                      <span className="w-meta dl-tr-numerals__preview" dir="ltr" aria-hidden="true">
+                        {toNumerals('0123456789', item.numerals ?? 'latn')}
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <button
                   type="button"
                   className="ed-control dl-btn dl-btn--quiet dl-tr-lang__remove"
