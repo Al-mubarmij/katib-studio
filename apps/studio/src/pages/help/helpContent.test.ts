@@ -264,14 +264,6 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
     expect(craft).toMatch(/you decide what that is worth/i)
   })
 
-  it('the research page still carries the Direct-quotation-and-Rights fact the two field notes duplicated', () => {
-    const research = textOf('research')
-    expect(research).toMatch(/while your script paraphrases/i)
-    expect(research).toMatch(/nothing compares the two/i)
-    expect(research).toMatch(/read by nothing/i)
-    expect(research).toMatch(/does not travel/i)
-  })
-
   it('has a Help page for the Editor handoff deliverable, the one that drew its own header (was the node’s blurb and its read-only note)', () => {
     const handoffNode = LONG_VIDEO_DELIVERABLES_PROFILE.nodes.find(
       (node) => node.id === 'deliverable.handoff',

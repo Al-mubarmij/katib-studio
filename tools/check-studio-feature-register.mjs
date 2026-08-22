@@ -20,6 +20,11 @@ const allowed = new Set(['shipped', 'next', 'sequenced', 'candidate', 'owner-dec
 // in its evidence; id|bucket|capability and the row order are unchanged, so the reviewed
 // identity digest below is unchanged. The Bucket-D-stays-owner-decision and
 // every-non-shipped-B-stays-candidate invariants are relaxed for exactly these ids.
+// ADR 0077 (2026-08-23, A4 — Phase 5's first step) adds three more: FR-U166 and FR-U250
+// were the two rows the 2026-08-21 sweep explicitly left untouched pending the owner's
+// separate A4 decision; FR-U251 was `candidate` but its premise (a Material carries
+// Rights) is now gone. `MaterialItem` no longer has `quotation`/`rights` at all — a
+// genuine cut, not a bound narrowing.
 const cut = new Set([
   // AI — out of scope (17 clearly-AI + 2 borderline the owner archived on 2026-08-21)
   'FR-U068', 'FR-U070', 'FR-U122', 'FR-U235', 'FR-U239', 'FR-U241', 'FR-U275', 'FR-U176', 'FR-U245',
@@ -29,15 +34,18 @@ const cut = new Set([
   'FR-U032', 'FR-U205', 'FR-U095', 'FR-U156', 'FR-U094',
   // Group 6 rows the owner cut, and the stale shipped row (code removed by ADR 0053)
   'FR-U033', 'FR-U258', 'FR-U267',
+  // A4 (ADR 0077) — Direct quotation and Rights cut from Material
+  'FR-U166', 'FR-U250', 'FR-U251',
 ]);
 const current = {
   // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
   // capabilities it built are recovered ones in their own words. Each row's evidence
   // states its bound, so a bounded "shipped" cannot be read wider than what was built.
   // N4 (ADR 0031) adds FR-U008, bounded to the ONE read-only companion pane actually
-  // built. FR-U166 stays shipped and its row's evidence widens (ADR 0032 wires the
-  // recorded Direct quotation to a quote card's text) — a bound changing is a row's
-  // evidence changing, not a disposition changing, so this set does not move for it.
+  // built. FR-U166 shipped and its row's evidence widened (ADR 0032 wired the
+  // recorded Direct quotation to a quote card's text), then A4 (ADR 0077, 2026-08-23)
+  // cut the field outright and moved FR-U166/FR-U250 to `cut/out-of-scope` — see the
+  // `cut` set above.
   // N6 (ADR 0034) adds the two rows that phase exists for: FR-U066, bounded to the five
   // Preferences categories actually built (Shortcuts SHOWS keys and does not rebind
   // them; Backups states facts and offers no control), and FR-U229, bounded to the
@@ -50,7 +58,7 @@ const current = {
   // the packet engine's own preflight and never a score.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
-    'FR-U015', 'FR-U143', 'FR-U179', 'FR-U166', 'FR-U250',
+    'FR-U015', 'FR-U143', 'FR-U179',
     'FR-U008', 'FR-U066', 'FR-U229',
     'FR-U059', 'FR-U264',
   ]),

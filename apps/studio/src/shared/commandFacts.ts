@@ -72,13 +72,13 @@ export const HANDOFF_NO_RECIPE_WHY = 'This kind of project has no hand-off folde
 
 /** Why `edit.linkSourcePassage` (ADR 0020) is disabled, once a project is open. */
 export const LINK_SOURCE_PASSAGE_WHY =
-  // Named precisely, because the run found a writer selecting words in the Direct
-  // quotation field and finding nothing armed (F4, C-073). A passage link is
-  // anchored in the source's OWN text by construction — `MaterialRangeAnchor`
-  // carries offsets into `material.body` and has no field saying which of a
-  // material's strings it means — so the quotation field cannot arm this, and
-  // saying which text to select is the fix.
-  'Select the words in the source’s own text first — a link points there, not at the Direct quotation.'
+  // Named precisely, because the run found a writer selecting words outside the
+  // source's own text and finding nothing armed (F4, C-073 — originally the Material's
+  // "Direct quotation" field, cut since by A4/ADR 0077). A passage link is anchored in
+  // the source's OWN text by construction — `MaterialRangeAnchor` carries offsets into
+  // `material.body` and has no field saying which of a material's strings it means — so
+  // selecting anywhere else cannot arm this, and saying which text to select is the fix.
+  'Select the words in the source’s own text first — a link points there, not elsewhere on the source.'
 
 /**
  * The condition BOTH anchored manuscript actions share, once a project is open — a

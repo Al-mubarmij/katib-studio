@@ -176,7 +176,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'research',
       label: 'Research',
-      note: 'Your sources, their retained quotations and any rights note you kept. Rights notes are your own words and permit nothing on their own.',
+      note: 'Your sources and the working notes you kept about them.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],

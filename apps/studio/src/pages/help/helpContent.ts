@@ -274,7 +274,7 @@ const RESEARCH: HelpPage = {
   title: 'Research and sources',
   summary: 'Keeping sources, reading them beside the script, and saying which lines rest on which.',
   section: 'Writing',
-  keywords: ['materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused', 'rights'],
+  keywords: ['materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused'],
   blocks: [
     {
       kind: 'para',
@@ -298,10 +298,6 @@ const RESEARCH: HelpPage = {
         {
           term: 'Used and unused',
           note: 'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.',
-        },
-        {
-          term: 'Direct quotation and Rights',
-          note: 'A source can hold the exact words it said, kept apart from your notes, and a free-text note about what may be done with it. A quote card can be set to show these exact words while your script paraphrases — nothing compares the two. Rights is recorded here and read by nothing: it does not travel onto a quote card or into an export, and nothing reads it to permit or refuse anything.',
         },
         {
           term: 'Coverage',

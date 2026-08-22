@@ -1,6 +1,6 @@
 # Open questions — what is waiting, and what is deliberately left open
 
-_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. **A2e** is also now **built** (ADR 0063 — keep the "Documents" group, show the "Video script" badge only when the project spans ≥2 formats; in §C). The remaining rows are **DECIDED, pending build in their phase**: **A4** (CUT BOTH Material fields — Phase 5's first step, its own ADR), and **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. **A2e** is also now **built** (ADR 0063 — keep the "Documents" group, show the "Video script" badge only when the project spans ≥2 formats; in §C). **A4** is also now **built** (2026-08-23, ADR 0077 — CUT BOTH Material fields, Phase 5's first step; in §C). The remaining rows are **DECIDED, pending build in their phase**: **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
 
 **What this file is for.** ADR 0008's rule is that nothing is dropped by omission: a thing
 is either built, or refused on purpose with the reason written down. Two kinds of thing
@@ -65,34 +65,6 @@ sequenced, and it is a product question rather than a fix: two lenses that answe
 questions might read better as one table with columns, or might be two things a writer
 genuinely wants separately. **Nobody has asked a writer.** No work should start on it
 without the owner adopting it.
-
-### A4. Two Material fields: Direct quotation, and Rights — DECIDED, pending build
-
-**► DECIDED 2026-08-21 (owner accepted the recommendation): CUT BOTH.** A quote card cites
-the MATERIAL, which is only a copy pasted from outside — never the source of truth — and the
-studio cannot verify a quote (that is Deewan / out of scope), so both fields promise a rigor
-the studio does not back. Cutting **Direct quotation** means the ADR 0052 quote-card "pull"
-goes (the writer pastes the quote onto the card, which already works — the pull falls back to
-its `no-quotation` message forever); cutting **Rights** means Phase 5's rights tracker
-(ROOM-019) is re-scoped from scratch when it is built, rather than inheriting a dangling
-field. **Not yet built. A4 gates Phase 5, so the cut is Phase 5's first step (its own ADR) —
-remove both fields from the Material model, re-point/remove `screenNoteSourcePull`
-(`documentDeliverables.ts`), drop the fields from the materials editor, and tolerant-read
-existing materials.** Do NOT re-ask the decision.
-
-Raised by the owner's 2026-08-21 test pass ("this Direct quotation needs to go and the
-fourth input needs to go as well") and checked by the materials audit
-(`research/research-materials-and-reference-readers.md`):
-
-- **Direct quotation** is the SOLE data source of ADR 0052's quote-card "pull the
-  source's exact words" button (`documentDeliverables.ts` — `screenNoteSourcePull`),
-  shipped the day before the report. Removing the field silently breaks that pull.
-  The honest choice is the owner's: keep both, or cut both (the pull falls back to
-  its `no-quotation` message forever), or re-point the pull at something else — each
-  is its own small ADR.
-- **Rights** matches a real Zotero field name but has ZERO live consumers in the
-  studio (its own footnote already says "read by nothing"). Cutting it is cheap and
-  clean; keeping it needs a consumer someday. Owner's call.
 
 The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
 
@@ -333,6 +305,18 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
+- **A4 — the two Material fields, Direct quotation and Rights** — decided 2026-08-21 (CUT
+  BOTH) and BUILT 2026-08-23 (ADR 0077), Phase 5's first step. Both fields removed from
+  `MaterialItem`/`DocumentSeedContent`/`ProjectTypeSeedContent`. The ADR 0052 quote-card
+  "pull the source's exact words" button was RE-POINTED, not removed, per the P5 grounding's
+  own finding: it now reads the passage link's own captured quote
+  (`MaterialPassageLink.material.quote`, set once by "Link selection") instead of the cut
+  `Material.quotation` field — the same words "In this source" already showed. Same button
+  copy, same three-state shape (`available`/`no-quotation`/`no-link`). `.ktb` tolerant-reads
+  a pre-A4 material with the two keys dropped. `publish.internal.research` no longer prints
+  a "Direct quotation:"/"Rights:" line or the rights caveat, so `PUBLISH_BUILDER_REVISION`
+  moved `2026-08-22c` → `2026-08-23`. Three `FR-U###` rows (`FR-U166`, `FR-U250`,
+  `FR-U251`) move to `cut/out-of-scope`, citing ADR 0077. Full record in ADR 0077.
 - **A7 — Preview lens UX v2, the three pending calls** — all decided by the owner and BUILT
   2026-08-22 (ADR 0076, branch `preview-v2`). **The default frame:** Talking-head, but AUTO
   with a manual override — the frame follows each section's own `ShotRow.footageType` as the

@@ -537,16 +537,18 @@ describe('the Shorts export view', () => {
 describe('a quote card carries an outside voice, with a source pull', () => {
   const SAID = 'Eight rods remained where fifteen were required.'
 
-  /** A card over "reactor" in s1, with a Material linked to those exact words. */
-  function linked(quotation = SAID): StudioDocument {
+  /** A card over "reactor" in s1, with a Material linked to those exact words. A4
+   *  (ADR 0077) re-points the pull at the passage link's own captured quote, so the
+   *  fixture varies the LINK's `material.quote` rather than a field on the Material. */
+  function linked(quote = SAID): StudioDocument {
     const base = doc({
       materials: [
-        { id: 'm1', title: 'INSAG-7 report', source: 'IAEA, 1992', body: 'x', quotation },
+        { id: 'm1', title: 'INSAG-7 report', source: 'IAEA, 1992', body: 'x' },
       ],
       passageLinks: [
         {
           id: 'l1',
-          material: { id: 'ma', materialId: 'm1', start: 0, end: 1, quote: 'x', prefix: '', suffix: '', state: 'attached' },
+          material: { id: 'ma', materialId: 'm1', start: 0, end: 1, quote, prefix: '', suffix: '', state: 'attached' },
           manuscript: { id: 'mb', sectionId: 's1', start: 0, end: 20, quote: 'y', prefix: '', suffix: '', state: 'attached' },
           createdAt: NOW,
         },
@@ -572,7 +574,7 @@ describe('a quote card carries an outside voice, with a source pull', () => {
     expect(host.querySelector('[role="radiogroup"]')).toBeNull()
   })
 
-  it('offers the source pull when a linked Material records a quotation', () => {
+  it('offers the source pull when the linked passage has captured words', () => {
     render(linked(), 'deliverable.quote-cards')
     expect(pullButtons()).toContain('Pull the source’s exact words')
     expect(pullText()).toContain('INSAG-7 report')
@@ -587,7 +589,7 @@ describe('a quote card carries an outside voice, with a source pull', () => {
     expect(pullButtons()).toContain('Link source passage')
   })
 
-  it('offers the way to the SOURCE when the link records no quotation', () => {
+  it('offers the way to the SOURCE when the linked passage captured no words', () => {
     render(linked('   '), 'deliverable.quote-cards')
     expect(pullText()).toContain('records no direct quotation')
     expect(pullButtons()).toContain('Open the source')

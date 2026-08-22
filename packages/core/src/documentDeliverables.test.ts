@@ -455,22 +455,25 @@ describe('a quote card carries an outside voice the writer authors', () => {
     secondary: '',
     createdAt: NOW,
   }
-  const LINK = {
+  /** A4 (ADR 0077) re-points the pull at the passage LINK's own captured quote rather
+   *  than a field on the Material — so the fixture varies the LINK's `material.quote`,
+   *  not the Material itself. */
+  const linkWithQuote = (quote: string) => ({
     id: 'l1',
-    material: { id: 'ma', materialId: 'm1', start: 0, end: 5, quote: 'x', prefix: '', suffix: '', state: 'attached' as const },
+    material: { id: 'ma', materialId: 'm1', start: 0, end: 5, quote, prefix: '', suffix: '', state: 'attached' as const },
     manuscript: { id: 'mb', sectionId: 's1', start: 0, end: 20, quote: 'y', prefix: '', suffix: '', state: 'attached' as const },
     createdAt: NOW,
-  }
+  })
   const SAID = 'The reactor was in a state no one had tested.'
-  const source = (quotation: string) => () => ({ materialId: 'm1', title: 'INSAG-7', quotation })
+  const source = () => () => ({ materialId: 'm1', title: 'INSAG-7' })
   const none = () => null
 
   it('starts with no words — the anchor marks WHERE, not what the card says', () => {
     expect(CARD).not.toHaveProperty('quoteText')
   })
 
-  it('offers the source pull when a linked Material records a quotation', () => {
-    expect(screenNoteSourcePull(CARD, [LINK], source(SAID))).toEqual({
+  it('offers the source pull when the linked passage has captured words', () => {
+    expect(screenNoteSourcePull(CARD, [linkWithQuote(SAID)], source())).toEqual({
       status: 'available',
       materialId: 'm1',
       materialTitle: 'INSAG-7',
@@ -482,8 +485,8 @@ describe('a quote card carries an outside voice the writer authors', () => {
     expect(screenNoteSourcePull(CARD, [], none)).toEqual({ status: 'no-link' })
   })
 
-  it('says WHY it cannot pull — the link records no quotation', () => {
-    expect(screenNoteSourcePull(CARD, [LINK], source('   '))).toEqual({
+  it('says WHY it cannot pull — the linked passage captured no words', () => {
+    expect(screenNoteSourcePull(CARD, [linkWithQuote('   ')], source())).toEqual({
       status: 'no-quotation',
       materialId: 'm1',
       materialTitle: 'INSAG-7',
@@ -500,17 +503,18 @@ describe('a quote card carries an outside voice the writer authors', () => {
 
   it('the pull COPIES the source words in — a one-time copy, not a live link', () => {
     const document = doc({
-      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '', quotation: SAID }],
-      passageLinks: [LINK],
+      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '' }],
+      passageLinks: [linkWithQuote(SAID)],
       deliverables: { screenNotes: [CARD] },
     })
     const pulled = pullScreenNoteSourceQuote(document, 'n1')
     expect(deliverablesOf(pulled).screenNotes?.[0]?.quoteText).toBe(SAID)
-    // A copy: the stored words no longer depend on the Material, so correcting it later
-    // does not change the card (the whole reason the owner chose copy over a live link).
+    // A copy: the stored words no longer depend on the link, so a later change to what
+    // it captured does not change the card (the whole reason the owner chose copy over
+    // a live link).
     const corrected = {
       ...pulled,
-      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '', quotation: 'corrected' }],
+      passageLinks: [linkWithQuote('corrected')],
     }
     expect(deliverablesOf(corrected).screenNotes?.[0]?.quoteText).toBe(SAID)
   })
@@ -523,8 +527,8 @@ describe('a quote card carries an outside voice the writer authors', () => {
   it('leaves a lower third alone — a pull is quote-card-only', () => {
     const third = { ...CARD, id: 'n2', kind: 'lower-third' as const }
     const document = doc({
-      passageLinks: [LINK],
-      materials: [{ id: 'm1', title: 'INSAG-7', source: '', body: '', quotation: SAID }],
+      passageLinks: [linkWithQuote(SAID)],
+      materials: [{ id: 'm1', title: 'INSAG-7', source: '', body: '' }],
       deliverables: { screenNotes: [third] },
     })
     expect(pullScreenNoteSourceQuote(document, 'n2')).toBe(document)
@@ -546,7 +550,7 @@ describe('a quote card carries an outside voice the writer authors', () => {
 
   it('names an untitled Material rather than printing its id', () => {
     const lookup = quoteSourceLookup([
-      { id: 'm1', title: '   ', source: '', body: '', quotation: SAID },
+      { id: 'm1', title: '   ', source: '', body: '' },
     ])
     expect(lookup('m1')?.title).toBe('Untitled material')
     expect(lookup('gone')).toBeNull()

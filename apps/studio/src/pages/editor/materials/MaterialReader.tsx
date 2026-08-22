@@ -41,9 +41,11 @@
  *     all present the reference surface as a real editor, and every Materials field
  *     already rides the provider's edit ledger wherever it is mounted (ADR 0024), so
  *     there was never a "whose caret owns ⌘Z" question to answer. So there is now
- *     exactly ONE editable field stack — Title · Source · body · Direct quotation ·
- *     Rights, plus the passage-links block — mounted twice: `MaterialView`'s full page,
- *     and each expanded section of the pane's accordion.
+ *     exactly ONE editable field stack — Title · Source · body, plus the passage-links
+ *     block — mounted twice: `MaterialView`'s full page, and each expanded section of
+ *     the pane's accordion. (A4, ADR 0077, cut the stack's other two fields, Direct
+ *     quotation and Rights — neither had a real consumer worth the promise of rigor
+ *     they made.)
  *  2. **The dock's Materials section is gone.** A material is now LISTED only in the
  *     project tree (`ProjectTree.tsx`), EDITED in `MaterialView` or the pane, and READ
  *     beside the script in the pane. The pane's own header carries the usage filter
@@ -60,8 +62,8 @@
  *    title-only row and expanded to the SAME editable field stack `MaterialView` uses.
  *    The manuscript stays the only ProseMirror canvas, so ADR 0003 is untouched.
  *  - **`MaterialFieldStack`** — the shared field stack both mounts render: Title,
- *    Source, the body (`MaterialBody`), Direct quotation, Rights, and the passage-links
- *    list. An `idPrefix` keeps the two mounts' DOM ids apart — the full page and the
+ *    Source, the body (`MaterialBody`), and the passage-links list. An `idPrefix`
+ *    keeps the two mounts' DOM ids apart — the full page and the
  *    pane can both hold the SAME material at once (one `hidden` behind the other while
  *    a project view is showing), and a bare `document.getElementById` could otherwise
  *    focus the wrong mount's field.
@@ -142,8 +144,6 @@ export interface MaterialPatch {
   title?: string
   source?: string
   body?: string
-  quotation?: string
-  rights?: string
 }
 
 /** The name a Material shows under. Never an id — ADR 0013's "internal names never render". */
@@ -391,7 +391,7 @@ function PassageLinks({
   )
 }
 
-/* ---- the shared field stack: Title · Source · body · Direct quotation · Rights --
+/* ---- the shared field stack: Title · Source · body --------------------------
  * ADR 0040's second addendum made the pane editable, so there is now exactly ONE
  * rendering of a Material's editable fields — this one — mounted twice: `MaterialView`
  * below, and each expanded `PaneSection` in the companion pane. `idPrefix` is what keeps
@@ -452,8 +452,6 @@ function MaterialFieldStack({
 }) {
   const titleId = `${idPrefix}-title`
   const sourceId = `${idPrefix}-source`
-  const quotationId = `${idPrefix}-quotation`
-  const rightsId = `${idPrefix}-rights`
   return (
     <>
       {showTitle && (
@@ -497,53 +495,6 @@ function MaterialFieldStack({
         onSelectionChange={onSelectionChange}
         onLinked={onLinked}
       />
-
-      {/* What the source ACTUALLY SAID, word for word (`FR-U166`), kept apart from the
-          text above: that is the writer's working document and gets rewritten, this is
-          the source's own words and does not. Since ADR 0032 a quote card may show
-          these words while the script paraphrases — which is the whole reason the field
-          is here on the reading surface and not only in the dock. Recording what was
-          said is still not checking whether it is true. */}
-      <div className="mr-field">
-        <label className="w-label mr-field__label" htmlFor={quotationId}>
-          Direct quotation
-        </label>
-        <textarea
-          id={quotationId}
-          className="w-prose mr-field__area"
-          value={material.quotation ?? ''}
-          dir="auto"
-          rows={3}
-          placeholder="What the source said, word for word…"
-          onChange={(event) => onEdit(material.id, { quotation: event.target.value })}
-        />
-        {/* The standing note that used to sit here (a quote card can show these words
-            while the script paraphrases; nothing compares the two; link a passage from
-            the source's own text above) duplicated the Help "research" page's own
-            "Direct quotation and Rights" fact almost exactly — the strongest removal
-            case the 2026-08-21 census found (research/view-headers-and-standing-explainers.md).
-            Asserted against that page in helpContent.test.ts. */}
-      </div>
-
-      {/* Free text on purpose: a licence identifier would imply the studio checks it,
-          and nothing here permits or refuses anything. Rights do NOT travel onto a quote
-          card or into an export (`FR-U251`, deliberately still out — ADR 0032). */}
-      <div className="mr-field">
-        <label className="w-label mr-field__label" htmlFor={rightsId}>
-          Rights
-        </label>
-        <input
-          id={rightsId}
-          className="w-meta mr-field__input"
-          value={material.rights ?? ''}
-          dir="auto"
-          placeholder="Licence, permission, embargo — in your words"
-          onChange={(event) => onEdit(material.id, { rights: event.target.value })}
-        />
-        {/* "Recorded here and read by nothing" moved: the Help "research" page's own
-            "Direct quotation and Rights" fact already says nothing reads this field to
-            permit or refuse anything (2026-08-21 census). */}
-      </div>
 
       <PassageLinks
         material={material}

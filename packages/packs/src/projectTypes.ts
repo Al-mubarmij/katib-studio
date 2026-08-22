@@ -89,8 +89,6 @@ export interface ProjectTypeSeedContent {
     title: string
     source?: string
     body: string
-    quotation?: string
-    rights?: string
   }[]
   /** Brief values, keyed by the brief profile's own field ids. */
   brief?: Readonly<Record<string, string>>

@@ -1240,8 +1240,8 @@ export function screenNoteSource(
 /* ---- the quote card's source pull (de-personalization #5) ----------------------
  *
  * A quote card carries an outside voice's own words, which the writer AUTHORS in
- * `quoteText` — typing them, or copying in a linked source Material's recorded Direct
- * quotation with one "pull". This supersedes ADR 0032's three-state chooser (the
+ * `quoteText` — typing them, or copying in a linked source passage's exact captured
+ * words with one "pull". This supersedes ADR 0032's three-state chooser (the
  * script's / source's / your own words): the script quoting its own narration is
  * nonsense, and "your own words" was only ever the field being editable.
  *
@@ -1252,26 +1252,34 @@ export function screenNoteSource(
  * same link — where the words came from is a fact about provenance, which is not the same
  * as the words the writer chose to put on the card.
  *
+ * A4 (ADR 0077) cut the Material's own free-text "Direct quotation" field. The pull now
+ * reads the passage LINK's own captured quote (`MaterialPassageLink.material.quote` —
+ * the exact substring the writer selected with "Link selection", set once and never
+ * retyped) instead — the SAME words "In this source" already shows
+ * (`MaterialReader.tsx`'s `PassageLinks`), so the pull reads a fact the studio already
+ * captures rather than a second field the writer had to fill in separately.
+ *
  * NOTHING HERE MATCHES OR CHECKS ANYTHING. Recording where words came from is
- * attribution, never a claim that a source or a fact was verified (ADR 0020 §9), and
- * `FR-U251` stays out: a Material's Rights do NOT travel onto a card.
+ * attribution, never a claim that a source or a fact was verified (ADR 0020 §9), and a
+ * Material's Rights (cut by the same ADR) never travelled onto a card (`FR-U251`).
  */
 
-/** What a linked Material offers a card: its name, and the words it recorded. */
+/** What a linked Material offers a card — its name, so a card can say WHICH source it
+ *  quotes. The words themselves come from the passage link (A4, ADR 0077), not here. */
 export interface QuoteSourceMaterial {
   materialId: string
   /** The Material's own title. A card says which source it quotes, never an id. */
   title: string
-  /** The Direct quotation recorded on it (`FR-U166`). May be empty. */
-  quotation: string
 }
 
 /**
  * Whether a quote card can pull the source's exact words in, and why not when it cannot.
  * One value drives both the button in the view and the `pullScreenNoteSourceQuote` copy,
- * so what the affordance offers and what the copy does can never disagree — and the two
- * reasons it cannot are fixed in two different places (link the passage in the script;
- * record the quotation in the Material).
+ * so what the affordance offers and what the copy does can never disagree. The two
+ * reasons it cannot are fixed in two different places: link the passage in the script
+ * (`no-link`), or the linked passage's own captured words are empty (`no-quotation` —
+ * in practice this needs a link whose captured text is pure whitespace, since "Link
+ * selection" already requires `end > start`).
  */
 export type ScreenNoteSourcePull =
   | { status: 'available'; materialId: string; materialTitle: string; quotation: string }
@@ -1297,7 +1305,6 @@ export function quoteSourceLookup(
     return {
       materialId: material.id,
       title: material.title.trim() || 'Untitled material',
-      quotation: material.quotation ?? '',
     }
   }
 }
@@ -1305,7 +1312,9 @@ export function quoteSourceLookup(
 /**
  * The source's exact words this card could pull in, resolved through the exact passage
  * link touching its anchor — the SAME finder the attribution line uses (`linkTouchingNote`),
- * so a card can never pull from one Material while attributing to another.
+ * so a card can never pull from one Material while attributing to another. The words
+ * themselves come from the link's own captured quote (A4, ADR 0077); `material` is only
+ * consulted for the Material's title.
  */
 export function screenNoteSourcePull(
   note: ScreenNote,
@@ -1313,9 +1322,10 @@ export function screenNoteSourcePull(
   material: (materialId: string) => QuoteSourceMaterial | null,
 ): ScreenNoteSourcePull {
   const link = linkTouchingNote(note, passageLinks)
-  const linked = link ? material(link.material.materialId) : null
+  if (!link) return { status: 'no-link' }
+  const linked = material(link.material.materialId)
   if (!linked) return { status: 'no-link' }
-  const quotation = linked.quotation.trim()
+  const quotation = link.material.quote.trim()
   if (!quotation) return { status: 'no-quotation', materialId: linked.materialId, materialTitle: linked.title }
   return { status: 'available', materialId: linked.materialId, materialTitle: linked.title, quotation }
 }

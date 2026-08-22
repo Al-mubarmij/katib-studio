@@ -847,18 +847,16 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     snapshot.materials = value.materials.map((material, index) => {
       const materialPath = `${path}.materials[${index}]`
       if (!isPlainObject(material)) invalidArchiveField(materialPath)
-      // The retained quotation and the rights note travel with the source, and they
-      // are optional: a material written before those fields existed simply has
-      // neither, and an empty one carries no key on the way back out.
-      const quotation = optionalString(material.quotation, `${materialPath}.quotation`)
-      const rights = optionalString(material.rights, `${materialPath}.rights`)
+      // A4 (ADR 0077) cut the "Direct quotation" and "Rights" fields a material could
+      // carry. A `.ktb` written before the cut can still have `quotation`/`rights` keys
+      // on some materials — the reader simply stops reading them (the same tolerant
+      // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
+      // and nothing is fabricated for a material that never had them.
       return {
         id: requiredString(material.id, `${materialPath}.id`),
         title: requiredString(material.title, `${materialPath}.title`),
         source: requiredString(material.source, `${materialPath}.source`),
         body: requiredString(material.body, `${materialPath}.body`),
-        ...(quotation === undefined || quotation === '' ? {} : { quotation }),
-        ...(rights === undefined || rights === '' ? {} : { rights }),
       }
     })
   }

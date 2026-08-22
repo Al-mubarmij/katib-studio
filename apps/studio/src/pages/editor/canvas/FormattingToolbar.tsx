@@ -37,8 +37,9 @@
  *
  * The one place this surface does NOT quote the Edit menu word for word: greyed Link
  * says which manuscript words to select, where the menu row's sentence (ADR 0047, C-073)
- * answers a writer who was selecting in a source's Direct quotation field. The menu's
- * question is not the one being asked in front of the manuscript.
+ * answers a writer who was selecting outside a source's own text (originally its
+ * "Direct quotation" field, cut since by A4/ADR 0077). The menu's question is not the
+ * one being asked in front of the manuscript.
  *
  * ── KEYBOARD (WAI-ARIA APG, Toolbar) ───────────────────────────────────────────
  *

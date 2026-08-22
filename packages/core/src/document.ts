@@ -162,33 +162,6 @@ export interface MaterialItem {
   source: string
   /** The material's text: a quote, an excerpt, or a note. */
   body: string
-  /**
-   * What the source ACTUALLY SAID, word for word — the retained copy (`FR-U166`).
-   *
-   * Separate from `body` on purpose. The notes field is the writer's own working text
-   * about a source and gets rewritten as they think; this is the source's own words,
-   * kept exactly, so the studio still holds them after the page moves, the link rots or
-   * the writer's summary has drifted. Citavi calls it a DIRECT QUOTATION — copied word
-   * for word — and the same rule applies here: it is not tidied, and a change to it is
-   * a change to what the source is recorded as having said.
-   *
-   * Optional and residue-free: blanking it deletes the key. It is never fact checking
-   * and it makes no claim that the source is right — only that this is what it said.
-   */
-  quotation?: string
-  /**
-   * What may be done with this source — licence, permission, embargo, or "asked and
-   * waiting" (`FR-U250`), in the writer's own words.
-   *
-   * "Rights" is the standard field name, shared by Zotero, Dublin Core (`dcterms:rights`)
-   * and IPTC/XMP (whose fuller name, "rights usage terms", is what this actually holds:
-   * free-text licensing parameters). Free text on purpose — a licence identifier is a
-   * different, machine-readable field, and inventing one here would imply the studio
-   * checks it. Nothing reads this to permit or refuse anything.
-   *
-   * Optional and residue-free, exactly like `quotation` above.
-   */
-  rights?: string
 }
 
 /**
@@ -521,8 +494,6 @@ export interface DocumentSeedContent {
     title: string
     source?: string
     body: string
-    quotation?: string
-    rights?: string
   }[]
   /** Brief field values, keyed by the brief profile's own field ids. */
   brief?: Readonly<Record<string, string>>
@@ -571,8 +542,6 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
     title: material.title,
     source: material.source ?? '',
     body: material.body,
-    ...(material.quotation === undefined ? {} : { quotation: material.quotation }),
-    ...(material.rights === undefined ? {} : { rights: material.rights }),
   }))
   const brief = opts.content?.brief
   return {
@@ -2106,21 +2075,14 @@ export function addMaterial(doc: StudioDocument, item: MaterialItem): StudioDocu
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: { title?: string; source?: string; body?: string; quotation?: string; rights?: string },
+  patch: { title?: string; source?: string; body?: string },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false
   const next = materials.map((m) => {
     if (m.id !== id) return m
     changed = true
-    // The two optional fields are residue-free: blanking one DELETES the key rather
-    // than storing an empty string, so a material that was given a quotation and had it
-    // taken away again is byte-identical to one that never had it (the `Section.reel`
-    // posture). The three required fields are plain assignment, as before.
-    const merged = { ...m, ...patch }
-    if (patch.quotation !== undefined && patch.quotation.trim() === '') delete merged.quotation
-    if (patch.rights !== undefined && patch.rights.trim() === '') delete merged.rights
-    return merged
+    return { ...m, ...patch }
   })
   if (!changed) return doc
   const updated = { ...doc, materials: next }

@@ -95,8 +95,6 @@ function makeDocument(overrides: Partial<StudioDocument> = {}): StudioDocument {
         title: 'INSAG-7',
         source: 'IAEA',
         body: 'Working notes about the report.',
-        quotation: 'The operators were not told.',
-        rights: 'Public domain — asked and cleared.',
       },
     ],
     brief: { fields: { 'idea.one': 'A safety test destroyed the reactor.' } },
@@ -411,7 +409,6 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
     expect(text).not.toContain('A safety test destroyed the reactor.')
     expect(text).not.toContain('Check this against the transcript.')
     expect(text).not.toContain('Working notes about the report.')
-    expect(text).not.toContain('The operators were not told.')
   })
 
   it('includes an internal item only when the writer ticks it, and says where it went', async () => {
@@ -422,7 +419,7 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
     expect(text).toContain('A safety test destroyed the reactor.')
     expect(text).toContain('Check this against the transcript.')
     // Research was NOT ticked, so it is still absent.
-    expect(text).not.toContain('The operators were not told.')
+    expect(text).not.toContain('Working notes about the report.')
   })
 
   it('drops an out item the writer unticks', async () => {
@@ -696,10 +693,12 @@ describe('the files a packet contains', () => {
     expect(text).toContain('"Check this against the transcript."')
   })
 
-  it('says plainly that a rights note permits nothing', () => {
+  it('no longer prints a Direct quotation or Rights line — both fields were cut (ADR 0077)', () => {
     const text = PUBLISH_SERIALIZERS['publish.internal.research']?.(CONTEXT()) ?? ''
-    expect(text).toContain('Public domain — asked and cleared.')
-    expect(text).toContain('permit nothing on their own')
+    expect(text).toContain('Working notes about the report.')
+    expect(text).not.toContain('Direct quotation')
+    expect(text).not.toContain('Rights:')
+    expect(text).not.toContain('permit nothing')
   })
 
   it('credits the sources in the script file WITHOUT the writer’s notes on them', () => {
@@ -709,7 +708,6 @@ describe('the files a packet contains', () => {
     // The material's body is the writer's own working notes. It belongs to the
     // Research item, which is internal — so it must not ride out inside the script.
     expect(text).not.toContain('Working notes about the report.')
-    expect(text).not.toContain('The operators were not told.')
   })
 
   it('gives every filename the media type its shape implies', () => {

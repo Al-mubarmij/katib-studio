@@ -195,12 +195,12 @@ describe('a document born holding real content (the tutorial project’s substra
     const doc = createDocument(VIDEO, {
       now: '2026-08-17T00:00:00.000Z',
       content: {
-        materials: [{ title: 'A source', body: 'What it says.', quotation: 'Word for word.' }],
+        materials: [{ title: 'A source', body: 'What it says.' }],
         brief: { 'key-message': 'The one idea.' },
       },
     })
     expect(doc.materials ?? []).toHaveLength(1)
-    expect((doc.materials ?? [])[0]?.quotation).toBe('Word for word.')
+    expect((doc.materials ?? [])[0]?.title).toBe('A source')
     expect((doc.materials ?? [])[0]?.source).toBe('')
     expect(doc.brief?.fields['key-message']).toBe('The one idea.')
   })

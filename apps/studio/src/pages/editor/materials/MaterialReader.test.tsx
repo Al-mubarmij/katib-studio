@@ -30,8 +30,6 @@ const MATERIAL: MaterialItem = {
   title: 'INSAG-7 report',
   source: 'IAEA, 1992',
   body: 'The commission found a positive void coefficient at low power.',
-  quotation: 'Eight rods remained where fifteen were required.',
-  rights: 'Quoted under fair dealing',
 }
 
 const MATERIAL_B: MaterialItem = {
@@ -148,7 +146,7 @@ describe('a Material gets a real reading surface', () => {
     expect(body().value).toContain('positive void coefficient')
     expect(body().readOnly).toBe(false)
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Title', 'Source', 'Direct quotation', 'Rights'])
+    expect(labels).toEqual(['Title', 'Source'])
   })
 
   // The 2026-08-21 audit's (k): the full page used to carry its OWN "Read beside the
@@ -405,7 +403,7 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     // accordion header's own name right below it. The header is now the one place the
     // pane reads AND renames the title, so the field stack omits its copy here.
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Source', 'Direct quotation', 'Rights'])
+    expect(labels).toEqual(['Source'])
     expect(host.querySelector('#mr-pane-m1-title')).toBeNull()
   })
 
@@ -467,11 +465,10 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Updated reading' })
   })
 
-  it('types into Source, Direct quotation and Rights, and each reaches onEdit', () => {
+  it('types into Source, and it reaches onEdit', () => {
     const onEdit = vi.fn()
     renderPane({ expandedIds: new Set(['m1']), onEdit })
     const inputDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-    const areaDescriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
 
     const source = host.querySelector<HTMLInputElement>('#mr-pane-m1-source')!
     act(() => {
@@ -479,20 +476,6 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
       source.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A new citation' }))
     })
     expect(onEdit).toHaveBeenCalledWith('m1', { source: 'A new citation' })
-
-    const quotation = host.querySelector<HTMLTextAreaElement>('#mr-pane-m1-quotation')!
-    act(() => {
-      areaDescriptor.set?.call(quotation, 'Exact words')
-      quotation.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'Exact words' }))
-    })
-    expect(onEdit).toHaveBeenCalledWith('m1', { quotation: 'Exact words' })
-
-    const rights = host.querySelector<HTMLInputElement>('#mr-pane-m1-rights')!
-    act(() => {
-      inputDescriptor.set?.call(rights, 'CC BY 4.0')
-      rights.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'CC BY 4.0' }))
-    })
-    expect(onEdit).toHaveBeenCalledWith('m1', { rights: 'CC BY 4.0' })
   })
 
   it('keeps the full page and the pane\'s own DOM ids apart, so a global lookup cannot focus the wrong mount', () => {

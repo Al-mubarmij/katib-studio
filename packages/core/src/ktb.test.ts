@@ -749,23 +749,26 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
     expect(runtimeTargetOf(parsed.documents[0]!)).toBeUndefined()
   })
 
-  it('carries a source’s retained quotation and its rights note', () => {
+  it('tolerant-reads a pre-A4 material with the two cut keys dropped (ADR 0077)', () => {
+    // A4 cut the Material's "Direct quotation" and "Rights" fields. A `.ktb` written
+    // before the cut can still carry `quotation`/`rights` keys on a material — the
+    // reader simply stops reading them (the same tolerant rule ADR 0052 used for
+    // `quoteFrom -> quoteText`): nothing on disk is rewritten, and nothing here is
+    // fabricated for a material that never had them.
     const document = scripted()
-    document.materials = [
-      {
-        id: 'm1',
-        title: 'The report',
-        source: 'example.org',
-        body: 'My own note',
-        quotation: 'قالوا ذلك بالضبط',
-        rights: 'CC BY 4.0 — credit the author',
-      },
-    ]
+    document.materials = [{ id: 'm1', title: 'The report', source: 'example.org', body: 'My own note' }]
+    ;(document.materials[0] as unknown as { quotation?: string; rights?: string }).quotation = 'قالوا ذلك بالضبط'
+    ;(document.materials[0] as unknown as { quotation?: string; rights?: string }).rights =
+      'CC BY 4.0 — credit the author'
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
     expect(parsed.documents[0]?.materials?.[0]).toMatchObject({
-      quotation: 'قالوا ذلك بالضبط',
-      rights: 'CC BY 4.0 — credit the author',
+      id: 'm1',
+      title: 'The report',
+      source: 'example.org',
+      body: 'My own note',
     })
+    expect(parsed.documents[0]?.materials?.[0]).not.toHaveProperty('quotation')
+    expect(parsed.documents[0]?.materials?.[0]).not.toHaveProperty('rights')
   })
 
   it('leaves a source that has neither field byte-identical to one written before them', () => {

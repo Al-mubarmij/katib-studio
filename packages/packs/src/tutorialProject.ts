@@ -110,9 +110,6 @@ const TUTORIAL_MATERIALS = [
       '',
       'Once one link exists, the Materials panel will say "1 used · 0 unused", and View ▸ Coverage will show which parts of the page rest on a source. Unused is not a fault; it is a fact about this draft.',
     ].join('\n'),
-    quotation:
-      'A direct quotation is the source\'s own words, kept exactly as they were and separate from your notes above. It is never tidied, and the studio makes no claim that it is correct — only that this is what was said.',
-    rights: 'Free text: a licence, a permission, an embargo, or "asked and waiting". Nothing reads this field to permit or refuse anything.',
   },
 ] as const
 

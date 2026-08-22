@@ -220,65 +220,8 @@ describe('the tree\'s Materials branch carries its own "+" (ADR 0040 second adde
   })
 })
 
-describe('what a source said, and what may be done with it (ADR 0026) — on its own page', () => {
-  /**
-   * A material is edited only on its own page (`MaterialView`) or in the pane; this
-   * opens the full page the same way a writer does — clicking its tree child row.
-   */
-  async function openMaterialPage() {
-    await openScript()
-    act(() => studio().addMaterial())
-    // The chevron reveals the child row; the row's OWN click opens the full page
-    // (unchanged primary-row behaviour), never the pane.
-    act(() => treeRow('Materials').querySelector<HTMLElement>('.pt-twisty-hit')!.click())
-    const id = studio().activeDocument!.materials![0]!.id
-    act(() => treeRow('Untitled material').click())
-    return id
-  }
-
-  it('keeps the source’s own words apart from the writer’s notes', async () => {
-    await openMaterialPage()
-    const body = q<HTMLTextAreaElement>('.mr-text')
-    act(() => {
-      const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
-      descriptor.set?.call(body, 'My reading of it')
-      body.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'My reading of it' }))
-    })
-    const id = studio().activeDocument!.materials![0]!.id
-    const quotation = q<HTMLTextAreaElement>(`#mv-${id}-quotation`)
-    act(() => {
-      const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
-      descriptor.set?.call(quotation, 'It was 3:00am exactly.')
-      quotation.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'It was 3:00am exactly.' }))
-    })
-    expect(studio().activeDocument!.materials![0]).toMatchObject({
-      body: 'My reading of it',
-      quotation: 'It was 3:00am exactly.',
-    })
-  })
-
-  it('records rights as free text, and blanking either field leaves no residue', async () => {
-    const id = await openMaterialPage()
-    const rights = q<HTMLInputElement>(`#mv-${id}-rights`)
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-    act(() => {
-      descriptor.set?.call(rights, 'CC BY 4.0 — credit the author')
-      rights.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'CC BY 4.0 — credit the author' }))
-    })
-    expect(studio().activeDocument!.materials![0]).toMatchObject({
-      rights: 'CC BY 4.0 — credit the author',
-    })
-    act(() => {
-      descriptor.set?.call(rights, '')
-      rights.dispatchEvent(new InputEvent('input', { bubbles: true, data: '' }))
-    })
-    expect('rights' in studio().activeDocument!.materials![0]!).toBe(false)
-  })
-
-  it('uses the standard field names rather than inventing new ones', async () => {
-    await openMaterialPage()
-    const labels = all<HTMLElement>('.mr-field__label').map((el) => el.textContent)
-    expect(labels).toContain('Direct quotation')
-    expect(labels).toContain('Rights')
-  })
-})
+// A4 (ADR 0077) cut the Material's "Direct quotation" and "Rights" fields — the
+// describe block that used to live here ('what a source said, and what may be done
+// with it (ADR 0026) — on its own page') tested exactly those two fields on the full
+// page and has no re-pointed equivalent; Title/Source/body are covered elsewhere
+// (`MaterialReader.test.tsx`).

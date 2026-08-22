@@ -1130,27 +1130,7 @@ describe('setSectionRole', () => {
   })
 })
 
-describe('a material’s retained quotation and rights note', () => {
-  function withMaterial(): StudioDocument {
-    return {
-      ...createDocument(FORMAT, { now: NOW }),
-      materials: [{ id: 'm1', title: 'Report', source: 'example.org', body: 'My note' }],
-    }
-  }
-
-  it('records what the source said, word for word, apart from the writer’s own notes', () => {
-    const doc = updateMaterial(withMaterial(), 'm1', { quotation: 'It was 3:00am exactly.' })
-    expect(doc.materials?.[0]).toMatchObject({
-      body: 'My note',
-      quotation: 'It was 3:00am exactly.',
-    })
-  })
-
-  it('records rights as free text, and blanking either field deletes the key', () => {
-    let doc = updateMaterial(withMaterial(), 'm1', { quotation: 'Said this', rights: 'CC BY 4.0' })
-    expect(doc.materials?.[0]).toMatchObject({ rights: 'CC BY 4.0' })
-    doc = updateMaterial(doc, 'm1', { quotation: '  ', rights: '' })
-    expect('quotation' in doc.materials![0]!).toBe(false)
-    expect('rights' in doc.materials![0]!).toBe(false)
-  })
-})
+// A4 (ADR 0077) cut `updateMaterial`'s "quotation"/"rights" patch fields along with the
+// Material's own two fields — the describe block that used to live here ('a material's
+// retained quotation and rights note') tested exactly those two fields and has no
+// re-pointed equivalent.

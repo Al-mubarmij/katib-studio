@@ -154,7 +154,8 @@ export interface DeliverablesViewProps {
    * to a source before the "pull the source's words" copy can offer anything.
    */
   onLinkSourcePassage: (note: ScreenNote) => void
-  /** Open a Material's reading view (ADR 0031) — the way to a missing Direct quotation. */
+  /** Open a Material's reading view (ADR 0031) — the way to a source when the
+   *  quote-card pull has nothing to offer. */
   onOpenMaterial: (materialId: string) => void
   /**
    * The screen note created a moment ago, so the view can reveal it and put the caret in

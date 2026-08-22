@@ -55,7 +55,6 @@ function makeDocument(): StudioDocument {
         title: 'INSAG-7',
         source: 'IAEA',
         body: 'MY PRIVATE RESEARCH NOTE',
-        rights: 'Cleared.',
       },
     ],
     brief: { fields: { 'key-message': 'MY PRIVATE ONE IDEA' } },

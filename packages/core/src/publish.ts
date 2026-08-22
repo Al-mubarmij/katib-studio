@@ -314,14 +314,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
           .join(' — ')
         if (heading) lines.push(heading)
         if (material.body.trim()) lines.push(material.body.trim())
-        if (material.quotation?.trim()) lines.push(`Direct quotation:\n${material.quotation.trim()}`)
-        if (material.rights?.trim()) lines.push(`Rights: ${material.rights.trim()}`)
         return lines.join('\n\n')
       })
       .filter((block) => block.length > 0)
-    return blocks.length > 0
-      ? `${blocks.join('\n\n---\n\n')}\n\n(Rights notes are the writer's own words. They permit nothing on their own.)\n`
-      : ''
+    // A4 (ADR 0077) cut the Material's own "Direct quotation" and "Rights" fields, so
+    // this file no longer has a rights note to caveat.
+    return blocks.length > 0 ? `${blocks.join('\n\n---\n\n')}\n` : ''
   },
   'publish.internal.comments': ({ document }) => {
     const comments = document.comments ?? []
@@ -412,7 +410,11 @@ export function publishableItems(
 // day, so the revision takes the next `c` suffix (ADR 0021 §5). The pronunciation CSV/HTML
 // table gains a "Variant" column, so its bytes change for any script that carries a
 // pronunciation term (an empty column still changes the header line).
-const PUBLISH_BUILDER_REVISION = '2026-08-22c'
+// 2026-08-23: A4 cuts the Material's "Direct quotation" and "Rights" fields (ADR 0077).
+// `publish.internal.research` no longer prints a "Direct quotation:"/"Rights:" line or
+// the trailing "Rights notes... permit nothing" caveat, so the bytes change for any
+// research.txt built from a material that had either field set.
+const PUBLISH_BUILDER_REVISION = '2026-08-23'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
