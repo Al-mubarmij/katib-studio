@@ -66,3 +66,87 @@ Arabic-only choice shipped with the register tag (LEX-015); their grounding — 
 numbering systems and the contiguous-codepoint digit map — is recorded in
 [`rtl-and-localization.md`](rtl-and-localization.md) under "Numeral display / CLDR numbering
 systems", not duplicated here.
+
+## Managing the languages already added — a LIST, not a switcher — checked 2026-08-22
+
+_The owner tested the shipped "Add a language" row (`DeliverablesView.tsx:903-1004`, built
+2026-08-21 per LANG-011 above) after adding several languages and reported "can only add
+one language" and "weirdest UX I've ever seen." Reading the code: the report is not literally
+true (the picker itself refuses no language), but the SHAPE explains it — once two or more
+languages exist, only ONE shows at a time, chosen from a `<select>` switcher, with the
+register/numerals/Remove controls silently changing meaning depending on which one the
+switcher currently points at. This section grounds the fix: the earlier pass above checked
+how a subtitle tool lets you ADD a language; it never checked how one shows you the
+languages you already have. That is the gap this section closes._
+
+**CONFIRMED — YouTube Studio's Subtitles page is a LIST of already-added languages, one row
+per language, each carrying its own status, with "ADD LANGUAGE" a separate, standing
+control, never folded into a per-row switcher.** A direct transcript of the YouTube Studio
+Subtitles flow: "Go back to your video in YouTube Studio and you'll see in the Subtitles
+section that you have two languages displayed there showing Publish Subtitles" — two
+languages shown TOGETHER, not one at a time behind a picker — each with its own publish
+state ("your viewers on YouTube will be able to click the CC button... and turn the
+subtitles on and off for any published language") and its own per-row action menu ("click
+on the three dots next to Automatic Video and delete the automatic subtitles"). Adding a
+language is a separate, standing step: "Click on your video, click on Subtitles in the left
+menu, click on Add Language" ([GoTranscript — How to Add Multilingual Subtitles to Your
+YouTube Videos Using YouTube Studio](https://gotranscript.com/public/how-to-add-multilingual-subtitles-to-your-youtube-videos-using-youtube-studio),
+fetched 2026-08-22, a direct transcript of the flow — corroborating and extending the
+already-cited [YouTube Help — Add subtitles &
+captions](https://support.google.com/youtube/answer/2734796?hl=en), which documents the
+same ADD LANGUAGE step but not the list layout).
+
+**CONFIRMED, at moderate confidence (a converging search digest, not a single verbatim
+quote) — Amara's video page is the same shape: two named lists, not a switcher.** Amara's
+video page shows "Completed Subtitles" and "Incomplete Subtitles" as two separate lists,
+each listing the languages worked on for that video, with an "Add/Edit subtitles" control
+placed apart from the lists ("an Add/Edit subtitles button on the right side of the video
+page," [Amara Support — Create captions and
+translations](https://support.amara.org/support/solutions/articles/195345-create-captions-and-translations),
+fetched 2026-08-22 — this specific line IS a direct quote; the "Completed/Incomplete two-list"
+claim itself is corroborated by two independent web searches over Amara's own support
+content, both converging on the same wording, but a direct-fetch quote of that exact
+passage was not obtained, so it is held at the same "mixed confidence" flag this corpus
+already uses for the OmegaT stacking-order detail in `transcripts-captions-and-translation.md`).
+
+**Checked and set aside — Crowdin's project-level Languages SETTINGS page is a different
+control for a different job (bulk project configuration), not the per-video/per-document
+management list this question is about.** Crowdin's `Settings → Languages` page is a
+two-panel bulk add/remove selector ("select the languages you want to add... in the left
+panel, and click on the languages you want to remove... in the right panel," [Crowdin Docs
+— Language Settings](https://support.crowdin.com/project-settings/languages/), fetched
+2026-08-22) — closer to a dual-listbox picker than to a per-language status list. Crowdin's
+own per-language PROGRESS view (named in the corpus's translation-editing-UI pass already)
+lives on a separate project-overview screen with progress bars, not this settings page. Not
+used as the transcription source for this reason — named and set aside, not silently
+dropped.
+
+**Verdict: CONFIRMED — the standard shape is a LIST of already-added languages (one row
+each, carrying its own state/actions) plus a SEPARATE, always-visible "add a language"
+control — never a single-slot switcher that shows one language's controls at a time.** Two
+of three tools checked directly confirm this (YouTube Studio at high confidence, Amara at
+moderate confidence); the third (Crowdin) uses the shape for a different job and was set
+aside rather than misapplied.
+
+**For this studio:** the fix is presentation-only over data the studio already has (N
+translations already sit in one array — nothing here needed a new field). The crammed
+single row (`DeliverablesView.tsx:903-1004`, `dl-tr-lang-row` in `deliverables.css:759-802`)
+becomes a vertical list — one `<li>` per language, each carrying its own register/numerals
+selects (Arabic only) and Remove button, transcribed from the SAME list-of-editable-rows
+shape this exact file already ships for Pronunciation (`.dl-terms`/`.dl-term`,
+`deliverables.css:289-309`, `DeliverablesView.tsx`'s `Pronunciation` component) — an
+in-house precedent, not just an external one. "Add a language" (LANG-011's own picker,
+unchanged) moves to sit ABOVE the list, mirroring Pronunciation's own "Add a term" button
+sitting above its list in the identical file. Full detail — the exact control-by-control
+mapping and the owner-decision options on the two duplicate-language footguns the audit
+also found — is in
+[`../reference/translations-manage-languages-grounding-2026-08-22.md`](../reference/translations-manage-languages-grounding-2026-08-22.md).
+
+One thing this reshape must NOT undo: the 2026-08-21 ADR 0053 addendum's own recorded
+reason for showing only ONE language's SECTION-PAIRING GRID at a time, full width
+(`deliverables.css:759-771`: "not the studio's usual list-then-editor split... the grid runs
+the FULL width of the view... because it is read as two aligned columns, not as prose").
+That decision is about the bilingual source/target grid, not the language-management row —
+the fix here keeps exactly one language's grid on screen at a time, picked by clicking a row
+in the new list, so the grid stays full width and the owner's stated reason for that still
+holds. The list sits ABOVE the grid, never beside it, so it never spends the grid's width.
