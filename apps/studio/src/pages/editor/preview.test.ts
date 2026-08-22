@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { captionsFromSections, runtimeMinutesForText, type DerivedChapter, type StudioDocument } from '@katib/core'
-import { listDeliverablesProfiles } from '@katib/packs'
+import { LONG_VIDEO_FORMAT, SHORT_VIDEO_FORMAT, listDeliverablesProfiles } from '@katib/packs'
 import {
   GRAPHIC_WINDOW_SECONDS,
   activeCameraAt,
   activeCaptionCues,
+  activeFrameKindAt,
   availableLayers,
   cameraCutList,
+  frameCutList,
   graphicOverlays,
   isActiveAt,
   previewChapters,
@@ -53,9 +55,9 @@ const doc = {
       { id: 'qc-c', kind: 'quote-card', anchor: anchor('c', 2, 'a-qc-c'), primary: 'Ada Lovelace', secondary: '', quoteText: 'The engine weaves patterns.', createdAt: '' },
     ],
     shots: [
-      { id: 'row-a', anchor: anchor('a', 0, 'sh-a'), footageType: '', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-1' },
-      { id: 'row-b', anchor: anchor('b', 1, 'sh-b'), footageType: '', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-2' },
-      { id: 'row-c', anchor: anchor('c', 0, 'sh-c'), footageType: '', visual: '', source: '', notes: '' }, // no delivery → no cut
+      { id: 'row-a', anchor: anchor('a', 0, 'sh-a'), footageType: 'footage.talking-head', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-1' },
+      { id: 'row-b', anchor: anchor('b', 1, 'sh-b'), footageType: 'footage.stock', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-2' },
+      { id: 'row-c', anchor: anchor('c', 0, 'sh-c'), footageType: '', visual: '', source: '', notes: '' }, // no delivery, no footageType → no cut in either list
     ],
   },
 } as unknown as StudioDocument
@@ -132,6 +134,47 @@ describe('the camera-angle cut list — ShotRow.delivery walked in front-time or
     expect(cameraCutList(doc, chapters, null, WPM)).toEqual([])
     const noMarks = { ...profile, deliveryMarks: [] }
     expect(cameraCutList(doc, chapters, noMarks, WPM)).toEqual([])
+  })
+})
+
+describe('the frame cut list — ShotRow.footageType walked in front-time order (ADR 0076)', () => {
+  it('one cut per footage-bearing row, timed at its within-section front-time, ordered, labelled from the pack', () => {
+    const cuts = frameCutList(doc, chapters, profile, WPM)
+    // Mirrors the camera list one column over: reads `footageType`, not `delivery`. row-c has
+    // no footageType, so it records no cut.
+    expect(cuts.map((c) => [c.footageTypeId, c.label])).toEqual([
+      ['footage.talking-head', 'Talking head'],
+      ['footage.stock', 'Stock'],
+    ])
+    // row-a is at section a's very start (offset 0); row-b sits one char into section b.
+    expect(cuts[0]!.seconds).toBeCloseTo(0, 5)
+    expect(cuts[1]!.seconds).toBeCloseTo(20 + runtimeMinutesForText('A', WPM) * 60, 5)
+    expect(cuts[1]!.seconds).toBeGreaterThan(20)
+  })
+
+  it('the live frame kind is the last cut at or before the instant, persisting between cuts', () => {
+    const cuts = frameCutList(doc, chapters, profile, WPM)
+    expect(activeFrameKindAt(cuts, 0)?.footageTypeId).toBe('footage.talking-head')
+    expect(activeFrameKindAt(cuts, 10)?.footageTypeId).toBe('footage.talking-head') // persists between cuts
+    expect(activeFrameKindAt(cuts, 21)?.footageTypeId).toBe('footage.stock') // after section b's cut
+    expect(activeFrameKindAt(cuts, 59)?.footageTypeId).toBe('footage.stock') // persists to the end
+    expect(activeFrameKindAt(cuts, -1)).toBeNull()
+  })
+
+  it('no cut list at all when the profile declares no footage vocabulary (availability is DATA)', () => {
+    expect(frameCutList(doc, chapters, null, WPM)).toEqual([])
+    const noFootage = { ...profile, footageTypes: [] }
+    expect(frameCutList(doc, chapters, noFootage, WPM)).toEqual([])
+  })
+})
+
+describe('Format aspect ratio + default frame kind are DATA per Format (ADR 0076)', () => {
+  it('the two video Formats declare their real frame shape', () => {
+    // A 9:16 Short must stop previewing inside a 16:9 box — the per-Format-data rule.
+    expect(LONG_VIDEO_FORMAT.aspectRatio).toBe('16:9')
+    expect(SHORT_VIDEO_FORMAT.aspectRatio).toBe('9:16')
+    // The Auto-frame fallback is DATA on the Format, not a string baked into the lens.
+    expect(LONG_VIDEO_FORMAT.defaultFrameKind).toBe('footage.talking-head')
   })
 })
 
@@ -248,5 +291,17 @@ describe('activeCaptionCues — per-cue WITHIN-section timing (ADR 0074 addendum
     for (let t = 0; t <= 60; t += 0.5) {
       expect(activeCaptionCues(capDoc, capChapters, t, captionRules, WPM).length).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('follows a subtitle-language pick: the caption text is the translation, an untranslated section shows none (ADR 0076)', () => {
+    // The translation's own words for section p, in the shape `translationSectionBodies` builds.
+    const frenchBodies = [{ id: 'p', body: 'La nuit était froide. Personne ne bougeait.' }]
+    const shown = activeCaptionCues(capDoc, capChapters, 0.1, captionRules, WPM, frenchBodies)
+    expect(shown.length).toBe(1)
+    expect(shown[0]!.lines.join(' ')).toContain('nuit')
+    // A section the translation carries no text for chunks to no cues — the honest
+    // "untranslated section shows no captions" behaviour, the same the deliverable has.
+    const empty = activeCaptionCues(capDoc, capChapters, 0.1, captionRules, WPM, [{ id: 'p', body: '' }])
+    expect(empty).toEqual([])
   })
 })

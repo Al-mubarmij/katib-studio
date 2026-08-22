@@ -1,6 +1,12 @@
 # Preview lens — UX v2 grounding (2026-08-22)
 
-> **Status: RESEARCH ONLY, not built.** The owner looked at the just-rebuilt Preview lens
+> **Status: BUILT — ADR 0076 (committed on branch `preview-v2`).** All eight items below were
+> implemented to this spec; the owner's final calls (the auto-frame-with-override in §3, the
+> four sizes in §4, Captions on the bar in §5) were built as decided. The paragraphs below are
+> the grounding as written before the build; ADR 0076 records what shipped and the honest
+> limits carried forward.
+>
+> **Status (superseded): RESEARCH ONLY, not built.** The owner looked at the just-rebuilt Preview lens
 > (ADR 0074 + the icon/timing/containment fixes in
 > [`preview-lens-regrounding-2026-08-22.md`](preview-lens-regrounding-2026-08-22.md)) and
 > asked for six specific UX changes, grounded against the real YouTube player rather than

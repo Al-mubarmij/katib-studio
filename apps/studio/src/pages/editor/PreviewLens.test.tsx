@@ -1,8 +1,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { captionsFromSections, chaptersTotalSeconds, frontTimes, runtimeMinutesForText, type StudioDocument } from '@katib/core'
-import { listDeliverablesProfiles } from '@katib/packs'
+import { captionsFromSections, chaptersTotalSeconds, frontTimes, runtimeMinutesForText, type Format, type StudioDocument } from '@katib/core'
+import { LONG_VIDEO_FORMAT, SHORT_VIDEO_FORMAT, listDeliverablesProfiles } from '@katib/packs'
 import { PreviewLens } from './PreviewLens'
 import { cameraCutList, graphicOverlays, previewChapters, type PreviewPlayDriver } from './preview'
 
@@ -113,6 +113,21 @@ function render(driver?: PreviewPlayDriver) {
   act(() => {
     root?.render(
       <PreviewLens document={doc} format={null} profile={profile} tempo={TEMPO} onPick={() => {}} playDriver={driver} />,
+    )
+  })
+}
+
+/** A render with overridable document / format / onPick, for the UX v2 surfaces (ADR 0076). */
+function renderWith(opts: { document?: StudioDocument; format?: Format | null; onPick?: (id: string) => void } = {}) {
+  act(() => {
+    root?.render(
+      <PreviewLens
+        document={opts.document ?? doc}
+        format={opts.format ?? null}
+        profile={profile}
+        tempo={TEMPO}
+        onPick={opts.onPick ?? (() => {})}
+      />,
     )
   })
 }
@@ -238,8 +253,9 @@ describe('the control bar is ICON-ONLY (ADR 0074 addendum, 2026-08-22)', () => {
     }
 
     // None of the words a real player never prints on a button face render as visible text
-    // anywhere on the bar. The two allowed exceptions — the gear submenu's layer rows and
-    // "Open in the script" — are plain buttons outside this icon set and are not checked here.
+    // anywhere on the bar. The gear submenu's setting rows are the one allowed exception (they
+    // are not universal-player controls with icons) and are inside the closed gear here, not
+    // checked. The "Open in the script" bar button is gone in UX v2 (ADR 0076).
     const bar = container!.querySelector('.pv-bar')!
     const visibleTexts = [...bar.querySelectorAll('button')]
       .map((button) => button.textContent?.trim())
@@ -255,12 +271,112 @@ describe('the control bar is ICON-ONLY (ADR 0074 addendum, 2026-08-22)', () => {
     expect(container!.querySelector('button[aria-label="Play"]')).toBeNull()
   })
 
-  it('the gear submenu rows and "Open in the script" are the named exceptions and keep visible text', () => {
+  it('the gear rows keep visible text, and the "Open in the script" bar button is gone (ADR 0076)', () => {
     render()
     clickByLabel('Settings')
     const menu = container!.querySelector('.pv-settings__menu')
-    expect(menu, 'the settings submenu opens').toBeTruthy()
+    expect(menu, 'the settings gear opens').toBeTruthy()
     expect(menu!.textContent?.trim().length).toBeGreaterThan(0)
-    clickButton('Open in the script')
+    // The bar button is removed; its job moved to the clickable section label (below).
+    expect(
+      [...container!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open in the script'),
+    ).toBe(false)
+    // The Script text row is a plain labelled toggle, not an icon control.
+    clickButton('Script text')
+  })
+})
+
+describe('Preview lens UX v2 (ADR 0076)', () => {
+  it('the default frame is the shot mockup, not the script text; the Script text toggle swaps them', () => {
+    render()
+    // Default: script text OFF, so the frame slot shows (labelled with the Auto footage type,
+    // which falls back to Talking head for an unmarked section), and the reading surface is gone.
+    expect(container!.querySelector('.pv-frame__slot')?.textContent).toBe('Talking head')
+    expect(container!.querySelector('.pv-scroll')).toBeNull()
+
+    // Toggle Script text on from the gear: the reading surface appears, the frame slot goes.
+    clickByLabel('Settings')
+    clickButton('Script text')
+    expect(container!.querySelector('.pv-scroll')).toBeTruthy()
+    expect(container!.querySelector('.pv-frame__slot')).toBeNull()
+  })
+
+  it('the section label is the jump-to-script control — it calls onPick (the tp-cue-open pattern)', () => {
+    const onPick = vi.fn()
+    renderWith({ onPick })
+    // The clickable cue lives on the reading surface, so turn Script text on first.
+    clickByLabel('Settings')
+    clickButton('Script text')
+    const cue = container!.querySelector<HTMLButtonElement>('.pv-cue-open')
+    expect(cue, 'the section label is a button').toBeTruthy()
+    act(() => cue!.click())
+    expect(onPick).toHaveBeenCalledWith(doc.sections[0]!.id)
+  })
+
+  it('the gear Frame select offers Auto plus each pack footage type, and pins the whole preview', () => {
+    render()
+    clickByLabel('Settings')
+    const frame = [...container!.querySelectorAll('select')].find((s) =>
+      [...s.options].some((o) => o.value === 'auto'),
+    )
+    expect(frame, 'the Frame select').toBeTruthy()
+    const values = [...frame!.options].map((o) => o.value)
+    expect(values[0]).toBe('auto')
+    // Every footage type the pack declares is an option (DATA, not a hardcoded array).
+    for (const option of profile.footageTypes) expect(values).toContain(option.id)
+
+    // Pinning to Stock overrides the Auto per-section read for the whole preview.
+    act(() => {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- invoked immediately via .call below
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')!.set!
+      setter.call(frame!, 'footage.stock')
+      frame!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(container!.querySelector('.pv-frame__slot')?.textContent).toBe('Stock')
+  })
+
+  it('the gear Size control is a single-choice ChipRadioGroup of Small/Medium/Theater; Full stays a bar icon', () => {
+    render()
+    clickByLabel('Settings')
+    const group = container!.querySelector('[role="radiogroup"][aria-label="Preview size"]')
+    expect(group, 'the Size radiogroup').toBeTruthy()
+    const labels = [...group!.querySelectorAll('label')].map((l) => l.textContent?.trim())
+    expect(labels).toEqual(['Small', 'Medium', 'Theater'])
+    // Medium is the default (checked).
+    const medium = group!.querySelector<HTMLInputElement>('input[value="medium"]')
+    expect(medium?.checked).toBe(true)
+    // Full is NOT in this row — it is the bar's own Fullscreen icon.
+    expect(labels).not.toContain('Full')
+    expect(container!.querySelector('button[aria-label="Full screen"]')).toBeTruthy()
+  })
+
+  it('the stage reads its aspect ratio from Format DATA — 16:9 long-form, 9:16 Short', () => {
+    renderWith({ format: LONG_VIDEO_FORMAT })
+    expect(container!.querySelector<HTMLElement>('.pv-stage')!.style.getPropertyValue('--pv-aspect').trim()).toBe('16 / 9')
+    renderWith({ format: SHORT_VIDEO_FORMAT })
+    expect(container!.querySelector<HTMLElement>('.pv-stage')!.style.getPropertyValue('--pv-aspect').trim()).toBe('9 / 16')
+  })
+
+  it('the subtitle-language picker appears only when the document has a translation', () => {
+    // No translations: no Language row.
+    render()
+    clickByLabel('Settings')
+    expect([...container!.querySelectorAll('option')].some((o) => o.textContent?.includes('Original (the script)'))).toBe(false)
+
+    // With a translation: the Language select appears, defaulting to the original. (The gear
+    // is already open — settingsOpen persists across the re-render — so no second click.)
+    const translated = {
+      ...doc,
+      translations: [{ id: 'fr', language: 'French', sections: { a: 'La nuit était froide et longue.' } }],
+    } as unknown as StudioDocument
+    renderWith({ document: translated })
+    const language = [...container!.querySelectorAll('select')].find((s) =>
+      [...s.options].some((o) => o.textContent?.includes('Original (the script)')),
+    )
+    expect(language, 'the Language select').toBeTruthy()
+    expect([...language!.options].map((o) => o.textContent?.trim())).toEqual([
+      'Original (the script)',
+      'French',
+    ])
   })
 })

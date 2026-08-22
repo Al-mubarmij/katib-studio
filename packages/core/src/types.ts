@@ -88,6 +88,22 @@ export interface Format {
    */
   tempoSource?: string
   hardCap?: { unit: LengthUnit; value: number }
+  /**
+   * The frame this Format's video previews in, `'16:9'` for landscape long-form or `'9:16'`
+   * for a vertical Short (ADR 0076). DATA per Format (ADR 0002), so a 9:16 Short stops
+   * previewing inside a 16:9 box: the Preview lens reads this into the stage's `aspect-ratio`.
+   * A Format with no video frame (a newsletter, a thread) omits it, and the lens falls back
+   * to 16:9.
+   */
+  aspectRatio?: '16:9' | '9:16'
+  /**
+   * The footage-type id the Preview lens's frame falls back to when a section carries no shot
+   * mark and Frame is set to Auto (ADR 0076) — a `footage.*` id from the deliverables profile.
+   * DATA per Format (ADR 0002): the Video script declares `'footage.talking-head'` because
+   * that is the base shot its genre draws from; a Format with a different convention (or none)
+   * omits it. Never interpreted by core; the lens resolves its label through the pack.
+   */
+  defaultFrameKind?: string
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface
   /** The empty structure a new document of this Format starts from. */

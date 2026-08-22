@@ -24,8 +24,8 @@ stays stable.
 
 ## Where the last session ended (2026-08-22)
 
-HEAD `0c42031`, tree clean, all on `main`. **The Preview lens was the focus** — verify
-against `git log`, never this list alone.
+Tree clean, all on `main`; read the exact HEAD from `git log`, never a pinned hash here.
+**The Preview lens was the focus** — verify against `git log`, never this list alone.
 
 - **The Preview PLAYER was REBUILT after the owner rejected the first cut on sight**
   (ADR 0074 addendum, `reference/preview-lens-regrounding-2026-08-22.md`): real ICON controls
@@ -99,8 +99,7 @@ pick a first coherent unit WITH the owner → ground → build. Do NOT start bui
 
 - Owner-pending rows live in OPEN-QUESTIONS §A — **§A7 (Preview v2 shape) and §A8 (teleprompter
   options) are the newest and must be raised first**; A4 (cut the two Material fields) is above.
-- The owner's own planning docs and the Idea Atlas remain ANALYSIS — planning only, not standing
-  implementation authorization — until the owner names them.
+- The owner's own planning docs and the Idea Atlas remain ANALYSIS — planning only, not standing implementation authorization — until the owner names them.
 
 ## The method for any owner finding (unchanged, every time)
 

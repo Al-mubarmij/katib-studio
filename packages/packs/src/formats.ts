@@ -30,6 +30,11 @@ export const LONG_VIDEO_FORMAT: Format = {
   // The honest clock (ADR 0042 §1): this is the published ENGLISH speaking range, cited
   // by `pace.ts`'s own constant — never restated in this file's own words.
   tempoSource: ENGLISH_SPEAKING_SOURCE,
+  // A long-form video is landscape, and its Preview frame falls back to a talking head where
+  // a passage carries no shot mark — both DATA per Format (ADR 0076, ADR 0002), read by the
+  // Preview lens rather than hardcoded to appear for every project.
+  aspectRatio: '16:9',
+  defaultFrameKind: 'footage.talking-head',
   editorSurface: 'teleprompter',
   structureTemplate: [
     { role: 'hook', label: 'Hook', max: 1, hint: 'Earn the next 30 seconds.' },
@@ -115,6 +120,10 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // script speaks at the same English-band clock the script it came from does.
   tempoSource: ENGLISH_SPEAKING_SOURCE,
   hardCap: { unit: 'sec', value: 45 },
+  // A Short is vertical-native (ADR 0076): its Preview frame is 9:16, not the 16:9 box a
+  // long-form script gets. `defaultFrameKind` is omitted — the same talking-head last resort
+  // the lens uses covers a Short too, and omission is the per-Format-data rule in action.
+  aspectRatio: '9:16',
   editorSurface: 'teleprompter',
   structureTemplate: [
     { role: 'cold-open', label: 'Cold open', max: 1, hint: 'Earn the scroll in the first second.' },

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   autocueBlocks,
   chaptersTotalSeconds,
   formatFrontTime,
   markClassName,
+  translationSectionBodies,
+  translationsOf,
   type Format,
   type StudioDocument,
   type TextRun,
 } from '@katib/core'
-import { type DeliverablesProfile } from '@katib/packs'
+import { footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
   FullscreenExitIcon,
@@ -17,12 +19,15 @@ import {
   PlayTriangleIcon,
   SettingsIcon,
 } from '@/shared/icons'
+import { ChipRadioGroup } from './ChipRadioGroup'
 import { LowerThirdContent, QuoteCardContent } from './deliverables/ScreenNotesView'
 import {
   activeCameraAt,
   activeCaptionCues,
+  activeFrameKindAt,
   availableLayers,
   cameraCutList,
+  frameCutList,
   graphicOverlays,
   isActiveAt,
   previewChapters,
@@ -70,6 +75,11 @@ import './preview.css'
  * and takes an optional `playDriver`; in isolation it falls back to `wallClockDriver` (the
  * teleprompter's own rAF-plus-elapsed-delta mechanism, advancing seconds). The reading
  * surface and every overlay follow the clock, so scrub and play drive one state.
+ *
+ * UX v2 (ADR 0076) reshapes the SURFACE, not the mechanism: a flat settings gear (script-text
+ * toggle, Frame select, subtitle-language select, a Small/Medium/Theater size ladder), the
+ * default frame is the shot mockup rather than the words, and the stage's aspect ratio is
+ * Format DATA. Full rationale and grounding: ADR 0076.
  */
 
 interface PreviewLensProps {
@@ -114,10 +124,35 @@ function materialSourceFor(doc: StudioDocument): (materialId: string) => string 
   }
 }
 
+/** The three in-page stage sizes (a CSS `max-block-size` swap); Full is the browser's own. */
+type InPageSize = 'small' | 'medium' | 'theater'
+/** All four named sizes (ADR 0076) — the in-page three plus the real-Fullscreen-API one. */
+type StageSize = InPageSize | 'full'
+
+const SIZE_OPTIONS: readonly { id: InPageSize; label: string }[] = [
+  { id: 'small', label: 'Small' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'theater', label: 'Theater' },
+]
+
+/**
+ * The mock shot the frame shows when the script text is off (the default, ADR 0076). It is
+ * the studio's own `.dl-frame__slot` placeholder — a dashed box in faint ink, "a drawing,
+ * never a file" (deliverables.css, de-personalization #5) — scaled to fill the stage and
+ * labelled with the active footage type's own pack label. Never footage, never a file: the
+ * studio only SHOWS how the shot will look, following the standard look so it feels real.
+ */
+function FrameSlot({ label }: { label: string }) {
+  return (
+    <div className="pv-frame" aria-hidden="true">
+      <div className="dl-frame__slot pv-frame__slot">{label || 'Frame'}</div>
+    </div>
+  )
+}
+
 export function PreviewLens({ document: doc, format, profile, tempo, onPick, playDriver }: PreviewLensProps) {
   const [currentSeconds, setCurrentSeconds] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [expanded, setExpanded] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [visible, setVisible] = useState<Record<PreviewLayer, boolean>>({
     captions: true,
@@ -125,7 +160,21 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     'quote-card': true,
     camera: true,
   })
+  // The script text over the frame is a gear toggle, OFF by default (ADR 0076): the default
+  // frame is the shot mockup, not the reading surface the writer already has in the Canvas.
+  const [showScriptText, setShowScriptText] = useState(false)
+  // The gear's Frame pick: 'auto' follows each section's own shot mark, else it pins the
+  // whole preview to one footage-type id (ADR 0076).
+  const [frameKind, setFrameKind] = useState<string>('auto')
+  // The gear's subtitle-language pick: null is the script's own words, else a translation id.
+  const [languageId, setLanguageId] = useState<string | null>(null)
+  // The four named sizes (ADR 0076). Small/Medium/Theater are a CSS stage-size swap; 'full'
+  // is the browser's own fullscreen, synced from the `fullscreenchange` event below so
+  // pressing Escape restores the last in-page size.
+  const [size, setSize] = useState<StageSize>('medium')
+  const lastInPageSizeRef = useRef<InPageSize>('medium')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const lensRef = useRef<HTMLDivElement>(null)
 
   const blocks = useMemo(() => autocueBlocks(doc), [doc])
   const chapters = useMemo(() => previewChapters(doc, format, tempo), [doc, format, tempo])
@@ -142,14 +191,39 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
   const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third', tempo), [doc, chapters, tempo])
   const quotes = useMemo(() => graphicOverlays(doc, chapters, 'quote-card', tempo), [doc, chapters, tempo])
   const cuts = useMemo(() => cameraCutList(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
+  const frameCuts = useMemo(() => frameCutList(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
   const materialSource = useMemo(() => materialSourceFor(doc), [doc])
 
-  // What is on screen at this instant — the scrub ↔ script mapping (§2).
+  // The subtitle-language pick (ADR 0076): the translations the writer authored, and the one
+  // that is shown — null is the script's own words. Only the caption overlay follows it.
+  const translations = useMemo(() => translationsOf(doc), [doc])
+  const shownTranslation = useMemo(
+    () => translations.find((item) => item.id === languageId) ?? null,
+    [translations, languageId],
+  )
+  const captionBodies = useMemo(
+    () => (shownTranslation ? translationSectionBodies(doc.sections, shownTranslation) : null),
+    [doc.sections, shownTranslation],
+  )
+
+  // What is on screen at this instant — the scrub ↔ script mapping (§2). The caption text
+  // follows the language pick; the timing spine stays the script's own.
   const captionCues = useMemo(
-    () => activeCaptionCues(doc, chapters, currentSeconds, captionRules, tempo),
-    [doc, chapters, currentSeconds, captionRules, tempo],
+    () => activeCaptionCues(doc, chapters, currentSeconds, captionRules, tempo, captionBodies),
+    [doc, chapters, currentSeconds, captionRules, tempo, captionBodies],
   )
   const activeCamera = useMemo(() => activeCameraAt(cuts, currentSeconds), [cuts, currentSeconds])
+
+  // The footage type the frame draws now (ADR 0076): a pinned pick, else Auto follows this
+  // section's own shot mark, falling back to the Format's declared default and finally to the
+  // genre's base shot. The label is the pack's own — never a string invented here.
+  const activeFrameKind =
+    frameKind !== 'auto'
+      ? frameKind
+      : (activeFrameKindAt(frameCuts, currentSeconds)?.footageTypeId ??
+        format?.defaultFrameKind ??
+        'footage.talking-head')
+  const activeFrameLabel = profile ? footageTypeLabel(profile, activeFrameKind) : ''
   const activeLowerThirds = lowerThirds.filter((item) => isActiveAt(item, currentSeconds))
   const activeQuotes = quotes.filter((item) => isActiveAt(item, currentSeconds))
 
@@ -192,6 +266,35 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     setVisible((current) => ({ ...current, [layer]: !current[layer] }))
   }, [])
 
+  // Full screen is the real Fullscreen API (ADR 0076), not a CSS class swap. The browser owns
+  // the state, so `size === 'full'` is synced FROM `fullscreenchange`: pressing Escape (or any
+  // exit the button did not start) restores the last in-page size instead of leaving a stale
+  // 'full'. In jsdom neither the API nor the event exists, so this is inert under test.
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setSize(document.fullscreenElement === lensRef.current ? 'full' : lastInPageSizeRef.current)
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
+  }, [])
+
+  // The gear's Size chips set the in-page size and remember it, so a later exit-fullscreen
+  // returns here rather than to a default.
+  const pickSize = useCallback((next: InPageSize) => {
+    lastInPageSizeRef.current = next
+    setSize(next)
+  }, [])
+
+  const toggleFullscreen = useCallback(() => {
+    const element = lensRef.current
+    if (!element) return
+    if (document.fullscreenElement) {
+      if (typeof document.exitFullscreen === 'function') void document.exitFullscreen().catch(() => {})
+    } else if (typeof element.requestFullscreen === 'function') {
+      void element.requestFullscreen().catch(() => {})
+    }
+  }, [])
+
   if (!doc) return null
 
   if (!(totalSeconds > 0)) {
@@ -203,8 +306,8 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     )
   }
 
-  // The other overlay layers (everything but captions) that this document actually carries —
-  // the settings-gear submenu's contents. Availability is DATA (ADR 0002).
+  // The overlay layers (everything but captions) this document actually carries — the gear's
+  // toggle rows. Availability is DATA (ADR 0002).
   const gearLayers = (['lower-third', 'quote-card', 'camera'] as const).filter((layer) => available[layer])
 
   const layerLabel: Record<PreviewLayer, string> = {
@@ -214,31 +317,57 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     camera: 'Camera angle',
   }
 
+  // The in-page stage size (a CSS class); under real fullscreen the browser owns the box, so
+  // the class stays the last in-page one. The aspect ratio is Format DATA (ADR 0076), read
+  // into a custom property because `preview.css` cannot see the prop itself.
+  const stageSizeClass = size === 'full' ? lastInPageSizeRef.current : size
+  const aspectRatioCss = (format?.aspectRatio ?? '16:9').replace(':', ' / ')
+  // The gear can offer the Frame row only where the pack declares a footage vocabulary — the
+  // per-Format-data rule (ADR 0002), not a control wired to appear for every project.
+  const canPickFrame = Boolean(profile && profile.footageTypes.length > 0)
+
   return (
-    <div className="pv-lens">
-      <div className={`pv-stage${expanded ? ' pv-stage--full' : ''}`}>
-        {/* The reading surface — the script's own words, the same text the Teleprompter lens
-            and the .txt export read (`autocueBlocks`), scrolling with the clock. */}
-        <div className="pv-scroll" ref={scrollRef} aria-label="Script preview" tabIndex={-1}>
-          {blocks.map((block) => (
-            <section className="pv-block" key={block.sectionId}>
-              {block.header ? (
-                <h2 className="pv-cue" dir="auto">
-                  [{block.header}]
-                </h2>
-              ) : null}
-              {block.lines.map((line, index) => (
-                <p className="pv-line" key={index} dir="auto">
-                  <Runs runs={line.runs} />
-                </p>
-              ))}
-            </section>
-          ))}
-        </div>
+    <div className="pv-lens" ref={lensRef}>
+      <div
+        className={`pv-stage pv-stage--${stageSizeClass}`}
+        style={{ '--pv-aspect': aspectRatioCss } as CSSProperties}
+      >
+        {showScriptText ? (
+          // The reading surface — the script's own words, the same text the Teleprompter lens
+          // and the .txt export read (`autocueBlocks`), scrolling with the clock. OFF by
+          // default (ADR 0076): the frame below shows instead.
+          <div className="pv-scroll" ref={scrollRef} aria-label="Script preview" tabIndex={-1}>
+            {blocks.map((block) => (
+              <section className="pv-block" key={block.sectionId}>
+                {block.header ? (
+                  <h2 className="pv-cue" dir="auto">
+                    {/* The section label IS the jump-to-script affordance (ADR 0076) — the
+                        studio's own `tp-cue-open` pattern (TeleprompterLens), not a bar button. */}
+                    <button
+                      type="button"
+                      className="pv-cue-open"
+                      onClick={() => onPick(block.sectionId)}
+                    >
+                      [{block.header}]
+                    </button>
+                  </h2>
+                ) : null}
+                {block.lines.map((line, index) => (
+                  <p className="pv-line" key={index} dir="auto">
+                    <Runs runs={line.runs} />
+                  </p>
+                ))}
+              </section>
+            ))}
+          </div>
+        ) : (
+          // The default frame: the shot mockup for the footage type live now (ADR 0076).
+          <FrameSlot label={activeFrameLabel} />
+        )}
 
         {/* The composited overlay layers — each drawn only inside its own clock window, and
-            only while its layer is shown. Absolutely positioned over the reading surface, the
-            way a real overlay layer sits over the frame. */}
+            only while its layer is shown. Absolutely positioned over the frame, the way a real
+            overlay layer sits over it. */}
         <div className="pv-overlays" aria-hidden="true">
           {visible.camera && activeCamera ? (
             <div className="pv-camera" data-testid="pv-camera">
@@ -325,57 +454,101 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           </button>
         ) : null}
 
-        {gearLayers.length > 0 ? (
-          <span className="pv-settings">
-            <button
-              type="button"
-              className="ed-control pv-gear"
-              aria-expanded={settingsOpen}
-              aria-label="Settings"
-              onClick={() => setSettingsOpen((open) => !open)}
-            >
-              <SettingsIcon />
-            </button>
-            {settingsOpen ? (
-              <span className="pv-settings__menu" role="group" aria-label="What shows on the preview">
-                {gearLayers.map((layer) => (
-                  <button
-                    key={layer}
-                    type="button"
-                    className="ed-control pv-layer"
-                    aria-pressed={visible[layer]}
-                    onClick={() => toggleLayer(layer)}
+        {/* THE FLAT SETTINGS GEAR (ADR 0076) — one level, no submenu flyout. It holds the
+            overlay toggles this document carries, the Script text toggle, and — below a
+            divider — the Frame, Language and Size setting rows. */}
+        <span className="pv-settings">
+          <button
+            type="button"
+            className="ed-control pv-gear"
+            aria-expanded={settingsOpen}
+            aria-label="Settings"
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <SettingsIcon />
+          </button>
+          {settingsOpen ? (
+            <span className="pv-settings__menu" role="group" aria-label="Preview settings">
+              {gearLayers.map((layer) => (
+                <button
+                  key={layer}
+                  type="button"
+                  className="ed-control pv-layer"
+                  aria-pressed={visible[layer]}
+                  onClick={() => toggleLayer(layer)}
+                >
+                  {layerLabel[layer]}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="ed-control pv-layer"
+                aria-pressed={showScriptText}
+                onClick={() => setShowScriptText((on) => !on)}
+              >
+                Script text
+              </button>
+
+              <span className="pv-settings__sep" aria-hidden="true" />
+
+              {canPickFrame ? (
+                <label className="pv-settings__row">
+                  <span className="w-label">Frame</span>
+                  <select
+                    className="dl-select pv-settings__select"
+                    value={frameKind}
+                    onChange={(event) => setFrameKind(event.target.value)}
                   >
-                    {layerLabel[layer]}
-                  </button>
-                ))}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
+                    <option value="auto">Auto (follow script)</option>
+                    {profile!.footageTypes.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+
+              {translations.length > 0 ? (
+                <label className="pv-settings__row">
+                  <span className="w-label">Language</span>
+                  <select
+                    className="dl-select pv-settings__select"
+                    value={languageId ?? ''}
+                    onChange={(event) => setLanguageId(event.target.value || null)}
+                  >
+                    <option value="">Original (the script)</option>
+                    {translations.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.language.trim() || 'Untitled language'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+
+              <div className="pv-settings__row">
+                <span className="w-label">Size</span>
+                <ChipRadioGroup
+                  legend="Preview size"
+                  name="pv-size"
+                  options={SIZE_OPTIONS}
+                  value={size === 'full' ? lastInPageSizeRef.current : size}
+                  onChange={pickSize}
+                />
+              </div>
+            </span>
+          ) : null}
+        </span>
 
         <button
           type="button"
           className="ed-control pv-full"
-          aria-pressed={expanded}
-          aria-label={expanded ? 'Exit full screen' : 'Full screen'}
-          onClick={() => setExpanded((on) => !on)}
+          aria-pressed={size === 'full'}
+          aria-label={size === 'full' ? 'Exit full screen' : 'Full screen'}
+          onClick={toggleFullscreen}
         >
-          {expanded ? <FullscreenExitIcon /> : <FullscreenIcon />}
-        </button>
-
-        {/* A way out of the lens to edit the part on screen — the read-lens `onPick` route. */}
-        <button
-          type="button"
-          className="ed-control pv-open"
-          onClick={() => {
-            const chapter = chapters.find((c) =>
-              isActiveAt({ startSeconds: c.startSeconds, endSeconds: c.startSeconds + c.durationSeconds }, currentSeconds),
-            )
-            onPick((chapter ?? chapters[0]!).sectionId)
-          }}
-        >
-          Open in the script
+          {size === 'full' ? <FullscreenExitIcon /> : <FullscreenIcon />}
         </button>
       </div>
 

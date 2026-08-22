@@ -22,22 +22,48 @@
   text-align: center;
 }
 
-/* The stage — a 16:9 mock video frame. */
+/* The stage — a mock video frame. Its aspect ratio is Format DATA (ADR 0076), read from the
+   `--pv-aspect` custom property the component sets (16 / 9 long-form, 9 / 16 for a Short), so
+   a vertical Short stops previewing inside a landscape box. */
 .pv-stage {
   position: relative;
   inline-size: 100%;
   max-inline-size: 60rem;
   margin-inline: auto;
-  aspect-ratio: 16 / 9;
-  max-block-size: min(60vh, 34rem);
+  aspect-ratio: var(--pv-aspect, 16 / 9);
   overflow: hidden;
   background-color: var(--w-surface-sunken);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
 }
 
-.pv-stage--full {
+/* The FOUR named sizes (ADR 0076). Small/Medium/Theater are an in-page `max-block-size` swap —
+   the same mechanism the old single "Full screen" CSS class did, now three named steps; the
+   numbers are an implementation budget, not a researched pixel spec (YouTube publishes no
+   fixed size for its own named modes). Full is the real Fullscreen API below, not a class. */
+.pv-stage--small {
+  max-block-size: min(40vh, 22rem);
+}
+
+.pv-stage--medium {
+  max-block-size: min(60vh, 34rem);
+}
+
+.pv-stage--theater {
   max-block-size: min(80vh, 48rem);
+  max-inline-size: 100%;
+}
+
+/* Full screen (the real Fullscreen API): the browser owns the viewport, so the stage fills it
+   and the bar stays visible beneath, the way a real player keeps its controls in fullscreen. */
+.pv-lens:fullscreen {
+  justify-content: center;
+  padding: var(--w-space-4);
+  background-color: var(--w-surface-page);
+}
+
+.pv-lens:fullscreen .pv-stage {
+  max-block-size: min(88vh, 62rem);
   max-inline-size: 100%;
 }
 
@@ -70,8 +96,50 @@
   letter-spacing: 0.04em;
 }
 
+/* The section label as the jump-to-script control (ADR 0076) — the studio's own `tp-cue-open`
+   shape (teleprompter.css): a bare button that inherits the cue's type and underlines on
+   hover/focus, so the content itself is the link, not a separate bar button. */
+.pv-cue-open {
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pv-cue-open:hover,
+.pv-cue-open:focus-visible {
+  color: var(--w-ink-primary);
+  text-decoration: underline;
+}
+
 .pv-line {
   margin: 0 0 0.35em;
+}
+
+/* The default FRAME (ADR 0076) — the mock shot shown when the script text is off. It fills the
+   stage and centres the studio's own `.dl-frame__slot` placeholder (dashed border, faint ink,
+   "a drawing, never a file"), scaled up from that component's small 4.5rem square. */
+.pv-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-space-6);
+}
+
+.pv-frame__slot {
+  inline-size: min(82%, 44rem);
+  block-size: min(72%, 24rem);
+  font-family: var(--w-font-ui);
+  font-size: clamp(0.95rem, 2.4vw, 1.35rem);
+  color: var(--w-ink-secondary);
 }
 
 /* The overlay layers, over the reading surface. Decorative echo of the clock state — the
@@ -239,12 +307,40 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-inline-size: 15rem;
   padding: var(--w-space-2);
   background-color: var(--w-surface-sunken);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
   box-shadow: var(--w-shadow-popover);
   white-space: nowrap;
+}
+
+/* The overlay/script-text toggle rows read left-aligned, like a real settings list. */
+.pv-settings__menu .pv-layer {
+  justify-content: flex-start;
+}
+
+/* The flat divider between the on/off toggles and the Frame / Language / Size setting rows —
+   one level, no submenu flyout (ADR 0076). Decorative, so it carries no role. */
+.pv-settings__sep {
+  block-size: 1px;
+  margin-block: var(--w-space-1);
+  background-color: var(--w-line-hairline);
+}
+
+/* A setting row: its plain label on the leading side, its control on the trailing side. */
+.pv-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-1);
+}
+
+.pv-settings__select {
+  inline-size: auto;
+  min-inline-size: 9rem;
 }
 
 .pv-estimate {

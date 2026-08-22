@@ -305,10 +305,16 @@ describe('the script-timed Preview lens (ADR 0074)', () => {
     await withScript()
     expect(host?.querySelector('.pv-lens')).toBeNull()
     act(() => button('Preview').click())
-    // The lens replaced the writing with its player: the universal control bar is up, and
-    // the reading surface reads the script's own words (`autocueBlocks`, the prompter's text).
+    // The lens replaced the writing with its player: the universal control bar is up.
     expect(host?.querySelector('.pv-lens')).not.toBeNull()
     expect(host?.querySelector('.pv-bar')).not.toBeNull()
+    // UX v2 (ADR 0076): the default frame is the shot mockup (a talking-head slot for an
+    // unmarked script), not the script text — the reading surface is off by default.
+    expect(host?.querySelector('.pv-frame__slot')).not.toBeNull()
+    expect(host?.querySelector('.pv-scroll')).toBeNull()
+    // Turn Script text on from the gear, and the reading surface reads the script's own words.
+    act(() => button('Settings').click())
+    act(() => button('Script text').click())
     expect(q('.pv-line').textContent).toContain('reactor')
   })
 })

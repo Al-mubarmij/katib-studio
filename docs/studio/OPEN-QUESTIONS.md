@@ -20,26 +20,6 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ## A. Waiting on the owner — raise these early
 
-### A7. Preview lens UX v2 — approve the shape before it is built (NEWEST, 2026-08-22)
-
-The owner reviewed the rebuilt Preview player and asked for a coherent, researched redesign
-(*"think before you execute, don't improvise or patch"*). It is fully grounded in
-[`reference/preview-lens-ux-v2-grounding-2026-08-22.md`](reference/preview-lens-ux-v2-grounding-2026-08-22.md)
-(committed `c39008d`) and **must not be built until the owner approves these three calls:**
-
-- **The default frame** — recommended: a static **"Talking head" template slot** (reuses the
-  studio's own `footage.talking-head` pack vocab + `.dl-frame__slot`).
-- **The size set** — the owner wants YouTube-style **named modes: Small / Medium /
-  Full-screen-preview-only** (not fixed CSS numbers). Confirm three steps, or add Theater (4).
-- **Captions placement** — keep the CC quick-toggle on the bar (recommended, YouTube's own
-  split) or move it into the gear too.
-
-Clear-to-build with NO decision (once the shape is approved): remove the "Open in the script"
-bar button (make `.pv-cue` clickable), consolidate the scattered toggles into a FLAT settings
-gear, add the subtitle-language picker (reuse the Captions `<select>` + translations), and add
-a `Format.aspectRatio` field so a 9:16 Short stops previewing in a 16:9 box. Build in a
-worktree and **browser-verify before landing.**
-
 ### A8. The teleprompter options from the prior session were DROPPED — restate them (NEWEST, 2026-08-22)
 
 The owner asked what happened to "the teleprompter options we talked about yesterday." A full
@@ -341,6 +321,19 @@ small piece of work, named here so it is not lost by omission (ADR 0008).
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
+- **A7 — Preview lens UX v2, the three pending calls** — all decided by the owner and BUILT
+  2026-08-22 (ADR 0076, branch `preview-v2`). **The default frame:** Talking-head, but AUTO
+  with a manual override — the frame follows each section's own `ShotRow.footageType` as the
+  clock plays (new `frameCutList`/`activeFrameKindAt`, mirroring the camera cuts), falling
+  back to `Format.defaultFrameKind` (Talking head), with a gear `Frame` `<select>` that pins
+  the whole preview to one type. **The size set:** FOUR named steps, Small/Medium/Theater/Full
+  — Small/Medium/Theater one `ChipRadioGroup` (a CSS stage-size swap), Full its own bar icon
+  calling the real Fullscreen API. **Captions placement:** stays on the bar (YouTube's own
+  split). The clear-to-build items shipped too: the "Open in the script" bar button is gone
+  (the `.pv-cue` label is the jump link), a flat settings gear, the subtitle-language
+  `<select>`, and `Format.aspectRatio` DATA so a 9:16 Short previews vertical. Full record in
+  ADR 0076; the honest limits (chosen Small/Medium pixel budgets, unchanged within-section
+  timing granularity) are named there.
 - **A5 — the two per-short label collisions** — both renamed and built 2026-08-21 (ADR
   0059 addendum). Per-short **"Caption" → "Description"** (YouTube Shorts' own word for the
   post text; kills the clash with the Captions subtitle deliverable) and **"Hook" →

@@ -13,7 +13,7 @@ import {
   type ScreenNote,
   type StudioDocument,
 } from '@katib/core'
-import { deliveryMarkLabel, type DeliverablesProfile } from '@katib/packs'
+import { deliveryMarkLabel, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 
 /**
  * THE PREVIEW LENS — pure arithmetic (ADR 0074).
@@ -206,6 +206,62 @@ export function activeCameraAt(cuts: readonly CameraCut[], seconds: number): Cam
   return live
 }
 
+/** One frame cut: the second it happens, the footage-type id it switches to, and its label. */
+export interface FrameCut {
+  seconds: number
+  footageTypeId: string
+  label: string
+}
+
+/**
+ * The frame cut list (ADR 0076) — the mirror image of {@link cameraCutList}, one shot-list
+ * column over. It walks every footage-bearing shot row in front-time order and reads each
+ * row's pack-declared `footageType` instead of `delivery` — the storyboard trade's own
+ * per-frame "Shot type" designation (Boords' per-frame framing field, StudioBinder's "Shot
+ * Type" column). A row with no `footageType` records no cut, so the previously live frame
+ * kind persists between cuts, exactly as the camera angle does. Availability is DATA (ADR
+ * 0002): no profile, or a profile that declares no footage vocabulary, yields no cuts — so
+ * Frame = Auto falls back to the Format's `defaultFrameKind` with nothing to read here.
+ */
+export function frameCutList(
+  doc: StudioDocument,
+  chapters: readonly DerivedChapter[],
+  profile: DeliverablesProfile | null,
+  wpm: number,
+): FrameCut[] {
+  if (!profile || profile.footageTypes.length === 0) return []
+  const windows = sectionWindows(chapters)
+  const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
+  const rows = (deliverablesOf(doc).shots ?? [])
+    .filter((row) => Boolean(row.footageType) && windows.has(row.anchor.sectionId))
+    .map((row) => {
+      const section = windows.get(row.anchor.sectionId)!
+      return {
+        // Each cut lands at its anchor's WITHIN-SECTION front-time, the same spine the
+        // camera cuts, the captions and the scrub bar all use.
+        seconds: section.start + withinSectionSeconds(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, wpm, section.duration),
+        offset: row.anchor.start,
+        footageTypeId: row.footageType,
+      }
+    })
+    .sort((a, b) => a.seconds - b.seconds || a.offset - b.offset)
+  return rows.map((row) => ({
+    seconds: row.seconds,
+    footageTypeId: row.footageTypeId,
+    label: footageTypeLabel(profile, row.footageTypeId),
+  }))
+}
+
+/** The frame kind live at `seconds`: the last cut at or before it, or null before the first. */
+export function activeFrameKindAt(cuts: readonly FrameCut[], seconds: number): FrameCut | null {
+  let live: FrameCut | null = null
+  for (const cut of cuts) {
+    if (cut.seconds <= seconds) live = cut
+    else break
+  }
+  return live
+}
+
 /** A caption cue with the within-section clock window it is up for. `endSeconds` is exclusive. */
 interface TimedCaptionCue extends CaptionCue {
   startSeconds: number
@@ -242,6 +298,14 @@ function captionCuesWithTiming(
  * section-relative position renders — so a paragraph's captions appear and disappear one at a
  * time as the clock advances, instead of the whole section's text sitting there stuck until
  * the next chapter boundary. Reuses `isActiveAt` and `frontTimes` unchanged.
+ *
+ * `translationBodies` (ADR 0076) threads the subtitle-LANGUAGE pick from the gear: when a
+ * translation is chosen it supplies that language's per-section text (built by
+ * `translationSectionBodies`, the same list the Captions deliverable feeds
+ * `captionsFromSections`), so only the caption OVERLAY text follows the language while the
+ * timing spine stays the script's own. A section the translation has no text for chunks to
+ * no cues — the honest "untranslated section shows no captions" behaviour the deliverable
+ * already has. Omitted or null means the script's own words, exactly as before.
  */
 export function activeCaptionCues(
   doc: StudioDocument,
@@ -249,12 +313,16 @@ export function activeCaptionCues(
   seconds: number,
   rules: { charactersPerLine: number; linesPerCaption: number },
   wpm: number,
+  translationBodies?: readonly { id: string; body: string }[] | null,
 ): CaptionCue[] {
   const chapter = sectionAtFrontTime(chapters, seconds)
   if (!chapter) return []
   const section = doc.sections.find((candidate) => candidate.id === chapter.sectionId)
   if (!section) return []
-  const timed = captionCuesWithTiming(section.body, section.id, rules, wpm, chapter.durationSeconds)
+  const body = translationBodies
+    ? (translationBodies.find((entry) => entry.id === section.id)?.body ?? '')
+    : section.body
+  const timed = captionCuesWithTiming(body, section.id, rules, wpm, chapter.durationSeconds)
   const withinSection = seconds - chapter.startSeconds
   return timed.filter((cue) => isActiveAt(cue, withinSection))
 }
