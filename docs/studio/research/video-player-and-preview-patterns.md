@@ -400,3 +400,48 @@ New findings kept here as durable conventions:
   the base. The studio's own `.dl-frame__slot` placeholder convention
   (`deliverables.css:643-660`, dashed border, "reads as 'something goes here'") is the
   visual form to reuse, scaled to fill the stage — not a new placeholder style.
+
+## Fourth pass, 2026-08-22 — the owner DECIDES: a configurable frame, and four named sizes
+
+The owner reviewed the third pass and made two decisions rather than picking from its options:
+the default frame must be **configurable from the gear**, and the size set is **four named
+steps — Small / Medium / Theater / Full**, not the three the third pass recommended. This pass
+grounds HOW to build both. Full grounding, the residual open fork, and the rebuild plan:
+[`reference/preview-lens-ux-v2-grounding-2026-08-22.md`](../reference/preview-lens-ux-v2-grounding-2026-08-22.md)
+(§3a, §4). New findings kept here as durable conventions:
+
+- **Per-frame shot-TYPE assignment is real storyboard practice, at the SAME grain the studio
+  already stores it.** Boords' own storyboard templates carry "Shot type and framing" as a
+  named field on every individual frame, fetched directly
+  [boords.com/storyboard-template](https://boords.com/storyboard-template), 2026-08-22 —
+  corroborating, from the footage-origin side, what `shot-lists-av-scripts-and-paper-edits.md`
+  already found from the camera-department side (StudioBinder's own per-row "Shot Type"
+  column). `ShotRow.footageType` (`packages/core/src/documentDeliverables.ts:79-104`) is
+  already this exact field at this exact grain — one pack id per anchored passage — so a
+  frame chooser can read data the studio already collects rather than adding a field. Full
+  detail moved to
+  [`shot-lists-av-scripts-and-paper-edits.md`](shot-lists-av-scripts-and-paper-edits.md#extended-2026-08-22--per-frame-shot-type-assignment-footage-origin-for-the-preview-lenss-configurable-frame)
+  so it is not duplicated across two entries.
+- **The manual-vs-automatic fork could not be closed by research alone, and is named rather
+  than guessed at.** YouTube's own gear rows (Quality, Speed, Captions language) configure HOW
+  a fixed video is watched, never WHAT is on screen at a given moment — a real video has
+  nothing to configure there, it is simply what was filmed. So "a YouTube-style gear row" is
+  the right CONTROL SHAPE to borrow but not the right ANALOGY for a control that changes what
+  the frame shows. The storyboard precedent above (a shot type carried per frame) argues for
+  an AUTOMATIC per-section read of `ShotRow.footageType`, mirroring the already-shipped
+  `cameraCutList`/`activeCameraAt` mechanism (§6 above) applied to `footageType` instead of
+  `delivery`. The recommendation reached — automatic by default, with the gear's `Frame` row
+  as a manual OVERRIDE — is flagged in the reference doc as needing one direct owner
+  confirmation before build, since "configurable from the gear" alone reads as pointing at
+  manual-only.
+- **The four size names map unevenly onto real, named precedents — stated honestly rather than
+  smoothed over.** Two of the owner's four names are YouTube's own UI-mode words, exact matches
+  (Theater, Full — both already sourced in the third pass, above). "Small" matches a real,
+  Google-published NAME, but from a different taxonomy than YouTube's player UI: the Display &
+  Video 360 API's `VideoPlayerSize` bands a player Small (<400×300), a size classification for
+  ad targeting, not a YouTube player mode (YouTube's nearest concept, Miniplayer, is a
+  differently-shaped corner-persistent player this single-pane lens has no equivalent for).
+  "Medium" has no external name match at all and is carried on ROLE alone — the unchanged
+  baseline size, matching what YouTube calls "Default" and this studio previously called
+  "Standard" (`commands.ts:1608-1638`) by function, not by word. Recorded so a later reader
+  does not assume all four names come from one source.

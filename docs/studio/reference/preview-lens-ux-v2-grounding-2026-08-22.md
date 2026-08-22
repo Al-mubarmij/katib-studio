@@ -5,8 +5,16 @@
 > [`preview-lens-regrounding-2026-08-22.md`](preview-lens-regrounding-2026-08-22.md)) and
 > asked for six specific UX changes, grounded against the real YouTube player rather than
 > patched by feel. This document is that grounding: what the real player does, a
-> recommendation for each item, and a rebuild plan precise enough to build from once the
-> owner has decided the open questions in §3. It changes no app code.
+> recommendation for each item, and a rebuild plan precise enough to build from.
+>
+> **Update, same date, second pass:** the owner has since DECIDED the two items §3 and §4
+> left open — (1) the default frame is Talking-head but must be **configurable from the
+> gear**, and (2) the size set is **four named steps, Small / Medium / Theater / Full**, not
+> the three this document first recommended. §3 and §4 below are rewritten to ground HOW to
+> build those two decisions (a real precedent for each control shape, the exact data field,
+> the exact state shape) rather than whether to. One residual fork remains and is flagged in
+> §3 and in OPEN DECISIONS below — everything else in this document (§1, §2, §5, §6) is
+> unchanged and already owner-settled. Still RESEARCH ONLY: it changes no app code.
 
 **Read first, so this document does not repeat it:** the current shipped code —
 `apps/studio/src/pages/editor/PreviewLens.tsx`, `preview.ts`, `preview.css` — and the two
@@ -120,7 +128,7 @@ state shape (`PreviewLens.tsx:122-127`), not a new mechanism.
 
 ---
 
-## 3. The default frame — RESEARCH, with a recommendation
+## 3. The default frame — GROUNDED, and now owner-decided to be configurable
 
 **The owner's suggestion, checked, not assumed.** "Talking head" is not an invented label —
 it is **already the first entry in this studio's own footage-type vocabulary**:
@@ -161,21 +169,106 @@ for the one genre it currently serves.
   over a talking-head base in explainer content, not the base itself; defaulting to it would
   invert the genre's own convention.
 
-**Recommendation:** default the frame to a **static "Talking head" template slot** — the
-studio's own `.dl-frame__slot` placeholder convention (`deliverables.css:643-660`,
-"a labelled placeholder... dashed like the stage, so it reads as 'something goes here'"),
-scaled to fill `.pv-stage` rather than the small 4.5rem square it is today, labelled
-"Talking head" (or "Person to camera," matching `delivery.piece-to-camera`'s BBC-sourced
-label already in the pack). This reuses an EXISTING shipped component's visual law
-(dashed border, faint ink, "a drawing, never a file") rather than inventing a new
-placeholder style. **This is the one item this document flags most strongly for owner
-confirmation** — it is the right grounded default for the ONE Format this lens serves today,
-but "the" default frame is inherently Format-specific, so see §OPEN-1 below on whether it
-should be a per-Format pack field rather than a hardcoded string.
+**Recommendation, confirmed by the owner (2026-08-22):** default the frame to a **static
+"Talking head" template slot** — the studio's own `.dl-frame__slot` placeholder convention
+(`deliverables.css:643-660`, "a labelled placeholder... dashed like the stage, so it reads as
+'something goes here'"), scaled to fill `.pv-stage` rather than the small 4.5rem square it is
+today, labelled with the active footage type's own pack label (`footageTypeLabel`,
+`deliverableSpecs.ts:562-564` — "Talking head," "Person to camera" is `delivery.piece-to-camera`'s
+own BBC-sourced label, a different id, not this one). This reuses an EXISTING shipped
+component's visual law (dashed border, faint ink, "a drawing, never a file") rather than
+inventing a new placeholder style.
+
+### 3a. Making it configurable — grounded, not invented
+
+**The owner's own words this session: "configurable from a YouTube-style settings gear... all
+of the relevant things tucked in."** Two things need grounding here, separately: (i) is a
+per-frame shot-type assignment a real thing storyboard/shot-planning tools do, and (ii) should
+the studio's version of it be a manual whole-document setting, or driven automatically by data
+the writer has already entered.
+
+**(i) CONFIRMED — assigning a shot-type designation per frame is standard storyboard/shot-list
+practice, at the SAME grain the studio already uses.** Boords' own storyboard templates carry
+"Shot type and framing" as a named field on every individual frame, fetched directly
+2026-08-22 (`boords.com/storyboard-template`) — not a whole-board setting, a per-frame one. This
+corroborates, at the origin-axis level, what the corpus's shot-list entry already established at
+the camera-department level: StudioBinder's shot-list builder ships a literal **"Shot Type"**
+column, one value per row (`research/shot-lists-av-scripts-and-paper-edits.md`, already fetched,
+2026-08-20), and that entry's own "which attributes are per-row and which per-scene" pass
+(2026-08-21) confirms shot-level categorical attributes (size, angle, movement, and by the same
+shape, origin) are consistently **per-shot-row**, never a value the whole production or even a
+whole scene carries once. **This studio's own `ShotRow.footageType` is already exactly this
+field, at exactly this grain** (`packages/core/src/documentDeliverables.ts:79-104`,
+"`footageType`... Empty means unset") — one pack-declared `footage.*` id per anchored passage,
+the identical shape `ShotRow.delivery` already has and that this same lens's own camera-angle
+overlay already reads (`preview.ts:170-197`, `cameraCutList`).
+
+**(ii) The manual/automatic fork, resolved with a recommendation.** Three shapes are possible:
+
+- **(a) Purely manual** — one gear setting for the whole preview, writer-picked, never changes
+  as the clock plays. This is the literal reading of "configurable from the gear," and it is
+  also roughly what YouTube's OWN gear rows are (Quality, Speed, Captions language) — but note
+  what those rows actually configure: HOW the viewer watches a fixed video, never WHAT is being
+  shown at a given moment. YouTube's gear has no analog to "which shot is on screen now" because
+  in a real video that is simply what was filmed — there is nothing to configure. So "a
+  YouTube-style gear row" is the right CONTROL SHAPE to borrow, but the literal content of
+  YouTube's gear rows is not the right ANALOGY for what this control does.
+- **(b) Purely automatic** — the frame follows each section's own `ShotRow.footageType` as the
+  clock plays (mirroring `cameraCutList`/`activeCameraAt`, reading `footageType` instead of
+  `delivery`), defaulting to Talking-head where a passage carries no shot mark. No writer
+  control at all.
+- **(c) Automatic, with a manual override** — (b) by default, plus a gear row that can pin the
+  whole preview to one fixed type, overriding the per-section read.
+
+**Recommendation: (c).** It is the only shape that is both grounded and answers the owner's
+actual ask. (b) alone matches the storyboard precedent and this lens's own principle — "the
+frame SHOWS how content will appear" (CLAUDE.md) is most honestly served by showing what the
+writer already marked THIS passage as, the same way the camera-angle badge already does for
+`delivery` — but it gives the owner no gear control at all, which contradicts the explicit
+instruction. (a) alone gives a gear control but throws away data the studio already collects
+and ignores the storyboard precedent's own per-frame grain. (c) keeps both: **Auto is the
+default** (so an unmarked script previews exactly as (b) would, and a marked-up shot list makes
+the preview progressively truer without the writer touching the gear at all), and the gear row
+is a real, YouTube-gear-shaped setting that a writer can use to force one type — useful for
+previewing "what if this whole video were archival" while drafting, which a purely automatic
+control could never do.
+
+**This is the one residual fork this document cannot close by research alone — flagged
+plainly:** (c) is a recommendation that goes beyond what "configurable from the gear" says on
+its own; the owner's literal words describe (a). Before building, confirm whether (c)'s
+auto-plus-override is the intent, or whether a simpler, purely manual (a) is actually wanted
+(cheaper to build: no `frameCutList`, one piece of state instead of two data sources merged).
+
+**The exact control, grounded against two shipped precedents in this same codebase, not one.**
+A `<select>` row in the gear, exactly the Language row's shape (`DeliverablesView.tsx:571-580`)
+— but there is a second, closer precedent: **the shot list's own footageType column already
+renders `profile.footageTypes` as a plain `<select>`**, not a radio group
+(`DeliverablesView.tsx:454-464`, `<select className="dl-select">... {profile.footageTypes.map...`)
+— the identical data this control needs, already shaped this way once in the codebase. A
+`<select>` is also the right shape under ADR 0046's own guard: the "single-choice control" row
+in `apps/studio/src/app/patterns.test.ts` polices `role="radio"`/`role="radiogroup"` markup
+specifically (a hand-rolled ARIA radio group standing in for the native widget) — a `<select>`
+is the platform's OWN single-choice widget and carries neither role, so it is outside that
+guard's concern entirely, exactly as the Language and footageType selects already are. Ten
+footage types plus one "Auto" option is also too many for a flat chip row inside a one-level
+gear menu (§5's own flat-gear finding), where the Size steps below (§4) are few enough to stay
+chips. Options: `Auto (from the shot list)` (default) then each `profile.footageTypes` label —
+sourced from pack data, never hardcoded (see the seam below).
+
+**The pack-data seam — this resolves OPEN-1 into a build, not a "later maybe."** `Format`
+(`packages/core/src/types.ts:73-104`) gets one new optional field, `defaultFrameKind?: string`
+— the `footage.*` id Auto falls back to when a section carries no shot mark at all. Set
+`'footage.talking-head'` on `LONG_VIDEO_FORMAT` (`packages/packs/src/formats.ts`); a Format
+with a different genre convention (or none) simply omits it, and the lens falls back to the
+same hardcoded string only as an absolute last resort (no Format, no profile). This is exactly
+what CLAUDE.md's per-type-data rule asks for — the default is DATA that varies by Format, not a
+string baked into the component — and it is cheap now because the owner is already deciding
+this exact control; deferring it would mean revisiting this file a second time for the same
+feature.
 
 ---
 
-## 4. Frame sizes — real YouTube dimensions, not one or two fixed numbers
+## 4. Frame sizes — GROUNDED, and now owner-decided as four named steps
 
 **Real, first-party sourced findings (fetched directly this pass, not search-summarised):**
 
@@ -217,28 +310,69 @@ not wired to appear for every project."* Today's hardcoded 16:9 is precisely the
 mode that rule names — a Short document previews inside a landscape box it will never
 actually be.
 
+**OWNER DECISION, 2026-08-22: the size set is FOUR named steps, not three — Small / Medium /
+Theater / Full.** The three-step recommendation this document first made (Standard / Theater /
+Full screen) is superseded by name and by count; the grounding below maps the owner's four
+names onto the real precedents found, as honestly as the sources allow, rather than arguing the
+count back down.
+
+**The mapping, each named step checked against a real source:**
+
+| Owner's name | Maps to | How well it fits |
+|---|---|---|
+| **Theater** | YouTube's own **Theater mode** (`support.google.com/youtube/answer/6052392`, above) | Exact name match. YouTube's own word, for YouTube's own state (a materially larger in-page player, not leaving the page). Strongest of the four. |
+| **Full** | YouTube's own **Full screen** mode, same source | Exact name match, and the one step with a real, checkable browser mechanism behind it — `element.requestFullscreen()` (see the honest note below, unchanged from the first pass). |
+| **Small** | Google's own **ad-classification size taxonomy** — `VideoPlayerSize` bands a player **Small (<400×300)**, Large (400×300–1280×720), HD (≥1280×720), cited above | A real, Google-published, NAMED size band — but from a *sibling* taxonomy (ad-targeting player-size classification), not YouTube's own player UI, which has no mode literally called "Small." YouTube's nearest concept, **Miniplayer**, is a materially different SHAPE (a small player that persists in a page corner while the viewer browses elsewhere on the site) that this single-pane preview lens has no equivalent for — there is nowhere else on the page to browse to while it plays small. Flagged as the weaker of the two exact-word matches: "Small" is a real, named, sourced size band, just not from the player-chrome family the other three names come from. |
+| **Medium** | No exact external name match found in either source | Functions as the BASELINE step — the unchanged default budget `.pv-stage` already renders at today. Matches the ROLE of YouTube's own **Default** mode ("automatically adapts based on the available space," same help page) and this studio's own prior "Standard" step (`commands.ts:1608-1638`, View ▸ Editor width), without matching either's WORD. Recommend keeping this step's pixel budget exactly as it is today, under its new owner-given name. |
+
+**Two of four map to YouTube's own UI-mode vocabulary by name (Theater, Full); one maps to a
+real Google-sourced named size band from a related but different taxonomy (Small); one has no
+external name to cite and is carried on ROLE alone (Medium, the renamed baseline).** This is
+disclosed rather than smoothed over, per this document's own standard for every other item —
+the owner has decided the four names, so this table is the honest map, not a fifth attempt to
+argue the set back to three.
+
 **Recommendation, concrete:**
 1. **Add `aspectRatio: '16:9' | '9:16'` to `Format`** (`packages/core`'s `Format` type +
    both `formats.ts` records) — `LONG_VIDEO_FORMAT` gets `'16:9'`, `SHORT_VIDEO_FORMAT` gets
    `'9:16'`. `.pv-stage`'s `aspect-ratio` reads this instead of the hardcoded value — one
    data field, not a UI invention, and it is the direct fix CLAUDE.md's per-type-data rule
-   asks for.
-2. **Replace the two fixed `vh` numbers with named size STEPS**, mirroring YouTube's own
+   asks for. **Unchanged by the four-step decision** — orthogonal to how big the stage renders.
+2. **Replace the two fixed `vh` numbers with FOUR named size STEPS**, mirroring YouTube's own
    named modes AND the studio's own already-shipped "named steps, not a drag handle"
-   convention (`commands.ts:1608-1638`, View ▸ Editor width: **Standard / Wide / Full**,
-   "the way iA Writer and Ulysses expose the same setting... a drag would invite a writer to
-   land on a measure nobody chose"). Recommend three steps: **Standard** (today's `.pv-stage`
-   budget) → **Theater** (a materially larger in-page size, YouTube's own name for exactly
-   this state) → **Full screen** (calling the REAL Fullscreen API, `element.
-   requestFullscreen()` — see the honest note below). This is a straight rename-and-extend
-   of what already exists (`expanded` → a three-value enum), not new mechanism.
-3. **Honest note, found this pass, worth fixing alongside:** today's "Full screen" button
-   (`PreviewLens.tsx:357-365`) never calls `document.requestFullscreen()` — it only swaps a
-   CSS class. What it actually does is Theater-shaped (grow within the page), not
-   Fullscreen-shaped (leave the page). Recommend the three-step model above resolve this by
-   construction: *Theater* is the CSS-class-swap the code already does, correctly named this
-   time; *Full screen* becomes the first real use of the Fullscreen API in this control,
-   matching what its icon and label already promise.
+   convention (`commands.ts:1608-1638`). Three of the four are CSS-only, in-page sizes (a
+   `max-block-size` swap, exactly what `expanded` already does today); the fourth, Full, is a
+   different mechanism entirely (the real Fullscreen API). Concrete budgets — the two numbers
+   this document already grounded stay unchanged, renamed, plus one new smaller step:
+   - **Small** — `min(40vh, 22rem)`, new: a materially smaller in-page render.
+   - **Medium** — `min(60vh, 34rem)`, unchanged from today's `.pv-stage` (was "Standard" in
+     the first pass).
+   - **Theater** — `min(80vh, 48rem)`, unchanged from today's `.pv-stage--full` (renamed, not
+     resized).
+   - **Full** — the real Fullscreen API, no CSS size at all (the browser owns the viewport).
+
+   These three CSS numbers are an implementation detail, not a researched pixel spec — neither
+   YouTube source publishes fixed pixel sizes for its own named modes (§ above, "the real
+   finding is... RESPONSIVE, not fixed"), so there is no external number to transcribe here;
+   only the STEP NAMES and the step COUNT are the grounded, owner-decided part.
+3. **Honest note, found in the first pass, still true and still worth fixing alongside:**
+   today's "Full screen" button (`PreviewLens.tsx:357-365`) never calls
+   `document.requestFullscreen()` — it only swaps a CSS class. Full must become the first real
+   use of the Fullscreen API in this control, matching what its icon and label already promise;
+   Small/Medium/Theater are the CSS-class-swap the code already does, now with three named
+   steps instead of one.
+4. **Placement, resolved with a recommendation (closing what the first pass left as OPEN-2).**
+   Every real player surveyed across both prior passes keeps Fullscreen on the bar itself, with
+   no exception found — so **Full stays its own bar icon**, unchanged in position from today,
+   now wired to the real API. Small/Medium/Theater share ONE mechanism (an in-page CSS size
+   swap) that Full does not, which is itself a reason to group them separately: **a three-way
+   `ChipRadioGroup` "Size" row inside the gear**, beside the Frame row from §3 and the Language
+   row from §6. This is the shape ADR 0046's guard already requires for a genuine
+   single-choice, named-step control (`apps/studio/src/app/patterns.test.ts`'s "a single-choice
+   control" row) — the same component the first pass already named for this job, just sized to
+   three chips instead of three-radio-in-one-row-of-four. The owner's own sense of the bar's
+   crowdedness can still move Full into the same row later; this is a recommendation, not a
+   second research gap.
 
 ---
 
@@ -336,8 +470,10 @@ anything but its own cue list. No new mechanism, no new data: one more consumer 
 │              ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐               │
 │                                                       │  ← .pv-stage, aspect from
 │              │      Talking head      │               │    format.aspectRatio
-│                                                       │    (16:9 long-video /
-│              └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘               │     9:16 short-video)
+│                (or the shot list's own                │    (16:9 long-video /
+│               marked type for THIS section,            │    9:16 short-video);
+│               when Frame = Auto, §3a)                  │    size = Small/Medium/
+│              └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘               │    Theater in-page, §4
 │                                                       │
 │         [lower third / quote card / camera badge      │  ← only if the document
 │          overlays, exactly as today, when present]    │    HAS that content
@@ -350,9 +486,10 @@ anything but its own cue list. No new mechanism, no new data: one more consumer 
 ```
 
 **The bar, left to right:** Play/Pause (icon) → seek bar (slider) → `~elapsed / ~total` →
-Captions quick-toggle (icon, only if `available.captions`) → Settings gear (icon, only if
-the gear has ≥1 row to show) → Full screen (icon; Standard/Theater/Full screen live here —
-see the size-control note below). **Nothing on the bar is a labelled text button.**
+Captions quick-toggle (icon, only if `available.captions` — owner-confirmed to stay here,
+§6/OPEN-3) → Settings gear (icon, only if the gear has ≥1 row to show) → Full screen (icon,
+the one size step that keeps its own bar position — §4). **Nothing on the bar is a labelled
+text button.**
 
 **The gear menu, flat, one level, text rows — opened by the gear icon:**
 
@@ -360,53 +497,71 @@ see the size-control note below). **Nothing on the bar is a labelled text button
 On-screen text        [toggle]   ← only if the doc has lower-third notes
 Quote cards            [toggle]   ← only if the doc has quote-card notes
 Camera angle           [toggle]   ← only if the doc has delivery-marked shots
-Script text            [toggle]   ← NEW, default OFF (§2)
+Script text            [toggle]   ← default OFF (§2)
 ───────────────────────────────
-Language      [Original ▾]        ← NEW, only if translations.length > 0 (§6)
-Size          [Standard ▾]        ← NEW, three named steps (§4) — see note
+Frame     [Auto (from the shot list) ▾]  ← NEW, §3a — select, options = Auto +
+                                             each profile.footageTypes label
+Language      [Original ▾]        ← only if translations.length > 0 (§6)
+Size          (Small · Medium · Theater)  ← NEW, ChipRadioGroup, §4 — Full stays
+                                             on the bar, not in this row
 ```
 
-**Size-control placement, stated plainly:** the three named steps (Standard/Theater/Full
-screen) are a genuine SINGLE-CHOICE control, which ADR 0046's guard requires as a real
-`<input type="radio">` (via `ChipRadioGroup.tsx`, the studio's own reusable radio-group
-component — `apps/studio/src/pages/editor/ChipRadioGroup.tsx`), not more toggle buttons. It
-can live either as a fourth gear row (a small inline radio group, matching Language's `
-<select>` row) or, since Full screen already has bar-icon precedent on every real player
-surveyed, keep Full screen as its own bar icon (calling the real Fullscreen API, §4) and put
-only the Standard/Theater choice inside the gear. **Both are defensible; this is the one
-placement decision left to the build brief, not a research gap** — the CONTROL's shape
-(named radio steps, not a slider) is settled either way.
+**Size-control placement, decided (§4 closes what was OPEN-2):** Small/Medium/Theater are one
+`ChipRadioGroup` row inside the gear — they share the CSS-class-swap mechanism, and every real
+player surveyed keeps Fullscreen on the bar, so Full keeps its existing bar position and gains
+the real Fullscreen API call. **Frame and Size are both single-choice controls but take
+different shapes on purpose**: Frame is a `<select>` (eleven options — Auto plus ten footage
+types — matching the shot list's own `footageType` `<select>` and the Language row); Size is a
+`ChipRadioGroup` (three options, matching Editor width's own named-step precedent). The
+studio already ships both shapes for exactly this distinction — a longer flat list takes
+`<select>`, a short named-step ladder takes chips — so neither is invented for this document.
 
 ---
 
-## OPEN DECISIONS — for the owner, not decidable from research alone
+## OPEN DECISIONS — status as of the second pass, 2026-08-22
 
-1. **The default frame is Format-specific by construction (§3).** "Talking head" is the
-   right, grounded default for the one Video-script Format this lens serves today. If/when a
-   second Format with a different genre convention exists, the default should almost
-   certainly become pack DATA (a `defaultFrameKind` per Format or per project type,
-   following CLAUDE.md's per-type-data rule) rather than a hardcoded string. Recommend
-   building it as a hardcoded "Talking head" string now (the studio has exactly one genre
-   live) but naming this in the rebuild's own comment so it is not mistaken for a permanent
-   decision later — the owner should confirm whether to spend the extra plumbing now or
-   later.
-2. **The exact size-control placement** (§ above): Standard/Theater as a gear row with
-   Full screen kept on the bar, vs. all three steps living together in one place. Both are
-   grounded; only the owner's own sense of the bar's crowdedness should pick.
-3. **Should Captions stay on the bar or move to the gear too?** This document recommends
-   keeping it on the bar (matching YouTube's own split exactly, §5) — but the owner's
-   original complaint was "the toggles are scattered," and Captions is currently the ONE
-   overlay toggle that already lives correctly on the bar. Confirm this reading is right
-   before building, since it is the one place this spec's recommendation could be read as
-   under-consolidating.
+1. **CLOSED, by owner decision:** the default frame is configurable, not fixed (§3/§3a). What
+   was open — "should this become pack data, now or later" — is answered: build it now, as
+   `Format.defaultFrameKind` (§3a), because the owner is actively deciding this exact control
+   this session, not a hypothetical future one.
+2. **STILL OPEN, the one residual fork this pass could not close (§3a):** should the frame
+   follow the shot list AUTOMATICALLY per section (reusing `cameraCutList`'s own mechanism on
+   `footageType`), with the gear's `Frame` row only as an OVERRIDE — this document's
+   recommendation — or should the gear's `Frame` row be the ONLY control, with no automatic
+   per-section behavior at all (the more literal reading of "configurable from the gear")?
+   Both are grounded; §3a lays out the evidence for each. **This needs one direct owner
+   answer before the build brief is written**, because it changes the data shape (whether
+   `preview.ts` gains a `frameCutList` function at all) not just a label.
+3. **CLOSED, by owner decision:** the size set is four named steps, Small/Medium/Theater/Full
+   (§4), not the three this document first proposed. §4's mapping table states plainly which
+   two names match a real player mode exactly (Theater, Full) and which two are a named size
+   band from a different taxonomy (Small) or carried on role alone (Medium) — read that table
+   before citing "YouTube has four sizes" as the source for all four names equally.
+4. **RESOLVED, with a recommendation (§4 closes what was OPEN-2):** Full stays its own bar
+   icon; Small/Medium/Theater become one `ChipRadioGroup` row in the gear. Grounded in "every
+   real player keeps Fullscreen on the bar" plus the mechanism split (CSS swap vs. real API);
+   the owner can still choose to put all four in one place, but this is now a recommendation
+   with a stated reason, not an open gap.
+5. **CLOSED, by owner decision:** Captions stays on the bar (matching YouTube's own split,
+   §5) — the owner confirmed this reading directly, so what was OPEN-3 in the first pass is
+   settled: the gear's contents are the three overlay toggles, Script text, Frame, Language
+   and the Size chip row; the bar's contents are Play/Pause, seek, time, Captions and
+   Full screen.
 
 ---
 
 ## Rebuild plan, mapped to the current files
 
-**`packages/core/src/document.ts` (or wherever `Format` is typed) + `packages/packs/src/
-formats.ts`:** add `aspectRatio: '16:9' | '9:16'` to `Format`; set it on `LONG_VIDEO_FORMAT`
-(`'16:9'`) and `SHORT_VIDEO_FORMAT`(`'9:16'`) (§4).
+**`packages/core/src/types.ts`:** add two optional fields to `Format` (`:73-104`):
+- `aspectRatio?: '16:9' | '9:16'` (§4, unchanged from the first pass).
+- `defaultFrameKind?: string` (§3a, **new this pass**) — a `footage.*` id, the Auto frame's
+  fallback when a section carries no shot mark and nothing else resolves it.
+
+**`packages/packs/src/formats.ts`:** on `LONG_VIDEO_FORMAT`, set `aspectRatio: '16:9'` and
+`defaultFrameKind: 'footage.talking-head'`; on `SHORT_VIDEO_FORMAT`, set `aspectRatio: '9:16'`
+(no `defaultFrameKind` change needed unless its own genre convention differs — omission is
+fine, per CLAUDE.md's per-type-data rule; the lens falls back to the same hardcoded string
+only as a last resort).
 
 **`apps/studio/src/pages/editor/preview.ts`:**
 - No change to any timing function from the second pass (`withinSectionSeconds`,
@@ -416,6 +571,15 @@ formats.ts`:** add `aspectRatio: '16:9' | '9:16'` to `Format`; set it on `LONG_V
   translationSectionBodies(...)) : derivedCaptions(...)` swap) — a call-site change in
   `PreviewLens.tsx`, not new logic in `preview.ts` beyond threading the parameter through
   to `captionCuesWithTiming`'s existing `captionsFromSections` call.
+- **New, §3a — only if OPEN DECISIONS item 2 resolves to "automatic, with override" (this
+  document's recommendation):** add `frameCutList(doc, chapters, profile, wpm):
+  { seconds: number; footageTypeId: string }[]` and `activeFrameKindAt(cuts, seconds): string
+  | null`, built by copying `cameraCutList`/`activeCameraAt` (`:170-207`) verbatim and
+  swapping `row.delivery` for `row.footageType` (both already `ShotRow` fields, same
+  "empty means unset" shape) and `profile.deliveryMarks`/`deliveryMarkLabel` for
+  `profile.footageTypes`/`footageTypeLabel`. If OPEN DECISIONS item 2 instead resolves to
+  "manual only," skip this entirely — the gear's `Frame` `<select>` becomes the sole source
+  of the active frame kind and `preview.ts` needs no new function.
 
 **`apps/studio/src/pages/editor/PreviewLens.tsx`:**
 - **Remove** the "Open in the script" button (`:368-379`) entirely.
@@ -423,20 +587,30 @@ formats.ts`:** add `aspectRatio: '16:9' | '9:16'` to `Format`; set it on `LONG_V
   `tp-cue-open` pattern (§1).
 - **Add** a `scriptText: boolean` key to the `visible` state shape (`:122-127`), default
   `false`; gate `.pv-scroll`'s render on it (§2).
-- **Replace** the default-rendered `.pv-scroll` prose with the "Talking head" template slot
-  when `visible.scriptText` is false — reuse `.dl-frame__slot`'s visual convention
-  (`deliverables.css:643-660`), scaled to fill `.pv-stage` (§3). A small new component,
-  `TalkingHeadSlot` or similar, in `PreviewLens.tsx` itself (it has no other home) or beside
-  `LowerThirdContent`/`QuoteCardContent` in `ScreenNotesView.tsx` if reusing its "content
-  only, frame supplied by the caller" export shape.
-- **Add** two new gear rows: "Script text" (toggle, wired to the new `visible.scriptText`)
-  and "Language" (the `DeliverablesView.tsx:503-514`-shaped `<select>`, wired to a new
-  `languageId` state feeding `activeCaptionCues`'s new parameter) (§5, §6).
-- **Replace** `expanded: boolean` with a three-value size state (`'standard' | 'theater' |
-  'full'`), built with `ChipRadioGroup` (`pages/editor/ChipRadioGroup.tsx`) per ADR 0046's
-  single-choice-control guard; wire `'full'` to the real Fullscreen API
-  (`element.requestFullscreen()` / `document.exitFullscreen()`), not only a CSS class swap
-  (§4).
+- **Add** `frameKind: 'auto' | string` state (default `'auto'`) — the gear's `Frame` pick.
+  Resolve the ACTIVE frame kind as: `frameKind !== 'auto' ? frameKind : (activeFrameKindAt(...)
+  ?? format?.defaultFrameKind ?? 'footage.talking-head')` (§3a) if item 2 resolves to
+  auto-with-override; or simply `frameKind ?? format?.defaultFrameKind ?? 'footage.talking-head'`
+  with no per-section read if it resolves to manual-only.
+- **Replace** the default-rendered `.pv-scroll` prose with a template slot showing the active
+  frame kind when `visible.scriptText` is false — reuse `.dl-frame__slot`'s visual convention
+  (`deliverables.css:643-660`), scaled to fill `.pv-stage`, labelled with
+  `footageTypeLabel(profile, activeFrameKind)` (`@katib/packs`, already exported,
+  `deliverableSpecs.ts:562-564`) rather than a hardcoded "Talking head" string (§3, §3a). A
+  small new component, `FrameSlot` or similar, in `PreviewLens.tsx` itself (it has no other
+  home) or beside `LowerThirdContent`/`QuoteCardContent` in `ScreenNotesView.tsx` if reusing
+  its "content only, frame supplied by the caller" export shape.
+- **Add** four new gear rows: "Script text" (toggle, wired to the new `visible.scriptText`),
+  "Frame" (`<select>`, `Auto (from the shot list)` + `profile.footageTypes.map(...)`, wired to
+  the new `frameKind` state, §3a), "Language" (the `DeliverablesView.tsx:571-580`-shaped
+  `<select>`, wired to a new `languageId` state feeding `activeCaptionCues`'s new parameter,
+  §6), and a `ChipRadioGroup` "Size" row for Small/Medium/Theater (§4; Full is not in this
+  row — see next point).
+- **Replace** `expanded: boolean` with a size state covering all four steps
+  (`'small' | 'medium' | 'theater' | 'full'`, default `'medium'`) — the gear's `ChipRadioGroup`
+  row sets Small/Medium/Theater; the bar's existing Full-screen icon button sets/clears
+  `'full'` directly, wired to the real Fullscreen API (`element.requestFullscreen()` /
+  `document.exitFullscreen()`), not only a CSS class swap (§4).
 - **`.pv-stage`'s `aspect-ratio`** reads `format?.aspectRatio ?? '16 / 9'` instead of the
   hardcoded value in CSS — pass it through as an inline style or a CSS custom property set
   from the prop, since `preview.css` cannot read `Format` data directly.
@@ -445,18 +619,20 @@ formats.ts`:** add `aspectRatio: '16:9' | '9:16'` to `Format`; set it on `LONG_V
 - Remove the hardcoded `aspect-ratio: 16 / 9` from `.pv-stage`; read it from a custom
   property the component sets (`style={{ '--pv-aspect': aspectRatio }}` +
   `aspect-ratio: var(--pv-aspect, 16/9)`).
-- Add the "Talking head" template-slot styling, reusing `.dl-frame__slot`'s dashed-border,
-  faint-ink convention (`deliverables.css:643-660`) scaled to fill the stage rather than a
-  4.5rem square.
-- Rename `.pv-stage--full`'s CSS-only enlargement to `.pv-stage--theater` (semantically
-  correct now that real Fullscreen is a separate state); a true fullscreen state needs no
-  new stage sizing rule beyond what the Fullscreen API itself provides (the browser handles
-  the viewport).
-- Extend `.pv-settings__menu` to hold the two new rows (a `<select>` row needs its own
-  layout rule beside the existing toggle-button rows).
+- Add the frame-slot styling, reusing `.dl-frame__slot`'s dashed-border, faint-ink convention
+  (`deliverables.css:643-660`) scaled to fill the stage rather than a 4.5rem square — the
+  label text is now a variable (the active frame kind's pack label), not a fixed string.
+- Replace `.pv-stage--full`'s single CSS-only enlargement with THREE size rules —
+  `.pv-stage--small` (`max-block-size: min(40vh, 22rem)`), `.pv-stage--medium` (`min(60vh,
+  34rem)`, today's unrenamed default), `.pv-stage--theater` (`min(80vh, 48rem)`, today's
+  `--full` renamed, not resized) — §4. A true `'full'` state needs no new stage sizing rule
+  beyond what the Fullscreen API itself provides (the browser handles the viewport).
+- Extend `.pv-settings__menu` to hold the four new rows (the `<select>` rows need their own
+  layout rule beside the existing toggle-button rows; the `ChipRadioGroup` row reuses
+  `.ed-status`/`.ed-status-btn`, its default class pair, or a gear-scoped variant).
 
 **`apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx`:** no change required
-unless the "Talking head" slot is built here as a shared content export; optional, per the
+unless the frame slot is built here as a shared content export; optional, per the
 `PreviewLens.tsx` note above.
 
 **Nothing else moves.** The within-section timing model, the safe-area containment rules,
@@ -473,3 +649,9 @@ UX shape only, not mechanism.
 - YouTube settings-gear contents (Ambient mode, Quality, Playback speed, Captions/subtitles submenu) — search-aggregated (itechguides.com, thetechgorilla.com), corroborating and extending the first/second passes' own "quality/speed/captions/audio-track" finding. Checked 2026-08-22.
 - Script-template genre survey ("talking-head video script" as one of the trade's named canonical structures; talking-head-as-base-shot with b-roll composited over it in explainer content) — search-aggregated across script-template and explainer-production sources. Checked 2026-08-22.
 - Reused, not re-bought, from the existing corpus and this repo's own code: `research/video-player-and-preview-patterns.md` (bar/gear baseline, WebVTT caption defaults, the icon set), `research/transcripts-captions-and-translation.md` (the `Captions` language switcher's shape and its `translationsOf`/`translationSectionBodies` mechanism), `research/toolbars-and-formatting-controls.md` (the no-submenus finding), `commands.ts:1608-1638` (the Standard/Wide/Full named-steps precedent), `TeleprompterLens.tsx:345-352` (`tp-cue-open`, the in-house "click the content to jump to it" precedent), `deliverables.css:643-660` + `ScreenNotesView.tsx:416-455` (`.dl-frame__slot`, the studio's own template-placeholder visual law), `packages/packs/src/deliverableSpecs.ts:352-363` (`footage.talking-head` and the rest of the footage-type vocabulary), `packages/packs/src/formats.ts` (confirmed no `aspectRatio` field exists today), `apps/studio/src/app/patterns.test.ts` (the single-choice-control `<input type="radio">` guard and `ChipRadioGroup.tsx`).
+
+### Second pass, 2026-08-22 — the configurable frame and the four-step size set
+
+- [Boords — Free Storyboard Templates](https://boords.com/storyboard-template) — fetched directly 2026-08-22: film storyboard templates carry "Shot type and framing" as a named field on each individual frame (not a whole-board setting); separately notes planning "on-screen text and graphics alongside live-action or B-roll footage" for video storyboards, without a fixed per-frame origin-axis column in this particular free template. Cited for §3a's "per-frame shot-type assignment is real storyboard practice" claim.
+- Google Display & Video 360 API — `VideoPlayerSize` enum (Small `<400×300`, Large `400×300–1280×720`, HD `≥1280×720`) — already in this document's first-pass sources (§4), re-cited in the second pass as the specific, named source for the owner's "Small" step, with the honest caveat that it is an ad-targeting taxonomy, not the YouTube player's own UI-mode vocabulary. No re-fetch needed.
+- Reused, not re-bought, from this repo's own code, checked this pass: `packages/core/src/documentDeliverables.ts:79-104` (`ShotRow.footageType`, the per-row pack-declared id, "empty means unset"); `apps/studio/src/pages/editor/preview.ts:170-207` (`cameraCutList`/`activeCameraAt`, the exact mechanism shape §3a's `frameCutList` reuses, reading `delivery` — the model for reading `footageType` instead); `apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx:454-464` (the shot list's own `footageType` `<select>`, the closer of the two `<select>` precedents for §3a's Frame row, over Language alone); `packages/packs/src/deliverableSpecs.ts:187-197,562-568` (`DeliverablesProfile.footageTypes`, `footageTypeLabel`, already exported from `@katib/packs`); `packages/core/src/types.ts:73-104` (`Format`, confirmed no `defaultFrameKind` field exists before this pass); `apps/studio/src/pages/preferences/PreferencesWindow.tsx:91,345-354` (`ChoiceGroup`, the studio's OTHER native-radio shape, checked and set aside in favour of `ChipRadioGroup` for this compact gear-row context); `research/shot-lists-av-scripts-and-paper-edits.md` (StudioBinder's own "Shot Type" column and the 2026-08-21 "which attributes are per-row" pass, both reused verbatim for the per-shot-grain claim, not re-fetched).

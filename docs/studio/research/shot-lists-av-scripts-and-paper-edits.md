@@ -481,3 +481,36 @@ the web's `VideoTrackList` selected-index primitive, and how walking `ShotRow`s 
 order produces the cut list) is in
 [Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md#6-camera-angle-switch--confirmed-mechanism-and-the-studios-pack-data-already-names-it),
 checked 2026-08-22.
+
+## Extended 2026-08-22 — per-frame shot-TYPE assignment (footage origin), for the Preview lens's configurable frame
+
+Grounding the owner-decided "configurable default frame" (owner: "configurable from a
+YouTube-style settings gear... like YouTube") for the Preview lens's own default-frame chooser,
+asked whether a per-frame footage-origin designation (talking-head / archival / stock / b-roll,
+this studio's own `footageType` axis) is a real storyboard/shot-planning convention, at what
+grain, and whether the studio's own `ShotRow.footageType` is already the right field for it.
+
+**CONFIRMED, at the per-frame grain, from a direct fetch.** Boords' own storyboard templates
+carry **"Shot type and framing"** as a named field on every individual frame — not a setting for
+the whole board — alongside camera-movement notes, per-frame
+([boords.com/storyboard-template](https://boords.com/storyboard-template), fetched directly
+2026-08-22). This corroborates, from the origin-axis side, what this entry's own 2026-08-21 "which
+attributes are per-row and which per-scene" pass already found from the camera-department side:
+StudioBinder's shot-list builder ships a literal **"Shot Type"** column, one value per row (§ above,
+2026-08-20), and every categorical shot attribute surveyed there (size, angle, movement) is kept
+per-shot-row, never once per scene. The same fetch notes video storyboards generally plan
+"on-screen text and graphics alongside live-action or B-roll footage," without this particular free
+template exposing a fixed origin-axis column for it — an honest partial result, not a full
+confirmation of the STUDIO's specific ten-value `footage.*` vocabulary at the frame level, only of
+the general practice "a frame carries its own shot-type tag."
+
+**Direct consequence for the studio's own data:** `ShotRow.footageType`
+(`packages/core/src/documentDeliverables.ts:79-104`, "Empty means unset") is already exactly this
+field, at exactly this grain — one pack-declared `footage.*` id per anchored passage, matching
+`ShotRow.delivery`'s own shape one field over. Nothing needs to move or be added to the data model
+to support a "what does THIS passage show" read; only a new consumer (a `frameCutList`, mirroring
+`cameraCutList`) needs to be built to read it as a cut-over-time list the way the camera-angle
+mechanism (§ "Extended 2026-08-22" above) already reads `delivery`. Full grounding, the
+manual-vs-automatic design fork, and the exact control shape are in
+[Preview lens — UX v2 grounding, §3a](../reference/preview-lens-ux-v2-grounding-2026-08-22.md#3a-making-it-configurable--grounded-not-invented),
+checked 2026-08-22.
