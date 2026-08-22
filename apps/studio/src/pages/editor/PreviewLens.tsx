@@ -9,7 +9,15 @@ import {
   type TextRun,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
-import { LowerThirdFrame, QuoteCardFrame } from './deliverables/ScreenNotesView'
+import {
+  CaptionsIcon,
+  FullscreenExitIcon,
+  FullscreenIcon,
+  PauseIcon,
+  PlayTriangleIcon,
+  SettingsIcon,
+} from '@/shared/icons'
+import { LowerThirdContent, QuoteCardContent } from './deliverables/ScreenNotesView'
 import {
   activeCameraAt,
   activeCaptionCues,
@@ -41,10 +49,18 @@ import './preview.css'
  * additions (§1), with the seek bar's `percent = currentTime / duration` mechanism taken
  * from Video.js `seek-bar.js`. The scrub↔script mapping is `sectionAtFrontTime`, the
  * `TextTrack.activeCues` interval-containment shape (§2); the overlays reuse
- * `LowerThirdFrame`/`QuoteCardFrame` (the honest static-frame drawing law) and
+ * `LowerThirdContent`/`QuoteCardContent` (the honest static-frame drawing law) and
  * `captionsFromSections` (§3–§5); the camera cut list walks `ShotRow.delivery` in
  * front-time order (§6); the per-layer toggles are the NLE per-track "eye" (§9). Nothing
  * on the stage is invented, dynamic, or a file.
+ *
+ * REBUILT 2026-08-22 after the owner rejected the first cut on sight (ADR 0074 addendum,
+ * re-grounding spec `reference/preview-lens-regrounding-2026-08-22.md`): the control bar's
+ * text-labelled buttons became ICON buttons with the name on the `aria-label` (Video.js
+ * `PlayToggle` swaps icon + name together); captions now show per cue on a within-section
+ * clock instead of the whole section's text at once (the stuck-overlay root); and the
+ * overlays composite CONTENT only inside a height-budgeted, title-safe box rather than a
+ * whole `dl-frame` with its own nested stage and figcaption (the quote-card overflow).
  *
  * IT IS PRE-PRODUCTION, AND IT SAYS SO. No real footage (a camera angle is a labelled
  * static frame), no audio, no finished graphic (each overlay is a drawing). Every clock
@@ -114,7 +130,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
   const blocks = useMemo(() => autocueBlocks(doc), [doc])
   const chapters = useMemo(() => previewChapters(doc, format, tempo), [doc, format, tempo])
   const totalSeconds = useMemo(() => chaptersTotalSeconds(chapters), [chapters])
-  const available = useMemo(() => availableLayers(doc, chapters, profile), [doc, chapters, profile])
+  const available = useMemo(() => availableLayers(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
 
   const captionRules = useMemo(
     () => ({
@@ -123,15 +139,15 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     }),
     [profile],
   )
-  const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third'), [doc, chapters])
-  const quotes = useMemo(() => graphicOverlays(doc, chapters, 'quote-card'), [doc, chapters])
-  const cuts = useMemo(() => cameraCutList(doc, chapters, profile), [doc, chapters, profile])
+  const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third', tempo), [doc, chapters, tempo])
+  const quotes = useMemo(() => graphicOverlays(doc, chapters, 'quote-card', tempo), [doc, chapters, tempo])
+  const cuts = useMemo(() => cameraCutList(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
   const materialSource = useMemo(() => materialSourceFor(doc), [doc])
 
   // What is on screen at this instant — the scrub ↔ script mapping (§2).
   const captionCues = useMemo(
-    () => activeCaptionCues(doc, chapters, currentSeconds, captionRules),
-    [doc, chapters, currentSeconds, captionRules],
+    () => activeCaptionCues(doc, chapters, currentSeconds, captionRules, tempo),
+    [doc, chapters, currentSeconds, captionRules, tempo],
   )
   const activeCamera = useMemo(() => activeCameraAt(cuts, currentSeconds), [cuts, currentSeconds])
   const activeLowerThirds = lowerThirds.filter((item) => isActiveAt(item, currentSeconds))
@@ -233,14 +249,16 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           {visible['lower-third']
             ? activeLowerThirds.map((item) => (
                 <div className="pv-overlay pv-overlay--lower" key={item.id} data-testid="pv-lower-third">
-                  <LowerThirdFrame note={item.note} />
+                  <LowerThirdContent note={item.note} />
+                  <span className="pv-overlay__note">A drawing — never a file.</span>
                 </div>
               ))
             : null}
           {visible['quote-card']
             ? activeQuotes.map((item) => (
                 <div className="pv-overlay pv-overlay--quote" key={item.id} data-testid="pv-quote-card">
-                  <QuoteCardFrame note={item.note} doc={doc} materialSource={materialSource} />
+                  <QuoteCardContent note={item.note} doc={doc} materialSource={materialSource} />
+                  <span className="pv-overlay__note">A drawing — never a file.</span>
                 </div>
               ))
             : null}
@@ -262,13 +280,15 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
 
       {/* THE UNIVERSAL PLAYER CONTROL BAR — the one new surface (§1). */}
       <div className="pv-bar">
+        {/* Play / Pause — icon + accessible name swap together, Video.js `PlayToggle`'s shape. */}
         <button
           type="button"
           className="ed-control pv-play"
           aria-pressed={playing}
+          aria-label={playing ? 'Pause' : 'Play'}
           onClick={() => setPlaying((on) => !on)}
         >
-          {playing ? 'Pause' : 'Play'}
+          {playing ? <PauseIcon /> : <PlayTriangleIcon />}
         </button>
 
         {/* The seek bar: a real slider. `value` is the clock; dragging seeks — the two-way
@@ -298,9 +318,10 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
             type="button"
             className="ed-control pv-cc"
             aria-pressed={visible.captions}
+            aria-label="Captions"
             onClick={() => toggleLayer('captions')}
           >
-            Captions
+            <CaptionsIcon />
           </button>
         ) : null}
 
@@ -310,9 +331,10 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
               type="button"
               className="ed-control pv-gear"
               aria-expanded={settingsOpen}
+              aria-label="Settings"
               onClick={() => setSettingsOpen((open) => !open)}
             >
-              Layers
+              <SettingsIcon />
             </button>
             {settingsOpen ? (
               <span className="pv-settings__menu" role="group" aria-label="What shows on the preview">
@@ -336,9 +358,10 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           type="button"
           className="ed-control pv-full"
           aria-pressed={expanded}
+          aria-label={expanded ? 'Exit full screen' : 'Full screen'}
           onClick={() => setExpanded((on) => !on)}
         >
-          {expanded ? 'Exit full screen' : 'Full screen'}
+          {expanded ? <FullscreenExitIcon /> : <FullscreenIcon />}
         </button>
 
         {/* A way out of the lens to edit the part on screen — the read-lens `onPick` route. */}

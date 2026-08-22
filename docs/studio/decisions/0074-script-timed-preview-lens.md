@@ -119,3 +119,56 @@ Per the parallelization directive, this worktree does NOT touch `EditorPage.tsx`
   imposes (grounding §2), stated rather than papered over with an invented sub-section clock.
 - Voice Sync (a live-mic teleprompter mode) stays DEFERRED — it needs a recording-time input
   the pre-production studio has no access to.
+
+## Addendum (2026-08-22) — player rebuilt after owner rejection
+
+The owner rejected the shipped player on sight, with screenshots: text-labelled buttons where
+a real player has icons, a caption overlay that never changed, and a quote card that spilled
+past the frame. Re-grounded against real players and broadcast convention in
+`reference/preview-lens-regrounding-2026-08-22.md` (extends
+`research/video-player-and-preview-patterns.md` with a dated second pass), then rebuilt from
+that spec. Three fixes:
+
+1. **The control bar is icon buttons, not words.** `shared/icons.tsx` gained five glyphs —
+   `PlayTriangleIcon`, `PauseIcon`, `CaptionsIcon`, `SettingsIcon`, `FullscreenIcon` /
+   `FullscreenExitIcon` — transcribed from native `<video>`/Plyr/Video.js's own shapes, not
+   composed. Every transport control now carries an icon plus an `aria-label` that swaps with
+   it (Video.js `PlayToggle`'s own icon-and-name-together shape) instead of printing the word
+   on the button face — the same icon-only pattern `MaterialReader.tsx`'s Add/Close already
+   ships. The gear's submenu rows ("On-screen text", "Quote cards", "Camera angle") and the
+   "Open in the script" exit button are the two named exceptions and keep visible text,
+   because neither is a universal-player control with a real icon precedent to transcribe.
+
+2. **Captions now show one cue at a time, not a whole section at once.** The root: the old
+   `activeCaptionCues` found which section was on screen and returned
+   `captionsFromSections(...)` for that section's ENTIRE body, unconditionally — every cue a
+   section makes, all stacked, changing only at the next chapter boundary. A one-sentence
+   fixture section could not catch it, so it shipped. The fix reuses the studio's own
+   arithmetic one level down, with NO new primitive: `runtimeMinutesForText` (already how
+   `derivedChapters` times a whole section) times each cue's own words, chained with
+   `frontTimes` (already how `derivedChapters` turns durations into cumulative starts) to
+   give each cue a `[startSeconds, endSeconds)` window WITHIN its section, filtered by the
+   existing `isActiveAt` called with section-relative seconds. The same within-section
+   front-time (`withinSectionSeconds`, new in `preview.ts`) also now times each on-screen-text/
+   quote-card note and each camera cut, so two items anchored in the same section no longer
+   collapse onto the section's single start second.
+3. **The on-screen-text/quote-card overlays are contained, not full standalone frames.**
+   `ScreenNotesView.tsx` now exports `LowerThirdContent`/`QuoteCardContent` — the same inner
+   slot markup as `LowerThirdFrame`/`QuoteCardFrame`, without their own nested 16:9 stage or
+   `<figcaption>` paragraph. `preview.css` caps each overlay's `max-block-size` and positions
+   it inside a title-safe box (~5% inset from the stage's edges, the SMPTE-updated 90%
+   title-safe / 93% action-safe figures), with a compact single-line honesty note (matching
+   the camera badge's own `.pv-camera__note`) replacing the full-paragraph figcaption, and a
+   line-clamp on the free-typed quote text.
+
+**Honesty carried forward, not hidden.** A `HeldBeat` records a section's total held-silence
+duration, not where within the section it falls, so within-section timing is apportioned from
+the section's spoken words alone; an anchor placed after a held beat reads slightly EARLY
+relative to where a human pause would actually land it. This is the same family of limit ADR
+0051 already states for the whole-document position ("error accrues... rougher the further
+along the script"), one level down.
+
+No data shape changed beyond `preview.ts`'s own internal derivations (`withinSectionSeconds`,
+`captionCuesWithTiming`) and `activeCaptionCues` gaining one new `wpm` parameter — no new core
+type, no new vocabulary-table row (checked against `vocabulary.test.ts`; none of "Captions" /
+"Settings" / "Full screen" collide with an existing reserved meaning).

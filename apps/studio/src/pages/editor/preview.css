@@ -107,22 +107,54 @@
   opacity: 0.85;
 }
 
-/* The drawn graphics reuse ScreenNotesView's `dl-frame` (§4/§5) — scaled and positioned as
-   overlays. Lower third sits low; a quote card sits centred, the "fullscreen" graphic shape. */
+/* The drawn graphics reuse ScreenNotesView's content-only markup (`dl-frame__lower` /
+   `dl-frame__card`, §4) — positioned as overlays inside the stage, NOT the full `dl-frame`
+   with its own nested 16:9 stage and figcaption (which overflowed the frame). Each overlay
+   carries its own height budget and sits inside the ~90% title-safe box (SMPTE, §4). */
 .pv-overlay {
   position: absolute;
   inline-size: min(70%, 30rem);
+  /* Never taller than the frame: a fraction of the stage's own height, so a long overlay
+     clips rather than spilling past the 16:9 stage (§4). */
+  max-block-size: 80%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
 }
 
+/* Lower third: low and leading, inside the ~90% title-safe box (≈5% inset from the edge). */
 .pv-overlay--lower {
-  inset-block-end: 8%;
-  inset-inline-start: 6%;
+  inset-block-end: 6%;
+  inset-inline-start: 5%;
+  /* A lower third sits well under half the stage height. */
+  max-block-size: 34%;
 }
 
+/* Quote card: centred, a little larger but still bounded within the safe box. */
 .pv-overlay--quote {
   inset-block-start: 50%;
   inset-inline-start: 50%;
   transform: translate(-50%, -50%);
+  inline-size: min(80%, 34rem);
+  max-block-size: 80%;
+}
+
+/* The free-typed quote is the one field with no inherent length limit — clamp it INSIDE the
+   preview overlay only, so the standalone Deliverables card (same class) is untouched (§4). */
+.pv-overlay--quote .dl-frame__quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* The overlay's honesty note — the compact single-line form the camera badge already ships
+   (`.pv-camera__note`), never QuoteCardFrame's full figcaption paragraph (§4). */
+.pv-overlay__note {
+  font-size: 0.7rem;
+  color: var(--w-ink-secondary);
+  opacity: 0.85;
 }
 
 /* Captions — WebVTT's own default box: bottom-anchored, centred (§3). */
@@ -155,12 +187,21 @@
   display: block;
 }
 
-/* THE CONTROL BAR — the one new surface (§1). */
+/* THE CONTROL BAR — the one new surface (§1). Every player control is icon-only, with its
+   accessible name on the button's `aria-label` (ADR 0074 addendum) — the icon-button
+   pattern the studio already ships on MaterialReader's Add/Close. */
 .pv-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--w-space-2);
+}
+
+/* Centre each control's glyph (or its "Open in the script" text) within the button. */
+.pv-bar .ed-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pv-seek {

@@ -2,6 +2,8 @@ import {
   captionsFromSections,
   deliverablesOf,
   derivedChapters,
+  frontTimes,
+  runtimeMinutesForText,
   screenNotesOfKind,
   sectionAtFrontTime,
   validHeldBeats,
@@ -98,8 +100,29 @@ export function isActiveAt(window: { startSeconds: number; endSeconds: number },
 }
 
 /**
+ * How far INTO its section an anchor sits, in estimated seconds (ADR 0074 addendum,
+ * 2026-08-22): `runtimeMinutesForText` applied to the text BEFORE the anchor — the exact
+ * arithmetic `derivedChapters()` runs per whole section, one level down. Clamped so a
+ * badly-placed anchor can never push past the section's own end.
+ *
+ * Before this, every anchored item collapsed onto its section's single start second, so
+ * two lower thirds — or five sentences' worth of captions — in one section all stacked on
+ * the identical timestamp and read as "stuck". This makes each land at its own moment.
+ */
+export function withinSectionSeconds(
+  sectionBody: string,
+  charOffset: number,
+  wpm: number,
+  sectionDurationSeconds: number,
+): number {
+  const seconds = runtimeMinutesForText(sectionBody.slice(0, Math.max(0, charOffset)), wpm) * 60
+  return Math.min(seconds, Math.max(0, sectionDurationSeconds))
+}
+
+/**
  * The on-screen graphics of one kind (lower-third or quote-card), each with its clock
- * window: its anchor section's front-time is the START, and the window runs the cited
+ * window: its anchor's WITHIN-SECTION front-time is the START (its section's start plus
+ * `withinSectionSeconds` of the text before the anchor), and the window runs the cited
  * `GRAPHIC_WINDOW_SECONDS` convention — never a words-based duration (§4). A note whose
  * section has no clock (an orphaned anchor) is dropped rather than pinned at zero.
  */
@@ -107,16 +130,21 @@ export function graphicOverlays(
   doc: StudioDocument,
   chapters: readonly DerivedChapter[],
   kind: 'lower-third' | 'quote-card',
+  wpm: number,
 ): OverlayWindow[] {
   const windows = sectionWindows(chapters)
+  const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
   const out: OverlayWindow[] = []
   for (const note of screenNotesOfKind(deliverablesOf(doc), kind)) {
     const section = windows.get(note.anchor.sectionId)
     if (!section) continue
+    const start =
+      section.start +
+      withinSectionSeconds(bodyOf.get(note.anchor.sectionId) ?? '', note.anchor.start, wpm, section.duration)
     out.push({
       id: note.id,
-      startSeconds: section.start,
-      endSeconds: section.start + GRAPHIC_WINDOW_SECONDS,
+      startSeconds: start,
+      endSeconds: start + GRAPHIC_WINDOW_SECONDS,
       note,
     })
   }
@@ -143,16 +171,23 @@ export function cameraCutList(
   doc: StudioDocument,
   chapters: readonly DerivedChapter[],
   profile: DeliverablesProfile | null,
+  wpm: number,
 ): CameraCut[] {
   if (!profile || profile.deliveryMarks.length === 0) return []
   const windows = sectionWindows(chapters)
+  const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
   const rows = (deliverablesOf(doc).shots ?? [])
     .filter((row) => Boolean(row.delivery) && windows.has(row.anchor.sectionId))
-    .map((row) => ({
-      seconds: windows.get(row.anchor.sectionId)!.start,
-      offset: row.anchor.start,
-      deliveryId: row.delivery!,
-    }))
+    .map((row) => {
+      const section = windows.get(row.anchor.sectionId)!
+      return {
+        // Each cut lands at its anchor's WITHIN-SECTION front-time, not the section start —
+        // two shots in one section now cut at two moments instead of the same instant.
+        seconds: section.start + withinSectionSeconds(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, wpm, section.duration),
+        offset: row.anchor.start,
+        deliveryId: row.delivery!,
+      }
+    })
     .sort((a, b) => a.seconds - b.seconds || a.offset - b.offset)
   return rows.map((row) => ({
     seconds: row.seconds,
@@ -171,18 +206,57 @@ export function activeCameraAt(cuts: readonly CameraCut[], seconds: number): Cam
   return live
 }
 
-/** The caption cues of the section showing at `seconds` — WebVTT's section-level anchor (§3). */
+/** A caption cue with the within-section clock window it is up for. `endSeconds` is exclusive. */
+interface TimedCaptionCue extends CaptionCue {
+  startSeconds: number
+  endSeconds: number
+}
+
+/**
+ * A section's caption cues, each given a `[startSeconds, endSeconds)` window WITHIN the
+ * section (ADR 0074 addendum, 2026-08-22). Each cue's own duration is `runtimeMinutesForText`
+ * over its own words, chained with `frontTimes` — the exact construction `derivedChapters`
+ * uses to turn a list of durations into cumulative starts, one level down. The last cue's
+ * window runs to the SECTION's own end, so held silence at the tail is not a caption-free gap.
+ */
+function captionCuesWithTiming(
+  sectionBody: string,
+  sectionId: string,
+  rules: { charactersPerLine: number; linesPerCaption: number },
+  wpm: number,
+  sectionDurationSeconds: number,
+): TimedCaptionCue[] {
+  const cues = captionsFromSections([{ id: sectionId, body: sectionBody }], rules)
+  const perCue = cues.map((cue) => runtimeMinutesForText(cue.lines.join(' '), wpm) * 60)
+  const { starts } = frontTimes(perCue)
+  return cues.map((cue, i) => ({
+    ...cue,
+    startSeconds: starts[i] ?? 0,
+    endSeconds: i + 1 < starts.length ? (starts[i + 1] ?? sectionDurationSeconds) : sectionDurationSeconds,
+  }))
+}
+
+/**
+ * The caption cue(s) ON SCREEN at `seconds` (§3). The section showing is `sectionAtFrontTime`;
+ * within it, only the cue whose own `[startSeconds, endSeconds)` window contains the
+ * section-relative position renders — so a paragraph's captions appear and disappear one at a
+ * time as the clock advances, instead of the whole section's text sitting there stuck until
+ * the next chapter boundary. Reuses `isActiveAt` and `frontTimes` unchanged.
+ */
 export function activeCaptionCues(
   doc: StudioDocument,
   chapters: readonly DerivedChapter[],
   seconds: number,
   rules: { charactersPerLine: number; linesPerCaption: number },
+  wpm: number,
 ): CaptionCue[] {
   const chapter = sectionAtFrontTime(chapters, seconds)
   if (!chapter) return []
   const section = doc.sections.find((candidate) => candidate.id === chapter.sectionId)
   if (!section) return []
-  return captionsFromSections([{ id: section.id, body: section.body }], rules)
+  const timed = captionCuesWithTiming(section.body, section.id, rules, wpm, chapter.durationSeconds)
+  const withinSection = seconds - chapter.startSeconds
+  return timed.filter((cue) => isActiveAt(cue, withinSection))
 }
 
 /** Which overlay layers this document actually carries — availability is DATA (ADR 0002). */
@@ -202,6 +276,7 @@ export function availableLayers(
   doc: StudioDocument,
   chapters: readonly DerivedChapter[],
   profile: DeliverablesProfile | null,
+  wpm: number,
 ): AvailableLayers {
   const deliverables = deliverablesOf(doc)
   const hasProse = doc.sections.some((section) => section.body.trim().length > 0)
@@ -209,7 +284,7 @@ export function availableLayers(
     captions: hasProse,
     'lower-third': screenNotesOfKind(deliverables, 'lower-third').length > 0,
     'quote-card': screenNotesOfKind(deliverables, 'quote-card').length > 0,
-    camera: cameraCutList(doc, chapters, profile).length > 0,
+    camera: cameraCutList(doc, chapters, profile, wpm).length > 0,
   }
 }
 

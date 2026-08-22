@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { type DerivedChapter, type StudioDocument } from '@katib/core'
+import { captionsFromSections, runtimeMinutesForText, type DerivedChapter, type StudioDocument } from '@katib/core'
 import { listDeliverablesProfiles } from '@katib/packs'
 import {
   GRAPHIC_WINDOW_SECONDS,
   activeCameraAt,
+  activeCaptionCues,
   availableLayers,
   cameraCutList,
   graphicOverlays,
@@ -13,6 +14,9 @@ import {
   seekTimeFromPercent,
   wallClockDriver,
 } from './preview'
+
+/** The speaking clock these fixtures are timed at, passed to every within-section deriver. */
+const WPM = 120
 
 const profile = listDeliverablesProfiles().find((p) => p.deliveryMarks.length > 0)!
 
@@ -72,59 +76,68 @@ describe('the preview seek math (Video.js seek-bar mapping)', () => {
   })
 })
 
-describe('graphic overlays — anchor front-time start + the cited bounded window', () => {
-  it('a lower third is up for GRAPHIC_WINDOW_SECONDS from its section start, and not outside it', () => {
-    const lt = graphicOverlays(doc, chapters, 'lower-third')[0]!
-    expect(lt.startSeconds).toBe(20) // section b's start
-    expect(lt.endSeconds).toBe(20 + GRAPHIC_WINDOW_SECONDS)
-    expect(isActiveAt(lt, 20)).toBe(true)
-    expect(isActiveAt(lt, 24.9)).toBe(true)
-    expect(isActiveAt(lt, 25)).toBe(false) // the window is half-open
-    expect(isActiveAt(lt, 19.9)).toBe(false)
+describe('graphic overlays — WITHIN-section anchor front-time + the cited bounded window', () => {
+  it('a lower third starts at its anchor’s within-section front-time, up for GRAPHIC_WINDOW_SECONDS', () => {
+    const lt = graphicOverlays(doc, chapters, 'lower-third', WPM)[0]!
+    // lt-b is anchored 3 chars ("And") into section b, so it starts AFTER b's start, not on it.
+    const withinB = runtimeMinutesForText('And', WPM) * 60
+    expect(lt.startSeconds).toBeGreaterThan(20)
+    expect(lt.startSeconds).toBeCloseTo(20 + withinB, 5)
+    expect(lt.endSeconds).toBeCloseTo(20 + withinB + GRAPHIC_WINDOW_SECONDS, 5)
+    expect(isActiveAt(lt, lt.startSeconds)).toBe(true)
+    expect(isActiveAt(lt, lt.endSeconds - 0.1)).toBe(true)
+    expect(isActiveAt(lt, lt.endSeconds)).toBe(false) // the window is half-open
+    expect(isActiveAt(lt, lt.startSeconds - 0.1)).toBe(false)
   })
 
-  it('a quote card takes its own kind and its own section start', () => {
-    const quotes = graphicOverlays(doc, chapters, 'quote-card')
+  it('a quote card takes its own kind and its own within-section start', () => {
+    const quotes = graphicOverlays(doc, chapters, 'quote-card', WPM)
     expect(quotes.map((q) => q.note.kind)).toEqual(['quote-card'])
-    expect(quotes[0]!.startSeconds).toBe(40) // section c's start
+    // qc-c is anchored 2 chars ("Th") into section c → c's start plus that within-section slice.
+    expect(quotes[0]!.startSeconds).toBeCloseTo(40 + runtimeMinutesForText('Th', WPM) * 60, 5)
+    expect(quotes[0]!.startSeconds).toBeGreaterThan(40)
   })
 
   it('drops a note whose anchor section has no clock', () => {
     const orphan = { ...doc, deliverables: { screenNotes: [
       { id: 'lt-x', kind: 'lower-third', anchor: anchor('missing', 0, 'a-x'), primary: 'X', secondary: 'Y', createdAt: '' },
     ] } } as unknown as StudioDocument
-    expect(graphicOverlays(orphan, chapters, 'lower-third')).toEqual([])
+    expect(graphicOverlays(orphan, chapters, 'lower-third', WPM)).toEqual([])
   })
 })
 
 describe('the camera-angle cut list — ShotRow.delivery walked in front-time order', () => {
-  it('one cut per delivery-bearing row, timed at its section start, ordered, labelled from the pack', () => {
-    const cuts = cameraCutList(doc, chapters, profile)
-    expect(cuts.map((c) => [c.seconds, c.deliveryId, c.label])).toEqual([
-      [0, 'delivery.to-camera-1', 'To camera 1'],
-      [20, 'delivery.to-camera-2', 'To camera 2'],
+  it('one cut per delivery-bearing row, timed at its within-section front-time, ordered, labelled from the pack', () => {
+    const cuts = cameraCutList(doc, chapters, profile, WPM)
+    expect(cuts.map((c) => [c.deliveryId, c.label])).toEqual([
+      ['delivery.to-camera-1', 'To camera 1'],
+      ['delivery.to-camera-2', 'To camera 2'],
     ])
+    // row-a is at section a's very start (offset 0); row-b sits one char into section b.
+    expect(cuts[0]!.seconds).toBeCloseTo(0, 5)
+    expect(cuts[1]!.seconds).toBeCloseTo(20 + runtimeMinutesForText('A', WPM) * 60, 5)
+    expect(cuts[1]!.seconds).toBeGreaterThan(20)
   })
 
   it('the live angle is the last cut at or before the instant, persisting between cuts', () => {
-    const cuts = cameraCutList(doc, chapters, profile)
+    const cuts = cameraCutList(doc, chapters, profile, WPM)
     expect(activeCameraAt(cuts, 0)?.deliveryId).toBe('delivery.to-camera-1')
-    expect(activeCameraAt(cuts, 10)?.deliveryId).toBe('delivery.to-camera-1') // persists
-    expect(activeCameraAt(cuts, 20)?.deliveryId).toBe('delivery.to-camera-2')
+    expect(activeCameraAt(cuts, 10)?.deliveryId).toBe('delivery.to-camera-1') // persists between cuts
+    expect(activeCameraAt(cuts, 21)?.deliveryId).toBe('delivery.to-camera-2') // after section b's cut
     expect(activeCameraAt(cuts, 59)?.deliveryId).toBe('delivery.to-camera-2') // persists to the end
     expect(activeCameraAt(cuts, -1)).toBeNull()
   })
 
   it('no cut list at all when the profile declares no delivery vocabulary (availability is DATA)', () => {
-    expect(cameraCutList(doc, chapters, null)).toEqual([])
+    expect(cameraCutList(doc, chapters, null, WPM)).toEqual([])
     const noMarks = { ...profile, deliveryMarks: [] }
-    expect(cameraCutList(doc, chapters, noMarks)).toEqual([])
+    expect(cameraCutList(doc, chapters, noMarks, WPM)).toEqual([])
   })
 })
 
 describe('available layers — a toggle only when the document carries that layer', () => {
   it('reads the four layers from the document, not from a hardcoded four', () => {
-    expect(availableLayers(doc, chapters, profile)).toEqual({
+    expect(availableLayers(doc, chapters, profile, WPM)).toEqual({
       captions: true,
       'lower-third': true,
       'quote-card': true,
@@ -134,7 +147,7 @@ describe('available layers — a toggle only when the document carries that laye
 
   it('a document with no shots and no notes offers only captions', () => {
     const bare = { ...doc, deliverables: {} } as unknown as StudioDocument
-    expect(availableLayers(bare, chapters, profile)).toEqual({
+    expect(availableLayers(bare, chapters, profile, WPM)).toEqual({
       captions: true,
       'lower-third': false,
       'quote-card': false,
@@ -148,7 +161,7 @@ describe('available layers — a toggle only when the document carries that laye
       sections: [{ id: 'a', title: 'A', body: '' }],
       deliverables: {},
     } as unknown as StudioDocument
-    expect(availableLayers(empty, chapters, profile).captions).toBe(false)
+    expect(availableLayers(empty, chapters, profile, WPM).captions).toBe(false)
   })
 })
 
@@ -174,5 +187,66 @@ describe('wallClockDriver — the isolation play fallback', () => {
     let ended = false
     wallClockDriver.start({ fromSeconds: 60, totalSeconds: 60, onFrame: () => {}, onEnd: () => { ended = true } })
     expect(ended).toBe(true)
+  })
+})
+
+describe('activeCaptionCues — per-cue WITHIN-section timing (ADR 0074 addendum, 2026-08-22)', () => {
+  /*
+   * This is the regression guard for the stuck-overlay bug the owner rejected the shipped
+   * player for. The OLD `activeCaptionCues` found which SECTION was showing and then
+   * returned `captionsFromSections(...)` for that section's ENTIRE body, unconditionally —
+   * every cue the section makes, all at once, unchanging until the next chapter boundary.
+   * Every fixture section above is a single short sentence (one cue), which is exactly why
+   * that bug shipped with tests green: a one-cue section can't tell "all cues at once" apart
+   * from "one cue at a time". This fixture is deliberately a multi-sentence paragraph so the
+   * two behaviours diverge, and every assertion below is written to FAIL against the old
+   * `return captionsFromSections(...)` shape (which would return all of `allCues`, not one).
+   */
+  const captionRules = { charactersPerLine: 42, linesPerCaption: 2 }
+  const paragraph =
+    'The night was cold. The crew waited by the gate. Nothing moved for an hour. Then the alarm went off.'
+  const capDoc = {
+    id: 'cap-doc',
+    title: 'Cap',
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [{ id: 'p', title: 'P', body: paragraph }],
+    deliverables: {},
+  } as unknown as StudioDocument
+  // One long, deliberately generous chapter — the fixture only needs a section with a
+  // known start and enough duration to hold every cue's own estimated window.
+  const capChapters: DerivedChapter[] = [
+    { sectionId: 'p', label: 'P', edited: false, startSeconds: 0, durationSeconds: 60, stamp: '00:00' },
+  ]
+
+  const allCues = captionsFromSections([{ id: 'p', body: paragraph }], captionRules)
+
+  it('the fixture actually makes several cues, or this test proves nothing', () => {
+    expect(allCues.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('shows ONLY the first cue early in the section — not the whole section at once', () => {
+    const shown = activeCaptionCues(capDoc, capChapters, 0.1, captionRules, WPM)
+    expect(shown.length).toBe(1)
+    expect(shown[0]!.index).toBe(allCues[0]!.index)
+  })
+
+  it('advancing the clock WITHIN the same section moves to a LATER cue, and the first one is gone', () => {
+    // A moment inside the third cue's own within-section window: the first two cues'
+    // own estimated durations, chained (the same `frontTimes` construction `preview.ts`
+    // uses), plus a hair further in.
+    const firstSeconds = runtimeMinutesForText(allCues[0]!.lines.join(' '), WPM) * 60
+    const secondSeconds = runtimeMinutesForText(allCues[1]!.lines.join(' '), WPM) * 60
+    const intoThirdCue = firstSeconds + secondSeconds + 0.05
+    const shown = activeCaptionCues(capDoc, capChapters, intoThirdCue, captionRules, WPM)
+    expect(shown.length).toBe(1)
+    expect(shown[0]!.index).toBe(allCues[2]!.index)
+    expect(shown.some((cue) => cue.index === allCues[0]!.index)).toBe(false)
+  })
+
+  it('never shows the whole section’s cues at once, at any sampled instant', () => {
+    for (let t = 0; t <= 60; t += 0.5) {
+      expect(activeCaptionCues(capDoc, capChapters, t, captionRules, WPM).length).toBeLessThanOrEqual(1)
+    }
   })
 })

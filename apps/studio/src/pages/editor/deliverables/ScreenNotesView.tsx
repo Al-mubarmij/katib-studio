@@ -382,6 +382,26 @@ function SourceOrigin({
 }
 
 /**
+ * The lower third's INNER markup — the name/role slot alone, no stage frame and no
+ * figcaption. The standalone {@link LowerThirdFrame} and the Preview lens's composited
+ * overlay (ADR 0074) both draw from this ONE definition, so the two can never diverge; the
+ * Preview lens supplies its own containing frame (the stage) and its own compact honesty
+ * note, rather than nesting a second 16:9 frame-plus-caption inside the player.
+ */
+export function LowerThirdContent({ note }: { note: ScreenNote }) {
+  return (
+    <div className="dl-frame__lower">
+      <span className="w-row-title dl-frame__line1" dir="auto">
+        {note.primary || 'Name'}
+      </span>
+      <span className="w-meta dl-frame__line2" dir="auto">
+        {note.secondary || 'Role'}
+      </span>
+    </div>
+  )
+}
+
+/**
  * A lower third, drawn as a frame with two slots. Deliberately crude: an obvious
  * placeholder rectangle, a stated aspect, and the words where they would sit. It says
  * it is a drawing, and it draws nothing it does not know.
@@ -390,14 +410,7 @@ export function LowerThirdFrame({ note }: { note: ScreenNote }) {
   return (
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
-        <div className="dl-frame__lower">
-          <span className="w-row-title dl-frame__line1" dir="auto">
-            {note.primary || 'Name'}
-          </span>
-          <span className="w-meta dl-frame__line2" dir="auto">
-            {note.secondary || 'Role'}
-          </span>
-        </div>
+        <LowerThirdContent note={note} />
       </div>
       <figcaption className="w-note dl-frame__caption">
         A drawing of where the words sit — not the graphic, and never a file.
@@ -407,13 +420,12 @@ export function LowerThirdFrame({ note }: { note: ScreenNote }) {
 }
 
 /**
- * A quote card, drawn the same honest way: a picture slot, the quote, who said it, and
- * where from. The picture SLOT is a labelled placeholder — the standard quote-graphic
- * look (a portrait beside the quotation) shown as a template, never a picture and never a
- * file (de-personalization #5, refining ADR 0025). The words are `quoteText`, the outside
+ * The quote card's INNER markup — the photo slot, quote, speaker and source, no stage
+ * frame and no figcaption. Shared by the standalone {@link QuoteCardFrame} and the Preview
+ * lens's overlay (ADR 0074) from one definition; the words are `quoteText`, the outside
  * voice the writer authored — never `anchor.quote`, which is the POSITION, not the text.
  */
-export function QuoteCardFrame({
+export function QuoteCardContent({
   note,
   doc,
   materialSource,
@@ -426,26 +438,46 @@ export function QuoteCardFrame({
   const speaker = note.primary.trim()
   const quote = note.quoteText?.trim() ?? ''
   return (
+    <div className="dl-frame__card">
+      <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
+      <div className="dl-frame__card-text">
+        <span className="w-prose dl-frame__quote" dir="auto">
+          {quote ? `“${quote}”` : 'The quote goes here'}
+        </span>
+        {speaker && (
+          <span className="w-row-title dl-frame__speaker" dir="auto">
+            {speaker}
+          </span>
+        )}
+        {source.text && (
+          <span className="w-meta dl-frame__source" dir="auto">
+            {source.text}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A quote card, drawn the same honest way: a picture slot, the quote, who said it, and
+ * where from. The picture SLOT is a labelled placeholder — the standard quote-graphic
+ * look (a portrait beside the quotation) shown as a template, never a picture and never a
+ * file (de-personalization #5, refining ADR 0025).
+ */
+export function QuoteCardFrame({
+  note,
+  doc,
+  materialSource,
+}: {
+  note: ScreenNote
+  doc: DeliverablesViewProps['document']
+  materialSource: (materialId: string) => string
+}) {
+  return (
     <figure className="dl-frame">
       <div className="dl-frame__stage" aria-hidden="true">
-        <div className="dl-frame__card">
-          <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
-          <div className="dl-frame__card-text">
-            <span className="w-prose dl-frame__quote" dir="auto">
-              {quote ? `“${quote}”` : 'The quote goes here'}
-            </span>
-            {speaker && (
-              <span className="w-row-title dl-frame__speaker" dir="auto">
-                {speaker}
-              </span>
-            )}
-            {source.text && (
-              <span className="w-meta dl-frame__source" dir="auto">
-                {source.text}
-              </span>
-            )}
-          </div>
-        </div>
+        <QuoteCardContent note={note} doc={doc} materialSource={materialSource} />
       </div>
       <figcaption className="w-note dl-frame__caption">
         A drawing of the words on a card — not the card, and never a file.
