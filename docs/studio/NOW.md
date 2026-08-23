@@ -1,5 +1,25 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P13 END-TO-END ACCEPTANCE: the YouTube video type works idea → Hand off in
+English AND Arabic, fresh-browser verified (Batch E). No functional defects.** A real
+project taken through the whole flow on my own `studio-verify` server (port 5176, isolated
+IndexedDB, separate from the owner's 5175), after the Batch-B completeness units (ADRs
+0103–0106). **English:** new project → typed script (52 words) → Hand off — the preflight
+reads LIVE state honestly (empty → "would stop"; with body → "can be written"; FR-U059,
+never a score), the three per-recipient preset buttons (unit 1, ADR 0103) render with correct
+tooltips and pre-fill the tick-list **availability-filtered** (empty deliverables left
+unticked), the packet generates (6 files, no error). **Arabic:** predominantly-Arabic content
+renders RTL (`direction: rtl`), the delivery-language picker **DEFAULTS to Arabic** (unit 2,
+ADR 0101's `documentIsPredominantlyArabic`), the Arabic packet generates (7 files, ASCII-slug
+filenames, and NO per-language caption file for a no-translation project — unit 5/ADR 0106
+correct). The generated ZIP's index CONTENT (runtime line, Arabic month, RTL column reversal)
+is covered by `publish.test.ts`, not opened visually — the `<a download>` is inert in this
+browser pane. **One minor observation, not a defect:** the in-app preflight wraps a localized
+Arabic item name in an English sentence template when Arabic is picked (an ADR 0102
+consequence; the delivered packet is fully Arabic). Full record:
+`reference/p13-end-to-end-acceptance-2026-08-23.md`. **The core YouTube-type goal is met;
+what remains is polish/debt (separator sweep, chrome-debt, RhythmTab placement), not core.**
+
 **2026-08-23 — PER-LANGUAGE CAPTION FILES IN THE HAND-OFF PACKET (B10, ADR 0106), gate
 green.** A project with translations (ADR 0053) now gets one extra caption file per
 language inside the packet's `captions/` folder, alongside the base draft — closing the
