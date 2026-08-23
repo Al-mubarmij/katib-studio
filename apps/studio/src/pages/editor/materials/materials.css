@@ -150,6 +150,17 @@
   gap: var(--w-space-2);
 }
 
+/* ---- Sourcing and Rights: the small named facts (ADR 0080, P5) ---------------- */
+
+.mr-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.mr-facts__title {
+  margin: 0;
+}
+
 /* ---- the links this source already carries ----------------------------------- */
 
 .mr-links {
@@ -471,6 +482,11 @@
    carries the mark's own look; its `title` (`MaterialReader.tsx`) states the mechanical
    fact — reused verbatim from the Help glossary, not a new sentence. */
 .mr-pane-section__usage {
+  flex: none;
+}
+/* The Rights fields' own expiry date (ADR 0080, P5 element 3) — a plain sibling stamp,
+   the same posture as the usage mark beside it, shown only once the writer has set one. */
+.mr-pane-section__expiry {
   flex: none;
 }
 /* Closed points along the reading direction; open points down — the same disclosure

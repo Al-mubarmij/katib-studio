@@ -274,7 +274,10 @@ const RESEARCH: HelpPage = {
   title: 'Research and sources',
   summary: 'Keeping sources, reading them beside the script, and saying which lines rest on which.',
   section: 'Writing',
-  keywords: ['materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused'],
+  keywords: [
+    'materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused',
+    'rights', 'licence', 'expiry', 'acquisition', 'unknowns',
+  ],
   blocks: [
     {
       kind: 'para',
@@ -302,6 +305,10 @@ const RESEARCH: HelpPage = {
         {
           term: 'Coverage',
           note: 'View ▸ Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
+        },
+        {
+          term: 'Sourcing and Rights',
+          note: 'A source also holds how you got it, any access limits, and what you don’t know about it — plus a licence, a restriction note and an optional expiry date. All writer-typed, never checked, and never used to permit or block anything.',
         },
       ],
     },

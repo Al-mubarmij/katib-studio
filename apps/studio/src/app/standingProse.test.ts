@@ -150,32 +150,32 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 300,
+    line: 340,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 309,
+    line: 349,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 357,
+    line: 397,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 476,
+    line: 516,
     classes: 'w-note pk-preview__disclaimer',
     reason: '"A drawing, not the real thing — and never a file" — ADR 0034 §5’s own named example, load-bearing.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 575,
+    line: 615,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },

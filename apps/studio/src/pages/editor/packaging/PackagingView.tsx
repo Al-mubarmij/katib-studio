@@ -14,7 +14,10 @@ import {
   setChapterLabel,
   setPackagingText,
   setPrimaryPackagingOption,
+  setSponsorField,
   sourceLines,
+  sponsorField,
+  sponsorshipLine,
   spokenWpm,
   thumbnailWordCount,
   updatePackagingOption,
@@ -242,6 +245,39 @@ export function PackagingView({
               </p>
             )}
 
+            {/* Who funded or supplied this, and what they restricted — the FTC's own
+                "material connection" question (16 CFR 255.5), filled in BEFORE "Add a
+                sponsorship line" below composes them. Left blank, that button appends
+                the same fixed fallback sentence it always has (P5, ADR 0080). The exact
+                `pk-field` shape this page's own Description/Options fields already use. */}
+            {profile.sponsorFields.map((field) => {
+              const labelId = `pk-sponsor-${field.id}-label`
+              const inputId = `pk-sponsor-${field.id}`
+              return (
+                <section className="pk-field" aria-labelledby={labelId} key={field.id}>
+                  <h3 className="w-view-title pk-field__title" id={labelId}>
+                    {field.label}
+                  </h3>
+                  <p className="w-meta pk-field__meta">{field.help}</p>
+                  <input
+                    id={inputId}
+                    className="ed-input ed-input--well pk-input"
+                    type="text"
+                    dir="auto"
+                    value={sponsorField(packaging, field.id)}
+                    placeholder={field.placeholder}
+                    aria-labelledby={labelId}
+                    onChange={(event) =>
+                      onEdit(
+                        (current) => setSponsorField(current, field.id, event.target.value),
+                        `packaging:sponsor:${field.id}`,
+                      )
+                    }
+                  />
+                </section>
+              )
+            })}
+
             <div className="pk-actions">
               <button
                 type="button"
@@ -283,7 +319,10 @@ export function PackagingView({
                     setPackagingText(
                       current,
                       'description',
-                      appendToDescription(current.description, profile.disclosureLine),
+                      appendToDescription(
+                        current.description,
+                        sponsorshipLine(profile.disclosureLine, current.sponsor),
+                      ),
                     ),
                   )
                 }
@@ -291,6 +330,7 @@ export function PackagingView({
                 Add a sponsorship line
               </button>
             </div>
+
             {/* The FTC line STAYS, and shortened rather than moved. It is not an
                 explanation of a feature — it makes the button above it honest: a writer
                 who presses "Add a sponsorship line" and reads nothing could reasonably

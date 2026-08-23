@@ -370,6 +370,30 @@ describe('the Packaging node (ADR 0024)', () => {
     expect(host?.textContent).toMatch(/in the video itself/i)
   })
 
+  // P5 (ADR 0080): "who funded/supplied" and "what they restricted" compose into the
+  // button's line once either is filled, in place of the one fixed fallback sentence.
+  it('composes who funded this and what they restricted into the sponsorship line', async () => {
+    await openPackaging()
+    const funder = q<HTMLInputElement>('#pk-sponsor-funder')
+    const restriction = q<HTMLInputElement>('#pk-sponsor-restriction')
+    setValue(funder, 'Acme Co.')
+    setValue(restriction, 'They had no editorial control over the script.')
+    act(() => button('Add a sponsorship line').click())
+    const description = packagingOf(studio().activeDocument!).description
+    expect(description).toContain('This video is sponsored by Acme Co.')
+    expect(description).toContain('They had no editorial control over the script.')
+    // The fixed fallback line is the FALLBACK, not appended alongside the composed one.
+    expect(description).not.toContain('Thank you to [sponsor]')
+  })
+
+  it('falls back to the fixed disclosure line when neither sponsor field is filled', async () => {
+    await openPackaging()
+    act(() => button('Add a sponsorship line').click())
+    expect(packagingOf(studio().activeDocument!).description).toContain(
+      'This video is sponsored. Thank you to [sponsor] for supporting the channel.',
+    )
+  })
+
   it('marks where “Show more” falls, and says it is an estimate', async () => {
     await openPackaging()
     const description = q<HTMLTextAreaElement>('.pk-textarea--tall')

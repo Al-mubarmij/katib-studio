@@ -163,6 +163,40 @@ export interface MaterialItem {
   source: string
   /** The material's text: a quote, an excerpt, or a note. */
   body: string
+  /**
+   * How this was obtained, in the writer's own words — DACS's Acquisition element
+   * ("Gift of X, date" / "Purchased from X, date"), and also where an archival "we don't
+   * know" belongs: SLAM's own practice records an unidentified source as "Private
+   * collection" or "Unidentified [dealer/creator]" rather than inventing a provenance
+   * (ADR 0080, P5 element 4/5 — `reference/p5-grounding-2026-08-22.md`). Optional,
+   * residue-free.
+   */
+  acquisition?: string
+  /**
+   * Any limit on access or re-verification — DACS's Conditions Governing Access, e.g. an
+   * embargo or a source that has since gone offline. Never a gate: nothing here refuses
+   * to open, package or hand off a script (ADR 0080, P5 element 4).
+   */
+  accessLimits?: string
+  /**
+   * What is not known about this source, in the writer's own words — First Draft News'
+   * own practice: name the gap rather than presenting an unexamined item as uniformly
+   * solid (ADR 0080, P5 element 4). Never resolved or checked by the studio.
+   */
+  unknowns?: string
+  /**
+   * From whom, and under what licence — DAM/stock-footage practice (Aprimo), the same
+   * "Gift of X" / "Purchased from X" phrasing DACS uses for acquisition, here for the
+   * REUSE-RIGHTS question rather than the evidentiary one (ADR 0080, P5 element 3).
+   */
+  licenceSource?: string
+  /** Any restriction on reuse, in the writer's own words. Never enforced (ADR 0004). */
+  licenceNote?: string
+  /**
+   * When the licence expires, as an ISO date. Pull-only reference: read, never enforced
+   * — no export, no publish step and no hand-off gate checks it (ADR 0080, P5 element 3).
+   */
+  expiresOn?: string
 }
 
 /**
@@ -2087,18 +2121,46 @@ export function addMaterial(doc: StudioDocument, item: MaterialItem): StudioDocu
   return { ...doc, materials: [...(doc.materials ?? []), item] }
 }
 
-/** Patch a material's title/source/body. Returns the same doc reference if nothing matched. */
+/** Every optional Material fact that is residue-free — blanking one deletes its key. */
+const RESIDUE_FREE_MATERIAL_FIELDS = [
+  'acquisition',
+  'accessLimits',
+  'unknowns',
+  'licenceSource',
+  'licenceNote',
+  'expiresOn',
+] as const
+
+/** Patch a material's fields. Returns the same doc reference if nothing matched. */
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: { title?: string; source?: string; body?: string },
+  patch: {
+    title?: string
+    source?: string
+    body?: string
+    acquisition?: string
+    accessLimits?: string
+    unknowns?: string
+    licenceSource?: string
+    licenceNote?: string
+    expiresOn?: string
+  },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false
   const next = materials.map((m) => {
     if (m.id !== id) return m
     changed = true
-    return { ...m, ...patch }
+    // The optional facts are residue-free: blanking one DELETES the key rather than
+    // storing an empty string, so a material given a licence note and then cleared of it
+    // is byte-identical to one that never had it (the same posture `quotation`/`rights`
+    // had before A4, ADR 0077). Title/source/body stay plain assignment.
+    const merged: MaterialItem = { ...m, ...patch }
+    for (const field of RESIDUE_FREE_MATERIAL_FIELDS) {
+      if (patch[field] !== undefined && patch[field]!.trim() === '') delete merged[field]
+    }
+    return merged
   })
   if (!changed) return doc
   const updated = { ...doc, materials: next }

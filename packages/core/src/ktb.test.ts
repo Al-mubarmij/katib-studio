@@ -33,6 +33,7 @@ import {
   primaryOptionText,
   setChapterLabel,
   setPackagingText,
+  setSponsorField,
   setPrimaryPackagingOption,
   updatePackagingOption,
 } from './packaging'
@@ -453,6 +454,7 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     record = setPackagingText(record, 'tags', 'one, two')
     record = setPackagingText(record, 'pinnedComment', 'Timestamps below.')
     record = setChapterLabel(record, 'section', 'Why I quit')
+    record = setSponsorField(record, 'funder', 'Acme Co.')
     document.packaging = (packaging ?? record) as typeof record
     return {
       ktbFormatVersion: 1,
@@ -475,6 +477,7 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     expect(packaging.tags).toBe('one, two')
     expect(packaging.pinnedComment).toBe('Timestamps below.')
     expect(packaging.chapterLabels).toEqual({ section: 'Why I quit' })
+    expect(packaging.sponsor).toEqual({ funder: 'Acme Co.' })
   })
 
   it('refuses a chosen mark that names an option the file does not contain', () => {
@@ -819,6 +822,33 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
     expect(Object.keys(parsed.documents[0]!.materials![0]!).sort()).toEqual([
       'body', 'id', 'source', 'title',
     ])
+  })
+
+  it('round-trips the six P5 Sourcing/Rights facts (ADR 0080)', () => {
+    const document = scripted()
+    document.materials = [
+      {
+        id: 'm1',
+        title: 'The report',
+        source: 'example.org',
+        body: 'My own note',
+        acquisition: 'Gift of Jane Doe, 2026',
+        accessLimits: 'Source has since deleted this',
+        unknowns: 'Can’t confirm the original date',
+        licenceSource: 'Purchased from Shutterstock, 2026',
+        licenceNote: 'Web use only, no broadcast',
+        expiresOn: '2026-09-01',
+      },
+    ]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(parsed.documents[0]?.materials?.[0]).toMatchObject({
+      acquisition: 'Gift of Jane Doe, 2026',
+      accessLimits: 'Source has since deleted this',
+      unknowns: 'Can’t confirm the original date',
+      licenceSource: 'Purchased from Shutterstock, 2026',
+      licenceNote: 'Web use only, no broadcast',
+      expiresOn: '2026-09-01',
+    })
   })
 })
 

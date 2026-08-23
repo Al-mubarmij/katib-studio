@@ -10,6 +10,12 @@
  * full page's now-duplicate "Read beside" toggle (Google Docs' and Notion's single
  * open/close control, plus ADR 0039 turned back on this feature — the masthead chip,
  * View ▸ Read beside and the tree row's context menu already carry the same fact).
+ *
+ * Precedent (P5, ADR 0080): research/sourcing-disclosure-and-material-facts.md — the
+ * Sourcing/Rights fact groups below transcribe DACS (Describing Archives: A Content
+ * Standard) Acquisition and Conditions Governing Access, First Draft News' named-unknown
+ * practice, and DAM/stock-footage licence-and-expiry tracking (Aprimo), all onto this
+ * same field-stack slot the cut `rights` field (A4, ADR 0077) left empty.
  */
 /**
  * THE RESEARCH READING SURFACE (ADR 0031, reworked by ADR 0040) — a Material's body at
@@ -41,11 +47,13 @@
  *     all present the reference surface as a real editor, and every Materials field
  *     already rides the provider's edit ledger wherever it is mounted (ADR 0024), so
  *     there was never a "whose caret owns ⌘Z" question to answer. So there is now
- *     exactly ONE editable field stack — Title · Source · body, plus the passage-links
- *     block — mounted twice: `MaterialView`'s full page, and each expanded section of
- *     the pane's accordion. (A4, ADR 0077, cut the stack's other two fields, Direct
- *     quotation and Rights — neither had a real consumer worth the promise of rigor
- *     they made.)
+ *     exactly ONE editable field stack — Title · Source · body · Sourcing · Rights,
+ *     plus the passage-links block — mounted twice: `MaterialView`'s full page, and each
+ *     expanded section of the pane's accordion. (A4, ADR 0077, cut the stack's other two
+ *     fields, Direct quotation and Rights — neither had a real consumer worth the
+ *     promise of rigor they made. P5, ADR 0080, re-scoped Rights from scratch as a small
+ *     named set rather than one free-text line, and added Sourcing alongside it — how a
+ *     Material was acquired, its access limits, and its named unknowns.)
  *  2. **The dock's Materials section is gone.** A material is now LISTED only in the
  *     project tree (`ProjectTree.tsx`), EDITED in `MaterialView` or the pane, and READ
  *     beside the script in the pane. The pane's own header carries the usage filter
@@ -144,6 +152,12 @@ export interface MaterialPatch {
   title?: string
   source?: string
   body?: string
+  acquisition?: string
+  accessLimits?: string
+  unknowns?: string
+  licenceSource?: string
+  licenceNote?: string
+  expiresOn?: string
 }
 
 /** The name a Material shows under. Never an id — ADR 0013's "internal names never render". */
@@ -391,6 +405,120 @@ function PassageLinks({
   )
 }
 
+/* ---- Sourcing and Rights: the small named facts P5 re-scoped Rights into ------
+ * (ADR 0080, elements 3/4). A4 (ADR 0077) cut the one free-text `rights` field for
+ * having zero live consumers and promising a rigor the studio never backed. P5's own
+ * grounding traced the real-world shape a rights tracker actually needs — DAM/
+ * stock-footage licence-and-expiry practice (Aprimo), and DACS' (Describing Archives: A
+ * Content Standard) named Acquisition and Conditions-Governing-Access elements — and it
+ * is a SHORT NAMED SET, not one line. Every field here is a plain `<input>`, writer-typed
+ * and never checked: no field permits or refuses anything, and the expiry date is
+ * PULL-ONLY reference — read, never enforced (no export, no publish step, no hand-off
+ * gate reads it).
+ */
+
+/** One short, named fact — always a single `<input>`, never a document of its own. */
+function MaterialFactField({
+  id,
+  label,
+  value,
+  placeholder,
+  type = 'text',
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  placeholder?: string
+  type?: 'text' | 'date'
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="mr-field">
+      <label className="w-label mr-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className="w-meta mr-field__input"
+        type={type}
+        value={value}
+        dir={type === 'date' ? undefined : 'auto'}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  )
+}
+
+function MaterialFacts({
+  material,
+  idPrefix,
+  onEdit,
+}: {
+  material: MaterialItem
+  idPrefix: string
+  onEdit: MaterialReaderProps['onEdit']
+}) {
+  return (
+    <>
+      {/* How it was acquired, its access limits, and its named unknowns (INTEL-002's
+          take-now slice) — the evidentiary question: how solid is this as a source. */}
+      <section className="mr-facts">
+        <h3 className="w-card-title mr-facts__title">Sourcing</h3>
+        <MaterialFactField
+          id={`${idPrefix}-acquisition`}
+          label="How you got this"
+          value={material.acquisition ?? ''}
+          placeholder="e.g. Gift of Jane Doe, 2026 · Private collection, name withheld"
+          onChange={(value) => onEdit(material.id, { acquisition: value })}
+        />
+        <MaterialFactField
+          id={`${idPrefix}-access-limits`}
+          label="Access limits"
+          value={material.accessLimits ?? ''}
+          placeholder="e.g. Source has since deleted this"
+          onChange={(value) => onEdit(material.id, { accessLimits: value })}
+        />
+        <MaterialFactField
+          id={`${idPrefix}-unknowns`}
+          label="What you don’t know about this"
+          value={material.unknowns ?? ''}
+          placeholder="e.g. Can’t confirm the original date"
+          onChange={(value) => onEdit(material.id, { unknowns: value })}
+        />
+      </section>
+
+      {/* Under what licence, from whom, and until when (ROOM-019's take-now slice) — the
+          reuse-rights question: can this go in the video, and for how long. */}
+      <section className="mr-facts">
+        <h3 className="w-card-title mr-facts__title">Rights</h3>
+        <MaterialFactField
+          id={`${idPrefix}-licence-source`}
+          label="Licence"
+          value={material.licenceSource ?? ''}
+          placeholder="e.g. Purchased from Shutterstock, 2026"
+          onChange={(value) => onEdit(material.id, { licenceSource: value })}
+        />
+        <MaterialFactField
+          id={`${idPrefix}-licence-note`}
+          label="Restrictions"
+          value={material.licenceNote ?? ''}
+          placeholder="e.g. Web use only, no broadcast"
+          onChange={(value) => onEdit(material.id, { licenceNote: value })}
+        />
+        <MaterialFactField
+          id={`${idPrefix}-expires-on`}
+          label="Expires"
+          value={material.expiresOn ?? ''}
+          type="date"
+          onChange={(value) => onEdit(material.id, { expiresOn: value })}
+        />
+      </section>
+    </>
+  )
+}
+
 /* ---- the shared field stack: Title · Source · body --------------------------
  * ADR 0040's second addendum made the pane editable, so there is now exactly ONE
  * rendering of a Material's editable fields — this one — mounted twice: `MaterialView`
@@ -495,6 +623,8 @@ function MaterialFieldStack({
         onSelectionChange={onSelectionChange}
         onLinked={onLinked}
       />
+
+      <MaterialFacts material={material} idPrefix={idPrefix} onEdit={onEdit} />
 
       <PassageLinks
         material={material}
@@ -660,6 +790,16 @@ const USAGE_STAMP_TITLE =
   'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.'
 
 /**
+ * The Rights field's expiry date (ADR 0080, P5 element 3), surfaced beside a Material's
+ * row the same way the used/unused mark already is — but only once the writer has SET
+ * one: unlike the derived usage mark, an expiry is a fact the writer typed, and showing
+ * "no expiry set" on every row that has never tracked rights would be noise rather than
+ * a fact worth a stamp. Pull-only reference — stated, never enforced (ADR 0004).
+ */
+const EXPIRY_STAMP_TITLE =
+  'A licence expiry you typed on the Rights fields below. Read-only reference — nothing here is enforced, exported or checked.'
+
+/**
  * ONE material's row in the pane's accordion, mirroring `NavigatorDock`'s `DockSection`
  * markup and ARIA exactly (ADR 0040 §1) — the same APG Accordion pattern, its second
  * surface: a heading whose only content is the toggle button, then the region that
@@ -745,6 +885,11 @@ function PaneSection({
         <span className="w-stamp mr-pane-section__usage" title={USAGE_STAMP_TITLE}>
           {used ? 'Used' : 'Unused'}
         </span>
+        {material.expiresOn && (
+          <span className="w-stamp mr-pane-section__expiry" title={EXPIRY_STAMP_TITLE}>
+            Expires {material.expiresOn}
+          </span>
+        )}
       </h3>
       <div
         id={regionId}

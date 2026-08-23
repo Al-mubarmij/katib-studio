@@ -19,7 +19,10 @@ import {
   setChapterLabel,
   setPackagingText,
   setPrimaryPackagingOption,
+  setSponsorField,
   sourceLines,
+  sponsorField,
+  sponsorshipLine,
   thumbnailWordCount,
   sectionAtFrontTime,
   updatePackagingOption,
@@ -383,6 +386,58 @@ describe('chapter labels', () => {
   })
 })
 
+describe('sponsor-disclosure fields (P5, ADR 0080)', () => {
+  it('reads an unset field as empty, and writes/reads it back by id', () => {
+    const packaging = setSponsorField(emptyPackaging(ids('o')), 'funder', 'Acme Co.')
+    expect(sponsorField(packaging, 'funder')).toBe('Acme Co.')
+    expect(sponsorField(packaging, 'restriction')).toBe('')
+  })
+
+  it('blanking a field deletes its key rather than storing an empty string', () => {
+    let packaging = setSponsorField(emptyPackaging(ids('o')), 'funder', 'Acme Co.')
+    expect(packaging.sponsor).toEqual({ funder: 'Acme Co.' })
+    packaging = setSponsorField(packaging, 'funder', '   ')
+    expect(packaging.sponsor).toBeUndefined()
+  })
+
+  it('is a no-op (same reference) when the text has not moved', () => {
+    const packaging = setSponsorField(emptyPackaging(ids('o')), 'funder', 'Acme Co.')
+    expect(setSponsorField(packaging, 'funder', 'Acme Co.')).toBe(packaging)
+  })
+
+  it('counts as non-empty packaging once a sponsor field is set', () => {
+    const packaging = setSponsorField(emptyPackaging(ids('o')), 'funder', 'Acme Co.')
+    expect(isPackagingEmpty(packaging)).toBe(false)
+  })
+})
+
+describe('sponsorshipLine (P5, ADR 0080)', () => {
+  const FALLBACK = 'This video is sponsored. Thank you to [sponsor] for supporting the channel.'
+
+  it('returns the fixed fallback line when neither field is filled', () => {
+    expect(sponsorshipLine(FALLBACK, undefined)).toBe(FALLBACK)
+    expect(sponsorshipLine(FALLBACK, {})).toBe(FALLBACK)
+  })
+
+  it('composes the funder into its own sentence, in place of the fallback', () => {
+    expect(sponsorshipLine(FALLBACK, { funder: 'Acme Co.' })).toBe(
+      'This video is sponsored by Acme Co.',
+    )
+  })
+
+  it('appends the restriction as the writer’s own sentence, unchanged', () => {
+    expect(
+      sponsorshipLine(FALLBACK, { funder: 'Acme Co.', restriction: 'No editorial control.' }),
+    ).toBe('This video is sponsored by Acme Co. No editorial control.')
+  })
+
+  it('states a restriction even with no named funder', () => {
+    expect(sponsorshipLine(FALLBACK, { restriction: 'No editorial control.' })).toBe(
+      'This video is sponsored. No editorial control.',
+    )
+  })
+})
+
 describe('remapPackaging (Duplicate and .ktb import)', () => {
   it('remints option ids, re-points the primary marks, and re-keys the chapter labels', () => {
     let packaging = emptyPackaging(ids('o'))
@@ -412,6 +467,12 @@ describe('remapPackaging (Duplicate and .ktb import)', () => {
     expect(Object.keys(copied.chapterLabels ?? {})).toEqual([copy.sections[0]!.id])
     // A copy shares no owned id with its source.
     expect(copied.titles.map((option) => option.id)).not.toContain('o1')
+  })
+
+  it('carries sponsor fields through unchanged — they key by field id, not by a minted id', () => {
+    let packaging = setSponsorField(emptyPackaging(ids('o')), 'funder', 'Acme Co.')
+    const copy = remapPackaging(packaging, () => ids('n')(), (id) => `new-${id}`)
+    expect(copy.sponsor).toEqual({ funder: 'Acme Co.' })
   })
 
   it('leaves a document with no packaging without one', () => {

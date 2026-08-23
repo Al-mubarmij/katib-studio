@@ -25,6 +25,12 @@ const allowed = new Set(['shipped', 'next', 'sequenced', 'candidate', 'owner-dec
 // separate A4 decision; FR-U251 was `candidate` but its premise (a Material carries
 // Rights) is now gone. `MaterialItem` no longer has `quotation`/`rights` at all — a
 // genuine cut, not a bound narrowing.
+// ADR 0080 (2026-08-23, Phase 5's remaining items) moves FR-U250 back OUT of this set —
+// see `current.shipped` below. A4's own row named this ahead of time: the rights tracker
+// (ROOM-019), "when built, is re-scoped from scratch rather than inheriting" the cut
+// field. It has now been built (licenceSource/licenceNote/expiresOn), so the CAPABILITY
+// — not the one field A4 cut — is shipped again. FR-U166 and FR-U251 are untouched and
+// stay here.
 const cut = new Set([
   // AI — out of scope (17 clearly-AI + 2 borderline the owner archived on 2026-08-21)
   'FR-U068', 'FR-U070', 'FR-U122', 'FR-U235', 'FR-U239', 'FR-U241', 'FR-U275', 'FR-U176', 'FR-U245',
@@ -34,8 +40,8 @@ const cut = new Set([
   'FR-U032', 'FR-U205', 'FR-U095', 'FR-U156', 'FR-U094',
   // Group 6 rows the owner cut, and the stale shipped row (code removed by ADR 0053)
   'FR-U033', 'FR-U258', 'FR-U267',
-  // A4 (ADR 0077) — Direct quotation and Rights cut from Material
-  'FR-U166', 'FR-U250', 'FR-U251',
+  // A4 (ADR 0077) — Direct quotation cut from Material, and rights-travel's premise gone
+  'FR-U166', 'FR-U251',
 ]);
 const current = {
   // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
@@ -45,7 +51,8 @@ const current = {
   // built. FR-U166 shipped and its row's evidence widened (ADR 0032 wired the
   // recorded Direct quotation to a quote card's text), then A4 (ADR 0077, 2026-08-23)
   // cut the field outright and moved FR-U166/FR-U250 to `cut/out-of-scope` — see the
-  // `cut` set above.
+  // `cut` set above. FR-U250 later moved back here (ADR 0080) once the re-scoped
+  // capability shipped; FR-U166 was not rebuilt and stays cut.
   // N6 (ADR 0034) adds the two rows that phase exists for: FR-U066, bounded to the five
   // Preferences categories actually built (Shortcuts SHOWS keys and does not rebind
   // them; Backups states facts and offers no control), and FR-U229, bounded to the
@@ -56,11 +63,14 @@ const current = {
   // (ADR 0053 removed the transcript code, so its "shipped" had gone stale); and FR-U059,
   // which LEAVES `sequenced` — the writer-facing report before the hand off, built on
   // the packet engine's own preflight and never a score.
+  // ADR 0080 (2026-08-23, Phase 5's remaining items) adds FR-U250 back: re-scoped from
+  // scratch into three named fields (licenceSource/licenceNote/expiresOn), bounded to
+  // pull-only reference — see the `cut` set's own note above.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179',
     'FR-U008', 'FR-U066', 'FR-U229',
-    'FR-U059', 'FR-U264',
+    'FR-U059', 'FR-U264', 'FR-U250',
   ]),
   next: new Set(),
   sequenced: new Set(['FR-U184', 'FR-U185']),

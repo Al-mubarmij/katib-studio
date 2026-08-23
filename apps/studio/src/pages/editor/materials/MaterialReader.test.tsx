@@ -146,7 +146,18 @@ describe('a Material gets a real reading surface', () => {
     expect(body().value).toContain('positive void coefficient')
     expect(body().readOnly).toBe(false)
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Title', 'Source'])
+    // Title · Source, then the Sourcing and Rights fact fields P5 added (ADR 0080)
+    // in the same slot A4 (ADR 0077) left empty.
+    expect(labels).toEqual([
+      'Title',
+      'Source',
+      'How you got this',
+      'Access limits',
+      'What you don’t know about this',
+      'Licence',
+      'Restrictions',
+      'Expires',
+    ])
   })
 
   // The 2026-08-21 audit's (k): the full page used to carry its OWN "Read beside the
@@ -403,7 +414,15 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     // accordion header's own name right below it. The header is now the one place the
     // pane reads AND renames the title, so the field stack omits its copy here.
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Source'])
+    expect(labels).toEqual([
+      'Source',
+      'How you got this',
+      'Access limits',
+      'What you don’t know about this',
+      'Licence',
+      'Restrictions',
+      'Expires',
+    ])
     expect(host.querySelector('#mr-pane-m1-title')).toBeNull()
   })
 
@@ -478,6 +497,34 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     expect(onEdit).toHaveBeenCalledWith('m1', { source: 'A new citation' })
   })
 
+  // P5 (ADR 0080): the Sourcing and Rights facts re-scoped from the cut `rights` field
+  // (A4, ADR 0077) — plain inputs, the same edit route every other field on this stack
+  // already uses.
+  it('types into each Sourcing and Rights field, and every one reaches onEdit by its own key', () => {
+    const onEdit = vi.fn()
+    renderPane({ expandedIds: new Set(['m1']), onEdit })
+    const inputDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+    // `expires-on` is a real `type="date"` input — jsdom (rightly) refuses a non-date
+    // string and leaves its value unchanged, so it gets its own valid ISO date rather
+    // than the plain fields' generic probe text.
+    const cases: [string, keyof MaterialItem, string][] = [
+      ['#mr-pane-m1-acquisition', 'acquisition', 'a value'],
+      ['#mr-pane-m1-access-limits', 'accessLimits', 'a value'],
+      ['#mr-pane-m1-unknowns', 'unknowns', 'a value'],
+      ['#mr-pane-m1-licence-source', 'licenceSource', 'a value'],
+      ['#mr-pane-m1-licence-note', 'licenceNote', 'a value'],
+      ['#mr-pane-m1-expires-on', 'expiresOn', '2026-09-01'],
+    ]
+    for (const [selector, field, value] of cases) {
+      const input = host.querySelector<HTMLInputElement>(selector)!
+      act(() => {
+        inputDescriptor.set?.call(input, value)
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
+      })
+      expect(onEdit).toHaveBeenCalledWith('m1', { [field]: value })
+    }
+  })
+
   it('keeps the full page and the pane\'s own DOM ids apart, so a global lookup cannot focus the wrong mount', () => {
     renderPane({ expandedIds: new Set(['m1']) })
     expect(host.querySelector('#mr-pane-m1-source')).not.toBeNull()
@@ -521,6 +568,18 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
     const headings = [...host.querySelectorAll('.mr-pane-section__heading')]
     expect(headings[0]?.querySelector('.mr-pane-section__usage')?.textContent).toBe('Used')
     expect(headings[1]?.querySelector('.mr-pane-section__usage')?.textContent).toBe('Unused')
+  })
+
+  // P5 (ADR 0080, element 3): a stated fact beside the row, the same posture as the
+  // used/unused mark — but only once the writer has actually set one, never "no expiry
+  // set" on every row that has never tracked rights.
+  it('shows an expiry stamp only for a material that has one set', () => {
+    renderPane({ materials: [{ ...MATERIAL, expiresOn: '2026-09-01' }, MATERIAL_B], usage })
+    const headings = [...host.querySelectorAll('.mr-pane-section__heading')]
+    expect(headings[0]?.querySelector('.mr-pane-section__expiry')?.textContent).toBe(
+      'Expires 2026-09-01',
+    )
+    expect(headings[1]?.querySelector('.mr-pane-section__expiry')).toBeNull()
   })
 
   it('filters which sections render, All · Used · Unused, with radio semantics', () => {

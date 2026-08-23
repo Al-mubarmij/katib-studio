@@ -65,6 +65,14 @@ export interface Packaging {
    * chapter — the label is an override, not a copy.
    */
   chapterLabels?: Record<string, string>
+  /**
+   * The sponsor-disclosure fields the destination profile declares (P5, ADR 0080), keyed
+   * by the profile's own field id — the SAME plain-keyed-bag shape `Brief.fields` uses,
+   * for the same reason: the keys belong to pack DATA, not to this record. Absent or
+   * empty means "compose the profile's fallback `disclosureLine` instead" (`sponsorshipLine`,
+   * below). Residue-free: blanking a field deletes its key.
+   */
+  sponsor?: Record<string, string>
 }
 
 /**
@@ -196,6 +204,8 @@ export function packagingOf(doc: { packaging?: unknown }): Packaging {
   if (primaryThumbnailTextId) packaging.primaryThumbnailTextId = primaryThumbnailTextId
   const chapterLabels = readLabels(value.chapterLabels)
   if (chapterLabels) packaging.chapterLabels = chapterLabels
+  const sponsor = readLabels(value.sponsor)
+  if (sponsor) packaging.sponsor = sponsor
   return packaging
 }
 
@@ -207,7 +217,8 @@ export function isPackagingEmpty(packaging: Packaging): boolean {
     packaging.description.trim() === '' &&
     packaging.tags.trim() === '' &&
     packaging.pinnedComment.trim() === '' &&
-    packaging.chapterLabels === undefined
+    packaging.chapterLabels === undefined &&
+    packaging.sponsor === undefined
   )
 }
 
@@ -342,6 +353,34 @@ export function setChapterLabel(
   return packagingNext
 }
 
+/** One sponsor-disclosure field's text, or `''` when it has never been written. */
+export function sponsorField(packaging: Packaging, fieldId: string): string {
+  return packaging.sponsor?.[fieldId] ?? ''
+}
+
+/**
+ * Write one sponsor-disclosure field (P5, ADR 0080). Blanking it DELETES the key rather
+ * than storing an empty string — the same residue-free posture `setChapterLabel` and
+ * `Brief`'s own `setBriefField` take, so a field filled in and cleared again is
+ * byte-identical to one that was never touched.
+ */
+export function setSponsorField(packaging: Packaging, fieldId: string, text: string): Packaging {
+  const current = packaging.sponsor?.[fieldId]
+  const next = text.trim()
+  if (!next) {
+    if (current === undefined) return packaging
+    const sponsor = { ...packaging.sponsor }
+    delete sponsor[fieldId]
+    const remaining = Object.keys(sponsor).length > 0 ? sponsor : undefined
+    const packagingNext: Packaging = { ...packaging }
+    if (remaining) packagingNext.sponsor = remaining
+    else delete packagingNext.sponsor
+    return packagingNext
+  }
+  if (current === text) return packaging
+  return { ...packaging, sponsor: { ...packaging.sponsor, [fieldId]: text } }
+}
+
 /**
  * Re-mint a packaging record's owned ids and re-point its section references — the
  * move a document Duplicate makes.
@@ -385,6 +424,10 @@ export function remapPackaging(
     }
     next.chapterLabels = labels
   }
+  // Sponsor fields (P5, ADR 0080) key by the profile's own static field id, not by a
+  // section or option id that a duplicate remints — carried through unchanged, the same
+  // way `Brief.fields` needs no remap at all.
+  if (packaging.sponsor) next.sponsor = packaging.sponsor
   return next
 }
 
@@ -658,6 +701,33 @@ export function sourceLines(materials: readonly MaterialItem[]): string {
     })
     .filter((line): line is string => line !== null)
     .join('\n')
+}
+
+/**
+ * The sponsorship line "Add a sponsorship line" appends (P5, ADR 0080) — the profile's
+ * fixed `disclosureLine` composed from the writer's own `funder`/`restriction` fields
+ * once either is filled, or the fallback fixed sentence when neither is (so an empty
+ * project still gets a reasonable starting line, matching the Brief's own "an empty
+ * brief is a good brief" rule). Takes the two well-known field ids directly, the same
+ * way `chapterLines`/`sourceLines` take a known shape rather than an arbitrary one — a
+ * second destination profile that wants composition names its own fields `funder` and
+ * `restriction` too, the same contract `chapterLabels` fields key by section id.
+ *
+ * Plain sentence-joining, not grammar: the writer's own words for the restriction are
+ * appended as their own sentence rather than folded into the first one, matching how
+ * every other composer here (`sourceLines`, `chapterLines`) joins the writer's own text
+ * rather than rewriting it.
+ */
+export function sponsorshipLine(disclosureLine: string, sponsor: Record<string, string> | undefined): string {
+  const funder = (sponsor?.funder ?? '').trim()
+  const restriction = (sponsor?.restriction ?? '').trim()
+  if (!funder && !restriction) return disclosureLine
+  // A funder's own name often already ends in a stop ("Acme Co.", "Acme Inc."): only add
+  // the sentence's own period when the writer's text does not already end in one.
+  const stop = /[.!?]$/.test(funder) ? '' : '.'
+  const lines = [funder ? `This video is sponsored by ${funder}${stop}` : 'This video is sponsored.']
+  if (restriction) lines.push(restriction)
+  return lines.join(' ')
 }
 
 /**

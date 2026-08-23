@@ -231,13 +231,26 @@ function parsePackaging(value: unknown, path: string): Packaging | undefined {
     }
     if (Object.keys(labels).length > 0) packaging.chapterLabels = labels
   }
+  // The sponsor-disclosure fields (P5, ADR 0080) — same keyed-bag shape as
+  // `chapterLabels`, since the keys are the destination profile's own field ids.
+  if (value.sponsor !== undefined) {
+    const sponsorPath = `${path}.sponsor`
+    if (!isPlainObject(value.sponsor)) invalidArchiveField(sponsorPath)
+    const sponsor: Record<string, string> = {}
+    for (const [fieldId, text] of Object.entries(value.sponsor)) {
+      if (typeof text !== 'string') invalidArchiveField(`${sponsorPath}.${fieldId}`)
+      sponsor[fieldId] = text
+    }
+    if (Object.keys(sponsor).length > 0) packaging.sponsor = sponsor
+  }
   const empty =
     titles.length === 0 &&
     thumbnailTexts.length === 0 &&
     packaging.description === '' &&
     packaging.tags === '' &&
     packaging.pinnedComment === '' &&
-    packaging.chapterLabels === undefined
+    packaging.chapterLabels === undefined &&
+    packaging.sponsor === undefined
   return empty ? undefined : packaging
 }
 
@@ -871,11 +884,27 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       // on some materials — the reader simply stops reading them (the same tolerant
       // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
       // and nothing is fabricated for a material that never had them.
+      //
+      // P5 (ADR 0080) adds six optional facts back in a re-scoped shape — how it was
+      // acquired, access limits, named unknowns, a licence source/note and an expiry
+      // date. All six are optional and residue-free, the same tolerant pattern.
+      const acquisition = optionalString(material.acquisition, `${materialPath}.acquisition`)
+      const accessLimits = optionalString(material.accessLimits, `${materialPath}.accessLimits`)
+      const unknowns = optionalString(material.unknowns, `${materialPath}.unknowns`)
+      const licenceSource = optionalString(material.licenceSource, `${materialPath}.licenceSource`)
+      const licenceNote = optionalString(material.licenceNote, `${materialPath}.licenceNote`)
+      const expiresOn = optionalString(material.expiresOn, `${materialPath}.expiresOn`)
       return {
         id: requiredString(material.id, `${materialPath}.id`),
         title: requiredString(material.title, `${materialPath}.title`),
         source: requiredString(material.source, `${materialPath}.source`),
         body: requiredString(material.body, `${materialPath}.body`),
+        ...(acquisition === undefined || acquisition === '' ? {} : { acquisition }),
+        ...(accessLimits === undefined || accessLimits === '' ? {} : { accessLimits }),
+        ...(unknowns === undefined || unknowns === '' ? {} : { unknowns }),
+        ...(licenceSource === undefined || licenceSource === '' ? {} : { licenceSource }),
+        ...(licenceNote === undefined || licenceNote === '' ? {} : { licenceNote }),
+        ...(expiresOn === undefined || expiresOn === '' ? {} : { expiresOn }),
       }
     })
   }

@@ -1134,3 +1134,69 @@ describe('setSectionRole', () => {
 // Material's own two fields — the describe block that used to live here ('a material's
 // retained quotation and rights note') tested exactly those two fields and has no
 // re-pointed equivalent.
+
+describe('a material’s Sourcing and Rights facts (ADR 0080, P5)', () => {
+  function withMaterial(): StudioDocument {
+    return {
+      ...createDocument(FORMAT, { now: NOW }),
+      materials: [{ id: 'm1', title: 'Report', source: 'example.org', body: 'My note' }],
+    }
+  }
+
+  it('records how it was acquired, its access limits and its named unknowns, apart from the body', () => {
+    const doc = updateMaterial(withMaterial(), 'm1', {
+      acquisition: 'Gift of Jane Doe, 2026',
+      accessLimits: 'Source has since deleted this',
+      unknowns: 'Can’t confirm the original date',
+    })
+    expect(doc.materials?.[0]).toMatchObject({
+      body: 'My note',
+      acquisition: 'Gift of Jane Doe, 2026',
+      accessLimits: 'Source has since deleted this',
+      unknowns: 'Can’t confirm the original date',
+    })
+  })
+
+  it('records the licence source, a restriction note and an expiry date', () => {
+    const doc = updateMaterial(withMaterial(), 'm1', {
+      licenceSource: 'Purchased from Shutterstock, 2026',
+      licenceNote: 'Web use only, no broadcast',
+      expiresOn: '2026-09-01',
+    })
+    expect(doc.materials?.[0]).toMatchObject({
+      licenceSource: 'Purchased from Shutterstock, 2026',
+      licenceNote: 'Web use only, no broadcast',
+      expiresOn: '2026-09-01',
+    })
+  })
+
+  it('is residue-free: blanking any of the six facts deletes its key rather than storing an empty string', () => {
+    let doc = updateMaterial(withMaterial(), 'm1', {
+      acquisition: 'A',
+      accessLimits: 'B',
+      unknowns: 'C',
+      licenceSource: 'D',
+      licenceNote: 'E',
+      expiresOn: '2026-09-01',
+    })
+    doc = updateMaterial(doc, 'm1', {
+      acquisition: '  ',
+      accessLimits: '',
+      unknowns: '',
+      licenceSource: '',
+      licenceNote: '',
+      expiresOn: '',
+    })
+    const material = doc.materials![0]!
+    for (const field of [
+      'acquisition',
+      'accessLimits',
+      'unknowns',
+      'licenceSource',
+      'licenceNote',
+      'expiresOn',
+    ]) {
+      expect(field in material).toBe(false)
+    }
+  })
+})

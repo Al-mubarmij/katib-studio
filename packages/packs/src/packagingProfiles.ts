@@ -23,7 +23,17 @@
  *
  * Nothing here scores, grades or predicts. There is no "SEO score", no traffic
  * light, no click likelihood, and no verdict on the writer's sentence.
+ *
+ * `sponsorFields` (P5, ADR 0080) reuses `BriefField`'s own shape rather than inventing a
+ * second one — the same "who funded/supplied/restricted this" fields the FTC's
+ * disclosure rule (16 CFR 255.5) and YouTube's own paid-promotion tick-box both name,
+ * composed into `disclosureLine`'s starting sentence rather than replacing it. They live
+ * HERE rather than on the Brief because the Brief's own four fields are a closed,
+ * owner-decided set (see its own file header) and because these compose directly into a
+ * Packaging action, the same "closer USAGE fit" the grounding pass weighed
+ * (`reference/p5-grounding-2026-08-22.md` §1, Fork B).
  */
+import { type BriefField } from './briefProfiles'
 
 /** A field the destination enforces a hard character limit on. */
 export interface PackagingFieldRule {
@@ -94,6 +104,14 @@ export interface PackagingProfile {
    */
   disclosureLine: string
   disclosureNote: string
+  /**
+   * The fields "Add a sponsorship line" composes into a starting sentence, in place of
+   * `disclosureLine`'s one fixed string once any of them is filled (P5, ADR 0080). The
+   * SAME `BriefField` shape ADR 0026's Brief fields use — id/label/help/shape/
+   * placeholder — because a second destination with a different disclosure convention is
+   * a second data record, not a second component (ADR 0002).
+   */
+  sponsorFields: readonly BriefField[]
   /** How the destination treats a pinned comment. */
   pinnedCommentNote: string
 }
@@ -188,6 +206,22 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
   disclosureLine: 'This video is sponsored. Thank you to [sponsor] for supporting the channel.',
   disclosureNote:
     'A starting line to edit, not legal advice. The US FTC says a disclosure in the description alone is not enough for a video — it has to be in the video itself, where viewers will not miss it.',
+  sponsorFields: [
+    {
+      id: 'funder',
+      label: 'Who funded or supplied this',
+      help: 'The FTC calls this a material connection — who paid for, or gave you, what you are covering.',
+      shape: 'line',
+      placeholder: 'e.g. Acme Co. paid for this video · Acme Co. supplied the product free',
+    },
+    {
+      id: 'restriction',
+      label: 'What they restricted, if anything',
+      help: 'In your own words — a full sentence, since it is appended as one.',
+      shape: 'line',
+      placeholder: 'e.g. They had no editorial control over the script · No restrictions',
+    },
+  ],
   pinnedCommentNote:
     'A normal comment you pin after publishing. Only one can be pinned at a time, and on a phone viewers have to open the comments to see it.',
 }
