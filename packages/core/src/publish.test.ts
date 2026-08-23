@@ -522,6 +522,22 @@ describe('00-START-HERE.html', () => {
     expect(html).not.toContain('A safety test destroyed the reactor.')
   })
 
+  it('states when the packet was made in a human date, not the raw ISO timestamp (C-083.13)', async () => {
+    const { index } = await publish()
+    // The raw stamp the studio only ever produces for machines
+    // (`new Date().toISOString()`) must not reach a page a human reads.
+    expect(index).not.toContain(NOW)
+    // The studio's own in-house date pattern (`InspectorTab.tsx`'s `formatDate`),
+    // computed the same way here so this test does not hard-code one timezone's answer.
+    const humanDate = new Date(NOW).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    expect(index).toContain(humanDate)
+  })
+
   it('escapes a title that contains markup', async () => {
     const { items } = await publish()
     const html = publishIndexHtml({

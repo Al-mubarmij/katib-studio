@@ -89,6 +89,24 @@ export interface DeliverableExportLabels {
   }
 }
 
+/**
+ * The quote characters a writer might already have typed around their own words —
+ * straight and curly, both directions. Used only to decide whether a quote card needs
+ * to ADD marks, never to alter what the writer wrote.
+ */
+const QUOTE_MARK_CHARS = new Set(['"', "'", '“', '”', '‘', '’'])
+
+/**
+ * True when the trimmed text already starts AND ends with a quotation mark the writer
+ * typed themselves — the guard `quoteCardsText` needs before wrapping in its own curly
+ * quotes, so a card whose text was already quoted does not come out doubled
+ * (`“"already quoted"”`, C-083.7).
+ */
+function isAlreadyQuoted(text: string): boolean {
+  const trimmed = text.trim()
+  return trimmed.length > 1 && QUOTE_MARK_CHARS.has(trimmed[0] ?? '') && QUOTE_MARK_CHARS.has(trimmed[trimmed.length - 1] ?? '')
+}
+
 /** The materials lookup a quote card's derived source needs. */
 function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) => string {
   const byId = new Map(materials.map((material) => [material.id, material]))
@@ -288,7 +306,10 @@ function onScreenTextTable(
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('lower-third')
-  const rows: string[][] = [['#', 'Script line', words.primaryLabel, words.secondaryLabel, 'Anchor']]
+  // "Anchored line" — not "Script line" — because this column holds the ANCHORED
+  // passage this one note is pinned to, not a claim about the script as a whole
+  // (C-081 sub-defect 2: the old header read as if it meant the latter).
+  const rows: string[][] = [['#', 'Anchored line', words.primaryLabel, words.secondaryLabel, 'Anchor']]
   screenNotesOfKind(deliverables, 'lower-third').forEach((note, index) => {
     rows.push([
       String(index + 1),
@@ -353,7 +374,12 @@ export function quoteCardsText(
   const blocks = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
     const source = screenNoteSource(note, doc.passageLinks ?? [], lookup)
     // The card's own words — the outside voice the writer authored (de-personalization #5).
-    const lines = [`${index + 1}. “${note.quoteText ?? ''}”`]
+    // Wrapped in curly quotes UNLESS the writer's own text already carries its own quote
+    // marks, front and back — otherwise a quote typed with its own quotation marks came
+    // out doubled (`“"like this"”`, C-083.7).
+    const quoteText = note.quoteText ?? ''
+    const quoted = isAlreadyQuoted(quoteText) ? quoteText.trim() : `“${quoteText}”`
+    const lines = [`${index + 1}. ${quoted}`]
     if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${note.primary.trim()}`)
     if (source.text) lines.push(`   ${words.secondaryLabel}: ${source.text}`)
     if (note.anchor.state !== 'attached') {
@@ -416,6 +442,15 @@ export function quoteCardsHtml(
  * blank line like any other block, so a service that reads blank lines as caption
  * boundaries simply treats it as the first caption and the writer removes it — rather
  * than the header silently corrupting the timing of a real caption.
+ *
+ * The header text itself stays English even for a translation's own caption file
+ * (`labels` is supplied once, English-only, by `exportLabelsFor`) — this studio has no
+ * per-language UI locale yet (`OPEN-QUESTIONS.md` §B8), so translating four strings
+ * per pack language is its own, separate, unbuilt feature. What is fixed here
+ * (C-083.11) is that the block needs to read as INSTRUCTIONS, not caption content,
+ * even to someone who does not read English: `[INSTRUCTIONS]` is a bracketed marker,
+ * the same convention a bracketed cue like `[MUSIC]` already is in captioning, legible
+ * before a word of the English around it is.
  */
 function captionFile(
   doc: StudioDocument,
@@ -427,9 +462,10 @@ function captionFile(
   const suffix = language ? ` (${language})` : ''
   const header = [
     `${doc.title}${suffix} — UNTIMED CAPTION DRAFT`,
+    '[INSTRUCTIONS]',
     labels.captions.untimedNote,
     labels.captions.handoffNote,
-    'Delete these first lines before uploading.',
+    'Delete before uploading.',
   ].join('\n')
   const content = draft ? `${header}\n\n${draft}` : ''
   const langSlug = language ? `-${slugify(language)}` : ''
@@ -688,6 +724,10 @@ function handoffSectionHtml(
     if (rows.length > 0) parts.push(`<table class="facts">${rows.join('')}</table>`)
   }
   for (const note of lowerThirds) {
+    // A note with no Name and no Role yet is not a fact to hand over — printing it
+    // anyway reads as "LOWER THIRD —  — ", an empty cue with nothing to act on (C-081
+    // sub-defect 1). The same gate the shot-facts table above already uses.
+    if (!(note.primary.trim() || note.secondary.trim())) continue
     parts.push(
       `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi>${escapeHtml(note.primary)}</bdi> — <bdi>${escapeHtml(note.secondary)}</bdi>${
         note.anchor.state === 'attached' ? '' : ' <em>(detached — check the line)</em>'

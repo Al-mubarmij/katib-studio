@@ -1,5 +1,35 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — HAND-OFF PACKET DEFECT FIXES (ADR 0092), built standalone in its own
+worktree, gate green.** Grounded in `reference/p8-grounding-2026-08-23.md` items 6, 10,
+11 and 13 — four confirmed defects in already-shipped serializers, fixed at the root,
+no new UI, no new data model. **(1)** `quoteCardsText` (`deliverableExports.ts`) no
+longer doubles a writer's own quote marks — a new `isAlreadyQuoted` guard skips the
+added curly quotes when the trimmed text already starts and ends with a quote character
+(straight or curly). **(2)** `handoffSectionHtml`'s lower-third loop now skips a note
+with a blank Name AND a blank Role, so the editor handoff page no longer prints a hollow
+`LOWER THIRD —  — ` line (same gate the shot-facts table already uses); the
+on-screen-text CSV/HTML header changed `"Script line"` → `"Anchored line"` (the ambiguous
+old wording read as a claim about the whole script, not the one anchored passage each row
+holds). **(3)** `captionFile`'s header gains a language-neutral `[INSTRUCTIONS]` marker
+line — the grounding spec's own recommended fork resolution over translating the four
+header strings per language, since the studio has no per-language UI locale yet. **(4)**
+`publishIndexHtml`'s "Made from… on {date}." sentence now reads `generatedAt` through a
+new `publishGeneratedAtDisplay` helper, reusing the exact `toLocaleString([], {month,
+day, hour, minute})` pattern `InspectorTab.tsx`'s `formatDate` already uses, instead of
+printing the raw ISO timestamp — display only, the ZIP's own internal timestamp is
+untouched. **`PUBLISH_BUILDER_REVISION` bumped** `2026-08-23d` → `2026-08-23e` (all four
+fixes change packet bytes for some inputs). Footprint is exactly `deliverableExports.ts`,
+`publish.ts` (the item-13 display line and the revision bump/comment only) and their
+tests — `deliverableSpecs.ts`/`publishRecipes.ts`/`PublishView.tsx` untouched, per the
+brief's own scope boundary (another agent was concurrently editing the marks
+machinery/canvas/preview/commands/help). Gate green: typecheck, 1022 core tests (4 new),
+1508 studio tests (unchanged — no app-layer file touched), lint, build, Feature Register
+(digest unchanged, no `FR-U###` row), `studio:a11y`, `git diff --check`. Full record in
+ADR 0092. **P8's remaining items (2–4, 8–9, 12, 14–19) stay sequenced, unbuilt** — item 7
+(C-082) shipped earlier as ADR 0081; item 5 was closed as a side effect of item 7; item 3
+closes itself once items 14/17/18 ship (not a separate build line).
+
 **2026-08-23 — PREVIEW FRAME MOTION + OVERLAY COMPOSITION (ADR 0090), built standalone in
 its own worktree, gate green.** Grounded in `reference/preview-frame-motion-and-overlay-
 composition-assessment-2026-08-23.md`. Three fixes: **(1)** `footage.animation`'s leading

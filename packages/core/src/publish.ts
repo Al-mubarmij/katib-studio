@@ -485,7 +485,23 @@ export function publishableItems(
 // script/Short packet, even where no `coverage` map is threaded in here (this file
 // still calls both with none, per this phase's own scope — the cells simply print
 // blank, exactly as a row with no delivery already does for that column).
-const PUBLISH_BUILDER_REVISION = '2026-08-23d'
+// 2026-08-23e: hand-off packet defect fixes (ADR 0092) — a FIFTH behaviour change the
+// same day, so the revision takes the next `e` suffix (ADR 0021 §5). Four separate
+// bytes changes, all in `deliverableExports.ts` except the last:
+// `quoteCardsText` no longer wraps a quote in curly quotes when the writer's own text
+// already carries its own quote marks front and back, so `quote-cards.txt` no longer
+// doubles them (C-083.7); `handoffSectionHtml`'s lower-third loop now skips a note with
+// no Name and no Role, so `editor-handoff.html` no longer prints an empty
+// "LOWER THIRD —  — " cue (C-081 sub-defect 1); `onScreenTextTable`'s header now reads
+// "Anchored line" instead of the ambiguous "Script line" (C-081 sub-defect 2), so
+// `on-screen-text.csv`/`.html` change for every packet that has one; `captionFile`'s
+// header gains a language-neutral `[INSTRUCTIONS]` marker line, so every
+// `*-captions*-untimed.txt` changes (C-083.11). And in THIS file, `publishIndexHtml`'s
+// "Made from…" sentence now prints `options.generatedAt` through the studio's own
+// `toLocaleString()` date pattern instead of the raw ISO timestamp, so
+// `00-START-HERE.html` changes for every packet (C-083.13) — the ZIP's own internal
+// timestamp is untouched, a different, unrelated clock.
+const PUBLISH_BUILDER_REVISION = '2026-08-23e'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -725,6 +741,26 @@ export interface PublishIndexOptions {
 }
 
 /**
+ * `generatedAt`, formatted for a human to read on the index page — not the raw
+ * `new Date().toISOString()` string the studio stamps everywhere internally
+ * (C-083.13). The same in-house pattern the rest of the app already reads dates with
+ * (`InspectorTab.tsx`'s `formatDate`), reused rather than reinvented, so this is
+ * DISPLAY ONLY: `publishArchive`'s own `zipArchive(entries, options.generatedAt)` call
+ * keeps receiving the raw ISO string unchanged — the ZIP's internal timestamp is a
+ * different, unrelated clock from what a human reads in this one sentence.
+ */
+function publishGeneratedAtDisplay(generatedAt: string): string {
+  const date = new Date(generatedAt)
+  if (Number.isNaN(date.getTime())) return generatedAt
+  return date.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+/**
  * `00-START-HERE.html` — the one file a recipient is asked to open first.
  *
  * It is deliberately BOTH things a packaging standard usually splits in two: the
@@ -829,7 +865,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
       documentParts.length === 1 ? 'the document' : `${documentParts.length} documents:`
     } ${documentParts
       .map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`)
-      .join(', ')} on ${escapeHtml(options.generatedAt)}.</p>`,
+      .join(', ')} on ${escapeHtml(publishGeneratedAtDisplay(options.generatedAt))}.</p>`,
     // The naming rule itself, stated once (ADR 0086) — Harvard HMS's and SciLifeLab's
     // own README guidance says a top-level index should state its OWN file-naming
     // convention, not just list the files, so a file read later, out of context,

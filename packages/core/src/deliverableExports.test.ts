@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CSV_BOM } from './csv'
 import {
   captionsText,
+  editorHandoffHtml,
   onScreenTextCsv,
   pronunciationCsv,
   quoteCardsText,
@@ -241,6 +242,15 @@ describe('the caption file', () => {
     expect(file.filename).toBe('why-chernobyl-exploded-captions-untimed.txt')
   })
 
+  it('marks its header as instructions with a language-neutral bracket, never translated (C-083.11)', () => {
+    const file = captionsText(doc(), LABELS)
+    const lines = file.content.split('\n')
+    expect(lines).toContain('[INSTRUCTIONS]')
+    // The marker comes right after the title line and before the pack's own English
+    // instructional sentences — legible before a word of the English is.
+    expect(lines[1]).toBe('[INSTRUCTIONS]')
+  })
+
   it('separates its header from the first caption with a blank line', () => {
     const blocks = captionsText(doc(), LABELS).content.split('\n\n')
     expect(blocks[1]).toBe('The reactor was already unstable.')
@@ -274,7 +284,10 @@ describe('on-screen text and quote cards', () => {
 
   it('the on-screen-text CSV carries the two lines and the anchor state', () => {
     const content = onScreenTextCsv(withNotes(), LABELS).content
-    expect(content).toContain('"#","Script line","Name","Role","Anchor"')
+    // "Anchored line" — not the old, ambiguous "Script line" (C-081 sub-defect 2): this
+    // column holds the ONE anchored passage this row is pinned to, not a claim about
+    // the script as a whole.
+    expect(content).toContain('"#","Anchored line","Name","Role","Anchor"')
     expect(content).toContain('"reactor","Anatoly Dyatlov","Deputy chief engineer","attached"')
   })
 
@@ -294,6 +307,20 @@ describe('on-screen text and quote cards', () => {
     expect(content).not.toContain('Showing the')
   })
 
+  it('does not double the writer’s own quote marks (C-083.7)', () => {
+    let document = createScreenNote(doc(), 's2', 4, 8, 'quote-card', { noteId: 'n2', anchorId: 'a2', now: NOW })
+    document = editScreenNote(document, 'n2', 'quoteText', '"Already quoted, straight marks."')
+    expect(quoteCardsText(document, LABELS).content).toContain('1. "Already quoted, straight marks."')
+    // Curly quotes typed by the writer are recognized too, both directions.
+    let curly = createScreenNote(doc(), 's2', 4, 8, 'quote-card', { noteId: 'n3', anchorId: 'a3', now: NOW })
+    curly = editScreenNote(curly, 'n3', 'quoteText', '“Already curly-quoted.”')
+    expect(quoteCardsText(curly, LABELS).content).toContain('1. “Already curly-quoted.”')
+    // Text with no quote marks at all still gets the studio's own curly wrap, unchanged.
+    expect(quoteCardsText(withNotes(), LABELS).content).toContain(
+      '1. “The reactor was in a state no one had tested.”',
+    )
+  })
+
   it('the quote-card list warns when the line it was pinned to is no longer in the script', () => {
     const document = withNotes()
     const record = deliverablesOf(document)
@@ -309,6 +336,20 @@ describe('on-screen text and quote cards', () => {
 
   it('is empty when nothing has been marked', () => {
     expect(quoteCardsText(doc(), LABELS).content).toBe('')
+  })
+
+  it('the handed-off page skips a lower third with no Name and no Role (C-081 sub-defect 1)', () => {
+    const blank = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
+      noteId: 'n1',
+      anchorId: 'a1',
+      now: NOW,
+    })
+    const page = editorHandoffHtml(blank, LABELS).content
+    // No cue at all — not even an empty "LOWER THIRD —  — " line.
+    expect(page).not.toContain('class="cue"')
+    expect(page).not.toContain('LOWER THIRD')
+    const named = editScreenNote(blank, 'n1', 'primary', 'Anatoly Dyatlov')
+    expect(editorHandoffHtml(named, LABELS).content).toContain('class="cue"')
   })
 })
 
