@@ -236,7 +236,7 @@ describe('a section’s role, and the sponsor read (ADR 0026)', () => {
     const section = studio().activeDocument!.sections[0]!
     selectSection(section.id)
     expect([...roleSelect().options].map((option) => option.textContent)).toEqual([
-      'No role', 'Hook', 'Context', 'Payoff beat', 'Sponsor read', 'CTA',
+      'No role', 'Hook', 'Context', 'Payoff beat', 'Section', 'Sponsor read', 'CTA',
     ])
     expect(studio().activeDocument?.sections.some((s) => s.role === 'sponsor')).toBe(false)
   })

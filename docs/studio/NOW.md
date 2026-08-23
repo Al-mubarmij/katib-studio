@@ -1,5 +1,34 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — PHASE 9, HALF 1: A NEUTRAL "SECTION" ROLE FOR THE VIDEO SCRIPT (ADR 0097),
+built standalone in its own worktree, gate green.** C-072
+(`OPEN-QUESTIONS.md` §A6, ruled 2026-08-21) — a long script's middle stretches had
+nowhere to go but "No role." One new slot in `LONG_VIDEO_FORMAT.structureTemplate`
+(`packages/packs/src/formats.ts`): `{ role: 'section', label: 'Section', seed: false,
+hint: … }`, sitting between `payoff` and `sponsor`. Named "Section," not "Chapter" —
+"Chapter" already means the automatic, per-section YouTube-description timestamp list
+Packaging derives (`derivedChapters()`), so a writer-assigned role by that name would be
+a second, colliding meaning under ADR 0039; "Section" is not new vocabulary at all —
+Newsletter and Article already use the identical role for the identical generic-content
+meaning. `seed: false` keeps every new script's default seeded set unchanged (still Hook,
+Context, Payoff beat, CTA). **No code changed anywhere else** — verified, not merely
+predicted: the Inspector's Role dropdown (`SectionRoleRow`, `InspectorTab.tsx`) already
+renders `structureTemplate` generically, and `TargetsAndOutline.test.tsx`'s role-list
+assertion now proves "Section" appears with zero component change.
+`PUBLISH_BUILDER_REVISION` **NOT bumped** (`2026-08-23g`, unchanged) — grep-confirmed
+`deliverableExports.ts`/`export.ts`/`publish.ts` never read `structureTemplate`, only a
+document's own stored section roles; a new selectable role no document yet uses cannot
+change any existing packet's bytes. (One dormant caveat recorded in the ADR: `core/
+deliverables.ts`'s unwired `structureProjection()` does embed the whole template, but
+nothing in `apps/studio/src` calls that machinery today.) Guard tables green:
+`vocabulary.test.ts` needed no new row (confirmed by running it, not assumed),
+`patterns.test.ts`/`precedents.test.ts` unaffected, `studio:a11y` clean. No `FR-U###` row
+moves. Gate green: typecheck, 1034 core tests (unchanged), 1513 studio tests, lint,
+build, Feature Register (digest unchanged), `studio:a11y`, `git diff --check`. Full
+record in ADR 0097. **The two seed-structure forks (blank-vs-one-section start;
+opt-in-at-creation vs. a later action) are deliberately DEFERRED, unresolved owner
+calls** — this ships the role only; see ADR 0097 and `OPEN-QUESTIONS.md` §A6.
+
 **2026-08-23 — P7 FEATURE B, THE FOOTAGE-COVERAGE BAR (ADR 0095), built standalone in
 its own worktree, gate green.** `reference/p7-grounding-2026-08-23.md` (Feature B) +
 `research/coverage-and-exposure-views.md` (the discovery pass that settled the VIEW

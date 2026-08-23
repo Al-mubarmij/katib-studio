@@ -40,6 +40,15 @@ export const LONG_VIDEO_FORMAT: Format = {
     { role: 'hook', label: 'Hook', max: 1, hint: 'Earn the next 30 seconds.' },
     { role: 'context', label: 'Context' },
     { role: 'payoff', label: 'Payoff beat' },
+    // A neutral role for a long script's middle stretches that are not a special beat
+    // (C-072, ADR 0097). Labelled "Section" rather than "Chapter": Packaging already
+    // shows an automatic, per-section "Chapter" timestamp list derived from the WHOLE
+    // document (`derivedChapters()`), so that word already means something else and
+    // different here. "Section" is not new vocabulary — Newsletter and Article already
+    // use the identical role for the identical generic-content meaning, just extended to
+    // a third Format. `seed: false` for the same reason `sponsor` below has it: this is a
+    // role the writer can GIVE a section, not one every new script starts with.
+    { role: 'section', label: 'Section', seed: false, hint: 'An ordinary part of the script — not a special beat like Hook or CTA.' },
     // A sponsor read is a real kind of beat in a video script and is marked as one in
     // trade practice, so it is a ROLE here rather than a section the writer has to
     // remember to label by hand. `seed: false` keeps it out of a new script: most
