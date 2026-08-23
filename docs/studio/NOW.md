@@ -1,5 +1,33 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P7 FEATURE B, THE FOOTAGE-COVERAGE BAR (ADR 0095), built standalone in
+its own worktree, gate green.** `reference/p7-grounding-2026-08-23.md` (Feature B) +
+`research/coverage-and-exposure-views.md` (the discovery pass that settled the VIEW
+question). A new Shelf Timeline lane, **Exposure** — one 1-D positioned bar across the
+video's own estimated runtime, filled wherever a shot is marked, plain/blank wherever
+nothing is (a gap is absence, never a warning overlay — the SponsorBlock/NLE precedent,
+not the 2-D grid an earlier internal grounding had guessed). Reuses `shotCoverage`
+(ADR 0078) verbatim — nothing new derived. New `TimelineLane` value `'exposure'`
+(`packages/core/src/types.ts`), declared only for `format.long-video`
+(`packages/packs/src/formats.ts` — the feature-availability-is-data rule). One new
+render branch in `TimelineLanes.tsx` — `Shelf.tsx` needed no change, exactly as the
+grounding spec predicted. Named "Exposure," not "Coverage" (already the sections-linked-
+to-a-Material lens, `CoverageView.tsx`) — checked clean against `vocabulary.test.ts` and
+the whole tree before adding its row. CSS transcribed from the Shelf's own shipped
+lanes: the bar's resting background is `--w-surface-sunken` (the same recessed token
+every timeline card sits on); a covered segment reuses `--w-accent-nile`, the tension
+curve's own proxy-block colour, at partial opacity. `PUBLISH_BUILDER_REVISION`
+**unchanged** (`2026-08-23g` — a Shelf lane is display-only, no exporter touched).
+Footprint is exactly `types.ts`, `formats.ts`, `TimelineLanes.tsx`, `tension.css`,
+`vocabulary.test.ts` and their tests. Gate green: typecheck, 1034 core tests (unchanged
+— no core logic added, only a type/pack-data change), 1513 studio tests (22 new), lint,
+build, Feature Register (digest unchanged, no `FR-U###` row — `ANIM-003`/`LIVE-013` are
+Atlas ids, not Feature Register ids), `studio:a11y`, `git diff --check`. Full record in
+ADR 0095. **P7 Feature A (the rundown lane) and Feature C (delivery/breath/emphasis/cue
+marks) remain deferred** — Feature A needs an owner form decision (card lane vs. table),
+Feature C is a materially larger `TextMark`-adjacent build that stalled twice before on
+an unrelated infrastructure hang; see `HANDOFF.md`.
+
 **2026-08-23 — THE BIDI-ISOLATION CORE HELPER (ADR 0094), built standalone in its own
 worktree, gate green.** P10 item 3 (`reference/p10-grounding-2026-08-23.md` section 3):
 the editor already isolates mixed-direction text correctly in the DOM

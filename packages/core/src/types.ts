@@ -43,6 +43,12 @@ export type TimelineLane =
   // a Format may still declare them, and a document on disk may — but as of N5 none of
   // the three first-party Formats asks for either; see `packages/packs/src/formats.ts`.
   | 'takes'
+  // Exposure — the footage-coverage bar (P7 Feature B, ADR 0095). A 1-D positioned bar
+  // over the video's own estimated runtime showing which passages have footage marked
+  // (`shotCoverage`, ADR 0078) and where the gaps are — a gap is left as a plain,
+  // unmarked stretch of the bar, never a separate warning object. Not called "Coverage":
+  // that word is already the sections-linked-to-a-Material lens (`CoverageView.tsx`).
+  | 'exposure'
 
 /** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
 export interface SectionSlot {

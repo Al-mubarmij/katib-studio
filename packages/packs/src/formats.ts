@@ -80,8 +80,13 @@ export const LONG_VIDEO_FORMAT: Format = {
    *
    * Net: six lanes to five, none of them a duplicate. ADR 0013's two-tab budget for the
    * shelf is untouched — this is what a tab HOLDS, not a new tab.
+   *
+   * `exposure` joins here only (P7 Feature B, ADR 0095) — a video script is the one
+   * Format with footage/shots to cover in the first place; a plain-text Format (Thread,
+   * Article, Newsletter) has no shot list and so no gaps to show (ADR 0002/the
+   * feature-availability-is-data rule).
    */
-  timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes'],
+  timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes', 'exposure'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
   shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
   /**

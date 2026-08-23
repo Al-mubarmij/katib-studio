@@ -133,6 +133,51 @@ button.ed-timeline-card:focus-visible {
   border-block-start: none;
 }
 
+/* ---- Exposure lane (Shelf ▸ Rhythm) — footage coverage across the runtime ------- */
+/* A single 1-D bar over the video's shared clock, not a card track: the precedent is
+   SponsorBlock's coloured segments drawn directly on YouTube's own seek bar, and an
+   NLE's positioned clip track (`research/coverage-and-exposure-views.md`). A GAP is the
+   plain, unmarked stretch of the bar itself — never a separate red/warning overlay — so
+   only COVERED spans are drawn; the bar's own resting background already reads absence.
+   Time always runs physically left to right here regardless of page direction, the same
+   rule this file's rhythm/opening strips already keep ("sections running left to right",
+   above) — a timeline is a clock face, not prose, so it does not mirror for Arabic. */
+.ed-exposure-caption {
+  margin: 0;
+}
+.ed-exposure-bar {
+  position: relative;
+  block-size: 1.75rem;
+  /* The same recessed-well token every timeline card already sits on (`.ed-timeline-card`
+     above) — the bar's OWN background is the honest reading of "no footage here yet". */
+  background: var(--w-surface-sunken);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+}
+/* Covered spans reuse the tension curve's own proxy-block colour (`.ed-tension-block`
+   below) — the closest existing "measured span drawn as a soft-filled rectangle" in this
+   file — rather than inventing a new colour for the same idea. */
+.ed-exposure-segment {
+  position: absolute;
+  inset-block: 0;
+  left: var(--exposure-left, 0%);
+  width: var(--exposure-width, 0%);
+  min-width: 3px;
+  padding: 0;
+  border: none;
+  background-color: var(--w-accent-nile);
+  opacity: 0.55;
+  cursor: pointer;
+}
+.ed-exposure-segment:hover {
+  opacity: 0.85;
+}
+.ed-exposure-segment:focus-visible {
+  opacity: 0.85;
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
 .ed-tension {
   flex: none;
   display: flex;

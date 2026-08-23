@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type DocTakes, type StudioDocument, type TimelineLane } from '@katib/core'
+import { type DocTakes, type ShotRow, type StudioDocument, type TimelineLane } from '@katib/core'
 import { TimelineLanes } from './TimelineLanes'
 
 declare global {
@@ -401,6 +401,108 @@ describe('format-driven Timeline lanes', () => {
       const host = document.createElement('div')
       host.innerHTML = renderTakes(documentWith(), takes)
       expect(host.querySelector('[data-timeline-lane="takes"] .ed-timeline-card')?.textContent).toContain('1 take')
+    })
+  })
+
+  /**
+   * P7 Feature B (ADR 0095) — the footage-coverage bar. A 1-D positioned bar over the
+   * video's own estimated runtime, reusing `shotCoverage` (ADR 0078); a gap is a plain,
+   * unmarked stretch of the bar, never a second marked-up object.
+   */
+  describe('Exposure lane', () => {
+    const shotRow = (overrides: Partial<ShotRow> = {}): ShotRow => ({
+      id: 'shot-1',
+      anchor: { id: 'anchor-1', sectionId: 'first', start: 0, end: 3, quote: 'The', prefix: '', suffix: '', state: 'attached' },
+      visual: 'Wide shot of the desk',
+      footageType: 'footage.original',
+      source: '',
+      notes: '',
+      createdAt: '2026-08-13T00:00:00.000Z',
+      ...overrides,
+    })
+
+    it('says so plainly when nothing has been shot-marked', () => {
+      const host = document.createElement('div')
+      host.innerHTML = render(documentWith(), ['exposure'])
+      expect(host.textContent).toContain('No footage marked yet.')
+      expect(host.querySelector('[data-timeline-lane="exposure"] .ed-exposure-bar')).toBeNull()
+    })
+
+    it('draws one segment per marked shot, positioned on the shared clock — never a grid', () => {
+      const source = documentWith({
+        deliverables: {
+          shots: [
+            shotRow({ id: 'a', anchor: { id: 'anc-a', sectionId: 'first', start: 0, end: 3, quote: 'The', prefix: '', suffix: '', state: 'attached' } }),
+            shotRow({ id: 'b', anchor: { id: 'anc-b', sectionId: 'second', start: 4, end: 10, quote: 'payoff', prefix: 'The ', suffix: ' arrives.', state: 'attached' }, visual: 'Close on the reveal' }),
+          ],
+        },
+      })
+      const host = document.createElement('div')
+      host.innerHTML = render(source, ['exposure'])
+      const bar = host.querySelector('[data-timeline-lane="exposure"] .ed-exposure-bar')
+      expect(bar).not.toBeNull()
+      // No table, no cells — the settled 1-D form (`research/coverage-and-exposure-views.md`).
+      expect(host.querySelector('[data-timeline-lane="exposure"] table')).toBeNull()
+      const segments = [...host.querySelectorAll<HTMLElement>('[data-timeline-lane="exposure"] .ed-exposure-segment')]
+      expect(segments).toHaveLength(2)
+      for (const segment of segments) {
+        const style = segment.getAttribute('style') ?? ''
+        const left = Number.parseFloat(/--exposure-left:\s*([\d.]+)%/.exec(style)?.[1] ?? 'NaN')
+        const width = Number.parseFloat(/--exposure-width:\s*([\d.]+)%/.exec(style)?.[1] ?? 'NaN')
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(left).toBeLessThanOrEqual(100)
+        expect(width).toBeGreaterThan(0)
+      }
+    })
+
+    it('names the position with the honest "~" estimate, and the length without one', () => {
+      const source = documentWith({
+        deliverables: { shots: [shotRow()] },
+      })
+      const host = document.createElement('div')
+      host.innerHTML = render(source, ['exposure'])
+      const label = host.querySelector('[data-timeline-lane="exposure"] .ed-exposure-segment')?.getAttribute('aria-label')
+      expect(label).toContain('Wide shot of the desk')
+      expect(label).toMatch(/about ~\d+:\d\d into the video/)
+      expect(label).toMatch(/about \d+:\d\d of footage/)
+    })
+
+    it('jumps to the shot’s own section, the same seam every other lane uses', () => {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = true
+      const onJump = vi.fn<(id: string) => void>()
+      const source = documentWith({
+        deliverables: {
+          shots: [shotRow({ anchor: { id: 'anc-c', sectionId: 'third', start: 0, end: 1, quote: 'A', prefix: '', suffix: '', state: 'attached' } })],
+        },
+      })
+      container = document.createElement('div')
+      document.body.append(container)
+      root = createRoot(container)
+      act(() =>
+        root?.render(
+          <TimelineLanes
+            document={source}
+            lanes={['exposure']}
+            onJump={onJump}
+            renderCurve={() => null}
+            takes={NO_TAKES}
+            tempoWpm={TEMPO}
+          />,
+        ),
+      )
+      const segment = container.querySelector<HTMLButtonElement>('[data-timeline-lane="exposure"] .ed-exposure-segment')
+      expect(segment).not.toBeNull()
+      act(() => segment?.click())
+      expect(onJump).toHaveBeenCalledWith('third')
+    })
+
+    it('is declared only for the Format that has footage to cover, per the lane list this test suite already exercises', () => {
+      // The lane's own availability is pack data (`packages/packs/src/formats.ts`), not
+      // asserted here — this only confirms the lane stays silent unless declared, the
+      // same rule every other lane already proves in "renders only declared lanes" above.
+      const source = documentWith({ deliverables: { shots: [shotRow()] } })
+      const absent = render(source, ['sections'])
+      expect(absent).not.toContain('data-timeline-lane="exposure"')
     })
   })
 })

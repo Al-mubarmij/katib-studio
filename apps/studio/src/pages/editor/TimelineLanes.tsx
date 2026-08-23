@@ -1,6 +1,8 @@
 import { Fragment, type CSSProperties, type ReactNode, useMemo } from 'react'
 import {
   anchorForSection,
+  derivedChapters,
+  formatFrontTime,
   formatHeldSeconds,
   formatSeconds,
   heldBeatsForSection,
@@ -12,6 +14,7 @@ import {
   type TimelineLane,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { shotCoverage } from './preview'
 
 /** Labels belong beside their data, never in the pack: packs choose lanes, not chrome copy. */
 const LANE_LABELS: Record<TimelineLane, string> = {
@@ -23,6 +26,11 @@ const LANE_LABELS: Record<TimelineLane, string> = {
   reels: 'Shorts',
   'held-beats': 'Held beats',
   takes: 'Takes',
+  // Not "Coverage": that word is already the Coverage lens (sections linked to a
+  // research Material, `CoverageView.tsx`) — a different fact entirely (ADR 0039,
+  // ADR 0095). "Exposure" is the corpus's own settled name for this reading
+  // (`research/coverage-and-exposure-views.md`) and collides with nothing shipped.
+  exposure: 'Exposure',
 }
 
 /**
@@ -155,6 +163,41 @@ export function TimelineLanes({
     [lanes],
   )
   const sectionsById = useMemo(() => new Map(document.sections.map((section) => [section.id, section])), [document.sections])
+
+  /**
+   * EXPOSURE — the footage-coverage bar's own clock (P7 Feature B, ADR 0095). Computed
+   * only when the lane is actually declared, so a Format without it pays nothing.
+   *
+   * The chapter list is the SAME derivation `previewChapters` (`./preview`) builds —
+   * held silence folded in only when this Format also declares `held-beats`, mirrored
+   * here from the already-declared `declared` list rather than a second `format` prop,
+   * since the Shelf already threads exactly the lanes this Format declared. Reusing
+   * `heldBeatsForSection` (already imported for the Held Beats lane above) keeps this
+   * to ONE within-section arithmetic, not a second one.
+   */
+  const hasExposureLane = declared.includes('exposure')
+  const exposureChapters = useMemo(
+    () =>
+      hasExposureLane
+        ? derivedChapters(document, {
+            speakingWpm: tempoWpm,
+            heldSecondsForSection: (sectionId) =>
+              declared.includes('held-beats')
+                ? heldBeatsForSection(document, sectionId).reduce((total, beat) => total + beat.durationSeconds, 0)
+                : 0,
+          })
+        : [],
+    [hasExposureLane, document, tempoWpm, declared],
+  )
+  // `shotCoverage` is the one reader (ADR 0078) — not re-derived here.
+  const exposureCoverage = useMemo(
+    () => (hasExposureLane ? shotCoverage(document, exposureChapters, tempoWpm) : []),
+    [hasExposureLane, document, exposureChapters, tempoWpm],
+  )
+  const exposureTotalSeconds = useMemo(() => {
+    const last = exposureChapters.at(-1)
+    return last ? last.startSeconds + last.durationSeconds : 0
+  }, [exposureChapters])
 
   if (declared.length === 0) return null
 
@@ -359,6 +402,49 @@ export function TimelineLanes({
                     />
                   ))}
                 </div>
+              )}
+            </Lane>
+          )
+        }
+
+        if (lane === 'exposure') {
+          return (
+            <Lane key={lane} lane={lane}>
+              {exposureCoverage.length === 0 || exposureTotalSeconds <= 0 ? (
+                <p className="w-empty ed-timeline-empty">No footage marked yet.</p>
+              ) : (
+                <>
+                  <p className="w-note ed-exposure-caption">
+                    Where footage is already marked, across the video&rsquo;s estimated
+                    runtime. Blank stretches have no footage marked yet.
+                  </p>
+                  <div className="ed-exposure-bar" aria-label="Footage across the runtime">
+                    {exposureCoverage.map((shot) => {
+                      const left = Math.min(100, Math.max(0, (shot.coverage.start / exposureTotalSeconds) * 100))
+                      const width = Math.min(100 - left, Math.max(0, (shot.coverage.duration / exposureTotalSeconds) * 100))
+                      const what = shot.row.visual.trim() || 'Untitled shot'
+                      // The same sentence rides in both the tooltip and the accessible
+                      // name (ProjectBar's own "back" button does this) — the segment
+                      // draws no visible text of its own, since most spans are too
+                      // narrow to hold a label. Position carries the `~` (ADR 0004/0051):
+                      // it is a cumulative estimate. Length does not — the studio's own
+                      // established convention for a spoken-length figure (every other
+                      // card's own `seconds` label above).
+                      const sentence = `${what} — about ${formatFrontTime(shot.coverage.start)} into the video, about ${formatSeconds(shot.coverage.duration)} of footage`
+                      return (
+                        <button
+                          key={shot.id}
+                          type="button"
+                          className="ed-exposure-segment"
+                          style={{ '--exposure-left': `${left.toFixed(3)}%`, '--exposure-width': `${width.toFixed(3)}%` } as CSSProperties}
+                          aria-label={sentence}
+                          title={sentence}
+                          onClick={() => onJump(shot.row.anchor.sectionId)}
+                        />
+                      )
+                    })}
+                  </div>
+                </>
               )}
             </Lane>
           )

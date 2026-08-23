@@ -169,6 +169,29 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\//,
     ],
   },
+  {
+    word: 'exposure',
+    means:
+      "the Shelf's footage-coverage Timeline lane — a 1-D bar over the video's own " +
+      'estimated runtime, showing which passages have footage marked and where the ' +
+      'gaps are (P7 Feature B, ADR 0095)',
+    // Deliberately NOT "coverage": that word is already the sections-linked-to-a-
+    // research-Material lens (`CoverageView.tsx`, `EditorPage.tsx`'s "Coverage" toggle) —
+    // a genuinely different fact. "Exposure" is the corpus's own settled name
+    // (`research/coverage-and-exposure-views.md`) and, checked here, collides with
+    // nothing else shipped.
+    banned: /\bexposures?\b/i,
+    // The stored `TimelineLane` id, wherever it is written as a plain string: the union
+    // member (`packages/core/src/types.ts`), the Format's own declaration
+    // (`packages/packs/src/formats.ts`), and the lane registry's own key.
+    literals: new Set(['exposure']),
+    classes: new Set(['ed-exposure-bar', 'ed-exposure-segment', 'ed-exposure-caption']),
+    homes: [
+      // The lane's own title, written out for a reader in exactly the one file that
+      // renders it.
+      /^apps\/studio\/src\/pages\/editor\/TimelineLanes\.tsx$/,
+    ],
+  },
 ]
 
 /**
