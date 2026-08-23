@@ -15,6 +15,7 @@ import {
   isValidIsoTimestamp,
   materialPassageLinkIntegrity,
   rangeCommentIntegrity,
+  breathMarkIntegrity,
   type HeldBeat,
   type MaterialItem,
   type MaterialPassageLink,
@@ -22,6 +23,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { isValidBreathPosition, type BreathMark } from './breathMarks'
 import {
   foldSectionDeliveries,
   isDeliverablesEmpty,
@@ -65,6 +67,8 @@ export interface KtbCut {
   /** Held Beats owned by the removed Section, preserved and restored with it. */
   heldBeats?: HeldBeat[]
   comments?: RangeComment[]
+  /** Breath marks owned by the removed Section (ADR 0091 piece 2), preserved and restored with it. */
+  breathMarks?: BreathMark[]
   links?: Lineage[]
   passageLinks?: MaterialPassageLink[]
   /** The section's own deliverables, kept so a restore brings them back (ADR 0025). */
@@ -586,6 +590,29 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
   return comments
 }
 
+/** Breath marks (ADR 0091 piece 2) — a plain grapheme-snapped offset, not a `DurableTextRange`. */
+function parseBreathMarks(value: unknown, path: string, sections: readonly Section[]): BreathMark[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  const sectionById = new Map(sections.map((section) => [section.id, section]))
+  return value.map((record, index) => {
+    const markPath = `${path}[${index}]`
+    if (!isPlainObject(record)) invalidArchiveField(markPath)
+    const id = requiredString(record.id, `${markPath}.id`)
+    if (!id.trim() || ids.has(id)) invalidArchiveField(`${markPath}.id`)
+    ids.add(id)
+    const sectionId = requiredString(record.sectionId, `${markPath}.sectionId`)
+    const section = sectionById.get(sectionId)
+    if (!section) invalidArchiveField(`${markPath}.sectionId`)
+    const position = record.position
+    if (typeof position !== 'number' || !isValidBreathPosition(section.body, position)) {
+      invalidArchiveField(`${markPath}.position`)
+    }
+    return { id, sectionId, position: position as number }
+  })
+}
+
 function parseDurableRange(value: unknown, path: string): Omit<RangeComment['anchor'], 'sectionId'> {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
@@ -722,6 +749,8 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
       const section = parseSection(record.section, `${path}.section`)
       const heldBeats = parseHeldBeats(record.heldBeats, `${path}.heldBeats`, new Set([section.id]))
       const comments = parseRangeComments(record.comments, `${path}.comments`, [section])
+      const breathMarks = parseBreathMarks(record.breathMarks, `${path}.breathMarks`, [section])
+      if (breathMarks?.some((mark) => mark.sectionId !== section.id)) invalidArchiveField(`${path}.breathMarks`)
       let links: Lineage[] | undefined
       if (record.links !== undefined) {
         if (!Array.isArray(record.links)) invalidArchiveField(`${path}.links`)
@@ -754,6 +783,7 @@ function parseCuts(value: unknown): Record<string, KtbCut[]> {
         cutAt: requiredString(record.cutAt, `${path}.cutAt`),
         ...(heldBeats === undefined || heldBeats.length === 0 ? {} : { heldBeats }),
         ...(comments === undefined || comments.length === 0 ? {} : { comments }),
+        ...(breathMarks === undefined || breathMarks.length === 0 ? {} : { breathMarks }),
         ...(links === undefined || links.length === 0 ? {} : { links }),
         ...(passageLinks === undefined || passageLinks.length === 0 ? {} : { passageLinks }),
         ...(deliverables === undefined ? {} : { deliverables }),
@@ -862,6 +892,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (heldBeats !== undefined && heldBeats.length > 0) snapshot.heldBeats = heldBeats
   const comments = parseRangeComments(value.comments, `${path}.comments`, snapshot.sections)
   if (comments !== undefined && comments.length > 0) snapshot.comments = comments
+  const breathMarks = parseBreathMarks(value.breathMarks, `${path}.breathMarks`, snapshot.sections)
+  if (breathMarks !== undefined && breathMarks.length > 0) snapshot.breathMarks = breathMarks
 
   const notes = optionalString(value.notes, `${path}.notes`)
   if (notes !== undefined) snapshot.notes = notes
@@ -1063,6 +1095,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     promiseIds.add(promise.id)
   }
   if (rangeCommentIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.comments`)
+  if (breathMarkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.breathMarks`)
   if (materialPassageLinkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.passageLinks`)
   return snapshot
 }
@@ -1221,6 +1254,24 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       pronAnchorOwners.set(term.anchor.id, { documentId, termId: term.id })
     }
   }
+  /**
+   * Breath-mark identity (ADR 0091 piece 2): the SAME mark may appear in the live
+   * document, in every History snapshot, and in a Cut it travelled with — but always as
+   * the same mark, owned by the same document and section. Unlike a comment's, there is
+   * no second (anchor) id to pair-check: a breath mark's whole identity is its own id.
+   */
+  const breathMarkIdentityOwners = new Map<string, { documentId: string; sectionId: string }>()
+  const claimBreathMarkIdentity = (documentId: string, mark: BreathMark, path: string): void => {
+    const owner = breathMarkIdentityOwners.get(mark.id)
+    if (owner) {
+      if (owner.documentId !== documentId || owner.sectionId !== mark.sectionId) {
+        invalidArchiveField(`${path}.id`)
+      }
+    } else {
+      claim(mark.id, `${path}.id`)
+      breathMarkIdentityOwners.set(mark.id, { documentId, sectionId: mark.sectionId })
+    }
+  }
   const lineageIdentityOwners = new Map<string, { documentId: string; materialId: string; sectionId: string }>()
   const claimLineageIdentity = (documentId: string, link: Lineage, path: string): void => {
     const owner = lineageIdentityOwners.get(link.id)
@@ -1337,6 +1388,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const comment of document.comments ?? []) {
       claimCommentIdentity(document.id, comment, `documents[${index}].comments`)
     }
+    for (const mark of document.breathMarks ?? []) {
+      claimBreathMarkIdentity(document.id, mark, `documents[${index}].breathMarks`)
+    }
     for (const link of document.passageLinks ?? []) {
       claimPassageIdentity(document.id, link, `documents[${index}].passageLinks`)
     }
@@ -1375,6 +1429,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       for (const comment of version.snapshot.comments ?? []) {
         claimCommentIdentity(docId, comment, `versions.${docId}.snapshot.comments`)
       }
+      for (const mark of version.snapshot.breathMarks ?? []) {
+        claimBreathMarkIdentity(docId, mark, `versions.${docId}.snapshot.breathMarks`)
+      }
       for (const link of version.snapshot.links ?? []) {
         claimLineageIdentity(docId, link, `versions.${docId}.snapshot.links`)
       }
@@ -1400,6 +1457,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const ids = new Set<string>()
     const cutCommentIds = new Set<string>()
     const cutAnchorIds = new Set<string>()
+    const cutBreathMarkIds = new Set<string>()
     const cutLinkIds = new Set<string>()
     const cutPassageIds = new Set<string>()
     const cutPassageAnchorIds = new Set<string>()
@@ -1423,6 +1481,12 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         cutCommentIds.add(comment.id)
         cutAnchorIds.add(comment.anchor.id)
         claimCommentIdentity(docId, comment, `cuts.${docId}.comments`)
+      }
+      for (const mark of cut.breathMarks ?? []) {
+        if (mark.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.breathMarks.sectionId`)
+        if (cutBreathMarkIds.has(mark.id)) invalidArchiveField(`cuts.${docId}.breathMarks.id`)
+        cutBreathMarkIds.add(mark.id)
+        claimBreathMarkIdentity(docId, mark, `cuts.${docId}.breathMarks`)
       }
       for (const link of cut.links ?? []) {
         if (link.sectionId !== cut.section.id || !materialIdsByDocument.get(docId)?.has(link.materialId) || cutLinkIds.has(link.id)) invalidArchiveField(`cuts.${docId}.links`)

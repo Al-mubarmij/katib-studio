@@ -133,6 +133,16 @@ export const FORMAT_MARK_WHY = 'Put the cursor in the writing first.'
  */
 export const EMPHASIS_SURFACE_WHY = 'This format does not use Emphasis marks.'
 
+/**
+ * Why `edit.addBreathMark` is disabled when a section IS selected (ADR 0091 piece 2) —
+ * the same second, stricter gate `EMPHASIS_SURFACE_WHY` carries: a breath mark is a
+ * spoken-delivery aid, so it needs a Format with a spoken read
+ * (`Format.editorSurface === 'teleprompter'`), worded and ordered the same way. The
+ * generic "no section at all" sentence is `edit.addHeldBeat`'s own — this command
+ * shares its shape (a caret-only gesture gated on `selectedSection`, not a selection).
+ */
+export const BREATH_MARK_SURFACE_WHY = 'This format does not use Breath marks.'
+
 /** The seven marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
 export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
   bold: 'Bold',

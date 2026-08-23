@@ -441,6 +441,25 @@ const CRAFT: HelpPage = {
       kind: 'para',
       text: 'No colour here is a verdict: amber does not mean "warning" and none of them is chosen from the studio’s pass/warn/block palette. Each one names a KIND, the way Premiere’s marker colours and Word’s per-reviewer colours do — never a rank.',
     },
+    /**
+     * The breath mark (ADR 0091, piece 2) is furniture beside the writing, like the
+     * pronunciation guide — not a toggle-governed underline, so it carries no
+     * `--w-chart-*` swatch and sits in its OWN block rather than joining the five-row
+     * legend above (which `helpContent.test.ts` holds to that exact closed set).
+     */
+    {
+      kind: 'para',
+      text: 'A Video script or a Short also carries the breath mark — furniture, not a toggle:',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Breath mark',
+          note: 'A small "/" after the word where a reader should breathe — the trade\'s own plain stroke for a pause. Not part of View ▸ Marks: it stands beside the writing like the pronunciation guide, and clicking it removes it. A reading cue only — it never changes the runtime clock or the words.',
+        },
+      ],
+    },
   ],
 }
 

@@ -65,6 +65,11 @@ import {
   deleteDoNotTranslate as deleteDoNotTranslatePure,
   createPronunciationAnchor as createPronunciationAnchorPure,
   detachPronunciationAnchor as detachPronunciationAnchorPure,
+  createBreathMark as createBreathMarkPure,
+  removeBreathMark as removeBreathMarkPure,
+  breathMarksForSection,
+  removeBreathMarksForSection,
+  restoreBreathMarks,
   deliverablesOf,
   promoteShortToDocument,
   deriveDocumentFromSource,
@@ -650,6 +655,11 @@ export interface StudioValue {
   addPronunciationAnchor: (sectionId: string, start: number, end: number) => string | null
   /** Take the first-mention anchor off a pronunciation term, keeping the term (ADR 0073). */
   detachPronunciationAnchor: (termId: string) => void
+  /** Place a breath mark at a caret position (ADR 0091 piece 2); returns the new mark's
+   *  id, or null on an invalid position. */
+  addBreathMark: (sectionId: string, position: number) => string | null
+  /** Remove a breath mark by id. */
+  removeBreathMark: (id: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
   /** Patch a material's title/source/body. */
@@ -1963,6 +1973,7 @@ export function StudioProvider({
           passageLinkId: mapOwned,
           passageMaterialAnchorId: mapOwned,
           passageManuscriptAnchorId: mapOwned,
+          breathMarkId: mapOwned,
         })
         copyId = copy.id
         const sectionIds = new Map(src.sections.map((section, index) => [section.id, copy.sections[index]?.id ?? crypto.randomUUID()]))
@@ -2872,13 +2883,17 @@ export function StudioProvider({
             linksForSection(documentLinks(doc), removed.id),
             passageLinksForSection(doc, removed.id),
             deliverablesSliceForSection(doc, removed.id),
+            breathMarksForSection(doc, removed.id),
           ),
         )
         const next = removeSectionPure(
           removeDeliverablesForSection(
             removePassageLinksForSection(
               removeLinksForSection(
-                removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+                removeBreathMarksForSection(
+                  removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+                  id,
+                ),
                 id,
               ),
               id,
@@ -2927,7 +2942,12 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
         return
       }
-      const withLinks = restoreLinks(withComments, section.id, cut?.links ?? [])
+      const withBreathMarks = restoreBreathMarks(withComments, section.id, cut?.breathMarks ?? [])
+      if ((cut?.breathMarks?.length ?? 0) > 0 && withBreathMarks === withComments) {
+        setNotice(errorNotice('This Cut was not restored because its breath-mark identities conflict.'))
+        return
+      }
+      const withLinks = restoreLinks(withBreathMarks, section.id, cut?.links ?? [])
       if ((cut?.links?.length ?? 0) > 0 && withLinks === withComments) {
         setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
         return
@@ -3298,6 +3318,35 @@ export function StudioProvider({
   const detachPronunciationAnchor = useCallback(
     (termId: string) => {
       applyEdit((cur) => detachPronunciationAnchorPure(cur, termId))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * Place a breath mark at the writer's live caret (ADR 0091 piece 2) — the
+   * `addPronunciationAnchor` shape, but a POINT: no selection to validate, only a
+   * position. Refuses an invalid position with a plain notice, commits one undoable
+   * step, and hands the caller the new mark's id.
+   */
+  const addBreathMark = useCallback(
+    (sectionId: string, position: number) => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      const markId = crypto.randomUUID()
+      const next = createBreathMarkPure(cur, sectionId, position, { id: markId })
+      if (next === cur) {
+        setNotice(errorNotice('Put the cursor in the script to place a breath mark.'))
+        return null
+      }
+      commitEdit(cur, { ...next, updatedAt: nowIso() })
+      return markId
+    },
+    [commitEdit],
+  )
+
+  const removeBreathMark = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeBreathMarkPure(cur, id))
     },
     [applyEdit],
   )
@@ -3911,7 +3960,12 @@ export function StudioProvider({
         setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
         return
       }
-      const withLinks = restoreLinks(withComments, cut.section.id, cut.links ?? [])
+      const withBreathMarks = restoreBreathMarks(withComments, cut.section.id, cut.breathMarks ?? [])
+      if ((cut.breathMarks?.length ?? 0) > 0 && withBreathMarks === withComments) {
+        setNotice(errorNotice('This Cut was not restored because its breath-mark identities conflict.'))
+        return
+      }
+      const withLinks = restoreLinks(withBreathMarks, cut.section.id, cut.links ?? [])
       if ((cut.links?.length ?? 0) > 0 && withLinks === withComments) {
         setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
         return
@@ -4101,6 +4155,8 @@ export function StudioProvider({
       removeDoNotTranslate,
       addPronunciationAnchor,
       detachPronunciationAnchor,
+      addBreathMark,
+      removeBreathMark,
       addMaterial,
       editMaterial,
       removeMaterial,
@@ -4240,6 +4296,8 @@ export function StudioProvider({
       removeDoNotTranslate,
       addPronunciationAnchor,
       detachPronunciationAnchor,
+      addBreathMark,
+      removeBreathMark,
       addMaterial,
       editMaterial,
       removeMaterial,

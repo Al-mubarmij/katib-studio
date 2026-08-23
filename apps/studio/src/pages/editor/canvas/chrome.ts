@@ -21,13 +21,15 @@ import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { placeCaretNear } from './caret'
-import { findHighlights, matchRanges, type CanvasMatch } from './find'
+import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { attrString } from './schema'
 import {
   buildSectionTools,
+  buildBreathMarkMarker,
   buildDeliveryMarker,
   buildPronunciationMarker,
+  breathMarkKey,
   deliveryMarkerKey,
   pronunciationMarkerKey,
   sectionToolsKey,
@@ -137,6 +139,15 @@ export interface CanvasChrome {
     variant?: string
   }[]
   /**
+   * Breath/pause marks (ADR 0091, piece 2 of 3) — the second furniture family beside the
+   * writing, drawn exactly like the two above: a POINT widget, never governed by View ▸
+   * Marks (that switch hides paint OVER the words; this stands beside them). Unlike a
+   * pronunciation guide's `RangeAnchor`, each mark is a plain body OFFSET (`position`) —
+   * it never detaches, because there is no quote to lose; a rewrite either keeps it (if
+   * the point sits in an untouched part of the body) or drops it (see `breathMarks.ts`).
+   */
+  breathMarks?: readonly { id: string; sectionId: string; position: number }[]
+  /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
    * to its one home — or raises its chooser when several records share the words. The
@@ -186,11 +197,14 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // The pronunciation guide's respelling and variant ride the fingerprint (ADR 0073):
   // editing the respelling must redraw the inline widget, the way a shot's delivery does.
   const pronunciation = (chrome.pronunciation ?? []).map((g) => `${g.id}.${g.sectionId}.${g.start}.${g.end}.${g.attached ? 1 : 0}.${g.respelling}.${g.variant ?? ''}`).join(',')
+  // The breath marks' own fingerprint (ADR 0091 piece 2): a set of ids and positions —
+  // adding, removing or remapping one must redraw, the same posture pronunciation takes.
+  const breathMarks = (chrome.breathMarks ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.position}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
   const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${shown}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -482,6 +496,30 @@ export function chromePlugin(box: ChromeBox): Plugin {
                 ),
               {
                 key: pronunciationMarkerKey(guide.id, `${guide.respelling}|${guide.variant ?? ''}`),
+                side: 1,
+                stopEvent: () => true,
+                ignoreSelection: true,
+              },
+            ),
+          )
+        }
+
+        // ---- the breath marks (ADR 0091 piece 2) ------------------------------
+        // A POINT, not a range: resolved via `bodyPointPosition` (the single-offset
+        // sibling of `matchRanges`, which refuses a zero-width match on purpose). Drawn
+        // right AFTER the offset (`side: 1`, the pronunciation guide's own convention) —
+        // furniture, like the guide and the delivery marker: View ▸ Marks does not
+        // govern it. A stale offset that no longer resolves (a section gone, an offset
+        // past the end) simply draws nothing rather than throwing.
+        for (const mark of chrome.breathMarks ?? []) {
+          const at = bodyPointPosition(doc, mark.sectionId, mark.position)
+          if (at === null) continue
+          decorations.push(
+            Decoration.widget(
+              at,
+              () => buildBreathMarkMarker(mark.id, chrome.handlers.onRemoveBreathMark),
+              {
+                key: breathMarkKey(mark.id),
                 side: 1,
                 stopEvent: () => true,
                 ignoreSelection: true,

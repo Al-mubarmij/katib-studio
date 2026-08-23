@@ -1,5 +1,6 @@
 import {
   isDeliverablesEmpty,
+  type BreathMark,
   type Deliverables,
   type HeldBeat,
   type Lineage,
@@ -58,6 +59,8 @@ export interface Cut {
   atIndex?: number
   heldBeats?: HeldBeat[]
   comments?: RangeComment[]
+  /** Breath marks owned by the removed Section (ADR 0091 piece 2), preserved and restored with it. */
+  breathMarks?: BreathMark[]
   links?: Lineage[]
   passageLinks?: MaterialPassageLink[]
   /**
@@ -90,6 +93,7 @@ export function makeCut(
   links: readonly Lineage[] = [],
   passageLinks: readonly MaterialPassageLink[] = [],
   deliverables: Deliverables = {},
+  breathMarks: readonly BreathMark[] = [],
 ): Cut {
   const cut: Cut = {
     id: crypto.randomUUID(),
@@ -102,6 +106,7 @@ export function makeCut(
   if (atIndex !== undefined) cut.atIndex = atIndex
   if (heldBeats.length > 0) cut.heldBeats = structuredClone([...heldBeats])
   if (comments.length > 0) cut.comments = structuredClone([...comments])
+  if (breathMarks.length > 0) cut.breathMarks = structuredClone([...breathMarks])
   if (links.length > 0) cut.links = structuredClone([...links])
   if (passageLinks.length > 0) cut.passageLinks = structuredClone([...passageLinks])
   if (!isDeliverablesEmpty(deliverables)) cut.deliverables = structuredClone(deliverables)

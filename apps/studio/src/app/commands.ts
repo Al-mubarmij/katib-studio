@@ -32,6 +32,7 @@ import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
   ADD_COMMENT_SHORTCUT,
+  BREATH_MARK_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
@@ -1205,6 +1206,23 @@ const REGISTRY: CommandEntry[] = [
         ? 'Select the word at its first mention in the script first.'
         : 'Open a project first.',
     run: (c) => c.editor?.addPronunciation?.(),
+  },
+  {
+    // A breath mark is a POINT, not a selection (ADR 0091 piece 2) — it shares Held
+    // Beat's own gate shape (a caret in a section, plus a per-Format condition) rather
+    // than the selection gate every row above it needs. Worded and ordered exactly like
+    // `edit.mark.emphasis`'s own two-tier sentence: the generic "no section" condition
+    // first, the format-specific one second.
+    id: 'edit.addBreathMark',
+    label: 'Add breath mark',
+    menu: ['Insert'],
+    group: 'notes',
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.spokenSurface === true,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : BREATH_MARK_SURFACE_WHY,
+    run: (c) => c.editor?.addBreathMark?.(),
   },
 
   // ---- Markers -----------------------------------------------------------

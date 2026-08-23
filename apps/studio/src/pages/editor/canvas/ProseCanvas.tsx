@@ -87,7 +87,7 @@ interface ProseCanvasProps {
    * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
-  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
    * menu reach the same engine call the persistent toolbar's own buttons make (ADR
@@ -143,6 +143,8 @@ interface ProseCanvasProps {
   onOpenDelivery?: (rowId: string) => void
   /** Take the writer to a pronunciation TERM, from the inline guide after its first mention (ADR 0073). */
   onOpenPronunciation?: (termId: string) => void
+  /** Remove a breath mark directly — the mark's own home (ADR 0091 piece 2; ADR 0003). */
+  onRemoveBreathMark?: (id: string) => void
   /**
    * A click landed on a marked range: the record(s) whose marks cover it, and where the
    * pointer was (ADR 0054). The page routes one record to its home and raises its
@@ -212,6 +214,7 @@ export function ProseCanvas({
   deliveryLabels,
   onOpenDelivery,
   onOpenPronunciation,
+  onRemoveBreathMark,
   onOpenAnchoredRecords,
   marks,
   onRemove,
@@ -372,8 +375,9 @@ export function ProseCanvas({
       onEditRole,
       onOpenDelivery,
       onOpenPronunciation,
+      onRemoveBreathMark,
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark],
   )
 
   const chrome = useMemo<CanvasChrome>(
@@ -449,6 +453,10 @@ export function ProseCanvas({
           respelling: term.respelling,
           ...(term.variant ? { variant: term.variant } : {}),
         })),
+      // Breath marks (ADR 0091 piece 2) — a plain top-level field, not a Deliverables
+      // list, so they are read directly off the document rather than through
+      // `deliverablesOf`.
+      breathMarks: activeDocument?.breathMarks ?? [],
       onOpenAnchoredRecords,
     }),
     [
@@ -525,6 +533,7 @@ export function ProseCanvas({
     focusSection,
     focusTitle,
     readBodySelection,
+    readInsertPoint,
     focusBodyRange,
     placeCaretNear,
     toggleMark,
@@ -620,9 +629,14 @@ export function ProseCanvas({
   }, [registerFormatting, applyMark])
   useEffect(() => {
     if (!registerRangeActions) return
-    registerRangeActions({ read: readBodySelection, focus: focusBodyRange, focusSection })
+    registerRangeActions({
+      read: readBodySelection,
+      readCaret: readInsertPoint,
+      focus: focusBodyRange,
+      focusSection,
+    })
     return () => registerRangeActions(null)
-  }, [registerRangeActions, readBodySelection, focusBodyRange, focusSection])
+  }, [registerRangeActions, readBodySelection, readInsertPoint, focusBodyRange, focusSection])
 
   /**
    * ONE CONTINUOUS PAGE TO CLICK AT (ADR 0003, QA 9).

@@ -132,6 +132,11 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       // A pronunciation guide likewise attaches to the selected word without changing it,
       // placing the respelling at its first mention (ADR 0073).
       'edit.addPronunciation',
+      // A breath mark is a POINT, not a selection (ADR 0091 piece 2) — this menu only
+      // opens over a real selection (D2's own rule keeps the browser's native menu on a
+      // bare caret), so a right-click here places it at the selection's END, the honest
+      // "here" a right-click over words can offer.
+      'edit.addBreathMark',
     ],
   },
 

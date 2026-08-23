@@ -118,6 +118,34 @@ export function matchRanges(doc: PMNode, match: CanvasMatch): CanvasRange[] {
 }
 
 /**
+ * Where a single BODY OFFSET — a POINT, not a range — lands in the editor's document.
+ * The same arithmetic `matchRanges` runs for a `[start,end)` pair, run for one position
+ * instead: a breath mark (ADR 0091 piece 2) needs exactly this, a point BETWEEN two
+ * graphemes, which `matchRanges` cannot express (`match.end <= match.start` returns
+ * nothing, on purpose — the same zero-width-drop rule `normaliseTextMarks` applies to a
+ * formatting span). `null` when the section is gone or the offset falls outside every
+ * paragraph (a title, a heading, a stale offset past the end).
+ */
+export function bodyPointPosition(doc: PMNode, sectionId: string, position: number): number | null {
+  const located = locateSection(doc, sectionId)
+  if (!located) return null
+  const { node: section, pos: sectionPos } = located
+  const contentStart = sectionPos + 1
+  let bodyBase = 0
+  let result: number | null = null
+  section.forEach((block, offset) => {
+    if (result !== null || block.type.name !== 'paragraph') return
+    const blockPos = contentStart + offset
+    const length = block.content.size
+    if (position >= bodyBase && position <= bodyBase + length) {
+      result = blockPos + 1 + (position - bodyBase)
+    }
+    bodyBase += length + (attrString(block, 'sep') || PARAGRAPH_BREAK).length
+  })
+  return result
+}
+
+/**
  * Every match painted, with the current one told apart.
  *
  * `current` is the index of the hit the find bar is standing on, or -1 for none. An

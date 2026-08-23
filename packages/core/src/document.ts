@@ -83,6 +83,13 @@ import {
   remapTextMarks,
   type TextMark,
 } from './textMarks'
+import {
+  breathMarkPositionIssues,
+  captureBreathMark,
+  remapBreathMarks,
+  type BreathMark,
+  type BreathMarkIntegrityIssue,
+} from './breathMarks'
 // TYPE plus a pure reader; `translations.ts` imports nothing from here, so no cycle.
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 // Same posture, for the translator's note per section (LEX-036).
@@ -340,6 +347,14 @@ export interface StudioDocument {
   heldBeats?: HeldBeat[]
   /** Writer-authored comments attached to durable manuscript body ranges. */
   comments?: RangeComment[]
+  /**
+   * Breath/pause marks over the manuscript (ADR 0091, piece 2 of 3) — "take a breath
+   * here." A POINT, not a range: unlike `comments` above, each mark is a plain offset
+   * into its section's body, not a `RangeAnchor` (see `breathMarks.ts` for why a point
+   * cannot be one). Optional and residue-free, the same posture as `comments`; read
+   * through `breathMarksForSection`.
+   */
+  breathMarks?: BreathMark[]
   /** Explicit passage-to-passage source pointers; separate from coarse Section lineage. */
   passageLinks?: MaterialPassageLink[]
   /**
@@ -622,6 +637,8 @@ export interface DuplicateDocumentOptions {
   passageLinkId?: (oldId: string) => string
   passageMaterialAnchorId?: (oldId: string) => string
   passageManuscriptAnchorId?: (oldId: string) => string
+  /** Remints a breath mark's id (ADR 0091 piece 2). Receives the old id, like `heldBeatId`. */
+  breathMarkId?: (oldId: string) => string
 }
 
 /**
@@ -678,6 +695,11 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       sectionId: idMap.get(comment.anchor.sectionId) ?? comment.anchor.sectionId,
     },
   }))
+  const breathMarks: BreathMark[] = (doc.breathMarks ?? []).map((mark) => ({
+    ...mark,
+    id: opts.breathMarkId?.(mark.id) ?? mintOwnedId(),
+    sectionId: idMap.get(mark.sectionId) ?? mark.sectionId,
+  }))
   const passageLinks: MaterialPassageLink[] = (doc.passageLinks ?? []).map((link) => ({
     ...structuredClone(link),
     id: opts.passageLinkId?.(link.id) ?? mintOwnedId(),
@@ -732,6 +754,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.brief !== undefined) copy.brief = { fields: { ...briefOf(doc).fields } }
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
+  if (breathMarks.length > 0) copy.breathMarks = breathMarks
   if (passageLinks.length > 0) copy.passageLinks = passageLinks
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
@@ -915,6 +938,90 @@ export function restoreRangeComments(doc: StudioDocument, sectionId: string, com
   if (comments.some((comment) => comment.anchor.sectionId !== sectionId || ids.has(comment.id) || ids.has(comment.anchor.id))) return doc
   const next = { ...doc, comments: [...(doc.comments ?? []), ...structuredClone([...comments])] }
   return rangeCommentIntegrity(next).length === 0 ? next : doc
+}
+
+/* ---- breath/pause marks (ADR 0091, piece 2 of 3) ---------------------------------- */
+
+/**
+ * Place a breath mark at a caret position (ADR 0091 piece 2). A point, not a selection:
+ * unlike `addRangeComment`, this never needs a non-empty range, and refuses only an
+ * unknown section, an out-of-range or non-grapheme position, a blank id, or an id clash.
+ */
+export function createBreathMark(
+  doc: StudioDocument,
+  sectionId: string,
+  position: number,
+  stamp: { id: string },
+): StudioDocument {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  const captured = section ? captureBreathMark(sectionId, section.body, position, stamp.id) : null
+  if (!captured || (doc.breathMarks ?? []).some((mark) => mark.id === stamp.id)) return doc
+  return { ...doc, breathMarks: [...(doc.breathMarks ?? []), captured] }
+}
+
+export function removeBreathMark(doc: StudioDocument, id: string): StudioDocument {
+  if (!(doc.breathMarks ?? []).some((mark) => mark.id === id)) return doc
+  const breathMarks = (doc.breathMarks ?? []).filter((mark) => mark.id !== id)
+  if (breathMarks.length === 0) {
+    const copy = { ...doc }
+    delete copy.breathMarks
+    return copy
+  }
+  return { ...doc, breathMarks }
+}
+
+export const breathMarksForSection = (doc: StudioDocument, sectionId: string): BreathMark[] =>
+  (doc.breathMarks ?? []).filter((mark) => mark.sectionId === sectionId)
+
+/**
+ * Remap every breath mark in one Section against its new body — the funnel `updateSection`
+ * calls alongside every anchored family's own re-anchor, except this one shifts plain
+ * offsets (`remapBreathMarks`) rather than re-matching a quote, which is why it takes
+ * `previousBody` explicitly: the anchored family's own reanchor calls read the CURRENT
+ * body straight off `doc.sections` because a quote is searched for in the new text, but
+ * a plain-offset diff has nothing to search for and genuinely needs the OLD string —
+ * which is already gone from `doc` by the time this runs inside `updateSection`.
+ */
+export function remapBreathMarksForSection(
+  doc: StudioDocument,
+  sectionId: string,
+  previousBody: string,
+  nextBody: string,
+): StudioDocument {
+  const current = breathMarksForSection(doc, sectionId)
+  if (current.length === 0) return doc
+  const remapped = remapBreathMarks(current, previousBody, nextBody)
+  if (JSON.stringify(remapped) === JSON.stringify(current)) return doc
+  const rest = (doc.breathMarks ?? []).filter((mark) => mark.sectionId !== sectionId)
+  const breathMarks = [...rest, ...remapped]
+  if (breathMarks.length === 0) {
+    const copy = { ...doc }
+    delete copy.breathMarks
+    return copy
+  }
+  return { ...doc, breathMarks }
+}
+
+export function removeBreathMarksForSection(doc: StudioDocument, sectionId: string): StudioDocument {
+  const breathMarks = (doc.breathMarks ?? []).filter((mark) => mark.sectionId !== sectionId)
+  if (breathMarks.length === (doc.breathMarks ?? []).length) return doc
+  const copy: StudioDocument = { ...doc, breathMarks }
+  if (breathMarks.length === 0) delete copy.breathMarks
+  return copy
+}
+
+export function restoreBreathMarks(doc: StudioDocument, sectionId: string, marks: readonly BreathMark[]): StudioDocument {
+  if (marks.length === 0 || !doc.sections.some((section) => section.id === sectionId)) return doc
+  const ids = new Set((doc.breathMarks ?? []).map((mark) => mark.id))
+  if (marks.some((mark) => mark.sectionId !== sectionId || ids.has(mark.id))) return doc
+  const next = { ...doc, breathMarks: [...(doc.breathMarks ?? []), ...structuredClone([...marks])] }
+  return breathMarkIntegrity(next).length === 0 ? next : doc
+}
+
+/** Every structural problem in this document's breath marks — what `.ktb` validation refuses. */
+export function breathMarkIntegrity(doc: StudioDocument): BreathMarkIntegrityIssue[] {
+  const sections = new Map(doc.sections.map((section) => [section.id, section.body]))
+  return breathMarkPositionIssues(doc.breathMarks ?? [], sections)
 }
 
 export interface MaterialPassageLinkStamp {
@@ -1114,9 +1221,16 @@ export function updateSection(
   patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
 ): StudioDocument {
   let changed = false
+  // Captured for the breath-mark remap below: by the time `sections` is built, `s.body`
+  // (the string BEFORE this patch) is gone from the document — `next.sections` already
+  // carries the new one. Every anchored family re-anchors by searching the NEW body for
+  // its stored QUOTE, so it never needed the old string; a plain-offset remap genuinely
+  // does (ADR 0035 §5's own `remapTextMarks(marks, before, after)` shape).
+  let previousBody: string | undefined
   const sections = doc.sections.map((s) => {
     if (s.id !== sectionId) return s
     changed = true
+    previousBody = s.body
     const next: Section = { ...s }
     if (patch.title !== undefined) next.title = patch.title
     if (patch.threads !== undefined) next.threads = patch.threads
@@ -1148,7 +1262,11 @@ export function updateSection(
   next = reanchorDoNotTranslateForSection(next, sectionId, patch.body)
   // The pronunciation first-mention anchor rides the same substrate (ADR 0073). A rewrite
   // detaches it but keeps the TERM — its respelling and variant survive the detach.
-  return reanchorPronunciationTermsForSection(next, sectionId, patch.body)
+  next = reanchorPronunciationTermsForSection(next, sectionId, patch.body)
+  // Breath marks (ADR 0091 piece 2) are NOT anchored — they remap by plain offset, the
+  // same conservative rule a formatting mark's span uses, not a quote re-match, which is
+  // why this one needs the OLD body explicitly rather than reading it off `next`.
+  return remapBreathMarksForSection(next, sectionId, previousBody ?? patch.body, patch.body)
 }
 
 /**

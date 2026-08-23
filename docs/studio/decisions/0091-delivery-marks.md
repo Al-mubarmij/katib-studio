@@ -216,3 +216,184 @@ neither file.
   `TeleprompterLens.tsx`'s own `cue`/`tp-cue` CLASS-NAME convention for "the line
   currently playing" (not writer-visible text today, so not a live `vocabulary.test.ts`
   collision, but flagged for whoever writes that Help copy).
+
+## Piece 2 — breath/pause
+
+- Status: accepted
+- Date: 2026-08-23
+- Grounding: `reference/p7-grounding-2026-08-23.md` §C2 (the point-shape problem,
+  verified in code) and §Feature C's build-order table; `research/broadcast-rundowns-
+  status-and-delivery-marks.md` §3 (the trade convention: `/` / `//` for a pause).
+
+### In plain terms
+
+"Breath" and "pause" are the corpus's own name for ONE mark: a reading cue standing
+between two words that says "take a breath here." Unlike Emphasis (piece 1), it cannot
+be a `TextMark` — a `TextMark` is a SPAN, and `normaliseTextMarks` silently drops any
+span whose start and end are equal, the same way `captureDurableTextRange` (the anchored
+family's own substrate) refuses `end <= start`. A breath sits BETWEEN two graphemes: it
+has no characters of its own, so neither shape can honestly hold it. It ships instead as
+its own small, POINT-shaped record — `Section`-scoped by id, `Document`-level array
+(`StudioDocument.breathMarks`) — drawn as a `Decoration.widget`, the exact mechanism the
+already-shipped pronunciation guide and delivery marker use (`chrome.ts`).
+
+### What was built
+
+**The model.** `packages/core/src/breathMarks.ts` (new, pure): `BreathMark = { id,
+sectionId, position }`, `captureBreathMark` (grapheme-boundary validation, the
+`captureDurableTextRange` shape without the quote), `readBreathMarks` (tolerant read),
+`remapBreathMarks` (the point-shaped sibling of `textMarks.ts`'s own `remapTextMarks`:
+the SAME common-head/common-tail-delta arithmetic, applied to one offset instead of a
+`[start,end)` pair — a mark in the untouched head keeps its offset, one in the untouched
+tail shifts by the length delta, one in the changed middle is dropped, because there is
+no quote to fall back on and therefore no honest "detached" state to report), and
+`breathMarkPositionIssues` (structural validation, reused by both `document.ts`'s
+`breathMarkIntegrity(doc)` and `ktb.ts`'s archive parse).
+
+**The full lifecycle, mirroring the pronunciation guide's own stages (ADR 0073) —
+capture, the one `updateSection` re-anchor funnel, Cut slice/restore, `.ktb` validate +
+identity claiming, Duplicate/import remint — built in `packages/core/src/document.ts`:**
+`createBreathMark` (capture), `removeBreathMark`, `breathMarksForSection` (query),
+`remapBreathMarksForSection` (the funnel `updateSection` calls alongside every anchored
+family's own re-anchor — **the one place this family's shape bit**: because a plain-offset
+remap needs the OLD body to diff against, and every anchored family's own reanchor
+function reads the CURRENT body straight off `doc.sections` (it searches the new text for
+its stored quote, so it never needed the old string), `updateSection` was quietly
+replacing a section's body BEFORE this funnel ran — so the first version of this remap
+diffed the new body against itself and silently did nothing. Fixed by having
+`updateSection` capture the pre-patch body in an outer-scope variable and pass it through
+explicitly; caught by a real test (`breathMarksDocument.test.ts`), not by inspection),
+`removeBreathMarksForSection` / `restoreBreathMarks` (Cut, mirroring
+`removeRangeCommentsForSection`/`restoreRangeComments` — a whole section's body is kept
+verbatim in the Cut record, so no offset rebasing is needed, unlike `sliceTextMarks`),
+`breathMarkIntegrity` (doc-level wrapper). `duplicateDocument` gained a `breathMarkId`
+option (mirroring `heldBeatId`) and remints on copy. `packages/core/src/ktb.ts` gained
+`parseBreathMarks` (wired into `KtbCut` and the ONE document-parse funnel,
+`parseVersionSnapshot`, which both a live document and a version snapshot go through) and
+a `claimBreathMarkIdentity` closure in `validateKtbAggregate` — simpler than a comment's
+own (one id, no paired anchor id, since a breath mark IS its own whole identity).
+`apps/studio/src/shared/persistence/cutsStore.ts`'s `Cut` and
+`apps/studio/src/shared/persistence/ktbArchive.ts`'s import-remint path (`RemappedDocument`,
+`remapImportedDocument`) both got the same treatment, mirroring `comments` exactly.
+
+**The rendering.** A new pure arithmetic function, `bodyPointPosition` in
+`apps/studio/src/pages/editor/canvas/find.ts` — the single-offset sibling of
+`matchRanges`, which refuses a zero-width match on purpose (the same rule
+`normaliseTextMarks` applies). `chrome.ts` gained a `breathMarks` field on `CanvasChrome`
+and a widget-drawing loop, right beside the pronunciation guide's own: `side: 1` (drawn
+just after the point, the guide's own convention), `stopEvent`/`ignoreSelection` (furniture,
+never part of the writer's selectable text), fingerprinted in `chromeSignature`.
+`sectionTools.ts` gained `buildBreathMarkMarker` — a small `<button>`, text content `/`
+(the trade's own plain diagonal stroke), built exactly like `buildPronunciationMarker`
+and `buildDeliveryMarker`: no SVG at all, since the corpus's own form for this mark is
+typographic, not an icon. **The one deliberate difference from the two precedents: a
+click REMOVES the mark directly** (`onRemoveBreathMark`), rather than opening a record —
+a breath mark has no other home to open (no Deliverables list, unlike a pronunciation
+term), so direct removal is the honest "reversible manipulation" ADR 0003 asks for.
+`ProseCanvas.tsx` reads `activeDocument.breathMarks` directly (a top-level field, not
+`deliverablesOf`, since it is not a deliverable). `.ed-breath-marker` in `marks.css`:
+untinted (`--w-ink-secondary`, never a `--w-chart-*` accent) — unlike the pronunciation
+guide and the delivery marker, a breath mark is not a member of any anchored-record
+family with its own colour identity, so it stays a plain, restrained typographic cue.
+
+**The insert gesture — a POINT, not a selection.** `edit.addBreathMark` (`commands.ts`,
+Insert menu, `group: 'notes'`) shares Held Beat's OWN gate shape
+(`selectedSection != null`), not the selection-based gate every row above it in Insert
+needs — because a breath mark, unlike a comment or a pronunciation guide, does not attach
+to any particular WORD; it belongs at a point the writer's caret is already standing at.
+`readInsertPoint` (new, `useProseCanvas.ts`/`find.ts`'s `bodyOffsetAt`) reads the
+COLLAPSED caret OR, when a real selection exists, its END — which is what lets the SAME
+command reach the manuscript's right-click "Selection" menu (`contextMenus.ts`) too:
+D2's own rule keeps the browser's native menu on a bare caret (ADR 0003's option C), so
+the studio's menu only opens over a real selection, and a right-click there places the
+mark at the selection's end — the honest "here" a right-click over words can offer.
+
+### Availability — the same spoken-script gate Emphasis uses
+
+**Greyed, never hidden**, worded exactly like `edit.mark.emphasis`'s own two-tier
+sentence (`BREATH_MARK_SURFACE_WHY = 'This format does not use Breath marks.'`,
+`commandFacts.ts`): the generic "no section to act on" condition first
+(`edit.addHeldBeat`'s own sentence), the format-specific one second. The format gate
+reuses the SAME already-computed `spokenSurface` fact
+(`Format.editorSurface === 'teleprompter'`) Emphasis added to `EditorCommandBridge` —
+no new pack field, per the feature-availability-is-data rule.
+
+### §A9 — resolved: display-only, no clock injection
+
+Confirmed against the grounding's own evidence (§A9, medium-high confidence): a breath
+mark is a reading cue, never an authored duration. This build touches NONE of
+`preview.ts`'s `previewChapters`/`derivedChapters`, the two speaking-clock functions
+(ADR 0015), or `targets.ts`'s word-budget arithmetic — all of which already price
+pauses/breaths as the flat 15% allowance `helpContent.ts` and `targets.ts` already
+describe, confirmed unrelated by reading both files. `breathMarksDocument.test.ts`
+proves the point directly: `toPlainText`/`toMarkdown` of a marked document are
+byte-identical to the unmarked one.
+
+### Vocabulary
+
+Checked directly: "Pause" already means the Preview/Teleprompter transport's Play/Pause
+control (`PreviewLens.tsx`, `TeleprompterLens.tsx`), and "pause"/"pauses" is also
+ordinary descriptive prose across the corpus (`craft.ts`, `pace.ts`, `targets.ts`,
+`helpContent.ts` — the 15% timing allowance is literally captioned "Pauses and breaths").
+Per the grounding's own C4 recommendation, the writer-facing label is **"Breath mark"**,
+never bare "Pause" — so the mark introduces no collision to guard: it never writes the
+word "pause" anywhere a writer reads. A `vocabulary.test.ts` row reserving bare "pause"
+was drafted and then DELIBERATELY NOT KEPT: the word's ordinary-English use is too
+pervasive (four legitimate hits outside the transport control, in `packages/core/src`
+alone) for a reserved-word row to be the right tool — unlike `reel`/`thread`/`youtube`/
+`emphasis`, "pause" names no specific studio concept a writer could confuse with another.
+The real protection is simpler and already in place: this feature's own label is never
+the bare word.
+
+### Help — a second, un-swatched block, not a sixth legend row
+
+The MARKS LEGEND (`helpContent.ts`, ADR 0079/MAP-008) is a CLOSED set of the five
+`--w-chart-*`-swatched, View ▸ Marks-governed underline kinds — `helpContent.test.ts`
+asserts its exact five-item composition. A breath mark is furniture, not a toggle, and
+carries no swatch, so it was tried inside that block first and correctly rejected by the
+test; it now lives in its OWN `facts` block immediately after, with its own one-line
+intro paragraph, keeping the legend's closed assertion true while still documenting the
+mark in the same "here is what each one looks like and why" spirit.
+
+### `PUBLISH_BUILDER_REVISION` — NOT bumped
+
+Confirmed unchanged: `2026-08-23h`. Breath marks touch no export path at all — not
+`export.ts`'s `toAutocue`/`toPlainText`/`toMarkdown`, not `deliverableExports.ts`'s
+CSV/HTML builders, not `publish.ts`'s packet. §A9 settled this as display-only, so unlike
+the pronunciation guide (which DID reach the teleprompter and a CSV column, and so DID
+need §5 handling) this mark reaches no packet a writer hands off. **Scope decision, not
+in the brief:** the teleprompter DISPLAY of breath marks (mirroring how
+`AutocueLine.guides` carries the pronunciation guide into `TeleprompterLens.tsx`) was
+NOT built in this piece, to keep the change to one committable, gate-green unit — the
+canvas is the complete, required surface; teleprompter display is a real, scoped
+follow-on, not a defect, and is named here so it is not lost.
+
+### Guard-table outcomes
+
+- **`vocabulary.test.ts`.** Unaffected — no new row (see above); verified green.
+- **`patterns.test.ts`.** Unaffected, verified green. The breath-mark button is a plain
+  vanilla-DOM `<button>` built the same way `buildPronunciationMarker`/
+  `buildDeliveryMarker` already are — no JSX `<svg>`, no new interactive pattern.
+- **`precedents.test.ts`.** Unaffected, verified green. No new file matching the
+  `View|Lens|Window|Page|Panel|Dock|Reader|Tab` suffix pattern was created.
+- **`helpContent.test.ts`.** Green — the marks-legend test's exact five-item assertion is
+  untouched; the new content lives in its own block (see above).
+- **`studio:a11y` (jsx-a11y strict + patterns).** Green, no new exception.
+
+### Feature Register
+
+No `FR-U###` row moves — same reasoning as piece 1 (PERF-028/STAGE-001 are Atlas item
+codes, not Feature Register ids).
+
+### Tests
+
+New: `packages/core/src/breathMarks.test.ts` (19 tests — the pure arithmetic: grapheme
+validation, capture, tolerant read, the head/tail-delta remap including the
+untouched-head/shifted-tail/dropped-middle cases, and integrity) and
+`packages/core/src/breathMarksDocument.test.ts` (8 tests — the document-level lifecycle:
+capture/query/remove, remap through the real `updateSection` funnel — the test that
+caught the stale-old-body bug above — Cut slice/restore with an id-clash refusal,
+integrity, Duplicate remint, and export-cleanliness). Updated:
+`apps/studio/src/app/contextMenus.test.ts` (the Selection-menu row-order assertion) and
+`apps/studio/src/pages/help/helpContent.ts`'s test coverage confirmed unaffected by
+inspection above.

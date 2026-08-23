@@ -515,6 +515,12 @@ export interface EditorCommandBridge {
    *  NOT gated on any deliverable node the way do-not-translate is. */
   canAddPronunciation?: boolean
   addPronunciation?: () => void
+  /**
+   * Place a breath mark at the writer's caret (ADR 0091 piece 2) — a POINT, so unlike
+   * `canAddPronunciation` this needs no selection, only a section to have a caret in
+   * (`selectedSection`) plus the same spoken-surface gate emphasis uses.
+   */
+  addBreathMark?: () => void
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
@@ -661,6 +667,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     addDoNotTranslate,
     removeDoNotTranslate,
     addPronunciationAnchor,
+    addBreathMark,
+    removeBreathMark,
     // The alternates, for the Shelf's new Takes lane (N5). They live in their own
     // store rather than on the document, which is exactly why they had no
     // document-wide view before now.
@@ -869,7 +877,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -2469,6 +2477,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [addPronunciationAnchor, deliverablesProfile, openPronunciation, showNotice, dismissNotice])
 
   /**
+   * Place a breath mark at the writer's current INSERTION POINT (ADR 0091 piece 2) —
+   * the caret, or the end of a live selection when a right-click reached this through
+   * the Selection menu. The same shape as `startPronunciation`: read the live point, and
+   * — on the rare miss (nowhere in the writing at all) — call through with an
+   * intentionally invalid position anyway, so the PROVIDER's own validation refuses it
+   * and shows its own notice, rather than a second copy of that sentence here.
+   */
+  const startBreathMark = useCallback(() => {
+    const point = rangeActions.current?.readCaret() ?? null
+    if (!point) {
+      addBreathMark('', 0)
+      return
+    }
+    const markId = addBreathMark(point.sectionId, point.position)
+    if (markId === null) return
+    showNotice({
+      kind: 'info',
+      text: 'Breath mark added. It stands after this point in the script — a reading cue, never a change to the words or the runtime clock.',
+      sticky: true,
+    })
+  }, [addBreathMark, showNotice])
+
+  /**
    * A CLICK ON A MARKED RANGE OPENS ITS RECORD (ADR 0054). One record, one home —
    * every route below is a door that already exists, never a new surface:
    *
@@ -3166,6 +3197,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // translation-specific do-not-translate mark above is.
       addPronunciation: startPronunciation,
       canAddPronunciation: canAddComment,
+      addBreathMark: startBreathMark,
       // File ▸ Hand off opens the Hand off view. What it opens is an ordinary project
       // view, so the manuscript is hidden rather than unmounted (ADR 0027).
       //
@@ -3236,6 +3268,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       startShotRow,
       startDoNotTranslate,
       startPronunciation,
+      startBreathMark,
       deliverablesProfile,
       handoff,
     ],
@@ -3482,6 +3515,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           deliveryLabels={deliveryLabelFor}
           onOpenDelivery={openShotRow}
           onOpenPronunciation={openPronunciation}
+          onRemoveBreathMark={removeBreathMark}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)

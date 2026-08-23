@@ -374,6 +374,8 @@ export interface RemappedDocument {
   mapPassageManuscriptAnchorId: (oldId: string) => string
   /** Re-home a deliverable-owned id (a screen note, its anchor, a pronunciation row). */
   mapDeliverableId: (oldId: string) => string
+  /** Re-home a breath mark's id (ADR 0091 piece 2). */
+  mapBreathMarkId: (oldId: string) => string
   /**
    * Re-home a reference to one of this document's SAVED VERSIONS. Unlike every map above
    * it can answer "not here": versions are capped at 50 per document and a `.ktb` carries
@@ -498,6 +500,15 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); deliverableIdMap.set(oldId, fresh); return fresh
   }
+  // Breath-mark ids (ADR 0091 piece 2), memoised for the same reason: `rekeyDoc` runs
+  // once for the live document and again for every version snapshot, and a mark must
+  // keep the same identity across all of them.
+  const breathMarkIdMap = new Map<string, string>()
+  const mapBreathMarkId = (oldId: string): string => {
+    const existing = breathMarkIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); breathMarkIdMap.set(oldId, fresh); return fresh
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -549,6 +560,13 @@ export function remapImportedDocument(
           id: mapRangeAnchorId(comment.anchor.id),
           sectionId: mapSectionId(comment.anchor.sectionId),
         },
+      }))
+    }
+    if (doc.breathMarks && doc.breathMarks.length > 0) {
+      next.breathMarks = doc.breathMarks.map((mark) => ({
+        ...mark,
+        id: mapBreathMarkId(mark.id),
+        sectionId: mapSectionId(mark.sectionId),
       }))
     }
     if (doc.passageLinks && doc.passageLinks.length > 0) {
@@ -609,6 +627,7 @@ export function remapImportedDocument(
     mapPassageMaterialAnchorId,
     mapPassageManuscriptAnchorId,
     mapDeliverableId,
+    mapBreathMarkId,
   }
 }
 
@@ -867,6 +886,7 @@ export async function importKtbIntoLibrary(
       mapPassageMaterialAnchorId: (oldId: string) => string
       mapPassageManuscriptAnchorId: (oldId: string) => string
       mapDeliverableId: (oldId: string) => string
+      mapBreathMarkId: (oldId: string) => string
       mapVersionId: (oldId: string) => string | undefined
     }
   >()
@@ -964,6 +984,15 @@ export async function importKtbIntoLibrary(
                   id: mapped.mapRangeAnchorId(comment.anchor.id),
                   sectionId: mapped.mapSectionId(comment.anchor.sectionId),
                 },
+              })),
+            }
+          : {}),
+        ...(cut.breathMarks && cut.breathMarks.length > 0
+          ? {
+              breathMarks: cut.breathMarks.map((mark) => ({
+                ...mark,
+                id: mapped.mapBreathMarkId(mark.id),
+                sectionId: mapped.mapSectionId(mark.sectionId),
               })),
             }
           : {}),

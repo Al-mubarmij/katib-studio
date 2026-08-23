@@ -72,6 +72,14 @@ pause/breath mark inject real silence into the clock — like a Held beat, becom
 interval — or is it display-only on the teleprompter?** This decides whether the pause mark is a
 point-with-duration or pure decoration. Gates P7 Feature C only. Raise before P7 starts.
 
+**RESOLVED — display-only, no clock injection (2026-08-23, ADR 0091 piece 2).** Built
+per the corpus's own recommendation (the grounding's medium-high-confidence default,
+`reference/p7-grounding-2026-08-23.md` §A9): a breath mark touches none of `preview.ts`'s
+clock derivation, `previewChapters`/`derivedChapters`, or `targets.ts`'s word-budget
+arithmetic. If this reads wrong to the owner, it is a small, isolated reversal — the
+mark's whole model (`packages/core/src/breathMarks.ts`) carries no duration field to
+retrofit one onto.
+
 ### A11. "Panel" is not free — the Shelf → Panel rename needs an owner naming decision (NEW, 2026-08-23)
 
 `reference/p10-grounding-2026-08-23.md` item 1 said renaming "Shelf" to "Panel" (VS Code's

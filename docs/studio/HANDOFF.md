@@ -20,6 +20,22 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 ## Verified current state — 2026-08-23 (SESSION WIND-DOWN)
 
+> **[LATEST — 2026-08-23] ADR 0091 PIECE 2 SHIPPED — THE BREATH MARK.** Built standalone
+> in its own worktree, gate green (typecheck all 4 workspaces · 1062 core (27 new) +
+> 1526 studio tests · lint · build · Feature Register · `studio:a11y` ·
+> `git diff --check`). Breath/pause ships as a POINT record (`StudioDocument.breathMarks`,
+> new `packages/core/src/breathMarks.ts`), NOT a `TextMark` — drawn as a
+> `Decoration.widget` exactly like the shipped pronunciation guide and delivery marker.
+> Full lifecycle mirrors the pronunciation guide (ADR 0073): capture, the
+> `updateSection` funnel, Cut slice/restore, `.ktb` identity claiming, Duplicate/import
+> remint. **§A9 resolved: display-only, no clock injection** — confirmed untouched
+> (`preview.ts`, `targets.ts`). A drafted `vocabulary.test.ts` "pause" row was tried and
+> DROPPED (too pervasive in ordinary prose); the real protection is the label itself,
+> always "Breath mark". `PUBLISH_BUILDER_REVISION` unchanged (`2026-08-23h`) — no export
+> path touched. **Teleprompter display was scoped OUT of this piece** (canvas only), named
+> as a real follow-on in the ADR. **Cue — the last delivery-mark piece — is still not
+> built.** Full record: ADR 0091 (piece 2 section), `NOW.md`.
+>
 > **SESSION HANDOFF (2026-08-23, autonomous overnight drive) — read this whole block first: it maps what SHIPPED, what is ASSESSED-and-ready-to-build, and what is WAITING on the owner.** HEAD is `f8699e9`, tree CLEAN, all on `main`, no worktrees. **Full gate GREEN** (typecheck · 1034 core + 1513 studio tests · lint · build · Feature Register · a11y · `git diff --check`). Always re-read HEAD from `git log` before trusting a hash here. **[UPDATE — superseded below by the ADR 0091 piece-1 block]** After this block: **ADR 0095** shipped the footage-coverage **"Exposure" lane** (a 1-D bar over the runtime, gaps as absence, reusing `shotCoverage`; browser-verified, named "Exposure" to avoid the "Coverage" lens collision) — so **P7 Feature B is DONE**. **P7 Feature A (rundown) is DEFERRED for an owner decision:** a broadcast rundown is conventionally a TABLE, and the P7 spec's "make it a 1-D Shelf lane" mapping risks breaking that convention — decide **table-vs-lane** before building it. **16 units shipped this session.** After the Exposure lane, three more landed: **ADR 0096** P10 chrome honesty (version label, search-scope wording, File-menu scroll + keyboard reveal, surface-naming), **ADR 0097** the neutral **"Section" role** (seed unchanged, forks deferred), **ADR 0099** **per-file notes in the packet manifest** (`PUBLISH_BUILDER_REVISION` now `2026-08-23h`). Current HEAD `c8bf8cc`, full gate green (1035 core + 1521 studio).
 >
 > **[LATEST — 2026-08-23] ADR 0091 PIECE 1 SHIPPED — THE EMPHASIS DELIVERY MARK — the

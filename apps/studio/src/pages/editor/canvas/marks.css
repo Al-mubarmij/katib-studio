@@ -498,6 +498,31 @@
   text-decoration: underline;
 }
 
+/* ---- the breath mark (ADR 0091, piece 2 of 3) ------------------------------ */
+/*
+ * The trade's own plain diagonal stroke for a reader's pause, standing right where the
+ * breath falls (`research/broadcast-rundowns-status-and-delivery-marks.md` §3). A
+ * point widget, like the pronunciation guide above — but deliberately UNTINTED
+ * (`--w-ink-*`, never a `--w-chart-*` accent): a breath mark is not a member of any
+ * anchored-record family with its own colour identity, just a restrained typographic
+ * cue, the "serious register" the corpus calls for.
+ */
+.ed-breath-marker {
+  display: inline;
+  margin-inline-start: 0.15em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--w-ink-secondary);
+  font-family: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.ed-breath-marker:hover,
+.ed-breath-marker:focus-visible {
+  color: var(--w-ink-primary);
+}
+
 /* ---- the soft line break (ADR 0036 §4) ------------------------------------ */
 /*
  * ⇧⏎ renders as a real <br>, so the line simply wraps with no paragraph gap — which is

@@ -55,6 +55,14 @@ export interface SectionToolsHandlers {
    * Deliverables view simply has an inert guide rather than a broken one.
    */
   onOpenPronunciation?: (termId: string) => void
+  /**
+   * Remove the breath mark standing at this point (ADR 0091 piece 2). Unlike the two
+   * markers above, there is no record to OPEN — a breath mark has no other home
+   * (`Section.breathMarks`, not a Deliverables list) — so a click removes it directly,
+   * the studio's own "direct, reversible manipulation" rule (ADR 0003). Optional, so a
+   * canvas mounted without the provider simply has an inert mark rather than a broken one.
+   */
+  onRemoveBreathMark?: (id: string) => void
 }
 
 /**
@@ -152,6 +160,40 @@ export function buildPronunciationMarker(
     // Never let the press throw the caret out of a sentence.
     event.preventDefault()
     onOpen?.(termId)
+  })
+  return button
+}
+
+/** The breath mark's own widget key — one per mark, so it redraws only when the set changes. */
+export function breathMarkKey(id: string): string {
+  return `breath:${id}`
+}
+
+/**
+ * THE BREATH MARK (ADR 0091, piece 2 of 3).
+ *
+ * The trade's own convention for a reader's pause is a plain diagonal stroke where the
+ * breath falls — never an underline (the marks-ladder is full, ADR 0091 piece 1) and
+ * never a change to the words themselves (`research/broadcast-rundowns-status-and-
+ * delivery-marks.md` §3: "underline for stress/emphasis, `/` / `//` for pause"). Built
+ * exactly like the delivery marker and the pronunciation guide above: its OWN widget,
+ * standing, furniture beside the writing, never painted over one character of the
+ * script. The one difference: a click here REMOVES the mark directly (ADR 0003) rather
+ * than opening a record, because a breath mark has no other home to open.
+ */
+export function buildBreathMarkMarker(id: string, onRemove?: (id: string) => void): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'ed-breath-marker'
+  button.tabIndex = -1
+  button.textContent = '/'
+  const label = 'Breath mark — click to remove'
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onRemove?.(id)
   })
   return button
 }

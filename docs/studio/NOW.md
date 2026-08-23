@@ -1,5 +1,41 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P7 FEATURE C, PIECE 2: THE BREATH MARK (ADR 0091), built standalone,
+gate green.** Emphasis (piece 1) shipped as a `TextMark`; breath/pause cannot be one — a
+zero-width span is dropped by `normaliseTextMarks` the same way a zero-length
+`RangeAnchor` is refused by `captureDurableTextRange` — so it ships as its own small
+POINT record, `StudioDocument.breathMarks` (new module `packages/core/src/breathMarks.ts`),
+drawn as a `Decoration.widget` exactly the way the pronunciation guide and delivery
+marker already are (`chrome.ts`). Full lifecycle mirrored from the pronunciation guide
+(ADR 0073): capture, the one `updateSection` re-anchor funnel (remapped by plain offset —
+the point-shaped sibling of `remapTextMarks`'s head/tail-delta, not a quote re-match),
+Cut slice/restore, `.ktb` validate + identity claiming, Duplicate/import remint
+(`ktbArchive.ts`'s `RemappedDocument`). **A real bug caught by a real test, not by
+inspection**: the first version of the remap read the section's body AFTER
+`updateSection` had already replaced it, so nothing ever moved — fixed by threading the
+pre-patch body through explicitly; `breathMarksDocument.test.ts` failed correctly and
+proved the fix. Insert gesture is a POINT, not a selection: `edit.addBreathMark`
+(Insert menu) shares Held Beat's own gate shape (`selectedSection != null`, not a
+selection), and a new `readInsertPoint` (caret, or a live selection's end) is what lets
+the SAME command also reach the manuscript's right-click Selection menu. Availability
+reuses Emphasis's own `spokenSurface` fact — no new pack field. **§A9 resolved:
+display-only** — confirmed untouched: no `preview.ts` clock, no `targets.ts` word-budget
+change; `toPlainText`/`toMarkdown` of a marked document are byte-identical to unmarked.
+Rendered as a plain "/" (the trade's own stroke for a pause), untinted — no SVG, no
+`--w-chart-*` accent; clicking it removes it directly (no record to open). A drafted
+`vocabulary.test.ts` "pause" row was tried and DELIBERATELY DROPPED — the bare word is
+too pervasive in ordinary reading-pace prose across `packages/core/src` for a reserved
+row to be right; the real protection is that the label is always "Breath mark", never
+bare "Pause". Help documentation lives in its OWN block, not the closed five-item marks
+legend (`helpContent.test.ts` asserts that exact set). `PUBLISH_BUILDER_REVISION`
+**unchanged** (`2026-08-23h`) — the mark reaches no export path at all. **Scope decision,
+not in the brief: teleprompter display (mirroring `AutocueLine.guides`) was NOT built
+this piece**, to keep the change to one committable unit — named as a real follow-on in
+the ADR, not a defect. Gate green: typecheck (all 4 workspaces), 1062 core tests (27
+new), 1526 studio tests (one context-menu row-order fixture updated), lint, build,
+Feature Register (digest unchanged), `studio:a11y`, `git diff --check`. Cue — the last
+delivery-mark piece — remains deferred. Full record in ADR 0091.
+
 **2026-08-23 — P7 FEATURE C, PIECE 1: THE EMPHASIS DELIVERY MARK (ADR 0091), built
 standalone in its own worktree, gate green.** The delivery/breath/emphasis/cue-marks
 family is being shipped as three separate pieces after an earlier attempt to build all of

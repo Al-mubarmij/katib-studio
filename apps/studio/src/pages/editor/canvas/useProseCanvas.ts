@@ -275,6 +275,8 @@ export interface ProseCanvasHandle {
    */
   focusTitle: () => void
   readBodySelection: () => CanvasBodySelection | null
+  /** The nearest insertion POINT — the caret, or a live selection's end. See `readInsertPoint`. */
+  readInsertPoint: () => { sectionId: string; position: number } | null
   focusBodyRange: (sectionId: string, start: number, end: number) => void
   /**
    * Put the caret at the nearest place in the writing to a point on the screen —
@@ -691,6 +693,19 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return view && source ? readCanvasBodySelection(view.state, source) : null
   }, [])
 
+  /**
+   * The nearest INSERTION POINT to the writer's current attention — the collapsed
+   * caret, or the END of a live selection when one exists. A breath mark (ADR 0091
+   * piece 2) is a POINT, not a span, so unlike `readBodySelection` it never refuses a
+   * collapsed caret: it is the one gesture in the manuscript that WANTS one.
+   */
+  const readInsertPoint = useCallback((): { sectionId: string; position: number } | null => {
+    const view = viewRef.current
+    if (!view) return null
+    const at = bodyOffsetAt(view.state, view.state.selection.to)
+    return at ? { sectionId: at.sectionId, position: at.offset } : null
+  }, [])
+
   const focusBodyRange = useCallback((sectionId: string, start: number, end: number) => {
     const view = viewRef.current
     if (!view) return
@@ -735,6 +750,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     focusSection,
     focusTitle,
     readBodySelection,
+    readInsertPoint,
     focusBodyRange,
     placeCaretNear,
     toggleMark,

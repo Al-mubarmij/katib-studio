@@ -206,6 +206,8 @@ describe('context menus are accelerators, never the only route', () => {
       'edit.addDoNotTranslate',
       // A pronunciation guide likewise attaches to the selected word without changing it (ADR 0073).
       'edit.addPronunciation',
+      // A breath mark is a POINT (ADR 0091 piece 2) — placed at the selection's end.
+      'edit.addBreathMark',
     ])
   })
 })
