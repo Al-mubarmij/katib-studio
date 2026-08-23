@@ -20,7 +20,7 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ## A. Waiting on the owner — raise these early
 
-### A8. Teleprompter view options (Elgato-style) — RESTATED by the owner (2026-08-23); grounding underway
+### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
 
 The previously-dropped options are now restated. The owner's words: **the teleprompter should
 have options "like Elgato" — change the SIZE, the VIEW, the SPEED, and the like — "not
@@ -47,10 +47,35 @@ PromptSmart, Parrot, Teleprompter Pro). Findings:
   excluded mirror mode (code `TeleprompterLens.tsx:34-36`, ADR 0036, a published Help entry). This
   is a real tension with the owner's Elgato analogy — flagged, not silently resolved.
 
-**Waiting on the owner:** (1) build Mirror as an override despite the studio's stance (and rewrite
-the "No mirror mode" Help page), OR did "view" mean a different control (text width/margins,
-contrast/theme)? (2) the exact speed steps; (3) controls behind a new gear vs. inline; (4) does
-the multiplier persist across sessions. The build is HELD until (1)/(2) are answered.
+**► BUILT 2026-08-23 (ADR 0083).** The owner chose "recommend and do," and an OPEN discovery pass
+(14 real apps, not the narrow first pass's 5) found a whole class of standard reading aids the
+first pass missed — so **12 of 13** features shipped: speed multiplier, cue line, focus/dim,
+countdown, live clocks, keyboard control, auto-hide, **mirror/flip** (the owner decided it IN with
+the evidence in hand — ADR 0036 amended, not reverted), line spacing, column width, reading theme,
+alignment, section jump. Browser-verified (gear, mirror flip, live clocks, section jump, cue line).
+**Three follow-ups, tracked not dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is
+DEFERRED — needs a font-vendoring pass (`tools/fetch-fonts.sh` needs network + a path fix to
+`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width — a
+small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard, ADR
+0083 §12a) rather than the app's light paper look.
+
+### A9. P7 — does a pause/breath mark inject real clock silence? (NEW, 2026-08-23)
+
+The time-model root fix (ADR 0078) shipped Phase 7's foundation. Building **P7 Feature C**
+(delivery/breath/emphasis/cue marks) needs one owner call the grounding surfaced: **does a
+pause/breath mark inject real silence into the clock — like a Held beat, becoming a timed
+interval — or is it display-only on the teleprompter?** This decides whether the pause mark is a
+point-with-duration or pure decoration. Gates P7 Feature C only. Raise before P7 starts.
+
+### A10. Two DEFERRED build items — each needs an owner decision, then its own unit (NEW, 2026-08-23)
+
+- **P4 item 4 — effect labels** (ADR 0079): a per-command "what this changes" label. No real
+  precedent was found anywhere, so it was NOT built (don't-invent-UI). Needs the owner to point at
+  a real precedent, or to drop it.
+- **P5 element 2 — claim + disclosure** (ADR 0080): a factual claim paired with its disclosure. It
+  is a SEVENTH anchored-record family (mirroring do-not-translate), with Fork A — bake the caveat
+  into copied text at N9 derive-time, or warn-but-don't-carry. An owner decision, then its own
+  grounded build.
 
 ### A1. The Properties dock does not wear its panel material
 
