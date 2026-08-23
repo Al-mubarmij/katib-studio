@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from 'react'
 import {
   autocueBlocks,
   chaptersTotalSeconds,
@@ -13,6 +21,13 @@ import {
 import { footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
+  FootageAnimationIcon,
+  FootageGraphicIcon,
+  FootageIcon,
+  FootageScreenRecordingIcon,
+  FootageStillIcon,
+  FootageTalkingHeadIcon,
+  FootageTextOnScreenIcon,
   FullscreenExitIcon,
   FullscreenIcon,
   PauseIcon,
@@ -47,7 +62,8 @@ import './preview.css'
  * and camera-angle calls composited on top at the moment each is anchored to — every time
  * the studio's own estimated clock, never a measurement.
  *
- * Precedent: research/video-player-and-preview-patterns.md. The one genuinely new surface
+ * Precedent: research/video-player-and-preview-patterns.md (also ADR 0085's frame motif:
+ * research/shot-type-depiction-and-prompter-font-size.md). The one genuinely new surface
  * here is the universal video-player control bar (play/pause · a draggable seek bar ·
  * elapsed/total time · captions toggle · full screen · a settings gear), transcribed
  * control-by-control from the browser-native `<video>` baseline plus YouTube's two
@@ -59,27 +75,27 @@ import './preview.css'
  * front-time order (§6); the per-layer toggles are the NLE per-track "eye" (§9). Nothing
  * on the stage is invented, dynamic, or a file.
  *
- * REBUILT 2026-08-22 after the owner rejected the first cut on sight (ADR 0074 addendum,
+ * REBUILT 2026-08-22 after the owner rejected the first cut (ADR 0074 addendum,
  * re-grounding spec `reference/preview-lens-regrounding-2026-08-22.md`): the control bar's
  * text-labelled buttons became ICON buttons with the name on the `aria-label` (Video.js
  * `PlayToggle` swaps icon + name together); captions now show per cue on a within-section
- * clock instead of the whole section's text at once (the stuck-overlay root); and the
- * overlays composite CONTENT only inside a height-budgeted, title-safe box rather than a
- * whole `dl-frame` with its own nested stage and figcaption (the quote-card overflow).
+ * clock instead of the whole section's text at once; and the overlays composite CONTENT
+ * only inside a height-budgeted, title-safe box rather than a whole `dl-frame` with its
+ * own nested stage and figcaption.
  *
  * IT IS PRE-PRODUCTION, AND IT SAYS SO. No real footage (a camera angle is a labelled
  * static frame), no audio, no finished graphic (each overlay is a drawing). Every clock
- * reading carries ADR 0051's `~`, because a position is a proxy stacked on a proxy.
+ * reading carries ADR 0051's `~`, a doubly-estimated position.
  *
- * PLAY IS DELEGATED, NOT RE-IMPLEMENTED. The lens owns one master clock (`currentSeconds`)
- * and takes an optional `playDriver`; in isolation it falls back to `wallClockDriver` (the
- * teleprompter's own rAF-plus-elapsed-delta mechanism, advancing seconds). The reading
- * surface and every overlay follow the clock, so scrub and play drive one state.
+ * PLAY IS DELEGATED, NOT RE-IMPLEMENTED. The lens owns one master clock (`currentSeconds`),
+ * falling back to `wallClockDriver` (the teleprompter's own rAF-driven clock) when no
+ * `playDriver` is given. The reading surface and every overlay follow the clock, so scrub
+ * and play drive one state.
  *
  * UX v2 (ADR 0076) reshapes the SURFACE, not the mechanism: a flat settings gear (script-text
  * toggle, Frame select, subtitle-language select, a Small/Medium/Theater size ladder), the
  * default frame is the shot mockup rather than the words, and the stage's aspect ratio is
- * Format DATA. Full rationale and grounding: ADR 0076.
+ * Format DATA. Rationale: ADR 0076.
  */
 
 interface PreviewLensProps {
@@ -136,16 +152,41 @@ const SIZE_OPTIONS: readonly { id: InPageSize; label: string }[] = [
 ]
 
 /**
+ * The footage-type id → motif mapping (ADR 0085). This lives in the APP layer, never the
+ * pack: the pack declares the id and the label (ADR 0002's data rule), the picture is a
+ * presentation choice made here. The four provenance types share {@link FootageIcon} —
+ * see that export's own doc comment for why — and any id the map does not carry (an
+ * unfamiliar or absent one) falls back to it too, so the frame never draws nothing.
+ */
+const FRAME_MOTIF: Readonly<Record<string, ComponentType<{ size?: number; className?: string }>>> = {
+  'footage.talking-head': FootageTalkingHeadIcon,
+  'footage.screen-recording': FootageScreenRecordingIcon,
+  'footage.graphic': FootageGraphicIcon,
+  'footage.animation': FootageAnimationIcon,
+  'footage.still': FootageStillIcon,
+  'footage.text-on-screen': FootageTextOnScreenIcon,
+}
+
+function frameMotifFor(footageTypeId: string): ComponentType<{ size?: number; className?: string }> {
+  return FRAME_MOTIF[footageTypeId] ?? FootageIcon
+}
+
+/**
  * The mock shot the frame shows when the script text is off (the default, ADR 0076). It is
  * the studio's own `.dl-frame__slot` placeholder — a dashed box in faint ink, "a drawing,
- * never a file" (deliverables.css, de-personalization #5) — scaled to fill the stage and
- * labelled with the active footage type's own pack label. Never footage, never a file: the
- * studio only SHOWS how the shot will look, following the standard look so it feels real.
+ * never a file" (deliverables.css, de-personalization #5) — scaled to fill the stage,
+ * drawing a line motif for the live footage type ABOVE its own pack label rather than the
+ * word alone (ADR 0085). Never footage, never a file: the studio only SHOWS how the shot
+ * will look, following the standard look so it feels real.
  */
-function FrameSlot({ label }: { label: string }) {
+function FrameSlot({ footageTypeId, label }: { footageTypeId: string; label: string }) {
+  const Motif = frameMotifFor(footageTypeId)
   return (
     <div className="pv-frame" aria-hidden="true">
-      <div className="dl-frame__slot pv-frame__slot">{label || 'Frame'}</div>
+      <div className="dl-frame__slot pv-frame__slot">
+        <Motif size={64} className="pv-frame__motif" />
+        <span className="pv-frame__label">{label || 'Frame'}</span>
+      </div>
     </div>
   )
 }
@@ -362,7 +403,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           </div>
         ) : (
           // The default frame: the shot mockup for the footage type live now (ADR 0076).
-          <FrameSlot label={activeFrameLabel} />
+          <FrameSlot footageTypeId={activeFrameKind} label={activeFrameLabel} />
         )}
 
         {/* The composited overlay layers — each drawn only inside its own clock window, and

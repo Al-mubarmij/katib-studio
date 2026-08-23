@@ -408,3 +408,93 @@ export function ColourIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
     </svg>
   )
 }
+
+/**
+ * ── THE PREVIEW LENS'S FOOTAGE-TYPE MOTIFS (ADR 0085) ──────────────────────────────
+ *
+ * Grounding: `research/shot-type-depiction-and-prompter-font-size.md`. The finding that
+ * decides every shape below: there is NO standard icon language for footage type (unlike
+ * the play triangle, or CC for captions), so each motif stays a plainly RECOGNISABLE
+ * OBJECT — a person, a monitor, a photo — never a symbol a writer would have to learn.
+ * The four PROVENANCE types (original / stock / archival / re-enactment) have no picture
+ * anywhere in the trade — they differ by rights and source, not appearance — so they
+ * share {@link FootageIcon} and are told apart by their pack LABEL underneath, never by an
+ * invented per-type glyph. Depiction is static throughout (the trade animates only camera
+ * MOVES, never a static type), matching this studio's own "a drawing, never a file" rule.
+ */
+
+/** `footage.talking-head` — the Boords framing figure: a head and a shoulders arc. */
+export function FootageTalkingHeadIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <circle cx="12" cy="9" r="3.4" />
+      <path d="M5.5 19Q12 11 18.5 19" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** `footage.screen-recording` — a browser/monitor window with a cursor. */
+export function FootageScreenRecordingIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="15" rx="2" />
+      <path d="M3 8h18" strokeLinecap="round" />
+      <path d="M10 11l6 3.2-2.6.9-.9 2.6z" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** `footage.graphic` (Graphic / motion graphic) — a cluster of plain overlapping shapes. */
+export function FootageGraphicIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="5" y="11" width="7" height="7" rx="1" />
+      <circle cx="14" cy="9" r="3.6" />
+      <path d="M12 20l5-8 5 8z" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * `footage.animation` — a bouncing ball caught at the top of its arc, the reference chart
+ * every animation tutorial draws. Kept deliberately distinct from {@link FootageGraphicIcon}'s
+ * flat, static shape cluster.
+ */
+export function FootageAnimationIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M3 18C5 10 8 6 12 6C16 6 19 10 21 18" strokeLinecap="round" />
+      <circle cx="12" cy="6" r="2.1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** `footage.still` (Still or photo) — the universal image icon: a frame, a sun, a mountain. */
+export function FootageStillIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8" cy="9" r="1.8" fill="currentColor" stroke="none" />
+      <path d="M4 17L8.5 12.5 12 16 16 11.5 20 17" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** `footage.text-on-screen` — a block of text lines, varied width so it reads as prose, not a list. */
+export function FootageTextOnScreenIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M4 7h16M4 12h11M4 17h14" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/**
+ * The shared FOOTAGE motif — `footage.original`, `footage.stock`, `footage.archival`,
+ * `footage.reenactment`, and the fallback for any unknown/absent footage-type id. It is
+ * {@link PlayIcon} itself, not a redrawn duplicate: that play-triangle-in-a-frame shape
+ * already means "recorded video" in this studio (its own doc comment above), which is
+ * exactly the one honest picture the four provenance types can share — they have no
+ * distinct appearance in the trade, only a different label and source.
+ */
+export const FootageIcon = PlayIcon
