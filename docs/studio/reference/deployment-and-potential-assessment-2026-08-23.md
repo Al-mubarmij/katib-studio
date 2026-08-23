@@ -186,3 +186,106 @@ Three separate questions hide in this one.
 6. Keep both jobs until one of the §6 triggers fires.
 
 Everything else — subscription plumbing, sync, pentests, company formation — is cheap and well-mapped (§4), and none of it matters until step 4 has an answer.
+
+---
+
+# Part 2 — the corrected read (same day)
+
+_The owner's objection, paraphrased: Part 1 judged the studio as a thing to deploy at HEAD — bundle, repo hygiene, a missing manifest — and let that leak into the verdict on potential. It read the 10 % that could be fixed and not the 90 % that does the work. It also treated "no users yet" as a gap when the plan has always been: finish, use it locally with the owner (a creator and a demanding customer), the team and friends, and deploy last. The objection is correct. Part 1's measured facts and cost tables stand; its §5 and §9 were written against the wrong object. This part re-answers from the functionality, then takes the owner's new question: should this stay browser/local-first, or become "a normal platform with a server"?_
+
+## 12. What the studio actually does — walked through, not grepped
+
+One YouTube project, idea to hand-off, nothing re-typed:
+
+- **Brief** (project-level): the one idea, target, outline, sponsor read, used-vs-unused research.
+- **Script** on one continuous page, sections with roles (Hook / Context / Payoff beat / CTA), **English and Arabic in the same page with no setup** — verified: a mixed-direction tutorial page reads correctly, numbers stay LTR, the comment bar appears on the correct side.
+- **While writing:** two honest clocks (reading vs speaking at *your* measured pace, labelled "estimate"); durable range comments that say so when they come loose; takes (alternate lines) and comping; a Cuts tray (nothing is ever deleted); a versions graph you can branch from; held beats; keyword lanes; materials *beside* the script with exact passage links and a Coverage lens ("which parts rest on a source — presence, not a verdict"); an Arabic-correct "have I said this before?" concordance and Find/Replace (alef variants, diacritics, digits, bidi controls folded); a Findings check (filler, echoes, clichés, bidi hygiene); an inline pronunciation guide at first mention that also shows in the prompter.
+- **Marks** on ranges: Short, shot, on-screen text, quote card, delivery cue — set by selecting words, via Insert or right-click; a Short's length is the same clock scoped to that section so the parts add to the whole.
+- **Read lenses:** Focus, Skim, Shorts, Coverage, **Teleprompter** (48/60/72 pt), and the **script-timed Preview** — a mockup player with frame kinds (talking head / B-roll by section), caption overlay, seek bar, a `~` on every time because it is an estimate.
+- **Packaging:** three title candidates with "Chosen", thumbnail text, description with derived chapters, sources and a sponsorship line appended on request, tags, pinned comment — each counted against the destination's real published limits, with a Search / Suggested / Mobile / Thumbnail-only / Home-feed preview frame.
+- **Deliverables, all derived from the same sections:** shot list (CSV + readable page), on-screen text, quote cards (three labelled text states), **captions** (42 chars × 2 lines, 67 lines from the tutorial, honestly labelled UNTIMED DRAFT, per language), **translations** per section with staleness flags when the source changes, Arabic register, numeral profile, do-not-translate marks, translator notes, marks preserved read-only; pronunciation sheet; shorts export (hook + the three upload words); a read-only editor hand-off page.
+- **File ▸ Hand off:** one `.zip` of everything above, brief/research/comments held back unless ticked, with a "before you hand off" list of empty-but-ticked items. **File ▸ New from Script:** a newsletter, thread or article seeded from the script's own words, stamped with its source version and flagged when that source is saved again.
+
+Everything after the writing is derived — that is the product's one idea, and it holds end to end. The Preview is a mockup, captions are untimed, the transcript is cut: all by design, because the studio stops at hand-off.
+
+## 13. What it is worth — judged on the 90 %
+
+**What it replaces, for a scripted creator:** a Google Doc (script) + a Notion board (brief, research) + a spreadsheet (shot list) + a caption tool + a teleprompter app + a translation spreadsheet + the re-typing and version confusion between all of them. No single product found in the market pass does this from a hand-written script; the ones that exist generate the script for you and stop at "titles + thumbnail ideas".
+
+**Where the value is highest (opinion, grounded in the walkthrough):**
+1. **Bilingual Arabic/English producers** — the only tool in the pass where an Arabic script, its English translation, per-language captions, register and numeral conventions, and a hand-off live in one record. Final Draft and Notion cannot do the first step.
+2. **Scripted channels** — explainer, commentary, education, documentary, news-style — where the script *is* the truth and the edit follows it.
+3. **Small teams and media houses** producing many videos — packaging limits, translation staleness, the hand-off packet and the "nothing lost" versions are team features more than solo features. This is also where willingness to pay is highest and where Part 1 under-weighted the institutional path.
+
+**Where it is weaker:** vloggers, streamers and improvisers (captions derived from a script they do not follow); mobile-only creators (desktop-width); and the craft row that is still unfinished by the roadmap's own ledger (read-aloud cold read, DOCX round-trip, Spark / Worry Ledger, teleprompter mirror/speed).
+
+**What is rare about it, independent of who typed the code:** the design discipline — no fake scores, every number labelled an estimate with its basis, nothing ever deleted, every surface transcribed from a named precedent, one word = one meaning enforced by the build. Creators notice when a tool lies to them; this one is built not to.
+
+**Revised estimates (Part 1 §9 corrected):**
+
+| Question | Part 1 | Corrected | Why |
+|---|---|---|---|
+| ≥ $1k MRR within 18 months after public launch, part-time | 25–35 % | **30–40 %** | It is a complete pipeline, not an editor; the bilingual and team wedges are real buyers |
+| Institutional pilot if pitched to 5–10 Arabic media houses / academies | 10–20 % | **20–30 %** | The translation + caption + hand-off stack is exactly what a Gulf house with AR+EN output lacks |
+| ≥ $10k MRR within 3 years | 5–10 % | **8–15 %**, conditional on a team/seat tier existing | Teams pay; individuals churn |
+| Sale value as-is | ≈ $0 | unchanged | Buyers price traction, not features — this is not a judgment of quality |
+| Helps career if you can explain and modify it live | > 50 % | **unchanged, higher confidence** | The functional depth makes the story better; the condition is the same |
+
+And one correction of tone: "it has no users" was the wrong frame. The owner is the first user, and the dogfood plan (owner → team → friends → deploy last) is the right order. What stays true is narrower: the *outside world* cannot yet see any of this, which matters only for investors, buyers and hiring — not for whether it is good.
+
+## 14. Browser/local-first or "a normal platform with a server"?
+
+First, untangle two things the question runs together. Google Docs, Notion and Celtx are **browser apps too**. The difference is not browser-vs-server; it is **where the truth lives**:
+
+| Model | Truth lives | Examples |
+|---|---|---|
+| **Local-only** (today) | On the writer's device | Scrivener, Final Draft, Typora, the studio at HEAD |
+| **Server-authoritative** | In your database; the browser is a view (with or without an offline cache) | Google Docs, Notion, Celtx, WriterDuet |
+| **Local-first with sync** | On every device *and* the server, merged | Obsidian Sync, Linear, Figma, Apple Notes |
+
+**What each buys and costs — for this studio specifically:**
+
+*Local-only.* Instant, offline, private, $0, no accounts, no legal exposure, no ops. But: one device; data dies with cleared site data or Safari's 7-day eviction; no team; hand-off is a zip sent by some other channel; the phone cannot be the prompter; you cannot see usage; the only paid model is a licence key (weak reason to recur, trivial to pirate); institutions cannot buy seats; nothing an investor or acquirer can read.
+
+*Server-authoritative.* Any device; the team opens the same project; **hand-off becomes a link** an editor opens, not a zip; versions live centrally; the phone is a first-class prompter and shot-list viewer on set; seats/admin/billing are natural; trial gating and usage are visible; piracy is moot; SaaS metrics exist for anyone evaluating it. Costs: ~$25–150/month at thousands of users (Part 1 §4), **2–4 months of engineering**, an online requirement unless you build an offline cache, a pentest, a privacy policy, GDPR/PDPL duties (72-hour breach notice; Saudi cross-border rules), backups — and you become the custodian of other people's unpublished scripts, with two jobs.
+
+*Local-first with sync.* The best experience and the hardest build. The *text* is solved — Yjs + y-prosemirror is battle-tested — but the studio keeps **nine separate stores** (documents through the port; takes, cuts, versions, saved lines, trash, projects, crash backup, verified store directly in IndexedDB), plus anchors that re-pin on every open. Every one of those would need merge semantics. Months, and easy to get subtly wrong.
+
+**What the code already allows (checked):** `@katib/core` has zero runtime dependencies and no browser APIs — the whole derivation engine runs on a server unchanged. The `DocumentRepository` port (ADR 0011) was designed so a server adapter is "a drop-in replacement for `localStorageRepo.ts`". So the architecture is **not a dead end**; it is the proven starting position — Obsidian, Logseq and Excalidraw all started local and added the server layer later. The reverse journey (server → local) is rare and painful.
+
+**What to weigh (the list the owner asked for):**
+1. **Who else touches a project?** Writer alone → local is enough. Writer + editor + translator + producer → the server earns its keep the first week.
+2. **How many devices?** Desk + laptop + phone-as-prompter → sync or server.
+3. **How will you charge?** Recurring money needs a recurring reason. Sync, seats, shared projects are that reason; a local licence is a one-off.
+4. **Who do you sell to?** Individuals: local + licence key works. Teams and media houses: they need seats, admin, audit, and a link to send — server, non-negotiable.
+5. **Do you want to hold other people's unpublished scripts?** That is a breach risk, a legal duty and a backup duty. It is also what makes the product trustworthy to a team.
+6. **Ops appetite with two jobs.** A server is a pager.
+7. **Region.** The audience is mobile-first; PDPL restricts Saudi residents' data leaving the Kingdom — choose a hosting region deliberately.
+8. **Legibility to others.** A platform with accounts has numbers; a local app has downloads at best.
+9. **Reversibility.** Local → server is the well-trodden road; do the cheap, reversible step first.
+
+**Recommendation (opinion, stated plainly):**
+
+Keep local-first as the engine. Add the server as a second layer, **designed now, built after the dogfood** — and make it server-authoritative *per shared project* with a local cache, not CRDT-everything.
+
+1. **Now:** dogfood locally, exactly as planned. While doing it, **unify the nine stores behind one project-store port** so a server adapter is one implementation, not nine. This is the one change worth making *before* the server exists; it is internal and nobody sees it.
+2. **First server feature: hand-off by link, and project backup.** Upload the packet or the `.ktb`; an editor opens a read-only page; the writer's project is safe off-device. No collaboration semantics, no conflicts; 3–6 weeks; it removes the biggest usability hole in local-only (data loss, zip-by-email) and gives a team its first shared surface.
+3. **Then accounts + whole-project sync** with document-level last-writer-wins and the studio's existing versions graph as the conflict story ("two versions, pick one" is honest and already built).
+4. **Real-time co-editing (Yjs) only if the team actually edits simultaneously.** Most script teams hand off in turns; build it when the dogfood proves otherwise.
+5. A **desktop wrapper (Tauri)** is a separate axis — installed-app feel and local files, the Scrivener model. It does not answer the team question; it answers "feels like real software on my Mac".
+
+**What changes from Part 1 once a server exists:**
+
+| | Local-only (Part 1) | Server platform |
+|---|---|---|
+| Running cost at 1k–10k users | ~$0–20/month | ~$25–150/month + first pentest $4–8k |
+| Engineering to get there | 0 (1–3 weeks for licence key) | 3–6 weeks (link hand-off + backup) → 2–4 months (full sync/collab) |
+| Company, payments, legal | optional (MoR) | needed early — you hold data and take money |
+| Security/compliance duties | none | real: privacy policy, GDPR/PDPL, 72-hour breach notice, backups |
+| Monetization | licence key, weak recurrence | subscription with a reason; seat pricing; institutions can buy |
+| Investable / sellable | no metrics → hard | metrics exist → possible |
+| Data-loss risk (Safari, cleared data) | the top unknown-unknown | solved by backup/sync |
+| Mobile / on-set use | desktop only | phone as prompter and shot list |
+| Your risk | nearly zero | you are responsible for other people's scripts, with two jobs |
+| "Quit a job?" | not yet | **still not yet** — a server raises the time cost, which strengthens the answer |
+| Name collision, LICENSE, repo hygiene, copyright thinness | unchanged | unchanged |
