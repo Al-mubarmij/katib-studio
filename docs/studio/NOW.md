@@ -1,5 +1,39 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — CHAPTERS/DESCRIPTION CROSS-REFERENCE + SHORTS POSITION COLUMN (ADR 0093),
+built standalone in its own worktree, gate green.** Grounded in
+`reference/p8-grounding-2026-08-23.md` items 9 and 19, re-verified against HEAD before
+building (ADR 0092 had moved several of the spec's own citations). **Item 9 (C-083.5).**
+The packet's `description.txt` now carries the chapters automatically:
+`PUBLISH_SERIALIZERS['publish.packaging.description']` (`publish.ts`) appends the SAME
+derived `chapterLines(derivedChapters(...))` block the "Add the chapters" button in
+Packaging already writes, through the SAME idempotent `appendToDescription` seam
+(`packaging.ts`, unchanged) — a writer who already clicked the button sees no
+duplicate; one who forgot still hands off a description YouTube can read as chapters.
+Gated on `isSpokenSurface(format)`, exactly like `chapters.txt` itself, so a
+Newsletter/Thread/Article's description ships unchanged. The writer's own live
+`packaging.description` field is never touched, only the exported packet file. **Item
+19 (ADR 0051's deferred column).** The shorts table gains an "Appears at" column —
+each marked Short's estimated front-time position, exactly the ADR 0089 mechanism
+(`sectionFrontTimeSeconds`/`formatFrontTime`'s `~` estimate stamp), the SAME number the
+Inspector's own "Appears at" row already shows. New `shortPosition` function beside
+`shortDuration` (`deliverableExports.ts`); `shortColumns` gains a `position` field
+(`deliverableSpecs.ts`, `deliverableExports.ts`), populated `'Appears at'` in the one
+registered profile; `exportLabelsFor` needed no change (already passes it through).
+Sits right beside Duration in the row order, matching the Inspector's own Runtime-then-
+"Appears at" order. **`PUBLISH_BUILDER_REVISION` bumped** `2026-08-23e` → `2026-08-23f`
+(both items change packet bytes). Footprint is exactly `deliverableSpecs.ts`,
+`deliverableExports.ts`, `publish.ts` (the description serializer plus the revision
+bump/comment only) and their tests — `packaging.ts` untouched (its existing seam was
+already sufficient), `PublishView.tsx`/`publishRecipes.ts` untouched, per the brief's
+own scope boundary (another agent was concurrently editing the marks
+machinery/canvas/preview/commands/help). Gate green: typecheck, 1026 core tests (4
+new), 1508 studio tests (unchanged — no app-layer file touched), lint, build, Feature
+Register (digest unchanged, no `FR-U###` row), `studio:a11y`, `git diff --check`. Full
+record in ADR 0093. **P8's remaining items (2–4, 8, 12, 14–18) stay sequenced,
+unbuilt** — item 7 (C-082) shipped as ADR 0081; item 5 closed as its side effect; item
+3 closes itself once items 14/17/18 ship (not a separate build line).
+
 **2026-08-23 — HAND-OFF PACKET DEFECT FIXES (ADR 0092), built standalone in its own
 worktree, gate green.** Grounded in `reference/p8-grounding-2026-08-23.md` items 6, 10,
 11 and 13 — four confirmed defects in already-shipped serializers, fixed at the root,

@@ -25,6 +25,7 @@ import { translationSectionBodies, type Translation } from './translations'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import {
+  sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
   type StudioDocument,
@@ -85,6 +86,9 @@ export interface DeliverableExportLabels {
     coverLine: string
     caption: string
     duration: string
+    /** When this short is estimated to appear on the video's own running clock
+     *  (ADR 0051's deferred column, ADR 0093). */
+    position: string
     script: string
   }
 }
@@ -584,6 +588,30 @@ export function shortDuration(
   return formatSeconds(minutes * 60)
 }
 
+/**
+ * WHERE one marked short is estimated to appear on the video's own running clock, as
+ * an honest estimate stamp (ADR 0051's front-time arithmetic, ADR 0093).
+ *
+ * The SAME `sectionFrontTimeSeconds` the Inspector's own "Appears at" row already shows
+ * the moment a writer marks a section as a Short (`InspectorTab.tsx`'s `ReelRow`), so
+ * the exported column and the screen the writer marked it on can never disagree — one
+ * formula, one place (ADR 0004/ADR 0051). `formatFrontTime`'s leading `~` is the same
+ * honest-estimate label every other proxy-stacked-on-a-proxy figure in this file
+ * already carries: a position adds up the estimated lengths of every section before
+ * it, so it is rougher the further down the script it sits.
+ */
+export function shortPosition(
+  doc: StudioDocument,
+  sectionId: string,
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): string {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  if (!section) return formatFrontTime(0)
+  const seconds = sectionFrontTimeSeconds(doc, section, spokenWpm(doc, format, pace), format)
+  return formatFrontTime(seconds)
+}
+
 function shortsTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
@@ -601,6 +629,10 @@ function shortsTable(
       columns.coverLine,
       columns.caption,
       columns.duration,
+      // Sits right beside the duration it keeps company with — both are derived clock
+      // facts about the short, the same grouping the Inspector's own card states them
+      // in (Runtime, then "Appears at"), one row after the other.
+      columns.position,
       columns.script,
     ],
   ]
@@ -613,6 +645,7 @@ function shortsTable(
       short.plan.coverLine,
       short.plan.caption,
       shortDuration(doc, short.sectionId, format, pace),
+      shortPosition(doc, short.sectionId, format, pace),
       short.text,
     ])
   }
@@ -879,9 +912,9 @@ export function shortsHtml(
       note: `The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read ${paceBasis(doc, format, pace).sentence} A proxy for a recording that does not exist yet.`,
       header,
       rows,
-      // The ordinal and the m:ss clock are both numbers and read left-to-right even in
-      // an Arabic table.
-      ltrColumns: [0, 6],
+      // The ordinal, the m:ss clock and the `~hh:mm:ss` position stamp are all numbers
+      // and read left-to-right even in an Arabic table.
+      ltrColumns: [0, 6, 7],
     }),
   }
 }

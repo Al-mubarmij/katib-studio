@@ -7,6 +7,7 @@ import {
   pronunciationCsv,
   quoteCardsText,
   shortDuration,
+  shortPosition,
   shortsCsv,
   shortsHtml,
   shotListCsv,
@@ -19,6 +20,7 @@ import {
   editScreenNote,
   editShotRow,
   reelRuntimeMinutes,
+  sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   withDeliverables,
   type StudioDocument,
@@ -32,6 +34,7 @@ import {
 } from './documentDeliverables'
 import { exportMenuEntries } from './export'
 import { ARABIC_SPEAKING_BAND } from './pace'
+import { formatFrontTime } from './packaging'
 import { paceBasis } from './targets'
 import { type Format } from './types'
 
@@ -72,6 +75,7 @@ const LABELS: DeliverableExportLabels = {
     coverLine: 'Cover line',
     caption: 'Caption',
     duration: 'Estimated duration',
+    position: 'Appears at',
     script: 'Script',
   },
 }
@@ -394,10 +398,10 @@ describe('pronunciation and shorts', () => {
     document = edit(document, (d) => setShortPlanField(d, 's2', 'caption', 'The 30 seconds that mattered.'))
     const lines = shortsCsv(document, LABELS, null).content.split('\r\n')
     expect(lines[0]).toBe(
-      `${CSV_BOM}"#","Section","Title","Hook","Cover line","Caption","Estimated duration","Script"`,
+      `${CSV_BOM}"#","Section","Title","Hook","Cover line","Caption","Estimated duration","Appears at","Script"`,
     )
     expect(lines[1]).toBe(
-      '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","Two."',
+      '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","~00:00","Two."',
     )
     expect(lines).toHaveLength(3) // header, one row, trailing terminator
   })
@@ -492,6 +496,49 @@ describe('pronunciation and shorts', () => {
 
     // A section that is not in the document produces 0:00 rather than throwing.
     expect(shortDuration(marked, 'nope', format)).toBe('0:00')
+  })
+
+  // ADR 0051/ADR 0093: a marked short's exported position is the SAME front-time
+  // arithmetic the Inspector's own "Appears at" row already shows on the screen the
+  // writer marked it from — one formula, one place, so the two can never disagree.
+  it('a short states where it is estimated to appear, ascending down the script', () => {
+    const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ')
+    const marked = doc({
+      sections: [
+        { id: 's1', title: 'Hook', body: words(150), reel: true },
+        { id: 's2', title: 'Middle', body: words(300) },
+        { id: 's3', title: 'Payoff', body: words(75), reel: true },
+      ],
+    })
+    const format: Format = {
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface: 'prose',
+      structureTemplate: [],
+      timelineLanes: [],
+      previewLenses: [],
+      shipPresets: [],
+      repurposeTargets: [],
+      methodTags: [],
+    }
+    // The first section on the spine always appears at the very start.
+    expect(shortPosition(marked, 's1', format)).toBe(formatFrontTime(0))
+    // The THIRD short sits after 450 words (the hook and the unmarked middle section
+    // both come first) — later than the hook, honestly stamped `~` (ADR 0051), and
+    // exactly the SAME arithmetic `sectionFrontTimeSeconds` computes directly, so the
+    // exported column can never drift from the formula it names.
+    const payoffSeconds = sectionFrontTimeSeconds(marked, marked.sections[2]!, 150, format)
+    expect(payoffSeconds).toBeGreaterThan(0)
+    expect(shortPosition(marked, 's3', format)).toBe(formatFrontTime(payoffSeconds))
+    expect(shortPosition(marked, 's3', format)).not.toBe(shortPosition(marked, 's1', format))
+    expect(shortPosition(marked, 's3', format).startsWith('~')).toBe(true)
+
+    // A section that is not in the document produces the same honest zero rather than
+    // throwing — the same posture `shortDuration` already takes above.
+    expect(shortPosition(marked, 'nope', format)).toBe(formatFrontTime(0))
   })
 })
 

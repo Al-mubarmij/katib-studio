@@ -20,6 +20,7 @@ import {
   type PublishRecipe,
 } from './publish'
 import { type StudioDocument } from './document'
+import { appendToDescription, chapterLines, derivedChapters, packagingOf } from './packaging'
 import { paceBasis } from './targets'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
@@ -93,6 +94,7 @@ const LABELS: DeliverableExportLabels = {
     coverLine: 'Cover line',
     caption: 'Caption',
     duration: 'Estimated duration',
+    position: 'Appears at',
     script: 'Script',
   },
 }
@@ -727,6 +729,44 @@ describe('the files a packet contains', () => {
     const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
     expect(text).toContain('00:00')
     expect(text).toContain('proxy for a recording that does not exist yet')
+  })
+
+  /* ---- chapters/description cross-reference (C-083.5, ADR 0093) --------------- */
+
+  it('the description gains the SAME derived chapter block the "Add the chapters" button writes', () => {
+    const document = makeDocument()
+    const text = PUBLISH_SERIALIZERS['publish.packaging.description']?.(CONTEXT(document)) ?? ''
+    // The writer's own text is still there...
+    expect(text).toContain('What actually happened on 26 April 1986.')
+    // ...with the SAME chapter lines `derivedChapters`/`chapterLines` produce for
+    // `chapters.txt` appended — the exact `appendToDescription` seam the "Add the
+    // chapters" button in Packaging already calls, so the two can never disagree.
+    const chapters = derivedChapters(document, { speakingWpm: 150 })
+    expect(text).toContain(chapterLines(chapters))
+  })
+
+  it('is idempotent: a writer who already clicked "Add the chapters" sees no duplicate', () => {
+    const document = makeDocument()
+    const chapters = derivedChapters(document, { speakingWpm: 150 })
+    const packaging = packagingOf(document)
+    const alreadyAdded: StudioDocument = {
+      ...document,
+      packaging: {
+        ...packaging,
+        description: appendToDescription(packaging.description, chapterLines(chapters)),
+      },
+    }
+    const text = PUBLISH_SERIALIZERS['publish.packaging.description']?.(CONTEXT(alreadyAdded)) ?? ''
+    // Exactly one copy of the chapter block, not two.
+    const occurrences = text.split(chapterLines(chapters)).length - 1
+    expect(occurrences).toBe(1)
+  })
+
+  it('a prose-surface document’s description ships exactly as written — no spoken-pace chapters exist for it', () => {
+    const document = makeDocument()
+    const context = { ...CONTEXT(document), format: PROSE_FORMAT }
+    const text = PUBLISH_SERIALIZERS['publish.packaging.description']?.(context) ?? ''
+    expect(text).toBe(packagingOf(document).description)
   })
 
   /* ---- the honest clock, in the handed-off files (ADR 0042 §1/§2/§3) ---------- */

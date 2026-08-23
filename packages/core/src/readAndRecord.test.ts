@@ -110,6 +110,7 @@ const LABELS: DeliverableExportLabels = {
     coverLine: 'Cover line',
     caption: 'Caption',
     duration: 'Estimated duration',
+    position: 'Appears at',
     script: 'Script',
   },
 }

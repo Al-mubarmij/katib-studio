@@ -27,6 +27,7 @@
  */
 import {
   type ChapterClock,
+  appendToDescription,
   chapterLines,
   derivedChapters,
   packagingOf,
@@ -277,7 +278,26 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const packaging = packagingOf(document)
     return candidateLines(packaging.thumbnailTexts, packaging.primaryThumbnailTextId)
   },
-  'publish.packaging.description': ({ document }) => packagingOf(document).description,
+  // Chapters and the description ship CROSS-REFERENCED (C-083.5): YouTube's own
+  // chapter mechanism reads a chapter list pasted directly into the video description
+  // (first stamp `00:00`, ascending — support.google.com/youtube) — a standalone
+  // `chapters.txt` does nothing on its own. Reuses `appendToDescription`, the SAME
+  // idempotent seam the "Add the chapters" button in Packaging already calls, and the
+  // SAME `chapterLines` block it writes, so a writer who already clicked the button
+  // sees the packet's `description.txt` unchanged (the block is already there), and a
+  // writer who forgot still hands off a description YouTube can read as chapters. The
+  // writer's own live `packaging.description` field is never touched — only this
+  // packet FILE gains the derived block, the same way `publish.packaging.chapters`
+  // already appends its own derived basis sentence without touching any writer field.
+  // Gated the same way the chapters file itself is (C-082, ADR 0081): a chapter list
+  // counted at a spoken pace is meaningless for a silently-read Newsletter/Thread/
+  // Article, so its description ships as the writer wrote it, unchanged.
+  'publish.packaging.description': ({ document, chapterClock, format }) => {
+    const packaging = packagingOf(document)
+    if (!isSpokenSurface(format)) return packaging.description
+    const chapters = derivedChapters(document, chapterClock, packaging.chapterLabels)
+    return appendToDescription(packaging.description, chapterLines(chapters))
+  },
   'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
   'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
   'publish.packaging.chapters': ({ document, chapterClock, format, pace }) => {
@@ -501,7 +521,20 @@ export function publishableItems(
 // `toLocaleString()` date pattern instead of the raw ISO timestamp, so
 // `00-START-HERE.html` changes for every packet (C-083.13) — the ZIP's own internal
 // timestamp is untouched, a different, unrelated clock.
-const PUBLISH_BUILDER_REVISION = '2026-08-23e'
+// 2026-08-23f: chapters/description cross-reference and the shorts position column
+// (ADR 0093) — a SIXTH behaviour change the same day, so the revision takes the next
+// `f` suffix (ADR 0021 §5). Two separate bytes changes: in THIS file,
+// `publish.packaging.description` now appends the SAME derived chapter block the "Add
+// the chapters" button already writes (`appendToDescription`, idempotent), so
+// `description.txt` changes for any spoken-surface (Video script/Short) packet whose
+// writer had not already clicked that button — unchanged where they had, and unchanged
+// for a Newsletter/Thread/Article, which carries no spoken-pace chapter clock at all
+// (C-083.5); and in `deliverableExports.ts`, `shortsTable` gains an "Appears at" column
+// — each marked Short's estimated front-time position, the same `sectionFrontTimeSeconds`
+// arithmetic and `formatFrontTime` `~` estimate stamp the Inspector's own "Appears at"
+// row already shows — so `shorts.csv`/`.html` change for every packet with a marked
+// Short (ADR 0051's deferred column, folded in here).
+const PUBLISH_BUILDER_REVISION = '2026-08-23f'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

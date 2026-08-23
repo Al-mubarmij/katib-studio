@@ -260,6 +260,12 @@ export interface DeliverablesProfile {
     coverLine: string
     caption: string
     duration: string
+    /** When this short is estimated to appear on the video's own running clock (ADR
+     *  0051's deferred column, ADR 0093) — the SAME `sectionFrontTimeSeconds` arithmetic
+     *  and `formatFrontTime` `~` estimate stamp the Inspector's own "Appears at" row
+     *  already uses, so the exported column and the screen a writer marked it on can
+     *  never disagree. */
+    position: string
     script: string
   }
   /**
@@ -472,6 +478,11 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     coverLine: 'Cover line',
     caption: 'Caption',
     duration: 'Estimated duration',
+    // "Appears at" (ADR 0093), not the broadcast rundown's own "Front time" — the
+    // studio's own already-shipped precedent (the Inspector's "Appears at" row on a
+    // marked short, `InspectorTab.tsx`'s `ReelRow`), plain-English per this studio's
+    // own voice, the same reasoning `shotColumns.start`/`.end` already state above.
+    position: 'Appears at',
     script: 'Script',
   },
   shortFrame: {
