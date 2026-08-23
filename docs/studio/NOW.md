@@ -1,5 +1,25 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P7 FEATURE C COMPLETE: BREATH-MARK TELEPROMPTER DISPLAY + CUE (ADR 0091,
+all three pieces), built standalone, gate green.** Closed the two things piece 2 left
+open. (1) The breath mark now shows in the teleprompter, reached the SAME way the
+pronunciation guide already is — `AutocueLine` gains an optional `breaths` field
+(`packages/core/src/export.ts`, a new `AutocueBreath` type and `withBreaths` beside the
+existing `withGuides`), and `TeleprompterLens.tsx` draws the same restrained `/` inline,
+exactly at the mark's point, via a new pure `breathLineSegments` cut-and-insert function
+(its own DOM-free test file). No new mechanism invented; no click handler on the
+teleprompter glyph — it is a read surface, so removal stays a canvas-only action. (2)
+Cue: checked the real code first, per the grounding — a cue ("cue graphic", "cue B-roll")
+is already exactly what `RangeComment`/`edit.addComment` is, so **zero new code**; the
+whole piece is two Help edits (`helpContent.ts`'s CRAFT page) documenting the "Cue:"
+comment-prefix convention and adding "cue" as a search keyword — no vocabulary row, same
+reasoning piece 2 gave for declining one for "pause". `PUBLISH_BUILDER_REVISION`
+unchanged (`2026-08-23h`) — a second read surface for already-existing data, no export
+path touched. Gate green: typecheck, core tests (+5), studio tests (+7), lint, build,
+Feature Register (digest unchanged), `studio:a11y`, `git diff --check`. **Feature C
+(PERF-028 + STAGE-001) is now fully built: Emphasis, Breath (canvas + teleprompter) and
+Cue.** Full record in ADR 0091.
+
 **2026-08-23 — P7 FEATURE C, PIECE 2: THE BREATH MARK (ADR 0091), built standalone,
 gate green.** Emphasis (piece 1) shipped as a `TextMark`; breath/pause cannot be one — a
 zero-width span is dropped by `normaliseTextMarks` the same way a zero-length

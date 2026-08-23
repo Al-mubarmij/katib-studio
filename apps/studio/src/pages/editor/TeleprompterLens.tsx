@@ -16,6 +16,7 @@ import {
   paceBasis,
   paceValueBasis,
   spokenWpm,
+  type AutocueBreath,
   type AutocueGuide,
   type AutocueLine,
   type TextRun,
@@ -79,6 +80,8 @@ import './teleprompter.css'
  * measured-pace speed) and reference/teleprompter-options-grounding-2026-08-23.md maps
  * each to a shipped seam; the reading surface is Descript's/SlideModel's in-place prompter
  * and the guide chips the at-first-mention form in research/pronunciation-guides.md (§A2).
+ * The breath glyph (ADR 0091 pc2) is the canvas's own stroke
+ * (research/broadcast-rundowns-status-and-delivery-marks.md §3).
  * The type-size STEPPER (ADR 0084) transcribes the ± control real prompter apps ship
  * (Teleprompter Pro, VideoMyJob) — research/shot-type-depiction-and-prompter-font-size.md
  * (Q2) — in the numeric-readout-between-±-buttons shape of Google Docs'/Word's own
@@ -102,17 +105,82 @@ interface TeleprompterLensProps {
   onPick: (id: string) => void
 }
 
-function Runs({ runs }: { runs: readonly TextRun[] }) {
+/** One piece of a prompter line, in render order: the writer's own text, or a breath mark's gap. */
+type LineSegment =
+  | { kind: 'text'; text: string; marks: TextRun['marks'] }
+  | { kind: 'breath'; id: string }
+
+/**
+ * Cut a line's runs at every breath mark's LOCAL offset (`AutocueLine.breaths[].at`, ADR
+ * 0091 piece 2), so a widget can stand exactly where the mark falls — the same "cut, then
+ * render each piece" shape `textRuns`/`runsThroughMap` already use for marks, run for a
+ * point instead of a span. Pure and DOM-free, so the split itself is unit-tested without
+ * rendering anything (`TeleprompterLens.breathMarks.test.ts`).
+ */
+export function breathLineSegments(
+  runs: readonly TextRun[],
+  breaths: readonly AutocueBreath[] | undefined,
+): LineSegment[] {
+  if (!breaths || breaths.length === 0) {
+    return runs.filter((run) => run.text.length > 0).map((run) => ({ kind: 'text', text: run.text, marks: run.marks }))
+  }
+  const points = [...breaths].sort((a, b) => a.at - b.at)
+  const segments: LineSegment[] = []
+  let absolute = 0
+  let next = 0
+  for (const run of runs) {
+    const runEnd = absolute + run.text.length
+    let sliceStart = 0
+    while (next < points.length && points[next]!.at <= runEnd) {
+      const cut = points[next]!.at - absolute
+      if (cut > sliceStart) segments.push({ kind: 'text', text: run.text.slice(sliceStart, cut), marks: run.marks })
+      segments.push({ kind: 'breath', id: points[next]!.id })
+      sliceStart = cut
+      next += 1
+    }
+    if (sliceStart < run.text.length) {
+      segments.push({ kind: 'text', text: run.text.slice(sliceStart), marks: run.marks })
+    }
+    absolute = runEnd
+  }
+  // Defensive: a mark whose offset landed past every run's end (should not happen —
+  // `withBreaths` clamps `at` to at most the line's own text length) still shows,
+  // rather than silently vanishing.
+  while (next < points.length) {
+    segments.push({ kind: 'breath', id: points[next]!.id })
+    next += 1
+  }
+  return segments
+}
+
+/**
+ * A breath mark drawn INLINE, right where it falls (ADR 0091 piece 2's teleprompter
+ * display) — the same plain diagonal stroke the canvas draws
+ * (`buildBreathMarkMarker`/`.ed-breath-marker`), reached the SAME way the pronunciation
+ * guide reaches this lens: `AutocueLine.breaths` → here. Unlike the canvas widget it is
+ * not a button: the teleprompter is a READ surface, and removing a mark is an editing
+ * action that belongs to the canvas alone, so this is plain furniture with no handler.
+ */
+function BreathGlyph() {
+  return (
+    <span className="tp-breath" title="Breath mark" aria-label="Breath mark">
+      /
+    </span>
+  )
+}
+
+function Runs({ runs, breaths }: { runs: readonly TextRun[]; breaths?: readonly AutocueBreath[] }) {
   return (
     <>
-      {runs.map((run, index) => {
-        if (run.marks.length === 0) return <span key={index}>{run.text}</span>
+      {breathLineSegments(runs, breaths).map((segment, index) => {
+        if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
+        if (segment.marks.length === 0) return <span key={index}>{segment.text}</span>
         // The writer's own emphasis, in the classes the whole studio shares — prompter
         // emphasis is real practice, and this is the same `markClassName` the canvas and
         // the handed-off page use, so one record looks like one thing everywhere.
         return (
-          <span key={index} className={run.marks.map(markClassName).join(' ')}>
-            {run.text}
+          <span key={index} className={segment.marks.map(markClassName).join(' ')}>
+            {segment.text}
           </span>
         )
       })}
@@ -809,7 +877,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               {block.lines.map((line, index) => (
                 <Fragment key={index}>
                   <p className="tp-line" dir="auto">
-                    <Runs runs={line.runs} />
+                    <Runs runs={line.runs} breaths={line.breaths} />
                   </p>
                   {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
                 </Fragment>

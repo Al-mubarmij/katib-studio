@@ -11,6 +11,7 @@ import {
   toScriptWithSources,
 } from './export'
 import {
+  createBreathMark,
   createPronunciationAnchor,
   updateSection,
   withDeliverables,
@@ -340,6 +341,49 @@ describe('autocueBlocks surfaces inline pronunciation guides in the prompter (AD
     // The line text itself is unchanged — the word count and export cannot see the guide.
     const [block] = autocueBlocks(anchored())
     expect(block?.lines[1]?.text).toBe('Chernobyl was the site.')
+  })
+})
+
+describe('autocueBlocks surfaces breath marks in the prompter (ADR 0091 piece 2)', () => {
+  const body = 'Hello world today.'
+  function withBreathAt(position: number): StudioDocument {
+    const doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body }] })
+    return createBreathMark(doc, 's1', position, { id: 'br1' })
+  }
+
+  it('places the mark at the LOCAL gap inside the line, mid-sentence', () => {
+    // Position 5 is the gap right after "Hello" — before the space.
+    const [block] = autocueBlocks(withBreathAt(5))
+    expect(block?.lines[0]?.breaths).toEqual([{ id: 'br1', at: 5 }])
+  })
+
+  it('places a mark at the very end of the line at the line text length', () => {
+    const [block] = autocueBlocks(withBreathAt(body.length))
+    expect(block?.lines[0]?.breaths).toEqual([{ id: 'br1', at: body.length }])
+  })
+
+  it('draws NO breath on a line it does not belong to', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Hook', body: 'One sentence here. Another one there.' }],
+    })
+    // Position 5 sits inside the FIRST sentence only.
+    const marked = createBreathMark(doc, 's1', 5, { id: 'br1' })
+    const [block] = autocueBlocks(marked)
+    expect(block?.lines[0]?.breaths?.length).toBe(1)
+    expect(block?.lines[1]?.breaths).toBeUndefined()
+  })
+
+  it('keeps the mark OUT of the plain-text .txt prompter — furniture, never spoken words', () => {
+    const marked = withBreathAt(5)
+    expect(toAutocue(marked)).toBe(toAutocue(makeDoc({ sections: [{ id: 's1', title: 'Hook', body }] })))
+    const [block] = autocueBlocks(marked)
+    expect(block?.lines[0]?.text).toBe(body)
+  })
+
+  it('drops the mark once its section is rewritten out from under it (the point detaches)', () => {
+    const rewritten = updateSection(withBreathAt(5), 's1', { body: 'Completely different words now.' })
+    const [block] = autocueBlocks(rewritten)
+    expect(block?.lines.every((line) => line.breaths === undefined)).toBe(true)
   })
 })
 

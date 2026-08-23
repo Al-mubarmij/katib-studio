@@ -13,6 +13,7 @@
  * `exportMenuEntries`.
  */
 import {
+  breathMarksForSection,
   formatHeldSeconds,
   heldBeatsForSection,
   type HeldBeat,
@@ -20,6 +21,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { type BreathMark } from './breathMarks'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
@@ -125,6 +127,21 @@ export interface AutocueGuide {
 }
 
 /**
+ * ONE breath mark standing on a prompter line (ADR 0091 piece 2's teleprompter display) —
+ * the point-shaped sibling of `AutocueGuide`, reached through the exact same seam
+ * (`AutocueLine` → `TeleprompterLens.tsx`). No term or respelling to carry, since a
+ * breath is not anchored to a word — just the mark's own id (so two marks on one line
+ * stay distinct) and `at`, the GAP inside this line's own `text` where it falls, in the
+ * same offset convention every other position in this file uses.
+ */
+export interface AutocueBreath {
+  /** The breath mark's own id. */
+  id: string
+  /** A gap inside this line's `text` — `0` is before the first character. */
+  at: number
+}
+
+/**
  * ONE prompter line — a complete thought, already cut into runs so a renderer that can
  * show the writer's formatting does, and one that cannot ignores it (ADR 0035 §6).
  */
@@ -139,6 +156,13 @@ export interface AutocueLine {
    * part of `text`. A renderer that shows them does; the `.txt` file ignores them.
    */
   guides?: readonly AutocueGuide[]
+  /**
+   * The breath marks that fall on this line (ADR 0091 piece 2), in order. Present only
+   * when the line has one; furniture beside the words, never part of `text`, so the
+   * `.txt`/`.md` exports and the word count never see it — the same posture `guides`
+   * already takes.
+   */
+  breaths?: readonly AutocueBreath[]
 }
 
 /** One section's worth of prompter copy. */
@@ -176,7 +200,11 @@ export function autocueBlocks(doc: StudioDocument): AutocueBlock[] {
         term.anchor.state === 'attached' &&
         term.respelling.trim().length > 0,
     )
-    const lines = autocueLines(section.body, marksOf(section), guides)
+    // The section's own breath marks (ADR 0091 piece 2) — teleprompter display only;
+    // the delivery-mark exclusion note above is about the shot list's delivery marks
+    // (camera/angle), a different family, so it does not apply here.
+    const breaths = breathMarksForSection(doc, section.id)
+    const lines = autocueLines(section.body, marksOf(section), guides, breaths)
     const cues = sectionHeldBeatCues(doc, section)
     if (!header && lines.length === 0 && cues.length === 0) continue
     blocks.push({ sectionId: section.id, header, lines, cues })
@@ -227,6 +255,7 @@ function autocueLines(
   text: string,
   marks: readonly TextMark[],
   guides: readonly PronunciationTerm[] = [],
+  breaths: readonly BreathMark[] = [],
 ): AutocueLine[] {
   const { text: collapsed, map } = collapseWhitespace(text)
   if (!collapsed) return []
@@ -242,7 +271,8 @@ function autocueLines(
     }
     cursor = at + sentence.length
     const lineMap = map.slice(at, cursor)
-    lines.push(withGuides({ text: sentence, runs: runsThroughMap(sentence, lineMap, marks) }, lineMap, guides))
+    const line = withGuides({ text: sentence, runs: runsThroughMap(sentence, lineMap, marks) }, lineMap, guides)
+    lines.push(withBreaths(line, lineMap, breaths))
   }
   return lines
 }
@@ -272,6 +302,49 @@ function withGuides(
     here.push(guide)
   }
   return here.length > 0 ? { ...line, guides: here } : line
+}
+
+/**
+ * Attach to a prompter line every breath mark whose point falls inside it (ADR 0091
+ * piece 2's teleprompter display) — the point-shaped sibling of `withGuides`, reading
+ * the SAME collapsed-index map. A breath marks a GAP in the original body, not a
+ * character, so it belongs to this line when its offset sits anywhere from the line's
+ * own leading gap (`first`) through its trailing one (`last + 1`, the gap right after
+ * the line's last character — a mark placed at the very end of a sentence, e.g. after
+ * its closing punctuation). Two neighbouring lines can never both claim the same mark:
+ * `splitSentences` only breaks on whitespace, so there is always at least one collapsed
+ * character between one line's `last` and the next line's `first`, keeping their
+ * `[first, last + 1]` windows apart.
+ *
+ * The mark's LOCAL position inside `line.text` is the first collapsed index whose
+ * original offset is at or past the mark — i.e. right before the character the mark
+ * precedes — or the end of the line's text when none is (the mark sits at the line's
+ * own trailing gap). A mark that lands inside a run of collapsed whitespace at
+ * anything other than the run's own first character has no exact collapsed position to
+ * snap to; it resolves to the nearest gap on this line rather than guessing further,
+ * the same grapheme-level approximation `remapBreathMarks` already accepts elsewhere.
+ */
+function withBreaths(
+  line: AutocueLine,
+  lineMap: readonly number[],
+  breaths: readonly BreathMark[],
+): AutocueLine {
+  if (breaths.length === 0 || lineMap.length === 0) return line
+  const first = lineMap[0] ?? 0
+  const last = lineMap[lineMap.length - 1] ?? first
+  const here: AutocueBreath[] = []
+  for (const mark of breaths) {
+    if (mark.position < first || mark.position > last + 1) continue
+    let at = lineMap.length
+    for (let i = 0; i < lineMap.length; i += 1) {
+      if ((lineMap[i] ?? 0) >= mark.position) {
+        at = i
+        break
+      }
+    }
+    here.push({ id: mark.id, at })
+  }
+  return here.length > 0 ? { ...line, breaths: here.sort((a, b) => a.at - b.at) } : line
 }
 
 /**

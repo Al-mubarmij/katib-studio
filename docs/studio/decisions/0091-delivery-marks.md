@@ -1,13 +1,17 @@
-# ADR 0091 — Delivery marks: Emphasis (piece 1 of 3)
+# ADR 0091 — Delivery marks: Emphasis, breath and cue (all three pieces)
 
-- Status: accepted
+- Status: accepted — **Feature C complete as of 2026-08-23** (all three pieces: Emphasis,
+  Breath/pause including its teleprompter display, and Cue). See the status note directly
+  below the piece-1 grounding bullets, and each piece's own dated section for what shipped
+  when.
 - Date: 2026-08-23
 - Phase: P7 Feature C (PERF-028 + STAGE-001), the delivery/breath/emphasis/cue-marks
   family from `roadmap.md`'s P7 bucket — built as three SEPARATE pieces after an earlier
-  attempt to ship the whole family in one pass stalled twice. This ADR is **piece 1,
-  Emphasis, only.** Breath/pause (a point-shaped widget, an open architecture fork) and
-  Cue (a documented "Cue:" comment convention, zero new code) are named below as the
-  deferred remaining pieces — not built here.
+  attempt to ship the whole family in one pass stalled twice. This ADR was FILED as
+  **piece 1, Emphasis, only** (the title above is kept close to the original for anyone
+  with a link to it); piece 2 (breath/pause) landed the same day, and piece 3 (cue) plus
+  breath's own teleprompter display landed in a later session, also 2026-08-23 — see
+  their own sections below.
 - Grounding: `reference/p7-grounding-2026-08-23.md` §"Feature C" (re-verified directly
   against HEAD `8ae797d` for this build — every file:line the grounding cited had moved
   since the 2026-08-22 pass it superseded, and several had moved again since its own
@@ -361,12 +365,13 @@ Confirmed unchanged: `2026-08-23h`. Breath marks touch no export path at all —
 `export.ts`'s `toAutocue`/`toPlainText`/`toMarkdown`, not `deliverableExports.ts`'s
 CSV/HTML builders, not `publish.ts`'s packet. §A9 settled this as display-only, so unlike
 the pronunciation guide (which DID reach the teleprompter and a CSV column, and so DID
-need §5 handling) this mark reaches no packet a writer hands off. **Scope decision, not
-in the brief:** the teleprompter DISPLAY of breath marks (mirroring how
-`AutocueLine.guides` carries the pronunciation guide into `TeleprompterLens.tsx`) was
-NOT built in this piece, to keep the change to one committable, gate-green unit — the
-canvas is the complete, required surface; teleprompter display is a real, scoped
-follow-on, not a defect, and is named here so it is not lost.
+need §5 handling) this mark reaches no packet a writer hands off. **Scope decision, at
+the time:** the teleprompter DISPLAY of breath marks (mirroring how `AutocueLine.guides`
+carries the pronunciation guide into `TeleprompterLens.tsx`) was NOT built in this piece,
+to keep the change to one committable, gate-green unit — the canvas was the complete,
+required surface; teleprompter display was named here as a real, scoped follow-on, not a
+defect, so it would not be lost. **It has since been built — see the addendum right
+after this piece's Tests section, below.**
 
 ### Guard-table outcomes
 
@@ -397,3 +402,193 @@ integrity, Duplicate remint, and export-cleanliness). Updated:
 `apps/studio/src/app/contextMenus.test.ts` (the Selection-menu row-order assertion) and
 `apps/studio/src/pages/help/helpContent.ts`'s test coverage confirmed unaffected by
 inspection above.
+
+### Addendum, 2026-08-23 — the teleprompter display, now built
+
+The follow-on named above is closed: the breath mark now shows in the teleprompter, THE
+SAME WAY the pronunciation guide already does — `AutocueLine` carries the data,
+`TeleprompterLens.tsx` draws it. No new mechanism was invented; this mirrors the existing
+`AutocueGuide`/`withGuides` seam exactly, run for a point instead of a range.
+
+**The data side, `packages/core/src/export.ts`.** A new `AutocueBreath` type
+(`{ id, at }`, `export.ts:137`) sits beside `AutocueGuide`; `AutocueLine` gains an
+optional `breaths?: readonly AutocueBreath[]` field (`export.ts:165`), populated the same
+way `guides` is. `autocueBlocks` reads the section's own breath marks via the already
+-shipped `breathMarksForSection(doc, section.id)` (`export.ts:206`, piece 2's own query,
+`document.ts:973`) and threads them into `autocueLines` (`export.ts:207`). A new
+`withBreaths` function (`export.ts:327`), the point-shaped sibling of `withGuides`
+sitting directly beside it, decides which LINE a mark belongs to using the SAME
+collapsed-index map (`lineMap`) `withGuides` already reads: a mark belongs to a line when
+its offset falls anywhere from the line's own leading gap through its trailing one
+(`last + 1`, e.g. a mark placed right after a sentence's closing punctuation), and two
+neighbouring lines can never both claim the same mark because `splitSentences` only
+breaks on whitespace, so there is always at least one collapsed character between one
+line's `last` and the next line's `first`. The mark's LOCAL position inside the line's
+own `text` is the first collapsed index whose original offset is at or past the mark.
+Like `guides`, `breaths` sits OUTSIDE `line.text`/`line.runs`, so `toAutocue`'s `.txt`
+export and the word count never see it — verified directly by a new
+`packages/core/src/export.test.ts` describe block (`autocueBlocks surfaces breath marks
+in the prompter`), mirroring the existing pronunciation-guide describe block one-for-one:
+mid-sentence placement, end-of-line placement, line ownership (a mark on one sentence
+never leaks onto its neighbour), exclusion from `.txt`, and detachment when the section
+is rewritten out from under the mark (the same conservative drop `remapBreathMarks`
+already takes, since a plain offset has no quote to re-anchor by).
+
+**The render side, `apps/studio/src/pages/editor/TeleprompterLens.tsx`.** Unlike the
+guide chip (which stands OUTSIDE `.tp-line`, an at-first-mention annotation), the brief
+asked for the SAME restrained `/` the canvas already draws, standing exactly at the
+mark's point — inline, inside the flowing text, the honest reading of "the mark's point"
+for a mark that sits BETWEEN two words. A new pure function, `breathLineSegments(runs,
+breaths)` (`TeleprompterLens.tsx:123`), cuts a line's `TextRun`s at each breath's local
+offset — the same "cut into runs where something changes" shape `textRuns`/
+`runsThroughMap` already use for marks, run for a point instead of a span — so `Runs`
+(`TeleprompterLens.tsx:175`) can render each piece of text plus a small `BreathGlyph`
+(`TeleprompterLens.tsx:167`) exactly where the mark falls. The glyph is plain furniture,
+not a control: unlike the canvas's `buildBreathMarkMarker`, a click here does nothing —
+the teleprompter is a READ surface, and removing a mark is an editing action that
+belongs to the canvas alone, so no handler, no button, just a `<span>` with a title and
+an `aria-label` ("Breath mark") for anyone using a screen reader. `breathLineSegments` is
+pure and DOM-free, proven by its own `TeleprompterLens.breathMarks.test.ts` (mid-run
+cuts, exact-boundary cuts with no stray empty text segment, end-of-line placement, marks
+preserved on both sides of a split run, two marks in one run in order) without rendering
+anything — the same reason `teleprompterView.ts`'s arithmetic has its own test file
+beside the component rather than a DOM test.
+
+**Word count and the live estimate, checked, not assumed.** `countWords` (`packages/core
+/src/runtime.ts:35`) splits on whitespace; the glyph is a single non-whitespace
+character glued directly onto the text either side of it with no new whitespace run
+introduced, so it can only ever attach to an existing whitespace-delimited token, never
+add or remove one — the measured words-per-line the honest-clock estimate is built from
+is unaffected. `measure()`'s per-line ROW count (`TeleprompterLens.tsx`, reading each
+`.tp-line`'s real rendered height) is, on purpose, whatever the DOM actually renders —
+R10's own rule ("measure the lens, rather than assert anything about it") — so a glyph
+that visibly occupies a sliver of width is exactly the honest input that rule asks for,
+not a defect to route around.
+
+**CSS, `apps/studio/src/pages/editor/teleprompter.css`.** `.tp-breath` (`teleprompter
+.css:208`) is quiet and secondary, matching `.tp-guide`'s register, and reads through
+both reading themes via the same `[data-tp-theme]` ink-quiet selectors `.tp-guide`
+already uses (`teleprompter.css:267`, `teleprompter.css:273`).
+
+**`PUBLISH_BUILDER_REVISION` — still NOT bumped.** Confirmed unchanged: `2026-08-23h`.
+This is a second READ surface for data that already existed (`Section.breathMarks`,
+piece 2) — it touches no export path (`toAutocue`/`toPlainText`/`toMarkdown`/
+`deliverableExports.ts`/`publish.ts` are all untouched), so no already-possible
+document's exported bytes can differ. New surface, not drift — the same reasoning
+piece 1 and piece 2 both gave for their own additions.
+
+**Guard-table outcomes.** `vocabulary.test.ts` — unaffected, no new writer-facing word
+(the Help copy reuses the already-reserved "Breath mark" label). `patterns.test.ts` —
+unaffected: `BreathGlyph` is a plain `<span>`, no new interactive pattern.
+`precedents.test.ts` — unaffected: no new file matching the census's suffix pattern; the
+existing `TeleprompterLens.tsx` `Precedent:` citation was extended (not replaced) to also
+name `research/broadcast-rundowns-status-and-delivery-marks.md` §3 for the glyph, since
+it is a materially new inline form on this lens. The standing-prose guard
+(`apps/studio/src/app/standingProse.test.ts`) does not apply: `.tp-breath` is not a
+`.w-note`-classed element. `studio:a11y` — green, no new exception.
+
+## Piece 3 — cue
+
+- Status: accepted, 2026-08-23 — **zero new code**, documentation only.
+- Grounding: `reference/p7-grounding-2026-08-23.md` §C3 ("Cue — confirmed zero new code,
+  AND a naming collision to avoid").
+
+### In plain terms
+
+STAGE-001's "cue" is a directorial note to whoever shoots the video — "cue graphic",
+"cue B-roll" — not a mark on the words themselves. The grounding's own finding, checked
+again directly against the live code before writing a line: that is exactly what
+`RangeComment` already is (`packages/core/src/document.ts:263`), reached through the
+already-shipped `edit.addComment` command, already on the manuscript's right-click
+Selection menu (`apps/studio/src/app/contextMenus.ts:127`) and the Edit menu
+(`apps/studio/src/app/commands.ts:1127`). A writer who wants to leave a cue already has
+the exact gesture for it — select the words the cue concerns, add a comment, done. So
+**the build is a documented convention, not a feature**: writing "Cue:" at the start of
+the comment's own text, so a cue reads as a cue at a glance among a section's other
+comments, the same low-ceremony way a checklist item gets a prefix rather than its own
+field.
+
+### What was built — Help copy, two small edits
+
+`apps/studio/src/pages/help/helpContent.ts`'s CRAFT page (`id: 'craft'`, the "craft
+instruments" page, the SAME page the breath mark's own facts block already lives on)
+gains one new fact item, directly after the existing "Comments" entry it depends on
+(`helpContent.ts:389`):
+
+> **Cue (a directorial note)** — A cue — "cue graphic", "cue B-roll" — is not its own
+> mark. Write it as a comment: select the words it belongs to and add a note starting
+> "Cue:" (for example, "Cue: graphic of the timeline"). It reads, resolves and comes
+> loose exactly like any other comment.
+
+`'cue'` was added to the page's own search `keywords` array (`helpContent.ts:330`), so
+Help search finds this page for a writer who types "cue" without knowing it is not a
+separate feature. The pre-existing "Breath mark" fact entry on the same page was also
+touched in the SAME commit, to add the honest fact that it now shows in the teleprompter
+too (the addendum above) — not part of the cue decision, but the smallest place to keep
+that fact from going stale.
+
+### The naming-collision check the grounding asked for
+
+C3 flagged, not blocked on: `PreviewLens.tsx`/`TeleprompterLens.tsx` already use
+`cue`/`tp-cue`/`pv-cue`/`tp-cue-open` as CLASS NAMES for "the section currently playing"
+— re-checked directly this pass, still true, still not writer-visible text (the rendered
+content at those class sites is the bracketed section header, `[{block.header}]`, never
+the literal word "Cue"). Because that meaning never reaches a writer's eyes, the new Help
+copy above introduces the WORD "Cue" to a writer for the first time, with no existing
+writer-facing meaning to collide with — so this is not a live `vocabulary.test.ts`
+collision, and no row was added. The care the grounding asked for is the phrasing itself:
+the Help entry never uses bare "Cue" as a label standing alone — it is always inside the
+ordinary sentence "a cue — 'cue graphic', 'cue B-roll' — is not its own mark," read as
+prose, not as a second meaning of a reserved term.
+
+### Vocabulary — deliberately no reserved row, same reasoning piece 2 gave for "pause"
+
+Checked directly against `apps/studio/src/app/vocabulary.test.ts`: no `cue` row exists,
+and none was added. `cue` is ordinary English being used inside a suggested COMMENT BODY
+prefix, never a button label, menu row or system name — there is no UI control that says
+"Cue," only Help prose recommending how a writer might start their own sentence. This is
+the identical reasoning piece 2 gave for declining a `pause` row (above): a reserved-word
+row exists to stop a SYSTEM label from colliding with a second meaning, not to fence off
+every ordinary word the Help pages happen to use.
+
+### Availability
+
+No gate needed. A comment is available on every Format already — Cue is a WAY of using
+an existing, universally-available mechanism, not a new capability that needs a
+per-Format check. This also means Cue needs no `Format.editorSurface === 'teleprompter'`
+restriction the way Emphasis and Breath do: a directorial note is just as legitimate on a
+Newsletter or Thread as on a Video script (a newsletter can carry "cue: swap in the
+sponsor's current logo" for whoever assembles it) — the SPOKEN-delivery gate the other
+two pieces need does not apply to a production note.
+
+### Guard-table outcomes
+
+- **`vocabulary.test.ts`.** Unaffected, verified green — see above.
+- **`patterns.test.ts`.** Unaffected, verified green. No new control of any kind; the
+  Help page's `facts` block is the same data shape every other fact item already uses.
+- **`precedents.test.ts`.** Unaffected, verified green. No new file matching the census's
+  suffix pattern was created; `helpContent.ts` is not a component file the guard scans.
+- **`helpContent.test.ts`.** Green. The "names every craft instrument in plain words"
+  test (`toContain` per instrument, not an exact set) still passes with the new "Cue"
+  entry present. The "publishes the marks legend" test locates its block by
+  `item.swatch !== undefined`; the new Cue fact carries no `swatch` field, so it cannot
+  be picked up by that finder and the five-item swatched legend stays exactly five items,
+  untouched.
+- **`studio:a11y` (jsx-a11y strict + patterns).** Green, no new exception — no new
+  interactive markup of any kind was added.
+
+### Feature Register
+
+No `FR-U###` row moves — same reasoning as pieces 1 and 2 (PERF-028/STAGE-001 are Atlas
+item codes, not Feature Register ids).
+
+## Feature C — final status, 2026-08-23
+
+All three pieces are built and gate-green: **Emphasis** (piece 1, a `TextMark` kind, an
+overline), **Breath/pause** (piece 2, a point-shaped `Section.breathMarks` record, a `/`
+widget on the canvas AND, as of this session, the teleprompter), and **Cue** (piece 3,
+zero new code — a documented "Cue:" comment convention). Nothing from the P7 Feature C
+grounding is left unbuilt. The ONE item the grounding raised that this ADR deliberately
+does not resolve is unrelated to what shipped: `OPEN-QUESTIONS.md` §A9 (whether a pause
+mark should ever inject real clock silence) was already answered NO, display-only, in
+piece 2, and stands unchanged.

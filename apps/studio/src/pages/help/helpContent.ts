@@ -327,7 +327,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens',
+    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue',
   ],
   blocks: [
     {
@@ -384,6 +384,10 @@ const CRAFT: HelpPage = {
         {
           term: 'Comments',
           note: 'Select words and add a note to yourself. It sticks to those words as you edit, and says so plainly if it comes loose. There are no replies and no collaboration — this is a single-writer studio.',
+        },
+        {
+          term: 'Cue (a directorial note)',
+          note: 'A cue — "cue graphic", "cue B-roll" — is not its own mark. Write it as a comment: select the words it belongs to and add a note starting "Cue:" (for example, "Cue: graphic of the timeline"). It reads, resolves and comes loose exactly like any other comment.',
         },
         {
           term: 'Saved lines',
@@ -456,7 +460,7 @@ const CRAFT: HelpPage = {
       items: [
         {
           term: 'Breath mark',
-          note: 'A small "/" after the word where a reader should breathe — the trade\'s own plain stroke for a pause. Not part of View ▸ Marks: it stands beside the writing like the pronunciation guide, and clicking it removes it. A reading cue only — it never changes the runtime clock or the words.',
+          note: 'A small "/" after the word where a reader should breathe — the trade\'s own plain stroke for a pause. Not part of View ▸ Marks: it stands beside the writing like the pronunciation guide, and clicking it removes it. Shows on the page and in the teleprompter, the two surfaces you actually read from — a reading cue only, it never changes the runtime clock or the words.',
         },
       ],
     },

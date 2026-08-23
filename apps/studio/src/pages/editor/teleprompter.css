@@ -200,6 +200,17 @@
   padding-inline: 0.5em;
 }
 
+/* The inline breath mark (ADR 0091 piece 2's teleprompter display) — the SAME plain
+   diagonal stroke the canvas draws (`.ed-breath-marker`), standing exactly where the
+   writer placed it, INSIDE .tp-line so it reads as part of the actual reading surface
+   rather than a separate chip. Quiet and secondary, like the guide above, so it never
+   competes with the spoken words for attention. */
+.tp-breath {
+  margin-inline: 0.15em;
+  font-size: 0.6em;
+  color: var(--w-ink-secondary);
+}
+
 /* ── The reading aids that sit OVER the surface (ADR 0083 §2, §4) ──────────────────── */
 
 /* The cue line (§2): a fixed rule at the reading position the eye rests on. It is a
@@ -252,12 +263,14 @@
    The guide chip drops its fill and keeps a quiet outline. */
 .tp-stage[data-tp-theme='dark'] .tp-cue,
 .tp-stage[data-tp-theme='dark'] .tp-cue-line,
-.tp-stage[data-tp-theme='dark'] .tp-guide {
+.tp-stage[data-tp-theme='dark'] .tp-guide,
+.tp-stage[data-tp-theme='dark'] .tp-breath {
   color: var(--w-tp-dark-ink-quiet);
 }
 .tp-stage[data-tp-theme='light'] .tp-cue,
 .tp-stage[data-tp-theme='light'] .tp-cue-line,
-.tp-stage[data-tp-theme='light'] .tp-guide {
+.tp-stage[data-tp-theme='light'] .tp-guide,
+.tp-stage[data-tp-theme='light'] .tp-breath {
   color: var(--w-tp-light-ink-quiet);
 }
 .tp-stage[data-tp-theme='dark'] .tp-guide {

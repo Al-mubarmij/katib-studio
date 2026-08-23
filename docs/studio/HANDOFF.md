@@ -24,8 +24,41 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 >
 > **★ THE INFRA-STALL IS DIAGNOSED AND MITIGATED — apply this to every future build agent.** Delegated build agents hang on two things: **(a) starting a browser / dev server to "verify" (do NOT — the gate is the only check the agent runs; visual verification is the orchestrator's job), and (b) very large monolithic edits.** The fix, proven this session: **brief every build agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** With that, the **delivery-marks family that hung TWICE as a monolith shipped cleanly as pieces**: **emphasis mark (0091 pc1)** and **breath mark (0091 pc2, a `/` point-widget, §A9 resolved display-only)** are IN. When an agent does hang, its worktree WIP is often complete — salvage it (`git -C <worktree> status`) rather than rebuild. macOS has no `timeout`; use `gtimeout` or none.
 >
-> **★ REMAINING of P7 Feature C:** the **cue mark (piece 3)** — per the grounding a cue is just an existing COMMENT, so likely no new build, only docs — and **teleprompter display of the breath mark** (canvas-only today; a small follow-on, named in ADR 0091). **Shelf→Panel rename (P10 item 1) is BLOCKED on owner decision §A11** ("Panel" already means "any docked pane" — a real one-word-one-thing collision the agent correctly refused to override); its sibling **sticky-head fix (ADR 0098) shipped**. Everything else remaining (the `▸`-separator sweep, P11 exceptions+RhythmTab, P7 rundown form, P8 per-recipient + per-language captions, the localization build, P9 seed forks, P13 acceptance) is grounded/owner-gated per the map below.
+> **★ P7 FEATURE C IS NOW COMPLETE (2026-08-23, later session).** The two items this
+> block used to list as remaining are both shipped: the **cue mark (piece 3)** turned out
+> to need zero new code — a cue is exactly a `RangeComment` reached via the existing
+> `edit.addComment`, so the whole piece is two Help edits documenting the "Cue:" comment
+> prefix — and the **breath mark's teleprompter display** now mirrors
+> `AutocueLine.guides`'s own seam (`AutocueBreath`, `withBreaths` in `export.ts`, a new
+> `breathLineSegments` cut in `TeleprompterLens.tsx`), drawing the same `/` inline at the
+> mark's point. Full record: ADR 0091 (the "Piece 3 — cue" and teleprompter-display
+> addendum sections), `NOW.md`. **Shelf→Panel rename (P10 item 1) is BLOCKED on owner decision §A11** ("Panel" already means "any docked pane" — a real one-word-one-thing collision the agent correctly refused to override); its sibling **sticky-head fix (ADR 0098) shipped**. Everything else remaining (the `▸`-separator sweep, P11 exceptions+RhythmTab, P7 rundown form, P8 per-recipient + per-language captions, the localization build, P9 seed forks, P13 acceptance) is grounded/owner-gated per the map below.
 
+> **[LATEST — 2026-08-23] ADR 0091 FEATURE C COMPLETE — BREATH-MARK TELEPROMPTER
+> DISPLAY + CUE.** Built standalone in its own worktree, gate green (typecheck all 4
+> workspaces · core tests +5 · studio tests +7 · lint · build · Feature Register ·
+> `studio:a11y` · `git diff --check`). Two things closed. **(1) Breath mark, teleprompter
+> display**: mirrors the pronunciation guide's own seam exactly — `AutocueLine` gains an
+> optional `breaths` field (`packages/core/src/export.ts`'s new `AutocueBreath` type and
+> `withBreaths`, beside the existing `AutocueGuide`/`withGuides`), and
+> `TeleprompterLens.tsx` draws the same restrained `/` the canvas already does, inline, at
+> the mark's exact point — a new pure `breathLineSegments` function cuts the line's runs
+> at each mark's offset, proven by its own DOM-free test file. Not a button in the
+> teleprompter (unlike the canvas widget): the teleprompter is a read surface, so no click
+> handler. Word count and the honest live-pace estimate checked directly and confirmed
+> unaffected (the glyph is one non-whitespace character, never adds or removes a
+> whitespace-delimited token). **(2) Cue**: checked the real code FIRST, per the
+> grounding — a directorial cue is already exactly what `RangeComment`/`edit.addComment`
+> is, so **zero new code**. The whole piece is two Help edits on `helpContent.ts`'s CRAFT
+> page: a new fact item documenting the "Cue:" comment-prefix convention, and `'cue'`
+> added to the page's search keywords. No `vocabulary.test.ts` row — same reasoning
+> piece 2 gave for declining one for "pause": ordinary English inside a suggested comment
+> body, not a system label. `PUBLISH_BUILDER_REVISION` unchanged (`2026-08-23h`) — a
+> second read surface for data that already existed; no export path touched. **Feature C
+> (PERF-028 + STAGE-001) is now fully built: Emphasis, Breath (canvas + teleprompter) and
+> Cue.** Full record: ADR 0091 (the addendum to piece 2, and the new "Piece 3 — cue"
+> section), `NOW.md`.
+>
 > **[LATEST — 2026-08-23] ADR 0091 PIECE 2 SHIPPED — THE BREATH MARK.** Built standalone
 > in its own worktree, gate green (typecheck all 4 workspaces · 1062 core (27 new) +
 > 1526 studio tests · lint · build · Feature Register · `studio:a11y` ·
