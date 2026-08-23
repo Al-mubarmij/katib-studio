@@ -289,3 +289,42 @@ Keep local-first as the engine. Add the server as a second layer, **designed now
 | Your risk | nearly zero | you are responsible for other people's scripts, with two jobs |
 | "Quit a job?" | not yet | **still not yet** — a server raises the time cost, which strengthens the answer |
 | Name collision, LICENSE, repo hygiene, copyright thinness | unchanged | unchanged |
+
+---
+
+# Part 3 — name, UAE setup, and the copywriting wedge (same day)
+
+_Owner facts that changed Part 1–2: the domain **katibstudio.com** is bought; the name is the two-word mark "Katib Studio"; the owner is Dubai-based on an employment visa; the studio is still in development and will be used by the owner, team and friends before any deployment; copywriting project types are the planned second wedge, with further writer clusters after. Sources: [`assessment-research-2026-08-23/uae-setup-and-copywriting-gap.md`](assessment-research-2026-08-23/uae-setup-and-copywriting-gap.md) and the local corpus (the 2026-08-12 market research, `the-studio-tomorrow/`)._
+
+## 15. The name — "Katib Studio" vs the existing "Katib" app
+
+- Trademark examiners compare the **dominant** element; "Studio" is descriptive for software and is usually discounted, so the two-word form does not by itself remove a conflict with "Katib" in class 9/42 — **if** that party holds a UAE registration or provable prior use (unconfirmed).
+- But "Katib" is the generic Arabic word for *writer*: a weak mark, narrow in scope even if registered. The UAE is first-to-file. Owning the domain confers no trademark right; it is the right name to register.
+- Action: the free MOET Trademark Inquiry for "Katib"/"كاتب" in classes 9 and 42; if clear, file "Katib Studio" as an individual (~AED 6,500 per class: 750 + 750 + 5,000; 4–6 months; no company or NOC needed). Only if "Katib" alone is registered for software is a AED 500–1,500 agent opinion worth buying first.
+- As a product the existing app is a general RTL text editor, not a studio and not a competitor; the question was only ever the mark.
+
+## 16. UAE setup while employed — the numbers (AED, 2026)
+
+| Route | Cost | Notes |
+|---|---|---|
+| Trademark, personal filing | ~6,500/class | No NOC, no company |
+| Freelance permit (SHAMS, RAKEZ, GoFreelance) | 5,750–7,500/yr | Stripe accepts it; licenses *services*, not a software company; needs employer NOC while on an employment visa |
+| Company licence, 0 visas | RAKEZ ~6,000/yr · SHAMS ~6,900/yr · Meydan ~12,500/yr · IFZA ~12,900/yr | Can own the mark, sign SaaS terms, invoice, open business banking/Stripe; needs NOC |
+| in5 (TECOM incubator) | 1,000–3,000/month + 1,000/yr licence for up to 3 yrs, cloud credits | The only program sized for this stage; states a full-time commitment — check |
+| Hub71 / MBRIF / DFDF | AED 750k package · up to AED 2M loans · AED 1B fund | Growth-stage; Hub71 ~1.1 % acceptance; not now |
+| Corporate tax | 0 % under AED 3M revenue (small-business relief, periods starting ≤ 2026-12-31) | Elect on filing |
+| VAT | mandatory from AED 375k | voluntary from 187.5k |
+
+**The two facts that decide feasibility, both outside web research:** (1) the employment contract's non-compete / exclusivity / IP-assignment wording — Decree-Law 33/2021 Art. 10 limits non-competes to client/trade-secret access, narrowly scoped, but a contract can broaden IP assignment; (2) Decree-Law 38/2021 Art. 28 — work unrelated to the employer's business and made without employer time, tools, accounts or materials belongs to the employee; otherwise the employer has a claim. Keep the build on personal hardware and accounts and document it. Any permit or licence while on an employment visa requires the employer's NOC, so the employer will know.
+
+## 17. The copywriting wedge — checked against the outside
+
+- What copywriters use: Word/Google Docs copy decks, still, with documented version chaos ("is it the final version", "who wrote it"). Figma for layout, with Arabic RTL only natively supported since ~2024.
+- What exists: UX/product-copy tools (Ditto, Frontitude — component strings, not campaign copy); review/approval tools (Ziflow, Filestage 530k users — sign-off on finished assets, not drafting); enterprise AI (Writer.com, ~$84M ARR, $1.9B valuation).
+- The strongest signal in the pass: **raw AI copy-generation collapsed** — Jasper $120M → ~$55M with four rounds of layoffs; Copy.ai $12M → $2.4M ARR, sold into a RevOps platform — while **workflow/review tools held**. The studio's "writer writes, studio derives and keeps it coherent" stance is on the side that survived.
+- Honest scope of the gap: a structured, non-generation-first copy-deck/workflow tool for campaign and video copy, bilingual Arabic/English, does not appear to exist as a named product. The bilingual *tooling* pain is a well-supported hypothesis, not an independently proven complaint — the dogfood with the owner's own agency contacts is the test.
+- The project's own 2026-08-12 plan (deliverable taxonomy over a Client/Brand object; the cross-asset coherence graph named as the moat and deliberately deferred until one atomic pack proves the model) is consistent with this evidence. `packages/packs/src/projectTypes.ts` shows a project type is ~30 lines of declarations pointing at profiles — designed as data, but the YouTube type is still the only one registered, so "a new type is data, not code" is designed, not yet proven.
+
+## 18. Precedents for a writer who builds
+
+Scrivener (Keith Blount — a teacher who learned to code for his own novel; 500k+ copies) and Highland (John August — a working screenwriter, distributed through his own podcast Scriptnotes) are the direct precedents: the tool solves the builder's own craft problem, and distribution rides a channel the builder already owns. Regional venues that exist today: the 1 Billion Followers Summit's "Creators Market" pavilion (100 tool startups, Jan 2026 edition) and Creators HQ Dubai (AED 150M creator fund; NMC licence ~AED 15k/yr for monetised content).
