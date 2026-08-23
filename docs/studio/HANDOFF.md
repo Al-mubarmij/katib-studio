@@ -22,6 +22,7 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 > **SESSION HANDOFF (2026-08-22, later session) — read these seven points first; they are the things the owner does not want to re-explain.** HEAD is `0a5aec2`, tree clean, all on `main`.
 
+- **✅ REDRAWN — Shot-type frames as serious storyboard illustrations (2026-08-23, ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, and the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience. The seven footage-type frames are now 16:9 storyboard illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, etc.), the pack label kept as a small corner tag. **Serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle.** Browser-verified; gate green.
 - **✅ SHIPPED — Teleprompter font-size stepper (2026-08-23, ADR 0084).** Replaces the three
   fixed type-size steps (48/60/72pt) with a continuous `− 48 pt +` stepper, 24–120pt in 4pt
   steps, default unchanged at 48pt — transcribing the Google Docs/Word font-size box shape

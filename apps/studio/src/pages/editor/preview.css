@@ -134,29 +134,35 @@
   padding: var(--w-space-6);
 }
 
-/* Stacks the footage-type MOTIF (ADR 0085) above its own pack label, both centred — the
-   line drawing carries the "what kind of shot" read at a glance, the word underneath still
-   carries the exact meaning (the motif is `aria-hidden`, same as every icon in the set). */
+/* The footage-type ILLUSTRATION (ADR 0085, richer redraw 2026-08-23) fills the mock frame
+   like a storyboard panel — the drawing carries the "what kind of shot" read at a glance —
+   with the pack label kept as a small corner tag, the way a storyboard frame is captioned.
+   The SVG preserves its own 16:9 aspect (default xMidYMid meet), so it never distorts. */
 .pv-frame__slot {
-  inline-size: min(82%, 44rem);
-  block-size: min(72%, 24rem);
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--w-space-3);
-  font-family: var(--w-font-ui);
-  font-size: clamp(0.95rem, 2.4vw, 1.35rem);
+}
+
+.pv-frame__art {
+  inline-size: 100%;
+  block-size: 100%;
   color: var(--w-ink-secondary);
 }
 
-.pv-frame__motif {
-  flex: none;
-  color: var(--w-ink-faint);
-}
-
 .pv-frame__label {
-  text-align: center;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  font-family: var(--w-font-ui);
+  font-size: clamp(0.72rem, 1.6vw, 0.92rem);
+  color: var(--w-ink-secondary);
+  background-color: var(--w-surface-card);
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--w-radius-control);
 }
 
 /* The overlay layers, over the reading surface. Decorative echo of the clock state — the

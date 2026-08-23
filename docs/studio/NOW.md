@@ -1,5 +1,7 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — SHOT-TYPE FRAMES REDRAWN as serious storyboard illustrations (ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, then the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience (*"it has a psychological effect"*). All seven footage-type frames are now storyboard-style 16:9 illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, a title card, a framed landscape, a cinematic scene), with the pack label kept only as a small corner tag. **A serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle** (recorded in the ADR and in memory). Browser-verified; gate green (1501 Studio + core tests, typecheck, lint, a11y, build, Feature Register, diff-check). Display-only; no `FR-U###` row moved, `PUBLISH_BUILDER_REVISION` not bumped.
+
 **2026-08-23 — TELEPROMPTER FONT-SIZE STEPPER (ADR 0084).** The three fixed type-size steps
 (48/60/72pt, shipped baseline going into ADR 0083) are replaced with a continuous `− 48 pt +`
 stepper, 24–120pt in 4pt steps, transcribing the Google Docs/Word font-size box shape (also the

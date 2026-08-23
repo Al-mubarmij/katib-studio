@@ -149,3 +149,32 @@ see Consequences.
   `.pv-estimate` note had its line number updated (the doc comment above it grew and
   shrank during this edit) — the text itself, and the reason it is class-(a), are
   unchanged.
+
+## Addendum — 2026-08-23: richer storyboard illustrations, and a serious register (owner direction)
+
+The owner reviewed the first cut (a small centred line ICON plus the type word) and
+rejected it: *"i thought we will have better templates and illustrations that look like
+something real and not just text and icon."* The motifs were REDRAWN as storyboard-style
+ILLUSTRATIONS that fill the mock frame — a `192×108` (16:9) composition per type, in the
+studio's own line-drawing hand — so a footage type reads as the KIND OF SHOT it is at a
+glance, the way a storyboard panel does, with the pack label kept only as a small corner
+tag. `FrameSlot`, the `.pv-frame__slot`/`.pv-frame__art`/`.pv-frame__label` CSS and the
+seven `icons.tsx` components were rewritten; the id→illustration map, the
+four-provenance-share-one rule, the "a drawing, never a file" character, the `aria-hidden`
+decoration and the label's role as the meaning-carrier are all unchanged, so the tests over
+`.pv-frame__slot`'s text still hold.
+
+A SECOND, load-bearing owner direction landed with it: **the illustrations must read as a
+SERIOUS, professional product, never silly.** The first redraw of `footage.animation` was a
+cartoon character with a smiling face; the owner: *"i don't want something silly… it has a
+psychological effect and this is not for the usa audience where emojis and silly shapes work,
+different audience different part of the world."* It was replaced with a professional MOTION
+STUDY — an element moving along a dashed motion path with an onion-skin trail, the way
+animation software depicts motion — no face, no character. The whole set is held to that
+register. **This is a durable design principle for the studio** (a serious, premium register
+for a broad, non-US / MENA professional audience — no emoji, no cartoon, no playful shapes),
+recorded here and in Claude's memory, not a one-off.
+
+Browser-verified (talking-head, screen-recording, animation) at real frame size. Gate green
+(typecheck, lint, 1501 Studio + core tests, a11y, build, Feature Register, `git diff --check`).
+No `FR-U###` row moved; `PUBLISH_BUILDER_REVISION` NOT bumped (still display-only).

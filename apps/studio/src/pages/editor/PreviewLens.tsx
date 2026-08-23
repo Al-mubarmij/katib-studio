@@ -183,8 +183,8 @@ function FrameSlot({ footageTypeId, label }: { footageTypeId: string; label: str
   const Motif = frameMotifFor(footageTypeId)
   return (
     <div className="pv-frame" aria-hidden="true">
-      <div className="dl-frame__slot pv-frame__slot">
-        <Motif size={64} className="pv-frame__motif" />
+      <div className="pv-frame__slot">
+        <Motif className="pv-frame__art" />
         <span className="pv-frame__label">{label || 'Frame'}</span>
       </div>
     </div>
