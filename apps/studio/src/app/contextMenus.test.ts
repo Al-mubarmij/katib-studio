@@ -186,13 +186,14 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the selection commands D2 names, in that order, ahead of the six formatting marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073)', () => {
+  it('offers the selection commands D2 names, in that order, ahead of the seven formatting/delivery marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073, ADR 0091)', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
       'edit.mark.bold',
       'edit.mark.italic',
       'edit.mark.underline',
       'edit.mark.strikethrough',
+      'edit.mark.emphasis',
       'edit.mark.highlight',
       'edit.mark.color',
       'edit.addOnScreenText',

@@ -17,7 +17,22 @@
  */
 import { graphemeBoundaries } from './textRange'
 
-export type TextMarkKind = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'highlight' | 'color'
+export type TextMarkKind =
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'strikethrough'
+  | 'highlight'
+  | 'color'
+  // A DELIVERY mark, not a formatting one (ADR 0091, delivery-marks family, piece 1 of
+  // 3): a word or phrase the reader should stress aloud on a spoken read. Shaped exactly
+  // like `strikethrough` — value-less, a plain span, no swatch — because the corpus
+  // (`research/broadcast-rundowns-status-and-delivery-marks.md` §3) finds emphasis
+  // marked the same way in every real script: a decoration the person who will read it
+  // applies straight to the words, never a separate record with an identity. Its
+  // AVAILABILITY (a spoken/teleprompter Format only) is the studio's own rule, enforced
+  // in `apps/studio/src/app/commands.ts`'s `FORMAT_COMMANDS` — this file stays generic.
+  | 'emphasis'
 
 /** Declaration order — also the order the contextual bar and the Format menu show. */
 export const TEXT_MARK_KINDS: readonly TextMarkKind[] = [
@@ -28,6 +43,9 @@ export const TEXT_MARK_KINDS: readonly TextMarkKind[] = [
   // toolbar order (Word's Font group, Quill's first group, and Final Draft's own
   // B/I/U/Strikethrough floating bar, the genre peer). ADR 0035 addendum.
   'strikethrough',
+  // Emphasis sits right after strikethrough — the last of the plain (unswatched) marks,
+  // where strikethrough itself landed when it joined this list (ADR 0091).
+  'emphasis',
   'highlight',
   'color',
 ]
@@ -430,6 +448,10 @@ export function markClassName(mark: TextMark): string {
  * (`runsToHtml`) and the studio's own read-only `MarkedText` component both read it,
  * so bold reads as `<strong>` — not a `<span>` with a bold-looking class — everywhere
  * the writer's formatting is drawn, in the file a recipient opens and in the app.
+ *
+ * `emphasis` falls through to `null` on purpose, the same as `highlight`/`color`: no
+ * HTML element means "vocal stress", so it draws as a plain `<span class="w-mark-
+ * emphasis">` everywhere, styled by `marks.css`'s own rung-6 rule (ADR 0091).
  */
 export function markSemanticTag(kind: TextMarkKind): 'strong' | 'em' | 'u' | 's' | null {
   if (kind === 'bold') return 'strong'

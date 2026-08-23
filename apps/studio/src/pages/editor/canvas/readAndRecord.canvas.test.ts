@@ -162,9 +162,9 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
     expect(same.ops).toEqual([])
   })
 
-  it('declares all six kinds in the schema, and nothing else', () => {
+  it('declares all seven kinds in the schema, and nothing else', () => {
     expect(Object.keys(canvasSchema.marks).sort()).toEqual(
-      ['bold', 'color', 'highlight', 'italic', 'strikethrough', 'underline'].sort(),
+      ['bold', 'color', 'emphasis', 'highlight', 'italic', 'strikethrough', 'underline'].sort(),
     )
   })
 
@@ -176,8 +176,9 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
       { kind: 'strikethrough', start: 3, end: 4 },
       { kind: 'highlight', start: 4, end: 5, value: 'green' },
       { kind: 'color', start: 5, end: 6, value: 'red' },
+      { kind: 'emphasis', start: 6, end: 7 },
     ]
-    const pm = docToProse({ title: 'T', sections: [{ id: 'a', title: 'H', body: 'abcdef', marks }] })
+    const pm = docToProse({ title: 'T', sections: [{ id: 'a', title: 'H', body: 'abcdefg', marks }] })
     const host = document.createElement('div')
     const view = new EditorView(host, { state: EditorState.create({ doc: pm }) })
     try {
@@ -188,6 +189,8 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
       expect(host.querySelector('s.w-mark-strikethrough')?.textContent).toBe('d')
       expect(host.querySelector('mark.w-mark-highlight-green')?.textContent).toBe('e')
       expect(host.querySelector('span.w-mark-color-red')?.textContent).toBe('f')
+      // No dedicated element means "vocal stress" (ADR 0091) — a plain <span>, like colour.
+      expect(host.querySelector('span.w-mark-emphasis')?.textContent).toBe('g')
     } finally {
       view.destroy()
     }

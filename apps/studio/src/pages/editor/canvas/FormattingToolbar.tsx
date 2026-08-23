@@ -61,7 +61,7 @@ export interface FormattingToolbarProps {
   onToggleMark: (kind: TextMarkKind, value?: string) => void
   onLinkSourcePassage?: () => void
   onAddComment?: () => void
-  /** The six marks: any real selection will do, section break or not. */
+  /** The seven marks: any real selection will do, section break or not. */
   marks: ControlAvailability
   /** Link and Comment: a selection inside ONE section — the registry's own condition. */
   anchored: ControlAvailability
@@ -70,6 +70,8 @@ export interface FormattingToolbarProps {
   /** The shared last-used-swatch memory, owned by the page (see `swatches.ts`). */
   lastSwatch?: SwatchMemory
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+  /** Passed straight through to `FormatMarkControls` — see its own doc (ADR 0091). */
+  emphasisAllowed?: boolean
 }
 
 /**
@@ -94,6 +96,7 @@ export function FormattingToolbar({
   selectionToken,
   lastSwatch,
   onSwatchPicked,
+  emphasisAllowed,
 }: FormattingToolbarProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState(0)
@@ -149,6 +152,7 @@ export function FormattingToolbar({
         selectionToken={selectionToken}
         lastSwatch={lastSwatch}
         onSwatchPicked={onSwatchPicked}
+        emphasisAllowed={emphasisAllowed}
       />
       <span className="pc-toolbar-sep" aria-hidden="true" />
       {onLinkSourcePassage && (

@@ -1,7 +1,8 @@
 /**
- * The six formatting marks, drawn once (F5; ADR 0035 §7 + addendum) — the row the
- * persistent toolbar renders (its only mount since the floating selection bar was
- * removed, ADR 0055). This file is the row's own contract, independent of its caller.
+ * The seven formatting/delivery marks, drawn once (F5; ADR 0035 §7 + addendum; ADR 0091)
+ * — the row the persistent toolbar renders (its only mount since the floating selection
+ * bar was removed, ADR 0055). This file is the row's own contract, independent of its
+ * caller.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -42,6 +43,7 @@ function mount(props: {
   selectionToken?: string
   lastSwatch?: SwatchMemory
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+  emphasisAllowed?: boolean
 }) {
   host = document.createElement('div')
   document.body.append(host)
@@ -56,6 +58,7 @@ function render(props: {
   selectionToken?: string
   lastSwatch?: SwatchMemory
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+  emphasisAllowed?: boolean
 }) {
   act(() =>
     root?.render(
@@ -66,6 +69,7 @@ function render(props: {
         selectionToken={props.selectionToken}
         lastSwatch={props.lastSwatch}
         onSwatchPicked={props.onSwatchPicked}
+        emphasisAllowed={props.emphasisAllowed}
       />,
     ),
   )
@@ -81,29 +85,38 @@ function named(name: string): HTMLButtonElement {
   )!
 }
 
-describe('the six formatting marks, in the research base\'s own order', () => {
-  it('renders bold, italic, underline, strikethrough, highlight, colour — in that order', () => {
+describe('the seven formatting/delivery marks, in the research base\'s own order', () => {
+  it('renders bold, italic, underline, strikethrough, emphasis, highlight, colour — in that order', () => {
     mount({ onToggleMark: () => undefined })
     expect(TEXT_MARK_KINDS).toEqual([
       'bold',
       'italic',
       'underline',
       'strikethrough',
+      'emphasis',
       'highlight',
       'color',
     ])
     const names = marksRow().map((btn) => btn.getAttribute('aria-label'))
-    expect(names).toEqual(['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Text colour'])
+    expect(names).toEqual([
+      'Bold',
+      'Italic',
+      'Underline',
+      'Strikethrough',
+      'Emphasis mark',
+      'Highlight',
+      'Text colour',
+    ])
   })
 
-  it('divides the four plain toggles from the two that carry a swatch', () => {
+  it('divides the five plain toggles from the two that carry a swatch', () => {
     mount({ onToggleMark: () => undefined })
     expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(1)
     const children = [...host!.querySelector('.pc-format-row')!.children]
     const separator = children.findIndex((el) => el.classList.contains('pc-toolbar-sep'))
-    // Four slots before it (B I U S), two after (Highlight, Colour).
-    expect(separator).toBe(4)
-    expect(children).toHaveLength(7)
+    // Five slots before it (B I U S E), two after (Highlight, Colour).
+    expect(separator).toBe(5)
+    expect(children).toHaveLength(8)
   })
 
   it('the plain toggles fire the mark directly, with no value — strikethrough included', () => {
@@ -150,6 +163,7 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
       'Italic',
       'Underline',
       'Strikethrough',
+      'Emphasis mark',
       'Highlight',
       'Choose a highlight colour',
       'Text colour',
@@ -267,12 +281,13 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
     expect(colourPreview?.className).toContain(`w-mark-color-${DEFAULT_TEXT_COLOR}`)
   })
 
-  it('the four plain toggles carry no preview — they have no swatch to show', () => {
+  it('the five plain toggles carry no preview — they have no swatch to show', () => {
     mount({ onToggleMark: () => undefined })
     expect(named('Bold').querySelector('.pc-format-swatch-preview')).toBeNull()
     expect(named('Italic').querySelector('.pc-format-swatch-preview')).toBeNull()
     expect(named('Underline').querySelector('.pc-format-swatch-preview')).toBeNull()
     expect(named('Strikethrough').querySelector('.pc-format-swatch-preview')).toBeNull()
+    expect(named('Emphasis mark').querySelector('.pc-format-swatch-preview')).toBeNull()
   })
 })
 
@@ -364,5 +379,43 @@ describe('greyed, never hidden (ADR 0047)', () => {
     act(() => named('Choose a highlight colour').click())
     expect(onToggleMark).not.toHaveBeenCalled()
     expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+
+  /*
+   * EMPHASIS'S OWN SECOND GATE (ADR 0091). `emphasisAllowed` defaults true, so every
+   * test above that never mentions it keeps behaving exactly as before it existed —
+   * the whole point of the default.
+   */
+  it('greys ONLY Emphasis, with its own sentence, when the Format has no spoken read', () => {
+    mount({ onToggleMark: () => undefined, emphasisAllowed: false })
+    const emphasis = named('Emphasis mark')
+    expect(emphasis.getAttribute('aria-disabled')).toBe('true')
+    expect(emphasis.title).toBe('This format does not use Emphasis marks.')
+    // Every other mark stays live — this is a SECOND gate on top of `availability`,
+    // never a substitute for it.
+    expect(named('Bold').getAttribute('aria-disabled')).toBeNull()
+    expect(named('Strikethrough').getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('does not fire a greyed Emphasis button', () => {
+    const onToggleMark = vi.fn()
+    mount({ onToggleMark, emphasisAllowed: false })
+    act(() => named('Emphasis mark').click())
+    expect(onToggleMark).not.toHaveBeenCalled()
+  })
+
+  it('lets the base condition win when BOTH gates fail — the ordinary sentence, not the surface one', () => {
+    // Mirrors `edit.addHeldBeat`'s own precedence: "somewhere to act" first.
+    mount({
+      onToggleMark: () => undefined,
+      availability: { enabled: false, whyDisabled: 'Put the cursor in the writing first.' },
+      emphasisAllowed: false,
+    })
+    expect(named('Emphasis mark').title).toBe('Put the cursor in the writing first.')
+  })
+
+  it('reads live when the Format has a spoken read, exactly like every other mark', () => {
+    mount({ onToggleMark: () => undefined, emphasisAllowed: true })
+    expect(named('Emphasis mark').getAttribute('aria-disabled')).toBeNull()
   })
 })

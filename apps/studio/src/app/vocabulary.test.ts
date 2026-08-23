@@ -192,6 +192,33 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/editor\/TimelineLanes\.tsx$/,
     ],
   },
+  {
+    word: 'emphasis',
+    means:
+      'the DELIVERY mark for a word or phrase the reader should stress aloud on a ' +
+      'spoken script (ADR 0091, delivery-marks family piece 1 of 3) — always said as ' +
+      '"Emphasis mark", never the bare word, which stays a Help-search synonym for the ' +
+      'bold/italic/underline/strikethrough/highlight/colour FORMATTING page',
+    // The real collision this row exists for (P7 grounding, 2026-08-23): `helpContent.ts`
+    // already lists bare "emphasis" as a search keyword for the formatting-marks page —
+    // a DIFFERENT meaning (a synonym for "styled text" in general) from the new mark's
+    // own name. The `(?!\s+mark)` lookahead is the SAME technique the `youtube` row uses
+    // for "YouTube video": the bare noun is refused everywhere except its one keyword
+    // home, and the qualified form — "Emphasis mark" — passes through unbanned anywhere,
+    // because that is the writer-facing label itself (`commandFacts.ts`) and command
+    // labels get NO home exception at all (see the registry check below).
+    banned: /\bemphasis\b(?!\s+mark)/i,
+    // The stored `TextMarkKind`/command-id literals a rename would have to keep: the
+    // union member and array entry (`packages/core/src/textMarks.ts`), the ProseMirror
+    // mark name (`schema.ts`), and the Edit-menu/context-menu command id.
+    literals: new Set(['emphasis', 'edit.mark.emphasis']),
+    classes: new Set(['w-mark-emphasis', 'pc-format-btn--emphasis']),
+    homes: [
+      // The one place the bare word survives: the FORMATTING page's own pre-existing
+      // search keyword, and the same page's new paragraph about the mark itself.
+      /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
+    ],
+  },
 ]
 
 /**

@@ -1012,9 +1012,9 @@ function repurposingPage(): HelpPage {
 const FORMATTING: HelpPage = {
   id: 'formatting',
   title: 'Bold, italic and the rest',
-  summary: 'Six marks over your words — and exactly which files keep them.',
+  summary: 'Seven marks over your words — six everywhere, one for a spoken script.',
   section: 'Writing',
-  keywords: ['bold', 'italic', 'underline', 'strikethrough', 'strike', 'highlight', 'colour', 'color', 'format', 'emphasis'],
+  keywords: ['bold', 'italic', 'underline', 'strikethrough', 'strike', 'highlight', 'colour', 'color', 'format', 'emphasis', 'stress', 'delivery'],
   blocks: [
     {
       // "A small bar appears over them" named the floating selection bar ADR 0055
@@ -1025,6 +1025,13 @@ const FORMATTING: HelpPage = {
     {
       kind: 'para',
       text: 'Highlight and text colour open a short list of NAMED colours — Green, Blue, Teal, Purple for a highlight. The name is what is stored, not the colour itself, which is why the same highlight looks right in both themes. There is no yellow, because the studio has one palette and no yellow is in it: a swatch called Yellow that painted something else would be worse than not offering it.',
+    },
+    {
+      // Emphasis (ADR 0091) is its own paragraph rather than folded into the six above,
+      // because it genuinely differs from them on the one thing that matters here: which
+      // Formats offer it at all.
+      kind: 'para',
+      text: 'A seventh, Emphasis mark, sits right after Strikethrough on the toolbar: a thin line above a word or phrase, marking it for the reader to stress aloud when the script is delivered — the broadcast script convention some call "woodshedding". It is offered only on a Video script or a Short, the two Formats with a spoken read; a Newsletter, Thread or Article greys the row and says why, the same as every other control this studio disables rather than hides.',
     },
     {
       kind: 'facts',

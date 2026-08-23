@@ -238,9 +238,9 @@ describe('the persistent formatting toolbar (F5, C-053/C-076)', () => {
     )
   }
 
-  it('names all ten controls while live — six marks, two carets, Link and Comment', () => {
+  it('names all eleven controls while live — seven marks, two carets, Link and Comment', () => {
     render(toolbar(LIVE))
-    expect(host!.querySelectorAll('button')).toHaveLength(10)
+    expect(host!.querySelectorAll('button')).toHaveLength(11)
     expect(findNamelessControls(host!)).toEqual([])
   })
 

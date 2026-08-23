@@ -32,6 +32,7 @@ import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
   ADD_COMMENT_SHORTCUT,
+  EMPHASIS_SURFACE_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
@@ -405,6 +406,13 @@ const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
  */
 const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
   const shortcut = FORMAT_MARK_SHORTCUTS[kind]
+  // Emphasis's second, stricter gate (ADR 0091): a spoken-delivery aid, so it also needs
+  // `ctx.editor.spokenSurface` — a Format with a spoken read. The other six kinds never
+  // check this. Worded and ordered exactly like `edit.addHeldBeat` below: the generic
+  // "somewhere to act" condition first, the format-specific reason only once that one is
+  // already true — the studio's law is disabled and never hidden, so a writer on a
+  // Newsletter still sees the row and is told why.
+  const spokenOk = (ctx: CommandContext) => kind !== 'emphasis' || ctx.editor?.spokenSurface === true
   const command: Command = {
     id: `edit.mark.${kind}`,
     label: FORMAT_MARK_LABELS[kind],
@@ -415,9 +423,13 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
     // flag the toolbar greys on, so the key and the button can never disagree — and it
     // is deliberately NOT the stricter rule the three ANCHORED actions use (a comment, an
     // on-screen note, a passage link), which is about having words to anchor to.
-    enabled: (ctx: CommandContext) => inEditor(ctx) && ctx.editor?.canFormat === true,
-    whyDisabled: (ctx: CommandContext) =>
-      inEditor(ctx) ? FORMAT_MARK_WHY : 'Open a project first.',
+    enabled: (ctx: CommandContext) =>
+      inEditor(ctx) && ctx.editor?.canFormat === true && spokenOk(ctx),
+    whyDisabled: (ctx: CommandContext) => {
+      if (!inEditor(ctx)) return 'Open a project first.'
+      if (ctx.editor?.canFormat !== true) return FORMAT_MARK_WHY
+      return spokenOk(ctx) ? FORMAT_MARK_WHY : EMPHASIS_SURFACE_WHY
+    },
     run: (ctx: CommandContext) => ctx.editor?.toggleFormatMark?.(kind),
   }
   return shortcut === undefined ? command : { ...command, shortcut }

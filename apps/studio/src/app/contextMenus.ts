@@ -100,10 +100,12 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    * (Insert ▸ notes), the Short mark (Markers), then the two that attach something to
    * the selection without changing it.
    *
-   * **The formatting marks joined this menu in F5 (C-053), and there are six now** — "the right-click
+   * **The formatting marks joined this menu in F5 (C-053), and there are seven now** — "the right-click
    * menu carries no formatting at all" was the exact finding — in the same order the
    * persistent toolbar uses, ahead of everything else, since "make this bold" is the
-   * most reached-for thing a selection is for.
+   * most reached-for thing a selection is for. Emphasis (ADR 0091) joined at the same
+   * spot the toolbar puts it — greyed here exactly as it is there when the open
+   * document has no spoken read to deliver, never hidden.
    */
   manuscript: {
     label: 'Selection',
@@ -112,6 +114,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       'edit.mark.italic',
       'edit.mark.underline',
       'edit.mark.strikethrough',
+      'edit.mark.emphasis',
       'edit.mark.highlight',
       'edit.mark.color',
       SEPARATOR,

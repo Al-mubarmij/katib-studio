@@ -346,6 +346,27 @@
   text-decoration-color: currentcolor;
 }
 /*
+ * EMPHASIS (ADR 0091, delivery marks piece 1 of 3). A word or phrase the reader should
+ * stress aloud on a spoken read — the broadcast "woodshedding" convention
+ * (`research/broadcast-rundowns-status-and-delivery-marks.md` §3), where every source
+ * converges on UNDERLINE. Every underline treatment in this file is already spent —
+ * three anchored rungs above (solid/dotted/dashed) and the writer's own underline just
+ * above this rule — so `text-decoration-line: overline` is the one treatment genuinely
+ * unclaimed anywhere in this stylesheet, checked by reading the whole file. It is rung
+ * 6, exactly like every mark above it on this page: the writer's own words, so it is
+ * untinted (`currentcolor`, never a categorical `--w-chart-*` accent) and restrained —
+ * a plain 1px line, not a heavier weight that would read as a second bold. It has no
+ * open/resolved strength and View ▸ Marks does not hide it, for the same reason
+ * underline and strikethrough do not: hiding a writer's own emphasis would be hiding
+ * what they typed.
+ */
+.w-mark-emphasis {
+  text-decoration-line: overline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-decoration-color: currentcolor;
+}
+/*
  * The two VALUED kinds. Named swatches, resolved from the studio's own dedicated
  * `--w-mark-*` tokens (ADR 0087) and never from `--w-status-*`, so a coloured word can
  * never read as a verdict (ADR 0004). The names are the value the writer set; the token

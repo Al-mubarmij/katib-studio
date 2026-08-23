@@ -42,7 +42,8 @@ export type CanvasNodeName =
   | 'text'
   | 'hardBreak'
 
-/** The six formatting marks (ADR 0035 + addendum). The names are core's `TextMarkKind`, verbatim. */
+/** The seven formatting/delivery marks (ADR 0035 + addendum; ADR 0091). The names are
+ *  core's `TextMarkKind`, verbatim. */
 export type CanvasMarkName = TextMarkKind
 
 /**
@@ -211,6 +212,10 @@ const marks: Record<CanvasMarkName, MarkSpec> = {
   italic: markSpec('italic', 'em', false),
   underline: markSpec('underline', 'u', false),
   strikethrough: markSpec('strikethrough', 's', false),
+  // No dedicated HTML element means "vocal stress" (`markSemanticTag` returns `null` for
+  // it too, core's own `textMarks.ts`), so it draws as a plain `<span>` — the same tag
+  // `color` uses below for the same reason (ADR 0091).
+  emphasis: markSpec('emphasis', 'span', false),
   highlight: markSpec('highlight', 'mark', true),
   color: markSpec('color', 'span', true),
 }

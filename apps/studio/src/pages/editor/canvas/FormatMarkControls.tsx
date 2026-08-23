@@ -55,6 +55,7 @@ import {
 import { swatchToApply, type SwatchMemory } from './swatches'
 import { isWithinFloatingMenu } from '@/shared/floatingMenu'
 import {
+  EMPHASIS_SURFACE_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   type ControlAvailability,
@@ -64,14 +65,16 @@ import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
 
 /**
  * The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row —
- * and a struck S for strikethrough (Final Draft, Bear). Each face wears the thing it does;
- * the strike itself is drawn in `canvas.css` (`.pc-format-btn--strikethrough`).
+ * a struck S for strikethrough (Final Draft, Bear), and an E for Emphasis (ADR 0091).
+ * Each face wears the thing it does; the strike/overline itself is drawn in `canvas.css`
+ * (`.pc-format-btn--strikethrough`, `.pc-format-btn--emphasis`).
  */
 const MARK_FACE: Partial<Record<TextMarkKind, string>> = {
   bold: 'B',
   italic: 'I',
   underline: 'U',
   strikethrough: 'S',
+  emphasis: 'E',
 }
 
 const MARK_GLYPH: Partial<Record<TextMarkKind, typeof HighlightIcon>> = {
@@ -122,6 +125,14 @@ export interface FormatMarkControlsProps {
   lastSwatch?: SwatchMemory
   /** Tell the owner which swatch was just chosen, so every surface repeats it next time. */
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
+  /**
+   * Whether Emphasis may be applied at all (ADR 0091) — a SECOND, stricter gate on top
+   * of `availability`, the other six marks never carry: emphasis is a spoken-delivery
+   * aid, so it needs a Format with a spoken read. Defaults true so every existing caller
+   * (and every test) keeps its prior behaviour unchanged; `ProseCanvas` is the one real
+   * caller that ever passes `false`, on a Newsletter/Thread/Article document.
+   */
+  emphasisAllowed?: boolean
 }
 
 const NO_SWATCH_MEMORY: SwatchMemory = {}
@@ -133,12 +144,17 @@ export function FormatMarkControls({
   selectionToken,
   lastSwatch = NO_SWATCH_MEMORY,
   onSwatchPicked,
+  emphasisAllowed = true,
 }: FormatMarkControlsProps) {
   const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
   const rowRef = useRef<HTMLDivElement>(null)
   const caretRefs = useRef(new Map<TextMarkKind, HTMLButtonElement | null>())
 
-  const greyed = availability !== undefined && !availability.enabled
+  // The base condition every mark shares (a place in the writing). Emphasis stacks a
+  // second, stricter condition on top of it below, in the per-kind loop — the same
+  // precedence `edit.addHeldBeat` uses: the generic "somewhere to act" reason wins over
+  // the format-specific one when both are true.
+  const baseGreyed = availability !== undefined && !availability.enabled
 
   useEffect(() => {
     setOpenSwatch(null)
@@ -193,12 +209,20 @@ export function FormatMarkControls({
         // be applied for a kind that does not — Word's own tooltip for the same two.
         const detail =
           swatches.length > 0 ? swatchLabel(kind, applies) : shortcut && formatShortcut(shortcut)
+        // Emphasis's second gate (ADR 0091): checked only for that one kind, and only
+        // once the base condition is already satisfied — the same precedence
+        // `edit.addHeldBeat` uses (a place to act first, the format-specific reason
+        // second), so a writer with no caret in the writing at all still sees the
+        // ordinary sentence rather than the surface one.
+        const emphasisBlocked = kind === 'emphasis' && !baseGreyed && !emphasisAllowed
+        const greyed = baseGreyed || emphasisBlocked
+        const whyText = baseGreyed ? availability?.whyDisabled : EMPHASIS_SURFACE_WHY
         const face = (
           <button
             type="button"
             className={`pc-format-btn pc-format-btn--${kind}`}
             aria-label={label}
-            title={greyed ? availability.whyDisabled : tooltipWith(label, detail)}
+            title={greyed ? whyText : tooltipWith(label, detail)}
             aria-pressed={active !== undefined}
             aria-keyshortcuts={shortcut ? formatShortcut(shortcut) : undefined}
             // `aria-disabled`, never the attribute: a natively disabled button takes no
@@ -239,7 +263,7 @@ export function FormatMarkControls({
                     type="button"
                     className="pc-format-caret"
                     aria-label={SWATCH_MENU_LABEL[kind]}
-                    title={greyed ? availability.whyDisabled : SWATCH_MENU_LABEL[kind]}
+                    title={greyed ? whyText : SWATCH_MENU_LABEL[kind]}
                     aria-haspopup="menu"
                     aria-expanded={openSwatch === kind}
                     aria-disabled={greyed || undefined}

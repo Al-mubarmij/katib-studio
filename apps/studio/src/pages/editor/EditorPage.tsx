@@ -483,13 +483,22 @@ export interface EditorCommandBridge {
   addComment?: () => void
   canAddComment?: boolean
   /**
-   * Turn one of the six formatting marks on or off (ADR 0035). Unlike the three
-   * ANCHORED actions this one is live on a selection that CROSSES a section break too:
-   * each section keeps its own spans over its own string, so there is nothing a boundary
-   * can break.
+   * Turn one of the seven formatting/delivery marks on or off (ADR 0035, ADR 0091).
+   * Unlike the three ANCHORED actions this one is live on a selection that CROSSES a
+   * section break too: each section keeps its own spans over its own string, so there
+   * is nothing a boundary can break.
    */
   toggleFormatMark?: (kind: TextMarkKind) => void
   canFormat?: boolean
+  /**
+   * Whether this Format's editor surface is a spoken read (ADR 0091) — the gate for the
+   * Emphasis mark, a delivery aid with no purpose where nothing is read aloud. The same
+   * `editorSurface === 'teleprompter'` condition `publish.ts` already gates the
+   * teleprompter script/chapters/shot list on. Optional like `canFormat` above: the
+   * registry treats an absent bridge (or an older test fixture) as "no spoken surface",
+   * the conservative default — never as "every format may emphasise".
+   */
+  spokenSurface?: boolean
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
   addOnScreenText?: () => void
@@ -2222,6 +2231,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
+  // ADR 0091 — the Emphasis mark's own gate. `editorSurface` is declared per-Format the
+  // same way `timelineLanes` is above; today only Video script and Short set it to
+  // 'teleprompter'.
+  const spokenSurface = activeFormat?.editorSurface === 'teleprompter'
   const openHeldBeatComposer = useCallback(() => {
     if (!selectedSection || !heldBeatsDeclared) return
     setShowProperties(true)
@@ -3116,6 +3129,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // including one that crosses a section break.
       toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
       canFormat: canFormatSelection,
+      spokenSurface,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
@@ -3203,6 +3217,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openLockDraft,
       openFind,
       heldBeatsDeclared,
+      spokenSurface,
       openHeldBeatComposer,
       openCommentComposer,
       canAddComment,

@@ -121,12 +121,29 @@ export const CROSS_SECTION_ANCHOR_WHY =
  */
 export const FORMAT_MARK_WHY = 'Put the cursor in the writing first.'
 
-/** The six marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
+/**
+ * Why `edit.mark.emphasis` is disabled when the base `FORMAT_MARK_WHY` condition is
+ * already met (ADR 0091) — a SECOND, stricter gate the other six marks do not carry:
+ * emphasis is a spoken-delivery aid, so it needs a Format with a spoken read
+ * (`Format.editorSurface === 'teleprompter'`), the same seam already used to gate the
+ * teleprompter script/chapters/shot list (`publish.ts`, 2026-08-23b). Worded exactly
+ * like `edit.addHeldBeat`'s own "This format does not use Held Beats." (`commands.ts`)
+ * — the studio's law is disabled and never hidden, so a writer on a Newsletter still
+ * sees the row and is told why, rather than the row vanishing and teaching nothing.
+ */
+export const EMPHASIS_SURFACE_WHY = 'This format does not use Emphasis marks.'
+
+/** The seven marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
 export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
   bold: 'Bold',
   italic: 'Italic',
   underline: 'Underline',
   strikethrough: 'Strikethrough',
+  // "Emphasis mark", never bare "Emphasis" — the word alone is already a Help-search
+  // synonym for this whole page (`helpContent.ts`'s FORMATTING keywords), so the
+  // qualified form is what tells the two apart in the one place a writer reads it
+  // (`vocabulary.test.ts`'s `emphasis` row licenses exactly this qualified form).
+  emphasis: 'Emphasis mark',
   highlight: 'Highlight',
   color: 'Text colour',
 }
@@ -140,6 +157,9 @@ export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
  * clears BOTH shortcut guards: nothing else claims Mod+Shift+X (`shortcuts.test.ts`
  * one-key-one-command), and X is not a browser-reserved chord (the A2d forbidden-key guard).
  * Platform-neutral, e.g. 'Mod+B' — `shared/shortcutLabel.ts` turns it into ⌘B / Ctrl+B.
+ *
+ * Emphasis (ADR 0091) stays keyless too: the corpus names no chord for it anywhere, so
+ * per the brief's own rule — a shortcut only where the spec assigns one — it gets none.
  */
 export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
   bold: 'Mod+B',

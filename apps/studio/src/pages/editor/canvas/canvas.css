@@ -340,7 +340,7 @@
   background-color: var(--w-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--w-line-strong);
 }
-/* Each button wears the thing it does. The four plain kinds only. */
+/* Each button wears the thing it does. The five plain kinds only. */
 .pc-format-btn--bold {
   font-weight: var(--w-weight-semibold);
 }
@@ -355,6 +355,12 @@
 .pc-format-btn--strikethrough {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
+}
+/* Emphasis (ADR 0091): the "E" face wears the same restrained overline `marks.css`
+   draws over the words it marks. */
+.pc-format-btn--emphasis {
+  text-decoration: overline;
+  text-decoration-thickness: 1px;
 }
 
 /* ---- highlight and colour are SPLIT BUTTONS (F5's research base) --------------- */

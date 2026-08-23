@@ -585,6 +585,15 @@ export function ProseCanvas({
    * selection while `openPassageTarget` quietly returned and did nothing.
    */
   const canAnchorSelection = selectionSpan.span === 'single' && !lensOn && !manuscriptHidden
+  /**
+   * Emphasis's own gate (ADR 0091): a spoken-delivery aid, so it needs a Format with a
+   * spoken read — the same `editorSurface === 'teleprompter'` condition `publish.ts`
+   * already gates the teleprompter script/chapters/shot list on (2026-08-23b). Every
+   * other mark stays on `canFormatSelection` alone; this is the ONE additional,
+   * per-Format condition (the feature-availability-is-data rule), not a hardcoded
+   * assumption that every project type wants a delivery aid.
+   */
+  const emphasisAllowed = activeFormat?.editorSurface === 'teleprompter'
   useEffect(() => {
     onCanFormatChange?.(canFormatSelection)
   }, [onCanFormatChange, canFormatSelection])
@@ -682,6 +691,7 @@ export function ProseCanvas({
           onLinkSourcePassage={onLinkSourcePassage}
           onAddComment={onAddComment}
           marks={{ enabled: canFormatSelection, whyDisabled: FORMAT_MARK_WHY }}
+          emphasisAllowed={emphasisAllowed}
           anchored={{
             enabled: canAnchorSelection,
             // Two conditions, two sentences: a selection that reaches across a break gets

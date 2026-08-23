@@ -1,5 +1,38 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P7 FEATURE C, PIECE 1: THE EMPHASIS DELIVERY MARK (ADR 0091), built
+standalone in its own worktree, gate green.** The delivery/breath/emphasis/cue-marks
+family is being shipped as three separate pieces after an earlier attempt to build all of
+it at once stalled twice; this is Emphasis only. `TextMarkKind` gains a seventh, `'emphasis'`
+(`packages/core/src/textMarks.ts`) — value-less and un-anchored, shaped exactly like
+`strikethrough`, so it rides the SAME generic `textRuns`/`markClassName` machinery every
+read surface (canvas, teleprompter lens, Preview lens, `MarkedText`) already has; the one
+real code touch beyond CSS/labels was the canvas's hand-written ProseMirror mark schema
+(`schema.ts`'s `marks` record), which needed one new `markSpec('emphasis', 'span', false)`
+line. Its visual voice is a restrained 1px `overline` in `currentcolor` (`marks.css`) — the
+one decoration-line treatment left unclaimed after three anchored underline rungs plus the
+writer's own — so it needs no new compound rule in the priority table. **Availability is
+per-Format data, not hardcoded**: greyed (never hidden, ADR 0047) on any Format whose
+`editorSurface !== 'teleprompter'` — a Newsletter/Thread/Article — via a new
+`spokenSurface`/`emphasisAllowed` fact threaded the same way `heldBeatsDeclared` already is.
+**A real vocabulary collision, resolved**: `helpContent.ts` already used bare "emphasis" as
+a Help-search keyword for the six-mark FORMATTING page; the writer-facing label is
+"Emphasis mark" (never the bare word), licensed through a `youtube`-row-style lookahead in
+a new `vocabulary.test.ts` row, verified green. Insert gesture matches strikethrough
+exactly: the toolbar (`FormatMarkControls.tsx`), the Edit menu (`commands.ts`'s generic
+`FORMAT_COMMANDS`), and the Selection right-click menu (`contextMenus.ts`). No keyboard
+shortcut — the corpus names no chord for it. `PUBLISH_BUILDER_REVISION` **unchanged**
+(`2026-08-23h`) — confirmed both by re-reading `publish.ts`'s own exhaustive changelog
+(no prior mark-kind addition, including ADR 0087's swatch-palette CSS, ever bumped it) and
+by the mechanism itself: a brand-new mark kind cannot exist in any document authored before
+this commit, so no previously-generated packet's bytes can differ. Gate green: typecheck
+(all 4 workspaces), 1035 core tests unchanged, 1526 studio tests (9 pre-existing "six
+marks" count/order fixtures updated to seven, plus new coverage for the format gate),
+lint, build, Feature Register (digest unchanged — PERF-028/STAGE-001 are Atlas codes, not
+`FR-U###` rows), `studio:a11y`, `git diff --check`. Breath/pause and Cue — the other two
+delivery-mark pieces — are named and deferred in ADR 0091, not built here. Full record in
+ADR 0091.
+
 **2026-08-23 — P10 ITEM 7: THE DELIVERABLE HEADER STICKS WHILE ITS LIST SCROLLS (ADR
 0098), built standalone in its own worktree, gate green. ITEM 1 (SHELF → PANEL) IS
 BLOCKED, NOT BUILT — see below.** `.dl-head` (`deliverables.css:30-41`) now mirrors the
