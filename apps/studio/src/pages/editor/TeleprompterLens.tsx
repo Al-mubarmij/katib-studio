@@ -4,6 +4,7 @@ import {
   countWords,
   markClassName,
   paceBasis,
+  paceValueBasis,
   spokenWpm,
   type AutocueGuide,
   type AutocueLine,
@@ -11,6 +12,7 @@ import {
 } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { BasisCard } from '@/shared/BasisCard'
 import './teleprompter.css'
 
 /**
@@ -269,6 +271,11 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   }
 
   const px = SIZES.find((step) => step.id === size)?.px ?? 80
+  const readoutText = `${words.toLocaleString()} words · plays at ${tempo} wpm (an estimate)${
+    estimate
+      ? ` · about ${estimate.perLine} words a line and ${estimate.words} a screen, roughly ${estimate.seconds}s (measured here, an estimate)`
+      : ''
+  }`
 
   return (
     <div className="tp-lens">
@@ -316,12 +323,15 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             number lets the writer close a dock and watch it change, which is exactly what
             an adjustable setting should do — and it means the studio never prints a
             convention as if it were this lens's own spec (ADR 0004). */}
-        <span className="w-stamp tp-readout" title={basis ? `Counted ${basis.sentence}` : undefined}>
-          {words.toLocaleString()} words · plays at {tempo} wpm (an estimate)
-          {estimate
-            ? ` · about ${estimate.perLine} words a line and ${estimate.words} a screen, roughly ${estimate.seconds}s (measured here, an estimate)`
-            : ''}
-        </span>
+        {/* Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
+            method was previously invisible on touch and undiscoverable. */}
+        {basis ? (
+          <BasisCard basis={paceValueBasis(basis)} label="Teleprompter readout">
+            <span className="w-stamp tp-readout">{readoutText}</span>
+          </BasisCard>
+        ) : (
+          <span className="w-stamp tp-readout">{readoutText}</span>
+        )}
         {/* The Arabic caution's real route (ADR 0042 §2): it renders here, not only in
             the tooltip above, because this readout is the presenter's own pace and the
             one place a caution about it must be impossible to miss mid-read. */}

@@ -855,6 +855,13 @@
   padding-inline: var(--w-space-2);
   border-block-end: 1px solid var(--w-line-hairline);
 }
+/* The write-back contract (ADR 0079, IDE-042) — one quiet line under the language
+   column's head, not repeated per row. */
+.dl-tr-grid__head .writeback-hint {
+  display: block;
+  margin-block-start: var(--w-space-1);
+  font-weight: var(--w-weight-regular);
+}
 /* A section's title, spanning both columns — the shot list's own group-banner look
    (`.dl-shot-group__head`), so a second section grouping doesn't invent a new one. The
    row also carries the source-change staleness flag (LEX-035) when this section's

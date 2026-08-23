@@ -69,6 +69,10 @@ interface ShelfProps {
   /** Detached shot-list rows, caller-filtered (ADR 0025 addendum). */
   shotRows?: ShotListRow[]
   onJumpShotRow?: (row: ShotListRow) => void
+  /** Structural search's two condition sets (ADR 0079, IDE-007) — `sections`/`format`
+   *  below already carry the rest of what the query needs. */
+  noMaterialSectionIds?: ReadonlySet<string>
+  noTranslationSectionIds?: ReadonlySet<string>
 
   // Rhythm data — the manuscript's sections, read for the sentence strip.
   sections: Section[]
@@ -118,6 +122,8 @@ export function Shelf({
   document,
   takes,
   timelineTempoWpm,
+  noMaterialSectionIds,
+  noTranslationSectionIds,
 }: ShelfProps) {
   return (
     <section className="ed-shelf" aria-label="Shelf">
@@ -160,6 +166,16 @@ export function Shelf({
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
+            structuralSearch={
+              noMaterialSectionIds && noTranslationSectionIds
+                ? {
+                    sections,
+                    format,
+                    noMaterialSectionIds,
+                    noTranslationSectionIds,
+                  }
+                : undefined
+            }
           />
         )}
         {activeTab === 'rhythm' && (

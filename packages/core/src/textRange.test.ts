@@ -5,6 +5,7 @@ import {
   durableTextRangeIntegrity,
   reanchorDurableTextRange,
   reattachDurableTextRange,
+  UNRESOLVED_STATES,
 } from './textRange'
 
 describe('durable text range substrate', () => {
@@ -28,5 +29,26 @@ describe('durable text range substrate', () => {
     const pinned = reattachDurableTextRange(detached, 'three two', 6, 9)
     expect(pinned).toMatchObject({ id: 'stable', quote: 'two', state: 'attached' })
     expect(durableTextRangeIntegrity(pinned!, 'three two')).toEqual([])
+  })
+})
+
+describe('CORE-014 — the one shared "unresolved state" vocabulary (ADR 0079)', () => {
+  it('names each of the seven canonical words exactly once', () => {
+    expect(UNRESOLVED_STATES).toEqual([
+      'disputed',
+      'ambiguous',
+      'incomplete',
+      'detached',
+      'unavailable',
+      'withdrawn',
+      'unknown',
+    ])
+    expect(new Set(UNRESOLVED_STATES).size).toBe(UNRESOLVED_STATES.length)
+  })
+
+  it('is the same word a detached anchor already carries', () => {
+    const anchor = captureDurableTextRange('one two', 0, 3, 'a')!
+    const detached = detachDurableTextRange(anchor)
+    expect(UNRESOLVED_STATES).toContain(detached.state)
   })
 })

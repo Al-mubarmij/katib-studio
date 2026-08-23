@@ -72,6 +72,7 @@ interface PropertiesPanelProps {
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  onJumpToSection?: (sectionId: string) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
   /**
@@ -120,6 +121,7 @@ export function PropertiesPanel({
   onCommentSelectionChange,
   onJumpPassage,
   onJumpSourcePassage,
+  onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection,
   revealComment,
@@ -169,6 +171,7 @@ export function PropertiesPanel({
             onCommentSelectionChange={onCommentSelectionChange}
             onJumpPassage={onJumpPassage}
             onJumpSourcePassage={onJumpSourcePassage}
+            onJumpToSection={onJumpToSection}
             onRepinManuscriptPassage={onRepinManuscriptPassage}
             passageSelection={passageSelection}
             revealComment={revealComment}

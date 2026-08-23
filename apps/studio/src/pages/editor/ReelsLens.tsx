@@ -4,6 +4,7 @@ import {
   formatSeconds,
   formatTickerReadout,
   paceBasis,
+  paceValueBasis,
   reelRuntimeMinutes,
   reelSections,
   marksOf,
@@ -15,6 +16,7 @@ import {
 import { deliverablesProfileFor, projectTypeFor } from '@katib/packs'
 import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
+import { BasisCard } from '@/shared/BasisCard'
 import { MarkedText } from '@/shared/MarkedText'
 import { roleLabel } from './InspectorTab'
 import './clips.css'
@@ -98,7 +100,10 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
     'sec',
   )
   // The honest clock (ADR 0042 §1): the SAME sentence every other pace-bearing surface
-  // states, as a tooltip — `basis.wpm` always equals `tempo` above.
+  // states — `basis.wpm` always equals `tempo` above. Promoted from a hover-only
+  // tooltip to a basis card (ADR 0079, IDE-039): the total was previously invisible on
+  // touch and undiscoverable, exactly the disclosure gap the spreadsheet formula bar
+  // convention closes.
   const basis = paceBasis(activeDocument, activeFormat, pace)
 
   return (
@@ -107,9 +112,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
         <span>
           {clips.length} {clips.length === 1 ? 'Short' : 'Shorts'} marked
         </span>
-        <span className="ed-reels-readout" title={`Counted ${basis.sentence}`}>
-          {readout}
-        </span>
+        <BasisCard basis={paceValueBasis(basis)} label="Shorts total">
+          <span className="ed-reels-readout">{readout}</span>
+        </BasisCard>
       </div>
 
       {clips.map((section) => {

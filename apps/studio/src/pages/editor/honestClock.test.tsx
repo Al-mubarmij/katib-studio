@@ -283,8 +283,10 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
     await openProject(ARABIC)
     act(() => button('Teleprompter').click())
 
-    expect(q('.tp-readout').getAttribute('title')).toContain('an English pace')
-    // In the prompter the caution is a control on its own line, not only a tooltip:
+    // The method used to be a hover-only `title` tooltip; it is now a basis card (ADR
+    // 0079) — its content is in the DOM regardless of whether it has been opened.
+    expect(q('.tp-readout').closest('.basis-card')?.textContent).toContain('an English pace')
+    // In the prompter the caution is a control on its own line, not only in the card:
     // this is the one screen a presenter reads mid-take.
     expect(buttons('Measured Arabic reads slower — set your own pace')).toHaveLength(1)
   })
@@ -293,7 +295,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
     await openProject(ENGLISH)
     act(() => button('Teleprompter').click())
 
-    expect(q('.tp-readout').getAttribute('title')).toContain("the Format's clock")
+    expect(q('.tp-readout').closest('.basis-card')?.textContent).toContain("the Format's clock")
     expect(buttons('Measured Arabic reads slower — set your own pace')).toHaveLength(0)
   })
 

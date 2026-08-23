@@ -1,0 +1,56 @@
+/* ---- the basis card (ADR 0079) -------------------------------------------------
+   A native <details>/<summary> disclosure. The trigger wears no button chrome of its
+   own — it is styled to look exactly like the plain readout it replaces, so opening
+   the card is the only thing that changes on screen. */
+.basis-card {
+  position: relative;
+  display: inline-block;
+}
+
+.basis-card__trigger {
+  cursor: pointer;
+  list-style: none;
+}
+
+/* Chrome/Safari draw a default disclosure triangle marker on <summary>; this trigger
+   reads as the value itself, not as a "show more" row, so the marker is removed. */
+.basis-card__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.basis-card__panel {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 100%;
+  margin-block-start: var(--w-space-1);
+  z-index: var(--w-z-popover);
+  min-width: max-content;
+  max-width: min(320px, 90vw);
+  padding: var(--w-space-2) var(--w-space-3);
+  border-radius: var(--w-radius-control);
+  border: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-panel);
+  box-shadow: var(--w-shadow-popover);
+}
+
+/* The status bar sits at the very bottom of the window — a panel opening downward
+   from it would ask to render off-screen. */
+.basis-card--open-up .basis-card__panel {
+  inset-block-start: auto;
+  inset-block-end: 100%;
+  margin-block-start: 0;
+  margin-block-end: var(--w-space-1);
+}
+
+.basis-card__formula {
+  margin: 0;
+}
+
+.basis-card__excludes {
+  margin: 0;
+  margin-block-start: var(--w-space-1);
+}
+
+.basis-card__excludes-label {
+  font-weight: var(--w-weight-medium);
+}

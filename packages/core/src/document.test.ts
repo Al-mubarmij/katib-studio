@@ -24,6 +24,7 @@ import {
   documentRuntimeMinutes,
   documentPlayableRuntimeMinutes,
   documentThreads,
+  sectionsWithThread,
   documentWordCount,
   duplicateDocument,
   heldBeatIntegrity,
@@ -458,6 +459,25 @@ describe('documentThreads', () => {
   it('returns an empty array when nothing is tagged (missing threads treated as [])', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     expect(documentThreads(doc)).toEqual([])
+  })
+})
+
+describe('sectionsWithThread', () => {
+  it('finds every section carrying a keyword, in document order (ADR 0079)', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [a, b, c] = doc.sections
+    if (!a || !b || !c) throw new Error('unreachable')
+    let withThreads = updateSection(doc, a.id, { threads: ['Sara', 'Grief'] })
+    withThreads = updateSection(withThreads, b.id, { threads: ['Motif: water'] })
+    withThreads = updateSection(withThreads, c.id, { threads: ['Sara'] })
+    expect(sectionsWithThread(withThreads, 'Sara').map((s) => s.id)).toEqual([a.id, c.id])
+    expect(sectionsWithThread(withThreads, 'Grief').map((s) => s.id)).toEqual([a.id])
+    expect(sectionsWithThread(withThreads, 'Nothing tagged this')).toEqual([])
+  })
+
+  it('reads a missing threads field as untagged, never throwing', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    expect(sectionsWithThread(doc, 'Sara')).toEqual([])
   })
 })
 

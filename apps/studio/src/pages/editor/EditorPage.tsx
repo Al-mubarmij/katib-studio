@@ -24,13 +24,15 @@ import {
   clockTempos,
   formatMinutes,
   paceBasis,
+  paceValueBasis,
   spokenWpm,
   validHeldBeats,
   runtimeTargetOf,
-  targetMethod,
   targetReadout,
   formatTwoClocks,
   openPromises,
+  translationCoverage,
+  translationsOf,
   deliverablesOf,
   type ScreenNote,
   type ScreenNoteKind,
@@ -64,6 +66,7 @@ import {
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { HANDOFF_NO_RECIPE_WHY, NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
 import {
@@ -2027,6 +2030,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       }
     })
   }, [activeDocument])
+
+  /**
+   * Structural search's two data facts (ADR 0079, IDE-007) — "Hook sections with no
+   * linked Material" — computed here rather than in `FindingsPanel`, which stays a
+   * pure renderer of what it's handed, the same layering every other Findings prop
+   * already follows. Neither condition is a new computation: a section "has a linked
+   * Material" is the same `passageLinks` fact `sourceLinks` above reads (here counting
+   * EVERY link regardless of attach state — a link that lost its exact place is still
+   * a link, and a lost anchor is its own, separate Findings row); "has no translation"
+   * reuses LANG-009's own `translationCoverage` (ADR 0064) as one condition rather than
+   * inventing a second "which sections lack X" computation.
+   */
+  const noMaterialSectionIds = useMemo(() => {
+    if (!activeDocument) return new Set<string>()
+    const linked = new Set((activeDocument.passageLinks ?? []).map((link) => link.manuscript.sectionId))
+    return new Set(activeDocument.sections.filter((s) => !linked.has(s.id)).map((s) => s.id))
+  }, [activeDocument])
+  const noTranslationSectionIds = useMemo(() => {
+    if (!activeDocument) return new Set<string>()
+    const coverage = translationCoverage(activeDocument.sections, translationsOf(activeDocument))
+    return new Set(coverage.sections.filter((s) => s.translatedIn.length === 0).map((s) => s.id))
+  }, [activeDocument])
+
   const clampedFindIndex = matches.length > 0 ? Math.min(findIndex, matches.length - 1) : -1
 
   const openFind = useCallback(() => {
@@ -3654,6 +3680,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               openMaterial(link.material.materialId)
               setSourceJumpLinkId(link.id)
             }}
+            // The Keywords card's click-through to every section a keyword is on
+            // (ADR 0079, IDE-001/002) — the same jump a locator row in the project
+            // tree already takes, never a second mechanism.
+            onJumpToSection={locateSection}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
             passageSelection={liveBodySelection}
             revealComment={revealComment}
@@ -3739,6 +3769,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             document={activeDocument}
             takes={takes}
             timelineTempoWpm={spokenTempo}
+            noMaterialSectionIds={noMaterialSectionIds}
+            noTranslationSectionIds={noTranslationSectionIds}
           />
         )}
       </div>
@@ -3913,12 +3945,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           {readout}
         </span>
         {targetLive ? (
-          <span
+          // Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
+          // status bar sits at the bottom of the window, so the card opens upward.
+          <BasisCard
+            basis={paceValueBasis(paceBasis(activeDocument, activeFormat, pace), targetLive)}
+            label="Runtime target"
             className="ed-statusbar-item ed-statusbar-target"
-            title={targetMethod(paceBasis(activeDocument, activeFormat, pace), targetLive)}
+            openDirection="up"
           >
             {targetLine}
-          </span>
+          </BasisCard>
         ) : null}
         {/* ONE slot, now ten toggles — see the footer's comment for the budget
             arithmetic. `aria-pressed` rather than a checkbox: these are toggle

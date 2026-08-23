@@ -410,6 +410,19 @@
   margin: 0;
 }
 
+/* The marks legend's swatch (ADR 0079, MAP-008) — a small colour chip beside the
+   term, the exact `--w-chart-*` token `View ▸ Marks`' own decorations use. Round
+   rather than the canvas's underline/fill shapes: this is a KEY, not a second
+   rendering of the mark itself. */
+.hw-fact-swatch {
+  display: inline-block;
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-end: var(--w-space-1);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
 /*
  * Somebody else's published words, set apart from the studio's own. A quiet inset rule
  * on the leading edge — the oldest typographic way to say "this is a quotation" — and

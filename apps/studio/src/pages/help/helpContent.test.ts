@@ -98,6 +98,31 @@ describe('the Help home', () => {
     }
   })
 
+  it('publishes the marks legend — every canvas mark, its swatch, and why (ADR 0079, MAP-008)', () => {
+    const craft = page('craft')
+    const legend = craft.blocks.find(
+      (block): block is Extract<typeof block, { kind: 'facts' }> =>
+        block.kind === 'facts' && block.items.some((item) => item.swatch !== undefined),
+    )
+    if (!legend) throw new Error('no legend block with a swatch found on the craft page')
+    // The exact five anchored kinds `View ▸ Marks` toggles, each with a REAL token —
+    // the same `--w-chart-*` custom property `marks.css` declares, never a fabricated
+    // colour name — and additive: the toggle list stays a toggle list, this is new.
+    expect(legend.items.map((item) => item.term)).toEqual([
+      'Comments',
+      'Source links',
+      'Screen-note anchors',
+      'Shot list',
+      'Kept as-is',
+    ])
+    for (const item of legend.items) {
+      expect(item.swatch, `${item.term} has no swatch token`).toMatch(/^--w-chart-\d$/)
+    }
+    // No score or colour verdict is implied by naming a colour's meaning (ADR 0004).
+    const craftText = textOf('craft')
+    expect(craftText).toMatch(/never a verdict|never a rank/i)
+  })
+
   it('walks the pipeline in order', () => {
     const pipeline = textOf('pipeline')
     const order = ['Brief', 'Script', 'Packaging', 'Deliverables', 'Hand off']

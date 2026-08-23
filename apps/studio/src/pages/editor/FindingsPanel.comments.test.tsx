@@ -74,6 +74,114 @@ describe('open comments in Findings', () => {
   })
 })
 
+describe('structural search — role + condition (ADR 0079, IDE-007)', () => {
+  const sections = [
+    { id: 's1', title: 'Hook', role: 'hook' },
+    { id: 's2', title: 'Payoff', role: 'payoff' },
+    { id: 's3', title: 'Second hook', role: 'hook' },
+  ]
+
+  it('lists nothing until a role or a condition is chosen', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    act(() =>
+      root.render(
+        <FindingsPanel
+          findings={null}
+          onRun={() => undefined}
+          onJump={() => undefined}
+          structuralSearch={{
+            sections,
+            format: null,
+            noMaterialSectionIds: new Set(['s2']),
+            noTranslationSectionIds: new Set(),
+          }}
+        />,
+      ),
+    )
+    expect(host.querySelector('.ed-findings-structural-list')).toBeNull()
+    expect(host.textContent).not.toContain('No sections match')
+    act(() => root.unmount())
+  })
+
+  it('combines role AND condition, and jumps to a matching section on click', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const jump = vi.fn()
+    act(() =>
+      root.render(
+        <FindingsPanel
+          findings={null}
+          onRun={() => undefined}
+          onJump={jump}
+          structuralSearch={{
+            sections,
+            format: null,
+            noMaterialSectionIds: new Set(['s1', 's2']),
+            noTranslationSectionIds: new Set(),
+          }}
+        />,
+      ),
+    )
+    const [roleSelect, conditionSelect] = [
+      ...host.querySelectorAll<HTMLSelectElement>('.ed-findings-structural-select'),
+    ]
+
+    // Role alone: both hooks.
+    act(() => {
+      roleSelect!.value = 'hook'
+      roleSelect!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect([...host.querySelectorAll('.ed-findings-structural-list li')].map((li) => li.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Hook'), expect.stringContaining('Second hook')]),
+    )
+
+    // Role + condition: only the hook with no linked Material.
+    act(() => {
+      conditionSelect!.value = 'no-material'
+      conditionSelect!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const rows = [...host.querySelectorAll<HTMLButtonElement>('.ed-findings-structural-list .ed-findings-row')]
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.textContent).toContain('Hook')
+    act(() => rows[0]?.click())
+    expect(jump).toHaveBeenCalledWith('s1')
+    act(() => root.unmount())
+  })
+
+  it('says plainly when nothing matches, rather than an empty silence', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    act(() =>
+      root.render(
+        <FindingsPanel
+          findings={null}
+          onRun={() => undefined}
+          onJump={() => undefined}
+          structuralSearch={{
+            sections,
+            format: null,
+            noMaterialSectionIds: new Set(),
+            noTranslationSectionIds: new Set(),
+          }}
+        />,
+      ),
+    )
+    const conditionSelect = host.querySelector<HTMLSelectElement>(
+      '.ed-findings-structural-field:nth-of-type(2) .ed-findings-structural-select',
+    )
+    act(() => {
+      conditionSelect!.value = 'no-material'
+      conditionSelect!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(host.textContent).toContain('No sections match')
+    act(() => root.unmount())
+  })
+})
+
 describe('a bidi-hygiene finding (COMIC-010) renders through the shared checks list', () => {
   it('shows the "Bidi" chip and label, and jumps to the section like any other check', () => {
     const finding: CheckFinding = {

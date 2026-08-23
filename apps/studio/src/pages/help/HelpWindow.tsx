@@ -46,7 +46,20 @@ function Block({ block }: { block: HelpBlock }) {
         <dl className="hw-facts">
           {block.items.map((item) => (
             <div key={item.term} className="hw-fact">
-              <dt className="w-label hw-fact-term">{item.term}</dt>
+              <dt className="w-label hw-fact-term">
+                {/* The marks legend's own swatch (ADR 0079, MAP-008) — the exact CSS
+                    custom property `View ▸ Marks`' decorations already use, rendered
+                    as a small colour chip beside the kind's name, Grammarly's and
+                    Google Docs' own published-colour-key shape. */}
+                {item.swatch ? (
+                  <span
+                    className="hw-fact-swatch"
+                    style={{ backgroundColor: `var(${item.swatch})` }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {item.term}
+              </dt>
               <dd className="w-note hw-fact-note">{item.note}</dd>
             </div>
           ))}

@@ -1,7 +1,43 @@
 /** Owner-neutral durable text ranges. Offsets are UTF-16, matching DOM/ProseMirror. */
 export const TEXT_RANGE_CONTEXT = 32
 
-export type DurableTextRangeState = 'attached' | 'detached'
+/**
+ * CORE-014's "honest unresolved state" vocabulary (ADR 0079) — one shared word for a
+ * fact that is genuinely not resolved, never quietly defaulted: disputed, ambiguous,
+ * incomplete, detached, unavailable, withdrawn, unknown. A record kind that can be in
+ * one of these states reuses one of these seven words rather than coining a synonym.
+ *
+ * The P4 grounding pass went looking for a collision to fix — three different-looking
+ * words for what might have been one state — and, checking the actual code rather than
+ * assuming, found the vocabulary was ALREADY right: `'detached'` here (comments, source
+ * links, screen notes and shot rows all share it), and `'unknown'` on a back-catalogue
+ * import's `sourceTrail` (`document.ts`), are the same two canonical words, used
+ * consistently, not two accidental synonyms of each other. They are not the same FACT,
+ * so they were never candidates to merge: `'detached'` means an anchor's exact place in
+ * the text was lost; `'unknown'` means an import's provenance before a point was never
+ * recorded. Two of this list's seven words are in use today; the other five have no
+ * shipped state yet and are named here so a future one reaches for an existing word
+ * before coining another.
+ *
+ * ONE STATE THIS LIST DELIBERATELY EXCLUDES: staleness ("Source changed — re-check",
+ * LEX-035, ADR 0069) is NOT one of these seven, on purpose. It is a RESOLVED value that
+ * may now be out of date — the translation exists and is anchored fine — not a fact
+ * that was never resolved. Folding it into "detached" or "unknown" would blur a real
+ * distinction rather than remove a duplicate, so it keeps its own wording.
+ */
+export const UNRESOLVED_STATES = [
+  'disputed',
+  'ambiguous',
+  'incomplete',
+  'detached',
+  'unavailable',
+  'withdrawn',
+  'unknown',
+] as const
+
+export type UnresolvedState = (typeof UNRESOLVED_STATES)[number]
+
+export type DurableTextRangeState = 'attached' | Extract<UnresolvedState, 'detached'>
 
 export interface DurableTextRange {
   id: string

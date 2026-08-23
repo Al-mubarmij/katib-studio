@@ -75,6 +75,7 @@ import {
   reattachDurableTextRange,
   type DurableTextRange,
   type DurableTextRangeState,
+  type UnresolvedState,
 } from './textRange'
 import {
   marksOf,
@@ -399,7 +400,9 @@ export interface StudioDocument {
    */
   importRecord?: {
     kind: 'back-catalogue'
-    sourceTrail: 'unknown'
+    // CORE-014's canonical word (ADR 0079) — the same 'unknown' `textRange.ts` names,
+    // reused rather than a second word for the same "never resolved" fact.
+    sourceTrail: Extract<UnresolvedState, 'unknown'>
     originalFilename: string
     sourceFormat: 'txt' | 'markdown'
     importedAt: string
@@ -2203,6 +2206,17 @@ export function documentThreads(doc: StudioDocument): string[] {
     for (const thread of section.threads ?? []) seen.add(thread)
   }
   return [...seen].sort((a, b) => a.localeCompare(b))
+}
+
+/**
+ * Every section carrying this keyword, in document order (ADR 0079, IDE-001/002) — the
+ * "click a keyword → every section it's on" index the Inspector's Keywords card needed
+ * and did not have. `documentThreads` above already aggregates the document's keywords
+ * for the suggestion list; this answers the reverse question for ONE of them, reusing
+ * the same `section.threads` field rather than a second index.
+ */
+export function sectionsWithThread(doc: StudioDocument, thread: string): Section[] {
+  return doc.sections.filter((section) => (section.threads ?? []).includes(thread))
 }
 
 /** Total words across every section body (via the core length engine). */

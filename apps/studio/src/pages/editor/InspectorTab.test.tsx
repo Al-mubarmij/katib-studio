@@ -237,6 +237,47 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     act(() => host.querySelector<HTMLButtonElement>('[aria-label^="Unlink source"]')!.click())
     expect(document.activeElement).toBe(host.querySelector('[aria-label="Sources"] .ed-insp-card-title'))
   })
+
+  it('opens the Material from its own name, the reverse of MaterialReader’s jump-to-use (ADR 0079, IDE-001/002)', async () => {
+    const jumped = vi.fn<(link: unknown) => void>()
+    let latest: StudioValue | null = null
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      return (
+        <SourcesGroup
+          section={studio.activeDocument?.sections[0] ?? null}
+          selection={null}
+          onJumpSource={jumped}
+        />
+      )
+    }
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
+    act(() => studio().addMaterial())
+    const materialId = studio().activeDocument!.materials![0]!.id
+    act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta gamma' }))
+    act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
+
+    const title = container.querySelector<HTMLButtonElement>('.ed-insp-source-title')
+    expect(title?.tagName).toBe('BUTTON')
+    expect(title?.textContent).toBe('Interview')
+    act(() => title?.click())
+    expect(jumped).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('range comments Inspector state and accessible actions', () => {
@@ -489,6 +530,62 @@ describe('the selected section’s Keywords card', () => {
     expect(mountEl.querySelector('.ed-thread-input')).toBeNull()
 
     expect(mountEl.textContent).not.toContain('Cancelled')
+  })
+})
+
+describe('a keyword clicks through to every section it is on (ADR 0079, IDE-001/002)', () => {
+  it('opens the shipped multi-record chooser and jumps on a row click', () => {
+    const jumped = vi.fn<(sectionId: string) => void>()
+    const section: Section = { id: 's1', title: 'Hook', body: '', threads: ['Plot'] }
+
+    const mountEl = document.createElement('div')
+    container = mountEl
+    document.body.append(mountEl)
+    root = createRoot(mountEl)
+    act(() =>
+      root?.render(
+        <ThreadsCard
+          section={section}
+          suggestions={['Plot']}
+          onSetThreads={() => {}}
+          sectionsForThread={() => [
+            { id: 's1', title: 'Hook' },
+            { id: 's2', title: 'Payoff' },
+          ]}
+          onJumpToSection={jumped}
+        />,
+      ),
+    )
+
+    // The chip's own name is now a button — the click-through — not a plain span.
+    const label = mountEl.querySelector<HTMLButtonElement>('.ed-thread-label')
+    expect(label?.tagName).toBe('BUTTON')
+    act(() => {
+      label?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }))
+    })
+
+    // ContextMenu — the ADR 0054 chooser, reused rather than a second one built here.
+    const menu = mountEl.querySelector('[role="menu"]')
+    expect(menu?.getAttribute('aria-label')).toBe('Sections tagged “Plot”')
+    const rows = [...mountEl.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent)
+    expect(rows).toEqual(['Hook', 'Payoff'])
+
+    const payoffRow = [...mountEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+      (el) => el.textContent === 'Payoff',
+    )
+    act(() => payoffRow?.click())
+    expect(jumped).toHaveBeenCalledWith('s2')
+  })
+
+  it('stays a plain, non-interactive chip when the caller has no jump route', () => {
+    const section: Section = { id: 's1', title: 'Hook', body: '', threads: ['Plot'] }
+    const mountEl = document.createElement('div')
+    container = mountEl
+    document.body.append(mountEl)
+    root = createRoot(mountEl)
+    act(() => root?.render(<ThreadsCard section={section} suggestions={[]} onSetThreads={() => {}} />))
+    const label = mountEl.querySelector('.ed-thread-label')
+    expect(label?.tagName).toBe('SPAN')
   })
 })
 

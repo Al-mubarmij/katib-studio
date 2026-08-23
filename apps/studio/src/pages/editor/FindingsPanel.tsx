@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
-import { type CheckFinding, type CheckId, type MaterialPassageLink, type RangeComment, type ScreenNote, type ShotListRow } from '@katib/core'
+import {
+  type CheckFinding,
+  type CheckId,
+  type Format,
+  type MaterialPassageLink,
+  type RangeComment,
+  type ScreenNote,
+  type ShotListRow,
+} from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
+import { roleLabel } from './InspectorTab'
 
 /**
  * Findings — every writing check in ONE flat, filterable list, each row jumping to the
@@ -110,9 +119,129 @@ interface FindingsPanelProps {
    *  the same convention `screenNotes` uses, so an attached row never crowds this list. */
   shotRows?: ShotListRow[]
   onJumpShotRow?: (row: ShotListRow) => void
+  /**
+   * Structural search (ADR 0079, IDE-007) — "Hook sections with no linked Material",
+   * a compound ROLE + CONDITION query over the manuscript's own sections, extending
+   * this panel's own filter-chip shape rather than a second query surface. Every fact
+   * it reads already exists (`Section.role`, a Material link, translation coverage);
+   * the caller computes the two condition sets so this file stays a plain renderer,
+   * the same layering every other Findings prop already follows. Optional — absent
+   * when no document is open.
+   */
+  structuralSearch?: StructuralSearchData
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow }: FindingsPanelProps) {
+/** One section, as structural search needs it: its own name and its Format role. */
+export interface StructuralSearchSection {
+  id: string
+  title: string
+  role?: string
+}
+
+export interface StructuralSearchData {
+  sections: readonly StructuralSearchSection[]
+  format: Format | null
+  /** Section ids with no linked Material passage anywhere in the manuscript. */
+  noMaterialSectionIds: ReadonlySet<string>
+  /** Section ids with prose but no translation in any added language (LANG-009). */
+  noTranslationSectionIds: ReadonlySet<string>
+}
+
+/** The condition half of the query — a thin wrapper over data structural search's
+ *  caller already computed, not a new "which sections lack X" computation each. */
+type StructuralCondition = '' | 'no-material' | 'no-translation'
+
+const CONDITION_LABEL: Record<Exclude<StructuralCondition, ''>, string> = {
+  'no-material': 'No linked Material',
+  'no-translation': 'No translation',
+}
+
+/**
+ * Precedent: Notion's compound database filters (PROPERTY + CONDITION) and GitHub
+ * code search's qualifier syntax — two independently documented shapes for narrowing
+ * a plain search with named, typed qualifiers
+ * (`docs/studio/research/derived-value-disclosure-and-command-effects.md` §5). Real
+ * `<select>` elements rather than a hand-rolled combobox — the studio's own
+ * `patterns.test.ts` rule of reaching for the platform control before describing one
+ * with ARIA.
+ */
+function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump: (sectionId: string) => void }) {
+  const [role, setRole] = useState('')
+  const [condition, setCondition] = useState<StructuralCondition>('')
+
+  const roles = useMemo(() => {
+    const seen = new Set<string>()
+    for (const section of data.sections) if (section.role) seen.add(section.role)
+    return [...seen]
+  }, [data.sections])
+
+  const active = role !== '' || condition !== ''
+  const matches = useMemo(() => {
+    if (!active) return []
+    return data.sections.filter((section) => {
+      if (role && section.role !== role) return false
+      if (condition === 'no-material' && !data.noMaterialSectionIds.has(section.id)) return false
+      if (condition === 'no-translation' && !data.noTranslationSectionIds.has(section.id)) return false
+      return true
+    })
+  }, [data, role, condition, active])
+
+  return (
+    <div className="ed-findings-structural">
+      <div className="ed-findings-structural-query" role="group" aria-label="Find sections by role and condition">
+        <label className="w-label ed-findings-structural-field">
+          Role
+          <select
+            className="ed-input ed-findings-structural-select"
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+          >
+            <option value="">Any role</option>
+            {roles.map((r) => (
+              <option key={r} value={r}>
+                {roleLabel(r, data.format)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="w-label ed-findings-structural-field">
+          Condition
+          <select
+            className="ed-input ed-findings-structural-select"
+            value={condition}
+            onChange={(event) => setCondition(event.target.value as StructuralCondition)}
+          >
+            <option value="">Any condition</option>
+            {(Object.keys(CONDITION_LABEL) as (keyof typeof CONDITION_LABEL)[]).map((id) => (
+              <option key={id} value={id}>
+                {CONDITION_LABEL[id]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {active &&
+        (matches.length === 0 ? (
+          <p className="w-empty ed-findings-empty">No sections match.</p>
+        ) : (
+          <ul className="ed-findings-list ed-findings-structural-list">
+            {matches.map((section) => (
+              <li key={section.id}>
+                <button type="button" className="ed-findings-row" onClick={() => onJump(section.id)}>
+                  <span className="w-stamp w-stamp--accent ed-findings-kind">
+                    {section.role ? roleLabel(section.role, data.format) : 'Section'}
+                  </span>
+                  <Bidi className="w-value ed-findings-msg">{section.title || 'Untitled section'}</Bidi>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </div>
+  )
+}
+
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -169,6 +298,8 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           {findings === null ? 'Run' : 'Run again'}
         </button>
       </div>
+
+      {structuralSearch && <StructuralSearch data={structuralSearch} onJump={onJump} />}
 
       {kinds.length > 0 && (
         <div className="ed-findings-filters" role="group" aria-label="Filter findings">

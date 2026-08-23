@@ -363,6 +363,30 @@
   color: inherit;
 }
 
+/* Structural search (ADR 0079, IDE-007) — a role + condition query above the
+   category chips, Notion's/GitHub code search's compound-filter shape over the
+   manuscript's own sections. Real `<select>`s, no hand-rolled combobox. */
+.ed-findings-structural {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block-end: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-findings-structural-query {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+.ed-findings-structural-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.ed-findings-structural-select {
+  min-width: 10rem;
+}
+
 .ed-findings-empty {
   margin: 0;
 }

@@ -46,8 +46,14 @@ import {
 export type HelpBlock =
   | { kind: 'para'; text: string }
   | { kind: 'list'; items: readonly string[] }
-  /** A term and what it means — the shape most of this studio's vocabulary needs. */
-  | { kind: 'facts'; items: readonly { term: string; note: string }[] }
+  /**
+   * A term and what it means — the shape most of this studio's vocabulary needs.
+   * `swatch` is optional and additive (ADR 0079, MAP-008): the marks legend's rows
+   * name a `--w-chart-*` custom property so the term reads beside the exact colour
+   * `View ▸ Marks`' own decorations already use — a Grammarly/Google-Docs-style
+   * published colour key, not a second palette invented for Help.
+   */
+  | { kind: 'facts'; items: readonly { term: string; note: string; swatch?: string }[] }
   /** Somebody else's published words, with the attribution beside them. */
   | { kind: 'source'; text: string }
 
@@ -388,6 +394,52 @@ const CRAFT: HelpPage = {
     {
       kind: 'para',
       text: 'View ▸ Marks controls what the page DRAWS over your words — comment tints, source-link underlines, screen-note anchors. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in Findings.',
+    },
+    /**
+     * THE MARKS LEGEND (ADR 0079, MAP-008) — a published colour key beside the toggle
+     * list above, Grammarly's and Google Docs' own convention: a swatch, the kind's
+     * name, and the honest reason a colour was picked (ADR 0054's own reasoning,
+     * previously ONLY written in ADR prose — never shown to a writer). Additive to
+     * `View ▸ Marks`, not a replacement: that menu still says which kinds are
+     * showing; this says what each one looks like and why.
+     */
+    {
+      kind: 'para',
+      text: 'Here is what each one looks like, and why it was drawn that way:',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Comments',
+          swatch: '--w-chart-4',
+          note: 'A quiet fill behind the words, never an underline — so it cannot be confused with the three link-shaped kinds below, which carry no fill at all. Resolving a comment fades the fill further; the comment itself is never deleted by hiding it.',
+        },
+        {
+          term: 'Source links',
+          swatch: '--w-chart-2',
+          note: 'A solid underline — an exact link to a source passage in a Material.',
+        },
+        {
+          term: 'Screen-note anchors',
+          swatch: '--w-chart-6',
+          note: 'A dotted underline — these words also appear on screen, as a quote card or on-screen text.',
+        },
+        {
+          term: 'Shot list',
+          swatch: '--w-chart-3',
+          note: 'A dashed underline — this passage is also a row in the shot list.',
+        },
+        {
+          term: 'Kept as-is',
+          swatch: '--w-chart-4',
+          note: 'A dashed underline, sharing Comments’ colour but never its fill — the two treatments never collide. Kept exactly as written in every translation.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'No colour here is a verdict: amber does not mean "warning" and none of them is chosen from the studio’s pass/warn/block palette. Each one names a KIND, the way Premiere’s marker colours and Word’s per-reviewer colours do — never a rank.',
     },
   ],
 }

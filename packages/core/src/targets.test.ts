@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_TARGET_MINUTES,
   paceBasis,
+  paceValueBasis,
   runtimeTargetOf,
   setTargetMinutes,
   setTargetWpm,
@@ -237,5 +238,25 @@ describe('writing the target onto a document', () => {
     })
     expect(copy.target).toEqual({ minutes: 8, wpm: 165 })
     expect(copy.target).not.toBe(source.target)
+  })
+})
+
+describe('paceValueBasis (ADR 0079) — the basis card\'s labelled fields', () => {
+  it('carries the same formula sentence paceBasis already states, with no exclusion when there is no target', () => {
+    const document = doc({ sections: [{ id: 's1', title: 'Hook', body: 'x' }] })
+    const basis = paceBasis(document, SPOKEN)
+    const value = paceValueBasis(basis)
+    expect(value.formula).toBe(basis.sentence)
+    expect(value.excludes).toBeUndefined()
+  })
+
+  it('names the 15% pause-and-breath allowance as its own field when a target readout is passed', () => {
+    const target: RuntimeTarget = { minutes: 8 }
+    const document = withRuntimeTarget(doc(), target)
+    const readout = targetReadout(document, target, SPOKEN)
+    const basis = paceBasis(document, SPOKEN)
+    const value = paceValueBasis(basis, readout)
+    expect(value.formula).toBe(basis.sentence)
+    expect(value.excludes).toContain('15%')
   })
 })

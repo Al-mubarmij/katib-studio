@@ -32,6 +32,7 @@ import {
   promisesSetUpIn,
   runtimeMinutesForText,
   runtimeTargetOf,
+  sectionsWithThread,
   setTargetMinutes,
   setTargetWpm,
   speakingClockBasis,
@@ -53,6 +54,8 @@ import {
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChipRadioGroup } from './ChipRadioGroup'
+import { ContextMenu } from './ContextMenu'
+import { type MenuBarAction } from './MenuBar'
 import { startPulse } from './pulse'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -90,6 +93,10 @@ interface InspectorTabProps {
   onCommentSelectionChange?: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  /** Jump the manuscript to another section — the Keywords card's click-through to
+   *  every section a keyword is on (ADR 0079, IDE-001/002), the studio's one jump
+   *  mechanism (`locateSection`). */
+  onJumpToSection?: (sectionId: string) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
   /**
@@ -141,12 +148,34 @@ export interface ThreadsCardProps {
   section: Section
   suggestions: readonly string[]
   onSetThreads: (sectionId: string, threads: string[]) => void
+  /**
+   * Every section carrying a given keyword, for the click-through this card did not
+   * have (ADR 0079, IDE-001/002): a `suggestions` prop already implies a document-wide
+   * aggregation exists (it does — `documentThreads`), so this is the reverse of that
+   * same fact, reused rather than a second index. Optional so a caller with no
+   * document context (or a test) keeps the plain, non-interactive chip.
+   */
+  sectionsForThread?: (thread: string) => { id: string; title: string }[]
+  /** Jump the manuscript to one of those sections — the studio's ONE jump mechanism
+   *  (`locateSection`, ADR 0041 rule 5), threaded down like `onJumpPassage` above it. */
+  onJumpToSection?: (sectionId: string) => void
 }
 
-export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardProps) {
+export function ThreadsCard({
+  section,
+  suggestions,
+  onSetThreads,
+  sectionsForThread,
+  onJumpToSection,
+}: ThreadsCardProps) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
+  // Click a keyword's own name to see every section it's on — the shipped multi-record
+  // chooser (`ContextMenu`, ADR 0054), reused directly rather than a second one built
+  // for this one caller.
+  const [threadMenu, setThreadMenu] = useState<{ thread: string; x: number; y: number } | null>(null)
+  const canJump = sectionsForThread !== undefined && onJumpToSection !== undefined
 
   useEffect(() => {
     if (adding) addRef.current?.focus()
@@ -204,21 +233,44 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
     <section className="ed-insp-card" aria-label="Keywords">
       <h3 className="w-card-title ed-insp-card-title">Keywords</h3>
       <div className="ed-threads">
-        {threads.map((thread) => (
-          <span key={thread} className="ed-chip ed-thread">
-            <span className="ed-thread-label" dir="auto">
-              {thread}
+        {threads.map((thread) =>
+          canJump ? (
+            <span key={thread} className="ed-chip ed-thread">
+              <button
+                type="button"
+                className="ed-thread-label"
+                dir="auto"
+                aria-haspopup="menu"
+                aria-expanded={threadMenu?.thread === thread}
+                onClick={(event) => setThreadMenu({ thread, x: event.clientX, y: event.clientY })}
+              >
+                {thread}
+              </button>
+              <button
+                type="button"
+                className="ed-thread-remove"
+                aria-label={`Remove keyword ${thread} from ${label}`}
+                onClick={() => removeThread(thread)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
             </span>
-            <button
-              type="button"
-              className="ed-thread-remove"
-              aria-label={`Remove keyword ${thread} from ${label}`}
-              onClick={() => removeThread(thread)}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </span>
-        ))}
+          ) : (
+            <span key={thread} className="ed-chip ed-thread">
+              <span className="ed-thread-label" dir="auto">
+                {thread}
+              </span>
+              <button
+                type="button"
+                className="ed-thread-remove"
+                aria-label={`Remove keyword ${thread} from ${label}`}
+                onClick={() => removeThread(thread)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </span>
+          ),
+        )}
         {adding ? (
           <span className="ed-thread-add">
             <input
@@ -250,11 +302,34 @@ export function ThreadsCard({ section, suggestions, onSetThreads }: ThreadsCardP
           </button>
         )}
       </div>
+      {threadMenu && sectionsForThread && onJumpToSection ? (
+        <ContextMenu
+          label={`Sections tagged “${threadMenu.thread}”`}
+          x={threadMenu.x}
+          y={threadMenu.y}
+          onClose={() => setThreadMenu(null)}
+          items={sectionsForThread(threadMenu.thread).map(
+            (target): MenuBarAction => ({
+              kind: 'action',
+              id: target.id,
+              label: target.title,
+              run: () => onJumpToSection(target.id),
+            }),
+          )}
+        />
+      ) : null}
     </section>
   )
 }
 
-function ThreadsGroup({ section }: { section: Section | null }) {
+function ThreadsGroup({
+  section,
+  onJumpToSection,
+}: {
+  section: Section | null
+  /** Threaded from `EditorPage`'s one jump mechanism (ADR 0079) — see `InspectorTabProps`. */
+  onJumpToSection?: (sectionId: string) => void
+}) {
   const { activeDocument, setSectionThreads } = useStudio()
   if (!section || !activeDocument) return null
   return (
@@ -262,6 +337,13 @@ function ThreadsGroup({ section }: { section: Section | null }) {
       section={section}
       suggestions={documentThreads(activeDocument)}
       onSetThreads={setSectionThreads}
+      sectionsForThread={(thread) =>
+        sectionsWithThread(activeDocument, thread).map((s) => ({
+          id: s.id,
+          title: s.title || 'Untitled section',
+        }))
+      }
+      onJumpToSection={onJumpToSection}
     />
   )
 }
@@ -530,7 +612,17 @@ export function SourcesGroup({
         const subject = `source “${shortCommentText(link.material.quote)}” in ${materialLabel} and manuscript “${shortCommentText(link.manuscript.quote)}”, link ${index + 1}`
         return (
           <article key={link.id} className="ed-comment" data-passage-link-id={link.id}>
-            <p>{material?.title.trim() || 'Untitled material'} · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}</p>
+            {/* The Material's own NAME, made the click-through to its definition (ADR
+                0079, IDE-001/002 — the reverse of `MaterialReader`'s existing jump FROM
+                a Material TO its every use): it sat here as inert text beside a working
+                "Go to source" button that already opens the same reader, so this reuses
+                that exact route rather than adding a second one. */}
+            <p>
+              <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
+                {material?.title.trim() || 'Untitled material'}
+              </button>{' '}
+              · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
+            </p>
             <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
             <Bidi className="w-prose ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
             <div className="ed-comment-actions">
@@ -1412,6 +1504,7 @@ export function InspectorTab({
   onCommentSelectionChange = () => undefined,
   onJumpPassage,
   onJumpSourcePassage,
+  onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection = null,
   revealComment = null,
@@ -1438,7 +1531,7 @@ export function InspectorTab({
         )}
       </section>
 
-      <ThreadsGroup key={section?.id ?? 'no-section'} section={section} />
+      <ThreadsGroup key={section?.id ?? 'no-section'} section={section} onJumpToSection={onJumpToSection} />
 
       <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} reveal={revealComment} onRevealed={onCommentRevealed} />
 

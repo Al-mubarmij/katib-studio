@@ -1,5 +1,55 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P4, honest derivation & one-click inspection, is BUILT (ADR 0079).** P4 was
+eight small items with one idea: when the studio shows a number, a state, or a menu, it
+should be able to say how it got there and what clicking it does — never just show a
+value and ask to be trusted. Built on branch `p4`, in a separate worktree, gate green.
+
+Two items turned out to already be done, once checked against the real code:
+**(5) recovery history** — a named "Lock draft" version and a plain autosave were
+already two visibly different things, and the crash-recovery banner was already a
+completely separate data type from a saved version. Nothing needed building.
+**(6) one shared "not yet resolved" word list** — `'detached'` and `sourceTrail:
+'unknown'` were already the same word used the same way everywhere; the "Source
+changed — re-check" staleness flag looked like a possible third word for the same idea
+but turned out to be a genuinely different fact (a value that WAS resolved but might be
+outdated, not one that was never resolved) — so it correctly keeps its own wording. The
+seven-word canonical list itself is now real code: `UNRESOLVED_STATES` in
+`packages/core/src/textRange.ts`.
+
+Five items were built. **(1) A basis card** — click a number to see the exact formula
+behind it, like a spreadsheet's formula bar — replaces the old hover-only tooltip on the
+three places that were hiding it: the status bar's runtime target, the Shorts total, and
+the Teleprompter readout. Places that already showed the formula as plain, visible text
+were left alone, since hiding visible information behind a click would make things worse,
+not better. **(2) Click-through added to two more things**: a Keyword chip now opens a
+list of every other section carrying it (click one to jump there), and a linked
+Material's name in the Inspector's Sources card is now clickable, doing what the
+existing "Go to source" button beside it already did. **(3) A write-back hint**: the
+Translations grid now says, once, at the top of the language column, that neither a
+translation nor a "keep as-is" mark ever changes the script. **(7) Structural search**:
+Findings can now answer a two-part question like "Hook sections with no linked
+Material" — pick a Role and a Condition from two plain dropdowns, get a list, click a
+row to jump. **(8) A marks legend**: the Help page for View ▸ Marks now shows a small
+colour dot next to each mark's name and says plainly why that colour was picked — the
+same idea Grammarly and Google Docs use for their own colour keys.
+
+One item was left undone on purpose. **(4) Effect labels on commands** ("this will
+read/write/export") has no real product anywhere that does this — three separate
+searches found nothing to copy. Rather than invent a UI with nothing to check it
+against, this is left for the owner to decide: build a light version, or wait.
+
+Gate green: **983 core** + **1,474 Studio** tests, typecheck, lint, build, Feature
+Register, `studio:a11y`, `git diff --check`. No `FR-U###` row moved.
+`PUBLISH_BUILDER_REVISION` NOT bumped — nothing in this phase touches an exporter or a
+hand-off file. Guard tables (vocabulary, patterns, precedents, standing prose) all green,
+no new exception added, no rule turned off. Full detail in
+[`decisions/0079-honest-derivation-and-inspection.md`](decisions/0079-honest-derivation-and-inspection.md).
+**Browser-verify before this ships to the owner** — the orchestrator does not: click a
+basis card open on the status bar and in the Teleprompter; click a Keyword chip and a
+linked Material's name; open Findings and try a Role + Condition search; open Help ▸ the
+craft page and check the marks legend shows real coloured dots.
+
 **2026-08-23 — P5's REMAINING ITEMS are BUILT (ADR 0080): Materials' Sourcing/Rights facts, and the sponsorship line.** Following A4 (ADR 0077), this ships the grounding's own next slice (`reference/p5-grounding-2026-08-22.md`) — elements 3+4+5 together (they share `MaterialReader.tsx`'s field stack), then element 1 (independent). **Elements 3/4 — Sourcing & Rights:** `MaterialItem` gains six optional, residue-free fields in the exact slot A4's cut `rights` field left empty — `acquisition`/`accessLimits`/`unknowns` (DACS Acquisition/Conditions-Governing-Access, First Draft News' named-unknowns) and `licenceSource`/`licenceNote`/`expiresOn` (DAM/stock-footage licence-and-expiry practice, Aprimo). `expiresOn` is pull-only reference (read, never enforced) and surfaces as a `.w-stamp` beside a Material's pane row, but only once set. **Element 5 (unknown provenance) folds into `acquisition` as a VALUE** ("Private collection"/"Unidentified"), not a new field — Fork C resolved by the real archival precedent (Saint Louis Art Museum), avoiding an invented boolean. INTEL-002's "excerpt bounds" needed no new field — already answered by `link.material.quote`/`.state`. **Element 1 — sponsorship line:** `PackagingProfile.sponsorFields` (two `BriefField`-shaped fields, "who funded/supplied" + "what they restricted") lands on PACKAGING, not the Brief — Fork B resolved against the Brief's own file header, which states its four fields are a deliberately CLOSED set. `Packaging.sponsor` holds the per-document values (the same keyed-bag shape `Brief.fields` uses); `sponsorshipLine()` composes them into "Add a sponsorship line"'s appended text, falling back to the fixed `disclosureLine` when neither field is filled. **`PUBLISH_BUILDER_REVISION` NOT bumped** — every new fact is pull-only/composed-into-an-existing-field; no exporter's own bytes change. **`FR-U250` moves back `cut/out-of-scope` → `shipped`** (id/bucket/capability unchanged, digest unchanged) — its own A4-era row text predicted exactly this ("re-scoped from scratch... when built"); `FR-U166`/`FR-U251` are untouched, still cut. **Element 2 (claim + disclosure, PUB-008) is deliberately NOT built** — it is a seventh anchored-record kind (mirroring `DoNotTranslate`, ADR 0072) touching canvas/chrome/context-menu machinery well beyond a field addition, and its Fork A (bake a caveat into copied text at N9 derive-time vs. warn-but-don't-carry) is a real, unresolved owner-level product decision — building it now would commit to an expensive data model ahead of that call. Gate green: **990 core** + **1,467 Studio** tests, typecheck, lint, build, Feature Register, `studio:a11y`, `git diff --check`.
 
 **2026-08-23 — C-082 is FIXED: format-true deliverable sets (ADR 0081), P8 item 7 pulled forward standalone as the single biggest real defect the P8 grounding pass found.** Every Format (`format.long-video`, `format.short-video`, `format.newsletter`, `format.thread`, `format.article`) shares ONE Deliverable Set (`publish.long-video`, ADR 0037 §3 — unchanged, still required), but three of its files were wired to ship for EVERY Format regardless: the teleprompter script (`toAutocue`, one-thought-per-line cueing meant to be read aloud), the spoken-pace chapter clock (`chapterClock.speakingWpm`, meaningless for Newsletter/Thread/Article's `READING_PACE_SOURCE`), and the shot list (camera coverage a text document has no camera for). **The fix is zero new fields:** a new `isSpokenSurface(format)` predicate in `packages/core/src/publish.ts`, beside the file's existing `hasScreenNotes`/`hasTerms`/`hasShorts` emptiness predicates, reads the ALREADY-SHIPPED `Format.editorSurface` pack data (`'teleprompter'` for the Video script/Short, `'prose'`/`'post-composer'` for the rest) and gates the three artifacts on it; `publish.script.master` (the neutral manuscript) and every other item are untouched, so a text document's `script` item never goes fully empty — the same "a half-empty item costs only its empty half" mechanism the packet engine already guarantees. An unresolved Format reads as not-spoken (when in doubt, no). **Closes P8 item 5 as a side effect**: the literal `"Untitled section"` residual in a derived Thread's shot list/chapters cannot recur, because a Thread no longer receives either file at all. `PUBLISH_BUILDER_REVISION` moved `2026-08-23` → `2026-08-23b` (a second same-day change, ADR 0021 §5 — the first was A4/ADR 0077) — a Newsletter/Thread/Article packet loses three files; a Video script/Short packet is byte-for-byte unchanged (proven by `publish.test.ts`'s pre-existing teleprompter-surface assertions, left unmodified, plus new explicit regression tests both ways). Gate green: **984 core** + **1,463 Studio** tests, typecheck, lint, build, Feature Register, `studio:a11y`, `git diff --check`. **No `FR-U###` row moved** (a defect fix inside an already-shipped capability, not a disposition change). **Browser-verify before relying on it** — the orchestrator does not: hand off a Newsletter/Thread/Article document and confirm its packet has no `teleprompter.txt`/`shot-list.csv`/`shot-list.html` and its `chapters.txt` line is absent from `02-packaging/`, then hand off a Video script and confirm all three are still there, unchanged.

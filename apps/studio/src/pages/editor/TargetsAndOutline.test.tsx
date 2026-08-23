@@ -193,7 +193,10 @@ describe('the runtime target (ADR 0026)', () => {
     expect(runtimeTargetOf(studio().activeDocument!)).toEqual({ minutes: 8 })
     // 8 minutes × 150 words a minute × 0.85 = 1,020.
     expect(q('.ed-statusbar-target').textContent).toContain('0 / 1,020 words')
-    expect(q('.ed-statusbar-target').getAttribute('title')).toContain('not a limit')
+    // The method used to be a hover-only `title` tooltip; it is now a basis card (ADR
+    // 0079) — a real, clickable disclosure whose content is in the DOM regardless of
+    // whether it has been opened, so no click is needed to read it here.
+    expect(q('.ed-statusbar-target').textContent).toContain('not a limit')
   })
 
   it('updates as words change, and says how far OVER without refusing a keystroke', async () => {

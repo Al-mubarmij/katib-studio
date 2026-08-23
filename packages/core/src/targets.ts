@@ -271,3 +271,40 @@ export function targetMethod(basis: PaceBasis, readout: TargetReadout): string {
     'en-US',
   )} words after 15% off for pauses and breaths — a rough guide, not a limit; nothing here stops you writing.`
 }
+
+/**
+ * A DERIVED VALUE'S DISCLOSURE (ADR 0079, IDE-039/040/054) — the spreadsheet formula
+ * bar's own three things, named as separate labelled fields instead of buried in one
+ * prose sentence: the formula (and its inputs, which `PaceBasis.sentence` already
+ * states together — nothing here holds them apart, because they were never held apart
+ * anywhere else either), what the figure deliberately does NOT count, and whether it is
+ * stale. A shared "basis card" component renders this shape for any pace-bearing
+ * number; nothing here is a new computation, only a new shape for numbers `paceBasis`
+ * and `targetReadout` already produce.
+ */
+export interface DerivedValueBasis {
+  /** The plain-English formula-and-inputs sentence — never a bare number with no method. */
+  formula: string
+  /** What this figure deliberately leaves out, stated plainly. Absent when nothing is. */
+  excludes?: string
+}
+
+/**
+ * Builds a `DerivedValueBasis` from the pace ladder's own basis. Pass `readout` when
+ * the figure being explained is a runtime TARGET's word budget — the one pace-bearing
+ * number with a real exclusion (the 15% pause-and-breath allowance `wordBudget`
+ * already applies) — so the card can name it as its own labelled field rather than
+ * leaving it folded into `targetMethod`'s longer sentence. It carries `targetMethod`'s
+ * own "not a limit" reassurance too, so promoting the tooltip into a card drops
+ * nothing a writer could previously read. A duration or word count read straight off
+ * the pace (Shorts, the teleprompter) excludes nothing, so `excludes` is absent rather
+ * than a manufactured "nothing" sentence.
+ */
+export function paceValueBasis(basis: PaceBasis, readout?: TargetReadout | null): DerivedValueBasis {
+  return {
+    formula: basis.sentence,
+    excludes: readout
+      ? 'Pauses and breaths — 15% of a spoken minute is not counted as words. A rough guide, not a limit; nothing here stops you writing.'
+      : undefined,
+  }
+}

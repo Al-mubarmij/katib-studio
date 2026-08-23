@@ -672,15 +672,15 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(names[0]?.getAttribute('aria-current')).toBe('true')
       expect(names[1]?.getAttribute('aria-current')).toBeNull()
       expect(labelledSelect('Language')).toBeNull()
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+      expect(host.querySelectorAll('.dl-tr-grid__head-name')[0]?.textContent).toBe('Arabic')
     })
 
     it('clicking a language’s name selects it for the grid, and marks it current', () => {
       render(doc({ translations: [arabic, french] }), 'deliverable.translations')
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+      expect(host.querySelectorAll('.dl-tr-grid__head-name')[0]?.textContent).toBe('Arabic')
       const names = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__name')]
       act(() => names[1]!.click())
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
+      expect(host.querySelectorAll('.dl-tr-grid__head-name')[0]?.textContent).toBe('French')
       expect(names[1]?.getAttribute('aria-current')).toBe('true')
       expect(names[0]?.getAttribute('aria-current')).toBeNull()
     })
@@ -694,7 +694,7 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(name?.textContent).toBe('Arabic')
       expect(name?.tagName).toBe('BUTTON')
       expect(host.querySelector('.dl-tr-lang input')).toBeNull()
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('Arabic')
+      expect(host.querySelectorAll('.dl-tr-grid__head-name')[0]?.textContent).toBe('Arabic')
     })
 
     it('picking a language in the add picker calls onAddTranslation with its code and name', () => {
@@ -809,14 +809,20 @@ describe('translations of the script, aligned by section and paragraph', () => {
   describe('the grid: column heads, section groups, and aligned pairs', () => {
     it('names the two columns — the script, and the selected language', () => {
       render(doc({ translations: [arabic] }), 'deliverable.translations')
-      const heads = [...host.querySelectorAll('.dl-tr-grid__head')].map((el) => el.textContent)
-      expect(heads).toEqual(['Original (the script)', 'Arabic'])
+      // The right-hand head's own NAME span (`.dl-tr-grid__head-name`) — the head
+      // itself also carries the write-back hint (ADR 0079) beneath the name now, so
+      // its whole textContent is no longer just the language.
+      const names = [...host.querySelectorAll('.dl-tr-grid__head-name')].map((el) => el.textContent)
+      expect([host.querySelector('.dl-tr-grid__head')?.textContent, ...names]).toEqual([
+        'Original (the script)',
+        'Arabic',
+      ])
     })
 
     it('falls back to "Untitled language" as the right-hand head when the name is blank', () => {
       render(doc({ translations: [{ id: 't1', language: '', sections: {} }] }), 'deliverable.translations')
-      const heads = [...host.querySelectorAll('.dl-tr-grid__head')].map((el) => el.textContent)
-      expect(heads).toEqual(['Original (the script)', 'Untitled language'])
+      const name = host.querySelector('.dl-tr-grid__head-name')
+      expect(name?.textContent).toBe('Untitled language')
     })
 
     it('gives each script section its own group row, in script order', () => {
@@ -1233,7 +1239,7 @@ describe('translations of the script, aligned by section and paragraph', () => {
         (button) => button.textContent === 'French',
       )!
       act(() => frenchName.click())
-      expect(host.querySelectorAll('.dl-tr-grid__head')[1]?.textContent).toBe('French')
+      expect(host.querySelectorAll('.dl-tr-grid__head-name')[0]?.textContent).toBe('French')
       // The note is document-owned, not per-language — still there, unchanged.
       expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(
         'Keep the brand name untranslated.',

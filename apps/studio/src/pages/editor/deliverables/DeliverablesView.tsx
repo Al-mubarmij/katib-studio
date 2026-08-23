@@ -108,6 +108,7 @@ import { ShortFrame } from './ShortFrame'
 import { exportLabelsFor } from './exportLabels'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { WriteBackHint } from '@/shared/WriteBackHint'
 
 /**
  * The DELIVERABLES node and its children (ADR 0025) — what the edit needs, derived from
@@ -1019,7 +1020,20 @@ function Translations({
             {/* Two column heads, YouTube's and every CAT grid's own shape: which side is
                 the script, which side is the language being typed into. */}
             <div className="dl-tr-grid__head w-label">Original (the script)</div>
-            <div className="dl-tr-grid__head w-label">{selected.language.trim() || 'Untitled language'}</div>
+            <div className="dl-tr-grid__head w-label">
+              <span className="dl-tr-grid__head-name">{selected.language.trim() || 'Untitled language'}</span>
+              {/* The write-back contract (ADR 0079, IDE-042) — this grid is exactly
+                  the shape LineageLine's own document-level version answers for a
+                  derived DOCUMENT, brought down to the field: a translation's text
+                  AND a "keep verbatim" mark both write only into this grid, never
+                  into the script (`Section.body`) they sit beside. One hint at the
+                  column head, not one per row — the same standing-explanation
+                  discipline that keeps a fact stated once, not repeated down a list. */}
+              <WriteBackHint contract="local-only">
+                Local to {selected.language.trim() || 'this language'} — a translation and a keep-as-is mark
+                here never change your script.
+              </WriteBackHint>
+            </div>
             {doc.sections.map((section) => {
               // Source-change staleness (LEX-035): has the English changed since this
               // section's translation was last confirmed against it? Whole-section grain
