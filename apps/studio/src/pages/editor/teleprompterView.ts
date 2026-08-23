@@ -83,6 +83,52 @@ export const ALIGNMENTS = [
 ] as const
 export type AlignId = (typeof ALIGNMENTS)[number]['id']
 
+/**
+ * Prompter type SIZE — a continuous pt stepper, not three named steps (ADR 0084).
+ *
+ * ADR 0083's own grounding pass judged the shipped `48 / 60 / 72pt` steps as "no 4th
+ * step warranted." A later DISCOVERY pass over real prompter apps
+ * (`research/shot-type-depiction-and-prompter-font-size.md`, Q2, 2026-08-23) found that
+ * call too narrow: EVERY app checked ships a continuous control (a slider, or a ±
+ * stepper — Teleprompter Pro, VideoMyJob), because the right size depends on the
+ * reader's distance from the screen, which the studio cannot know. The three fixed
+ * steps are replaced by a `− 48 pt +` stepper, the familiar numeric-readout-with-±-
+ * buttons shape (Google Docs' / Word's own font-size control).
+ *
+ * The default (48pt) and the pt→px ratio (×4/3, i.e. 48pt → 64px, unchanged from the
+ * three old steps) both carry over — only the SHAPE of the control changed. The range
+ * (24–120pt) is a deliberately wide, sane band, not a third guessed number: no
+ * published prompter app states hard min/max figures (the research's honest gap), so
+ * the floor is low enough for a laptop screen held close and the ceiling high enough
+ * for genuine distance reading (see ADR 0084 for the exact reasoning).
+ */
+export const SIZE_MIN_PT = 24
+export const SIZE_MAX_PT = 120
+export const SIZE_STEP_PT = 4
+export const SIZE_DEFAULT_PT = 48
+
+/** The pt→px ratio the three old named steps rendered at (48pt → 64px) — unchanged. */
+const SIZE_PT_TO_PX = 4 / 3
+
+/** Clamp a pt value to the stepper's floor and ceiling — the guard both ends need. */
+export function clampSizePt(pt: number): number {
+  return Math.min(SIZE_MAX_PT, Math.max(SIZE_MIN_PT, pt))
+}
+
+/**
+ * Move one step (+1 bigger, −1 smaller) along the pt range, clamped at both ends —
+ * the same shape `stepSpeed` above takes for the speed ladder, so a press at either
+ * end is a no-op rather than an out-of-range value.
+ */
+export function stepSizePt(pt: number, direction: 1 | -1): number {
+  return clampSizePt(pt + direction * SIZE_STEP_PT)
+}
+
+/** The rendered px for a pt size — the one ratio every size, named or stepped, used. */
+export function sizePxOf(pt: number): number {
+  return Math.round(pt * SIZE_PT_TO_PX)
+}
+
 /** ChipRadioGroup option lists — id + label only, so the extra fields never leak into the control. */
 export const SPEED_OPTIONS = SPEEDS.map((step) => ({ id: step.id, label: step.label }))
 export const LINE_SPACING_OPTIONS = LINE_SPACINGS.map((step) => ({ id: step.id, label: step.label }))

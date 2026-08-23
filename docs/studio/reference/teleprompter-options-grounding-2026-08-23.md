@@ -1,5 +1,15 @@
 # Teleprompter view options, "Elgato-style" — grounding, 2026-08-23
 
+> **Superseded 2026-08-23 (research, ADR 0084).** Every "Size (unchanged, no new mapping
+> needed)" / "no 4th step warranted" line below judged the shipped three fixed type-size
+> steps (48/60/72pt) as already correct, on the narrower four-app pass available at the
+> time. A follow-up DISCOVERY pass focused specifically on font-size controls
+> (`research/shot-type-depiction-and-prompter-font-size.md`, Q2) found that call too
+> narrow: all five apps it checked ship a continuous size control (a slider, or a ±
+> stepper), never a closed named set. ADR 0084 replaces the three steps with a `− 48 pt
+> +` stepper over 24–120pt. Left standing below rather than edited, per "the owner's
+> live decisions outrank the written record" — see ADR 0084 for the full reasoning.
+
 **Grounds:** `OPEN-QUESTIONS.md` §A8 (owner-restated 2026-08-23). **Owner's words:** the
 teleprompter should have view options "like Elgato" — change the SIZE, the VIEW, the
 SPEED, "and the like" — "not necessarily all the option, just enough, or all the high-ROI

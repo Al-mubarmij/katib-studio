@@ -32,6 +32,9 @@ import {
   MEASURE_OPTIONS,
   READING_POSITION,
   READING_THEME_OPTIONS,
+  SIZE_DEFAULT_PT,
+  SIZE_MAX_PT,
+  SIZE_MIN_PT,
   SPEEDS,
   SPEED_OPTIONS,
   clockAt,
@@ -41,7 +44,9 @@ import {
   measureChOf,
   playSeconds,
   sectionIndexAt,
+  sizePxOf,
   speedFactor,
+  stepSizePt,
   stepSpeed,
   type AlignId,
   type LineSpacingId,
@@ -74,6 +79,10 @@ import './teleprompter.css'
  * measured-pace speed) and reference/teleprompter-options-grounding-2026-08-23.md maps
  * each to a shipped seam; the reading surface is Descript's/SlideModel's in-place prompter
  * and the guide chips the at-first-mention form in research/pronunciation-guides.md (§A2).
+ * The type-size STEPPER (ADR 0084) transcribes the ± control real prompter apps ship
+ * (Teleprompter Pro, VideoMyJob) — research/shot-type-depiction-and-prompter-font-size.md
+ * (Q2) — in the numeric-readout-between-±-buttons shape of Google Docs'/Word's own
+ * font-size control.
  *
  * THE VIEW OPTIONS (ADR 0083), behind a flat settings gear (transcribing PreviewLens's
  * ADR 0076 gear) and in the head: a speed MULTIPLIER over the honest clock (never a second
@@ -87,20 +96,6 @@ import './teleprompter.css'
  * plain reading preference — not a claim that beam-splitter hardware is attached. The
  * accessibility reading font (OpenDyslexic / Lexend) is a tracked follow-up (ADR 0083).
  */
-
-/**
- * The three type sizes, in the band R10 cites: 48–72pt, with the narrower broadcast
- * figure ("48 to 60 point is a safe starting range on a 1080 canvas") inside it. Three
- * named steps rather than a slider, for N1's reason for the editor width: the useful
- * range is small, and a named step is a decision a writer can repeat.
- */
-const SIZES = [
-  { id: 'small', label: '48pt', px: 64 },
-  { id: 'medium', label: '60pt', px: 80 },
-  { id: 'large', label: '72pt', px: 96 },
-] as const
-
-type SizeId = (typeof SIZES)[number]['id']
 
 interface TeleprompterLensProps {
   /** Leave the lens and put the caret in this section — the same as every read lens. */
@@ -154,10 +149,12 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const { pace, requestPaceFocus } = usePreferences()
   // 48pt is the default because it is the floor of R10's band AND the figure its
   // broadcast source calls "a safe starting range" — and because this lens lives in the
-  // studio's centre pane rather than on a 1080 canvas, so the larger two steps put very
-  // few words on a line unless the docks are out of the way. The readout below says so
-  // rather than leaving the writer to wonder.
-  const [size, setSize] = useState<SizeId>('small')
+  // studio's centre pane rather than on a 1080 canvas, so a larger default would put
+  // very few words on a line unless the docks are out of the way. The readout below
+  // says so rather than leaving the writer to wonder. The value is now a plain pt
+  // NUMBER, stepped by SIZE_STEP_PT and clamped to SIZE_MIN_PT/SIZE_MAX_PT (ADR 0084),
+  // not one of three named ids.
+  const [size, setSize] = useState<number>(SIZE_DEFAULT_PT)
   const [playing, setPlaying] = useState(false)
   // The pre-roll count before the scroll starts (null = not counting), ADR 0083 §4.
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -539,7 +536,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     )
   }
 
-  const px = SIZES.find((step) => step.id === size)?.px ?? 80
+  const px = sizePxOf(size)
   const measureCh = measureChOf(measureId)
   const lineHeightValue = lineHeightOf(lineSpacingId)
   const factor = speedFactor(speedId)
@@ -570,18 +567,33 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         <button type="button" className="ed-control" onClick={backToTop}>
           Back to the top
         </button>
+        {/* The type-size STEPPER (ADR 0084) — a numeric pt readout between − and +
+            buttons, the Google Docs / Word font-size control's own shape, over a wide
+            24–120pt range rather than three named steps. The group keeps the exact
+            aria-label the three old chips carried, so nothing about its accessible
+            name changed. */}
         <span className="tp-sizes" role="group" aria-label="Prompter type size">
-          {SIZES.map((step) => (
-            <button
-              key={step.id}
-              type="button"
-              className="ed-control tp-size"
-              aria-pressed={size === step.id}
-              onClick={() => setSize(step.id)}
-            >
-              {step.label}
-            </button>
-          ))}
+          <button
+            type="button"
+            className="ed-control tp-size-step"
+            aria-label="Decrease type size"
+            onClick={() => setSize((pt) => stepSizePt(pt, -1))}
+            disabled={size <= SIZE_MIN_PT}
+          >
+            −
+          </button>
+          <span className="tp-size-readout" aria-live="polite">
+            {size} pt
+          </span>
+          <button
+            type="button"
+            className="ed-control tp-size-step"
+            aria-label="Increase type size"
+            onClick={() => setSize((pt) => stepSizePt(pt, 1))}
+            disabled={size >= SIZE_MAX_PT}
+          >
+            +
+          </button>
         </span>
         <span className="tp-sections" role="group" aria-label="Jump to section">
           <button

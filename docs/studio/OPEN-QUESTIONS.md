@@ -37,7 +37,12 @@ VIEW** (absent today) and an adjustable **SPEED**, with size already partly cove
 **Grounded (2026-08-23, `reference/teleprompter-options-grounding-2026-08-23.md`, corpus
 `research/teleprompter-apps-and-view-controls.md`).** Four real apps checked (Elgato Prompter,
 PromptSmart, Parrot, Teleprompter Pro). Findings:
-- **Size** — already covered (48/60/72pt); no 4th step warranted.
+- **Size** — already covered (48/60/72pt); no 4th step warranted. **Superseded 2026-08-23
+  (research, ADR 0084):** a follow-up DISCOVERY pass focused only on font-size controls
+  (`research/shot-type-depiction-and-prompter-font-size.md`, Q2) found every real
+  prompter app ships a CONTINUOUS size control (a slider or a ± stepper), never a closed
+  named set — this call was too narrow. Built as a `− 48 pt +` stepper, 24–120pt, in
+  ADR 0084.
 - **Speed** — BUILD it, as a bounded practice **multiplier** (e.g. 0.75×/1×/1.25×/1.5×) over the
   honest speaking clock, NOT a raw number (a second absolute "speed" would fight the measured
   pace — the "two clocks disagree" failure ADR 0015 exists to prevent). Same shape as YouTube's

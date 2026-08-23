@@ -3,7 +3,12 @@ import {
   ALIGNMENTS,
   MEASURES,
   READING_POSITION,
+  SIZE_DEFAULT_PT,
+  SIZE_MAX_PT,
+  SIZE_MIN_PT,
+  SIZE_STEP_PT,
   SPEEDS,
+  clampSizePt,
   clockAt,
   currentLineIndex,
   equivalentWpm,
@@ -11,7 +16,9 @@ import {
   measureChOf,
   playSeconds,
   sectionIndexAt,
+  sizePxOf,
   speedFactor,
+  stepSizePt,
   stepSpeed,
 } from './teleprompterView'
 
@@ -96,6 +103,37 @@ describe('the reading line places the current section and the current line (ADR 
     expect(currentLineIndex(rects, 25)).toBe(0) // in the gap after line 0
     expect(currentLineIndex(rects, -5)).toBe(-1) // above every line — nothing lit
     expect(currentLineIndex(rects, 100)).toBe(2) // past the last line
+  })
+})
+
+describe('the type-size stepper is a continuous pt range, clamped at both ends (ADR 0084)', () => {
+  it('defaults to 48pt, unchanged from the three old steps', () => {
+    expect(SIZE_DEFAULT_PT).toBe(48)
+  })
+
+  it('steps by SIZE_STEP_PT in either direction', () => {
+    expect(stepSizePt(48, 1)).toBe(48 + SIZE_STEP_PT)
+    expect(stepSizePt(48, -1)).toBe(48 - SIZE_STEP_PT)
+  })
+
+  it('clamps at the floor — the − step is a no-op once the size cannot go lower', () => {
+    expect(stepSizePt(SIZE_MIN_PT, -1)).toBe(SIZE_MIN_PT)
+    expect(clampSizePt(SIZE_MIN_PT - 100)).toBe(SIZE_MIN_PT)
+  })
+
+  it('clamps at the ceiling — the + step is a no-op once the size cannot go higher', () => {
+    expect(stepSizePt(SIZE_MAX_PT, 1)).toBe(SIZE_MAX_PT)
+    expect(clampSizePt(SIZE_MAX_PT + 100)).toBe(SIZE_MAX_PT)
+  })
+
+  it('renders at the same pt→px ratio the three old named steps used', () => {
+    // 48/60/72pt rendered at 64/80/96px before ADR 0084 — the same ×4/3 ratio, now
+    // applied to every pt value the stepper can reach, not just three of them.
+    expect(sizePxOf(48)).toBe(64)
+    expect(sizePxOf(60)).toBe(80)
+    expect(sizePxOf(72)).toBe(96)
+    expect(sizePxOf(SIZE_MIN_PT)).toBe(32)
+    expect(sizePxOf(SIZE_MAX_PT)).toBe(160)
   })
 })
 

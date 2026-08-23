@@ -230,12 +230,15 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(q<HTMLElement>('.pc-mount').hidden).toBe(false)
   })
 
-  it('offers the three sizes in the cited band, and changes the type when one is picked', async () => {
+  it('starts at 48pt and steps the type size up and down with the ± stepper (ADR 0084)', async () => {
     await openPrompter()
-    expect(all('.tp-size').map((el) => el.textContent)).toEqual(['48pt', '60pt', '72pt'])
+    expect(q('.tp-size-readout').textContent).toBe('48 pt')
     const before = q<HTMLElement>('.tp-scroll').style.fontSize
-    act(() => button('72pt').click())
+    act(() => button('Increase type size').click())
+    expect(q('.tp-size-readout').textContent).toBe('52 pt')
     expect(q<HTMLElement>('.tp-scroll').style.fontSize).not.toBe(before)
+    act(() => button('Decrease type size').click())
+    expect(q('.tp-size-readout').textContent).toBe('48 pt')
   })
 
   it('labels its pace an estimate and names the wpm, rather than printing a spec', async () => {

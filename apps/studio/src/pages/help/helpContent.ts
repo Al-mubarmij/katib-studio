@@ -1083,8 +1083,8 @@ const TELEPROMPTER: HelpPage = {
           note: 'Scrolls the whole script in exactly the time the speaking clock says it takes. That is the same estimate the status bar and the chapters use, not a second one — change your pace in Preferences and this changes with it.',
         },
         {
-          term: '48pt · 60pt · 72pt',
-          note: 'The band prompter guides actually give, with broadcast’s own narrower figure inside it. Three named steps rather than a slider, because the useful range is small.',
+          term: '− 48 pt +',
+          note: 'The type-size stepper. Starts at 48pt and moves by 4pt a press, from 24pt up to 120pt — real prompter apps all give a continuous size control rather than a few fixed steps, because the right size depends on how far you are from the screen.',
         },
         {
           term: '“About N words a screen”',
