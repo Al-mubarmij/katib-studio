@@ -20,6 +20,12 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 ## Verified current state — 2026-08-23 (SESSION WIND-DOWN)
 
+> **★ SESSION FINAL STATE (read this first).** HEAD `0a7ec9e`, tree CLEAN, all on `main`, no worktrees, **full gate GREEN** (1062 core + 1526 studio · lint · build · Feature Register · a11y · `git diff --check`). **19 feature/fix units shipped this session** (ADRs 0084–0099 incl. delivery-marks ADR 0091 pieces 1–2, plus the 0078 and 0085 addenda).
+>
+> **★ THE INFRA-STALL IS DIAGNOSED AND MITIGATED — apply this to every future build agent.** Delegated build agents hang on two things: **(a) starting a browser / dev server to "verify" (do NOT — the gate is the only check the agent runs; visual verification is the orchestrator's job), and (b) very large monolithic edits.** The fix, proven this session: **brief every build agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** With that, the **delivery-marks family that hung TWICE as a monolith shipped cleanly as pieces**: **emphasis mark (0091 pc1)** and **breath mark (0091 pc2, a `/` point-widget, §A9 resolved display-only)** are IN. When an agent does hang, its worktree WIP is often complete — salvage it (`git -C <worktree> status`) rather than rebuild. macOS has no `timeout`; use `gtimeout` or none.
+>
+> **★ REMAINING of P7 Feature C:** the **cue mark (piece 3)** — per the grounding a cue is just an existing COMMENT, so likely no new build, only docs — and **teleprompter display of the breath mark** (canvas-only today; a small follow-on, named in ADR 0091). **Shelf→Panel rename (P10 item 1) is BLOCKED on owner decision §A11** ("Panel" already means "any docked pane" — a real one-word-one-thing collision the agent correctly refused to override); its sibling **sticky-head fix (ADR 0098) shipped**. Everything else remaining (the `▸`-separator sweep, P11 exceptions+RhythmTab, P7 rundown form, P8 per-recipient + per-language captions, the localization build, P9 seed forks, P13 acceptance) is grounded/owner-gated per the map below.
+
 > **[LATEST — 2026-08-23] ADR 0091 PIECE 2 SHIPPED — THE BREATH MARK.** Built standalone
 > in its own worktree, gate green (typecheck all 4 workspaces · 1062 core (27 new) +
 > 1526 studio tests · lint · build · Feature Register · `studio:a11y` ·
