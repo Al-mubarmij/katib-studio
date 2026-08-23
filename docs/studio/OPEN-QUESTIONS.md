@@ -307,7 +307,15 @@ is dismissible, so nothing is unreachable for long, but a notice that hides a co
 surface it is not about needs its own small design decision (push-down versus overlay).
 Not decided in passing during F5.
 
-### B7d. The File menu is taller than a 720px viewport, and cannot scroll — pre-existing, found by ADR 0049's walkthrough
+### B7d. The File menu is taller than a 720px viewport, and cannot scroll — ALREADY FIXED (ADR 0096); this row was stale
+
+**RESOLVED — the fix already shipped; this row was never updated.** Verified at HEAD `fb0f9b3`
+(2026-08-23): `menubar.css`'s `.ed-menu-drop` carries `max-block-size: calc(100vh - 16px)`
+and `overflow-y: auto` (lines 84–85), and `MenuBar.tsx` calls `scrollIntoView({ block:
+'nearest' })` on the roving keyboard focus — **exactly this row's own "to close it."** It
+landed in **ADR 0096** (P10 chrome honesty, commit `b5d0fe7`, "File-menu scroll"), and this
+entry simply was not moved when it did. No code action; kept here as a record of the stale
+finding until it is moved to §C. The original finding, for provenance:
 
 At 1280×720 the File dropdown measures 773px: clamped to the top it covers the menu bar
 including its own trigger, `Preferences… ⌘,` renders entirely below the fold and
@@ -373,7 +381,19 @@ off a standing route (ADR 0013 tension). **To close it:** clear the tree selecti
 the shown surface has no row, or give Hand off a row — a small design decision, not a
 patch.
 
-### B7i. "Open" on a zero-document project is a silent no-op — ADR 0049's family, found by F6's walkthrough
+### B7i. "Open" on a zero-document project — NOT a no-op at HEAD; the finding was the harness's toast blindness
+
+**RESOLVED — the code already says something; F6's "says nothing" was almost certainly a
+harness artifact.** Verified at HEAD `fb0f9b3` (2026-08-23): `openProject`
+(`StudioProvider.tsx:2301`) reads `documentsInProjectOrder(projectId)[0]`, and when there
+is none it `setNotice(infoNotice('That project has no documents yet. Add one to start
+writing.'))` and returns — a plain spoken reason, not a silent no-op. This has been the
+behaviour since Phase 1 (`0969ee0`, 8 days ago), which PREDATES F6's finding — so F6's
+"does nothing and says nothing" is the exact toast-auto-dismiss blindness HANDOFF constraint
+7 records (a short-lived notice is gone before the browser pane observes it), not a real
+defect. The "say why" resolution the row itself offered is already how it behaves, done as
+the front door's own info notice rather than a greyed button. No code action; kept here
+until moved to §C. Original finding, for provenance:
 
 In the Library, `Open` on a blank project with no documents does nothing and says
 nothing (positive control: the identical click on a one-document project opened it).
