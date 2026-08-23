@@ -197,10 +197,11 @@ follow-up) should let the writer override it regardless.
 2. **A language picker on the Hand-off surface.** The default (predominantly-Arabic →
    Arabic) exercises the machinery but gives the writer no override.
 3. **`publishIndexHtml`'s own manifest table** — not reversed for RTL (see §3 above).
+   _Closed by ADR 0104 (2026-08-23)._
 4. **Chapter times / `paceBasis`** — not localized (see §4 above; a real cross-surface
    decision, not a build detail).
 5. **Month names in the index page's date sentence** — digits localize, the month name
-   does not.
+   does not. _Closed by ADR 0104 (2026-08-23)._
 6. **The near-duplicate shot-list note** (`DeliverablesProfile.shotListNote` vs.
    `shotListHtml`'s own separately-worded note, assessment §1b/§5.5) — left as found;
    not part of this pass, and now needs the Arabic version of both if merged later.

@@ -77,6 +77,11 @@ import { type StudioDocument } from './document'
 import { type Format } from './types'
 import { escapeHtml, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
+// The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
+// in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
+// an `Intl`-rendered Arabic month name actually came out in Arabic script, rather than
+// trusting a new regex (ADR 0104).
+import { arabicScriptShare } from './searchNormalization'
 
 /* ---- the recipe: what a handoff folder holds (shapes only; the DATA is a pack) --- */
 
@@ -655,7 +660,27 @@ export function publishableItems(
 // with zero modified assertions. The revision bumps anyway per ADR 0021 §5: it changes
 // the bytes for a writer who picks Arabic, which is a behaviour change even though the
 // CURRENT English default's bytes do not move.
-const PUBLISH_BUILDER_REVISION = '2026-08-23j'
+// 2026-08-23k: hand-off packet localization TAIL (ADR 0104, closing ADR 0101's own
+// "what remains" #3 and #5) — an ELEVENTH behaviour change the same day, so the
+// revision takes the next `k` suffix (ADR 0021 §5). Two fixes, both scoped to
+// `publishIndexHtml`'s own `00-START-HERE.html`, both applied only for an RTL/Arabic
+// packet: (1) the index page's own hand-built manifest table (File / What it is /
+// SHA-256) now reverses its header/row cell arrays in code for RTL, mirroring
+// `deliverableExports.ts`'s `tablePage()` reversal exactly (same `reorder` technique),
+// closing the one table ADR 0101 left relying on `dir="rtl"` alone; (2)
+// `publishGeneratedAtDisplay`'s date sentence now renders the month name in Arabic too
+// (`arabicMonthName`, `Intl` locale `'ar'` with `calendar: 'gregory'` pinned explicitly
+// so an Arabic locale never silently defaults to the Hijri calendar), with a fixed
+// 12-entry Arabic Gregorian month map as a fallback if the runtime's `Intl` data cannot
+// render Arabic — checked with the studio's own `arabicScriptShare` detector rather
+// than trusted blindly. ENGLISH PACKETS ARE UNCHANGED, BYTE FOR BYTE: both fixes are
+// gated on `language.dir === 'rtl'`/`language.code === 'ar'` respectively, and the
+// English branch of each touched function is untouched code — verified by the full
+// pre-existing `publish.test.ts` suite passing with zero modified assertions, plus this
+// pass's own new default-vs-explicit-English equality assertions. The revision bumps
+// anyway per ADR 0021 §5: it changes the bytes for a writer who picks Arabic, which is
+// a behaviour change even though the CURRENT English default's bytes do not move.
+const PUBLISH_BUILDER_REVISION = '2026-08-23k'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -899,6 +924,51 @@ export interface PublishIndexOptions {
 }
 
 /**
+ * MSA Gregorian month names, short/long alike (Arabic has no separate abbreviated
+ * month form the way "Aug" shortens "August" — `Intl`'s `month: 'long'` and `'short'`
+ * render identically). Index 0 is January, matching `Date.prototype.getMonth()`. Used
+ * only as `arabicMonthName`'s fallback, when the runtime's own `Intl` data cannot
+ * produce Arabic-script output (ADR 0104) — verified locally against this repo's own
+ * Node build that the primary `Intl` path already works (`research/rtl-and-localization.md`),
+ * so this map exists for a runtime with thinner ICU data, not for here.
+ *
+ * **Not checked by a native Arabic speaker.** Same flag as the rest of `PUBLISH_CHROME_AR`
+ * (ADR 0101): confirm before a real Arabic delivery relies on it.
+ */
+const ARABIC_GREGORIAN_MONTHS: readonly string[] = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+]
+
+/**
+ * The Arabic Gregorian month name for `date` (ADR 0104, closing ADR 0101 "what
+ * remains" #5). `Intl`-first: `calendar: 'gregory'` is pinned EXPLICITLY, because an
+ * Arabic `Intl` locale can default to the Hijri (Islamic) calendar on some platforms —
+ * a video production team expects Gregorian dates, and a silent Hijri date would be a
+ * far worse surprise than an unlocalized month name ever was.
+ *
+ * The `Intl` result is checked with the studio's own already-shipped Arabic-script
+ * detector (`arabicScriptShare`) rather than trusted blindly, because some Node ICU
+ * builds fall back to Latin for locales they lack data for — this packet must never
+ * ship a half-Latin date sentence. `viaIntl` is used only when it actually contains
+ * Arabic-script letters; `ARABIC_GREGORIAN_MONTHS` stands in otherwise.
+ */
+function arabicMonthName(date: Date): string {
+  const viaIntl = date.toLocaleString('ar', { calendar: 'gregory', month: 'long' })
+  return arabicScriptShare(viaIntl) > 0 ? viaIntl : (ARABIC_GREGORIAN_MONTHS[date.getMonth()] ?? viaIntl)
+}
+
+/**
  * `generatedAt`, formatted for a human to read on the index page — not the raw
  * `new Date().toISOString()` string the studio stamps everywhere internally
  * (C-083.13). The same in-house pattern the rest of the app already reads dates with
@@ -908,14 +978,37 @@ export interface PublishIndexOptions {
  * different, unrelated clock from what a human reads in this one sentence.
  *
  * `language` picks the numeral family (ADR 0101, LEX-015): Arabic-Indic digits for an
- * Arabic packet, otherwise unchanged. `toLocaleString`'s own month name is NOT
- * translated here — `Intl`'s locale-driven month names are a separate mechanism from
- * `toNumerals`'s digit-only map, and mixing an Arabic month name into an
- * otherwise-untranslated date risks a half-translated sentence; left as remaining work.
+ * Arabic packet, otherwise unchanged. For Arabic, the month name is ALSO localized now
+ * (ADR 0104): `toLocaleString`'s locale-driven month name and `toNumerals`'s digit-only
+ * map are still two separate mechanisms — this just calls both, instead of only one,
+ * so the sentence is not left half-translated. The English/default path is byte-for-byte
+ * unchanged from before ADR 0104.
  */
 function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguage): string {
   const date = new Date(generatedAt)
   if (Number.isNaN(date.getTime())) return generatedAt
+  if (language.code === 'ar') {
+    // One `Intl` call for the whole sentence, in the Arabic locale, rather than
+    // hand-splicing an Arabic month into an English-locale string — `hour`/`minute`
+    // then read in Arabic too (e.g. "م" for "مساءً" instead of "PM"), which is a
+    // natural consequence of using the correct locale, not a separate fix.
+    const display = date.toLocaleString('ar', {
+      calendar: 'gregory',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    // Same Arabic-script check as `arabicMonthName` — if the whole-sentence Intl call
+    // did not actually render Arabic (thin ICU data), fall back to a sentence built
+    // from the verified-safe month map plus an English-locale day/hour/minute, so the
+    // month is still correct even in that degraded case.
+    const safe =
+      arabicScriptShare(display) > 0
+        ? display
+        : `${arabicMonthName(date)} ${date.toLocaleString('en', { day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+    return localizeDigits(safe, language)
+  }
   const display = date.toLocaleString([], {
     month: 'short',
     day: 'numeric',
@@ -941,6 +1034,16 @@ function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguag
 export function publishIndexHtml(options: PublishIndexOptions): string {
   const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
   const chrome = options.chrome ?? DEFAULT_PUBLISH_CHROME
+  // Same reversal technique `deliverableExports.ts`'s `tablePage()` already uses for
+  // every OTHER packet table (ADR 0101 §3f, closing ADR 0101 "what remains" #3): a live
+  // W3C issue (w3c/html#820, `research/rtl-and-localization.md`) documents that
+  // `dir="rtl"` alone is honoured for a table's COLUMN order by Blink/WebKit but not by
+  // Gecko/legacy Edge, which apply it only per cell — so this hand-built manifest table
+  // reverses its own header/row cell arrays in code for RTL, rather than trusting the
+  // browser to flip them. Returns the SAME array reference when not RTL — no allocation,
+  // no behaviour change, for the default (English) path.
+  const rtl = language.dir === 'rtl'
+  const reorder = <T,>(cells: readonly T[]): readonly T[] => (rtl ? [...cells].reverse() : cells)
   const documentParts = options.parts.filter((part) => part.job !== true)
   const many = documentParts.length > 1
   const sections = options.parts
@@ -968,22 +1071,26 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // doc comment states: a group note repeated identically against six
                   // unrelated leaf names is not a description of any one of them.
                   const described = file.note ?? item.note
-                  return `<tr><td class="file"><code>${escapeHtml(
-                    shown,
-                  )}</code></td><td>${escapeHtml(described)}</td><td class="sha"><code>${escapeHtml(
-                    entry?.digest ?? '',
-                  )}</code></td></tr>`
+                  const cells = [
+                    `<td class="file"><code>${escapeHtml(shown)}</code></td>`,
+                    `<td>${escapeHtml(described)}</td>`,
+                    `<td class="sha"><code>${escapeHtml(entry?.digest ?? '')}</code></td>`,
+                  ]
+                  return `<tr>${reorder(cells).join('')}</tr>`
                 }),
             )
             .join('\n')
           if (!rows) return ''
           const path = part.folder ? `${part.folder}/${folder.name}` : folder.name
+          const headerCells = [
+            `<th scope="col">${escapeHtml(chrome.index.fileHeader)}</th>`,
+            `<th scope="col">${escapeHtml(chrome.index.whatItIsHeader)}</th>`,
+            `<th scope="col">${escapeHtml(chrome.index.sha256Header)}</th>`,
+          ]
           return [
             `<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`,
             `<p class="note">${escapeHtml(folder.label)}</p>`,
-            `<table><thead><tr><th scope="col">${escapeHtml(chrome.index.fileHeader)}</th><th scope="col">${escapeHtml(
-              chrome.index.whatItIsHeader,
-            )}</th><th scope="col">${escapeHtml(chrome.index.sha256Header)}</th></tr></thead><tbody>`,
+            `<table><thead><tr>${reorder(headerCells).join('')}</tr></thead><tbody>`,
             rows,
             '</tbody></table>',
           ].join('\n')

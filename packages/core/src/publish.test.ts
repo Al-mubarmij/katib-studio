@@ -639,6 +639,70 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
     expect(html).toContain('٢')
     expect(html).not.toMatch(/>2 documents/)
   })
+
+  // ---- ADR 0104: closing ADR 0101's own "what remains" #3 and #5 ----------------
+
+  it('reverses the manifest table’s own column order for RTL, mirroring tablePage() (ADR 0104, closing ADR 0101 §3)', () => {
+    const items: PublishItem[] = [
+      {
+        id: 'script',
+        label: 'Script',
+        note: 'The script.',
+        folder: '01-script',
+        nature: 'out',
+        files: [{ artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt' }],
+      },
+    ]
+    const manifest = [{ id: 'publish.script.teleprompter', filename: 'teleprompter.txt', digest: 'abc123' }]
+    const parts = [{ documentTitle: 'x', folder: '', items, manifest }]
+
+    const ltr = publishIndexHtml({ recipe: RECIPE, projectTitle: 'Why Chernobyl Exploded', generatedAt: NOW, parts })
+    const ltrHeaders = [...(ltr.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? '').matchAll(
+      /<th scope="col">(.*?)<\/th>/g,
+    )].map((match) => match[1])
+    expect(ltrHeaders).toEqual(['File', 'What it is', 'SHA-256'])
+    const ltrBodyRow = ltr.match(/<tbody>\s*<tr>(.*?)<\/tr>/)?.[1] ?? ''
+    expect(ltrBodyRow.indexOf('class="file"')).toBeLessThan(ltrBodyRow.indexOf('class="sha"'))
+
+    const rtl = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts,
+      language: RTL_LANGUAGE,
+      chrome: RTL_CHROME,
+    })
+    const rtlHeaders = [...(rtl.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? '').matchAll(
+      /<th scope="col">(.*?)<\/th>/g,
+    )].map((match) => match[1])
+    // The whole array reversed, in code — the same `reorder` technique
+    // `deliverableExports.ts`'s `tablePage()` already uses (ADR 0101 §3f); not left to
+    // the browser, which Gecko/legacy Edge would get wrong (w3c/html#820).
+    expect(rtlHeaders).toEqual(['SHA-256', 'What it is', 'File'])
+    const rtlBodyRow = rtl.match(/<tbody>\s*<tr>(.*?)<\/tr>/)?.[1] ?? ''
+    expect(rtlBodyRow.indexOf('class="sha"')).toBeLessThan(rtlBodyRow.indexOf('class="file"'))
+  })
+
+  it('localizes the month name in the date sentence to Arabic Gregorian — never Hijri, never Latin (ADR 0104, closing ADR 0101 §5)', async () => {
+    const { items } = await publish()
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW, // '2026-08-16T09:30:00.000Z' — August.
+      parts: [{ documentTitle: 'x', folder: '', items, manifest: [] }],
+      language: RTL_LANGUAGE,
+      chrome: RTL_CHROME,
+    })
+    // (a) an Arabic-script month name — "أغسطس" is Gregorian August.
+    expect(html).toContain('أغسطس')
+    // (b) NOT the Hijri calendar — the Hijri month for this exact date is "ربيع
+    // الأول" (verified with `date.toLocaleString('ar-u-ca-islamic', {month:'long'})`
+    // during development); spot-checking a representative spread of Hijri month names
+    // guards against a silent calendar-default regression, not just this one date.
+    expect(html).not.toMatch(/محرم|صفر|ربيع الأول|ربيع الآخر|رمضان|شوال|ذو القعدة|ذو الحجة/)
+    // (c) NOT the Latin "Aug" the English path renders.
+    expect(html).not.toMatch(/\bAug\b/)
+  })
 })
 
 /* ---- names ------------------------------------------------------------------- */

@@ -1,5 +1,34 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — HAND-OFF LOCALIZATION TAIL (ADR 0104), gate green.** Closes ADR 0101's
+own "what remains" §3 and §5 — and ONLY those two. **Piece A:** `publishIndexHtml`'s
+own hand-built manifest table (File / What it is / SHA-256) now reverses its header/row
+cell arrays for RTL in code, mirroring `deliverableExports.ts`'s `tablePage()` reversal
+exactly (same `reorder`-array technique, not reinvented) — closing the one packet table
+ADR 0101 left relying on `dir="rtl"` alone (Blink/WebKit honour it for column order,
+Gecko/legacy Edge do not, `w3c/html#820`). **Piece B:** `publishGeneratedAtDisplay`'s
+date sentence now renders the month name in Arabic too, via `date.toLocaleString('ar',
+{ calendar: 'gregory', … })` — `calendar: 'gregory'` pinned EXPLICITLY, verified against
+this repo's own Node runtime that an Arabic locale's `-u-ca-islamic` variant renders a
+completely different (Hijri) date, so the packet must never silently pick that up; the
+`Intl` result is checked with the studio's own already-shipped `arabicScriptShare`
+detector, falling back to a fixed 12-entry Arabic Gregorian month-name map
+(`ARABIC_GREGORIAN_MONTHS`) if a thinner-ICU runtime cannot render Arabic — verified
+locally that this repo's own runtime already renders it correctly (`"16 أغسطس في 1:30
+م"`), so the fallback is a safety net, not the live path here. **English packets are
+byte-for-byte unchanged** — the full pre-existing `publish.test.ts` suite, including its
+own byte-equality assertion for the default-vs-explicit-English path, passes with zero
+modified assertions. `PUBLISH_BUILDER_REVISION` `2026-08-23j` → `2026-08-23k`. New
+corpus finding added to `research/rtl-and-localization.md` in the same commit (the
+Hijri-calendar-default risk). **⚠ The Arabic month names need the same owner
+(native-speaker) verification as the rest of ADR 0101/0102.** ADR 0101 §4 (chapter
+times/`paceBasis`) and the ASCII-vs-Arabic filename question remain open, untouched by
+this pass. Gate green: `pnpm -r typecheck` (all 4 workspaces), core tests (1077, +2:
+the two new assertions in `publish.test.ts`'s existing ADR 0101 describe block), studio
+tests (1556, unchanged — this pass touches only `packages/core`), lint, build, Feature
+Register (no `FR-U###` row moved), `studio:a11y`, `git diff --check`. Full record: ADR
+0104.
+
 **2026-08-23 — P8 ITEM 4, PER-RECIPIENT PACKAGES (FILM-009, ADR 0103), gate green.**
 `PublishView.tsx`'s tick-list gains a row of three named preset buttons — **Editor
 pack**, **Translator pack**, **Captioner pack** — above the checkboxes. Each one
