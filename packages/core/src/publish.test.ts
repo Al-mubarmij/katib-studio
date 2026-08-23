@@ -22,10 +22,17 @@ import {
 import { type StudioDocument } from './document'
 import { appendToDescription, chapterLines, derivedChapters, packagingOf } from './packaging'
 import { paceBasis } from './targets'
+import { formatSeconds } from './runtime'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
 import { type DeliverableExportLabels } from './deliverableExports'
-import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE, type PublishChrome, type PublishLanguage } from './publishChrome'
+import {
+  DEFAULT_PUBLISH_CHROME,
+  DEFAULT_PUBLISH_LANGUAGE,
+  localizeDigits,
+  type PublishChrome,
+  type PublishLanguage,
+} from './publishChrome'
 
 const NOW = '2026-08-16T09:30:00.000Z'
 
@@ -569,6 +576,66 @@ describe('00-START-HERE.html', () => {
     // item's shared note — a recipe that never sets a per-file note renders exactly as
     // it did before ADR 0099.
     expect(index).toContain('One row per section.')
+  })
+})
+
+describe('the index runtime line (C-083, ADR 0105)', () => {
+  it('states a spoken document’s own estimated runtime, from the seconds it is handed', async () => {
+    const { packet, items } = await publish()
+    // A real manifest (so the part's folders render — the runtime line sits inside the
+    // document's own block); the digest itself is irrelevant to this assertion.
+    const manifest = packet.artifacts.map((artifact) => ({ id: artifact.id, filename: artifact.filename, digest: '' }))
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Script', folder: '', items, manifest, runtimeSeconds: 510 }],
+    })
+    // The studio's own m:ss formatter, wrapped in the English chrome template — an
+    // honest "about" estimate (ADR 0004), never false precision.
+    expect(html).toContain(`This script runs about ${formatSeconds(510)}.`)
+  })
+
+  it('says nothing about runtime for a part that carries none — a non-spoken document, or the job block', async () => {
+    const { items } = await publish()
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Script', folder: '', items, manifest: [] }],
+    })
+    expect(html).not.toContain('runs about')
+  })
+
+  it('renders the runtime in the packet’s delivery language, with localized digits', async () => {
+    const { packet, items } = await publish()
+    const manifest = packet.artifacts.map((artifact) => ({ id: artifact.id, filename: artifact.filename, digest: '' }))
+    const language: PublishLanguage = { code: 'ar', dir: 'rtl' }
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Script', folder: '', items, manifest, runtimeSeconds: 510 }],
+      language,
+      chrome: { ...DEFAULT_PUBLISH_CHROME, code: 'ar', dir: 'rtl' },
+    })
+    // The mechanism: the runtime figure's digits localize (Arabic-Indic here), exactly
+    // as the "Made from … on {date}" count and date already do.
+    expect(html).toContain(localizeDigits(formatSeconds(510), language))
+  })
+})
+
+describe('the shot list omits an empty file rather than shipping one headed and row-less (B11, ADR 0105)', () => {
+  it('omits shot-list.csv/.html when a spoken script has sections but no marked shot rows', async () => {
+    const { paths } = await publish(OUT_IDS, makeDocument({ deliverables: {} }))
+    expect(paths.some((path) => path.includes('shot-list.csv'))).toBe(false)
+    expect(paths.some((path) => path.includes('shot-list.html'))).toBe(false)
+  })
+
+  it('still ships the shot list when the script has real shot rows', async () => {
+    const { paths } = await publish() // the default document carries one marked shot
+    expect(paths.some((path) => path.includes('shot-list.csv'))).toBe(true)
+    expect(paths.some((path) => path.includes('shot-list.html'))).toBe(true)
   })
 })
 

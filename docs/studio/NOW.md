@@ -1,5 +1,25 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — TWO REMAINING PHASE-8 PACKET ITEMS: INDEX RUNTIME LINE + EMPTY SHOT LIST
+OMITTED (ADR 0105), gate green.** Both verified still open at HEAD; the other P8
+serializer items (6, 9, 10, 11, 13, 14, 19) were already shipped and left untouched.
+**(1) Item 8 (C-083, owner-decided §A6):** `00-START-HERE.html` now states each SPOKEN
+document's own estimated runtime line — "This script runs about {runtime}." — computed by
+`PublishView` from `documentPlayableRuntimeMinutes(doc, chapterClock.speakingWpm, format)`,
+the SAME speaking clock the chapters file uses, so the two can never disagree (ADR 0042).
+Threaded `PublishPart.runtimeSeconds` → `PublishIndexPart.runtimeSeconds` →
+`publishIndexHtml`, rendered through a new localizable `chrome.index.runtimeTemplate` with
+localized digits, an honest "about" estimate (ADR 0004); absent for a non-spoken Format and
+the job block. **(2) Item 18 (B11):** the shot-list CSV/HTML now ship only when the script
+has real shot ROWS (`shotListRows(...).length > 0`), not merely sections — a video script
+with sections but no marked passages omits the files entirely rather than handing over a
+headed, row-less CSV. `isSpokenSurface` is now exported from core. `PUBLISH_BUILDER_REVISION`
+`2026-08-23k` → `2026-08-23l` (item 1 changes the ENGLISH index bytes too). **Arabic
+`runtimeTemplate` is first-pass MSA, NOT native-speaker-verified** (same flag as ADR 0101).
+Gate green: typecheck, core tests (1077→1082, +5), studio tests (1556; standingProse's six
+`PublishView.tsx` line-refs re-lined +10 for the added compute lines — no new tests), lint,
+build, Feature Register (no `FR-U###` moved), a11y, `git diff --check`. Full record: ADR 0105.
+
 **2026-08-23 — HAND-OFF LOCALIZATION TAIL (ADR 0104), gate green.** Closes ADR 0101's
 own "what remains" §3 and §5 — and ONLY those two. **Piece A:** `publishIndexHtml`'s
 own hand-built manifest table (File / What it is / SHA-256) now reverses its header/row

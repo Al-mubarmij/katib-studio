@@ -135,6 +135,8 @@ export interface PublishChrome {
     /** The algorithm's own name — a technical identifier, not translated in any language. */
     sha256Header: string
     footer: string
+    /** `{runtime}` — a spoken document's estimated runtime line (C-083, ADR 0105). */
+    runtimeTemplate: string
   }
 }
 
@@ -226,6 +228,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     sha256Header: 'SHA-256',
     footer:
       'The SHA-256 beside each file is the checksum of that file’s own bytes — run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value, which is how you tell whether a file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
+    runtimeTemplate: 'This script runs about {runtime}.',
   },
 }
 

@@ -119,6 +119,8 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     sha256Header: 'SHA-256',
     footer:
       'القيمة المكتوبة بجانب كل ملف تحت SHA-256 هي بصمة التحقق الخاصة بمحتوى ذلك الملف بالضبط — نفّذ الأمر <code>shasum -a 256 &lt;file&gt;</code> (أو <code>Get-FileHash</code> على ويندوز) وستحصل على القيمة نفسها، وهذه هي الطريقة لمعرفة ما إذا كان الملف قد تغيّر منذ كتابته. لم يتم التحقق من صحة أي شيء في هذا المجلد؛ المصادر المذكورة هي إسنادات الكاتب فقط.',
+    // First-pass MSA, NOT native-speaker-verified (same flag as the rest of PUBLISH_CHROME_AR, ADR 0101).
+    runtimeTemplate: 'يبلغ زمن تشغيل هذا النص نحو {runtime}.',
   },
 }
 

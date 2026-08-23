@@ -183,7 +183,9 @@ they are settled with no build:
 - **C-072 — ADD a neutral "Chapter"/"Section" role** → **Phase 9** (pack-data, feeds the
   seed-structure work). Its ADR is written with the Phase 9 build.
 - **C-083 — the package index states the RUNTIME line ONLY** (skip roles, keywords, and the
-  verbatim promise) → **Phase 8** (Hand off completeness). Its ADR is written with that build.
+  verbatim promise) → **BUILT 2026-08-23 (ADR 0105).** The index states each SPOKEN
+  document's own runtime line, computed from the same speaking clock the chapters file uses
+  so the two cannot disagree (ADR 0042); roles/keywords/verbatim-promise stay out as decided.
 - **C-059 — KEEP** tick-dirtiness (a beat mark IS document state; no change).
 - **C-080 — KEEP** the held-back-by-default Hand off posture (no change).
 - **C-084 — KEEP** Shorts in/out + safe-area EXCLUDED (pre-production; no change).
@@ -191,8 +193,8 @@ they are settled with no build:
 - **C-069/C-088 — KEEP** the derived-doc "Script —"/`project-` naming, and KEEP the
   verbatim-copy notice as a transient toast (no persistent on-page line; no change).
 
-The five "keep" calls need no build and are closed here. The two build-items (C-072, C-083)
-stay listed until their phase ships, so Phase 8/9 build exactly what was decided.
+The five "keep" calls need no build and are closed here. The remaining build-item (C-072) stays
+listed until Phase 9 ships; **C-083 shipped 2026-08-23 (ADR 0105)**.
 
 - **C-059 — do craft beat-ticks mark the document "Unsaved"?** Toggling a 15-beat tick runs an
   `applyEdit`, so it dirties the document. That is coherent (a beat mark IS document state) and
@@ -367,6 +369,11 @@ Exactly the control-does-nothing family F4/F6 exist to close, but it lives in AD
 state (or grey the button with the reason), decided against the front-door research.
 
 ### B11. The packet ships a headed, row-less shot-list CSV for an unmarked script — ADR 0058
+
+**► CLOSED 2026-08-23 (ADR 0105), by Batch B's own choice (option (a)):** the shot-list
+CSV/HTML now ship only when the script has real shot ROWS (`shotListRows(...).length > 0`),
+so an unmarked video script omits the files entirely rather than handing over an empty,
+headed CSV. `PUBLISH_BUILDER_REVISION` bumped `2026-08-23k` → `2026-08-23l`.
 
 The publish recipe's "shot list ships whenever the script has sections" gate survives
 ADR 0058, but its recorded reason (one row per section, so always a real list) died

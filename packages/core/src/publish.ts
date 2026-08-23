@@ -40,7 +40,8 @@ import { type PaceDefaults } from './pace'
 // screen they were read on.
 import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
-import { deliverablesOf, screenNotesOfKind } from './documentDeliverables'
+import { deliverablesOf, screenNotesOfKind, shotListRows } from './documentDeliverables'
+import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
   captionsText,
@@ -258,7 +259,7 @@ function hasShorts(document: StudioDocument): boolean {
  * `hasScreenNotes`/`hasTerms`/`hasShorts` above already take: it is safer to omit a
  * video artifact than to hand a text document paperwork for a shoot that isn't one.
  */
-function isSpokenSurface(format: Format | null | undefined): boolean {
+export function isSpokenSurface(format: Format | null | undefined): boolean {
   return format?.editorSurface === 'teleprompter'
 }
 
@@ -389,20 +390,20 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // says the same thing without the ambiguity, and the index page names it as absent.
   'publish.deliverables.handoff': ({ document, labels, language, chrome }) =>
     editorHandoffHtml(document, labels, language, chrome).content,
-  // FORMAT-TRUE (C-082, ADR 0081), stacked on top of the pre-existing section gate:
-  // a shot list — what is on screen, what kind of footage, where it comes from — is
-  // meaningless for a Newsletter/Thread/Article, which has no camera. Beyond that,
-  // it ships whenever the script has sections. (Its rows are writer-marked passages
-  // since the ADR 0025 addendum — the "one row per SECTION" reason THAT gate was
-  // written under no longer holds, so an unmarked video script still yields the
-  // headed, row-less table. That gate is kept as shipped; changing what an unmarked
-  // VIDEO script's packet omits is a separate packet decision, B11, not this fix's.)
+  // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
+  // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
+  // which has no camera. Beyond that it ships only when the script actually HAS shot
+  // rows. Its rows are writer-marked passages since the ADR 0025 addendum, so the old
+  // "one row per SECTION" gate (`sections.length > 0`) shipped a headed, row-less CSV
+  // for a video script with sections but no marked passages — the empty-file ambiguity
+  // every sibling list already avoids (B11, closed by ADR 0105). Gated on real rows
+  // now, the same way `hasScreenNotes`/`hasShorts`/`hasTerms` gate their own siblings.
   'publish.deliverables.shot-list-csv': ({ document, labels, format, language }) =>
-    isSpokenSurface(format) && document.sections.length > 0
+    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
       ? shotListCsv(document, labels, undefined, language).content
       : '',
   'publish.deliverables.shot-list-html': ({ document, labels, format, language, chrome }) =>
-    isSpokenSurface(format) && document.sections.length > 0
+    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
       ? shotListHtml(document, labels, undefined, language, chrome).content
       : '',
   'publish.deliverables.on-screen-text-csv': ({ document, labels, language, chrome }) =>
@@ -680,7 +681,16 @@ export function publishableItems(
 // pass's own new default-vs-explicit-English equality assertions. The revision bumps
 // anyway per ADR 0021 §5: it changes the bytes for a writer who picks Arabic, which is
 // a behaviour change even though the CURRENT English default's bytes do not move.
-const PUBLISH_BUILDER_REVISION = '2026-08-23k'
+// 2026-08-23l: two remaining Phase-8 packet items (ADR 0105) — a TWELFTH behaviour
+// change the same day, next `l` suffix (ADR 0021 §5). (1) The index page states each
+// SPOKEN document's own estimated runtime line (C-083, owner-decided), computed from the
+// same speaking clock the chapters file uses so the two cannot disagree (ADR 0042), and
+// localized through the new `index.runtimeTemplate` chrome field. This DOES change the
+// English index bytes (it adds a line) — `publish.test.ts` updated accordingly. (2) The
+// shot-list CSV/HTML now ship only when the script has real shot ROWS, not merely
+// sections (B11): a video script with sections but no marked passages omits the file
+// entirely rather than handing over a headed, row-less table.
+const PUBLISH_BUILDER_REVISION = '2026-08-23l'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -908,6 +918,12 @@ export interface PublishIndexPart {
   items: readonly PublishItem[]
   /** The engine's own output manifest — filename and SHA-256, straight through. */
   manifest: readonly { id: string; filename: string; digest: string }[]
+  /**
+   * This document's own estimated runtime in seconds, for the index's runtime line
+   * (C-083, ADR 0105). Present only for a SPOKEN document; absent for a silently-read
+   * Format and for the job block, which have no runtime.
+   */
+  runtimeSeconds?: number
 }
 
 export interface PublishIndexOptions {
@@ -1101,9 +1117,21 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
       // A one-document job gets no heading of its own: the folder is the document, and
       // a heading naming it would be the only thing on the page saying so twice. The
       // JOB's own block always gets one, because it is the thing that is not a document.
+      // The runtime line (C-083, ADR 0105): a spoken document states its own estimated
+      // runtime, computed by the caller from the SAME speaking clock the chapters file
+      // uses (so the two can never disagree, ADR 0042) and rendered here through the
+      // localizable chrome template. A non-spoken document and the job block carry none.
+      const runtimeLine =
+        part.runtimeSeconds !== undefined
+          ? `<p class="note">${escapeHtml(
+              formatChromeTemplate(chrome.index.runtimeTemplate, {
+                runtime: localizeDigits(formatSeconds(part.runtimeSeconds), language),
+              }),
+            )}</p>\n`
+          : ''
       return many || part.job === true
-        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${folders}`
-        : folders
+        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${runtimeLine}${folders}`
+        : `${runtimeLine}${folders}`
     })
     .filter((block) => block.length > 0)
     .join('\n')
@@ -1192,6 +1220,12 @@ export interface PublishPart {
   packet: ProductionPacket
   /** The items that were built for it, so each artifact knows its folder. */
   items: readonly PublishItem[]
+  /**
+   * This document's own estimated runtime in seconds (C-083, ADR 0105), computed by the
+   * caller from the SAME speaking clock the chapters file uses so the two cannot
+   * disagree (ADR 0042). Present only for a SPOKEN document; absent otherwise.
+   */
+  runtimeSeconds?: number
 }
 
 export interface PublishArchiveOptions {
@@ -1336,6 +1370,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       folder: documentFolder,
       items: part.items.filter((item) => item.scope !== 'job'),
       manifest,
+      runtimeSeconds: part.runtimeSeconds,
     })
   }
 

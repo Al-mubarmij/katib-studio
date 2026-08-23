@@ -3,6 +3,8 @@ import {
   assembleProductionPacket,
   buildPublishRegistry,
   documentIsPredominantlyArabic,
+  documentPlayableRuntimeMinutes,
+  isSpokenSurface,
   publishArchive,
   publishPreflight,
   publishArchiveFilename,
@@ -487,10 +489,17 @@ export function PublishView(props: PublishViewProps) {
         })
         return
       }
+      const targetFormat = formatOf(target.formatId) ?? format
       parts.push({
         documentTitle: target.title,
         packet: assembly.packet,
         items: selectedPublishItems(options),
+        // A spoken document states its own runtime on the index (C-083, ADR 0105),
+        // computed from the SAME speaking clock the chapters file uses (chapterClock),
+        // so the index runtime and the chapters times can never disagree (ADR 0042).
+        runtimeSeconds: isSpokenSurface(targetFormat)
+          ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60)
+          : undefined,
       })
     }
     const archive = await publishArchive({
@@ -516,6 +525,7 @@ export function PublishView(props: PublishViewProps) {
     pace,
     language,
     chrome,
+    chapterClock.speakingWpm,
   ])
 
   return (
