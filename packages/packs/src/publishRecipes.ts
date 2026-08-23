@@ -305,6 +305,47 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
         'Saved versions are the document’s own history. A copy of the whole project (File ▸ Copy this project to a file) is what carries them.',
     },
   ],
+  // PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — each preset is a NAMED
+  // SUBSET of the `items` above, never a new item or file type, transcribing film/TV
+  // post-production TURNOVER practice (`research/film-post-production-turnover-packages.md`,
+  // checked 2026-08-23). This is the grounding's own recommended DEFAULT split — a
+  // different set of names, or a different item mix, is a data change here, not a
+  // rebuild; ADR 0103 flags it open to the owner's override.
+  turnoverPresets: [
+    {
+      id: 'editor',
+      label: 'Editor pack',
+      // What an editor cutting the video needs: the script to read from, the one-page
+      // handoff derived from it, the shot list, the on-screen text, the quote cards,
+      // the pronunciation guide, and the packaging item — the only place the chapter
+      // timestamps live.
+      itemIds: [
+        'script',
+        'editor-handoff',
+        'shot-list',
+        'on-screen-text',
+        'quote-cards',
+        'pronunciation',
+        'packaging',
+      ],
+    },
+    {
+      id: 'translator',
+      label: 'Translator pack',
+      // Everything that has to become another language: the script (the narration),
+      // the on-screen text (graphics and overlays), and the caption draft — not the
+      // shot list or packaging, which are the editor's own planning tools rather than
+      // words a viewer reads or hears.
+      itemIds: ['script', 'on-screen-text', 'captions'],
+    },
+    {
+      id: 'captioner',
+      label: 'Captioner pack',
+      // What a captioner needs to time and word the captions: the caption draft
+      // itself, and the script it is built from, for the exact wording.
+      itemIds: ['captions', 'script'],
+    },
+  ],
 }
 
 const RECIPES: Record<string, PublishRecipe> = {

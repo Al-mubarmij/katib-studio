@@ -1,5 +1,40 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P8 ITEM 4, PER-RECIPIENT PACKAGES (FILM-009, ADR 0103), gate green.**
+`PublishView.tsx`'s tick-list gains a row of three named preset buttons — **Editor
+pack**, **Translator pack**, **Captioner pack** — above the checkboxes. Each one
+transcribes film/TV post-production TURNOVER practice (new corpus entry
+`research/film-post-production-turnover-packages.md`, checked against two named, dated
+sources): a NAMED SUBSET of the same item list, never a new file type. `PublishRecipe`
+gains an optional `turnoverPresets?: { id, label, itemIds }[]` field
+(`packages/core/src/publish.ts`), populated as pack DATA in `LONG_VIDEO_PUBLISH_RECIPE`
+(`packages/packs/src/publishRecipes.ts`) — Editor pack ties to `script`,
+`editor-handoff`, `shot-list`, `on-screen-text`, `quote-cards`, `pronunciation`,
+`packaging`; Translator pack to `script`, `on-screen-text`, `captions`; Captioner pack
+to `captions`, `script`. A press sets the EXISTING `selection` state a hand-toggled
+checkbox already writes to (`applyPreset`), filtered through the same `availability`
+map the checklist reads, so it never ticks an empty item — a PRE-FILL, not a lock; any
+box can still be hand-adjusted after. Plain `.ed-control` buttons, not a tab strip or a
+radio group (the choice is not a persistent single state — see ADR 0103's reasoning).
+**No packet-byte change** — selection UI only, `PUBLISH_BUILDER_REVISION` unchanged.
+`PublishView.tsx` moved from `precedents.test.ts`'s EXCEPTIONS to CENSUS **before this
+build started** (already done by ADR 0088's readiness checklist) — this build adds its
+own `Precedent:` sentence citing the new corpus entry. No `FR-U###` row moved (no
+register row names this capability). Gate green: typecheck (all 4 workspaces), core
+tests (1075, unchanged), studio tests (1556, +5: a new `describe` block in
+`PublishView.test.tsx`), lint, build, Feature Register, `studio:a11y`, `git diff
+--check`. **The preset names/split are the grounding's recommended DEFAULT, flagged
+open to owner override in ADR 0103** — a different split or different names is a data
+change, not a rebuild. Full record: ADR 0103.
+
+**A pre-existing, unrelated regression was fixed in its own preceding commit.** The
+prior commit's launcher rewrite (`38a615a`) had broken three of
+`check-studio-feature-register.mjs`'s checks on `docs/studio/LAUNCHER-PROMPT.md` (a
+stale cold-start title, a hardcoded commit hash, a dropped safety sentence) — confirmed
+by `git show` to be a plain accident, not an owner decision, then fixed and committed
+separately per CLAUDE.md's "owner decisions outrank the record" rule. See ADR 0103's
+own closing note.
+
 **2026-08-23 — HAND-OFF PACKET LOCALIZATION: PACK VOCABULARY + A REAL PICKER (ADR
 0102), built standalone in its own worktree, gate green.** Closes ADR 0101's own "what
 remains" §1 (pack vocabulary) and §2 (the picker). Two new overlay catalogs in

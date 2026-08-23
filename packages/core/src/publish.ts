@@ -156,6 +156,20 @@ export interface PublishRecipe {
   items: readonly PublishItem[]
   /** What this recipe cannot include at all, and why — stated, never silent. */
   neverIncluded: readonly { label: string; reason: string }[]
+  /**
+   * Named PRESETS of `items` above — pack DATA (ADR 0002), never a hardcoded control.
+   * Each one PRE-FILLS the writer's tick-list with one recipient's named subset; it is
+   * a starting point, not a lock, so any box can still be hand-toggled afterward.
+   *
+   * Transcribes film/TV post-production TURNOVER practice: editorial hands each
+   * downstream department (sound, color, VFX) a different NAMED SUBSET of one cut,
+   * never a new file type (P8 item 4, FILM-009, ADR 0103;
+   * `research/film-post-production-turnover-packages.md`, checked 2026-08-23).
+   *
+   * Optional, and absent means exactly what shipped before this field existed: a
+   * recipe with no presets renders no preset row at all.
+   */
+  turnoverPresets?: readonly { id: string; label: string; itemIds: readonly string[] }[]
 }
 
 /* ---- what a publish serializer is handed --------------------------------------- */

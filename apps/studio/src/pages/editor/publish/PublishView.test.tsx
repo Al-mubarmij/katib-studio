@@ -494,6 +494,86 @@ describe('choosing what to hand off', () => {
   })
 })
 
+/**
+ * PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — a preset button PRE-FILLS
+ * the same `selection` state a hand-toggled checkbox writes to; it never invents a new
+ * item or a new file, only a named subset of `LONG_VIDEO_PUBLISH_RECIPE.items`. These
+ * tests read the REAL pack data, the same way the delivery-language block below reads
+ * the real Arabic catalog, so a preset naming an item the recipe no longer has is
+ * caught here rather than only in production.
+ */
+function presetButtons(): HTMLButtonElement[] {
+  return [...(host?.querySelectorAll<HTMLButtonElement>('.pb-presets__button') ?? [])]
+}
+
+function presetButton(label: string): HTMLButtonElement {
+  const button = presetButtons().find((candidate) => candidate.textContent === label)
+  if (!button) throw new Error(`no preset button labelled “${label}”`)
+  return button
+}
+
+describe('per-recipient packages (P8 item 4, FILM-009, ADR 0103)', () => {
+  it('every preset names only item ids the recipe actually has — no drift', () => {
+    const itemIds = new Set(LONG_VIDEO_PUBLISH_RECIPE.items.map((item) => item.id))
+    for (const preset of LONG_VIDEO_PUBLISH_RECIPE.turnoverPresets ?? []) {
+      for (const id of preset.itemIds) {
+        expect(
+          itemIds.has(id),
+          `preset “${preset.id}” names item “${id}”, which the recipe does not have`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('offers one plain button per named package, above the tick-list', () => {
+    render()
+    const labels = presetButtons().map((button) => button.textContent)
+    expect(labels).toEqual(['Editor pack', 'Translator pack', 'Captioner pack'])
+  })
+
+  it('a press ticks exactly its named subset, and unticks everything else the writer had not hand-toggled', () => {
+    render()
+    const preset = LONG_VIDEO_PUBLISH_RECIPE.turnoverPresets?.find((candidate) => candidate.id === 'editor')
+    if (!preset) throw new Error('no editor preset in the recipe')
+    act(() => {
+      presetButton(preset.label).click()
+    })
+    for (const item of LONG_VIDEO_PUBLISH_RECIPE.items) {
+      const box = checkbox(item.id)
+      const wanted = preset.itemIds.includes(item.id) && !box.disabled
+      expect(box.checked, item.id).toBe(wanted)
+    }
+  })
+
+  it('never ticks an item the preset names but that has nothing written into it yet', () => {
+    render()
+    // quote-cards is part of the editor preset (an editor needs them if any exist) but
+    // this fixture has written none — the same fact the "greys an item" test above
+    // already confirms leaves it disabled.
+    const preset = LONG_VIDEO_PUBLISH_RECIPE.turnoverPresets?.find((candidate) => candidate.id === 'editor')
+    expect(preset?.itemIds).toContain('quote-cards')
+    act(() => {
+      presetButton(preset?.label ?? '').click()
+    })
+    expect(checkbox('quote-cards').disabled).toBe(true)
+    expect(checkbox('quote-cards').checked).toBe(false)
+  })
+
+  it('pre-fills a starting point, never a lock — a ticked box can still be hand-toggled off afterward', () => {
+    render()
+    const preset = LONG_VIDEO_PUBLISH_RECIPE.turnoverPresets?.find((candidate) => candidate.id === 'translator')
+    if (!preset) throw new Error('no translator preset in the recipe')
+    act(() => {
+      presetButton(preset.label).click()
+    })
+    expect(checkbox('script').checked).toBe(true)
+    act(() => {
+      checkbox('script').click()
+    })
+    expect(checkbox('script').checked).toBe(false)
+  })
+})
+
 /* ---- the packet's own delivery language (ADR 0101/0102) ---------------------------
  *
  * End to end, through the REAL Arabic catalog (`@katib/packs`'s `publishChromeFor`,

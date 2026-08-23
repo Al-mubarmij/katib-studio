@@ -20,7 +20,7 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 ## Verified current state — 2026-08-23 (autonomous overnight drive)
 
-> Always read HEAD from `git log`, not this file. **HEAD `3141e12`, tree CLEAN, all on `main`, no worktrees, full gate GREEN** (1075 core + 1551 studio tests · lint · build · Feature Register · a11y · `git diff --check`). This block is the concise map; **each shipped unit's authoritative record is its own ADR in [`decisions/`](decisions/)** — this file no longer keeps a per-unit log (it had grown to ~36k words of duplicated bullets; consolidated 2026-08-23).
+> Always read HEAD from `git log`, not this file. **Tree CLEAN, all on `main`, no worktrees, full gate GREEN** (1075 core + 1556 studio tests · lint · build · Feature Register · a11y · `git diff --check`). This block is the concise map; **each shipped unit's authoritative record is its own ADR in [`decisions/`](decisions/)** — this file no longer keeps a per-unit log (it had grown to ~36k words of duplicated bullets; consolidated 2026-08-23).
 
 **This session shipped 23 feature/fix units (ADRs 0084–0102, plus the 0078 and 0085 addenda).** Highlights:
 - **The owner's two original asks:** teleprompter **font-size stepper** (0084); **serious storyboard shot-frames** (0085 + addendum) — which set a durable **"serious/premium register — no emoji, cartoon, or playful shapes"** principle (memory `owner-serious-premium-register`, for a non-US/MENA professional audience).
@@ -35,7 +35,7 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 **★ WHAT REMAINS (all grounded — specs in [`reference/`](reference/) `p{7,8,9,10,11}-grounding-2026-08-23.md` + the dated assessments; decisions tracked in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md)).**
 - **Needs an OWNER DECISION first:** the **P7 rundown** view — its real convention is a TABLE, so build it as a table, but its placement (a read lens vs. the Shelf) wants a call; the **Shelf→Panel** rename — **BLOCKED, §A11**: "Panel" already means "any docked pane," so keeping "Shelf" is a valid resolution; the **P9 seed** shape (blank/opt-in — the cross-tool standard — vs. the current guided Hook/Context/Payoff/CTA skeleton); the **localization filename** call (ASCII-slug default vs. Arabic, which breaks cross-platform ZIP tooling); and **verifying the first-pass Arabic**.
-- **Buildable now (grounded, no decision needed):** **P8 per-recipient packages** and per-language caption files; the **localization tail** (the index-manifest table's own column reversal, Latin month names); the **`▸`→`>` separator sweep** (cosmetic, ~45 sites — do in chunks); the **RhythmTab placement** follow-up (ProWritingAid is the cited precedent).
+- **Buildable now (grounded, no decision needed):** per-language caption files; the **localization tail** (the index-manifest table's own column reversal, Latin month names); the **`▸`→`>` separator sweep** (cosmetic, ~45 sites — do in chunks); the **RhythmTab placement** follow-up (ProWritingAid is the cited precedent). **P8 per-recipient packages shipped 2026-08-23 (ADR 0103)** — three named preset buttons (Editor/Translator/Captioner pack) on the Hand-off tick-list.
 - **P13 — end-to-end acceptance:** one real English + one real Arabic YouTube project, idea → Hand off, fresh-browser verified — do this once the above land; it closes the goal.
 
 ## Stop boundary

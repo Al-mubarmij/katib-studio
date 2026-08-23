@@ -75,7 +75,10 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  * 0101/0102) transcribes this same view's OWN Register/Numerals `<select>` precedent —
  * a `w-label` beside a native `<select>` — which `DeliverablesView.tsx`'s Translations
  * node already ships; grounded in
- * `reference/handoff-packet-localization-assessment-2026-08-23.md` §4 item 6.
+ * `reference/handoff-packet-localization-assessment-2026-08-23.md` §4 item 6. The
+ * preset buttons above the tick-list (ADR 0103) transcribe film/TV TURNOVER practice —
+ * each recipient gets a NAMED SUBSET of one cut, never a new file type — checked in
+ * `research/film-post-production-turnover-packages.md`.
  */
 
 /** One document in the job, as the scope list needs to see it. */
@@ -298,6 +301,21 @@ export function PublishView(props: PublishViewProps) {
     })
     setOutcome({ kind: 'idle' })
   }, [])
+
+  /**
+   * PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — a preset PRE-FILLS
+   * `selection` from its named subset; it does not lock anything, so every box stays
+   * hand-toggleable afterward through `toggle` above. Filtered through `availability`
+   * (the SAME map the checklist and the checkboxes already read) so a preset never
+   * ticks an item that has nothing written into it yet.
+   */
+  const applyPreset = useCallback(
+    (itemIds: readonly string[]) => {
+      setSelection(new Set(itemIds.filter((id) => availability.get(id) === true)))
+      setOutcome({ kind: 'idle' })
+    },
+    [availability],
+  )
 
   /**
    * `FR-U059` — THE REPORT YOU READ BEFORE YOU HAND OFF (ADR 0036 §5).
@@ -676,6 +694,30 @@ export function PublishView(props: PublishViewProps) {
             ? 'The same choice applies to every document you hand off.'
             : `From the document ${doc.title || 'Untitled'}.`}
         </p>
+        {/* PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103, see the file head) —
+            each button PRE-FILLS the tick-list below with a named subset of the SAME
+            items every checkbox already ticks from; it changes which boxes start
+            ticked, never what a ticked box produces. Hidden entirely when the recipe
+            declares no presets, exactly as every other optional recipe field already
+            behaves in this view. */}
+        {recipe.turnoverPresets && recipe.turnoverPresets.length > 0 ? (
+          <div className="pb-presets" role="group" aria-label="Package for">
+            {recipe.turnoverPresets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="ed-control pb-presets__button"
+                title={`Tick: ${preset.itemIds
+                  .map((id) => recipe.items.find((item) => item.id === id)?.label)
+                  .filter((label): label is string => Boolean(label))
+                  .join(', ')}`}
+                onClick={() => applyPreset(preset.itemIds)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {recipe.folders.map((folder) => {
           const items = recipe.items.filter((item) => item.folder === folder.name)
           if (items.length === 0) return null

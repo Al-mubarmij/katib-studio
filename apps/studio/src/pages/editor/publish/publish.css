@@ -82,6 +82,20 @@
   margin: 0 0 var(--w-space-2);
 }
 
+/* PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — plain `.ed-control` buttons
+   in a row, above the tick-list they pre-fill. Not a tab strip and not a radio group
+   (see the file head): this sets a value once, it does not switch a view or stay a
+   persistent choice, so it takes no role beyond the plain group it already is. */
+.pb-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin: 0 0 var(--w-space-4);
+}
+.pb-presets__button {
+  flex: none;
+}
+
 .pb-items {
   margin: 0;
   padding: 0;
