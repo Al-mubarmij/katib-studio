@@ -1,5 +1,6 @@
-import { type DeliverableExportLabels } from '@katib/core'
+import { type DeliverableExportLabels, type PublishLanguage } from '@katib/core'
 import {
+  deliverablesVocabOverlayFor,
   deliveryMarkLabel,
   footageTypeLabel,
   screenNoteSpecFor,
@@ -14,28 +15,42 @@ import {
  * what words a file needs, the pack owns what those words are, and this thin function
  * — in the app, where both are already in scope — hands one to the other. The same
  * seam `ChapterClock` and `ChapterRules` use for packaging.
+ *
+ * `language` (ADR 0101 §1a follow-up) is OPTIONAL and defaults to the profile's own
+ * English fields, exactly as before — a caller that never mentions a language (every
+ * caller before this parameter existed, and the Deliverables node's own download
+ * buttons today) gets byte-identical labels. When a catalogued language IS given (only
+ * `'ar'` today, `deliverablesVocab.ts`), each field is overlaid from that catalog with
+ * the profile's own English value as the per-field fallback, so an id the overlay does
+ * not name (should the catalog ever fall behind the profile) still resolves rather than
+ * silently disappearing.
  */
-export function exportLabelsFor(profile: DeliverablesProfile): DeliverableExportLabels {
+export function exportLabelsFor(
+  profile: DeliverablesProfile,
+  language?: PublishLanguage,
+): DeliverableExportLabels {
+  const overlay = deliverablesVocabOverlayFor(profile.id, language?.code)
   return {
-    shotColumns: profile.shotColumns,
-    footageTypeLabel: (id) => footageTypeLabel(profile, id),
-    deliveryMarkLabel: (id) => deliveryMarkLabel(profile, id),
+    shotColumns: overlay?.shotColumns ?? profile.shotColumns,
+    footageTypeLabel: (id) => overlay?.footageTypes[id] ?? footageTypeLabel(profile, id),
+    deliveryMarkLabel: (id) => overlay?.deliveryMarks[id] ?? deliveryMarkLabel(profile, id),
     hasDeliveryMarks: profile.deliveryMarks.length > 0,
     screenNoteLabels: (kind) => {
       const spec = screenNoteSpecFor(profile, kind)
+      const translated = overlay?.screenNotes[kind]
       return {
-        label: spec?.label ?? kind,
-        primaryLabel: spec?.primaryLabel ?? '',
-        secondaryLabel: spec?.secondaryLabel ?? '',
-        scriptCue: spec?.scriptCue ?? '',
+        label: translated?.label ?? spec?.label ?? kind,
+        primaryLabel: translated?.primaryLabel ?? spec?.primaryLabel ?? '',
+        secondaryLabel: translated?.secondaryLabel ?? spec?.secondaryLabel ?? '',
+        scriptCue: translated?.scriptCue ?? spec?.scriptCue ?? '',
       }
     },
     captions: {
       charactersPerLine: profile.captions.charactersPerLine.value,
       linesPerCaption: profile.captions.linesPerCaption.value,
-      untimedNote: profile.captions.untimedNote,
-      handoffNote: profile.captions.handoffNote,
+      untimedNote: overlay?.captions.untimedNote ?? profile.captions.untimedNote,
+      handoffNote: overlay?.captions.handoffNote ?? profile.captions.handoffNote,
     },
-    shortColumns: profile.shortColumns,
+    shortColumns: overlay?.shortColumns ?? profile.shortColumns,
   }
 }

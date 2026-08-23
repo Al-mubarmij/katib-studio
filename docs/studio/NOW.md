@@ -1,5 +1,35 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — HAND-OFF PACKET LOCALIZATION: PACK VOCABULARY + A REAL PICKER (ADR
+0102), built standalone in its own worktree, gate green.** Closes ADR 0101's own "what
+remains" §1 (pack vocabulary) and §2 (the picker). Two new overlay catalogs in
+`@katib/packs`, the same "English default, language overlay" posture `publishChrome.ts`
+already uses: `deliverablesVocab.ts` (shot-list/shorts column headers, all ten footage
+types, all seven delivery marks, both screen-note kinds' labels, and the two caption
+sentences that reach a delivered file — `exportLabelsFor` in
+`apps/studio/src/pages/editor/deliverables/exportLabels.ts` gained an optional
+`language` parameter that overlays them), and `publishRecipeVocab.ts` (the
+`PublishRecipe`'s own folder labels, item labels/notes, per-file notes, `blurb` and
+`neverIncluded` — read verbatim by `00-START-HERE.html`'s manifest table;
+`publishRecipeFor(recipe, code)` returns the SAME object by reference for
+English/uncatalogued, a translated copy otherwise, every id/artifact/filename
+untouched). `DeliverablesProfile.shotListNote`/`CaptionNorms.automationCaution` stay
+English-only — `grep` confirms both reach only the in-app Help window, never a
+serializer. **A real language picker** now sits on the Hand-off surface
+(`PublishView.tsx`), a native `<select>` transcribing this same view's own
+Register/Numerals control (ADR 0046 addendum), offering exactly the languages
+`isPublishLanguageCatalogued` — today English and Arabic — and starting on the same
+content-based default ADR 0101 shipped with no picker at all; the writer can now
+override it either way. **English packets are byte-for-byte unchanged** — the full
+pre-existing `publish.test.ts`/`deliverableExports.test.ts` suites pass with zero
+modified assertions. `PUBLISH_BUILDER_REVISION` `2026-08-23i` → `2026-08-23j`. **Arabic
+in both new catalogs is a careful first pass, NOT yet native-speaker verified** — same
+flag as ADR 0101's own chrome catalog. Gate green: `pnpm -r typecheck`, core tests
+(1075, unchanged), studio tests (1551, +16: a new `exportLabels.test.ts` plus extended
+`PublishView.test.tsx`), lint, build, Feature Register (digest unchanged, no `FR-U###`
+moved), `studio:a11y`, `git diff --check`. Full record: ADR 0102, building on ADR 0101
+and `reference/handoff-packet-localization-assessment-2026-08-23.md`.
+
 **2026-08-23 — HAND-OFF PACKET LOCALIZATION FOUNDATION (ADR 0101), built standalone in
 its own worktree, gate green.** The owner's ask: choosing Arabic for File ▸ Hand off
 should mean no English word anywhere in the delivered files, and RTL tables. This pass

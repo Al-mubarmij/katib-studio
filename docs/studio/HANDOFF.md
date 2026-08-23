@@ -20,6 +20,27 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 ## Verified current state — 2026-08-23 (SESSION WIND-DOWN)
 
+> **★ HAND-OFF PACKET LOCALIZATION: PACK VOCABULARY + A REAL PICKER SHIPPED (2026-08-23,
+> later session, ADR 0102) — closes ADR 0101's own "what remains" §1/§2.** Two new
+> `@katib/packs` overlay catalogs: `deliverablesVocab.ts` (shot-list/shorts column
+> headers, all footage types, all delivery marks, both screen-note kinds, the two
+> caption sentences reaching a delivered file — wired through `exportLabelsFor`'s new
+> `language` parameter) and `publishRecipeVocab.ts` (`PublishRecipe`'s own folder
+> labels, item labels/notes, per-file notes, `blurb`, `neverIncluded` — read verbatim
+> by `00-START-HERE.html`; `publishRecipeFor` returns the SAME object by reference for
+> English/uncatalogued). `DeliverablesProfile.shotListNote`/`.automationCaution` stay
+> English-only on purpose — both reach only the in-app Help window, never a delivered
+> file. **A real language picker now exists** on the Hand-off surface
+> (`PublishView.tsx`, native `<select>` transcribing this view's own Register/Numerals
+> control), offering exactly the catalogued languages (English, Arabic today) and
+> defaulting to the same content-based choice ADR 0101 shipped with no picker — the
+> writer can now override it either way. **⚠ THE ARABIC IN BOTH NEW CATALOGS IS ALSO A
+> FIRST PASS, NOT YET NATIVE-SPEAKER VERIFIED** — same flag as `PUBLISH_CHROME_AR`
+> below; all three Arabic catalogs need one owner/native-speaker review together before
+> a real Arabic delivery goes out. English packets byte-identical (tested);
+> `PUBLISH_BUILDER_REVISION` `2026-08-23i` → `2026-08-23j`. Full record: ADR 0102,
+> `NOW.md`.
+>
 > **★ HAND-OFF PACKET LOCALIZATION FOUNDATION SHIPPED (2026-08-23, later session, ADR
 > 0101).** `PublishContext` carries a `language{code,dir}` field; a per-language chrome
 > catalog covers the packet's own generic infrastructure text (index page, section
@@ -48,7 +69,7 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 >
 > **★ SESSION FINAL STATE (read this first).** HEAD `de6220a`, tree CLEAN, all on `main`, no worktrees, **full gate GREEN** (1075 core + 1535 studio · lint · build · Feature Register · a11y · `git diff --check`). **22 feature/fix units shipped this session** (ADRs 0084–0101):
 >
-> **★ LOCALIZATION FOUNDATION SHIPPED (ADR 0101).** The hand-off packet can now render **English or Arabic + RTL**: a `PublishContext.language {code,dir}` seam, a per-language **chrome string catalog** (`publishChrome.ts` — English + a **FIRST-PASS Arabic that NEEDS YOUR NATIVE-SPEAKER VERIFICATION**), real RTL (`dir="rtl"` + in-code table-column reversal, since `dir` alone isn't honored for columns per W3C), and Arabic-Indic numerals. English packets are byte-identical (tested); revision `2026-08-23i`. It auto-selects Arabic when the document is predominantly Arabic. **REMAINING for full "not one English word":** the destination-specific **pack vocabulary** (shot-list/shorts column headers, footage types, delivery marks, screen-note labels — `DeliverablesProfile`/`PublishRecipe` data) is still English-only, plus a language **picker** (foundation auto-selects only), the index manifest table's column reversal, and Latin month names. **DO THE PACK-VOCAB + PICKER TOGETHER NEXT SESSION, AFTER you verify the first-pass chrome Arabic** — generating more unverified Arabic before your review would be premature. Filenames stay ASCII slugs (Arabic breaks ZIP tooling — confirm this call). Detail: ADR 0101 + `reference/handoff-packet-localization-assessment-2026-08-23.md`. incl. **delivery-marks ADR 0091 — P7 Feature C COMPLETE (emphasis + breath marks, both with teleprompter display; cue = the existing comment, documented)**, and **ADR 0100 — P11 de-personalization finish COMPLETE (the `precedents.test.ts` EXCEPTIONS list is now EMPTY — that guard is fully enforced)**, plus the 0078 and 0085 addenda.
+> **★ LOCALIZATION FOUNDATION SHIPPED (ADR 0101).** The hand-off packet can now render **English or Arabic + RTL**: a `PublishContext.language {code,dir}` seam, a per-language **chrome string catalog** (`publishChrome.ts` — English + a **FIRST-PASS Arabic that NEEDS YOUR NATIVE-SPEAKER VERIFICATION**), real RTL (`dir="rtl"` + in-code table-column reversal, since `dir` alone isn't honored for columns per W3C), and Arabic-Indic numerals. English packets are byte-identical (tested); revision `2026-08-23i`. It auto-selects Arabic when the document is predominantly Arabic. **UPDATE (ADR 0102, same day, later session): the pack vocabulary AND the picker are now BOTH DONE** — see the ADR 0102 bullet above; this paragraph is left as history. Still remaining, named rather than dropped: the index manifest table's own column reversal, Latin month names inside the index date sentence, and the shared `paceBasis`/chapter-times sentence (deliberately not localized — shared with in-app surfaces, a cross-surface decision for the owner). **NEXT SESSION: get an owner/native-speaker review of all three Arabic catalogs (`publishChrome.ts`'s `PUBLISH_CHROME_AR`, `deliverablesVocab.ts`'s `LONG_VIDEO_VOCAB_AR`, `publishRecipeVocab.ts`'s `LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR`) before relying on any of them for a real delivery** — none has been checked by a native speaker yet. Filenames stay ASCII slugs (Arabic breaks ZIP tooling — confirm this call). Detail: ADR 0101/0102 + `reference/handoff-packet-localization-assessment-2026-08-23.md`. incl. **delivery-marks ADR 0091 — P7 Feature C COMPLETE (emphasis + breath marks, both with teleprompter display; cue = the existing comment, documented)**, and **ADR 0100 — P11 de-personalization finish COMPLETE (the `precedents.test.ts` EXCEPTIONS list is now EMPTY — that guard is fully enforced)**, plus the 0078 and 0085 addenda.
 >
 > **★ THE INFRA-STALL IS DIAGNOSED AND MITIGATED — apply this to every future build agent.** Delegated build agents hang on two things: **(a) starting a browser / dev server to "verify" (do NOT — the gate is the only check the agent runs; visual verification is the orchestrator's job), and (b) very large monolithic edits.** The fix, proven this session: **brief every build agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** With that, the **delivery-marks family that hung TWICE as a monolith shipped cleanly as pieces**: **emphasis mark (0091 pc1)** and **breath mark (0091 pc2, a `/` point-widget, §A9 resolved display-only)** are IN. When an agent does hang, its worktree WIP is often complete — salvage it (`git -C <worktree> status`) rather than rebuild. macOS has no `timeout`; use `gtimeout` or none.
 >

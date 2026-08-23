@@ -22,7 +22,14 @@ import {
   type PublishRecipe,
   type StudioDocument,
 } from '@katib/core'
-import { publishChromeFor, publishLanguageFor, type BriefProfile, type DeliverablesProfile } from '@katib/packs'
+import {
+  isPublishLanguageCatalogued,
+  publishChromeFor,
+  publishLanguageFor,
+  publishRecipeFor,
+  type BriefProfile,
+  type DeliverablesProfile,
+} from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
@@ -64,7 +71,11 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  * score — grounded in `reference/p8-grounding-2026-08-23.md` (P8 item 1, CRAFT-014,
  * ADR 0088). It reads `availability`, the SAME per-item fact the tick-list below
  * already computes (`publishItemHasContent`), so the checklist and the checkboxes can
- * never disagree about what the document holds.
+ * never disagree about what the document holds. The delivery-language `<select>` (ADR
+ * 0101/0102) transcribes this same view's OWN Register/Numerals `<select>` precedent —
+ * a `w-label` beside a native `<select>` — which `DeliverablesView.tsx`'s Translations
+ * node already ships; grounded in
+ * `reference/handoff-packet-localization-assessment-2026-08-23.md` §4 item 6.
  */
 
 /** One document in the job, as the scope list needs to see it. */
@@ -130,22 +141,44 @@ export function PublishView(props: PublishViewProps) {
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
 
   /**
-   * THE PACKET'S OWN DELIVERY LANGUAGE (ADR 0101). English, or Arabic when the open
-   * document's own manuscript is predominantly Arabic script — the same
-   * `documentIsPredominantlyArabic` gate the bidi caution already reads elsewhere
-   * (`targets.ts`'s `paceBasis`), reused rather than a second heuristic invented here.
+   * THE PACKET'S OWN DELIVERY LANGUAGE — now a real picker (ADR 0102, closing ADR
+   * 0101's own "what remains" §2).
    *
-   * There is deliberately NO PICKER on this surface yet — ADR 0101 names that as a
-   * separate follow-up. This default still exercises the whole mechanism end to end: a
-   * predominantly-Arabic script hands off an Arabic-chrome, RTL packet without the
-   * writer doing anything extra, and an English or mixed script hands off exactly the
-   * packet it always has.
+   * `languageOptions` is the shipped language list (`DeliverablesProfile.languages`,
+   * the same curated BCP 47 set the Translations node's own "Add a language" picker
+   * uses) FILTERED to the codes this build's chrome/vocabulary catalogs actually have a
+   * real translation for (`isPublishLanguageCatalogued`) — never an option that would
+   * silently hand back English chrome while claiming to be something else.
+   *
+   * `languageCode` STARTS on the exact default ADR 0101 shipped with no picker at all:
+   * Arabic when the open document's own manuscript is predominantly Arabic script (the
+   * same `documentIsPredominantlyArabic` gate the bidi caution elsewhere already
+   * reads), English otherwise — and the writer is free to change it from there. This is
+   * plain `useState`, not derived from `doc` on every render, because a picked value
+   * must not silently snap back if the document's own script share changes underneath
+   * an open Hand-off view.
    */
-  const language = useMemo(
-    () => (documentIsPredominantlyArabic(doc) ? publishLanguageFor('ar') : undefined),
-    [doc],
+  const languageOptions = useMemo(
+    () => deliverablesProfile.languages.filter((option) => isPublishLanguageCatalogued(option.code)),
+    [deliverablesProfile],
   )
-  const chrome = useMemo(() => publishChromeFor(language?.code), [language])
+  const [languageCode, setLanguageCode] = useState<string>(() =>
+    documentIsPredominantlyArabic(doc) ? 'ar' : 'en',
+  )
+  const language = useMemo(() => publishLanguageFor(languageCode), [languageCode])
+  const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
+  /**
+   * The RECIPE's own words (folder labels, item labels/notes, per-file notes, the
+   * recipe's `blurb`, `neverIncluded`), translated for the chosen language (ADR 0102) —
+   * `publishRecipeVocab.ts`'s overlay, applied only to what feeds the ASSEMBLED packet
+   * (`00-START-HERE.html`'s manifest table reads these verbatim). The checklist THIS
+   * VIEW renders below still reads the original, English `recipe` prop — this surface's
+   * own words stay the studio's UI language regardless of the delivery language chosen,
+   * exactly as ADR 0101 already decided for every other control on this page (no new
+   * `.tsx` chrome), the same way an export dialog's own controls stay in the app's
+   * language while the exported material carries the language actually chosen.
+   */
+  const deliveryRecipe = useMemo(() => publishRecipeFor(recipe, languageCode), [recipe, languageCode])
 
   /* ---- THE SCOPE: the whole job, or one document (ADR 0037 §3) ------------------
    *
@@ -197,7 +230,10 @@ export function PublishView(props: PublishViewProps) {
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       document: target,
-      labels: exportLabelsFor(deliverablesProfile),
+      // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
+      // shorts columns, footage types, delivery marks, screen-note labels and caption
+      // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
+      labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
       // The JOB's brief, so a handed-off `brief.txt` says the same thing the Brief node
@@ -287,7 +323,7 @@ export function PublishView(props: PublishViewProps) {
     const findings: PublishFinding[] = []
     for (const target of targets) {
       const report = publishPreflight({
-        recipe,
+        recipe: deliveryRecipe,
         context: contextFor(target),
         selection,
         document: target,
@@ -317,7 +353,7 @@ export function PublishView(props: PublishViewProps) {
       }
     }
     return { wouldRefuse, findings }
-  }, [recipe, contextFor, selection, chosenDocuments, doc, format, formatOf, jobItemIds])
+  }, [deliveryRecipe, contextFor, selection, chosenDocuments, doc, format, formatOf, jobItemIds])
 
   // The size, as Premiere's Project Manager shows it beside its own checkboxes: what
   // ticking this costs, before you commit to it. Serialized text only — the archive
@@ -328,7 +364,7 @@ export function PublishView(props: PublishViewProps) {
       const encoder = new TextEncoder()
       const targetContext = contextFor(target)
       let total = 0
-      for (const item of selectedPublishItems({ recipe, context: targetContext, selection })) {
+      for (const item of selectedPublishItems({ recipe: deliveryRecipe, context: targetContext, selection })) {
         if (skipJobItems && isJobScoped(item)) continue
         for (const file of item.files) {
           total += encoder.encode(publishFileContent(file.artifactId, targetContext)).length
@@ -336,7 +372,7 @@ export function PublishView(props: PublishViewProps) {
       }
       return total
     },
-    [contextFor, recipe, selection],
+    [contextFor, deliveryRecipe, selection],
   )
 
   const estimatedBytes = useMemo(
@@ -362,11 +398,11 @@ export function PublishView(props: PublishViewProps) {
   const chosenFileCount = useMemo(
     () =>
       chosenDocuments.reduce((total, target, index) => {
-        const items = selectedPublishItems({ recipe, context: contextFor(target), selection })
+        const items = selectedPublishItems({ recipe: deliveryRecipe, context: contextFor(target), selection })
         const counted = index === 0 ? items : items.filter((item) => !isJobScoped(item))
         return total + counted.reduce((files, item) => files + item.files.length, 0)
       }, 0),
-    [chosenDocuments, recipe, contextFor, selection],
+    [chosenDocuments, deliveryRecipe, contextFor, selection],
   )
 
   // The date that will land in the folder's own name once Hand off actually runs
@@ -412,11 +448,11 @@ export function PublishView(props: PublishViewProps) {
     const parts: PublishPart[] = []
     for (const target of chosenDocuments) {
       const targetContext = contextFor(target)
-      const options = { recipe, context: targetContext, selection }
+      const options = { recipe: deliveryRecipe, context: targetContext, selection }
       const assembly = await assembleProductionPacket({
         document: target,
         format: formatOf(target.formatId) ?? format,
-        definitionId: recipe.id,
+        definitionId: deliveryRecipe.id,
         registry: buildPublishRegistry(options),
         generatedAt,
         sha256,
@@ -440,7 +476,7 @@ export function PublishView(props: PublishViewProps) {
       })
     }
     const archive = await publishArchive({
-      recipe,
+      recipe: deliveryRecipe,
       parts,
       projectTitle,
       generatedAt,
@@ -450,7 +486,19 @@ export function PublishView(props: PublishViewProps) {
     })
     const handoff = downloadBytes(archive)
     setOutcome({ kind: 'done', handoff, paths: archive.paths })
-  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf, pace, language, chrome])
+  }, [
+    deliveryRecipe,
+    contextFor,
+    selection,
+    chosenDocuments,
+    format,
+    projectTitle,
+    nowFn,
+    formatOf,
+    pace,
+    language,
+    chrome,
+  ])
 
   return (
     <div className="pb-view">
@@ -463,6 +511,32 @@ export function PublishView(props: PublishViewProps) {
           Makes one <code>.zip</code> folder of the finished work to hand to somebody
           else. Nothing is uploaded anywhere. <HelpLink topic="handoff" />
         </p>
+        {/* THE PACKET'S OWN DELIVERY LANGUAGE (ADR 0101/0102) — a native <select>
+            transcribing the shipped "Add a language" picker's own shape
+            (`DeliverablesView.tsx`'s Translations node — a labelled `<select>` beside a
+            `w-label`, the same form that node's Register/Numerals pickers already use),
+            per the assessment `reference/handoff-packet-localization-assessment-2026-08-23.md`
+            §4 item 6. Scoped to the languages this build's catalog has a REAL translation
+            for (`isPublishLanguageCatalogued`), never an option that would silently hand
+            back English chrome while claiming to be something else. Hidden entirely once
+            there is nothing to choose between. */}
+        {languageOptions.length > 1 ? (
+          <label className="pb-head__lang" htmlFor="pb-language">
+            <span className="w-label">Delivery language</span>
+            <select
+              id="pb-language"
+              className="ed-input pb-head__lang-select"
+              value={languageCode}
+              onChange={(event) => setLanguageCode(event.target.value)}
+            >
+              {languageOptions.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {/* The file-naming paragraph that used to sit here (what a filename looks like,
             and why it is plain ASCII) moved to the "handoff" Help page: no surveyed tool
             prints a standing explanation permanently under its title

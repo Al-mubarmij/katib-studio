@@ -7,6 +7,8 @@ import {
   LONG_VIDEO_FORMAT,
   LONG_VIDEO_PUBLISH_RECIPE,
   deliverablesProfileFor,
+  publishRecipeFor,
+  publishRecipeVocabFor,
 } from '@katib/packs'
 import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
@@ -492,14 +494,18 @@ describe('choosing what to hand off', () => {
   })
 })
 
-/* ---- the packet's own delivery language (ADR 0101) --------------------------------
+/* ---- the packet's own delivery language (ADR 0101/0102) ---------------------------
  *
- * End to end, through the REAL Arabic catalog (`@katib/packs`'s `publishChromeFor`),
- * not a synthetic double — `deliverableExports.test.ts`/`publish.test.ts` already prove
- * the MECHANISM works for any RTL language; this proves the actual wiring picks Arabic
- * for a predominantly-Arabic script and English for everything else, with no picker.
+ * End to end, through the REAL Arabic catalog (`@katib/packs`'s `publishChromeFor`,
+ * `deliverablesVocabOverlayFor`, `publishRecipeFor`) — not a synthetic double.
+ * `deliverableExports.test.ts`/`publish.test.ts` already prove the CHROME mechanism
+ * works for any RTL language, and `exportLabels.test.ts` already proves the pack
+ * VOCABULARY overlay in isolation; what belongs here is the actual WIRING: the default
+ * picks Arabic for a predominantly-Arabic script (ADR 0101), the picker ADR 0102 added
+ * lets the writer OVERRIDE that default in either direction, and the recipe's own
+ * words (folder labels, item notes, the index page's `blurb`) come out translated too.
  */
-describe('the packet’s own delivery language, chosen with no picker (ADR 0101)', () => {
+describe('the packet’s own delivery language, chosen with a real picker (ADR 0101/0102)', () => {
   function makeArabicDocument(): StudioDocument {
     return {
       ...makeDocument(),
@@ -550,6 +556,21 @@ describe('the packet’s own delivery language, chosen with no picker (ADR 0101)
     })
   }
 
+  function languageSelect(): HTMLSelectElement {
+    const element = host?.querySelector<HTMLSelectElement>('#pb-language')
+    if (!element) throw new Error('no delivery-language picker')
+    return element
+  }
+
+  /** The same `value` + `change` event pattern `DeliverablesView.test.tsx` already uses. */
+  function chooseLanguage(code: string): void {
+    const select = languageSelect()
+    act(() => {
+      select.value = code
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  }
+
   it('an English (or mixed-script) document hands off exactly the packet it always has', async () => {
     renderDocument(makeDocument())
     await makeTheFolder()
@@ -559,11 +580,11 @@ describe('the packet’s own delivery language, chosen with no picker (ADR 0101)
     expect(text).toContain('start here')
   })
 
-  it('a predominantly-Arabic script defaults the whole packet to Arabic chrome and RTL, with no picker shown', async () => {
+  it('a predominantly-Arabic script defaults the picker to Arabic, and the packet follows', async () => {
     renderDocument(makeArabicDocument())
-    // No language control anywhere on the surface — ADR 0101 defers the picker; the
-    // default alone must do the whole job.
-    expect(host?.querySelector('[class*="language"]')).toBeNull()
+    // The picker itself is real now (ADR 0102), and it starts on the same default ADR
+    // 0101 shipped with no picker at all.
+    expect(languageSelect().value).toBe('ar')
     await makeTheFolder()
     const text = archiveText()
     expect(text).toContain('dir="rtl"')
@@ -577,5 +598,148 @@ describe('the packet’s own delivery language, chosen with no picker (ADR 0101)
     expect(text).not.toContain('A note on names')
     // The writer's own Arabic script survives untouched (nothing here retranslates it).
     expect(text).toContain('لم يكن قلب المفاعل هو ما فشل أولاً')
+  })
+
+  it('an English document defaults the picker to English, and the writer can OVERRIDE it to Arabic (ADR 0102)', async () => {
+    renderDocument(makeDocument())
+    expect(languageSelect().value).toBe('en')
+    chooseLanguage('ar')
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('dir="rtl"')
+    expect(text).toContain('lang="ar"')
+    expect(text).toContain('ابدأ من هنا')
+    // The RECIPE's own words — never touched by ADR 0101's chrome pass — now come out
+    // translated too (ADR 0102): the index page's `blurb` and a folder's own label,
+    // read verbatim from `publishRecipeVocab.ts`'s overlay.
+    expect(text).toContain('كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره')
+    expect(text).toContain('النص — للقراءة والقراءة منه')
+    // The caption file's own two sentences (`deliverablesVocab.ts`) — pack vocabulary,
+    // not packet chrome, and previously English-only even inside an Arabic packet.
+    expect(text).toContain('هذه مسودة بلا توقيت')
+    // None of the equivalent English recipe words survive in this packet.
+    expect(text).not.toContain('Everything needed to record, edit and publish this video')
+  })
+
+  it('an Arabic document defaults the picker to Arabic, and the writer can OVERRIDE it back to English', async () => {
+    renderDocument(makeArabicDocument())
+    expect(languageSelect().value).toBe('ar')
+    chooseLanguage('en')
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('<html lang="en">')
+    expect(text).not.toContain('dir="rtl"')
+    expect(text).toContain('Everything needed to record, edit and publish this video')
+    expect(text).not.toContain('كل ما يلزم لتصوير هذا الفيديو')
+  })
+
+  it('offers exactly the languages the catalog actually has a real translation for', () => {
+    renderDocument(makeDocument())
+    const options = [...languageSelect().querySelectorAll('option')].map((option) => ({
+      value: option.value,
+      text: option.textContent,
+    }))
+    expect(options).toEqual(
+      expect.arrayContaining([
+        { value: 'ar', text: 'Arabic' },
+        { value: 'en', text: 'English' },
+      ]),
+    )
+    // Every OTHER subtitle language `LONG_VIDEO_DELIVERABLES_PROFILE.languages` carries
+    // (French, Spanish, …) has no real chrome/vocabulary translation yet, so none of
+    // them appears here — an uncatalogued option would silently hand back English text
+    // while claiming to be something else.
+    expect(options).toHaveLength(2)
+  })
+})
+
+/* ---- the recipe's own words, translated (ADR 0102) --------------------------------
+ *
+ * Direct, non-DOM tests of `publishRecipeFor`/`publishRecipeVocabFor` — the same
+ * function `PublishView` calls to build `deliveryRecipe`. Beyond proving the
+ * translation is applied, these are a PARITY guard: `publishRecipeVocab.ts`'s Arabic
+ * catalog hand-lists every item id and file `artifactId`, so a future edit to
+ * `LONG_VIDEO_PUBLISH_RECIPE` (a new item, a renamed id) that forgets its Arabic entry
+ * fails here rather than silently shipping an untranslated row inside an "Arabic"
+ * packet.
+ */
+describe('the recipe’s own words, translated for the chosen language (ADR 0102)', () => {
+  it('returns the SAME recipe object when no language, or English, is given', () => {
+    expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, undefined)).toBe(LONG_VIDEO_PUBLISH_RECIPE)
+    expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'en')).toBe(LONG_VIDEO_PUBLISH_RECIPE)
+    expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'fr')).toBe(LONG_VIDEO_PUBLISH_RECIPE)
+  })
+
+  it('the Arabic overlay names every item id and folder name the recipe actually has — no drift', () => {
+    const overlay = publishRecipeVocabFor(LONG_VIDEO_PUBLISH_RECIPE.id, 'ar')
+    if (!overlay) throw new Error('no Arabic overlay for the long-video recipe')
+    for (const item of LONG_VIDEO_PUBLISH_RECIPE.items) {
+      expect(overlay.items, `no Arabic entry for item “${item.id}”`).toHaveProperty(item.id)
+    }
+    for (const folder of LONG_VIDEO_PUBLISH_RECIPE.folders) {
+      expect(overlay.folders, `no Arabic label for folder “${folder.name}”`).toHaveProperty(folder.name)
+    }
+    // And the reverse: every key the overlay names is a real id/folder — a stale entry
+    // (an id the recipe no longer has) would otherwise sit unnoticed forever.
+    const itemIds = new Set(LONG_VIDEO_PUBLISH_RECIPE.items.map((item) => item.id))
+    for (const key of Object.keys(overlay.items)) {
+      expect(itemIds.has(key), `overlay names item “${key}”, which the recipe no longer has`).toBe(true)
+    }
+    const folderNames = new Set(LONG_VIDEO_PUBLISH_RECIPE.folders.map((folder) => folder.name))
+    for (const key of Object.keys(overlay.folders)) {
+      expect(folderNames.has(key), `overlay names folder “${key}”, which the recipe no longer has`).toBe(true)
+    }
+  })
+
+  it('translates every item’s label and note, and every folder’s label, leaving every id/structural field untouched', () => {
+    const translated = publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'ar')
+    expect(translated).not.toBe(LONG_VIDEO_PUBLISH_RECIPE)
+    expect(translated.id).toBe(LONG_VIDEO_PUBLISH_RECIPE.id)
+    expect(translated.blurb).not.toBe(LONG_VIDEO_PUBLISH_RECIPE.blurb)
+    expect(translated.items).toHaveLength(LONG_VIDEO_PUBLISH_RECIPE.items.length)
+    translated.items.forEach((item, index) => {
+      const original = LONG_VIDEO_PUBLISH_RECIPE.items[index]
+      if (!original) throw new Error('recipe item count mismatch')
+      // Identity: never translated, or the archive stops assembling correctly.
+      expect(item.id).toBe(original.id)
+      expect(item.folder).toBe(original.folder)
+      expect(item.nature).toBe(original.nature)
+      expect(item.scope).toBe(original.scope)
+      expect(item.files).toHaveLength(original.files.length)
+      item.files.forEach((file, fileIndex) => {
+        const originalFile = original.files[fileIndex]
+        expect(file.artifactId).toBe(originalFile?.artifactId)
+        expect(file.filename).toBe(originalFile?.filename)
+        expect(file.subfolder).toBe(originalFile?.subfolder)
+      })
+      // Words: translated.
+      expect(item.label).not.toBe(original.label)
+      expect(item.note).not.toBe(original.note)
+    })
+    translated.folders.forEach((folder, index) => {
+      const original = LONG_VIDEO_PUBLISH_RECIPE.folders[index]
+      expect(folder.name).toBe(original?.name)
+      expect(folder.label).not.toBe(original?.label)
+    })
+    expect(translated.neverIncluded).toHaveLength(LONG_VIDEO_PUBLISH_RECIPE.neverIncluded.length)
+    translated.neverIncluded.forEach((entry, index) => {
+      const original = LONG_VIDEO_PUBLISH_RECIPE.neverIncluded[index]
+      expect(entry.label).not.toBe(original?.label)
+      expect(entry.reason).not.toBe(original?.reason)
+    })
+  })
+
+  it('translates a per-file note where the recipe declares one, and falls back to the translated item note otherwise', () => {
+    const translated = publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'ar')
+    const shotList = translated.items.find((item) => item.id === 'shot-list')
+    if (!shotList) throw new Error('no “shot-list” item')
+    // Both files under `shot-list` declare their OWN note in the English recipe.
+    expect(shotList.files.every((file) => file.note !== undefined)).toBe(true)
+    expect(new Set(shotList.files.map((file) => file.note)).size).toBe(shotList.files.length)
+    // `script`’s two files declare NO per-file note in the English recipe, so neither
+    // gains one here — they still fall back to the item’s own (translated) note.
+    const script = translated.items.find((item) => item.id === 'script')
+    if (!script) throw new Error('no “script” item')
+    expect(script.files.every((file) => file.note === undefined)).toBe(true)
   })
 })

@@ -45,6 +45,20 @@
   margin: var(--w-space-3) 0 0;
   max-inline-size: 46rem;
 }
+/* The delivery-language picker (ADR 0101/0102) — the same shape
+   `deliverables.css`'s `.dl-lang`/`.dl-lang__select` already carry for the Captions
+   view's own language switcher, kept as its own `pb-*` pair rather than a cross-file
+   class reference so this file's classes stay in its own namespace. */
+.pb-head__lang {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin: var(--w-space-3) 0 0;
+}
+.pb-head__lang-select {
+  inline-size: auto;
+  min-inline-size: 12rem;
+}
 
 .pb-preflight,
 .pb-list {

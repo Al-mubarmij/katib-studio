@@ -622,7 +622,26 @@ export function publishableItems(
 // unchanged by this commit and still pass. The revision bumps anyway per ADR 0021 §5:
 // it changes the bytes for a writer who picks a non-English delivery language, which is
 // a behaviour change even though the CURRENT default's bytes do not move.
-const PUBLISH_BUILDER_REVISION = '2026-08-23i'
+// 2026-08-23j: hand-off packet localization — pack VOCABULARY (ADR 0102, closing ADR
+// 0101's own "what remains" §1/§2) — a TENTH behaviour change the same day, so the
+// revision takes the next `j` suffix (ADR 0021 §5). Two additions, both in
+// `@katib/packs`, both applied only when a catalogued NON-English delivery language is
+// chosen: `deliverablesVocab.ts` overlays `DeliverableExportLabels` (shot-list/shorts
+// column headers, footage types, delivery marks, screen-note labels, the two caption
+// sentences that reach a delivered file) via `exportLabelsFor`'s new `language`
+// parameter; `publishRecipeVocab.ts`'s `publishRecipeFor` overlays the `PublishRecipe`
+// itself (folder labels, item labels/notes, per-file notes, the recipe's own `blurb`,
+// `neverIncluded`) — read verbatim by `00-START-HERE.html`'s manifest table. A real
+// language PICKER also shipped on the Hand-off surface (`PublishView.tsx`), replacing
+// ADR 0101's own no-picker default with a writer-chosen one that starts on the same
+// default. ENGLISH PACKETS ARE UNCHANGED, BYTE FOR BYTE: both overlay functions return
+// the profile's/recipe's own fields (or the SAME recipe object, by reference) whenever
+// no language is given or the language resolves to English/uncatalogued — verified by
+// the full pre-existing `publish.test.ts`/`deliverableExports.test.ts` suites passing
+// with zero modified assertions. The revision bumps anyway per ADR 0021 §5: it changes
+// the bytes for a writer who picks Arabic, which is a behaviour change even though the
+// CURRENT English default's bytes do not move.
+const PUBLISH_BUILDER_REVISION = '2026-08-23j'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
