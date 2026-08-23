@@ -124,3 +124,32 @@ rule (`CLAUDE.md`): a copywriter type is a NEW project type with its OWN deliver
 formats, and packs — not the video one. The plumbing exists and is data-driven (`deliverablesProfileId`
 → a `DeliverablesProfile`; a type with none shows no Deliverables), but only the YouTube profile is
 populated today. Do not start building the copywriter type until its scope is discussed with the owner.
+
+## ★ Infra-stall mitigation (added 2026-08-23 — learned the hard way; apply to every build agent)
+
+Delegated Sonnet build agents in this environment **hang silently** on two things, and it cost real
+wall-clock this session (three builds stalled ~12–37 min mid-run, no commit):
+
+1. **Starting a browser / dev server to "verify."** An agent that decides to spin up a preview or
+   dev server for visual verification hangs. **Visual verification is the ORCHESTRATOR's job, not
+   the agent's** — the gate is the only check the agent runs.
+2. **Very large monolithic edits.** The delivery-marks family (24 files) hung twice as one build;
+   the same feature shipped cleanly once **decomposed** into narrow pieces (emphasis, then the
+   breath point-widget, then wiring the cue).
+
+**So every build-agent brief MUST say:**
+- **"Do NOT start a dev server, preview, or browser. NO visual verification. The gate is the only check."**
+- **"COMMIT the instant all gate steps are green — no re-runs, no exploring, no extra polish."**
+- **"If the change is broad, ship a coherent gate-green SUBSET and report the remainder; if the gate
+  won't go green in a few tries, STOP and report your WIP."**
+- **Decompose broad features into narrow pieces before delegating.**
+
+**When an agent does hang:** stop it (`TaskStop`), then check its worktree — the WIP is often
+COMPLETE (`git -C <worktree> status`; if it typechecks, just finish records + gate + commit yourself,
+or re-delegate with the rules above). Don't assume the work is lost. **Note: macOS has no `timeout`**
+— wrapping a check in `timeout` silently no-ops; use `gtimeout` or run without a wrapper.
+
+An agent that REFUSES a bad instruction is a FEATURE, not a fault — e.g. this session an agent found
+"Panel" already means "any docked pane" and refused the Shelf→Panel rename, raising OPEN-QUESTIONS §A11
+instead of inventing a name. Mine every agent report for these; a refusal with evidence is worth more
+than a forced build.
