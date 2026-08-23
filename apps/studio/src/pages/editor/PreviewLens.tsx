@@ -62,8 +62,9 @@ import './preview.css'
  * and camera-angle calls composited on top at the moment each is anchored to — every time
  * the studio's own estimated clock, never a measurement.
  *
- * Precedent: research/video-player-and-preview-patterns.md (also ADR 0085's frame motif:
- * research/shot-type-depiction-and-prompter-font-size.md). The one genuinely new surface
+ * Precedent: research/video-player-and-preview-patterns.md (ADR 0085's frame motif:
+ * research/shot-type-depiction-and-prompter-font-size.md; ADR 0090). The one genuinely
+ * new surface
  * here is the universal video-player control bar (play/pause · a draggable seek bar ·
  * elapsed/total time · captions toggle · full screen · a settings gear), transcribed
  * control-by-control from the browser-native `<video>` baseline plus YouTube's two
@@ -179,10 +180,21 @@ function frameMotifFor(footageTypeId: string): ComponentType<{ size?: number; cl
  * word alone (ADR 0085). Never footage, never a file: the studio only SHOWS how the shot
  * will look, following the standard look so it feels real.
  */
-function FrameSlot({ footageTypeId, label }: { footageTypeId: string; label: string }) {
+function FrameSlot({
+  footageTypeId,
+  label,
+  receded,
+}: {
+  footageTypeId: string
+  label: string
+  /** Recede the illustration behind a neutral scrim while a quote card is active (ADR
+   *  0090) — a quote graphic is the broadcast "fullscreen" object, with no footage behind
+   *  it. Lower thirds never set this; they sit over the live shot. */
+  receded: boolean
+}) {
   const Motif = frameMotifFor(footageTypeId)
   return (
-    <div className="pv-frame" aria-hidden="true">
+    <div className={`pv-frame${receded ? ' pv-frame--receded' : ''}`} aria-hidden="true">
       <div className="pv-frame__slot">
         <Motif className="pv-frame__art" />
         <span className="pv-frame__label">{label || 'Frame'}</span>
@@ -403,7 +415,13 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           </div>
         ) : (
           // The default frame: the shot mockup for the footage type live now (ADR 0076).
-          <FrameSlot footageTypeId={activeFrameKind} label={activeFrameLabel} />
+          // It recedes ONLY while a quote card is shown and active (ADR 0090) — never for
+          // a lower third.
+          <FrameSlot
+            footageTypeId={activeFrameKind}
+            label={activeFrameLabel}
+            receded={visible['quote-card'] && activeQuotes.length > 0}
+          />
         )}
 
         {/* The composited overlay layers — each drawn only inside its own clock window, and

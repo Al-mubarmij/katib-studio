@@ -153,16 +153,122 @@
   color: var(--w-ink-secondary);
 }
 
+/* The frame's own corner tag, moved to the ONE empty corner (ADR 0090): `.pv-camera` owns
+   top-left, the lower-third owns bottom-left, captions own bottom-centre, quote cards own
+   the centre — top-right is the only zone nothing else uses, so the tag and the
+   lower-third can never collide regardless of which layers are toggled on. */
 .pv-frame__label {
   position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 0;
+  inset-block-start: var(--w-space-3);
+  inset-inline-end: var(--w-space-3);
   font-family: var(--w-font-ui);
   font-size: clamp(0.72rem, 1.6vw, 0.92rem);
   color: var(--w-ink-secondary);
   background-color: var(--w-surface-card);
   padding: 0.1rem 0.55rem;
   border-radius: var(--w-radius-control);
+}
+
+/* Recede the busy frame illustration to a neutral backdrop ONLY while a quote card is
+   active (ADR 0090) — a quote graphic is the broadcast "fullscreen" object, which by
+   definition has no footage behind it. Lower thirds do NOT recede: they sit over the
+   live shot. `--w-motion-overlay` is already zeroed under reduced motion (warraq.css). */
+.pv-frame--receded .pv-frame__art {
+  opacity: 0.16;
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.pv-frame--receded .pv-frame__label {
+  opacity: 0.5;
+}
+
+/* THE TWO MOTION FRAMES (ADR 0090) — the narrow, evidenced exception to ADR 0025's
+ * static-template rule: `footage.animation` and `footage.graphic` are the only two
+ * footage types whose content IS motion (the trade's own static-for-static,
+ * motion-for-motion convention, already load-bearing in ADR 0085). Every other frame
+ * stays fully static. Reduced motion freezes both to the exact static artwork ADR 0085
+ * shipped — the rest/base state below already equals it, so "off" is not a degraded
+ * state, following the studio's own `prefers-reduced-motion` convention (pulse.ts,
+ * clips.css, coverage.css): hold the resting frame rather than removing it.
+ */
+
+/* `footage.animation` — the leading dot travels the arc it already draws (the dashed
+   path in FootageAnimationIcon), via CSS Motion Path — the purpose-built mechanism for
+   moving an element along an arbitrary path (MDN — CSS motion path). `offset-distance`
+   rests at 50% (the arc's own midpoint), matching the dot's original static position, so
+   the reduced-motion freeze needs no separate artwork. */
+.pv-anim-dot {
+  offset-path: path('M40 86 Q96 24 152 86');
+  offset-distance: 50%;
+  animation: pv-anim-dot-travel 3.5s ease-in-out infinite alternate;
+}
+
+@keyframes pv-anim-dot-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* `footage.graphic` — the real motion-graphics "build" convention: a headline element is
+   keyframed in (draw-in), held, faded, and redrawn, rather than any character motion. */
+.pv-graphic-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: pv-graphic-bar-build 3.8s ease-in-out infinite;
+}
+
+@keyframes pv-graphic-bar-build {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+    animation-timing-function: ease-out; /* draw-in only, ~1.4s */
+  }
+  36.84% {
+    /* fully drawn; holds ~1.8s */
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  84.21% {
+    /* starts its ~0.6s fade */
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    /* invisible here, so the redraw at 0% is never seen as a jump */
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* The shape cluster breathes on its own, slower clock, deliberately out of sync with the
+   bar above — staggered timing is itself the professional tell (synchronized motion
+   reads as mechanical; offset timing reads as considered). */
+.pv-graphic-shapes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pv-graphic-shapes-breathe 4s ease-in-out infinite alternate;
+}
+
+@keyframes pv-graphic-shapes-breathe {
+  from {
+    opacity: 0.9;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-anim-dot,
+  .pv-graphic-bar,
+  .pv-graphic-shapes {
+    animation: none;
+  }
 }
 
 /* The overlay layers, over the reading surface. Decorative echo of the clock state — the
@@ -238,6 +344,28 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+
+/* Overlay-composition fix (ADR 0090) — reuses the studio's OWN elevated-surface recipe,
+   `.pv-settings__menu` above, rather than inventing a new border/shadow treatment (ADR
+   0046). Scoped to the Preview instance only (the same technique as the clamp above), so
+   the standalone Deliverables `LowerThirdFrame`/`QuoteCardFrame` are untouched.
+   - The lower-third card already has an opaque background (`deliverables.css`); it was
+     missing elevation, so the seam is cut with nothing to soften it against the busy
+     illustration underneath.
+   - The quote card's text column had NO backing surface at all — it floated directly on
+     the frame's line art. It now gets one, matching its sibling `.dl-frame__slot`. */
+.pv-overlay--lower .dl-frame__lower {
+  border: 1px solid var(--w-line-hairline);
+  box-shadow: var(--w-shadow-popover);
+}
+
+.pv-overlay--quote .dl-frame__card-text {
+  padding: var(--w-space-2) var(--w-space-3);
+  background-color: var(--w-surface-card);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
 }
 
 /* The overlay's honesty note — the compact single-line form the camera badge already ships

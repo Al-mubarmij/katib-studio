@@ -22,6 +22,18 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 > **SESSION HANDOFF (2026-08-22, later session) — read these seven points first; they are the things the owner does not want to re-explain.** HEAD is `0a5aec2`, tree clean, all on `main`.
 
+- **✅ SHIPPED — Preview frame motion + overlay composition (2026-08-23, ADR 0090).** Two
+  of the seven ADR-0085 footage illustrations now genuinely move — `footage.animation`'s
+  leading dot travels its own dashed arc via CSS Motion Path; `footage.graphic`'s headline
+  rule does a slow draw-in/hold/fade/redraw "build" while its shape cluster breathes
+  out of sync — both a narrow, named exception to the static-frame rule, no bounce/elastic,
+  frozen to the exact ADR-0085 static art under `prefers-reduced-motion`. Three overlay
+  fixes: the quote card's text column gained a real backing surface (reused from
+  `.pv-settings__menu`, not invented), the lower-third gained matching elevation, the frame
+  illustration recedes to a scrim ONLY while a quote card is active (never for a lower
+  third), and the frame's corner label moved bottom-left → top-right so it can no longer
+  collide with the lower third. Display-only; `PUBLISH_BUILDER_REVISION` not bumped, no
+  `FR-U###` row moved. Full record: ADR 0090.
 - **✅ SHIPPED — P8 item 1: the pre-hand-off readiness checklist, "What's ready" (2026-08-23,
   ADR 0088), gate green.** A new labelled list on the Hand off page, between "Before you
   hand off" and the item lists — one row per deliverable (`Script`, `Packaging text`, `Shot

@@ -1,5 +1,36 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — PREVIEW FRAME MOTION + OVERLAY COMPOSITION (ADR 0090), built standalone in
+its own worktree, gate green.** Grounded in `reference/preview-frame-motion-and-overlay-
+composition-assessment-2026-08-23.md`. Three fixes: **(1)** `footage.animation`'s leading
+dot now travels the SAME dashed arc it already drew (ADR 0085), continuously, via real CSS
+Motion Path (`offset-path`/`offset-distance`, 3.5s each way, ease-in-out, alternate — no
+bounce) — completing the onion-skin trail into real motion; the three faded trail circles
+stay exactly as shipped. **(2)** `footage.graphic`'s headline rule performs the real
+motion-graphics "build" convention (draw-in/hold/fade/redraw, 3.8s loop) while its shape
+cluster breathes on an independent, deliberately out-of-sync 4s clock. Both are a narrow,
+named exception to ADR 0025's static-frame rule — the trade's own static-for-static,
+motion-for-motion convention (Boords) argues for animating exactly these two footage types
+and no others; every other frame stays static. **Reduced motion freezes both to the exact
+ADR-0085 static artwork** (verified directly: `animation: none` reads back `offset-distance:
+50%` / `transform: none; opacity: 1`, the original resting art), following the studio's own
+`prefers-reduced-motion` convention (`pulse.ts`, `clips.css`, `coverage.css`). **(3)**
+Overlay composition: the quote card's text column (`.dl-frame__card-text`) had NO backing
+surface at all — it now reuses the studio's own already-shipped elevated-surface recipe,
+`.pv-settings__menu`'s border+shadow (ADR 0046), rather than inventing one; the lower-third
+card gains the same border+shadow (its background was already correct); the frame illustration
+recedes to a neutral scrim ONLY while a quote card is active — never for a lower third, per
+the real broadcast lower-third-vs-fullscreen object distinction — and the frame's corner
+label moved from bottom-left (where it could collide with the lower third) to the one empty
+corner, top-right. Both scoped to the Preview instance only, so the standalone Deliverables
+frames are untouched. Browser-verified live in this worktree's dev server: the dot's
+`offset-distance` observed moving between calls (compositor-driven, not `rAF`), the bar/shape
+`transform`/`opacity` observed mid-cycle and out of sync, the lower-third and quote-card
+backing/elevation confirmed via computed style, and `.pv-frame--receded` confirmed present
+ONLY during the quote card's active window across a full timeline scrub. Display-only:
+`PUBLISH_BUILDER_REVISION` NOT bumped, no `FR-U###` row moved, no new vocabulary/pattern
+row (guard tables green, `PreviewLens.tsx`'s `Precedent:` line now also cites ADR 0090).
+Full record in ADR 0090.
 **2026-08-23 — P8 ITEM 1: THE PRE-HAND-OFF READINESS CHECKLIST, "What's ready" (ADR
 0088), built standalone in its own worktree, gate green.** Grounded in
 `reference/p8-grounding-2026-08-23.md` item 1 (CRAFT-014): Adobe InDesign's **Preflight**

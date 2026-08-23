@@ -478,11 +478,17 @@ export function FootageGraphicIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 192 108" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
       <path d="M16 22 H34 M16 31 H46" opacity="0.7" />
-      <circle cx="60" cy="55" r="30" />
-      <path d="M42 82 L66 34 L90 82 Z" fill="currentColor" opacity="0.1" stroke="none" />
-      <path d="M42 82 L66 34 L90 82 Z" />
+      {/* The shape cluster (ADR 0090) — breathes gently, out of sync with the bar below,
+          via `.pv-graphic-shapes` in preview.css. Frozen under reduced motion. */}
+      <g className="pv-graphic-shapes">
+        <circle cx="60" cy="55" r="30" />
+        <path d="M42 82 L66 34 L90 82 Z" fill="currentColor" opacity="0.1" stroke="none" />
+        <path d="M42 82 L66 34 L90 82 Z" />
+      </g>
       <rect x="108" y="42" width="66" height="14" rx="2" fill="currentColor" opacity="0.15" stroke="none" />
-      <path d="M108 68 H162" />
+      {/* The headline bar (ADR 0090) — the real motion-graphics "build" convention: a slow
+          draw-in, a hold, a fade, then it redraws, via `.pv-graphic-bar` in preview.css. */}
+      <path d="M108 68 H162" className="pv-graphic-bar" />
     </svg>
   )
 }
@@ -492,6 +498,12 @@ export function FootageGraphicIcon({ className }: IconProps) {
  * along a dashed motion path with an onion-skin trail (fading past positions), the way
  * animation software actually depicts motion. Deliberately serious and abstract — no face,
  * no cartoon — so the frame never reads as a toy (owner direction, 2026-08-23).
+ *
+ * The three faded circles stay exactly as shipped — the onion-skin trail, "where the dot
+ * has been." The fourth, solid circle completes the technique into real motion (ADR 0090):
+ * `.pv-anim-dot` in preview.css rides the SAME dashed arc via CSS Motion Path
+ * (`offset-path`/`offset-distance`), continuously, so the trail is no longer a frozen
+ * chart but the visible wake of a moving dot. Frozen under reduced motion.
  */
 export function FootageAnimationIcon({ className }: IconProps) {
   return (
@@ -501,7 +513,7 @@ export function FootageAnimationIcon({ className }: IconProps) {
       <circle cx="40" cy="86" r="7" opacity="0.2" />
       <circle cx="60" cy="64" r="7.5" opacity="0.34" />
       <circle cx="78" cy="56" r="8" opacity="0.5" />
-      <circle cx="96" cy="54" r="9" fill="currentColor" opacity="0.85" stroke="none" />
+      <circle cx="96" cy="54" r="9" fill="currentColor" opacity="0.85" stroke="none" className="pv-anim-dot" />
     </svg>
   )
 }
