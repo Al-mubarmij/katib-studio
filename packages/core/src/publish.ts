@@ -182,6 +182,21 @@ function hasShorts(document: StudioDocument): boolean {
   return document.sections.some((section) => section.reel === true)
 }
 
+/**
+ * True when this document's Format is SPOKEN, teleprompter-read content (C-082,
+ * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
+ * spoken-pace chapter clock, or a shot list mean anything for this document at all.
+ *
+ * Reuses `Format.editorSurface`, already shipped pack data (`packages/packs/src/
+ * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field. An
+ * absent/unresolved Format reads as NOT spoken, the same "when in doubt, no" posture
+ * `hasScreenNotes`/`hasTerms`/`hasShorts` above already take: it is safer to omit a
+ * video artifact than to hand a text document paperwork for a shoot that isn't one.
+ */
+function isSpokenSurface(format: Format | null | undefined): boolean {
+  return format?.editorSurface === 'teleprompter'
+}
+
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(
   options: readonly { id: string; text: string }[],
@@ -207,8 +222,18 @@ function candidateLines(
  * inside `01-script/` wants to be `teleprompter.txt`, not `my-video-teleprompter.txt`.
  */
 export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = {
-  // ---- the script (existing manuscript serializers, unchanged) ----------------
-  'publish.script.teleprompter': ({ document }) => toAutocue(document),
+  // ---- the script ---------------------------------------------------------------
+  //
+  // The teleprompter file is FORMAT-TRUE (C-082, ADR 0081): `toAutocue` produces
+  // one-thought-per-line cueing meant to be READ ALOUD off a prompter, which is
+  // meaningless for a Newsletter/Thread/Article that is never read aloud. Gated on
+  // `isSpokenSurface`, not on any per-format list — a Newsletter/Thread/Article
+  // context leaves this file out (empty content), while `master.md` two lines below
+  // still ships for every Format, so the `script` item never goes fully empty.
+  'publish.script.teleprompter': ({ document, format }) =>
+    isSpokenSurface(format) ? toAutocue(document) : '',
+  // Format-neutral, and correctly universal (confirmed by the C-082 grounding pass):
+  // every Format gets its own manuscript back as plain Markdown, unchanged.
   'publish.script.master': ({ document }) => toMarkdown(document),
   // NOT `toScriptWithSources` — and this is a decision, not an oversight.
   //
@@ -246,6 +271,11 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
   'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
   'publish.packaging.chapters': ({ document, chapterClock, format, pace }) => {
+    // FORMAT-TRUE (C-082, ADR 0081): a chapter list counts at a SPOKEN pace
+    // (`chapterClock.speakingWpm`) — nonsensical for a silently-read Newsletter/
+    // Thread/Article, which carry `tempoSource: READING_PACE_SOURCE`, not a speaking
+    // rate. Gated the same way as the teleprompter file above.
+    if (!isSpokenSurface(format)) return ''
     const packaging = packagingOf(document)
     const chapters = derivedChapters(document, chapterClock, packaging.chapterLabels)
     const lines = chapterLines(chapters)
@@ -267,15 +297,22 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
   'publish.deliverables.handoff': ({ document, labels }) => editorHandoffHtml(document, labels).content,
-  // The shot list is the exception, and deliberately: it ships whenever the script has
-  // sections. (Its rows are writer-marked passages since the ADR 0025 addendum — the
-  // "one row per SECTION" reason this gate was written under no longer holds, so an
-  // unmarked script now yields the headed, row-less table. The gate is kept as shipped;
-  // changing what the packet omits is a packet decision, not this fix's.)
-  'publish.deliverables.shot-list-csv': ({ document, labels }) =>
-    document.sections.length > 0 ? shotListCsv(document, labels).content : '',
-  'publish.deliverables.shot-list-html': ({ document, labels }) =>
-    document.sections.length > 0 ? shotListHtml(document, labels).content : '',
+  // FORMAT-TRUE (C-082, ADR 0081), stacked on top of the pre-existing section gate:
+  // a shot list — what is on screen, what kind of footage, where it comes from — is
+  // meaningless for a Newsletter/Thread/Article, which has no camera. Beyond that,
+  // it ships whenever the script has sections. (Its rows are writer-marked passages
+  // since the ADR 0025 addendum — the "one row per SECTION" reason THAT gate was
+  // written under no longer holds, so an unmarked video script still yields the
+  // headed, row-less table. That gate is kept as shipped; changing what an unmarked
+  // VIDEO script's packet omits is a separate packet decision, B11, not this fix's.)
+  'publish.deliverables.shot-list-csv': ({ document, labels, format }) =>
+    isSpokenSurface(format) && document.sections.length > 0
+      ? shotListCsv(document, labels).content
+      : '',
+  'publish.deliverables.shot-list-html': ({ document, labels, format }) =>
+    isSpokenSurface(format) && document.sections.length > 0
+      ? shotListHtml(document, labels).content
+      : '',
   'publish.deliverables.on-screen-text-csv': ({ document, labels }) =>
     hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels).content : '',
   'publish.deliverables.on-screen-text-html': ({ document, labels }) =>
@@ -414,7 +451,15 @@ export function publishableItems(
 // `publish.internal.research` no longer prints a "Direct quotation:"/"Rights:" line or
 // the trailing "Rights notes... permit nothing" caveat, so the bytes change for any
 // research.txt built from a material that had either field set.
-const PUBLISH_BUILDER_REVISION = '2026-08-23'
+// 2026-08-23b: format-true deliverable sets (C-082, ADR 0081) — a SECOND behaviour
+// change the same day, so the revision takes a `b` suffix (ADR 0021 §5). The
+// teleprompter script, the spoken-pace chapter clock and the shot list are now gated
+// on `Format.editorSurface === 'teleprompter'`: a Newsletter/Thread/Article document's
+// packet no longer contains `teleprompter.txt`, no longer states chapter times in
+// `chapters.txt`, and no longer contains `shot-list.csv`/`.html` at all. A Video
+// script/Short document's packet is byte-for-byte unchanged. `master.md` (the
+// format-neutral manuscript) is unaffected for every Format.
+const PUBLISH_BUILDER_REVISION = '2026-08-23b'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

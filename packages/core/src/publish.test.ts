@@ -43,6 +43,22 @@ const FORMAT: Format = {
   methodTags: [],
 }
 
+/**
+ * A text-surface Format, shaped like the pack's own Newsletter/Article (C-082,
+ * ADR 0081): silently read, not spoken aloud, sharing the SAME `publish.long-video`
+ * Deliverable Set a job's other documents declare (ADR 0037 §3 — one recipe per job).
+ * What differs from `FORMAT` above is exactly the one field the fix reads.
+ */
+const PROSE_FORMAT: Format = {
+  ...FORMAT,
+  id: 'format.newsletter',
+  family: 'newsletter',
+  label: 'Newsletter',
+  lengthUnit: 'read-min',
+  tempoWpm: 240,
+  editorSurface: 'prose',
+}
+
 const LABELS: DeliverableExportLabels = {
   shotColumns: {
     ordinal: '#',
@@ -715,5 +731,82 @@ describe('the files a packet contains', () => {
     expect(publishMimeFor('shot-list.html')).toBe('text/html')
     expect(publishMimeFor('master.md')).toBe('text/markdown')
     expect(publishMimeFor('teleprompter.txt')).toBe('text/plain')
+  })
+})
+
+/* ---- format-true deliverable sets (C-082, ADR 0081) --------------------------- */
+
+describe('format-true deliverable sets: a text Format gets no shoot paperwork', () => {
+  const proseContext = (document: StudioDocument = makeDocument()): PublishContext => ({
+    ...CONTEXT(document),
+    format: PROSE_FORMAT,
+  })
+
+  it('leaves the teleprompter script out for a prose-surface Format, but keeps the neutral manuscript', () => {
+    expect(PUBLISH_SERIALIZERS['publish.script.teleprompter']?.(proseContext())).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.script.master']?.(proseContext())).not.toBe('')
+  })
+
+  it('leaves the spoken-pace chapter clock out for a prose-surface Format', () => {
+    expect(PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(proseContext())).toBe('')
+  })
+
+  it('leaves the shot list out for a prose-surface Format, even with sections written', () => {
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(proseContext())).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(proseContext())).toBe('')
+  })
+
+  it('an unresolved Format is also treated as not spoken — when in doubt, no', () => {
+    const unknown = { ...CONTEXT(), format: null }
+    expect(PUBLISH_SERIALIZERS['publish.script.teleprompter']?.(unknown)).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(unknown)).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(unknown)).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(unknown)).toBe('')
+  })
+
+  it('a spoken-surface (teleprompter) Format is UNCHANGED — all four files still ship', () => {
+    const context = CONTEXT()
+    expect(PUBLISH_SERIALIZERS['publish.script.teleprompter']?.(context)).not.toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(context)).not.toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(context)).not.toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(context)).not.toBe('')
+  })
+
+  it('end to end: a Newsletter document’s archive contains no shoot paperwork at all', async () => {
+    // Every Format in a job — including a Newsletter cut from a video's script — still
+    // declares the SAME `publish.long-video` Deliverable Set (ADR 0037 §3, one recipe
+    // per job); what C-082 changes is which of that one recipe's FILES actually carry
+    // content for this document, not which set is assembled.
+    const document = makeDocument({ formatId: PROSE_FORMAT.id })
+    const options = { recipe: RECIPE, context: proseContext(document), selection: OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames).not.toContain('teleprompter.txt')
+    expect(filenames).not.toContain('shot-list.csv')
+    expect(filenames).not.toContain('shot-list.html')
+    // The format-neutral manuscript, and everything else the recipe offers that is not
+    // itself shoot paperwork, still ships.
+    expect(filenames).toContain('master.md')
+  })
+
+  it('end to end: a Video script document keeps every shoot file, byte for byte (unchanged)', async () => {
+    const { paths } = await publish()
+    expect(paths).toContain(
+      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt',
+    )
+    expect(paths).toContain(
+      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.csv',
+    )
+    expect(paths).toContain(
+      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.html',
+    )
   })
 })
