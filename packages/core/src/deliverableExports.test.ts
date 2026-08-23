@@ -10,6 +10,7 @@ import {
   captionsText,
   editorHandoffHtml,
   onScreenTextCsv,
+  onScreenTextHtml,
   pronunciationCsv,
   quoteCardsText,
   shortDuration,
@@ -20,6 +21,7 @@ import {
   shotListHtml,
   type DeliverableExportLabels,
 } from './deliverableExports'
+import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE, type PublishChrome, type PublishLanguage } from './publishChrome'
 import {
   createScreenNote,
   createShotRow,
@@ -239,6 +241,97 @@ describe('the shot list HTML view', () => {
     expect(html).toContain('<th scope="col">End</th>')
     expect(html).toContain('<td class="num" dir="ltr">~00:09</td>')
     expect(html).toContain('<td class="num" dir="ltr">~00:14</td>')
+  })
+})
+
+/* ---- the packet's own delivery language (ADR 0101) ------------------------------- */
+
+// A synthetic RTL language + chrome, held local to this test rather than the real
+// Arabic catalog (`@katib/packs`'s `PUBLISH_CHROME_AR`) — core must not depend on
+// packs, and what THIS file needs to prove is the MECHANISM (dir/lang attributes,
+// reversed columns, digit localization), not one language's specific wording. The real
+// catalog's own wiring is exercised end to end in `PublishView.test.tsx`.
+const RTL_LANGUAGE: PublishLanguage = { code: 'ar', dir: 'rtl' }
+const RTL_CHROME: PublishChrome = {
+  ...DEFAULT_PUBLISH_CHROME,
+  code: 'ar',
+  dir: 'rtl',
+  shotList: { pageTitle: 'قائمة اللقطات', note: 'ملاحظة تجريبية' },
+  onScreenText: { ...DEFAULT_PUBLISH_CHROME.onScreenText, anchoredLineHeader: 'سطر مرتبط' },
+}
+
+describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
+  it('a caller that mentions no language at all gets exactly the same bytes as before', () => {
+    // The default-parameter path (no 4th/5th argument) and the explicit English path
+    // (`DEFAULT_PUBLISH_LANGUAGE`/`DEFAULT_PUBLISH_CHROME`) must be the SAME bytes —
+    // this is the byte-identical guarantee ADR 0101 makes for English packets.
+    const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
+    const bare = shotListHtml(document, LABELS).content
+    const explicit = shotListHtml(document, LABELS, undefined, DEFAULT_PUBLISH_LANGUAGE, DEFAULT_PUBLISH_CHROME).content
+    expect(bare).toBe(explicit)
+    expect(bare).toContain('<html lang="en">')
+    expect(bare).not.toContain('dir="rtl"')
+  })
+
+  it('an RTL language sets lang/dir on the page and pulls its title/note from chrome, not a literal', () => {
+    const document = shot(doc(), 's1', 0, 3)
+    const html = shotListHtml(document, LABELS, undefined, RTL_LANGUAGE, RTL_CHROME).content
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain('قائمة اللقطات')
+    expect(html).toContain('ملاحظة تجريبية')
+    // English pageTitle/note strings are gone entirely for this language.
+    expect(html).not.toContain('Shot list — one row per marked passage')
+  })
+
+  it('reverses the table’s own column order for RTL, per §3f — never relies on dir="rtl" alone', () => {
+    const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
+    const html = shotListHtml(document, LABELS, undefined, RTL_LANGUAGE, RTL_CHROME).content
+    const headerRow = html.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? ''
+    const headers = [...headerRow.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((match) => match[1])
+    // The English-language path (the chrome/labels-1a scope this pass does NOT touch)
+    // reads: #, Section, Passage, Start, End, Delivery, Visual, Footage type, Source,
+    // Notes. RTL reverses the whole array, in code — not left to the browser.
+    expect(headers).toEqual([
+      'Notes',
+      'Source',
+      'Footage type',
+      'Visual',
+      'Delivery',
+      'End',
+      'Start',
+      'Passage',
+      'Section',
+      '#',
+    ])
+  })
+
+  it('localizes ordinal and timecode digits to Arabic-Indic for the "ar" language (LEX-015)', () => {
+    const document = shot(doc(), 's1', 0, 3)
+    const rowId = (deliverablesOf(document).shots ?? [])[0]!.id
+    const html = shotListHtml(
+      document,
+      LABELS,
+      new Map([[rowId, { start: 9, duration: 5 }]]),
+      RTL_LANGUAGE,
+      RTL_CHROME,
+    ).content
+    // ordinal "1" -> "١" (U+0661); the derived ~00:09/~00:14 timecodes localize too.
+    // Still typed dir="ltr" (a digit run's own order, not its glyphs, is what that
+    // attribute governs) — reversal moves the CELL to the row's other end (§3f above),
+    // it does not touch which digits are drawn inside it.
+    expect(html).toContain('<td class="num" dir="ltr">١</td>')
+    expect(html).toContain('<td class="num" dir="ltr">~٠٠:٠٩</td>')
+    expect(html).toContain('<td class="num" dir="ltr">~٠٠:١٤</td>')
+    expect(html).not.toMatch(/<td class="num" dir="ltr">1<\/td>/)
+  })
+
+  it('on-screen text: chrome supplies the "#"/"Anchored line"/"Anchor" headers and the attached/detached words', () => {
+    let document = createScreenNote(doc(), 's1', 0, 3, 'lower-third', { noteId: 'n1', anchorId: 'a1', now: NOW })
+    document = editScreenNote(document, 'n1', 'primary', 'Dr. Legasov')
+    const html = onScreenTextHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain('سطر مرتبط')
+    expect(html).toContain(`<td dir="auto">${RTL_CHROME.attached}</td>`)
   })
 })
 

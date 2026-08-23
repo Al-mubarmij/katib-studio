@@ -1,5 +1,32 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — HAND-OFF PACKET LOCALIZATION FOUNDATION (ADR 0101), built standalone in
+its own worktree, gate green.** The owner's ask: choosing Arabic for File ▸ Hand off
+should mean no English word anywhere in the delivered files, and RTL tables. This pass
+built the FOUNDATION per the linked assessment's §4 design: a `PublishLanguage{code,dir}`
+field on `PublishContext`; a per-language chrome catalog for the packet's own generic
+infrastructure text (`packages/core/src/publishChrome.ts` — shape + English default;
+`packages/packs/src/publishChrome.ts` — the Arabic translation, a careful first pass
+**not yet native-speaker verified**); `dir="rtl"`/`lang` on every generated page; and
+`tablePage()` now reverses its own header/row column order for RTL in code, per a W3C
+issue (`w3c/html#820`, new corpus entry in `research/rtl-and-localization.md`) showing
+`dir="rtl"` alone is not honoured for table columns by every renderer. Arabic-Indic
+digits (LEX-015) reach ordinals, timecodes and the index page's date/count. `PublishView.tsx`
+defaults the whole packet to Arabic (reusing the already-shipped
+`documentIsPredominantlyArabic`) with **no picker built** — a named follow-up. **English
+packets are byte-for-byte unchanged** — the full pre-existing `publish.test.ts`/
+`deliverableExports.test.ts` suites pass with zero modified assertions, plus new explicit
+default-vs-explicit-English equality tests. **What remains, named in ADR 0101, not
+silently dropped:** the destination-specific pack vocabulary (shot-list/shorts column
+names, footage types, delivery marks, screen-note labels — §1a) is STILL English-only,
+so a real Arabic hand-off today still shows some English words; a language picker;
+`publishIndexHtml`'s own manifest table isn't column-reversed; the shared `paceBasis`
+sentence and chapter times stay English on purpose (shared with in-app surfaces, a
+cross-surface decision for the owner). `PUBLISH_BUILDER_REVISION` `2026-08-23h` →
+`2026-08-23i`. Gate green: typecheck (all 4 workspaces), core tests (+8), studio tests
+(+2), lint, build, Feature Register (no `FR-U###` moved), `studio:a11y`, `git diff
+--check`. Full record: ADR 0101, `reference/handoff-packet-localization-assessment-2026-08-23.md`.
+
 **2026-08-23 — P11 DE-PERSONALIZATION FINISH COMPLETE (ADR 0100), built standalone in its
 own worktree, gate green.** Two things, per `reference/p11-grounding-2026-08-23.md`.
 **(1) RhythmTab's verdict REVERSED.** A fresh discovery pass (not a re-check of a

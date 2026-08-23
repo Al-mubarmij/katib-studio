@@ -25,6 +25,7 @@ import { paceBasis } from './targets'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
 import { type DeliverableExportLabels } from './deliverableExports'
+import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE, type PublishChrome, type PublishLanguage } from './publishChrome'
 
 const NOW = '2026-08-16T09:30:00.000Z'
 
@@ -568,6 +569,75 @@ describe('00-START-HERE.html', () => {
     // item's shared note — a recipe that never sets a per-file note renders exactly as
     // it did before ADR 0099.
     expect(index).toContain('One row per section.')
+  })
+})
+
+/* ---- the packet's own delivery language reaches 00-START-HERE.html (ADR 0101) ---- */
+
+describe('00-START-HERE.html speaks the chosen delivery language', () => {
+  // A synthetic RTL language + chrome, kept local to this test — it proves the
+  // MECHANISM (lang/dir attributes, chrome lookup, digit localization), not the real
+  // Arabic wording, which lives in `@katib/packs` and is exercised end to end by
+  // `apps/studio`'s `PublishView.test.tsx`.
+  const RTL_LANGUAGE: PublishLanguage = { code: 'ar', dir: 'rtl' }
+  const RTL_CHROME: PublishChrome = {
+    ...DEFAULT_PUBLISH_CHROME,
+    code: 'ar',
+    dir: 'rtl',
+    index: {
+      ...DEFAULT_PUBLISH_CHROME.index,
+      titleSuffix: ' — ابدأ من هنا',
+    },
+  }
+
+  it('a caller that mentions no language gets the exact same index page as explicit English', async () => {
+    const { items } = await publish()
+    const parts = [{ documentTitle: 'x', folder: '', items, manifest: [] }]
+    const bare = publishIndexHtml({ recipe: RECIPE, projectTitle: 'Why Chernobyl Exploded', generatedAt: NOW, parts })
+    const explicit = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts,
+      language: DEFAULT_PUBLISH_LANGUAGE,
+      chrome: DEFAULT_PUBLISH_CHROME,
+    })
+    expect(bare).toBe(explicit)
+    expect(bare).toContain('<html lang="en">')
+    expect(bare).not.toContain('dir="rtl"')
+  })
+
+  it('sets lang/dir on the page and reads its title suffix from chrome, never a literal', async () => {
+    const { items } = await publish()
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'x', folder: '', items, manifest: [] }],
+      language: RTL_LANGUAGE,
+      chrome: RTL_CHROME,
+    })
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain('Why Chernobyl Exploded — ابدأ من هنا')
+    expect(html).not.toContain('— start here')
+  })
+
+  it('localizes the document count to Arabic-Indic when the language is Arabic (LEX-015)', async () => {
+    const { items } = await publish()
+    const html = publishIndexHtml({
+      recipe: RECIPE,
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      parts: [
+        { documentTitle: 'Script', folder: 'script', items, manifest: [] },
+        { documentTitle: 'Short', folder: 'short', items, manifest: [] },
+      ],
+      language: RTL_LANGUAGE,
+      chrome: RTL_CHROME,
+    })
+    // "٢" is U+0662, Arabic-Indic digit two — the count of documents handed off.
+    expect(html).toContain('٢')
+    expect(html).not.toMatch(/>2 documents/)
   })
 })
 

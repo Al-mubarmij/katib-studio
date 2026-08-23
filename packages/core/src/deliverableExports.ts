@@ -26,6 +26,14 @@ import { translationSectionBodies, type Translation } from './translations'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import {
+  DEFAULT_PUBLISH_CHROME,
+  DEFAULT_PUBLISH_LANGUAGE,
+  formatChromeTemplate,
+  localizeDigits,
+  type PublishChrome,
+  type PublishLanguage,
+} from './publishChrome'
+import {
   sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
@@ -157,6 +165,7 @@ function shotTable(
   deliverables: Deliverables,
   labels: DeliverableExportLabels,
   coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ): string[][] {
   const columns = labels.shotColumns
   // Delivery sits FIRST among the shot columns, before what is seen over it: it is how
@@ -185,14 +194,14 @@ function shotTable(
     const mark = entry.row.delivery ?? ''
     const span = coverage?.get(entry.id)
     rows.push([
-      String(entry.ordinal),
+      localizeDigits(String(entry.ordinal), language),
       entry.sectionTitle,
       entry.passage,
       // `formatFrontTime`'s own `~` — an estimate over an estimated pace, never a
       // measured runtime (ADR 0004 / ADR 0051), the same honesty every other front-time
       // stamp in the studio already carries.
-      span ? formatFrontTime(span.start) : '',
-      span ? formatFrontTime(spanEndSeconds(span)) : '',
+      span ? localizeDigits(formatFrontTime(span.start), language) : '',
+      span ? localizeDigits(formatFrontTime(spanEndSeconds(span)), language) : '',
       ...(delivery ? [mark ? labels.deliveryMarkLabel(mark) : ''] : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
@@ -207,11 +216,12 @@ export function shotListCsv(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shot-list.csv`,
     mime: CSV_MIME,
-    content: toCsv(shotTable(doc, deliverablesOf(doc), labels, coverage)),
+    content: toCsv(shotTable(doc, deliverablesOf(doc), labels, coverage, language)),
   }
 }
 
@@ -249,16 +259,37 @@ export interface TablePageOptions {
    * W3C recommends over leaving a known-direction value to the heuristic.
    */
   ltrColumns?: readonly number[]
+  /** The packet's own delivery language (ADR 0101). Absent means English, unchanged. */
+  language?: PublishLanguage
 }
 
-/** A self-contained HTML page holding one table. Pure — no styling decisions leak out. */
+/**
+ * A self-contained HTML page holding one table. Pure — no styling decisions leak out.
+ *
+ * RTL (ADR 0101, assessment §3f): a live W3C issue (`w3c/html#820`) documents that
+ * `dir="rtl"` on a `<table>` is honoured for column ORDER by Blink/WebKit but not by
+ * Gecko/legacy Edge, which apply it only per cell. A packet page is opened by an
+ * unknown recipient in an unknown renderer, so the header/row arrays are reversed HERE,
+ * in code, for an RTL language — the correct visual order is baked into the bytes
+ * rather than left to the browser to (maybe) flip. `ltrColumns` indices stay in the
+ * CALLER's original, semantic order (e.g. "column 0 is always the ordinal") — this
+ * function remaps them to their new display position.
+ */
 export function tablePage(options: TablePageOptions): string {
-  const ltr = new Set(options.ltrColumns ?? [])
-  const head = options.header.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join('')
+  const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
+  const rtl = language.dir === 'rtl'
+  const columnCount = options.header.length
+  // Returns the SAME array reference when not RTL — no allocation, no behaviour change,
+  // for the default (English) path.
+  const reorder = <T,>(cells: readonly T[]): readonly T[] => (rtl ? [...cells].reverse() : cells)
+  const ltr = new Set((options.ltrColumns ?? []).map((index) => (rtl ? columnCount - 1 - index : index)))
+  const head = reorder(options.header)
+    .map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`)
+    .join('')
   const body = options.rows
     .map(
       (row) =>
-        `<tr>${row
+        `<tr>${reorder(row)
           .map((cell, index) =>
             ltr.has(index)
               ? `<td class="num" dir="ltr">${escapeHtml(cell)}</td>`
@@ -269,7 +300,7 @@ export function tablePage(options: TablePageOptions): string {
     .join('\n')
   return [
     '<!doctype html>',
-    '<html lang="en">',
+    `<html lang="${language.code}"${rtl ? ' dir="rtl"' : ''}>`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -297,15 +328,17 @@ export function shotListHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, coverage)
+  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, coverage, language)
   return {
     filename: `${slugify(doc.title)}-shot-list.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
-      pageTitle: 'shot list',
-      note: 'Shot list — one row per marked passage of the script.',
+      pageTitle: chrome.shotList.pageTitle,
+      note: chrome.shotList.note,
       header,
       rows,
       // Ordinal (0), then Start/End (3, 4) — both `~mm:ss` timecodes, typed LTR even in
@@ -313,6 +346,7 @@ export function shotListHtml(
       // hold whether or not Delivery is present, because Delivery is only ever
       // APPENDED after them (`shotTable`, above).
       ltrColumns: [0, 3, 4],
+      language,
     }),
   }
 }
@@ -322,22 +356,26 @@ export function shotListHtml(
 function onScreenTextTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('lower-third')
   // "Anchored line" — not "Script line" — because this column holds the ANCHORED
   // passage this one note is pinned to, not a claim about the script as a whole
   // (C-081 sub-defect 2: the old header read as if it meant the latter).
-  const rows: string[][] = [['#', 'Anchored line', words.primaryLabel, words.secondaryLabel, 'Anchor']]
+  const rows: string[][] = [
+    [chrome.hash, chrome.onScreenText.anchoredLineHeader, words.primaryLabel, words.secondaryLabel, chrome.anchorHeader],
+  ]
   screenNotesOfKind(deliverables, 'lower-third').forEach((note, index) => {
     rows.push([
-      String(index + 1),
+      localizeDigits(String(index + 1), language),
       note.anchor.quote,
       note.primary,
       note.secondary,
       // An anchor that no longer matches the writing says so, rather than shipping a
       // row that silently points at the wrong line (ADR 0019).
-      note.anchor.state === 'attached' ? 'attached' : 'detached',
+      note.anchor.state === 'attached' ? chrome.attached : chrome.detached,
     ])
   })
   return rows
@@ -346,29 +384,34 @@ function onScreenTextTable(
 export function onScreenTextCsv(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-on-screen-text.csv`,
     mime: CSV_MIME,
-    content: toCsv(onScreenTextTable(doc, labels)),
+    content: toCsv(onScreenTextTable(doc, labels, language, chrome)),
   }
 }
 
 export function onScreenTextHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const [header = [], ...rows] = onScreenTextTable(doc, labels)
+  const [header = [], ...rows] = onScreenTextTable(doc, labels, language, chrome)
   return {
     filename: `${slugify(doc.title)}-on-screen-text.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
-      pageTitle: 'on-screen text',
-      note: 'The exact words that go on screen, and the script line each one sits under.',
+      pageTitle: chrome.onScreenText.pageTitle,
+      note: chrome.onScreenText.note,
       header,
       rows,
       ltrColumns: [0],
+      language,
     }),
   }
 }
@@ -386,6 +429,8 @@ export function onScreenTextHtml(
 export function quoteCardsText(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
@@ -403,13 +448,13 @@ export function quoteCardsText(
     const quoted = isAlreadyQuoted(quoteText)
       ? isolateIfPresent(quoteText.trim())
       : `“${isolateIfPresent(quoteText)}”`
-    const lines = [`${index + 1}. ${quoted}`]
+    const lines = [`${localizeDigits(String(index + 1), language)}. ${quoted}`]
     if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${isolateAuto(note.primary.trim())}`)
     if (source.text) lines.push(`   ${words.secondaryLabel}: ${isolateAuto(source.text)}`)
     if (note.anchor.state !== 'attached') {
       // The DETACHMENT is a fact about the anchor — the POSITION this card was pinned to,
       // not its words — so it is worded about the line the card marked, not about the quote.
-      lines.push('   (The line this was pinned to is no longer in the script — check it before use.)')
+      lines.push(`   (${chrome.quoteCards.detachedCardNote})`)
     }
     return lines.join('\n')
   })
@@ -428,17 +473,19 @@ export function quoteCardsText(
 export function quoteCardsHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
   const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
     return [
-      String(index + 1),
+      localizeDigits(String(index + 1), language),
       note.quoteText ?? '',
       note.primary,
       screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
-      note.anchor.state === 'attached' ? 'attached' : 'detached',
+      note.anchor.state === 'attached' ? chrome.attached : chrome.detached,
     ]
   })
   return {
@@ -446,11 +493,12 @@ export function quoteCardsHtml(
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
-      pageTitle: 'quote cards',
-      note: 'The words on each card, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
-      header: ['#', 'Card text', words.primaryLabel, words.secondaryLabel, 'Anchor'],
+      pageTitle: chrome.quoteCards.pageTitle,
+      note: chrome.quoteCards.note,
+      header: [chrome.hash, chrome.quoteCards.cardTextHeader, words.primaryLabel, words.secondaryLabel, chrome.anchorHeader],
       rows,
       ltrColumns: [0],
+      language,
     }),
   }
 }
@@ -467,34 +515,40 @@ export function quoteCardsHtml(
  * boundaries simply treats it as the first caption and the writer removes it — rather
  * than the header silently corrupting the timing of a real caption.
  *
- * The header text itself stays English even for a translation's own caption file
- * (`labels` is supplied once, English-only, by `exportLabelsFor`) — this studio has no
- * per-language UI locale yet (`OPEN-QUESTIONS.md` §B8), so translating four strings
- * per pack language is its own, separate, unbuilt feature. What is fixed here
- * (C-083.11) is that the block needs to read as INSTRUCTIONS, not caption content,
- * even to someone who does not read English: `[INSTRUCTIONS]` is a bracketed marker,
- * the same convention a bracketed cue like `[MUSIC]` already is in captioning, legible
- * before a word of the English around it is.
+ * The header's OWN two sentences (`labels.captions.untimedNote`/`.handoffNote`) stay
+ * English even for a translation's own caption file (`labels` is supplied once,
+ * English-only, by `exportLabelsFor`) — that pack data is a separate, larger follow-up
+ * (ADR 0101 §1a), not part of this pass. What IS localized here (ADR 0101) is the
+ * chrome AROUND them: the title suffix and the "delete before uploading" line, from
+ * `chrome` — the packet's own delivery language's chrome, a different axis from
+ * `translationLanguage` below (which names the TRANSLATION this file's captions are
+ * chunked from, e.g. "French"). No `dir`/`lang` attribute or digit family to localize
+ * here — this is a PLAIN TEXT file, so `chrome` alone (no separate `PublishLanguage`
+ * parameter) is enough. `[INSTRUCTIONS]` stays UNCHANGED in every delivery language on
+ * purpose (C-083.11): it is a bracketed marker, the same convention a bracketed cue
+ * like `[MUSIC]` already is in captioning, deliberately legible before a word of the
+ * surrounding prose is — translating it would defeat that.
  */
 function captionFile(
   doc: StudioDocument,
   cues: readonly CaptionCue[],
   labels: DeliverableExportLabels,
-  language: string | null,
+  translationLanguage: string | null,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const draft = captionTranscript(cues)
-  const suffix = language ? ` (${language})` : ''
+  const suffix = translationLanguage ? ` (${translationLanguage})` : ''
   const header = [
     // The title is the writer's own free text and can be mixed Arabic+English; isolated
-    // (P10 item 3, ADR 0094) so it cannot reorder the fixed-English words around it.
-    `${isolateIfPresent(doc.title)}${suffix} — UNTIMED CAPTION DRAFT`,
+    // (P10 item 3, ADR 0094) so it cannot reorder the fixed chrome words around it.
+    `${isolateIfPresent(doc.title)}${suffix}${chrome.captionDraft.titleSuffix}`,
     '[INSTRUCTIONS]',
     labels.captions.untimedNote,
     labels.captions.handoffNote,
-    'Delete before uploading.',
+    chrome.captionDraft.deleteBeforeUploading,
   ].join('\n')
   const content = draft ? `${header}\n\n${draft}` : ''
-  const langSlug = language ? `-${slugify(language)}` : ''
+  const langSlug = translationLanguage ? `-${slugify(translationLanguage)}` : ''
   return {
     filename: `${slugify(doc.title)}-captions${langSlug}-untimed.txt`,
     mime: 'text/plain',
@@ -505,8 +559,9 @@ function captionFile(
 export function captionsText(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  return captionFile(doc, derivedCaptions(doc, labels.captions), labels, null)
+  return captionFile(doc, derivedCaptions(doc, labels.captions), labels, null, chrome)
 }
 
 /**
@@ -518,10 +573,11 @@ export function translationCaptionsText(
   doc: StudioDocument,
   translation: Translation,
   labels: DeliverableExportLabels,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const cues = captionsFromSections(translationCaptionSectionBodies(doc, translation), labels.captions)
-  const language = translation.language.trim() || 'translation'
-  return captionFile(doc, cues, labels, language)
+  const translationLanguage = translation.language.trim() || 'translation'
+  return captionFile(doc, cues, labels, translationLanguage, chrome)
 }
 
 /**
@@ -553,37 +609,56 @@ function translationCaptionSectionBodies(
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-function pronunciationTable(doc: StudioDocument): string[][] {
+function pronunciationTable(
+  doc: StudioDocument,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+): string[][] {
   const deliverables = deliverablesOf(doc)
   // "Variant" (ADR 0073) is the reading's variety/dialect label — appended like
   // "Transliteration" was (LEX-016), so the existing columns keep their place. The
   // caps-for-stress convention needs no column: it rides inside the respelling itself.
-  const rows: string[][] = [['Term', 'Say it like', 'Transliteration', 'IPA', 'Variant']]
+  const rows: string[][] = [
+    [
+      chrome.pronunciation.termHeader,
+      chrome.pronunciation.sayItLikeHeader,
+      chrome.pronunciation.transliterationHeader,
+      chrome.pronunciation.ipaHeader,
+      chrome.pronunciation.variantHeader,
+    ],
+  ]
   for (const term of deliverables.terms ?? []) {
     rows.push([term.term, term.respelling, term.transliteration ?? '', term.ipa ?? '', term.variant ?? ''])
   }
   return rows
 }
 
-export function pronunciationCsv(doc: StudioDocument): ExportedFile {
+export function pronunciationCsv(
+  doc: StudioDocument,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-pronunciation.csv`,
     mime: CSV_MIME,
-    content: toCsv(pronunciationTable(doc)),
+    content: toCsv(pronunciationTable(doc, chrome)),
   }
 }
 
-export function pronunciationHtml(doc: StudioDocument): ExportedFile {
-  const [header = [], ...rows] = pronunciationTable(doc)
+export function pronunciationHtml(
+  doc: StudioDocument,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+): ExportedFile {
+  const [header = [], ...rows] = pronunciationTable(doc, chrome)
   return {
     filename: `${slugify(doc.title)}-pronunciation.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
-      pageTitle: 'pronunciation',
-      note: 'How the writer wants each name said. The respelling is for the read; the IPA is for reference.',
+      pageTitle: chrome.pronunciation.pageTitle,
+      note: chrome.pronunciation.note,
       header,
       rows,
+      language,
     }),
   }
 }
@@ -639,6 +714,7 @@ function shortsTable(
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
   pace: PaceDefaults | undefined = undefined,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const columns = labels.shortColumns
@@ -660,14 +736,14 @@ function shortsTable(
   ]
   for (const short of shortRows(doc, deliverables)) {
     rows.push([
-      String(short.ordinal),
+      localizeDigits(String(short.ordinal), language),
       short.sectionTitle,
       short.plan.title,
       short.plan.hook,
       short.plan.coverLine,
       short.plan.caption,
-      shortDuration(doc, short.sectionId, format, pace),
-      shortPosition(doc, short.sectionId, format, pace),
+      localizeDigits(shortDuration(doc, short.sectionId, format, pace), language),
+      localizeDigits(shortPosition(doc, short.sectionId, format, pace), language),
       short.text,
     ])
   }
@@ -679,11 +755,12 @@ export function shortsCsv(
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
   pace: PaceDefaults | undefined = undefined,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shorts.csv`,
     mime: CSV_MIME,
-    content: toCsv(shortsTable(doc, labels, format, pace)),
+    content: toCsv(shortsTable(doc, labels, format, pace, language)),
   }
 }
 
@@ -702,6 +779,8 @@ function handoffSectionHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   index: number,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): string {
   const section = doc.sections[index]
   if (!section) return ''
@@ -718,7 +797,7 @@ function handoffSectionHtml(
 
   const parts: string[] = [
     `<section class="beat">`,
-    `<h2 dir="auto"><span class="num" dir="ltr">${index + 1}.</span> ${escapeHtml(section.title || 'Untitled section')}</h2>`,
+    `<h2 dir="auto"><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(section.title || chrome.editorHandoff.untitledSection)}</h2>`,
   ]
   if (section.body.trim()) {
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
@@ -736,7 +815,7 @@ function handoffSectionHtml(
   const translatorNote = translatorNoteFor(translatorNotesOf(doc), section.id)
   if (translatorNote.trim()) {
     parts.push(
-      `<p class="note"><strong>Note for the translator:</strong> <bdi dir="auto">${escapeHtml(translatorNote)}</bdi></p>`,
+      `<p class="note"><strong>${escapeHtml(chrome.editorHandoff.translatorNoteLabel)}</strong> <bdi dir="auto">${escapeHtml(translatorNote)}</bdi></p>`,
     )
   }
   // Do-not-translate passages (LEX-037, ADR 0072): each phrase the writer marked "keep
@@ -749,9 +828,12 @@ function handoffSectionHtml(
   )
   if (keptAsIs.length > 0) {
     const phrases = keptAsIs
-      .map((mark) => `<bdi dir="auto">“${escapeHtml(mark.anchor.quote.trim())}”</bdi> [kept as-is]`)
+      .map(
+        (mark) =>
+          `<bdi dir="auto">“${escapeHtml(mark.anchor.quote.trim())}”</bdi> ${escapeHtml(chrome.editorHandoff.keptAsIsSuffix)}`,
+      )
       .join('; ')
-    parts.push(`<p class="note"><strong>Do not translate:</strong> ${phrases}</p>`)
+    parts.push(`<p class="note"><strong>${escapeHtml(chrome.editorHandoff.doNotTranslateLabel)}</strong> ${phrases}</p>`)
   }
   // One facts table per marked passage — a section can carry several shot rows now,
   // and each states its OWN delivery (`FR-U264`, ADR 0058), never one for the section.
@@ -765,7 +847,7 @@ function handoffSectionHtml(
     }
     add(
       labels.shotColumns.passage,
-      shot.detached ? `${shot.passage} (detached — check the line)` : shot.passage,
+      shot.detached ? `${shot.passage} (${chrome.detachedCheckLine})` : shot.passage,
     )
     // Delivery right after the passage, before what is seen over it — the CSV's order.
     add(
@@ -785,7 +867,7 @@ function handoffSectionHtml(
     if (!(note.primary.trim() || note.secondary.trim())) continue
     parts.push(
       `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi>${escapeHtml(note.primary)}</bdi> — <bdi>${escapeHtml(note.secondary)}</bdi>${
-        note.anchor.state === 'attached' ? '' : ' <em>(detached — check the line)</em>'
+        note.anchor.state === 'attached' ? '' : ` <em>(${escapeHtml(chrome.detachedCheckLine)})</em>`
       }</p>`,
     )
   }
@@ -807,9 +889,13 @@ function handoffSectionHtml(
 export function editorHandoffHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
-  const beats = doc.sections.map((_, index) => handoffSectionHtml(doc, labels, index)).join('\n')
+  const beats = doc.sections
+    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome))
+    .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   const shorts = shortRows(doc, deliverables)
   const captions = captionTranscript(derivedCaptions(doc, labels.captions))
@@ -817,7 +903,7 @@ export function editorHandoffHtml(
   const extras: string[] = []
   if (terms.length > 0) {
     extras.push(
-      '<h2>Pronunciation</h2>',
+      `<h2>${escapeHtml(chrome.editorHandoff.pronunciationHeading)}</h2>`,
       `<table class="facts">${terms
         .map(
           (term) =>
@@ -830,7 +916,7 @@ export function editorHandoffHtml(
   }
   if (shorts.length > 0) {
     extras.push(
-      '<h2>Shorts to cut</h2>',
+      `<h2>${escapeHtml(chrome.editorHandoff.shortsHeading)}</h2>`,
       // All four of the writer's own fields, in the order the export lists them. No
       // duration here on purpose: this page is handed the labels, never a Format, so it
       // has no pace to count at and would have to invent one (ADR 0030).
@@ -848,7 +934,7 @@ export function editorHandoffHtml(
   }
   if (captions) {
     extras.push(
-      '<h2>Captions</h2>',
+      `<h2>${escapeHtml(chrome.editorHandoff.captionsHeading)}</h2>`,
       `<p class="note">${escapeHtml(labels.captions.untimedNote)}</p>`,
       `<pre class="script" dir="auto">${escapeHtml(captions)}</pre>`,
     )
@@ -856,11 +942,11 @@ export function editorHandoffHtml(
 
   const content = [
     '<!doctype html>',
-    '<html lang="en">',
+    `<html lang="${language.code}"${language.dir === 'rtl' ? ' dir="rtl"' : ''}>`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    `<title>${escapeHtml(doc.title)} — editor handoff</title>`,
+    `<title>${escapeHtml(doc.title)}${chrome.editorHandoff.titleSuffix}</title>`,
     `<style>${PAGE_STYLE}`,
     'section.beat{border-top:1px solid #e2e2e2;padding-top:1rem;margin-top:1.5rem}',
     'h2{font-size:1.15rem;margin:0 0 .5rem}',
@@ -906,7 +992,7 @@ export function editorHandoffHtml(
     '</head>',
     '<body>',
     `<h1 dir="auto">${escapeHtml(doc.title)}</h1>`,
-    '<p class="note">The script and everything derived from it. Read-only — nothing here can be edited, and nothing here has been fact checked.</p>',
+    `<p class="note">${escapeHtml(chrome.editorHandoff.readOnlyNotice)}</p>`,
     beats,
     ...extras,
     '</body>',
@@ -921,22 +1007,29 @@ export function shortsHtml(
   labels: DeliverableExportLabels,
   format: Format | null | undefined,
   pace: PaceDefaults | undefined = undefined,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const [header = [], ...rows] = shortsTable(doc, labels, format, pace)
+  const [header = [], ...rows] = shortsTable(doc, labels, format, pace, language)
   return {
     filename: `${slugify(doc.title)}-shorts.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
-      pageTitle: 'shorts to cut',
+      pageTitle: chrome.shorts.pageTitle,
       // The basis clause is the SAME sentence every in-app surface states (ADR 0042
-      // §1/§3) — it also carries the Arabic caution when this script gates it (§2).
-      note: `The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read ${paceBasis(doc, format, pace).sentence} A proxy for a recording that does not exist yet.`,
+      // §1/§3) — it also carries the Arabic caution when this script gates it (§2), and
+      // stays English regardless of the packet's own delivery language: it is SHARED
+      // with the in-app status bar and Packaging view (assessment §1d), so localizing
+      // it here alone would let the same measurement read two ways depending on where
+      // it is read — a decision named as remaining in ADR 0101, not made silently here.
+      note: formatChromeTemplate(chrome.shorts.noteTemplate, { basis: paceBasis(doc, format, pace).sentence }),
       header,
       rows,
       // The ordinal, the m:ss clock and the `~hh:mm:ss` position stamp are all numbers
       // and read left-to-right even in an Arabic table.
       ltrColumns: [0, 6, 7],
+      language,
     }),
   }
 }

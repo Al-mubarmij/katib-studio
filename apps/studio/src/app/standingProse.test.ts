@@ -194,39 +194,39 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 437,
+    line: 462,
     classes: 'w-note pb-head__blurb',
     reason:
       'Hand off’s own one-line "what this page does" caption, plus the honesty qualifier that nothing is uploaded — an ADR 0004-shaped action qualifier, not general explanation; the 2026-08-21 census’s own sweep did not flag this row.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 498,
+    line: 523,
     classes: 'w-note pb-folder__label',
     reason:
       'The readiness checklist’s own method line (P8 item 1, ADR 0088) — what each row below means, the same field-caption shape as the scope note and folder labels beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 556,
+    line: 581,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 575,
+    line: 600,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 588,
+    line: 613,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 611,
+    line: 636,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },

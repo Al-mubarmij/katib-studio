@@ -491,3 +491,91 @@ describe('choosing what to hand off', () => {
     expect(notes.some((note) => note.includes('every document you hand off'))).toBe(true)
   })
 })
+
+/* ---- the packet's own delivery language (ADR 0101) --------------------------------
+ *
+ * End to end, through the REAL Arabic catalog (`@katib/packs`'s `publishChromeFor`),
+ * not a synthetic double — `deliverableExports.test.ts`/`publish.test.ts` already prove
+ * the MECHANISM works for any RTL language; this proves the actual wiring picks Arabic
+ * for a predominantly-Arabic script and English for everything else, with no picker.
+ */
+describe('the packet’s own delivery language, chosen with no picker (ADR 0101)', () => {
+  function makeArabicDocument(): StudioDocument {
+    return {
+      ...makeDocument(),
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [
+        {
+          id: 's1',
+          role: 'hook',
+          title: 'الافتتاحية',
+          body: 'لم يكن قلب المفاعل هو ما فشل أولاً في تلك الليلة الطويلة عند بريبيات.',
+        },
+        {
+          id: 's2',
+          role: 'context',
+          title: 'السياق',
+          body: 'بدأ الاختبار عند منتصف الليل، وكان فريق المناوبة الليلية غير مدرَّب على هذا الإجراء بالذات.',
+        },
+      ],
+    }
+  }
+
+  function renderDocument(doc: StudioDocument): void {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    const profile = deliverablesProfileFor('deliverables.long-video')
+    if (!profile) throw new Error('the long-video deliverables profile is missing')
+    act(() => {
+      root?.render(
+        <HelpLinkProvider openHelp={() => {}}>
+          <PublishView
+            document={doc}
+            format={LONG_VIDEO_FORMAT}
+            project={{ id: 'p1', title: doc.title }}
+            brief={briefOf(doc)}
+            projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+            loadDocument={() => Promise.resolve(undefined)}
+            formatOf={() => LONG_VIDEO_FORMAT}
+            recipe={LONG_VIDEO_PUBLISH_RECIPE}
+            deliverablesProfile={profile}
+            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+            chapterClock={{ speakingWpm: 150 }}
+            dirty={false}
+            now={() => NOW}
+          />
+        </HelpLinkProvider>,
+      )
+    })
+  }
+
+  it('an English (or mixed-script) document hands off exactly the packet it always has', async () => {
+    renderDocument(makeDocument())
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('<html lang="en">')
+    expect(text).not.toContain('dir="rtl"')
+    expect(text).toContain('start here')
+  })
+
+  it('a predominantly-Arabic script defaults the whole packet to Arabic chrome and RTL, with no picker shown', async () => {
+    renderDocument(makeArabicDocument())
+    // No language control anywhere on the surface — ADR 0101 defers the picker; the
+    // default alone must do the whole job.
+    expect(host?.querySelector('[class*="language"]')).toBeNull()
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('dir="rtl"')
+    expect(text).toContain('lang="ar"')
+    // The index page's own title suffix and naming-rule paragraph, in Arabic — real
+    // words from `@katib/packs`'s `PUBLISH_CHROME_AR`, not a placeholder.
+    expect(text).toContain('ابدأ من هنا')
+    expect(text).toContain('ملاحظة حول الأسماء')
+    // The English chrome equivalents are gone from this packet entirely.
+    expect(text).not.toContain('— start here')
+    expect(text).not.toContain('A note on names')
+    // The writer's own Arabic script survives untouched (nothing here retranslates it).
+    expect(text).toContain('لم يكن قلب المفاعل هو ما فشل أولاً')
+  })
+})

@@ -1,0 +1,254 @@
+/**
+ * Katib core — the hand-off packet's own DELIVERY LANGUAGE (ADR 0101).
+ *
+ * The packet has always mixed two kinds of text: the WRITER's own words (the script,
+ * the packaging, the translations — already in whatever language the writer wrote
+ * them), and the packet's own CHROME (every word the studio itself writes — column
+ * headers, section headings, the index page's prose, "attached"/"detached", the
+ * naming-rule paragraph). Every chrome string used to be an English literal typed
+ * directly into `publish.ts`/`deliverableExports.ts` — this file gives it a SHAPE
+ * (`PublishChrome`) and an English default (`DEFAULT_PUBLISH_CHROME`), so a serializer
+ * reads a lookup instead of a literal.
+ *
+ * THE CATALOG DATA ITSELF splits across two packages, on purpose:
+ *
+ *  - this file (core) defines the SHAPE and the studio's own unconditional English
+ *    default — the exact strings every packet already shipped, kept here so every
+ *    existing caller of `deliverableExports.ts`'s functions (the Deliverables node's
+ *    own download buttons, every test) keeps working with NO changes and BYTE-IDENTICAL
+ *    output when it passes no language at all. This is the same "absent falls back to
+ *    X, unchanged" posture `PublishContext.pace`/`.brief` already use.
+ *  - `packages/packs/src/publishChrome.ts` (packs) defines the ARABIC translation and
+ *    the `code → catalog` resolver (`publishChromeFor`), because a second language is
+ *    genuinely a DATA decision (ADR 0002) — the studio has no opinion about Arabic
+ *    wording, a translator does — and it re-exports this file's English catalog as its
+ *    own `'en'` entry rather than typing English out a second time.
+ *
+ * WHAT THIS IS NOT. It does not translate the WRITER's own material (the script, the
+ * packaging text, a translation) — that is what the Translations node is for, and
+ * `Section.body` is untouched by any of this. It also does not (yet) translate the
+ * deliverables-profile DATA already living in `packages/packs/src/deliverableSpecs.ts`/
+ * `publishRecipes.ts` (shot-list column names, footage types, delivery marks, screen-
+ * note primary/secondary labels, item labels and notes) — that is pack data ALREADY in
+ * the right SEAM (ADR 0002), just English-only today, and giving it a second language
+ * is its own follow-up pass, named in ADR 0101 as remaining work.
+ *
+ * ARABIC QUALITY. The Arabic catalog in `packages/packs/src/publishChrome.ts` is a
+ * careful first pass at professional Modern Standard Arabic — the register a MENA video
+ * team would expect, not casual or machine-literal — but it has NOT been checked by a
+ * native speaker. ADR 0101 and `HANDOFF.md` both say so; treat every Arabic string as
+ * needing owner verification before relying on it for real delivery.
+ */
+import { toNumerals } from './numerals'
+
+/** The packet's own chrome language — separate from any writer content's direction. */
+export interface PublishLanguage {
+  /** BCP 47 code. `'en'` and `'ar'` are catalogued; anything else falls back to English. */
+  code: string
+  dir: 'ltr' | 'rtl'
+}
+
+/** Absent means English — exactly what every packet has always shipped. */
+export const DEFAULT_PUBLISH_LANGUAGE: PublishLanguage = { code: 'en', dir: 'ltr' }
+
+/**
+ * The packet-chrome string catalog. One value per bare literal `docs/studio/reference/
+ * handoff-packet-localization-assessment-2026-08-23.md` §1c inventoried — not the
+ * pack-data fields already threaded through `DeliverableExportLabels` (§1a; those stay
+ * English-only until their own follow-up pass, ADR 0101).
+ */
+export interface PublishChrome {
+  code: string
+  dir: 'ltr' | 'rtl'
+  /** The ordinal column header, kept as the symbol every language's table already uses. */
+  hash: string
+  anchorHeader: string
+  attached: string
+  detached: string
+  /** No parentheses, no leading/trailing space — callers wrap it as `(...)` themselves. */
+  detachedCheckLine: string
+  shotList: {
+    pageTitle: string
+    note: string
+  }
+  onScreenText: {
+    pageTitle: string
+    note: string
+    anchoredLineHeader: string
+  }
+  quoteCards: {
+    pageTitle: string
+    note: string
+    cardTextHeader: string
+    detachedCardNote: string
+  }
+  pronunciation: {
+    pageTitle: string
+    note: string
+    termHeader: string
+    sayItLikeHeader: string
+    transliterationHeader: string
+    ipaHeader: string
+    variantHeader: string
+  }
+  shorts: {
+    pageTitle: string
+    /** `{basis}` is the shared, still-English `paceBasis` sentence (assessment §1d). */
+    noteTemplate: string
+  }
+  captionDraft: {
+    titleSuffix: string
+    deleteBeforeUploading: string
+  }
+  editorHandoff: {
+    titleSuffix: string
+    readOnlyNotice: string
+    pronunciationHeading: string
+    shortsHeading: string
+    captionsHeading: string
+    untitledSection: string
+    translatorNoteLabel: string
+    doNotTranslateLabel: string
+    keptAsIsSuffix: string
+  }
+  comments: {
+    quotedLineHeader: string
+    noteHeader: string
+    stateHeader: string
+  }
+  packaging: {
+    chosenPrefix: string
+    alsoConsideredPrefix: string
+    /** `{basis}` is the shared, still-English `paceBasis` sentence (assessment §1d). */
+    chaptersTrailerTemplate: string
+  }
+  index: {
+    titleSuffix: string
+    /** `{names}`, `{date}`. */
+    madeFromOneTemplate: string
+    /** `{count}`, `{names}`, `{date}`. */
+    madeFromManyTemplate: string
+    namingRule: string
+    notInFolderHeading: string
+    fileHeader: string
+    whatItIsHeader: string
+    /** The algorithm's own name — a technical identifier, not translated in any language. */
+    sha256Header: string
+    footer: string
+  }
+}
+
+/**
+ * The English catalog — every string exactly as it was hardcoded before ADR 0101, so a
+ * caller that passes no chrome at all gets BYTE-IDENTICAL output. This is the studio's
+ * one unconditional default; `packages/packs/src/publishChrome.ts` re-exports it as
+ * the `'en'` entry rather than typing English out a second time.
+ */
+export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
+  code: 'en',
+  dir: 'ltr',
+  hash: '#',
+  anchorHeader: 'Anchor',
+  attached: 'attached',
+  detached: 'detached',
+  detachedCheckLine: 'detached — check the line',
+  shotList: {
+    pageTitle: 'shot list',
+    note: 'Shot list — one row per marked passage of the script.',
+  },
+  onScreenText: {
+    pageTitle: 'on-screen text',
+    note: 'The exact words that go on screen, and the script line each one sits under.',
+    anchoredLineHeader: 'Anchored line',
+  },
+  quoteCards: {
+    pageTitle: 'quote cards',
+    note: 'The words on each card, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
+    cardTextHeader: 'Card text',
+    detachedCardNote: 'The line this was pinned to is no longer in the script — check it before use.',
+  },
+  pronunciation: {
+    pageTitle: 'pronunciation',
+    note: 'How the writer wants each name said. The respelling is for the read; the IPA is for reference.',
+    termHeader: 'Term',
+    sayItLikeHeader: 'Say it like',
+    transliterationHeader: 'Transliteration',
+    ipaHeader: 'IPA',
+    variantHeader: 'Variant',
+  },
+  shorts: {
+    pageTitle: 'shorts to cut',
+    noteTemplate:
+      "The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read {basis} A proxy for a recording that does not exist yet.",
+  },
+  captionDraft: {
+    titleSuffix: ' — UNTIMED CAPTION DRAFT',
+    deleteBeforeUploading: 'Delete before uploading.',
+  },
+  editorHandoff: {
+    titleSuffix: ' — editor handoff',
+    readOnlyNotice:
+      'The script and everything derived from it. Read-only — nothing here can be edited, and nothing here has been fact checked.',
+    pronunciationHeading: 'Pronunciation',
+    shortsHeading: 'Shorts to cut',
+    captionsHeading: 'Captions',
+    untitledSection: 'Untitled section',
+    translatorNoteLabel: 'Note for the translator:',
+    doNotTranslateLabel: 'Do not translate:',
+    keptAsIsSuffix: '[kept as-is]',
+  },
+  comments: {
+    quotedLineHeader: 'Quoted line',
+    noteHeader: 'Note',
+    stateHeader: 'State',
+  },
+  packaging: {
+    chosenPrefix: 'CHOSEN: ',
+    alsoConsideredPrefix: 'also considered: ',
+    chaptersTrailerTemplate:
+      'These times are the script read {basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet — check them against the cut.\n',
+  },
+  index: {
+    titleSuffix: ' — start here',
+    madeFromOneTemplate: 'Made from the document {names} on {date}.',
+    madeFromManyTemplate: 'Made from {count} documents: {names} on {date}.',
+    namingRule:
+      'A note on names: every file in this folder starts with this ' +
+      'project’s own name, so one forwarded on its own still says where it came from. ' +
+      'This folder’s own name ends in today’s date, so handing this project off again ' +
+      'later makes a folder you can tell apart from this one. The numbered folders are ' +
+      'ordered the way you would use them: the script first, then the words the video ' +
+      'is met by, then what the edit needs, then — only if you chose to send it — your ' +
+      'own working notes.',
+    notInFolderHeading: 'Not in this folder',
+    fileHeader: 'File',
+    whatItIsHeader: 'What it is',
+    sha256Header: 'SHA-256',
+    footer:
+      'The SHA-256 beside each file is the checksum of that file’s own bytes — run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value, which is how you tell whether a file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
+  },
+}
+
+/**
+ * Fill a chrome TEMPLATE's `{token}` placeholders. Deliberately whole-sentence
+ * templates rather than word-by-word concatenation (`prefix + count + suffix`) — a
+ * translator needs to be free to reorder `{count}`/`{names}`/`{date}` for a language
+ * whose grammar puts them in a different order, which a fixed concatenation order
+ * could never allow (the exact trap ICU MessageFormat and every real i18n system exist
+ * to avoid). An unknown token is left as literal text rather than silently dropped, so
+ * a typo in a catalog entry is visible instead of eating a word.
+ */
+export function formatChromeTemplate(template: string, vars: Readonly<Record<string, string>>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? (vars[key] as string) : whole))
+}
+
+/**
+ * Render `text`'s digits in the chosen language's own numeral family (LEX-015) — the
+ * shipped, display-only `toNumerals` map, called here rather than left uncalled. Only
+ * Arabic maps to Arabic-Indic today; every other language (including the default)
+ * passes its text through unchanged, which is what `toNumerals`'s own `latn` identity
+ * case already guarantees.
+ */
+export function localizeDigits(text: string, language: PublishLanguage): string {
+  return language.code === 'ar' ? toNumerals(text, 'arab') : text
+}

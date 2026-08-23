@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   assembleProductionPacket,
   buildPublishRegistry,
+  documentIsPredominantlyArabic,
   publishArchive,
   publishPreflight,
   publishArchiveFilename,
@@ -21,7 +22,7 @@ import {
   type PublishRecipe,
   type StudioDocument,
 } from '@katib/core'
-import { type BriefProfile, type DeliverablesProfile } from '@katib/packs'
+import { publishChromeFor, publishLanguageFor, type BriefProfile, type DeliverablesProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
@@ -128,6 +129,24 @@ export function PublishView(props: PublishViewProps) {
 
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
 
+  /**
+   * THE PACKET'S OWN DELIVERY LANGUAGE (ADR 0101). English, or Arabic when the open
+   * document's own manuscript is predominantly Arabic script — the same
+   * `documentIsPredominantlyArabic` gate the bidi caution already reads elsewhere
+   * (`targets.ts`'s `paceBasis`), reused rather than a second heuristic invented here.
+   *
+   * There is deliberately NO PICKER on this surface yet — ADR 0101 names that as a
+   * separate follow-up. This default still exercises the whole mechanism end to end: a
+   * predominantly-Arabic script hands off an Arabic-chrome, RTL packet without the
+   * writer doing anything extra, and an English or mixed script hands off exactly the
+   * packet it always has.
+   */
+  const language = useMemo(
+    () => (documentIsPredominantlyArabic(doc) ? publishLanguageFor('ar') : undefined),
+    [doc],
+  )
+  const chrome = useMemo(() => publishChromeFor(language?.code), [language])
+
   /* ---- THE SCOPE: the whole job, or one document (ADR 0037 §3) ------------------
    *
    * Scrivener's compile group, applied here: what you hand over is a chosen SUBTREE of
@@ -190,8 +209,12 @@ export function PublishView(props: PublishViewProps) {
       // always counted at the Format's default clock even when the writer had set their
       // own pace, silently disagreeing with the screen it was read on.
       pace,
+      // The packet's own delivery language (ADR 0101) — see the `language`/`chrome`
+      // memos above. Absent (English) leaves every byte exactly as it always was.
+      language,
+      chrome,
     }),
-    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf, pace],
+    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf, pace, language, chrome],
   )
 
   const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])
@@ -422,10 +445,12 @@ export function PublishView(props: PublishViewProps) {
       projectTitle,
       generatedAt,
       sha256,
+      language,
+      chrome,
     })
     const handoff = downloadBytes(archive)
     setOutcome({ kind: 'done', handoff, paths: archive.paths })
-  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf, pace])
+  }, [recipe, contextFor, selection, chosenDocuments, format, projectTitle, nowFn, formatOf, pace, language, chrome])
 
   return (
     <div className="pb-view">

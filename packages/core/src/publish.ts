@@ -57,6 +57,14 @@ import {
   shotListHtml,
 } from './deliverableExports'
 import {
+  DEFAULT_PUBLISH_CHROME,
+  DEFAULT_PUBLISH_LANGUAGE,
+  formatChromeTemplate,
+  localizeDigits,
+  type PublishChrome,
+  type PublishLanguage,
+} from './publishChrome'
+import {
   preflightProductionInputs,
   validateProductionPacketRegistry,
   type DeliverableSetDefinition,
@@ -185,6 +193,21 @@ export interface PublishContext {
    * Absent means the Format's own labelled clock, exactly as before.
    */
   pace?: PaceDefaults
+  /**
+   * The packet's own DELIVERY LANGUAGE (ADR 0101) — a fact about the CHROME the studio
+   * itself writes (column headers, standing sentences, the index page), never about the
+   * writer's own words. Absent means English, exactly as every packet shipped before
+   * this field existed.
+   */
+  language?: PublishLanguage
+  /**
+   * The chrome string catalog RESOLVED for `language` (ADR 0101) — pack data
+   * (`packages/packs/src/publishChrome.ts`'s `publishChromeFor`), passed in like
+   * `labels` rather than looked up here, because core imports no pack. Absent means
+   * `DEFAULT_PUBLISH_CHROME` (English), so a caller that never mentions localization at
+   * all keeps getting the exact bytes it always has.
+   */
+  chrome?: PublishChrome
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -222,6 +245,7 @@ function isSpokenSurface(format: Format | null | undefined): boolean {
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(
+  chrome: PublishChrome,
   options: readonly { id: string; text: string }[],
   primaryId: string | undefined,
 ): string {
@@ -230,8 +254,8 @@ function candidateLines(
   const chosen = written.filter((option) => option.id === primaryId)
   const rest = written.filter((option) => option.id !== primaryId)
   return [
-    ...chosen.map((option) => `CHOSEN: ${option.text.trim()}`),
-    ...rest.map((option) => `also considered: ${option.text.trim()}`),
+    ...chosen.map((option) => `${chrome.packaging.chosenPrefix}${option.text.trim()}`),
+    ...rest.map((option) => `${chrome.packaging.alsoConsideredPrefix}${option.text.trim()}`),
   ].join('\n')
 }
 
@@ -282,13 +306,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // packet-revision pass (ADR 0008), not smuggled into this cut.
 
   // ---- packaging (ADR 0024's own records and derivations) ---------------------
-  'publish.packaging.titles': ({ document }) => {
+  'publish.packaging.titles': ({ document, chrome }) => {
     const packaging = packagingOf(document)
-    return candidateLines(packaging.titles, packaging.primaryTitleId)
+    return candidateLines(chrome ?? DEFAULT_PUBLISH_CHROME, packaging.titles, packaging.primaryTitleId)
   },
-  'publish.packaging.thumbnail-text': ({ document }) => {
+  'publish.packaging.thumbnail-text': ({ document, chrome }) => {
     const packaging = packagingOf(document)
-    return candidateLines(packaging.thumbnailTexts, packaging.primaryThumbnailTextId)
+    return candidateLines(
+      chrome ?? DEFAULT_PUBLISH_CHROME,
+      packaging.thumbnailTexts,
+      packaging.primaryThumbnailTextId,
+    )
   },
   // Chapters and the description ship CROSS-REFERENCED (C-083.5): YouTube's own
   // chapter mechanism reads a chapter list pasted directly into the video description
@@ -312,7 +340,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   },
   'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
   'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
-  'publish.packaging.chapters': ({ document, chapterClock, format, pace }) => {
+  'publish.packaging.chapters': ({ document, chapterClock, format, pace, chrome }) => {
     // FORMAT-TRUE (C-082, ADR 0081): a chapter list counts at a SPOKEN pace
     // (`chapterClock.speakingWpm`) — nonsensical for a silently-read Newsletter/
     // Thread/Article, which carry `tempoSource: READING_PACE_SOURCE`, not a speaking
@@ -324,10 +352,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     // The file says what the times ARE, because a chapter list handed on without that
     // sentence reads as a measurement of a recording that does not exist yet. The basis
     // clause is the SAME sentence the status bar and Packaging state (ADR 0042 §1/§3) —
-    // it also carries the Arabic caution when this script gates it (ADR 0042 §2).
+    // it also carries the Arabic caution when this script gates it (ADR 0042 §2), and
+    // stays English regardless of the packet's OWN delivery language (assessment §1d,
+    // ADR 0101) — it is shared with in-app surfaces this pass does not touch.
     const basis = paceBasis(document, format, pace).sentence
     return lines
-      ? `${lines}\n\nThese times are the script read ${basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet — check them against the cut.\n`
+      ? `${lines}\n\n${formatChromeTemplate((chrome ?? DEFAULT_PUBLISH_CHROME).packaging.chaptersTrailerTemplate, { basis })}`
       : ''
   },
 
@@ -338,7 +368,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // only its column names is the shape that reads, to a recipient, as "the writer had
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
-  'publish.deliverables.handoff': ({ document, labels }) => editorHandoffHtml(document, labels).content,
+  'publish.deliverables.handoff': ({ document, labels, language, chrome }) =>
+    editorHandoffHtml(document, labels, language, chrome).content,
   // FORMAT-TRUE (C-082, ADR 0081), stacked on top of the pre-existing section gate:
   // a shot list — what is on screen, what kind of footage, where it comes from — is
   // meaningless for a Newsletter/Thread/Article, which has no camera. Beyond that,
@@ -347,31 +378,31 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // written under no longer holds, so an unmarked video script still yields the
   // headed, row-less table. That gate is kept as shipped; changing what an unmarked
   // VIDEO script's packet omits is a separate packet decision, B11, not this fix's.)
-  'publish.deliverables.shot-list-csv': ({ document, labels, format }) =>
+  'publish.deliverables.shot-list-csv': ({ document, labels, format, language }) =>
     isSpokenSurface(format) && document.sections.length > 0
-      ? shotListCsv(document, labels).content
+      ? shotListCsv(document, labels, undefined, language).content
       : '',
-  'publish.deliverables.shot-list-html': ({ document, labels, format }) =>
+  'publish.deliverables.shot-list-html': ({ document, labels, format, language, chrome }) =>
     isSpokenSurface(format) && document.sections.length > 0
-      ? shotListHtml(document, labels).content
+      ? shotListHtml(document, labels, undefined, language, chrome).content
       : '',
-  'publish.deliverables.on-screen-text-csv': ({ document, labels }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels).content : '',
-  'publish.deliverables.on-screen-text-html': ({ document, labels }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextHtml(document, labels).content : '',
-  'publish.deliverables.quote-cards-txt': ({ document, labels }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels).content : '',
-  'publish.deliverables.quote-cards-html': ({ document, labels }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels).content : '',
-  'publish.deliverables.captions': ({ document, labels }) => captionsText(document, labels).content,
-  'publish.deliverables.pronunciation-csv': ({ document }) =>
-    hasTerms(document) ? pronunciationCsv(document).content : '',
-  'publish.deliverables.pronunciation-html': ({ document }) =>
-    hasTerms(document) ? pronunciationHtml(document).content : '',
-  'publish.deliverables.shorts-csv': ({ document, labels, format, pace }) =>
-    hasShorts(document) ? shortsCsv(document, labels, format, pace).content : '',
-  'publish.deliverables.shorts-html': ({ document, labels, format, pace }) =>
-    hasShorts(document) ? shortsHtml(document, labels, format, pace).content : '',
+  'publish.deliverables.on-screen-text-csv': ({ document, labels, language, chrome }) =>
+    hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels, language, chrome).content : '',
+  'publish.deliverables.on-screen-text-html': ({ document, labels, language, chrome }) =>
+    hasScreenNotes(document, 'lower-third') ? onScreenTextHtml(document, labels, language, chrome).content : '',
+  'publish.deliverables.quote-cards-txt': ({ document, labels, language, chrome }) =>
+    hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels, language, chrome).content : '',
+  'publish.deliverables.quote-cards-html': ({ document, labels, language, chrome }) =>
+    hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels, language, chrome).content : '',
+  'publish.deliverables.captions': ({ document, labels, chrome }) => captionsText(document, labels, chrome).content,
+  'publish.deliverables.pronunciation-csv': ({ document, chrome }) =>
+    hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
+  'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
+    hasTerms(document) ? pronunciationHtml(document, language, chrome).content : '',
+  'publish.deliverables.shorts-csv': ({ document, labels, format, pace, language }) =>
+    hasShorts(document) ? shortsCsv(document, labels, format, pace, language).content : '',
+  'publish.deliverables.shorts-html': ({ document, labels, format, pace, language, chrome }) =>
+    hasShorts(document) ? shortsHtml(document, labels, format, pace, language, chrome).content : '',
 
   // ---- the writer's own material. Only ever here because the writer said yes. ---
   'publish.internal.brief': ({ document, briefFields, brief: jobBrief }) => {
@@ -400,17 +431,26 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     // this file no longer has a rights note to caveat.
     return blocks.length > 0 ? `${blocks.join('\n\n---\n\n')}\n` : ''
   },
-  'publish.internal.comments': ({ document }) => {
+  // `comment.state` (open/resolved, the comment's own workflow status — distinct from
+  // `comment.anchor.state`, attached/detached) is left as the studio's internal English
+  // value here: it is not in ADR 0101's own chrome inventory, and this item is
+  // `nature: 'internal'` (off by default) — named as a small remaining gap in the ADR
+  // rather than silently left unmentioned.
+  'publish.internal.comments': ({ document, language, chrome: chromeIn }) => {
+    const chrome = chromeIn ?? DEFAULT_PUBLISH_CHROME
+    const lang = language ?? DEFAULT_PUBLISH_LANGUAGE
     const comments = document.comments ?? []
     if (comments.length === 0) return ''
-    const rows: string[][] = [['#', 'Quoted line', 'Note', 'State', 'Anchor']]
+    const rows: string[][] = [
+      [chrome.hash, chrome.comments.quotedLineHeader, chrome.comments.noteHeader, chrome.comments.stateHeader, chrome.anchorHeader],
+    ]
     comments.forEach((comment, index) => {
       rows.push([
-        String(index + 1),
+        localizeDigits(String(index + 1), lang),
         comment.anchor.quote,
         comment.body,
         comment.state,
-        comment.anchor.state === 'attached' ? 'attached' : 'detached',
+        comment.anchor.state === 'attached' ? chrome.attached : chrome.detached,
       ])
     })
     return toCsv(rows)
@@ -567,7 +607,22 @@ export function publishableItems(
 // the five two-way list items (`shot-list`, `on-screen-text`, `quote-cards`,
 // `pronunciation`, `shorts`) each gain their own. No other file in the packet changes;
 // a recipe that never sets `PublishFile.note` renders identically to before.
-const PUBLISH_BUILDER_REVISION = '2026-08-23h'
+// 2026-08-23i: hand-off packet localization foundation (ADR 0101) — a NINTH behaviour
+// change the same day, so the revision takes the next `i` suffix (ADR 0021 §5).
+// `PublishContext` gains `language`/`chrome`; every serializer that used to type a
+// chrome string directly now reads it from `DEFAULT_PUBLISH_CHROME`/the chosen
+// catalog, every generated `<html>` tag carries `lang`/`dir`, and `tablePage()`
+// reverses its header/row column order for an RTL language (assessment §3f).
+// ENGLISH PACKETS ARE UNCHANGED, BYTE FOR BYTE: `DEFAULT_PUBLISH_LANGUAGE`/
+// `DEFAULT_PUBLISH_CHROME` hold the exact strings that were previously hardcoded, and
+// every touched function's new `language`/`chrome` parameters default to them, so a
+// caller that mentions neither (every caller before this commit, and the Deliverables
+// node's own download buttons today) gets identical bytes — verified by
+// `publish.test.ts`'s and `deliverableExports.test.ts`'s existing assertions, which are
+// unchanged by this commit and still pass. The revision bumps anyway per ADR 0021 §5:
+// it changes the bytes for a writer who picks a non-English delivery language, which is
+// a behaviour change even though the CURRENT default's bytes do not move.
+const PUBLISH_BUILDER_REVISION = '2026-08-23i'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -804,6 +859,10 @@ export interface PublishIndexOptions {
   generatedAt: string
   /** One per document handed off, in the project's own order. Never empty. */
   parts: readonly PublishIndexPart[]
+  /** The packet's own delivery language (ADR 0101). Absent means English, unchanged. */
+  language?: PublishLanguage
+  /** The chrome catalog resolved for `language`. Absent means the English default. */
+  chrome?: PublishChrome
 }
 
 /**
@@ -814,16 +873,23 @@ export interface PublishIndexOptions {
  * DISPLAY ONLY: `publishArchive`'s own `zipArchive(entries, options.generatedAt)` call
  * keeps receiving the raw ISO string unchanged — the ZIP's internal timestamp is a
  * different, unrelated clock from what a human reads in this one sentence.
+ *
+ * `language` picks the numeral family (ADR 0101, LEX-015): Arabic-Indic digits for an
+ * Arabic packet, otherwise unchanged. `toLocaleString`'s own month name is NOT
+ * translated here — `Intl`'s locale-driven month names are a separate mechanism from
+ * `toNumerals`'s digit-only map, and mixing an Arabic month name into an
+ * otherwise-untranslated date risks a half-translated sentence; left as remaining work.
  */
-function publishGeneratedAtDisplay(generatedAt: string): string {
+function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguage): string {
   const date = new Date(generatedAt)
   if (Number.isNaN(date.getTime())) return generatedAt
-  return date.toLocaleString([], {
+  const display = date.toLocaleString([], {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
   })
+  return localizeDigits(display, language)
 }
 
 /**
@@ -840,6 +906,8 @@ function publishGeneratedAtDisplay(generatedAt: string): string {
  * to wonder whether the writer simply never made any.
  */
 export function publishIndexHtml(options: PublishIndexOptions): string {
+  const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
+  const chrome = options.chrome ?? DEFAULT_PUBLISH_CHROME
   const documentParts = options.parts.filter((part) => part.job !== true)
   const many = documentParts.length > 1
   const sections = options.parts
@@ -880,7 +948,9 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
           return [
             `<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`,
             `<p class="note">${escapeHtml(folder.label)}</p>`,
-            '<table><thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">SHA-256</th></tr></thead><tbody>',
+            `<table><thead><tr><th scope="col">${escapeHtml(chrome.index.fileHeader)}</th><th scope="col">${escapeHtml(
+              chrome.index.whatItIsHeader,
+            )}</th><th scope="col">${escapeHtml(chrome.index.sha256Header)}</th></tr></thead><tbody>`,
             rows,
             '</tbody></table>',
           ].join('\n')
@@ -910,11 +980,11 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
 
   return [
     '<!doctype html>',
-    '<html lang="en">',
+    `<html lang="${language.code}"${language.dir === 'rtl' ? ' dir="rtl"' : ''}>`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    `<title>${escapeHtml(options.projectTitle)} — start here</title>`,
+    `<title>${escapeHtml(options.projectTitle)}${chrome.index.titleSuffix}</title>`,
     '<style>',
     'body{font:16px/1.6 system-ui,sans-serif;margin:2rem auto;max-width:60rem;padding:0 1rem;color:#1a1a1a;background:#fff}',
     'h1{font-size:1.6rem;margin:0 0 .25rem}',
@@ -932,30 +1002,39 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     '<body>',
     `<h1 dir="auto">${escapeHtml(options.projectTitle)}</h1>`,
     `<p class="note">${escapeHtml(options.recipe.blurb)}</p>`,
-    `<p class="note">Made from ${
-      documentParts.length === 1 ? 'the document' : `${documentParts.length} documents:`
-    } ${documentParts
-      .map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`)
-      .join(', ')} on ${escapeHtml(publishGeneratedAtDisplay(options.generatedAt))}.</p>`,
+    // `{names}` carries the writer's own `<bdi>`-wrapped document titles, which must
+    // stay UNESCAPED markup — so it is filled in AFTER `escapeHtml` runs over the
+    // template's own chrome text, never before (escaping the finished HTML would turn
+    // every `<bdi>` into visible text).
+    `<p class="note">${escapeHtml(
+      formatChromeTemplate(
+        documentParts.length === 1 ? chrome.index.madeFromOneTemplate : chrome.index.madeFromManyTemplate,
+        {
+          count: localizeDigits(String(documentParts.length), language),
+          date: publishGeneratedAtDisplay(options.generatedAt, language),
+        },
+      ),
+    ).replace(
+      '{names}',
+      documentParts.map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`).join(', '),
+    )}</p>`,
     // The naming rule itself, stated once (ADR 0086) — Harvard HMS's and SciLifeLab's
     // own README guidance says a top-level index should state its OWN file-naming
     // convention, not just list the files, so a file read later, out of context,
     // still carries a rule to decode it by.
-    '<p class="note">A note on names: every file in this folder starts with this ' +
-      'project’s own name, so one forwarded on its own still says where it came from. ' +
-      'This folder’s own name ends in today’s date, so handing this project off again ' +
-      'later makes a folder you can tell apart from this one. The numbered folders are ' +
-      'ordered the way you would use them: the script first, then the words the video ' +
-      'is met by, then what the edit needs, then — only if you chose to send it — your ' +
-      'own working notes.</p>',
+    `<p class="note">${escapeHtml(chrome.index.namingRule)}</p>`,
     sections,
-    held.length > 0 ? '<h2>Not in this folder</h2>' : '',
+    held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
       ? `<ul>${held
           .map((entry) => `<li><strong>${escapeHtml(entry.label)}</strong> — ${escapeHtml(entry.reason)}</li>`)
           .join('')}</ul>`
       : '',
-    '<footer>The SHA-256 beside each file is the checksum of that file’s own bytes — run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value, which is how you tell whether a file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.</footer>',
+    // `chrome.index.footer` is trusted markup, exactly like the naming-rule paragraph
+    // above was before ADR 0101 — it carries its own `<code>` tags for the shasum/
+    // Get-FileHash commands, so it is spliced in directly rather than run through
+    // `escapeHtml` (which would double-escape the `&lt;file&gt;` placeholder inside it).
+    `<footer>${chrome.index.footer}</footer>`,
     '</body>',
     '</html>',
     '',
@@ -1000,6 +1079,14 @@ export interface PublishArchiveOptions {
    * the walkthrough that found this.
    */
   sha256: Sha256Digest
+  /**
+   * The packet's own delivery language (ADR 0101), for `00-START-HERE.html` alone —
+   * the artifacts themselves are already built with whatever language `PublishContext`
+   * carried when they were serialized. Absent means English, unchanged.
+   */
+  language?: PublishLanguage
+  /** The chrome catalog resolved for `language`. Absent means the English default. */
+  chrome?: PublishChrome
 }
 
 export interface PublishedArchive {
@@ -1134,6 +1221,8 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       projectTitle: options.projectTitle,
       generatedAt: options.generatedAt,
       parts: indexParts,
+      language: options.language,
+      chrome: options.chrome,
     }),
   })
   return {

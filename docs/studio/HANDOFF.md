@@ -20,6 +20,24 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 ## Verified current state — 2026-08-23 (SESSION WIND-DOWN)
 
+> **★ HAND-OFF PACKET LOCALIZATION FOUNDATION SHIPPED (2026-08-23, later session, ADR
+> 0101).** `PublishContext` carries a `language{code,dir}` field; a per-language chrome
+> catalog covers the packet's own generic infrastructure text (index page, section
+> headings, standing sentences, generic table markers); every generated page gets
+> `lang`/`dir`; `tablePage()` reverses its own column order for RTL in code (a browser's
+> `dir="rtl"` attribute alone does not reliably reverse table columns — W3C issue
+> `w3c/html#820`); Arabic-Indic digits reach ordinals/timecodes/the index date. A
+> predominantly-Arabic script defaults the whole hand-off to Arabic/RTL with no picker
+> built yet (follow-up). English packets are byte-identical (proved by the full
+> pre-existing test suites passing unmodified). **⚠ THE ARABIC STRINGS
+> (`packages/packs/src/publishChrome.ts`'s `PUBLISH_CHROME_AR`) ARE A FIRST PASS —
+> CAREFUL Modern Standard Arabic, NOT YET CHECKED BY A NATIVE SPEAKER. Get an owner/
+> native-speaker review before relying on them for a real delivery.** Also still
+> English-only: the shot-list/shorts column names and other pack-data vocabulary
+> (`DeliverablesProfile`/`PublishRecipe`, ADR 0101 §1a) — a real Arabic hand-off today
+> still carries some English words until that follow-up lands. Full record: ADR 0101,
+> `NOW.md`.
+>
 > **★ P11 DE-PERSONALIZATION FINISH IS NOW COMPLETE (2026-08-23, later session, ADR
 > 0100).** RhythmTab's precedent verdict REVERSED (ProWritingAid's Sentence Length
 > Report — cite-a-precedent, not a reshape) and all 19 remaining `precedents.test.ts`
