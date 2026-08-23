@@ -188,3 +188,29 @@ until P7 surfaces them).
 - P7's rundown/exposure-grid/delivery-marks build ON `TimeSpanSeconds` and `shotCoverage`
   rather than each re-deriving an end.
 - A saved quote card's authored words now survive a `.ktb` round-trip (latent bug fixed).
+
+## Addendum (2026-08-23) — the graphic hold's END also clamps to its own section
+
+**A bug, found and fixed the same day this ADR shipped.** The assessment pass
+`reference/overlay-timing-and-shot-list-times-assessment-2026-08-23.md` found that
+`graphicOverlays` (§2 above) set `endSeconds: start + hold` with **no clamp to the note's own
+section end** — the one interval in `preview.ts` that skipped the clamp `spanWithinSection`
+already applies to every DERIVED interval in the same file. A note anchored close enough to
+its section's own end (routine for short sections at the pack default 5s hold) kept its
+lower third or quote card rendering past the section boundary, over the NEXT section's own
+captions, camera cut and frame cut — the owner's report that overlays "don't disappear at the
+right time." This is distinct from the honest, already-documented within-section START
+estimate (ADR 0074/0051): that is about precision; this was about scope — the overlay was not
+merely imprecisely timed, it was actively shown during content it was never authored for.
+
+**Fix:** `endSeconds: Math.min(start + hold, section.start + section.duration)` — one line,
+mirroring the clamp `spanWithinSection` already applies four lines above it in the same file.
+No data change (`defaultGraphicHoldSeconds` stays pack data, still 5), no granularity change
+(the within-section start estimate is untouched). A test in `preview.test.ts` proves an
+overlay's `endSeconds` never exceeds its section's end (a long authored hold in a short
+section clamps to the section boundary) with a positive control (a hold that fits stays
+`start + hold`).
+
+**PUBLISH_BUILDER_REVISION: no bump**, same reasoning as §"PUBLISH_BUILDER_REVISION" above —
+grepped every exporter; nothing reads `graphicOverlays` except the (display-only) Preview
+lens, `PreviewLens.tsx`. The exported caption artifact is untimed by design and unaffected.

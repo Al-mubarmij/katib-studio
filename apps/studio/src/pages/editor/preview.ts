@@ -181,7 +181,11 @@ export function graphicOverlays(
     out.push({
       id: note.id,
       startSeconds: start,
-      endSeconds: start + hold,
+      // Clamped to the note's own section end — the same boundary every DERIVED interval in
+      // this file already respects (`spanWithinSection` above). An authored hold that would
+      // outlive its section is honestly truncated rather than bleeding into the next
+      // section's captions, camera cut and frame cut.
+      endSeconds: Math.min(start + hold, section.start + section.duration),
       note,
     })
   }

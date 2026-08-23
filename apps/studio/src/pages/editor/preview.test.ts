@@ -124,6 +124,53 @@ describe('graphic overlays — within-section start + an AUTHORED hold (ADR 0078
     ] } } as unknown as StudioDocument
     expect(graphicOverlays(orphan, chapters, 'lower-third', profile, WPM)).toEqual([])
   })
+
+  // A short "Hook" section [0,12) followed by "Context" [12,32) — the assessment's own worked
+  // example. Before the fix, an authored hold longer than the remaining section time bled the
+  // overlay into Context's own captions/camera cut/frame cut.
+  const shortChapters: DerivedChapter[] = [
+    { sectionId: 'hook', label: 'Hook', edited: false, startSeconds: 0, durationSeconds: 12, stamp: '00:00' },
+    { sectionId: 'context', label: 'Context', edited: false, startSeconds: 12, durationSeconds: 20, stamp: '00:12' },
+  ]
+  const shortDoc = {
+    id: 'd2',
+    title: 'Doc',
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [
+      { id: 'hook', title: 'Hook', body: 'Short hook words here now.' },
+      { id: 'context', title: 'Context', body: 'The context section continues after the hook ends.' },
+    ],
+    deliverables: { screenNotes: [] },
+  } as unknown as StudioDocument
+
+  it('clamps endSeconds to the section boundary when the authored hold would outlive it', () => {
+    const overflow = {
+      ...shortDoc,
+      deliverables: { screenNotes: [
+        // Anchored right at Hook's own start, held for 20s — longer than Hook's whole 12s.
+        { id: 'lt-overflow', kind: 'lower-third', anchor: anchor('hook', 0, 'a-lt-overflow'), primary: 'X', secondary: 'Y', holdSeconds: 20, createdAt: '' },
+      ] },
+    } as unknown as StudioDocument
+    const lt = graphicOverlays(overflow, shortChapters, 'lower-third', profile, WPM)[0]!
+    expect(lt.startSeconds).toBeCloseTo(0, 5)
+    // Clamped to Hook's own end (12), not startSeconds + hold (0 + 20 = 20).
+    expect(lt.endSeconds).toBe(12)
+    expect(isActiveAt(lt, 11.9)).toBe(true)
+    expect(isActiveAt(lt, 12)).toBe(false) // Context's own captions/cuts take over exactly here
+  })
+
+  it('positive control: a hold that fits within the section is untouched by the clamp', () => {
+    const fits = {
+      ...shortDoc,
+      deliverables: { screenNotes: [
+        { id: 'lt-fits', kind: 'lower-third', anchor: anchor('hook', 0, 'a-lt-fits'), primary: 'X', secondary: 'Y', holdSeconds: 5, createdAt: '' },
+      ] },
+    } as unknown as StudioDocument
+    const lt = graphicOverlays(fits, shortChapters, 'lower-third', profile, WPM)[0]!
+    // 5s hold well inside the 12s section — the clamp has nothing to do here.
+    expect(lt.endSeconds).toBeCloseTo(lt.startSeconds + 5, 5)
+  })
 })
 
 describe('spanWithinSection + shotCoverage — a shot covers the spoken time of its own words (ADR 0078)', () => {
