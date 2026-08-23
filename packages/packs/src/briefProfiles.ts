@@ -55,6 +55,15 @@ export interface BriefProfile {
    * source). Optional: a brief with no single-message field pins nothing.
    */
   promiseFieldId?: string
+  /**
+   * Which field is the STORY SPINE — the one line traced through every downstream
+   * surface a Packaging page can read (PUB-017, `reference/p6-grounding-2026-08-22.md`
+   * §3). The SAME seam `promiseFieldId` already uses, so a second production kind with
+   * no equivalent field, or a different name for it, simply names a different field id
+   * — or none — here, rather than the trace hardcoding `'angle'` in core. Optional: a
+   * brief with no such field traces nothing but still shows the downstream rows.
+   */
+  storySpineFieldId?: string
 }
 
 /**
@@ -115,6 +124,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
     },
   ],
   promiseFieldId: 'key-message',
+  storySpineFieldId: 'angle',
 }
 
 const PROFILES: Record<string, BriefProfile> = {

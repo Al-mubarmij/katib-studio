@@ -15,6 +15,7 @@
  * Core owns them; nothing here depends on @katib/packs.
  */
 import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { type Packaging } from './packaging'
 import { arabicScriptShare, BIDI_CONTROL } from './searchNormalization'
 
 /** The closed set of checks this engine runs. Adding a check adds a member here. */
@@ -335,6 +336,35 @@ export function findBidiHazards(sectionId: string, sectionTitle: string, text: s
     paraStart += para.length + (parts[i + 1]?.length ?? 0)
   }
 
+  return out
+}
+
+/**
+ * The SAME check (`findBidiHazards`), run over Packaging's own text (ROOM-007,
+ * `reference/p6-grounding-2026-08-22.md` §2) — no new detection logic, only a missing
+ * CALLER. `runChecks` only ever walks `doc.sections`, so a title, a thumbnail text, the
+ * description or the tags were invisible to this engine even though they are exactly
+ * the kind of writer-typed text the mechanism already judges. Each field gets its own
+ * pseudo-section id/label, purely so a finding still names WHERE it is; nothing here
+ * writes those ids anywhere or treats Packaging as a section.
+ *
+ * No gate on "is this project Arabic": `findBidiHazards` already gates itself, per
+ * PARAGRAPH, on whether that field's own text is Arabic-dominant — the universal
+ * condition CLAUDE.md's data-per-type rule asks for, matching the manuscript check's
+ * own precedent exactly.
+ */
+export function findPackagingBidiHazards(packaging: Packaging): CheckFinding[] {
+  const out: CheckFinding[] = []
+  out.push(...findBidiHazards('packaging:description', 'Description', packaging.description))
+  out.push(...findBidiHazards('packaging:tags', 'Tags', packaging.tags))
+  packaging.titles.forEach((option, index) => {
+    out.push(...findBidiHazards(`packaging:title:${option.id}`, `Title ${index + 1}`, option.text))
+  })
+  packaging.thumbnailTexts.forEach((option, index) => {
+    out.push(
+      ...findBidiHazards(`packaging:thumbnailText:${option.id}`, `Thumbnail text ${index + 1}`, option.text),
+    )
+  })
   return out
 }
 

@@ -3559,6 +3559,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             packaging={packaging}
             onEdit={editPackaging}
             onShowRuntimeTarget={showRuntimeTarget}
+            // Read-only here, for the story spine (P6, ADR 0082): `packaging` is
+            // non-null only when `activeDocument` is, and `deliverables` is derived
+            // from the same document the same way, so the two are always in step —
+            // the fallback only satisfies the type, it never actually differs live.
+            deliverables={deliverables ?? deliverablesOf({})}
+            // The Brief's own story-spine line, resolved here exactly like `idea` is
+            // for `videoPromise` above: which field that is belongs to the pack.
+            angle={briefProfile?.storySpineFieldId ? briefField(brief, briefProfile.storySpineFieldId) : ''}
           />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView

@@ -69,6 +69,37 @@ export interface PackagingConventionRule {
   source: string
 }
 
+/**
+ * A zone of a surface's frame the destination's own UI, or its own cropping, tends to
+ * cover — a thumbnail/title SAFE-AREA guide (PRESS-004,
+ * `reference/p6-grounding-2026-08-22.md` §1). Every number here is drawn from
+ * `research/packaging-safe-area-and-crop-zones.md`: one real Google-published artifact
+ * (the Shorts 9:16 safe-zone overlay) and, for everything else, the same
+ * creator-tooling consensus tier `visibleEstimate` already carries — so every zone
+ * states `estimateSource` and none is coloured as an error (ADR 0004).
+ *
+ * Positioned PHYSICALLY (top/left/width/height as percent of the frame), never with
+ * logical (start/end) properties: a destination's own UI chrome — a duration badge, a
+ * mobile crop — sits at a fixed screen position regardless of the writer's interface
+ * language, unlike the writer's own text, which the frame already renders through
+ * `<Bidi>`.
+ */
+export interface PackagingSafeZone {
+  id: string
+  /** Plain label, drawn on the zone and read out in the notes list beside it. */
+  label: string
+  /**
+   * A COVER zone is a UI element likely to sit ON TOP of the writer's own words (a
+   * badge, a progress bar). A CROP zone is cut AWAY entirely on some device/surface —
+   * a different fact, so it draws differently (a dim, not a dashed box).
+   */
+  kind: 'cover' | 'crop'
+  /** The zone's box within the frame, in percent (0–100) of its width/height. */
+  box: { top: number; left: number; width: number; height: number }
+  /** Never a `limitSource`: nothing here is a destination-published number. */
+  estimateSource: string
+}
+
 /** One place a viewer meets the packaging. Drawn as a frame with slots. */
 export interface PackagingSurface {
   id: string
@@ -76,6 +107,12 @@ export interface PackagingSurface {
   label: string
   /** One plain sentence: where this is, and which fields it actually shows. */
   blurb: string
+  /**
+   * The safe-area zones to overlay on this surface's frame, if any (PRESS-004). Omitted
+   * or empty means this surface draws no zones — most don't; only the surfaces where a
+   * real, cited hazard exists (the plain thumbnail image, and the mobile crop) do.
+   */
+  safeAreas?: readonly PackagingSafeZone[]
 }
 
 export interface PackagingProfile {
@@ -172,11 +209,62 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
       id: 'mobile',
       label: 'Mobile',
       blurb: 'A phone feed: a wide thumbnail with the title beneath it, on the narrowest screen.',
+      /**
+       * The mobile home-feed crop (PRESS-004) — a real, separately-corroborated YouTube
+       * behaviour (creator-tooling sources agree it happens, not just what it looks
+       * like): the mobile home/explore feed crops a 16:9 thumbnail toward roughly 4:5.
+       * The two zone widths are WORKED OUT from those two stated ratios (1 − (4/5) ÷
+       * (16/9), split each side), not a third practitioner number — so the crop itself
+       * is cited, and the arithmetic that turns it into a percentage is shown, not
+       * hidden behind a round guess.
+       */
+      safeAreas: [
+        {
+          id: 'mobile-crop-left',
+          label: 'Cropped on mobile',
+          kind: 'crop',
+          box: { top: 0, left: 0, width: 27.5, height: 100 },
+          estimateSource:
+            'Creator-tooling consensus: YouTube’s mobile home feed crops a 16:9 thumbnail toward roughly 4:5 — worked out here as ~27.5% off each side. Keep faces and key text out of the outer thirds. Not a YouTube-published number.',
+        },
+        {
+          id: 'mobile-crop-right',
+          label: 'Cropped on mobile',
+          kind: 'crop',
+          box: { top: 0, left: 72.5, width: 27.5, height: 100 },
+          estimateSource:
+            'Creator-tooling consensus: YouTube’s mobile home feed crops a 16:9 thumbnail toward roughly 4:5 — worked out here as ~27.5% off each side. Keep faces and key text out of the outer thirds. Not a YouTube-published number.',
+        },
+      ],
     },
     {
       id: 'thumbnail',
       label: 'Thumbnail only',
       blurb: 'The image on its own, with your thumbnail text and the duration badge that sits over its corner.',
+      /**
+       * The two UI elements creator tooling agrees sit over a thumbnail's own corner
+       * (PRESS-004) — the duration badge always visible, and the partial-watch progress
+       * bar shown only once a viewer has started the video. Neither number is
+       * YouTube-published (`research/packaging-safe-area-and-crop-zones.md`).
+       */
+      safeAreas: [
+        {
+          id: 'duration-badge',
+          label: 'Duration badge',
+          kind: 'cover',
+          box: { top: 85, left: 85, width: 15, height: 15 },
+          estimateSource:
+            'Creator-tooling convention (thumbnail-tool guides): the duration badge sits in the bottom-right corner — avoid the bottom-right ~15% of the image. Not a YouTube-published number.',
+        },
+        {
+          id: 'progress-bar',
+          label: 'Progress bar (once partly watched)',
+          kind: 'cover',
+          box: { top: 95, left: 0, width: 100, height: 5 },
+          estimateSource:
+            'Creator-tooling convention: a red partial-watch progress bar covers roughly the bottom 5% of the thumbnail’s height, shown only once a viewer has partly watched the video. Not a YouTube-published number.',
+        },
+      ],
     },
     /**
      * HOME — added N5, and it is a DELIBERATE revisit of a deferral, not an oversight

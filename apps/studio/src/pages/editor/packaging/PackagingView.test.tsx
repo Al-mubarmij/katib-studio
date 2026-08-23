@@ -250,7 +250,10 @@ describe('the Packaging node (ADR 0024)', () => {
       { title: 'Payoff beat', body: words(200) },
       { title: 'CTA', body: words(60) },
     ])
-    const findings = all('.pk-finding')
+    // Scoped to the chapters section: P6 (ADR 0082) added a SECOND `.pk-finding` list
+    // (the Arabic rendering check), the same shipped pattern reused rather than a new
+    // one — so a plain `.pk-finding` query now finds both.
+    const findings = all('[aria-labelledby="pk-chapters-label"] .pk-finding')
     expect(findings).toHaveLength(3)
     // First 00:00, at least three, each at least ten seconds — all satisfied here.
     expect(findings.every((el) => el.className.includes('is-met'))).toBe(true)
@@ -264,7 +267,9 @@ describe('the Packaging node (ADR 0024)', () => {
       { title: 'Payoff beat', body: words(200) },
       { title: 'CTA', body: words(60) },
     ])
-    const length = all('.pk-finding').find((el) => el.textContent?.includes('10 seconds'))
+    const length = all('[aria-labelledby="pk-chapters-label"] .pk-finding').find((el) =>
+      el.textContent?.includes('10 seconds'),
+    )
     expect(length?.className).not.toContain('is-met')
     expect(length?.textContent).toContain('Aside')
     expect(length?.querySelector('.pk-finding__mark')?.textContent).toBe('Not yet')
@@ -576,5 +581,60 @@ describe('packaging is document-owned writing (ADR 0024)', () => {
     await openPackaging()
     await act(async () => { await studio().save() })
     expect(documents.docs.get(studio().activeDocument!.id)?.packaging).toBeUndefined()
+  })
+})
+
+describe('the Arabic rendering check (ROOM-007, P6, ADR 0082)', () => {
+  it('reports "None found" for a fresh, all-English project', async () => {
+    await openPackaging()
+    const marks = all('[aria-labelledby="pk-bidi-label"] .pk-finding__mark').map((el) => el.textContent)
+    expect(marks).toEqual(['None found'])
+  })
+
+  it('names WHICH field an un-isolated Latin run was found in, over an Arabic-dominant description', async () => {
+    await openPackaging()
+    setValue(
+      q<HTMLTextAreaElement>('.pk-textarea--tall'),
+      'هذا النص يحتوي على كلمتين English و Second بداخل فقرة عربية طويلة بما يكفي.',
+    )
+    const finding = q('[aria-labelledby="pk-bidi-label"] .pk-finding')
+    expect(finding.className).not.toContain('is-met')
+    expect(q('[aria-labelledby="pk-bidi-label"] .pk-finding__mark').textContent).toBe('Found')
+    expect(finding.textContent).toContain('un-isolated')
+  })
+
+  it('says nothing about whether the PROJECT is Arabic — clean English text stays clean', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'A perfectly ordinary English title')
+    const marks = all('[aria-labelledby="pk-bidi-label"] .pk-finding__mark').map((el) => el.textContent)
+    expect(marks).toEqual(['None found'])
+  })
+})
+
+describe('the story spine (PUB-017, P6, ADR 0082)', () => {
+  it('always shows the angle, title and description rows, empty state included — never a gate', async () => {
+    await openPackaging()
+    const labels = all('[aria-labelledby="pk-spine-label"] .pk-spine__label').map((el) => el.textContent)
+    expect(labels).toEqual(['The angle (Brief)', 'Packaging title', 'Description opens with'])
+    const texts = all('[aria-labelledby="pk-spine-label"] .pk-spine__text')
+    expect(texts.every((el) => el.textContent === 'Nothing written yet.')).toBe(true)
+  })
+
+  it('reads the chosen title and the description’s own first line, live', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'The Tuesday I quit')
+    setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'Opening line.\n\nMore below.')
+    const texts = all('[aria-labelledby="pk-spine-label"] .pk-spine__text').map((el) => el.textContent)
+    expect(texts).toEqual(['Nothing written yet.', 'The Tuesday I quit', 'Opening line.'])
+  })
+
+  it('has no comparison logic — every row reads the same, never coloured or marked as a verdict', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'A title')
+    const rows = all('[aria-labelledby="pk-spine-label"] .pk-spine__row')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((row) => !row.className.includes('is-met') && !row.className.includes('is-warn'))).toBe(
+      true,
+    )
   })
 })

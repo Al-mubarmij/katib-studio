@@ -1,5 +1,5 @@
 import { Bidi } from '@katib/ui'
-import { type PackagingSurface } from '@katib/packs'
+import { type PackagingSafeZone, type PackagingSurface } from '@katib/packs'
 
 /**
  * The packaging PREVIEW (ADR 0024) — a fixed mock frame with slots for the writer's
@@ -34,6 +34,13 @@ import { type PackagingSurface } from '@katib/packs'
  * There is no score, no heat map, no "click likelihood", no A/B verdict and no
  * generated anything — the whole family of things the tools we studied do that this
  * studio will not.
+ *
+ * SAFE-AREA ZONES (PRESS-004, `reference/p6-grounding-2026-08-22.md` §1) extend rule 4
+ * rather than break it: a zone is DRAWN markup — a labelled dashed box or a dimmed
+ * crop band — over the same mock plate, never a generated image, and every one of them
+ * carries its own honest `estimateSource` sentence (ADR 0004). They come from the
+ * surface's own `safeAreas` data (`packagingProfiles.ts`), so a surface with nothing
+ * cited simply draws none.
  */
 interface PackagingPreviewProps {
   surface: PackagingSurface
@@ -48,29 +55,77 @@ interface PackagingPreviewProps {
   emptyTitleHint: string
 }
 
+/**
+ * The safe-area overlay (PRESS-004): a labelled box drawn over the plate — dashed for a
+ * COVER zone (a UI element likely to sit on top), dimmed for a CROP zone (cut away
+ * entirely on some surface). Decorative only: `aria-hidden`, because the words that
+ * matter — the label and the full, cited sentence — are read from `SafeZoneNotes`
+ * below, the same "obvious placeholder, explained in words" split `ChromePlaceholders`
+ * and `NeighbourTile` already use in this file.
+ *
+ * Positioned with physical `top`/`left`/`width`/`height`, not logical properties: the
+ * destination's own UI chrome sits at a fixed screen position regardless of the
+ * writer's interface language.
+ */
+function SafeZoneOverlay({ zone }: { zone: PackagingSafeZone }) {
+  const { top, left, width, height } = zone.box
+  return (
+    <div
+      className={`pk-safezone pk-safezone--${zone.kind}`}
+      style={{ top: `${top}%`, left: `${left}%`, width: `${width}%`, height: `${height}%` }}
+      aria-hidden="true"
+    >
+      <span className="pk-safezone__label">{zone.label}</span>
+    </div>
+  )
+}
+
+/** The zones' own honest sourcing, spelled out — never only a label on the drawing. */
+function SafeZoneNotes({ zones }: { zones: readonly PackagingSafeZone[] }) {
+  if (zones.length === 0) return null
+  return (
+    <ul className="pk-safezone-notes">
+      {zones.map((zone) => (
+        <li className="w-note pk-safezone-note" key={zone.id}>
+          <strong>{zone.label}.</strong> {zone.estimateSource}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** The image slot: the studio holds the WORDS that go on a thumbnail, never a picture. */
 function ThumbnailFrame({
   thumbnailText,
   duration,
   size,
+  safeAreas,
 }: {
   thumbnailText: string
   duration: string
   size: 'wide' | 'small'
+  /** Safe-area zones to overlay, if this surface declares any (PRESS-004). */
+  safeAreas: readonly PackagingSafeZone[]
 }) {
   return (
-    <div className={`pk-thumb pk-thumb--${size}`}>
-      <div className="pk-thumb__plate" aria-hidden="true" />
-      {thumbnailText ? (
-        <p className="pk-thumb__text">
-          <Bidi>{thumbnailText}</Bidi>
-        </p>
-      ) : (
-        <p className="w-empty pk-thumb__empty">No thumbnail text yet</p>
-      )}
-      {/* The duration badge sits exactly where the destination puts it, because the
-          most common thing it does is cover the end of the thumbnail's own words. */}
-      <span className="pk-thumb__badge">{duration}</span>
+    <div className="pk-thumb-wrap">
+      <div className={`pk-thumb pk-thumb--${size}`}>
+        <div className="pk-thumb__plate" aria-hidden="true" />
+        {thumbnailText ? (
+          <p className="pk-thumb__text">
+            <Bidi>{thumbnailText}</Bidi>
+          </p>
+        ) : (
+          <p className="w-empty pk-thumb__empty">No thumbnail text yet</p>
+        )}
+        {/* The duration badge sits exactly where the destination puts it, because the
+            most common thing it does is cover the end of the thumbnail's own words. */}
+        <span className="pk-thumb__badge">{duration}</span>
+        {safeAreas.map((zone) => (
+          <SafeZoneOverlay zone={zone} key={zone.id} />
+        ))}
+      </div>
+      <SafeZoneNotes zones={safeAreas} />
     </div>
   )
 }
@@ -127,11 +182,13 @@ export function PackagingPreview({
   emptyTitleHint,
 }: PackagingPreviewProps) {
   const snippet = description.replace(/\s+/g, ' ').trim()
+  // Data-driven, per surface (PRESS-004): most surfaces cite none, so most draw none.
+  const safeAreas = surface.safeAreas ?? []
 
   if (surface.id === 'thumbnail') {
     return (
       <div className="pk-frame pk-frame--thumbnail">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" />
+        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
       </div>
     )
   }
@@ -139,7 +196,7 @@ export function PackagingPreview({
   if (surface.id === 'mobile') {
     return (
       <div className="pk-frame pk-frame--mobile">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" />
+        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
         <div className="pk-frame__body">
           <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
           <ChromePlaceholders />
@@ -160,7 +217,7 @@ export function PackagingPreview({
       <div className="pk-frame pk-frame--home">
         <NeighbourTile />
         <div className="pk-home__mine">
-          <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" />
+          <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
           <div className="pk-frame__body">
             <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
             <ChromePlaceholders />
@@ -174,7 +231,7 @@ export function PackagingPreview({
   if (surface.id === 'suggested') {
     return (
       <div className="pk-frame pk-frame--suggested">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="small" />
+        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="small" safeAreas={safeAreas} />
         <div className="pk-frame__body">
           <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
           <ChromePlaceholders />
@@ -186,7 +243,7 @@ export function PackagingPreview({
   // Search: the one surface that also shows any of the description.
   return (
     <div className="pk-frame pk-frame--search">
-      <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" />
+      <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
       <div className="pk-frame__body">
         <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
         <ChromePlaceholders />

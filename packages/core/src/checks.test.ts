@@ -8,10 +8,12 @@ import {
   findFilterWords,
   findCoverage,
   findBidiHazards,
+  findPackagingBidiHazards,
   runChecks,
   type CheckFinding,
 } from './checks'
 import type { StudioDocument } from './document'
+import { emptyPackaging, type Packaging } from './packaging'
 
 const SID = 'sec-1'
 const TITLE = 'Opening'
@@ -260,6 +262,58 @@ describe('findBidiHazards — RTL/bidi hygiene (COMIC-010), read-only, never a f
     // Mostly English with one Arabic word — the share stays well under the threshold.
     const out = findBidiHazards(SID, TITLE, 'This is mostly English text with a little عربي in it.')
     expect(out).toEqual([])
+  })
+})
+
+describe('findPackagingBidiHazards — the SAME check, over Packaging text (ROOM-007, P6)', () => {
+  const base: Packaging = emptyPackaging()
+
+  it('is empty for a fresh, all-blank record', () => {
+    expect(findPackagingBidiHazards(base)).toEqual([])
+  })
+
+  it('finds nothing in clean English packaging text', () => {
+    const packaging: Packaging = {
+      ...base,
+      titles: [{ id: 't1', text: 'A clean English title' }],
+      description: 'A clean English description.',
+      tags: 'one, two, three',
+    }
+    expect(findPackagingBidiHazards(packaging)).toEqual([])
+  })
+
+  it('names WHICH field a hidden bidi control character was found in', () => {
+    const packaging: Packaging = { ...base, description: 'Hello‏world.' } // U+200F
+    const out = findPackagingBidiHazards(packaging)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.sectionId).toBe('packaging:description')
+    expect(out[0]?.sectionTitle).toBe('Description')
+    expect(out[0]?.message).toContain('U+200F')
+  })
+
+  it('checks every title candidate and every thumbnail-text candidate, each under its own label', () => {
+    const packaging: Packaging = {
+      ...base,
+      titles: [
+        { id: 't1', text: 'Clean.' },
+        { id: 't2', text: 'Hello‏world.' }, // U+200F
+      ],
+      thumbnailTexts: [{ id: 'h1', text: 'Also clean.' }],
+    }
+    const out = findPackagingBidiHazards(packaging)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.sectionTitle).toBe('Title 2')
+  })
+
+  it('flags an un-isolated Latin run inside Arabic-dominant tags, exactly like the manuscript check', () => {
+    const packaging: Packaging = {
+      ...base,
+      tags: 'هذه الكلمات المفتاحية تحتوي على كلمة English بداخلها ضمن نص عربي طويل بما فيه الكفاية',
+    }
+    const out = findPackagingBidiHazards(packaging)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.sectionId).toBe('packaging:tags')
+    expect(out[0]?.message).toContain('un-isolated')
   })
 })
 

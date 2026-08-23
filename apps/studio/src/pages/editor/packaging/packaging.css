@@ -271,6 +271,28 @@
   color: var(--w-status-pass);
 }
 
+/* ---- the story spine (PUB-017, P6) ---------------------------------------- */
+/* A plain definition list — label, then text — the same row shape `.pk-chapters`
+   already uses, generalised: no comparison logic, so there is nothing here to colour
+   or score, only to read (ADR 0004). */
+.pk-spine {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.pk-spine__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.pk-spine__label {
+  margin: 0;
+}
+.pk-spine__text {
+  margin: 0;
+}
+
 /* ---- the preview --------------------------------------------------------- */
 
 .pk-preview {
@@ -371,8 +393,11 @@
 }
 /* In a SEARCH result the image sits BESIDE the words, so it takes a share of the row
    rather than all of it — otherwise the title and the snippet are squeezed to nothing
-   and the frame stops showing the very truncation it exists to show. */
-.pk-frame--search .pk-thumb--wide {
+   and the frame stops showing the very truncation it exists to show. Sized on the
+   WRAPPER (`.pk-thumb-wrap`), not `.pk-thumb--wide` itself: `.pk-thumb--wide`'s own
+   100% now resolves against the wrapper, and a percentage width on `.pk-thumb--wide`
+   here would be indeterminate against a shrink-to-fit wrapper. */
+.pk-frame--search .pk-thumb-wrap {
   inline-size: 45%;
   max-inline-size: 20rem;
 }
@@ -412,6 +437,57 @@
   font-size: var(--w-text-caption);
   color: var(--w-ink-on-status);
   background-color: var(--w-ink-primary);
+}
+
+/* The plate plus its own safe-area notes, stacked. `flex: none` carries forward the
+   sizing role `.pk-thumb` itself used to play as the direct flex child in a
+   ROW-direction frame (search, suggested) — now that this wrapper sits between it and
+   the frame, the wrapper is what must not shrink or grow. */
+.pk-thumb-wrap {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+
+/* Safe-area zones (PRESS-004) — drawn PHYSICALLY (top/left, not logical start/end):
+   a destination's own UI chrome sits at a fixed screen position regardless of the
+   writer's interface language. `is-met`'s green/warn convention is reused rather than
+   invented: a COVER zone (a badge, a bar) reads as the same "worth a look" warn tint
+   `.pk-finding__mark` already carries; a CROP zone (cut away entirely) is a plain dim,
+   the same `--w-surface-scrim` a modal backdrop already uses. */
+.pk-safezone {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.pk-safezone--cover {
+  border: 1px dashed var(--w-status-warn);
+  background-color: var(--w-status-warn-tint);
+}
+.pk-safezone--crop {
+  background-color: var(--w-surface-scrim);
+}
+.pk-safezone__label {
+  position: absolute;
+  inset-block-start: var(--w-space-1);
+  inset-inline-start: var(--w-space-1);
+  padding: 0 var(--w-space-1);
+  border-radius: var(--w-radius-control);
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-on-status);
+  background-color: var(--w-ink-primary);
+  white-space: nowrap;
+}
+.pk-safezone-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
 }
 
 /* Grey bars where the channel name and the view count would be. Obviously a

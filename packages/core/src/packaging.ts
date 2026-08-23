@@ -32,6 +32,7 @@
  * convention as `document.ts` and `project.ts`.
  */
 import { type MaterialItem, type Section, type StudioDocument } from './document'
+import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
 import { frontTimes, runtimeMinutesForText } from './runtime'
 import { countGraphemes } from './textRange'
 
@@ -805,4 +806,73 @@ export function videoPromise(
       .map((line) => line.trim())
       .find((line) => line !== '') ?? ''
   return { idea: idea.trim(), title: primaryOptionText(packaging, 'title'), hook: firstLine }
+}
+
+/* ---- the story spine (PUB-017) --------------------------------------------- */
+
+/** One place along the trace: what it is called, and the text found there. */
+export interface StorySpineRow {
+  id: string
+  label: string
+  /** Empty when nothing is written yet — rendered as an honest empty state, never hidden. */
+  text: string
+}
+
+/**
+ * The story spine, traced across every downstream surface Packaging can already read
+ * (PUB-017, `reference/p6-grounding-2026-08-22.md` §3) — the trade's own "message
+ * map" (one core idea, read beside everywhere it should show up), generalised from the
+ * three-item `videoPromise()`/`PromiseStrip` shape already shipped to N items, with the
+ * identical rule: **no comparison logic whatsoever**. This returns plain text side by
+ * side; the writer's own eye does the checking.
+ *
+ * The angle/idea line is a fixed slot: it always has a row, empty state included,
+ * because it is a fact about the DOCUMENT the trace always has a place for (ADR 0026
+ * never gates on an empty field). The Short and quote-card rows are different in kind
+ * — a row exists only for a candidate the writer actually marked, because there is no
+ * document-level slot to show empty for a Short nobody has marked. A project whose
+ * Format declares neither carries neither kind of section, so those rows are simply
+ * never produced — the same per-type gating every other packaging reader already gets
+ * for free by reading real records rather than a hardcoded list.
+ */
+export function storySpineTrace(
+  doc: StudioDocument,
+  packaging: Packaging,
+  deliverables: Deliverables,
+  /**
+   * The Brief's own angle line, passed IN rather than read here: which field that is
+   * belongs to the pack (`BriefProfile.storySpineFieldId`), and core knows no pack's
+   * field ids — the same division `videoPromise`'s `idea` parameter already draws.
+   */
+  angle = '',
+): StorySpineRow[] {
+  const firstDescriptionLine =
+    packaging.description
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => line !== '') ?? ''
+
+  const rows: StorySpineRow[] = [
+    { id: 'angle', label: 'The angle (Brief)', text: angle.trim() },
+    { id: 'title', label: 'Packaging title', text: primaryOptionText(packaging, 'title') },
+    { id: 'description', label: 'Description opens with', text: firstDescriptionLine },
+  ]
+
+  for (const section of doc.sections) {
+    if (!section.reel) continue
+    const plan = shortPlanFor(deliverables, section.id)
+    const short = section.title.trim() || 'Untitled short'
+    rows.push(
+      { id: `short:${section.id}:title`, label: `${short} — Short title`, text: plan.title },
+      { id: `short:${section.id}:hook`, label: `${short} — Short hook`, text: plan.hook },
+      { id: `short:${section.id}:cover`, label: `${short} — Cover line`, text: plan.coverLine },
+      { id: `short:${section.id}:caption`, label: `${short} — Short caption`, text: plan.caption },
+    )
+  }
+
+  for (const note of screenNotesOfKind(deliverables, 'quote-card')) {
+    rows.push({ id: `quote:${note.id}`, label: 'Quote card', text: note.quoteText ?? '' })
+  }
+
+  return rows
 }

@@ -7,6 +7,7 @@ import {
   derivedChapters,
   descriptionFoldIndex,
   documentPlayableRuntimeMinutes,
+  findPackagingBidiHazards,
   formatSeconds,
   packagingCount,
   paceBasis,
@@ -19,14 +20,17 @@ import {
   sponsorField,
   sponsorshipLine,
   spokenWpm,
+  storySpineTrace,
   thumbnailWordCount,
   updatePackagingOption,
   validHeldBeats,
+  type Deliverables,
   type Format,
   type Packaging,
   type PackagingOptionKind,
   type StudioDocument,
 } from '@katib/core'
+import { Bidi } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
@@ -55,6 +59,16 @@ import { TabPanel, TabStrip } from '../TabStrip'
  * Every limit, rule and surface below is read from the destination PROFILE in the
  * packs (ADR 0002). Nothing about YouTube is hardcoded here; a second destination is
  * a second data record.
+ *
+ * Precedent: P6 (ADR 0082) adds three sections, each transcribed rather than composed —
+ * see `reference/p6-grounding-2026-08-22.md` for the full grounding of all three. The
+ * safe-area guide draws Google Ads' own published Shorts safe-zone overlay plus
+ * creator-tooling consensus on the rest (`research/packaging-safe-area-and-crop-zones.md`);
+ * the Arabic rendering check reuses the manuscript's own bidi-hazard mechanism verbatim
+ * (`research/rtl-and-localization.md`'s "Extended 2026-08-22" section); the story spine
+ * generalises the shipped `PromiseStrip`/`videoPromise` juxtaposition — the PR trade's
+ * own "message map" (`research/story-spine-and-message-maps.md`) — to every downstream
+ * surface Packaging can already read.
  */
 /**
  * The role a Format gives a paid read. It is a role ID, not a vocabulary: a Format that
@@ -78,6 +92,18 @@ interface PackagingViewProps {
    * thing the writer sets, and it belongs with the script (ADR 0013).
    */
   onShowRuntimeTarget: () => void
+  /**
+   * The document's deliverables (P6, ADR 0082) — read-only here, purely to trace the
+   * story spine through a marked Short's own fields and any quote card (PUB-017). This
+   * page never edits them; Deliverables' own view owns that.
+   */
+  deliverables: Deliverables
+  /**
+   * The Brief's own story-spine line, resolved at the call site the same way
+   * `videoPromise`'s `idea` already is (`BriefProfile.storySpineFieldId`): core knows
+   * no pack's field ids, so which field this is stays in the pack, not here.
+   */
+  angle: string
 }
 
 /** The two candidate lists, as the labels and rules that make them differ. */
@@ -96,6 +122,8 @@ export function PackagingView({
   packaging,
   onEdit,
   onShowRuntimeTarget,
+  deliverables,
+  angle,
 }: PackagingViewProps) {
   // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
   // they agree with the status bar and with a marked Short's own estimate.
@@ -158,6 +186,19 @@ export function PackagingView({
   const sponsorSections = useMemo(
     () => doc.sections.filter((section) => section.role === SPONSOR_ROLE),
     [doc.sections],
+  )
+
+  // The Arabic rendering check (ROOM-007, P6): the manuscript's own bidi-hazard check,
+  // reused verbatim, over Packaging's own text. No gate on "is this project Arabic" —
+  // `findPackagingBidiHazards` already gates per field, per paragraph, on whether that
+  // text is Arabic-dominant.
+  const bidiHazards = useMemo(() => findPackagingBidiHazards(packaging), [packaging])
+
+  // The story spine (PUB-017, P6): the Brief's angle, traced through every downstream
+  // surface Packaging can already read. A plain list, no comparison logic (ADR 0004).
+  const spine = useMemo(
+    () => storySpineTrace(doc, packaging, deliverables, angle),
+    [doc, packaging, deliverables, angle],
   )
 
   const titleOption = (id: string | null, kind: PackagingOptionKind): string => {
@@ -502,6 +543,62 @@ export function PackagingView({
             {/* No counter here on purpose: YouTube publishes no comment length limit,
                 and counting against a number nobody can cite would be inventing one. */}
 
+          </section>
+
+          {/* ---- Arabic rendering check (ROOM-007, P6) ----------------------- */}
+          <section className="pk-field" aria-labelledby="pk-bidi-label">
+            <h3 className="w-view-title pk-field__title" id="pk-bidi-label">
+              Arabic rendering check
+            </h3>
+            <p className="w-meta pk-field__meta">
+              The same hidden-character and un-isolated-text check the manuscript
+              already runs, read over your title, thumbnail text, description and tags.{' '}
+              <HelpLink topic="packaging" label="Where this comes from" />
+            </p>
+            <ul className="pk-findings">
+              {bidiHazards.length === 0 ? (
+                <li className="w-note pk-finding is-met">
+                  <span className="pk-finding__mark">None found</span>
+                  <span className="pk-finding__text">
+                    No hidden bidi marks or un-isolated Latin/number runs in your
+                    packaging text.
+                  </span>
+                </li>
+              ) : (
+                bidiHazards.map((hazard, index) => (
+                  <li className="w-note pk-finding" key={`${hazard.sectionId}-${index}`}>
+                    <span className="pk-finding__mark">Found</span>
+                    <span className="pk-finding__text">{hazard.message}</span>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
+
+          {/* ---- story spine (PUB-017, P6) ------------------------------------ */}
+          <section className="pk-field" aria-labelledby="pk-spine-label">
+            <h3 className="w-view-title pk-field__title" id="pk-spine-label">
+              Story spine
+            </h3>
+            <p className="w-meta pk-field__meta">
+              The angle from your Brief, traced through every place it should show up —
+              a plain list to read against each other. Nothing here compares them for
+              you.
+            </p>
+            <dl className="pk-spine">
+              {spine.map((row) => (
+                <div className="pk-spine__row" key={row.id}>
+                  <dt className="w-label pk-spine__label">{row.label}</dt>
+                  <dd className="pk-spine__text" dir="auto">
+                    {row.text ? (
+                      <Bidi>{row.text}</Bidi>
+                    ) : (
+                      <span className="w-empty">Nothing written yet.</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </section>
         </div>
 

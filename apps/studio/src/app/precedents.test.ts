@@ -67,6 +67,13 @@ const CENSUS: readonly string[] = [
   // SlideModel), now also drawing the pronunciation guide chips it grew in ADR 0073, whose
   // at-first-mention parenthetical form is checked in research/pronunciation-guides.md.
   'pages/editor/TeleprompterLens.tsx',
+  // Packaging (P6, ADR 0082) — three additions to the shipped destination-preview form,
+  // each grounded rather than composed: a safe-area guide over the existing mock plate
+  // (the Shorts safe-zone overlay Google Ads publishes, plus creator-tooling consensus
+  // on the rest), the manuscript's own bidi-hazard check reused verbatim over Packaging's
+  // text, and a story-spine trace generalising the shipped `PromiseStrip`/`videoPromise`
+  // juxtaposition (the PR trade's "message map") to every downstream surface.
+  'pages/editor/packaging/PackagingView.tsx',
 ]
 
 /**
@@ -96,7 +103,6 @@ const EXCEPTIONS: readonly string[] = [
   'pages/editor/brief/BriefView.tsx',
   'pages/editor/deliverables/HandoffView.tsx',
   'pages/editor/deliverables/ScreenNotesView.tsx',
-  'pages/editor/packaging/PackagingView.tsx',
   'pages/editor/publish/PublishView.tsx',
   'pages/help/HelpWindow.tsx',
   'pages/preferences/PreferencesWindow.tsx',

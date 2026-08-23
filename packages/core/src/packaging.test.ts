@@ -23,6 +23,7 @@ import {
   sourceLines,
   sponsorField,
   sponsorshipLine,
+  storySpineTrace,
   thumbnailWordCount,
   sectionAtFrontTime,
   updatePackagingOption,
@@ -31,6 +32,7 @@ import {
   type Packaging,
 } from './packaging'
 import { duplicateDocument, sectionFrontTimeSeconds, type StudioDocument } from './document'
+import { type Deliverables } from './documentDeliverables'
 
 const NOW = '2026-08-16T00:00:00.000Z'
 
@@ -541,5 +543,84 @@ describe('sectionAtFrontTime — derivedChapters read backwards (ADR 0074)', () 
     ]
     expect(sectionAtFrontTime(withEmpty, 10)?.sectionId).toBe('c')
     expect(sectionAtFrontTime(withEmpty, 9.5)?.sectionId).toBe('a')
+  })
+})
+
+describe('storySpineTrace (PUB-017, P6) — a plain list, no comparison logic', () => {
+  const EMPTY_DELIVERABLES: Deliverables = {}
+
+  it('always carries the angle, title and description rows, empty state included', () => {
+    const rows = storySpineTrace(doc(), emptyPackaging(ids('o')), EMPTY_DELIVERABLES)
+    expect(rows).toEqual([
+      { id: 'angle', label: 'The angle (Brief)', text: '' },
+      { id: 'title', label: 'Packaging title', text: '' },
+      { id: 'description', label: 'Description opens with', text: '' },
+    ])
+  })
+
+  it('reads the angle passed in, the chosen title, and the description’s first line', () => {
+    let packaging = emptyPackaging(ids('o'))
+    packaging = updatePackagingOption(packaging, 'title', 'o2', 'The Tuesday I quit')
+    packaging = setPrimaryPackagingOption(packaging, 'title', 'o2')
+    packaging = setPackagingText(packaging, 'description', 'Opening line.\n\nMore below.')
+    const rows = storySpineTrace(doc(), packaging, EMPTY_DELIVERABLES, '  The way in  ')
+    expect(rows[0]).toEqual({ id: 'angle', label: 'The angle (Brief)', text: 'The way in' })
+    expect(rows[1]).toEqual({ id: 'title', label: 'Packaging title', text: 'The Tuesday I quit' })
+    expect(rows[2]).toEqual({ id: 'description', label: 'Description opens with', text: 'Opening line.' })
+  })
+
+  it('adds a row per marked Short field, only for sections the writer actually marked', () => {
+    const document = doc({
+      sections: [
+        { id: 's1', title: 'Cold open', body: 'Words.', reel: true },
+        { id: 's2', title: 'Middle', body: 'More words.' },
+      ],
+    })
+    const deliverables: Deliverables = {
+      shorts: { s1: { title: 'Short title', hook: 'Short hook', coverLine: 'Cover', caption: 'Caption' } },
+    }
+    const rows = storySpineTrace(document, emptyPackaging(ids('o')), deliverables)
+    const shortRows = rows.filter((row) => row.id.startsWith('short:'))
+    expect(shortRows).toEqual([
+      { id: 'short:s1:title', label: 'Cold open — Short title', text: 'Short title' },
+      { id: 'short:s1:hook', label: 'Cold open — Short hook', text: 'Short hook' },
+      { id: 'short:s1:cover', label: 'Cold open — Cover line', text: 'Cover' },
+      { id: 'short:s1:caption', label: 'Cold open — Short caption', text: 'Caption' },
+    ])
+    // s2 is not marked as a Short, so it contributes no rows at all — not even empty ones.
+    expect(rows.some((row) => row.id.includes('s2'))).toBe(false)
+  })
+
+  it('shows a Short’s own fields empty rather than hidden when the writer marked it but wrote nothing', () => {
+    const document = doc({ sections: [{ id: 's1', title: 'Cold open', body: 'Words.', reel: true }] })
+    const rows = storySpineTrace(document, emptyPackaging(ids('o')), EMPTY_DELIVERABLES)
+    expect(rows.find((row) => row.id === 'short:s1:title')).toEqual({
+      id: 'short:s1:title',
+      label: 'Cold open — Short title',
+      text: '',
+    })
+  })
+
+  it('adds one row per quote card, and none when there are none', () => {
+    const deliverables: Deliverables = {
+      screenNotes: [
+        {
+          id: 'qc1',
+          kind: 'quote-card',
+          anchor: { id: 'a1', sectionId: 's1', start: 0, end: 4, quote: 'text', prefix: '', suffix: '', state: 'attached' },
+          primary: 'Speaker',
+          secondary: '',
+          quoteText: 'It was cheaper, they said.',
+          createdAt: '2026-08-22T00:00:00.000Z',
+        },
+      ],
+    }
+    const rows = storySpineTrace(doc(), emptyPackaging(ids('o')), deliverables)
+    expect(rows.filter((row) => row.id.startsWith('quote:'))).toEqual([
+      { id: 'quote:qc1', label: 'Quote card', text: 'It was cheaper, they said.' },
+    ])
+    expect(storySpineTrace(doc(), emptyPackaging(ids('o')), EMPTY_DELIVERABLES).some((r) => r.id.startsWith('quote:'))).toBe(
+      false,
+    )
   })
 })
