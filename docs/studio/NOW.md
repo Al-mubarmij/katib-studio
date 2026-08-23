@@ -28,6 +28,37 @@ build, Feature Register (digest unchanged), `studio:a11y`, `git diff --check`. F
 record in ADR 0097. **The two seed-structure forks (blank-vs-one-section start;
 opt-in-at-creation vs. a later action) are deliberately DEFERRED, unresolved owner
 calls** — this ships the role only; see ADR 0097 and `OPEN-QUESTIONS.md` §A6.
+**2026-08-23 — P10 CHROME HONESTY: version label, search scope, File-menu scroll,
+surface naming (ADR 0096), built standalone in its own worktree, gate green.** Three of
+the seven-item P10 cut (`reference/p10-grounding-2026-08-23.md` items 2, 5, 6; items 1,
+3, 4, 7 stay out of scope). **(2a)** `VersionComparisonLens.tsx`'s A/B strip printed a
+plain auto-save's `label` raw — a machine ISO timestamp beside the SAME moment
+humanised one line below. Now gated on `VersionsTab.tsx`'s own `isMilestone` check
+(exported, not re-derived); a named milestone still shows its name. **(2b)**
+`packages/core/src/search.ts`'s `searchDocuments` doc comment now states plainly that it
+searches section bodies only — never a title or project name — comment-only, no
+behaviour change. **(5)** The File menu (791px, 13 top-level commands) had no
+`overflow`/`max-block-size` rule and ran straight past a 720p viewport with nothing
+reachable below the fold (`OPEN-QUESTIONS.md` B7d). `.ed-menu-drop` now bounds itself
+to the viewport and scrolls (`max-block-size: calc(100vh - 16px)` + `overflow-y: auto`,
+the same shape the command palette's own list already uses); `MenuBar.tsx`'s roving
+keyboard focus now calls `scrollIntoView({ block: 'nearest' })` on the row it moves to
+(`ScreenNotesView.tsx`'s own reveal-and-focus shape), so End/arrow keys can reach a row
+the fold now hides — jsdom's missing `scrollIntoView` is stubbed once, globally, in
+`testBrowserGaps.ts`. **(6a)** A deliverable child's own page (e.g. "On-screen text")
+exposed only the PARENT's landmark name ("Deliverables"). A new `projectStageLabel`
+helper in `EditorPage.tsx` appends the child's own name at the landmark seam
+(`"Deliverables ▸ Shot list"`), reusing the same `Parent ▸ Child` shape this file's own
+notices already use for the identical pair. **(6b)** With Hand off showing (no tree row
+of its own — F6, C-044), the Navigator kept marking whichever row was clicked before it
+as selected. A new pure `treeSelectionFor(rows, selectedId)` in `projectTreeModel.ts`
+clears the selection when nothing in the built rows is `current` — the smaller of the
+two fixes the grounding spec named (giving Hand off a row would need new pack-data
+unions and a threaded gate); applied in `NavigatorDock.tsx`, the direct consumer, so
+`EditorPage.tsx` and `ProjectTree.tsx` stayed untouched. `PUBLISH_BUILDER_REVISION`
+**unchanged** (`2026-08-23g` — no exporter/serializer touched). Gate green: typecheck,
+1034 core tests, 1521 studio tests (12 new), lint, build, Feature Register (no
+`FR-U###` row), `studio:a11y`, `git diff --check`. Full record in ADR 0096.
 
 **2026-08-23 — P7 FEATURE B, THE FOOTAGE-COVERAGE BAR (ADR 0095), built standalone in
 its own worktree, gate green.** `reference/p7-grounding-2026-08-23.md` (Feature B) +

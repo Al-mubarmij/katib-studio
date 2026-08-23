@@ -7,6 +7,7 @@ import {
   defaultExpanded,
   documentBranchIds,
   DOCUMENTS_ID,
+  treeSelectionFor,
   type ProjectTreeInput,
   type TreeRow,
 } from './projectTreeModel'
@@ -550,5 +551,34 @@ describe('the Materials node lists the sources you can go and read', () => {
   it('shows no source rows while it is collapsed', () => {
     const collapsed = buildProjectTree(input({ materials: SOURCES }))
     expect(collapsed.filter((row) => row.action.kind === 'open-material')).toHaveLength(0)
+  })
+})
+
+describe('the tree drops a stale selection when the shown surface has no row of its own (P10, ADR 0096)', () => {
+  it('keeps the writer\'s last click when the current row is still among the rows', () => {
+    const rows = buildProjectTree(input({ activeView: 'packaging', activeDocumentNodeId: DOC_ID }))
+    const packaging = find(rows, 'Packaging')!
+    expect(packaging.current).toBe(true)
+    expect(treeSelectionFor(rows, packaging.id)).toBe(packaging.id)
+  })
+
+  it('clears it once nothing in the tree is `current` — Hand off has no tree row at all', () => {
+    // Hand off ('publish') is a real `ProjectViewId` but deliberately has no row in this
+    // model (F6, C-044) — so with it showing, `activeView` matches no row, and no row
+    // in the built tree is `current` (not even the open document's own row, which reads
+    // `current` only for `activeView === null`, the manuscript-showing case). The last
+    // row the writer clicked before opening it (Packaging, say) is still IN `rows`,
+    // still with its own stable id — that id is what used to keep reading
+    // `.is-selected` for a page it no longer named.
+    const rows = buildProjectTree(input({ activeView: 'packaging' }))
+    const staleId = find(rows, 'Packaging')!.id
+    const rowsWithHandoffShowing = buildProjectTree(input({ activeView: 'publish' }))
+    expect(rowsWithHandoffShowing.some((row) => row.current)).toBe(false)
+    expect(treeSelectionFor(rowsWithHandoffShowing, staleId)).toBeNull()
+  })
+
+  it('leaves an already-empty selection alone', () => {
+    const rows = buildProjectTree(input())
+    expect(treeSelectionFor(rows, null)).toBeNull()
   })
 })

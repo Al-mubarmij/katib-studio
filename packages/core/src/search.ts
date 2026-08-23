@@ -18,8 +18,13 @@ export interface SearchHit {
 
 const SNIPPET_PAD = 32
 
-/** Search every section body across `docs` for `query`. Returns one hit per match
- *  location (capped per section to avoid flooding), newest document first. */
+/**
+ * Search every section BODY across `docs` for `query` — the writing itself, and
+ * nothing else: a document title, a section title or a project name can contain the
+ * query and still get no hit here (P10, ADR 0096 — stated plainly so a caller does not
+ * have to infer the scope from reading this function). Returns one hit per match
+ * location (capped per section to avoid flooding), newest document first.
+ */
 export function searchDocuments(docs: StudioDocument[], query: string): SearchHit[] {
   const q = normalizeSearchText(query).text.trim()
   if (q.length < 2) return []

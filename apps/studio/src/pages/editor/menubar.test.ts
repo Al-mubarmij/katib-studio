@@ -41,6 +41,22 @@ describe('the menu bar scrolls rather than clipping a menu off-window', () => {
 })
 
 /**
+ * B7d — a menu TALLER than the viewport must scroll, not overflow past it (P10, ADR
+ * 0096). The File menu (13 top-level commands plus separators) measured 791px tall,
+ * taller than a 720p viewport, and `.ed-menu-drop` had no `overflow`/`max-block-size`
+ * rule at all — the rows past the fold were not clipped by any visible box, just
+ * unreachable past whatever happened to sit over that space (no scrollbar, nothing).
+ * Read from the stylesheet itself, the same reasoning the block above already gives.
+ */
+describe('a menu drop taller than the viewport scrolls internally, rather than running past it', () => {
+  it('bounds .ed-menu-drop to the viewport and lets it scroll', () => {
+    const rule = /\.ed-menu-drop\s*\{[^}]*\}/.exec(menubar)?.[0] ?? ''
+    expect(rule).toMatch(/max-block-size:\s*calc\(100vh[^;]*\);/)
+    expect(rule).toContain('overflow-y: auto')
+  })
+})
+
+/**
  * THE FLOATED MENU MUST OWN ITS POSITION, guarded (bug found live, 2026-08-20).
  *
  * jsdom has no layout engine, so nothing here can measure the flyout's actual pixel

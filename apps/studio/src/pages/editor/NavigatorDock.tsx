@@ -6,6 +6,7 @@ import { ProjectTree } from './ProjectTree'
 import { Resizer } from './Resizer'
 import {
   NAVIGATOR_PANELS,
+  treeSelectionFor,
   type NavigatorPanelId,
   type NavigatorSectionId,
   type TreeRow,
@@ -233,7 +234,10 @@ export function NavigatorDock({
             rows={rows}
             focusedId={treeFocusedId}
             onFocusedIdChange={onTreeFocusedIdChange}
-            selectedId={treeSelectedId}
+            // The writer's last tree click, UNLESS the surface now showing has no row
+            // of its own (Hand off — F6, C-044): then the previous row would keep
+            // reading as selected for a page it no longer names (P10, ADR 0096).
+            selectedId={treeSelectionFor(rows, treeSelectedId)}
             expanded={expanded}
             onToggle={onToggleNode}
             onActivate={onActivateNode}

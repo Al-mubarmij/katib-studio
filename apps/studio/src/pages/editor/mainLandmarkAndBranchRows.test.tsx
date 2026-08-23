@@ -209,6 +209,24 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
     expect(back).toHaveLength(1)
     expect(computeAccessibleName(back[0]!)).toBe('Manuscript')
   })
+
+  it('names a deliverable CHILD page with its own name, not only its parent’s (P10, ADR 0096)', async () => {
+    // Before this fix, a deliverable child's own page (its own `<h2>`, e.g. "Shot
+    // list") exposed only "Deliverables" to the landmark — correct for the overview,
+    // a step behind once a child is open, since the child has no `ProjectViewId` of
+    // its own for `projectViewTitle` to look up.
+    await openProject()
+    act(() => treeRow('Shot list').click())
+    const exposed = exposedMainLandmarks()
+    expect(exposed).toHaveLength(1)
+    expect(computeAccessibleName(exposed[0]!)).toBe('Deliverables ▸ Shot list')
+
+    // Back to the overview: the landmark drops the child's name again.
+    act(() => treeRow('Deliverables').click())
+    const overview = exposedMainLandmarks()
+    expect(overview).toHaveLength(1)
+    expect(computeAccessibleName(overview[0]!)).toBe('Deliverables')
+  })
 })
 
 describe('no branch row swallows a click (C-031c)', () => {

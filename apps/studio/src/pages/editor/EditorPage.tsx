@@ -62,6 +62,7 @@ import {
   findPublishRecipe,
   projectTypeFor,
   screenNoteSpecFor,
+  type DeliverablesProfile,
 } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -548,6 +549,31 @@ interface EditorPageProps {
    * shows the browser's own menu everywhere, which is what it did before N5.
    */
   contextMenu?: ContextMenuSeam
+}
+
+/**
+ * The `main` landmark's name for the project stage (F6, C-050) — `projectViewTitle`'s
+ * own name, plus the active deliverable CHILD's own name when one is open, so the
+ * landmark says what is actually SHOWING rather than only its container (P10, ADR
+ * 0096). Without this, a deliverable child's own page (e.g. "On-screen text", its own
+ * `<h2>`) announced only "Deliverables" to the landmark — correct for the overview, but
+ * a step behind once a child is open, the one sub-surface below Deliverables that has
+ * no `ProjectViewId` of its own to look up. `projectViewTitle` itself stays scoped to
+ * the five `ProjectViewId`s (unchanged); the gap is closed here, at the one seam that
+ * already owns the swap, using the same `Deliverables ▸ …` shape this file's own
+ * notices already use for the identical parent/child pair (e.g. `Added under
+ * Deliverables ▸ ${where}.`).
+ */
+function projectStageLabel(
+  view: ProjectViewId,
+  activeDeliverableId: string | null,
+  deliverablesProfile: DeliverablesProfile | null,
+): string {
+  if (view === 'deliverables' && activeDeliverableId !== null && deliverablesProfile) {
+    const child = deliverableNodeFor(deliverablesProfile, activeDeliverableId)
+    if (child) return `${projectViewTitle(view)} ▸ ${child.label}`
+  }
+  return projectViewTitle(view)
 }
 
 /**
@@ -3543,7 +3569,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             the rule lives at the seam that owns the swap and a seventh view cannot be
             added without one. */}
         {projectView !== null && (
-        <div className="ed-project-stage" role="main" aria-label={projectViewTitle(projectView)}>
+        <div
+          className="ed-project-stage"
+          role="main"
+          aria-label={projectStageLabel(projectView, activeDeliverableId, deliverablesProfile)}
+        >
         {projectView === 'brief' && briefProfile ? (
           <BriefView
             profile={briefProfile}

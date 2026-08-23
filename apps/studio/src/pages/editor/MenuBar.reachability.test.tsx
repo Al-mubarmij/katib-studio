@@ -26,7 +26,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MenuBar, type MenuBarMenu } from './MenuBar'
 
 declare global {
@@ -273,5 +273,40 @@ describe('the keyboard can actually enter a menu it just opened (F4, C-037)', ()
       submenuTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     })
     expect(document.querySelector('.ed-menu-flyout')).toBeNull()
+  })
+})
+
+/**
+ * B7d's other half — the CSS fix (`menubar.test.ts`) makes `.ed-menu-drop` scroll
+ * internally once it is taller than the viewport; this is what makes that scrolling
+ * actually REACH the keyboard's own roving focus. A browser does not reliably scroll a
+ * freshly focused element into view inside every scroll container on its own, so the
+ * roving focus in `MenuBar.tsx` asks for it explicitly (P10, ADR 0096).
+ */
+describe('the roving keyboard focus reveals the row it moves to (P10, ADR 0096)', () => {
+  it('End/arrow-key navigation calls scrollIntoView on the item that receives focus', () => {
+    const reveal = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    try {
+      mount(MENUS)
+      const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+      act(() => {
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      })
+      const first = document.activeElement
+      expect(first?.textContent).toContain('Save')
+      expect(reveal).toHaveBeenCalled()
+      expect(reveal.mock.instances).toContain(first)
+
+      reveal.mockClear()
+      act(() => {
+        first?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+      })
+      const last = document.activeElement
+      expect(last?.textContent).toContain('New')
+      expect(reveal).toHaveBeenCalled()
+      expect(reveal.mock.instances).toContain(last)
+    } finally {
+      reveal.mockRestore()
+    }
   })
 })

@@ -1,4 +1,5 @@
 import { compareVersions, type DiffPart, type DocumentVersion, type TextDifference } from '@katib/core'
+import { isMilestone } from './VersionsTab'
 
 interface VersionComparisonLensProps {
   before: DocumentVersion
@@ -6,11 +7,19 @@ interface VersionComparisonLensProps {
   onReturn: () => void
 }
 
+/**
+ * A/B honestly (P10, ADR 0096). `version.label` defaults to the raw ISO `createdAt`
+ * string for a plain auto-save, so printing it unconditionally showed a machine
+ * timestamp on one line and the SAME moment humanised (`toLocaleString()`) two lines
+ * below it — two readings of one fact, one of them unreadable. `isMilestone` is the
+ * Versions tab's own already-correct check (`VersionsTab.tsx`); a named milestone still
+ * shows its name, an auto-save shows only the one, human date.
+ */
 function versionFact(version: DocumentVersion, label: 'A' | 'B') {
   return (
     <div className="ed-version-compare-fact">
       <strong>{label}</strong>
-      <span dir="auto">{version.label}</span>
+      {isMilestone(version) && <span dir="auto">{version.label}</span>}
       <time dateTime={version.createdAt}>{new Date(version.createdAt).toLocaleString()}</time>
     </div>
   )

@@ -68,6 +68,21 @@
   inset-inline-start: 0;
   z-index: var(--w-z-popover);
   min-inline-size: 13rem;
+  /*
+   * Bounded to the viewport, scrolling internally past that — the ordinary way every
+   * OS/browser menu handles a list taller than the screen (macOS, Windows, a native
+   * <select>), and the same shape the command palette's own list already uses
+   * (`.cmdk-list`, `app/styles.css`: `max-block-size` + `overflow-y: auto` on a
+   * floating list). `16px` mirrors `MenuBar.tsx`'s own `FLOAT_MARGIN` (8px) doubled for
+   * both edges, so the box `useFloatStyle` measures already reserves the same margin
+   * its own position-clamp keeps. Before this, the File menu (13 top-level commands
+   * plus separators) measured 791px tall — taller than a 720p viewport — with no
+   * `overflow` rule at all, so it rendered straight past the bottom edge: not clipped
+   * by any visible box, just unreachable past whatever happened to sit over that space
+   * (OPEN-QUESTIONS.md B7d; P10, ADR 0096).
+   */
+  max-block-size: calc(100vh - 16px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding-block: var(--w-space-1);

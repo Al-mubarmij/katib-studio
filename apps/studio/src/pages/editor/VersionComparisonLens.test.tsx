@@ -15,6 +15,14 @@ function version(id: string, title: string, body: string): DocumentVersion {
   return { id, docId: 'doc', label: `Save ${id}`, createdAt: `2026-01-0${id === 'a' ? 1 : 2}`, wordCount: 2, snapshot }
 }
 
+/** An unnamed auto-save — `label` defaults to the raw `createdAt` string (`isMilestone`
+ *  reads exactly this to tell the two apart). */
+function autoSave(id: string, title: string, body: string): DocumentVersion {
+  const createdAt = `2026-01-0${id === 'a' ? 1 : 2}T00:00:00.000Z`
+  const snapshot: StudioDocument = { id: 'doc', title: 'Piece', formatId: 'test', status: 'draft', sections: [{ id: 'section', title, body }], createdAt: '2026-01-01', updatedAt: '2026-01-01' }
+  return { id, docId: 'doc', label: createdAt, createdAt, wordCount: 2, snapshot }
+}
+
 describe('read-only History comparison', () => {
   it('renders A/B facts and original mixed-direction additions/deletions without editing controls', () => {
     const markup = renderToStaticMarkup(<VersionComparisonLens before={version('a', 'مشهد ١٢', 'قبل 42')} after={version('b', 'مشهد 12', 'بعد ٤٢')} onReturn={() => undefined} />)
@@ -36,6 +44,27 @@ describe('read-only History comparison', () => {
     view.innerHTML = markup
     expect([...view.querySelectorAll('del')].map((node) => node.textContent)).toEqual(['👩🏽‍💻'])
     expect([...view.querySelectorAll('ins')].map((node) => node.textContent)).toEqual(['👨🏻‍🚀'])
+  })
+
+  it('shows a milestone’s own name, but never a plain auto-save’s raw timestamp twice (P10, ADR 0096)', () => {
+    const markup = renderToStaticMarkup(
+      <VersionComparisonLens
+        before={version('a', 'Title', 'one')}
+        after={autoSave('b', 'Title', 'two')}
+        onReturn={() => undefined}
+      />,
+    )
+    const view = document.createElement('div')
+    view.innerHTML = markup
+    const facts = [...view.querySelectorAll('.ed-version-compare-fact')]
+    expect(facts).toHaveLength(2)
+    // A: a named milestone — its own name shows.
+    expect(facts[0]!.querySelector('span[dir="auto"]')?.textContent).toBe('Save a')
+    // B: a plain auto-save — `label` is the raw ISO `createdAt`, and printing it
+    // unconditionally used to show that machine string on one line and the SAME
+    // moment humanised (`toLocaleString()`) one line below it. No raw label at all now.
+    expect(facts[1]!.querySelector('span[dir="auto"]')).toBeNull()
+    expect(facts[1]!.querySelector('time')).not.toBeNull()
   })
 
   it('requires two distinct History selections and exposes them as A then B', () => {

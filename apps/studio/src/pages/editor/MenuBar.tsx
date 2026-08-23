@@ -230,6 +230,21 @@ function isWithinMenuBar(rootEl: HTMLElement | null, target: Node | null): boole
   return false
 }
 
+/**
+ * Focus `el`, then reveal it if it sits inside a menu that now scrolls internally
+ * (`.ed-menu-drop`'s own `max-block-size` + `overflow-y: auto`, `menubar.css`). A
+ * browser does not scroll a newly focused element into view on its own inside every
+ * scroll container reliably enough to depend on, so the roving keyboard focus below
+ * asks for it explicitly — the same `scrollIntoView({ block: 'nearest' })` reveal
+ * `ScreenNotesView.tsx`'s own reveal-and-focus effect already uses for a freshly
+ * created card, applied here so `End`/arrow keys can reach a File-menu row the fold now
+ * hides (P10, ADR 0096).
+ */
+function focusMenuItem(el: HTMLButtonElement): void {
+  el.focus()
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
   const [openSub, setOpenSub] = useState<string | null>(null)
@@ -270,7 +285,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     // hazard — the style that creates it and the test that avoids it.
     if (!isPlacedForFocus(el, FLOAT_DROP_CLASS)) return
     focusKeyRef.current = null
-    el.focus()
+    focusMenuItem(el)
   }, [])
   useEffect(() => {
     applyPendingFocus()
@@ -362,7 +377,8 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     const key = keys[n]
     if (!key) return
     leaveSubmenuLevel(subId)
-    itemRefs.current.get(key)?.focus()
+    const el = itemRefs.current.get(key)
+    if (el) focusMenuItem(el)
   }
 
   const moveEdge = (topId: string, subId: string | undefined, edge: 'first' | 'last') => {
@@ -370,7 +386,8 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
     const key = edge === 'first' ? keys[0] : keys[keys.length - 1]
     if (!key) return
     leaveSubmenuLevel(subId)
-    itemRefs.current.get(key)?.focus()
+    const el = itemRefs.current.get(key)
+    if (el) focusMenuItem(el)
   }
 
   const onTopKeyDown = (topId: string, e: ReactKeyboardEvent<HTMLButtonElement>) => {

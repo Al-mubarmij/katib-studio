@@ -22,6 +22,16 @@
  * the scroll settles, so a test that adds a section is still holding a pending pulse
  * when it finishes. A per-file stub torn down in `afterEach` therefore leaves that timer
  * to throw into the next test.
+ *
+ * `Element.prototype.scrollIntoView` is a THIRD gap of the same shape: jsdom 26 does not
+ * implement it at all, so any code that calls it throws "not a function" here while
+ * working in a real browser. Several reveal-and-focus effects already called it before
+ * a test noticed (`ScreenNotesView.tsx`'s own new-card reveal), each papering over the
+ * gap with its own local `Object.defineProperty` stub — `MenuBar.tsx`'s roving keyboard
+ * focus (P10, ADR 0096) is a second caller, so the stub moved here rather than growing a
+ * third copy. A no-op is the right shape: nothing here asserts a scroll POSITION (jsdom
+ * has no layout engine to make that meaningful, HANDOFF constraint 7) — only that the
+ * call does not crash the test that exercises it.
  */
 const ZERO_RECT = {
   x: 0,
@@ -51,4 +61,8 @@ if (typeof Element.prototype.animate !== 'function') {
       addEventListener: () => {},
       removeEventListener: () => {},
     }) as unknown as Animation
+}
+
+if (typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = () => {}
 }

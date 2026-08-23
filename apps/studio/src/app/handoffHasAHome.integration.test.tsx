@@ -303,6 +303,26 @@ describe('the export step has a standing, named home (C-044)', () => {
     expect(row.getAttribute('aria-disabled')).toBe('true')
     expect(row.getAttribute('title')).toBe(HANDOFF_NO_RECIPE_WHY)
   })
+
+  it('drops the Navigator’s stale selection once Hand off is showing (P10, ADR 0096)', async () => {
+    // Hand off deliberately has no tree row of its own (C-044, this file's own header
+    // comment) — opened from the bar or the File menu, never from the tree, so nothing
+    // ever clears whichever row the writer clicked last.
+    await openProject()
+    click(treeRow('Packaging'))
+    expect(treeRow('Packaging').getAttribute('aria-selected')).toBe('true')
+
+    click(handoffButton())
+    expect(handoffShowing()).toBe(true)
+    // Before this fix, "Packaging" kept reading `aria-selected="true"` here — a stale
+    // answer to "where is the tree's cursor" for a page the tree no longer names.
+    expect(treeRow('Packaging').getAttribute('aria-selected')).toBe('false')
+
+    // And it comes back once the writer returns to a row the tree DOES have.
+    click(host!.querySelector<HTMLElement>('.ed-back')!)
+    click(treeRow('Deliverables'))
+    expect(treeRow('Deliverables').getAttribute('aria-selected')).toBe('true')
+  })
 })
 
 /* ---- C-052: the one action is reachable without a four-screen scroll -------- */

@@ -380,6 +380,26 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
 }
 
 /**
+ * What the tree should show as SELECTED (P10, ADR 0096) — `ProjectTree`'s own
+ * `selectedId` prop is documented as "the row whose destination is currently showing",
+ * but the writer's last CLICK (`treeSelectedId` in `EditorPage`) is the only thing that
+ * ever set it, and a destination can change WITHOUT a tree click: Hand off opens from
+ * the project bar's trailing control and from `File ▸ Hand off`, and it deliberately
+ * has no tree row of its own (F6, C-044). So with Hand off showing, the row last
+ * clicked before it (Packaging, say) kept reading `aria-selected`/`.is-selected` for a
+ * page it no longer names.
+ *
+ * The fix asks the question `buildProjectTree` already answers per row — is anything
+ * in `rows` `current` (its own view is the one actually showing)? If nothing is, the
+ * shown surface has no row of its own, and the tree should show no selection rather
+ * than repeat a stale one. A pure function over the built rows, so the one check lives
+ * beside the model that already computes `current`, not re-derived at each caller.
+ */
+export function treeSelectionFor(rows: readonly TreeRow[], selectedId: string | null): string | null {
+  return rows.some((row) => row.current) ? selectedId : null
+}
+
+/**
  * The per-document nodes: Packaging, and Deliverables with one child per declared
  * output (ADR 0025, re-homed by ADR 0037 §2).
  *

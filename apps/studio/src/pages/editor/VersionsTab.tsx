@@ -26,8 +26,15 @@ interface VersionsTabProps {
 const MAX_INDENT_DEPTH = 6
 const DEFAULT_LOCK_NAME = 'Locked draft'
 
-/** A named milestone reads as a name; a plain auto-save's label is just its timestamp. */
-function isMilestone(v: DocumentVersion): boolean {
+/**
+ * A named milestone reads as a name; a plain auto-save's label is just its timestamp.
+ *
+ * Exported (P10, ADR 0096) — `VersionComparisonLens.tsx` used to print `version.label`
+ * raw for every version, milestone or not, so an unnamed auto-save showed a machine
+ * ISO timestamp on one line and the SAME moment humanised two lines below it. One
+ * check, reused rather than re-written a second time (ADR 0046).
+ */
+export function isMilestone(v: DocumentVersion): boolean {
   return v.label !== v.createdAt
 }
 
