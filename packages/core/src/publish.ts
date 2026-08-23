@@ -534,7 +534,20 @@ export function publishableItems(
 // arithmetic and `formatFrontTime` `~` estimate stamp the Inspector's own "Appears at"
 // row already shows — so `shorts.csv`/`.html` change for every packet with a marked
 // Short (ADR 0051's deferred column, folded in here).
-const PUBLISH_BUILDER_REVISION = '2026-08-23f'
+// 2026-08-23g: the bidi-isolation core helper (P10 item 3, ADR 0094). The isolate
+// scheme that already protected a writer-authored Section title inside a notice
+// (`isolateNoticeText`, now `packages/core/src/bidiIsolate.ts`'s `isolateAuto`) is
+// applied at export time, in `deliverableExports.ts`: `quoteCardsText`'s own quote
+// text and its Speaker/Source lines, `sourceLookup`'s Material title/source, and
+// `captionFile`'s document-title header line each wrap the writer's free text in the
+// FSI...PDI isolate. The isolate characters are invisible control characters, not
+// visible text, so this changes the exported BYTES (not the visible words) of
+// `quote-cards.txt` for any note with a Speaker, Source or quote text set; the
+// `Source` column of `on-screen-text`/`quote-cards` when it is pulled from a linked
+// Material (`sourceLookup` is the shared choke point for both the text and HTML
+// paths); and the header line of every untimed caption draft — hence the revision
+// bump.
+const PUBLISH_BUILDER_REVISION = '2026-08-23g'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

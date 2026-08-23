@@ -1,5 +1,31 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — THE BIDI-ISOLATION CORE HELPER (ADR 0094), built standalone in its own
+worktree, gate green.** P10 item 3 (`reference/p10-grounding-2026-08-23.md` section 3):
+the editor already isolates mixed-direction text correctly in the DOM
+(`packages/ui/src/bidi.tsx`'s `<Bidi>`/`<Ltr>`), but a plain-text/CSV/HTML export has no
+DOM to isolate in, so a mixed Arabic+English run could reorder wrongly once handed off.
+The scheme that already fixed this for one app-layer notice (`StudioProvider.tsx`'s
+`isolateNoticeText`, FSI…PDI) is promoted to a new `packages/core/src/bidiIsolate.ts`
+(`isolateAuto`, `isolateLtr`), re-exported from `core/index.ts`; `isolateNoticeText` now
+points at `isolateAuto` unchanged (the positive control). Applied in
+`deliverableExports.ts` at the grounding spec's named sites: `sourceLookup` (the shared
+choke point for both plain-text and already-DOM-safe HTML paths), `quoteCardsText`'s
+quote/Speaker/Source lines, and `captionFile`'s title header line — a small
+`isolateIfPresent` guard keeps an empty field genuinely empty rather than two invisible
+characters (`screenNoteSource`'s truthiness check depended on this). CSV table builders
+stay unwrapped (spreadsheet-cell rendering of the isolate characters is still
+unverified); `PublishView.tsx`'s two composed-string sites named in the grounding spec
+are **out of this unit's footprint** and remain open. **`PUBLISH_BUILDER_REVISION`
+bumped** `2026-08-23f` → `2026-08-23g` (the isolate characters are invisible but are
+still exported bytes). Footprint is exactly `bidiIsolate.ts` (new), `core/index.ts`,
+`StudioProvider.tsx`, `deliverableExports.ts`, `publish.ts` (revision bump only) and
+their tests. Gate green: typecheck, 1034 core tests (8 new), 1508 studio tests
+(unchanged — the app-layer change is a one-line re-point), lint, build, Feature Register
+(digest unchanged, no `FR-U###` row), `studio:a11y`, `git diff --check`. Full record in
+ADR 0094. This is the seam the future hand-off-packet localization build
+(`reference/handoff-packet-localization-assessment-2026-08-23.md`) is expected to reuse.
+
 **2026-08-23 — CHAPTERS/DESCRIPTION CROSS-REFERENCE + SHORTS POSITION COLUMN (ADR 0093),
 built standalone in its own worktree, gate green.** Grounded in
 `reference/p8-grounding-2026-08-23.md` items 9 and 19, re-verified against HEAD before

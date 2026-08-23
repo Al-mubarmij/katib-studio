@@ -21,6 +21,7 @@
  * the operating system or a ZIP reader will argue about.
  */
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
+import { isolateAuto } from './bidiIsolate'
 import { translationSectionBodies, type Translation } from './translations'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
@@ -111,6 +112,20 @@ function isAlreadyQuoted(text: string): boolean {
   return trimmed.length > 1 && QUOTE_MARK_CHARS.has(trimmed[0] ?? '') && QUOTE_MARK_CHARS.has(trimmed[trimmed.length - 1] ?? '')
 }
 
+/**
+ * Wrap free writer text in `isolateAuto` (P10 item 3, ADR 0094) so a mixed
+ * Arabic+English run cannot reorder wrongly when this plain-text/CSV file is opened in
+ * some other app — the export-side equivalent of the editor's own `<Bidi>` isolation,
+ * since a file has no DOM to isolate in. Only wraps when there is a run to isolate:
+ * isolating an EMPTY string would inject two invisible control characters where a
+ * caller elsewhere checks for a truly empty value (`screenNoteSource`'s `linked`
+ * truthiness test is exactly that check), silently turning "no source" into "a source
+ * of two invisible characters."
+ */
+function isolateIfPresent(text: string): string {
+  return text ? isolateAuto(text) : text
+}
+
 /** The materials lookup a quote card's derived source needs. */
 function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) => string {
   const byId = new Map(materials.map((material) => [material.id, material]))
@@ -119,8 +134,8 @@ function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) 
     if (!material) return ''
     const title = material.title.trim()
     const source = material.source.trim()
-    if (title && source) return `${title} — ${source}`
-    return title || source
+    if (title && source) return `${isolateIfPresent(title)} — ${isolateIfPresent(source)}`
+    return isolateIfPresent(title || source)
   }
 }
 
@@ -380,12 +395,17 @@ export function quoteCardsText(
     // The card's own words — the outside voice the writer authored (de-personalization #5).
     // Wrapped in curly quotes UNLESS the writer's own text already carries its own quote
     // marks, front and back — otherwise a quote typed with its own quotation marks came
-    // out doubled (`“"like this"”`, C-083.7).
+    // out doubled (`“"like this"”`, C-083.7). The run itself is isolated (P10 item 3,
+    // ADR 0094) so a mixed Arabic+English quote cannot reorder wrongly in a plain-text
+    // file; the visible quote marks stay OUTSIDE the isolate, since they are English-
+    // context punctuation, not part of the writer's own run.
     const quoteText = note.quoteText ?? ''
-    const quoted = isAlreadyQuoted(quoteText) ? quoteText.trim() : `“${quoteText}”`
+    const quoted = isAlreadyQuoted(quoteText)
+      ? isolateIfPresent(quoteText.trim())
+      : `“${isolateIfPresent(quoteText)}”`
     const lines = [`${index + 1}. ${quoted}`]
-    if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${note.primary.trim()}`)
-    if (source.text) lines.push(`   ${words.secondaryLabel}: ${source.text}`)
+    if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${isolateAuto(note.primary.trim())}`)
+    if (source.text) lines.push(`   ${words.secondaryLabel}: ${isolateAuto(source.text)}`)
     if (note.anchor.state !== 'attached') {
       // The DETACHMENT is a fact about the anchor — the POSITION this card was pinned to,
       // not its words — so it is worded about the line the card marked, not about the quote.
@@ -465,7 +485,9 @@ function captionFile(
   const draft = captionTranscript(cues)
   const suffix = language ? ` (${language})` : ''
   const header = [
-    `${doc.title}${suffix} — UNTIMED CAPTION DRAFT`,
+    // The title is the writer's own free text and can be mixed Arabic+English; isolated
+    // (P10 item 3, ADR 0094) so it cannot reorder the fixed-English words around it.
+    `${isolateIfPresent(doc.title)}${suffix} — UNTIMED CAPTION DRAFT`,
     '[INSTRUCTIONS]',
     labels.captions.untimedNote,
     labels.captions.handoffNote,

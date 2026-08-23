@@ -49,6 +49,7 @@ import {
   hasLink,
   insertSectionAt,
   isDefaultProject,
+  isolateAuto,
   keptTakesFor,
   KtbFormatError,
   linkMaterialToSection,
@@ -803,8 +804,13 @@ const StudioContext = createContext<StudioValue | null>(null)
 
 const nowIso = () => new Date().toISOString()
 
-/** Keep a writer-authored Section title intact inside an English plain-text notice. */
-const isolateNoticeText = (text: string): string => `\u2068${text}\u2069`
+/**
+ * Keep a writer-authored Section title intact inside an English plain-text notice.
+ * Promoted to packages/core/src/bidiIsolate.ts's isolateAuto (P10 item 3, ADR 0094) -
+ * this local name stays so nothing else in this file has to change; the behaviour is
+ * byte-for-byte the same FSI/PDI wrap this function used to carry inline.
+ */
+const isolateNoticeText = isolateAuto
 
 const heldBeatSectionTitle = (doc: StudioDocument, sectionId: string): string => {
   const title = doc.sections.find((section) => section.id === sectionId)?.title.trim()

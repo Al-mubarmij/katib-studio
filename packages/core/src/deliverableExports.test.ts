@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { CSV_BOM } from './csv'
+// P10 item 3 (ADR 0094): a plain-text export has no DOM to isolate a mixed-direction
+// run in, so the writer's free text is wrapped in these Unicode isolate control
+// characters at export time (`bidiIsolate.ts`'s `isolateAuto`). Held here as plain
+// constants so an assertion below reads as documentation, not a mystery character.
+const FSI = '⁨'
+const PDI = '⁩'
 import {
   captionsText,
   editorHandoffHtml,
@@ -246,6 +252,12 @@ describe('the caption file', () => {
     expect(file.filename).toBe('why-chernobyl-exploded-captions-untimed.txt')
   })
 
+  it('isolates the document title in the header line (P10 item 3, ADR 0094)', () => {
+    const file = captionsText(doc(), LABELS)
+    const lines = file.content.split('\n')
+    expect(lines[0]).toBe(`${FSI}Why Chernobyl Exploded${PDI} — UNTIMED CAPTION DRAFT`)
+  })
+
   it('marks its header as instructions with a language-neutral bracket, never translated (C-083.11)', () => {
     const file = captionsText(doc(), LABELS)
     const lines = file.content.split('\n')
@@ -305,23 +317,78 @@ describe('on-screen text and quote cards', () => {
 
   it('the quote-card list prints the card’s authored words, not the script’s', () => {
     const content = quoteCardsText(withNotes(), LABELS).content
-    expect(content).toContain('1. “The reactor was in a state no one had tested.”')
-    expect(content).toContain('Speaker: Dyatlov')
+    // The visible curly quote marks stay OUTSIDE the isolate; the writer's own run is
+    // inside it (P10 item 3, ADR 0094) — so a mixed Arabic+English quote cannot reorder
+    // wrongly when this .txt file is opened outside the studio.
+    expect(content).toContain(`1. “${FSI}The reactor was in a state no one had tested.${PDI}”`)
+    expect(content).toContain(`Speaker: ${FSI}Dyatlov${PDI}`)
     // The old three-state "which words" statement is gone (de-personalization #5).
     expect(content).not.toContain('Showing the')
+  })
+
+  it('isolates the Source line for both a written source and a linked Material (P10 item 3, ADR 0094)', () => {
+    // A written source (`note.secondary`) is wrapped once, at the point quoteCardsText
+    // composes the line — sourceLookup never sees it.
+    const written = editScreenNote(withNotes(), 'n2', 'secondary', 'Deposition transcript')
+    expect(quoteCardsText(written, LABELS).content).toContain(
+      `Source: ${FSI}Deposition transcript${PDI}`,
+    )
+    // A Material's title/source is wrapped once by sourceLookup itself — the shared
+    // choke point the grounding spec names, reused by the HTML paths too — and the
+    // composed "title — source" string is then wrapped again by quoteCardsText's own
+    // line, the same as the written case. Nesting an isolate inside another isolate is
+    // valid (UAX #9) and inert: the inner boundary still decides the run's direction.
+    const linked = {
+      ...withNotes(),
+      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '' }],
+      passageLinks: [
+        {
+          id: 'l1',
+          material: {
+            id: 'ma',
+            materialId: 'm1',
+            start: 0,
+            end: 5,
+            quote: 'x',
+            prefix: '',
+            suffix: '',
+            state: 'attached' as const,
+          },
+          manuscript: {
+            id: 'mb',
+            sectionId: 's2',
+            start: 0,
+            end: 20,
+            quote: 'y',
+            prefix: '',
+            suffix: '',
+            state: 'attached' as const,
+          },
+          createdAt: NOW,
+        },
+      ],
+    }
+    expect(quoteCardsText(linked, LABELS).content).toContain(
+      `Source: ${FSI}${FSI}INSAG-7${PDI} — ${FSI}IAEA, 1992${PDI}${PDI}`,
+    )
   })
 
   it('does not double the writer’s own quote marks (C-083.7)', () => {
     let document = createScreenNote(doc(), 's2', 4, 8, 'quote-card', { noteId: 'n2', anchorId: 'a2', now: NOW })
     document = editScreenNote(document, 'n2', 'quoteText', '"Already quoted, straight marks."')
-    expect(quoteCardsText(document, LABELS).content).toContain('1. "Already quoted, straight marks."')
+    // The writer's own marks are part of their authored run, so they travel INSIDE the
+    // isolate here — there is no code-added punctuation to keep outside it.
+    expect(quoteCardsText(document, LABELS).content).toContain(
+      `1. ${FSI}"Already quoted, straight marks."${PDI}`,
+    )
     // Curly quotes typed by the writer are recognized too, both directions.
     let curly = createScreenNote(doc(), 's2', 4, 8, 'quote-card', { noteId: 'n3', anchorId: 'a3', now: NOW })
     curly = editScreenNote(curly, 'n3', 'quoteText', '“Already curly-quoted.”')
-    expect(quoteCardsText(curly, LABELS).content).toContain('1. “Already curly-quoted.”')
-    // Text with no quote marks at all still gets the studio's own curly wrap, unchanged.
+    expect(quoteCardsText(curly, LABELS).content).toContain(`1. ${FSI}“Already curly-quoted.”${PDI}`)
+    // Text with no quote marks at all still gets the studio's own curly wrap, unchanged —
+    // marks outside the isolate, same as the first test above.
     expect(quoteCardsText(withNotes(), LABELS).content).toContain(
-      '1. “The reactor was in a state no one had tested.”',
+      `1. “${FSI}The reactor was in a state no one had tested.${PDI}”`,
     )
   })
 
