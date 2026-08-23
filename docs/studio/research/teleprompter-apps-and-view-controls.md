@@ -135,3 +135,101 @@ in the reference spec.
   recommended high-ROI subset (the owner named three axes, not this one).
 
 Checked 2026-08-23.
+
+---
+
+## The WIDE discovery pass — all 13 view options, control by control (2026-08-23)
+
+The narrow pass above settled Size/Mirror/Speed. When the owner decided the full set IN
+("recommend and do"), a wider discovery pass checked the whole reading-experience surface
+across more apps, to separate "real, universal" from "one-app-specific" and to ground each
+of the thirteen decided controls in a named real product. Products checked: **Elgato
+Prompter**, **Teleprompt+ 3** (Bombing Brain), **CuePrompter**, **Teleprompter.com**,
+**Teleprompter Pro** (full published settings guide), **Autocue** (broadcast),
+**PromptSmart Pro**, plus the focus/dim survey below. Checked 2026-08-23.
+
+### The enumerated controls, per product (reading experience only)
+
+- **Elgato Prompter (Text Mode):** font family, font size, horizontal + vertical margin,
+  line spacing, text colour, background colour, opacity; auto-scroll, scroll speed,
+  auto-loop; a **pointer/reading indicator** with style, colour and position (align to the
+  eyeline).
+- **Teleprompt+ 3:** multiple fonts + sizes; a speed wheel (100 speeds); set-total-time →
+  auto speed (the studio inverts this via its pace clock); a **Reading Guide in three
+  styles** (arrow-only, shading-only, arrow+shading); **cue points/markers** with jump
+  next/prev while prompting; **countdown before start**; **per-script saved settings**; a
+  **timer** showing Estimated / Actual / Elapsed / Remaining.
+- **CuePrompter:** font size; text + background colour; speed (up/down arrows); prompter
+  width + height; **Mirror (normal / mirrored, horizontal AND vertical flip)**; **text
+  alignment (center / left)**; margins.
+- **Teleprompter.com:** four scroll modes (voice-follow, manual speed, timed, WPM);
+  readable fonts; line spacing; **OpenDyslexic font**; bionic reading; **hide controls
+  while scrolling** (reappear on pause/tap); vertical + horizontal mirroring; **countdown
+  timer before scroll**.
+- **Teleprompter Pro (published settings):** font, size (−/+), line spacing (−/+);
+  background colour; margins; mirroring (vertical + horizontal); scroll modes Continuous
+  and Paging; timed scrolling; tap-to-scroll; dragging-stops-scrolling; **countdown timer
+  (up to 30s)**; a **Cue Indicator (line or arrow over the prompter)**; **Show Clocks
+  (Elapsed + Remaining)**; **Hide Controls While Scrolling**; cue points.
+- **PromptSmart Pro:** font size, colour; scroll speed; VoiceTrack (voice-follow, out of
+  scope — needs a mic); mirror mode (beam-splitter); timer on/off; **highlight single OR
+  multiple lines**; cue points.
+- **Autocue (broadcast):** fonts, sizes, colours, **text alignment**, markers; speed via
+  wired/wireless hand or foot control, mouse, or **keyboard**; run order / multiple scripts
+  (broadcast rundown, out of scope — the studio is one script per project, D1).
+
+### FOCUS / DIM — a major, widely-shipped reading aid
+
+The current-line-vivid-and-dim-the-rest pattern is real and common, under many names:
+**Pro Promptor** (highlight current line vivid, dim what is next), **SpeakingWings/SpK**
+(focus spotlight dims words passed), **TelePrompter Now** (full-screen focus + subtle
+current-line highlight), **GhostPrompter** (reading-zone highlights the current position),
+and **PromptSmart** (single-vs-multiple-line highlight). This grounds §3 (focus/dim).
+
+### Keyboard control — the real convention
+
+Across apps: **Space** play/pause, **arrows** = speed (and font size), **Esc** =
+rewind/back to top, **R** = reset, **Cmd1–9** jump to segment, reverse to scroll backward.
+**Speakflow** ships a speed slider plus number keys 1–9 and **+/−**. This grounds §6; the
+studio's decided set does not include numbered segment jumps, so section jump is on
+brackets / PageUp-PageDown instead.
+
+### Accessibility fonts and reading modes
+
+**OpenDyslexic + Lexend** fonts, **bionic reading** (bold the first half of a word), font
+weight control and adjusted spacing appear as an accessibility cluster (Teleprompter.com,
+and the accessibility-font literature). RSVP / one-word-at-a-time is a separate
+speed-reading technique, not teleprompter-standard. This grounds §11 (accessibility font),
+which ships as a tracked follow-up — the studio self-hosts fonts and neither face is
+vendored yet (ADR 0083).
+
+### Text alignment across apps
+
+Left / center / right appears in **GhostPrompter, Speakflow, CuePrompter, Autocue**. The
+studio ships **logical Start / Center** instead of physical left/center, because each line
+carries `dir="auto"` and must align to its own reading edge (ADR 0083 §12b).
+
+### Deduplicated candidate list → what the decided set took
+
+Cue/reading indicator (VERY common), current-line highlight/focus-dim (common), countdown
+before scroll (VERY common), elapsed + remaining clocks (common), line spacing (universal),
+margins/column width (universal), mirror (universal — beam-splitter), speed multiplier /
+manual speed (decided in), hide-controls-while-scrolling (common), OpenDyslexic/accessibility
+font, text alignment, jump to markers/section, keyboard control — **all decided IN** (ADR
+0083). Left out of the decided set, though real elsewhere: reading-indicator STYLE matrix
+(arrow/shading), richer Estimated/Actual timers, opacity (overlay-only), paging scroll mode,
+timed scrolling (the studio inverts this via the pace clock), tap-to-scroll, bionic reading,
+per-script saved settings (per-document persistence stays refused, ADR 0036).
+
+### Out of scope, with reasons
+
+Voice-follow (VoiceTrack/Flow/SpK — a live mic, recording-time input; the studio is
+pre-production and has no mic); recording, external display, AirPlay (production/hardware);
+remote from a second device / foot pedal / clicker / gamepad (hardware); transparent /
+floating overlay window (live-call/stream production, not pre-prod rehearsal); run order /
+newsroom / multi-script (broadcast multi-doc — one script per project, D1); AI rephrase and
+auto-captions (separate features; captions are already a script-derived deliverable);
+opacity (only meaningful overlaying other apps; the studio lens is a panel, not an overlay).
+
+Checked 2026-08-23. Full file:line mapping to shipped seams:
+[`../reference/teleprompter-options-grounding-2026-08-23.md`](../reference/teleprompter-options-grounding-2026-08-23.md).

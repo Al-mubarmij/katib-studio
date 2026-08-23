@@ -7,7 +7,11 @@
  * live estimate is measured from. What lives here is the shape around them.
  *
  * The stored text is never rewrapped: the measure below is a CSS `max-inline-size` in
- * `em`, so a line breaks where the glass makes it break and the file is untouched.
+ * `ch`, so a line breaks where the glass makes it break and the file is untouched.
+ *
+ * ADR 0083 adds the view options — the cue line and countdown over a non-scrolling stage,
+ * focus/dim, mirror, line spacing, column width, an independent reading theme, logical
+ * alignment, auto-hide, live clocks, section jump and a flat settings gear.
  */
 
 .tp-lens {
@@ -56,27 +60,40 @@
 }
 
 /*
- * The glass. A dark, high-contrast panel is the prompter convention (a presenter reads
- * it under studio lights), and it is drawn from the studio's own tokens so it is correct
- * in `paper` and in `ink` alike. It is a READ surface, so it takes the panel treatment of
- * N5's depth hierarchy, not the canvas's zero elevation — the canvas is the reference
- * plane and this is not the canvas.
+ * The stage: a NON-scrolling wrapper around the scroll, so the cue line (§2) and the
+ * countdown numeral (§4) can sit OVER the reading surface without scrolling away with the
+ * content (ADR 0083). It carries the column width and the centring the scroll used to,
+ * and the reading theme (`data-tp-theme`) so both the panel and the overlays follow it.
  */
+.tp-stage {
+  position: relative;
+  margin-inline: auto;
+  min-block-size: 0;
+}
+
 .tp-scroll {
+  inline-size: 100%;
   block-size: min(60vh, 32rem);
   overflow-y: auto;
-  margin-inline: auto;
   padding-block: var(--w-space-6);
   padding-inline: var(--w-space-4);
   font-family: var(--w-font-ui);
   font-weight: var(--w-weight-medium);
-  /* 1.5 line spacing — the standard prompter figure (R4: 1.5 to double). */
-  line-height: 1.5;
+  /* Line spacing is a named step now (ADR 0083 §9): the variable is set inline from the
+     Line spacing control and falls back to 1.5 — the standard prompter figure (R4: 1.5 to
+     double) — so nothing changes for a writer who never opens the gear. */
+  line-height: var(--tp-line-height, 1.5);
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
   scroll-behavior: auto;
+}
+
+/* Mirror (§8): a paint-time flip on the independently-scrolling layer. It does not touch
+   scrollTop or any measurement, so no other feature changes to coexist with it. */
+.tp-scroll--mirrored {
+  transform: scaleX(-1);
 }
 
 .tp-block + .tp-block {
@@ -121,6 +138,21 @@
      one unbreakable run and the presenter loses words off the edge. The same rule, and
      the same reason, as the handed-off page's (ADR 0027's walkthrough). */
   overflow-wrap: break-word;
+  /* Logical alignment, set inline from the Text alignment control — start/center, never
+     left/center, so each dir="auto" line aligns to its own reading edge (ADR 0083 §12b). */
+  text-align: var(--tp-align, start);
+  /* Focus/dim (§3) fades a line in and out; a soft change, not a hard cut. */
+  transition: opacity 150ms ease;
+}
+
+/* Focus current line (§3): CSS dims EVERY line when the mode is on, and only the one line
+   JS has marked current is exempted — so passed and upcoming lines dim identically, and
+   the per-frame work JS does is a single class on one element, never a re-render. */
+.tp-scroll.tp-focus-on .tp-line {
+  opacity: 0.32;
+}
+.tp-scroll.tp-focus-on .tp-line--current {
+  opacity: 1;
 }
 
 /* A held-beat pause cue. It IS in the prompter feed on purpose — a pause the presenter
@@ -151,4 +183,215 @@
   border-radius: var(--w-radius-full);
   padding-block: 0.15em;
   padding-inline: 0.5em;
+}
+
+/* ── The reading aids that sit OVER the surface (ADR 0083 §2, §4) ──────────────────── */
+
+/* The cue line (§2): a fixed rule at the reading position the eye rests on. It is a
+   child of the non-scrolling stage, so it does not move with the content — the classic
+   prompter eyeline (Teleprompter Pro's Cue Indicator, drawn as a line). Its `top` is set
+   inline from the one shared READING_POSITION constant so it and focus/dim never diverge. */
+.tp-cue-line-marker {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 2px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* The countdown before the scroll starts (§4): a big centred numeral over the surface,
+   the convention every countdown-shipping prompter app uses. role="status" on the element
+   itself announces "3… 2… 1…" to a screen reader. It is on the stage, not the head, so
+   auto-hide (§7) never touches it. */
+.tp-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ── The reading theme (§12a): two high-contrast palettes, INDEPENDENT of the app theme,
+   because a presenter reads under lights and wants maximum contrast — not whichever theme
+   their editor happens to be in. The values are --w-tp-* tokens defined non-reactively in
+   base.css (so the token-first rule holds and they never follow the app theme). Default is
+   Dark, the prompter convention. Set on the stage so panel AND overlays follow it. ─── */
+.tp-stage[data-tp-theme='dark'] .tp-scroll {
+  color: var(--w-tp-dark-ink);
+  background-color: var(--w-tp-dark-surface);
+  border-color: var(--w-tp-dark-line);
+}
+.tp-stage[data-tp-theme='light'] .tp-scroll {
+  color: var(--w-tp-light-ink);
+  background-color: var(--w-tp-light-surface);
+  border-color: var(--w-tp-light-line);
+}
+
+/* The bracketed cue header, the held-beat cue line and the guide chips read in the
+   theme's own quiet ink rather than the app token, which would fight the panel colour.
+   The guide chip drops its fill and keeps a quiet outline. */
+.tp-stage[data-tp-theme='dark'] .tp-cue,
+.tp-stage[data-tp-theme='dark'] .tp-cue-line,
+.tp-stage[data-tp-theme='dark'] .tp-guide {
+  color: var(--w-tp-dark-ink-quiet);
+}
+.tp-stage[data-tp-theme='light'] .tp-cue,
+.tp-stage[data-tp-theme='light'] .tp-cue-line,
+.tp-stage[data-tp-theme='light'] .tp-guide {
+  color: var(--w-tp-light-ink-quiet);
+}
+.tp-stage[data-tp-theme='dark'] .tp-guide {
+  background-color: transparent;
+  border-color: var(--w-tp-dark-ink-quiet);
+}
+.tp-stage[data-tp-theme='light'] .tp-guide {
+  background-color: transparent;
+  border-color: var(--w-tp-light-ink-quiet);
+}
+.tp-stage[data-tp-theme='dark'] .tp-cue-open:hover,
+.tp-stage[data-tp-theme='dark'] .tp-cue-open:focus-visible {
+  color: var(--w-tp-dark-ink);
+}
+.tp-stage[data-tp-theme='light'] .tp-cue-open:hover,
+.tp-stage[data-tp-theme='light'] .tp-cue-open:focus-visible {
+  color: var(--w-tp-light-ink);
+}
+/* The eyeline marker is a line in the theme's full ink; the countdown numeral is text in
+   it — the marker takes the ink as its FILL, the numeral only as its colour, so neither
+   paints over the surface. Both read clearly on either palette. */
+.tp-stage[data-tp-theme='dark'] .tp-cue-line-marker {
+  background-color: var(--w-tp-dark-ink);
+}
+.tp-stage[data-tp-theme='light'] .tp-cue-line-marker {
+  background-color: var(--w-tp-light-ink);
+}
+.tp-stage[data-tp-theme='dark'] .tp-countdown {
+  color: var(--w-tp-dark-ink);
+}
+.tp-stage[data-tp-theme='light'] .tp-countdown {
+  color: var(--w-tp-light-ink);
+}
+
+/* ── The always-visible head additions (ADR 0083 §5, §13) ─────────────────────────── */
+
+/* Auto-hide (§7): while the scroll is PLAYING the control bar fades to nothing and stops
+   catching the pointer, for an immersive read — but hover or keyboard focus brings it
+   straight back, which is load-bearing: without it a writer could not reach Pause. */
+.tp-head--reading {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.tp-head--reading:hover,
+.tp-head--reading:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Jump to prev/next section (§13): "Section N of M" plus two icon buttons, the shape the
+   Find bar's match counter already uses. */
+.tp-sections {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.tp-section-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}
+
+/* The live clocks (§5): elapsed and remaining, tabular so the digits do not jitter. */
+.tp-clock {
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}
+
+/* ── The settings gear (ADR 0083, transcribing PreviewLens's flat gear, ADR 0076) ──── */
+
+.tp-settings {
+  position: relative;
+  display: inline-flex;
+}
+/* One flat level, no submenu flyout (ADR 0076). It opens DOWNWARD because the head sits at
+   the top of the lens, where PreviewLens's own bar sits at the bottom and opens up. */
+.tp-settings__menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--w-space-1));
+  inset-inline-end: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 16rem;
+  padding: var(--w-space-2);
+  background-color: var(--w-surface-page);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+}
+.tp-settings__menu .tp-layer {
+  justify-content: flex-start;
+}
+.tp-layer[aria-pressed='true'] {
+  background-color: var(--w-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+}
+/* The flat divider between the on/off toggles and the named-step rows. Decorative. */
+.tp-settings__sep {
+  block-size: 1px;
+  margin-block: var(--w-space-1);
+  background-color: var(--w-line-hairline);
+}
+.tp-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-1);
+}
+
+/* The chip-radio row shape (a real <input type="radio"> per option via ChipRadioGroup),
+   transcribed from the Inspector's own segmented control so the teleprompter does not
+   depend on another surface's stylesheet being loaded. */
+.tp-choice {
+  flex: none;
+  display: inline-flex;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+  background-color: var(--w-surface-page);
+}
+.tp-choice-btn {
+  font-family: inherit;
+  font-size: var(--w-text-meta);
+  line-height: 1;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.tp-choice-btn + .tp-choice-btn {
+  border-inline-start: 1px solid var(--w-line-hairline);
+}
+.tp-choice-btn:hover {
+  color: var(--w-ink-primary);
+}
+.tp-choice-btn.is-active {
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+  font-weight: var(--w-weight-medium);
+}
+/* Focus lands on the visually-hidden input, so the ring is keyed off that. */
+.tp-choice-btn:has(:focus-visible) {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }

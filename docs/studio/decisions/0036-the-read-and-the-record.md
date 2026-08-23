@@ -38,6 +38,8 @@ A read-only lens beside Skim, Shorts and Coverage, built on the pattern `ReelsLe
 
 **No mirror mode**, because mirroring exists for beam-splitter glass and drawing it would imply hardware the studio cannot know is attached (R10's own ground rule). **No cue objects** beyond the scroll position a reader can already see.
 
+> **Superseded 2026-08-23 (owner decision, ADR 0083).** The owner decided Mirror IN, as a paint-only left-to-right flip and a plain reading preference — the studio still draws no hardware, and the flip does not claim a rig is attached. The teleprompter also grew a fixed **cue line** and a per-line **focus/dim** reading aid among its view options. This bullet is left standing rather than deleted, because "the owner's live decisions outrank the written record" means recording the reversal beside the original, not erasing the reasoning. See ADR 0083 for the full view-options set and the honesty constraints it keeps.
+
 ### 2. Delivery marks: a channel beside the prose, never inside it
 
 A per-section **delivery mark** — "To camera 2", "Direct address", "Voice-over" — chosen from a **pack-declared vocabulary** (`DeliverablesProfile.deliveryMarks`, data for exactly the reason `footageTypes` is data: a different kind of production says different words and no component changes).
@@ -92,4 +94,7 @@ It **never gates the button**. A writer may hand off with findings showing; the 
 
 ## Not included, deliberately
 
-Mirror mode, remote or foot-pedal control, a countdown, a per-line cue object, and any prompter setting that persists per document (R10, §1). Timed captions and real WebVTT/SRT, still (ADR 0025). Transcription, alignment, diffing a transcript against the script, and any translation the studio produces itself (R5, §3). Delivery marks per paragraph rather than per section, a placement vocabulary, and delivery text inside the prose in any typographic register (R3). A preflight that blocks the button, scores the project, or checks anything the packet engine does not (§5). And the held-beat cues stay where they are, printed in the autocue text: R4 names moving them into the delivery channel as a possible later tidy, and a pause the presenter must take is not a camera instruction.
+Remote or foot-pedal control, and any prompter setting that persists per document (R10, §1). Timed captions and real WebVTT/SRT, still (ADR 0025).
+
+> **Amended 2026-08-23 (owner decision, ADR 0083).** This list originally opened with "Mirror mode, ... a countdown, a per-line cue object" as out of scope. The owner decided the teleprompter's view options IN, so all three now ship: Mirror is a paint-only flip, the countdown is a pre-roll before the scroll, and the reading cue is a fixed cue line plus per-line focus/dim. What is still refused here is unchanged: remote and foot-pedal hardware control, and any prompter setting that persists PER DOCUMENT — the view options are session-only, exactly as this list still requires.
+ Transcription, alignment, diffing a transcript against the script, and any translation the studio produces itself (R5, §3). Delivery marks per paragraph rather than per section, a placement vocabulary, and delivery text inside the prose in any typographic register (R3). A preflight that blocks the button, scores the project, or checks anything the packet engine does not (§5). And the held-beat cues stay where they are, printed in the autocue text: R4 names moving them into the delivery channel as a possible later tidy, and a pause the presenter must take is not a camera instruction.

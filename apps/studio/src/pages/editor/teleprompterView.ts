@@ -1,0 +1,181 @@
+/**
+ * THE TELEPROMPTER'S VIEW OPTIONS — the pure state and the pure arithmetic (ADR 0083).
+ *
+ * Every value a reading option can take, and every calculation the lens does with it,
+ * lives here as plain data and plain functions so the component stays a thin shell of
+ * DOM and effects, and so the honesty rules the whole feature turns on are checkable in
+ * a unit test rather than a browser: the speed control is a MULTIPLIER over the one
+ * speaking clock (ADR 0015), never a second competing number, and the wpm it states is
+ * that clock times the factor — a labelled value, not an invented one (ADR 0004).
+ *
+ * The named-step arrays are shaped exactly like `SIZES` in `TeleprompterLens.tsx`
+ * (`{ id, label, … } as const`, with the id union derived from the array) so the whole
+ * lens reads one way, and each is the same kind of decision N1 made for the editor
+ * width: a small useful range exposed as named steps a writer can repeat, not a slider
+ * that invites landing on a measure nobody chose.
+ */
+
+/**
+ * The reading line: the fraction of the reading surface's height where the eye rests and
+ * the scroll is aimed. ONE constant, shared by three features that all key off the same
+ * point — the cue marker draws here (§2), focus/dim finds the current line here (§3), and
+ * section tracking reads which section sits here (§13) — so two of them can never invent
+ * two different fixed points. 0.4 puts the line a little above centre, the standard
+ * eyeline a presenter reads from rather than the dead centre.
+ */
+export const READING_POSITION = 0.4
+
+/**
+ * Scroll SPEED — a multiplier over the measured pace, deliberately narrower than a video
+ * player's 0.25×–2× because this nudges a real measured pace rather than skimming an
+ * arbitrary video (research/teleprompter-apps-and-view-controls.md, Finding 2).
+ */
+export const SPEEDS = [
+  { id: '0.75', label: '0.75×', factor: 0.75 },
+  { id: '1', label: '1×', factor: 1 },
+  { id: '1.25', label: '1.25×', factor: 1.25 },
+  { id: '1.5', label: '1.5×', factor: 1.5 },
+] as const
+export type SpeedId = (typeof SPEEDS)[number]['id']
+
+/** Line spacing — R4's own cited band, "1.5 to double", as three named steps. */
+export const LINE_SPACINGS = [
+  { id: 'standard', label: 'Standard', value: 1.5 },
+  { id: 'relaxed', label: 'Relaxed', value: 1.75 },
+  { id: 'loose', label: 'Loose', value: 2 },
+] as const
+export type LineSpacingId = (typeof LINE_SPACINGS)[number]['id']
+
+/**
+ * Column width in `ch`. Standard is today's shipped 60ch (≈10 words a line at six
+ * characters and a space, the file's own derivation); Narrow and Wide scale it to about
+ * 6–8 and 10–12 words, R10's own line-length band, not arbitrary round numbers.
+ */
+export const MEASURES = [
+  { id: 'narrow', label: 'Narrow', ch: 48 },
+  { id: 'standard', label: 'Standard', ch: 60 },
+  { id: 'wide', label: 'Wide', ch: 72 },
+] as const
+export type MeasureId = (typeof MEASURES)[number]['id']
+
+/**
+ * The teleprompter's OWN reading theme, independent of the app theme (a presenter reads
+ * under lights and wants maximum contrast, not "whichever theme my editor is in"). Two
+ * literal high-contrast palettes; the default is Dark, the prompter convention the CSS
+ * has always aspired to and every prompter app ships.
+ */
+export const READING_THEMES = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+] as const
+export type ReadingThemeId = (typeof READING_THEMES)[number]['id']
+
+/**
+ * Text alignment — LOGICAL Start/Center, never physical left/center, because each
+ * `.tp-line` carries `dir="auto"` and resolves its own direction: `start` is "the edge
+ * the line begins from," which flips per line for Arabic and English alike. This is the
+ * studio's own bidi principle applied to a control the research described in physical
+ * terms; do not "fix" it back to left/center (CLAUDE.md, "real bidi").
+ */
+export const ALIGNMENTS = [
+  { id: 'start', label: 'Start' },
+  { id: 'center', label: 'Center' },
+] as const
+export type AlignId = (typeof ALIGNMENTS)[number]['id']
+
+/** ChipRadioGroup option lists — id + label only, so the extra fields never leak into the control. */
+export const SPEED_OPTIONS = SPEEDS.map((step) => ({ id: step.id, label: step.label }))
+export const LINE_SPACING_OPTIONS = LINE_SPACINGS.map((step) => ({ id: step.id, label: step.label }))
+export const MEASURE_OPTIONS = MEASURES.map((step) => ({ id: step.id, label: step.label }))
+export const READING_THEME_OPTIONS = READING_THEMES.map((step) => ({ id: step.id, label: step.label }))
+export const ALIGNMENT_OPTIONS = ALIGNMENTS.map((step) => ({ id: step.id, label: step.label }))
+
+/** The multiplier factor for a speed id (1 if the id is unknown). */
+export function speedFactor(id: SpeedId): number {
+  return SPEEDS.find((step) => step.id === id)?.factor ?? 1
+}
+
+/**
+ * Move one step up (+1, faster) or down (-1, slower) the named speed ladder, clamped at
+ * the ends. The keyboard control walks this same list the gear shows, so a key press and
+ * a click can never reach a speed the other cannot (ADR 0083, §6).
+ */
+export function stepSpeed(id: SpeedId, direction: 1 | -1): SpeedId {
+  const index = SPEEDS.findIndex((step) => step.id === id)
+  const from = index < 0 ? SPEEDS.findIndex((step) => step.factor === 1) : index
+  const next = Math.min(SPEEDS.length - 1, Math.max(0, from + direction))
+  return SPEEDS[next]?.id ?? '1'
+}
+
+/** The unitless line-height for a spacing id (1.5 if unknown — today's value). */
+export function lineHeightOf(id: LineSpacingId): number {
+  return LINE_SPACINGS.find((step) => step.id === id)?.value ?? 1.5
+}
+
+/** The column measure in `ch` for a width id (60 if unknown — today's value). */
+export function measureChOf(id: MeasureId): number {
+  return MEASURES.find((step) => step.id === id)?.ch ?? 60
+}
+
+/**
+ * The wpm the current multiplier is equivalent to — the honest clock times the factor,
+ * rounded. It is stated BESIDE the real measured wpm, never in place of it: this is
+ * ADR 0004's "a labelled value, not an invented one" applied to a rate (ADR 0083, §1).
+ */
+export function equivalentWpm(tempo: number, factor: number): number {
+  return Math.round(tempo * factor)
+}
+
+/**
+ * How long THIS rehearsal takes at THIS speed, in seconds: the honest speaking-clock
+ * total (words ÷ wpm × 60) divided by the multiplier. No new clock — the same pace the
+ * readout prints, read through the same factor the scroll uses (ADR 0015, ADR 0083 §5).
+ */
+export function playSeconds(words: number, tempo: number, factor: number): number {
+  if (tempo <= 0 || factor <= 0) return 0
+  return ((words / tempo) * 60) / factor
+}
+
+/**
+ * Elapsed and remaining, from the total and how far through the read the scroll has gone
+ * (a 0..1 fraction). Both are derived from the one total, so they always sum to it.
+ */
+export function clockAt(totalSeconds: number, fraction: number): { elapsed: number; remaining: number } {
+  const clamped = Math.min(1, Math.max(0, fraction))
+  const elapsed = totalSeconds * clamped
+  return { elapsed, remaining: Math.max(0, totalSeconds - elapsed) }
+}
+
+/**
+ * Which section (0-based) sits at the reading line, given each block's top edge in the
+ * same coordinate space as `readingY`: the LAST block whose top has passed the line.
+ * Clamps to the first block before any block's top has crossed it.
+ */
+export function sectionIndexAt(blockTops: readonly number[], readingY: number): number {
+  let current = 0
+  for (let index = 0; index < blockTops.length; index += 1) {
+    const top = blockTops[index]
+    if (top === undefined || top > readingY) break
+    current = index
+  }
+  return current
+}
+
+/**
+ * Which line is AT the reading line: the one whose box spans `readingY`, or — when the
+ * eye is in the gap between two lines — the last line whose top has passed it. -1 when no
+ * line has reached the reading line yet (the very top of the read), so nothing is lit.
+ */
+export function currentLineIndex(
+  rects: readonly { top: number; bottom: number }[],
+  readingY: number,
+): number {
+  let candidate = -1
+  for (let index = 0; index < rects.length; index += 1) {
+    const rect = rects[index]
+    if (!rect) continue
+    if (rect.top <= readingY && rect.bottom >= readingY) return index
+    if (rect.top <= readingY) candidate = index
+  }
+  return candidate
+}

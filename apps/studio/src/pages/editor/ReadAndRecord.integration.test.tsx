@@ -245,9 +245,15 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(readout).toContain('an estimate')
   })
 
-  it('draws no mirror control anywhere — there is no beam-splitter here (R10)', async () => {
+  it('offers a Mirror control in the settings gear — the owner reversed the refusal (ADR 0083)', async () => {
     await openPrompter()
-    expect(host?.textContent?.toLowerCase()).not.toContain('mirror')
+    // Until 2026-08-23 this lens refused Mirror (ADR 0036); the owner decided it IN, so it
+    // is now a paint-only flip toggle behind the flat settings gear. Nothing shows until
+    // the gear is opened, then Mirror flips the reading surface.
+    act(() => q<HTMLButtonElement>('.tp-gear').click())
+    expect(q('.tp-scroll').classList.contains('tp-scroll--mirrored')).toBe(false)
+    act(() => button('Mirror').click())
+    expect(q('.tp-scroll').classList.contains('tp-scroll--mirrored')).toBe(true)
   })
 
   it('renders the writer’s formatting, because prompter emphasis is real practice', async () => {

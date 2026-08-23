@@ -1055,9 +1055,10 @@ const FORMATTING: HelpPage = {
 }
 
 /**
- * THE TELEPROMPTER LENS (ADR 0036 §1). The two things it says loudest are the two things
- * R10's evidence insists on: every figure here is measured or labelled, and there is no
- * mirror mode because there is no beam-splitter.
+ * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083). Every figure here is
+ * measured or labelled (R10). The view options — speed, reading aids, mirror and
+ * readability — sit behind a settings gear; Mirror is a paint-only flip the owner decided
+ * IN on 2026-08-23, reversing the earlier "no mirror mode" (ADR 0083).
  */
 const TELEPROMPTER: HelpPage = {
   id: 'teleprompter',
@@ -1090,8 +1091,12 @@ const TELEPROMPTER: HelpPage = {
           note: 'Measured from this view as it stands right now — its type size, its column width and how much of it you can see. It is an estimate and says so. Nobody publishes a real number for this: it is two adjustable settings multiplied together.',
         },
         {
-          term: 'No mirror mode',
-          note: 'Mirroring exists for the angled glass on prompter hardware. Offering it here would imply hardware the studio cannot know is attached.',
+          term: 'Mirror',
+          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass rig. It is a paint-only reading preference behind the settings gear, off by default — the studio still draws no hardware; the flip is a plain view option, not a claim that a rig is attached.',
+        },
+        {
+          term: 'View options (the gear)',
+          note: 'A scroll-speed multiplier over the measured pace — it states its own wpm-equivalent beside the honest figure, never a second clock — plus a cue line, focus on the current line, a countdown before the scroll, live elapsed and remaining clocks, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
         },
       ],
     },

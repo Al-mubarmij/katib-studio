@@ -1,7 +1,17 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {
   autocueBlocks,
   countWords,
+  formatFrontTime,
   markClassName,
   paceBasis,
   paceValueBasis,
@@ -10,46 +20,72 @@ import {
   type AutocueLine,
   type TextRun,
 } from '@katib/core'
+import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
+import { ChevronDownIcon, ChevronUpIcon, SettingsIcon } from '@/shared/icons'
+import { ChipRadioGroup } from './ChipRadioGroup'
+import {
+  ALIGNMENT_OPTIONS,
+  LINE_SPACING_OPTIONS,
+  MEASURE_OPTIONS,
+  READING_POSITION,
+  READING_THEME_OPTIONS,
+  SPEEDS,
+  SPEED_OPTIONS,
+  clockAt,
+  currentLineIndex,
+  equivalentWpm,
+  lineHeightOf,
+  measureChOf,
+  playSeconds,
+  sectionIndexAt,
+  speedFactor,
+  stepSpeed,
+  type AlignId,
+  type LineSpacingId,
+  type MeasureId,
+  type ReadingThemeId,
+  type SpeedId,
+} from './teleprompterView'
 import './teleprompter.css'
 
 /**
- * THE TELEPROMPTER LENS (ADR 0036 §1) — the fourth read lens, beside Skim, Shorts and
- * Coverage.
+ * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083) — the fourth read lens,
+ * beside Skim, Shorts and Coverage.
  *
  * WHY IT EXISTS. `toAutocue()` has produced a correct plain-text prompter file since
- * Phase 0, and R10 names what a file cannot do: it is blind. The writer cannot see how
- * much of it fills one screen, how many words sit on a line, or what the presenter will
- * actually be looking at. Descript ships a prompter over the writer's own script in
- * place; SlideModel's tool is a paste box and an Edit/Present toggle over the same text.
- * Both are the shape asked for here — a live view beside the writing, not an export you
- * open somewhere else.
+ * Phase 0, and R10 names what a file cannot do: it is blind. Descript ships a prompter
+ * over the writer's own script in place; SlideModel's tool is a paste box and an
+ * Edit/Present toggle over the same text — a live view beside the writing, not an export.
  *
- * IT READS THE SAME TEXT THE FILE DOES. `autocueBlocks()` is the one structure; the
- * `.txt` export is that structure flattened. There is no second text-generation path, so
- * the file the presenter is emailed and the view the writer judges it in cannot disagree.
- * It also means every existing exclusion comes for free: Materials, comments, delivery
- * marks and the translations are not in it because they are not in the script.
+ * IT READS THE SAME TEXT THE FILE DOES. `autocueBlocks()` is the one structure and the
+ * `.txt` export is that structure flattened, so the file the presenter is emailed and the
+ * view the writer judges it in cannot disagree — and Materials, comments, delivery marks
+ * and translations are excluded for free, because none of them is the script.
  *
- * WHAT IT REFUSES, both from R10's own ground rules:
- *  · NO MIRROR MODE. Mirroring exists for beam-splitter glass. Drawing it would imply
- *    hardware the studio cannot know is attached.
- *  · NO INVENTED NUMBER. The trade publishes no "N words per screen" constant — it is
- *    (words per line) × (lines visible), and every tool researched makes both
- *    adjustable. So the readout below is MEASURED from this lens's own rendered line
- *    height, its own average words per rendered line and its own visible height, and it
- *    is labelled an estimate (ADR 0004).
+ * NO INVENTED NUMBER (R10). The readout is MEASURED from this lens's own rendered line
+ * height, average words per rendered line and visible height, and labelled an estimate
+ * (ADR 0004). The scroll rate is ADR 0015's speaking clock, not a pixels-per-second knob.
  *
- * And the scroll speed is not a new number either: it is ADR 0015's speaking clock,
- * resolved through N6's pace ladder, the same value the status bar, the chapters and the
- * Shorts lens read.
+ * Precedent: research/teleprompter-apps-and-view-controls.md checks the reading controls
+ * (cue indicator, focus/dim, countdown, live clocks, mirror, and the multiplier-over-a-
+ * measured-pace speed) and reference/teleprompter-options-grounding-2026-08-23.md maps
+ * each to a shipped seam; the reading surface is Descript's/SlideModel's in-place prompter
+ * and the guide chips the at-first-mention form in research/pronunciation-guides.md (§A2).
  *
- * Precedent: research/pronunciation-guides.md (the §A2 broadcast/VO habit of printing the
- * pronouncer in parentheses at a name's first mention) grounds the inline guide chips this
- * lens now draws beside a line; the reading surface itself is Descript's/SlideModel's
- * in-place prompter, already transcribed above.
+ * THE VIEW OPTIONS (ADR 0083), behind a flat settings gear (transcribing PreviewLens's
+ * ADR 0076 gear) and in the head: a speed MULTIPLIER over the honest clock (never a second
+ * clock, ADR 0015 — it scales the rate and states its own factor and wpm-equivalent beside
+ * the real figure, ADR 0004), a cue line, focus/dim, a countdown, live elapsed/remaining
+ * clocks, keyboard control, auto-hiding chrome, mirror, line spacing, column width, an
+ * independent reading theme, logical alignment and jump-to-section.
+ *
+ * MIRROR WAS REFUSED HERE UNTIL 2026-08-23, when the owner decided it IN (ADR 0083 records
+ * the reversal of ADR 0036's "no mirror mode"). It is a paint-only horizontal flip, a
+ * plain reading preference — not a claim that beam-splitter hardware is attached. The
+ * accessibility reading font (OpenDyslexic / Lexend) is a tracked follow-up (ADR 0083).
  */
 
 /**
@@ -65,23 +101,6 @@ const SIZES = [
 ] as const
 
 type SizeId = (typeof SIZES)[number]['id']
-
-/**
- * How wide the reading column runs, so ~8–12 words land on a line at every type size —
- * R10's own band.
- *
- * It is measured in `ch`, not `em`, and that is the whole of why the figure comes out
- * right: `ch` is the width of a "0" in the current face, so the number below is
- * CHARACTERS, which is the unit the band converts into. Ten words at an average of six
- * characters and a space is about sixty. An `em`-based measure was the first attempt and
- * gave roughly two words to a line, because an em is the type's HEIGHT (found in N7's
- * walkthrough).
- *
- * It is a CSS max-width and NOTHING ELSE: the writer's stored text is never rewrapped,
- * re-split or reflowed into lines and saved back. A prompter line is produced by the
- * glass, not held in the file.
- */
-const MEASURE_CH = 60
 
 interface TeleprompterLensProps {
   /** Leave the lens and put the caret in this section — the same as every read lens. */
@@ -140,10 +159,29 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // rather than leaving the writer to wonder.
   const [size, setSize] = useState<SizeId>('small')
   const [playing, setPlaying] = useState(false)
+  // The pre-roll count before the scroll starts (null = not counting), ADR 0083 §4.
+  const [countdown, setCountdown] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [estimate, setEstimate] = useState<
     { words: number; seconds: number; perLine: number } | null
   >(null)
+
+  // ── The view options (ADR 0083), all session-only, matching Size's own no-persistence.
+  const [speedId, setSpeedId] = useState<SpeedId>('1')
+  const [showCue, setShowCue] = useState(true)
+  const [focusMode, setFocusMode] = useState(false)
+  const [countdownEnabled, setCountdownEnabled] = useState(true)
+  const [mirrored, setMirrored] = useState(false)
+  const [lineSpacingId, setLineSpacingId] = useState<LineSpacingId>('standard')
+  const [measureId, setMeasureId] = useState<MeasureId>('standard')
+  const [readingTheme, setReadingTheme] = useState<ReadingThemeId>('dark')
+  const [align, setAlign] = useState<AlignId>('start')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  // Where the read is: which section sits at the reading line (§13) and how far through
+  // the whole script the scroll has gone, 0..1, for the live clocks (§5).
+  const [currentSection, setCurrentSection] = useState(0)
+  const [readFraction, setReadFraction] = useState(0)
 
   const blocks = useMemo(
     () => (activeDocument ? autocueBlocks(activeDocument) : []),
@@ -167,6 +205,24 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
       ),
     [blocks],
   )
+
+  // Latest-value mirrors, so the document-level keyboard handler (installed once) and the
+  // per-frame reading walk read current state without re-subscribing. Assigning a ref
+  // during render is safe here — these are pure mirrors of state, with no side effect.
+  const currentLineRef = useRef<HTMLElement | null>(null)
+  const lastClockRef = useRef(0)
+  const playingRef = useRef(playing)
+  const countdownRef = useRef(countdown)
+  const countdownEnabledRef = useRef(countdownEnabled)
+  const settingsOpenRef = useRef(settingsOpen)
+  const sectionRef = useRef(0)
+  const blocksCountRef = useRef(0)
+  playingRef.current = playing
+  countdownRef.current = countdown
+  countdownEnabledRef.current = countdownEnabled
+  settingsOpenRef.current = settingsOpen
+  sectionRef.current = currentSection
+  blocksCountRef.current = blocks.length
 
   /**
    * MEASURE the lens, rather than assert anything about it. Every figure below comes out
@@ -205,9 +261,11 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     })
   }, [tempo])
 
+  // A spacing or width change re-triggers measure() the same way a size change does,
+  // because both change the line height and the wrapping the estimate is measured from.
   useLayoutEffect(() => {
     measure()
-  }, [measure, size, blocks])
+  }, [measure, size, blocks, lineSpacingId, measureId])
 
   // Re-measure whenever the PANE changes size, not only the window: opening or closing a
   // side dock changes this lens's width without the window moving an inch, and a figure
@@ -226,9 +284,95 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   }, [measure])
 
   /**
+   * THE READING WALK — the one place that reads "where the eye is" and updates everything
+   * keyed off it (ADR 0083 §3/§5/§13). It reuses the SAME per-`.tp-line`
+   * getBoundingClientRect the estimate's measure() uses; there is no second measurement
+   * system. Focus/dim is applied by direct classList on the ONE current line (CSS dims the
+   * rest), matching the Play effect's own imperative scrollTop write — a per-frame React
+   * re-render of the whole line list would be wasteful and is not how this file works.
+   */
+  const updateReading = useCallback(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const rect = scroller.getBoundingClientRect()
+    const readingY = rect.top + rect.height * READING_POSITION
+
+    const lineEls = Array.from(scroller.querySelectorAll<HTMLElement>('.tp-line'))
+    if (focusMode) {
+      const index = currentLineIndex(
+        lineEls.map((el) => {
+          const r = el.getBoundingClientRect()
+          return { top: r.top, bottom: r.bottom }
+        }),
+        readingY,
+      )
+      const el = index >= 0 ? lineEls[index] ?? null : null
+      if (el !== currentLineRef.current) {
+        currentLineRef.current?.classList.remove('tp-line--current')
+        el?.classList.add('tp-line--current')
+        currentLineRef.current = el
+      }
+    } else if (currentLineRef.current) {
+      currentLineRef.current.classList.remove('tp-line--current')
+      currentLineRef.current = null
+    }
+
+    const blockEls = Array.from(scroller.querySelectorAll<HTMLElement>('.tp-block'))
+    if (blockEls.length > 0) {
+      const index = sectionIndexAt(
+        blockEls.map((el) => el.getBoundingClientRect().top),
+        readingY,
+      )
+      if (index !== sectionRef.current) {
+        sectionRef.current = index
+        setCurrentSection(index)
+      }
+    }
+
+    // The live clock (§5): a fraction of the way through, throttled to ~4/sec because a
+    // text readout nobody reads at 60fps does not need a state update every frame.
+    const distance = scroller.scrollHeight - scroller.clientHeight
+    const fraction = distance > 0 ? scroller.scrollTop / distance : 0
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    if (now - lastClockRef.current > 250) {
+      lastClockRef.current = now
+      setReadFraction(fraction)
+    }
+  }, [focusMode])
+
+  // One scroll listener drives the reading walk, rAF-throttled — it fires both while a
+  // reader manually scrolls AND during Play (setting scrollTop fires scroll events), so
+  // there is no second competing rAF loop for the reading state.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    let pending = 0
+    const onScroll = () => {
+      if (pending) return
+      pending = requestAnimationFrame(() => {
+        pending = 0
+        updateReading()
+      })
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (pending) cancelAnimationFrame(pending)
+    }
+  }, [updateReading])
+
+  // Recompute the reading state when Focus toggles or the layout changes, so the current
+  // line lights up immediately rather than only after the next scroll.
+  useEffect(() => {
+    updateReading()
+  }, [updateReading, blocks, size, lineSpacingId, measureId])
+
+  /**
    * PLAY. The whole scrollable distance is covered in exactly the time the speaking clock
    * says the script takes, so the scroll rate IS the labelled pace rather than a
    * pixels-per-second knob — which is also how every prompter R10 cites sets its speed.
+   * The speed multiplier (§1) scales that rate and nothing else; `seconds` stays the
+   * honest total, so the readout's wpm figure is untouched.
    */
   useEffect(() => {
     if (!playing) return
@@ -240,7 +384,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
       setPlaying(false)
       return
     }
-    const pxPerMs = distance / (seconds * 1000)
+    const pxPerMs = (distance / (seconds * 1000)) * speedFactor(speedId)
     let last: number | null = null
     let frame = 0
     const step = (now: number) => {
@@ -254,7 +398,132 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [playing, tempo, words])
+  }, [playing, tempo, words, speedId])
+
+  // The countdown ticks in real time (setTimeout runs at real time in this pane), and at
+  // zero it hands off to the real Play effect, which only ever sees `playing` flip once.
+  useEffect(() => {
+    if (countdown === null) return
+    if (countdown <= 0) {
+      setCountdown(null)
+      setPlaying(true)
+      return
+    }
+    const timer = setTimeout(() => setCountdown((value) => (value === null ? null : value - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [countdown])
+
+  // Play/Pause, with the countdown in front of the start when it is enabled. Reads refs so
+  // the keyboard handler can share it without re-subscribing.
+  const togglePlay = useCallback(() => {
+    if (countdownRef.current !== null) {
+      setCountdown(null)
+      return
+    }
+    if (playingRef.current) {
+      setPlaying(false)
+      return
+    }
+    if (countdownEnabledRef.current) {
+      setCountdown(3)
+      return
+    }
+    setPlaying(true)
+  }, [])
+
+  const backToTop = useCallback(() => {
+    setPlaying(false)
+    setCountdown(null)
+    const scroller = scrollRef.current
+    if (scroller) scroller.scrollTop = 0
+    lastClockRef.current = 0
+    setReadFraction(0)
+  }, [])
+
+  // A manual jump to the adjacent section; it pauses the scroll, matching the file's rule
+  // that any manual interaction wins over the automated read (the onWheel handler below).
+  const jumpSection = useCallback((direction: 1 | -1) => {
+    const total = blocksCountRef.current
+    if (total <= 0) return
+    const target = Math.min(total - 1, Math.max(0, sectionRef.current + direction))
+    const scroller = scrollRef.current
+    if (!scroller) return
+    setPlaying(false)
+    setCountdown(null)
+    const el = scroller.querySelector<HTMLElement>(`[data-section-index="${target}"]`)
+    el?.scrollIntoView({ block: 'start', behavior: 'auto' })
+    sectionRef.current = target
+    setCurrentSection(target)
+  }, [])
+
+  /**
+   * KEYBOARD CONTROL (§6) — a scoped document listener while the lens is mounted, the
+   * shape FindReplaceBar uses, not the app-wide command registry (which is for shortcuts
+   * that cross every screen). Matched on `e.key`, never `e.code`: Space is not a
+   * physical-key shortcut, and `e.code` is the one the browser harness cannot dispatch.
+   * Stands aside for an editable field so a writer can still type a space.
+   */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      )
+        return
+      switch (event.key) {
+        case ' ':
+          event.preventDefault()
+          togglePlay()
+          break
+        case 'Escape':
+          // The innermost thing closes first: an open gear before the read position.
+          if (settingsOpenRef.current) setSettingsOpen(false)
+          else backToTop()
+          break
+        case 'Home':
+          event.preventDefault()
+          backToTop()
+          break
+        case 'ArrowUp':
+        case '+':
+        case '=':
+          event.preventDefault()
+          setSpeedId((id) => stepSpeed(id, 1))
+          break
+        case 'ArrowDown':
+        case '-':
+          event.preventDefault()
+          setSpeedId((id) => stepSpeed(id, -1))
+          break
+        case '[':
+        case 'PageUp':
+          event.preventDefault()
+          jumpSection(-1)
+          break
+        case ']':
+        case 'PageDown':
+          event.preventDefault()
+          jumpSection(1)
+          break
+        default:
+          break
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [togglePlay, backToTop, jumpSection])
+
+  // Dismiss the gear on an outside click, the standard menu behaviour.
+  useEffect(() => {
+    if (!settingsOpen) return
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && !target.closest('.tp-settings')) setSettingsOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [settingsOpen])
 
   if (!activeDocument) return null
 
@@ -271,31 +540,34 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   }
 
   const px = SIZES.find((step) => step.id === size)?.px ?? 80
+  const measureCh = measureChOf(measureId)
+  const lineHeightValue = lineHeightOf(lineSpacingId)
+  const factor = speedFactor(speedId)
+  const speedLabel = SPEEDS.find((step) => step.id === speedId)?.label ?? '1×'
+  const totalPlaySeconds = playSeconds(words, tempo, factor)
+  const { elapsed, remaining } = clockAt(totalPlaySeconds, readFraction)
   const readoutText = `${words.toLocaleString()} words · plays at ${tempo} wpm (an estimate)${
     estimate
       ? ` · about ${estimate.perLine} words a line and ${estimate.words} a screen, roughly ${estimate.seconds}s (measured here, an estimate)`
+      : ''
+  }${
+    factor !== 1
+      ? ` · scrolling at ${speedLabel} (~${equivalentWpm(tempo, factor)} wpm equivalent)`
       : ''
   }`
 
   return (
     <div className="tp-lens">
-      <div className="w-meta tp-head">
+      <div className={cn('w-meta', 'tp-head', playing && 'tp-head--reading')}>
         <button
           type="button"
           className="ed-control tp-play"
           aria-pressed={playing}
-          onClick={() => setPlaying((on) => !on)}
+          onClick={togglePlay}
         >
-          {playing ? 'Pause' : 'Play'}
+          {countdown !== null ? 'Starting…' : playing ? 'Pause' : 'Play'}
         </button>
-        <button
-          type="button"
-          className="ed-control"
-          onClick={() => {
-            setPlaying(false)
-            if (scrollRef.current) scrollRef.current.scrollTop = 0
-          }}
-        >
+        <button type="button" className="ed-control" onClick={backToTop}>
           Back to the top
         </button>
         <span className="tp-sizes" role="group" aria-label="Prompter type size">
@@ -311,18 +583,154 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             </button>
           ))}
         </span>
+        <span className="tp-sections" role="group" aria-label="Jump to section">
+          <button
+            type="button"
+            className="ed-control"
+            aria-label="Previous section"
+            title="Previous section"
+            onClick={() => jumpSection(-1)}
+            disabled={currentSection <= 0}
+          >
+            <ChevronUpIcon />
+          </button>
+          <span className="w-meta tp-section-count" aria-live="polite">
+            Section {currentSection + 1} of {blocks.length}
+          </span>
+          <button
+            type="button"
+            className="ed-control"
+            aria-label="Next section"
+            title="Next section"
+            onClick={() => jumpSection(1)}
+            disabled={currentSection >= blocks.length - 1}
+          >
+            <ChevronDownIcon />
+          </button>
+        </span>
+        {/* Live clocks (§5): elapsed and remaining, both derived from the one pace and the
+            multiplier — never a second stopwatch (ADR 0015). */}
+        <span className="w-stamp tp-clock">
+          {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
+        </span>
+
+        {/* THE FLAT SETTINGS GEAR (ADR 0083, transcribing PreviewLens's ADR 0076 gear) —
+            one level, no submenu. Toggles above the divider, named-step choices below. */}
+        <span className="tp-settings">
+          <button
+            type="button"
+            className="ed-control tp-gear"
+            aria-expanded={settingsOpen}
+            aria-label="Settings"
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <SettingsIcon />
+          </button>
+          {settingsOpen ? (
+            <div className="tp-settings__menu" role="group" aria-label="Teleprompter settings">
+              <button
+                type="button"
+                className="ed-control tp-layer"
+                aria-pressed={showCue}
+                onClick={() => setShowCue((on) => !on)}
+              >
+                Cue line
+              </button>
+              <button
+                type="button"
+                className="ed-control tp-layer"
+                aria-pressed={focusMode}
+                onClick={() => setFocusMode((on) => !on)}
+              >
+                Focus current line
+              </button>
+              <button
+                type="button"
+                className="ed-control tp-layer"
+                aria-pressed={countdownEnabled}
+                onClick={() => setCountdownEnabled((on) => !on)}
+              >
+                Countdown before play
+              </button>
+              <button
+                type="button"
+                className="ed-control tp-layer"
+                aria-pressed={mirrored}
+                onClick={() => setMirrored((on) => !on)}
+              >
+                Mirror
+              </button>
+
+              <span className="tp-settings__sep" aria-hidden="true" />
+
+              <div className="tp-settings__row">
+                <span className="w-label">Speed</span>
+                <ChipRadioGroup
+                  legend="Scroll speed"
+                  name="tp-speed"
+                  options={SPEED_OPTIONS}
+                  value={speedId}
+                  onChange={setSpeedId}
+                  className="tp-choice"
+                  optionClassName="tp-choice-btn"
+                />
+              </div>
+              <div className="tp-settings__row">
+                <span className="w-label">Line spacing</span>
+                <ChipRadioGroup
+                  legend="Line spacing"
+                  name="tp-line-spacing"
+                  options={LINE_SPACING_OPTIONS}
+                  value={lineSpacingId}
+                  onChange={setLineSpacingId}
+                  className="tp-choice"
+                  optionClassName="tp-choice-btn"
+                />
+              </div>
+              <div className="tp-settings__row">
+                <span className="w-label">Column width</span>
+                <ChipRadioGroup
+                  legend="Column width"
+                  name="tp-measure"
+                  options={MEASURE_OPTIONS}
+                  value={measureId}
+                  onChange={setMeasureId}
+                  className="tp-choice"
+                  optionClassName="tp-choice-btn"
+                />
+              </div>
+              <div className="tp-settings__row">
+                <span className="w-label">Reading theme</span>
+                <ChipRadioGroup
+                  legend="Reading theme"
+                  name="tp-theme"
+                  options={READING_THEME_OPTIONS}
+                  value={readingTheme}
+                  onChange={setReadingTheme}
+                  className="tp-choice"
+                  optionClassName="tp-choice-btn"
+                />
+              </div>
+              <div className="tp-settings__row">
+                <span className="w-label">Text alignment</span>
+                <ChipRadioGroup
+                  legend="Text alignment"
+                  name="tp-align"
+                  options={ALIGNMENT_OPTIONS}
+                  value={align}
+                  onChange={setAlign}
+                  className="tp-choice"
+                  optionClassName="tp-choice-btn"
+                />
+              </div>
+            </div>
+          ) : null}
+        </span>
         {/* Every figure is labelled and every one is what it says. The pace is the
             studio's one speaking clock (ADR 0015). The two derived figures — words a LINE
             and words a SCREEN — are measured from this lens as it stands right now: its
             rendered line height, the visual lines the script actually occupies at this
-            size and width, and how much of it is visible.
-
-            Words a line is printed rather than assumed for R10's own reason. The trade
-            quotes 8–12, but that is a FULL-SCREEN prompter; this is a pane inside a
-            studio, and at 48pt in a 1,266px pane it is nearer 5. Publishing the measured
-            number lets the writer close a dock and watch it change, which is exactly what
-            an adjustable setting should do — and it means the studio never prints a
-            convention as if it were this lens's own spec (ADR 0004). */}
+            size and width, and how much of it is visible. */}
         {/* Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
             method was previously invisible on touch and undiscoverable. */}
         {basis ? (
@@ -342,40 +750,66 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         ) : null}
       </div>
 
-      <div
-        className="tp-scroll"
-        ref={scrollRef}
-        style={{ fontSize: `${px}px`, maxInlineSize: `${MEASURE_CH}ch` }}
-        onWheel={() => setPlaying(false)}
-      >
-        {blocks.map((block) => (
-          <section className="tp-block" key={block.sectionId}>
-            {block.header ? (
-              <h2 className="tp-cue" dir="auto">
-                <button
-                  type="button"
-                  className="tp-cue-open"
-                  onClick={() => onPick(block.sectionId)}
-                >
-                  [{block.header}]
-                </button>
-              </h2>
-            ) : null}
-            {block.lines.map((line, index) => (
-              <Fragment key={index}>
-                <p className="tp-line" dir="auto">
-                  <Runs runs={line.runs} />
+      <div className="tp-stage" data-tp-theme={readingTheme} style={{ fontSize: `${px}px`, maxInlineSize: `${measureCh}ch` }}>
+        {/* The cue line and countdown are siblings of the scroll on the non-scrolling
+            stage, so they hold their place over the moving text (§2, §4). */}
+        {showCue ? (
+          <div
+            className="tp-cue-line-marker"
+            aria-hidden="true"
+            style={{ top: `${READING_POSITION * 100}%` }}
+          />
+        ) : null}
+        {countdown !== null && countdown > 0 ? (
+          <div className="tp-countdown" role="status" aria-live="polite">
+            {countdown}
+          </div>
+        ) : null}
+
+        <div
+          className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', focusMode && 'tp-focus-on')}
+          ref={scrollRef}
+          style={
+            {
+              fontSize: `${px}px`,
+              '--tp-line-height': lineHeightValue,
+              '--tp-align': align,
+            } as CSSProperties
+          }
+          onWheel={() => {
+            setPlaying(false)
+            setCountdown(null)
+          }}
+        >
+          {blocks.map((block, blockIndex) => (
+            <section className="tp-block" key={block.sectionId} data-section-index={blockIndex}>
+              {block.header ? (
+                <h2 className="tp-cue" dir="auto">
+                  <button
+                    type="button"
+                    className="tp-cue-open"
+                    onClick={() => onPick(block.sectionId)}
+                  >
+                    [{block.header}]
+                  </button>
+                </h2>
+              ) : null}
+              {block.lines.map((line, index) => (
+                <Fragment key={index}>
+                  <p className="tp-line" dir="auto">
+                    <Runs runs={line.runs} />
+                  </p>
+                  {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
+                </Fragment>
+              ))}
+              {block.cues.map((cue, index) => (
+                <p className="tp-line tp-cue-line" key={`cue-${index}`} dir="auto">
+                  {cue}
                 </p>
-                {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
-              </Fragment>
-            ))}
-            {block.cues.map((cue, index) => (
-              <p className="tp-line tp-cue-line" key={`cue-${index}`} dir="auto">
-                {cue}
-              </p>
-            ))}
-          </section>
-        ))}
+              ))}
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -270,3 +270,51 @@ reading surface) were checked.
   exact Elgato UI copy (control labels, exact wording) should still be re-verified from a
   screenshot or the app itself before any UI text is written to match Elgato's own words
   precisely.
+
+---
+
+## UPDATE 2026-08-23 — the owner decided ALL of it IN; the full 13-feature spec (as built, ADR 0083)
+
+The sections above weighed the narrow Size/Mirror/Speed ask and recommended against Mirror.
+The owner then decided the **full reading-option set IN** ("recommend and do"), including
+Mirror. Everything below is the spec the build followed, mapped to the CURRENT post-P4
+`TeleprompterLens.tsx` (ADR 0079 wrapped the readout in a basis card; line numbers here are
+the built shape, not the pre-P4 spec). Wide research base:
+[`../research/teleprompter-apps-and-view-controls.md`](../research/teleprompter-apps-and-view-controls.md),
+"The WIDE discovery pass" section. Shipped as ADR 0083.
+
+**Where the state and math live.** The option arrays and the honest-clock arithmetic are a
+new pure module, `apps/studio/src/pages/editor/teleprompterView.ts`, unit-tested in
+`teleprompterView.test.ts`. The component wires them to the DOM.
+
+| # | Feature | Control shape | Shipped seam / mechanism |
+|---|---|---|---|
+| 1 | Speed multiplier | `ChipRadioGroup` 0.75/1/1.25/1.5× | Play effect `pxPerMs = (distance/(seconds*1000)) * speedFactor(speedId)`; readout appends "scrolling at N× (~M wpm equivalent)" only when factor ≠ 1. Honest `seconds` and wpm untouched (ADR 0015/0004). |
+| 2 | Cue line | `aria-pressed` toggle (default on) | New `.tp-stage` non-scrolling wrapper; `.tp-cue-line-marker` child at `top: READING_POSITION%` (0.4). |
+| 3 | Focus current line + dim | `aria-pressed` toggle (default off) | `updateReading()` reuses the per-`.tp-line` `getBoundingClientRect` walk; `classList` on the one current line; CSS `.tp-scroll.tp-focus-on .tp-line { opacity:.32 }` dims the rest. |
+| 4 | Countdown before scroll | `aria-pressed` toggle (default on) + fixed ~3s | `countdown` state; Play sets it to 3; a `setTimeout` effect ticks to 0 then flips real `playing`. Centred numeral over the stage, `role="status"`. |
+| 5 | Live clocks | text in head (always shown) | `playSeconds(words,tempo,factor)` + `clockAt(total,readFraction)`, both derived from the one pace; `formatFrontTime`; `readFraction` updated ~4/sec in `updateReading()`. |
+| 6 | Keyboard control | scoped `document` keydown | FindReplaceBar's scoped-listener shape; Space play/pause, Esc/Home top, Arrows/± speed, `[`/`]`/PageUp/PageDown section; `e.key` only; stands aside for editable targets. |
+| 7 | Auto-hide chrome | CSS keyed to `playing` | `.tp-head--reading { opacity:0; pointer-events:none }` with `:hover`/`:focus-within` reveal. |
+| 8 | Mirror | `aria-pressed` toggle (default off) | `.tp-scroll--mirrored { transform: scaleX(-1) }` — paint-only, no scroll/measure impact. |
+| 9 | Line spacing | `ChipRadioGroup` Standard/Relaxed/Loose | `--tp-line-height` inline → `.tp-scroll { line-height: var(--tp-line-height,1.5) }`; added to the `useLayoutEffect` deps so `measure()` re-runs. |
+| 10 | Column width | `ChipRadioGroup` Narrow/Standard/Wide | `measureChOf(measureId)` → `.tp-stage` inline `maxInlineSize: Nch` (Standard=60ch, today's value). |
+| 11 | Accessibility font | *(deferred)* | Fonts self-hosted, no CDN; neither OpenDyslexic nor Lexend vendored, and the pipeline needs network + a stale-path fix. Tracked follow-up (ADR 0083). |
+| 12a | Reading theme | `ChipRadioGroup` Dark/Light (default Dark) | Two literal palettes on `.tp-stage[data-tp-theme='dark'\|'light'] .tp-scroll`, independent of app theme. |
+| 12b | Text alignment | `ChipRadioGroup` Start/Center | `--tp-align` inline → `.tp-line { text-align: var(--tp-align, start) }` — LOGICAL, for per-line `dir="auto"` bidi. |
+| 13 | Jump to section | "Section N of M" + two icon buttons in head | `data-section-index` on each `.tp-block`; `scrollIntoView`; current section tracked by the same `updateReading()` walk (`sectionIndexAt`); a jump pauses playback. |
+
+**The gear layout** (transcribing PreviewLens's `pv-settings`, ADR 0076, as `tp-settings`):
+toggles (Cue line, Focus current line, Countdown before play, Mirror), a divider, then the
+chip-radio rows (Speed, Line spacing, Column width, Reading theme, Text alignment). The
+head keeps Play, Back-to-the-top, Size, the section counter, and the live clock always
+visible (auto-hide fades them during a read).
+
+**Guards:** vocabulary (no reserved-word collision — Mirror/Cue/Focus/etc. are all free),
+patterns (single-choice = `ChipRadioGroup`; booleans = `aria-pressed` buttons; icons from
+`@/shared/icons`), precedents (the file's `Precedent:` line now cites the corpus entry and
+this spec). `PUBLISH_BUILDER_REVISION` unchanged — display-only, no exported byte changes.
+
+**The Mirror reversal** touches ADR 0036 (two dated notes), `helpContent.ts` (the "No
+mirror mode" fact → a real Mirror fact) and the component header comment, all in the ADR
+0083 commit.

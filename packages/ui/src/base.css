@@ -66,6 +66,24 @@
   --w-line-seam: rgb(28 27 26 / 0.20);
 
   /*
+   * THE TELEPROMPTER'S OWN READING THEME (ADR 0083 §12a). Two fixed high-contrast
+   * palettes, defined here in the shared block so they are the SAME in paper and ink: a
+   * presenter reads under lights and wants maximum contrast, independent of whatever app
+   * theme their editor happens to be in. They are --w-* tokens (not raw literals in the
+   * lens's own CSS) so the token-first rule R-D6 holds, and they are deliberately kept
+   * OUT of the per-theme overrides so they never react to the app theme — which is the
+   * whole point of the teleprompter having its own Dark/Light control.
+   */
+  --w-tp-dark-surface: #0b0b0c;
+  --w-tp-dark-ink: #f5f5f4;
+  --w-tp-dark-ink-quiet: rgb(245 245 244 / 0.62);
+  --w-tp-dark-line: #2b2b2e;
+  --w-tp-light-surface: #f7f7f5;
+  --w-tp-light-ink: #131313;
+  --w-tp-light-ink-quiet: rgb(19 19 19 / 0.6);
+  --w-tp-light-line: #d8d8d4;
+
+  /*
    * The missing half-step in the Warraq space scale (0, 4, 8, 12, 16…) — a few
    * tight spots (tab-strip gaps, label-over-field stacks) sit between 0 and 4px.
    */
