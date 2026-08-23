@@ -28,8 +28,22 @@
 }
 
 .dl-head {
+  position: sticky;
+  inset-block-start: 0;
   max-inline-size: var(--w-max-content);
   margin-block-end: var(--w-space-6);
+  /* Opaque so a card scrolled up underneath does not show through the sticky head —
+     the same page background `.dl-view` paints, stated here because a sticky element
+     is no longer guaranteed to sit over that background visually. */
+  background-color: var(--w-surface-page);
+}
+@container (max-width: 56rem) {
+  /* Mirrors `.dl-preview`'s own fallback below: a narrow dock arrangement should not
+     leave a half-stuck header fighting the same container query `.dl-preview` already
+     resolves. */
+  .dl-head {
+    position: static;
+  }
 }
 .dl-head__title {
   margin: 0;

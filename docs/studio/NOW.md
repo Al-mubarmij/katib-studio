@@ -1,5 +1,41 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P10 ITEM 7: THE DELIVERABLE HEADER STICKS WHILE ITS LIST SCROLLS (ADR
+0098), built standalone in its own worktree, gate green. ITEM 1 (SHELF → PANEL) IS
+BLOCKED, NOT BUILT — see below.** `.dl-head` (`deliverables.css:30-41`) now mirrors the
+sticky/container-fallback shape its own sibling `.dl-preview` already carries: a card
+scrolled to partway down a long screen-note or quote-card list used to carry the page's
+title and blurb off the top of `.dl-view`'s scrollport. `position: sticky; inset-block-
+start: 0`, an explicit `background-color: var(--w-surface-page)` (the header has no card
+surface of its own to stay opaque with, unlike `.dl-preview`), and the same `@container
+(max-width: 56rem) { position: static }` fallback. CSS-only — reaches `ScreenNotesView`,
+`DeliverablesView` and `HandoffView` at once, since all three render the same `<header
+className="dl-head">` shape. Not verified in a real browser this pass (no-browser
+anti-stall instruction); flagged, same as both grounding passes flagged it, as still
+owed. **Item 1, the Shelf → Panel rename, was investigated and explicitly NOT built.**
+The grounding spec's "no collision" claim was wrong: a broader grep plus an actual
+probe run of `vocabulary.test.ts` (a `word: 'panel'` row added, run, and reverted —
+confirmed clean by `git status`) found 19 offences, including real writer-facing
+sentences that already use "panel"/"panels" as an ordinary, generic word for "a docked
+pane" — a right-click context menu titled `'Panel'` (`contextMenus.ts:210`), a View-menu
+row `'Hide panels'` (`commands.ts:1778`), Preferences prose, two published Help entries,
+a UI tooltip, and — the sharpest evidence — the SEEDED TUTORIAL PROJECT's own body text
+every new writer reads ("A composer opens in the panel on the right…",
+`tutorialProject.ts:52,111`). Naming one specific container "Panel" while the studio's
+own prose already calls Materials "a panel" elsewhere is exactly the two-meanings-one-
+word collision ADR 0039 exists to catch, and the guard caught it the moment a row was
+added. Raised to the owner as `OPEN-QUESTIONS.md` §A11, not resolved here: keep "Shelf,"
+pick a different name, or move the older generic sense onto a different word first (the
+studio's own architecture term "container" is one candidate, already used this way in
+code comments — not decided here). No writer-facing string changed for this item;
+"Shelf" is unchanged everywhere. `PUBLISH_BUILDER_REVISION` **unchanged** — confirmed by
+reading `publish.ts` after the build; nothing here touches an exporter. Guard tables
+green: `vocabulary.test.ts` (no new row — the probe was reverted), `patterns.test.ts`/
+`precedents.test.ts` (unaffected), `studio:a11y` clean. No `FR-U###` row moves. Gate
+green: typecheck, core tests unchanged, studio tests unchanged (CSS-only), lint, build,
+Feature Register (digest unchanged), `studio:a11y`, `git diff --check`. Full record in
+ADR 0098.
+
 **2026-08-23 — P8 ITEM 14: PER-FILE NOTES IN THE HAND-OFF PACKET MANIFEST (C-083.14, ADR
 0099), built standalone in its own worktree, gate green.** `00-START-HERE.html`'s "What
 it is" column always came from `PublishItem.note`, one string per ITEM — fine for a

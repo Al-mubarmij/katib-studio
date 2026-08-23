@@ -72,6 +72,56 @@ pause/breath mark inject real silence into the clock — like a Held beat, becom
 interval — or is it display-only on the teleprompter?** This decides whether the pause mark is a
 point-with-duration or pure decoration. Gates P7 Feature C only. Raise before P7 starts.
 
+### A11. "Panel" is not free — the Shelf → Panel rename needs an owner naming decision (NEW, 2026-08-23)
+
+`reference/p10-grounding-2026-08-23.md` item 1 said renaming "Shelf" to "Panel" (VS Code's
+own name for its bottom container) had no collision to resolve. Re-checking that claim
+before touching any file — this build's own first step — found it was wrong.
+
+**"Panel" is already the studio's ordinary, everyday word for "a docked pane," used in
+real writer-facing sentences today, not only in code comments:**
+- A right-click context menu shown on ANY container's title bar is titled `'Panel'`
+  (`apps/studio/src/app/contextMenus.ts:210`, its accessible name, confirmed rendered via
+  `aria-label` in `ContextMenu.tsx`) — predates this phase by weeks (`0e43d9b`,
+  2026-08-17).
+- A View-menu row reads `'Hide panels'` (`apps/studio/src/app/commands.ts:1778`, id
+  `view.hidePanels`) — predates this phase further still (`ea7eb11`, 2026-08-12).
+- Preferences prose: "Panels, tree rows and the project bar always show the studio's
+  menu…" (`PreferencesWindow.tsx:396`).
+- Two published Help entries and a UI tooltip: "…open Materials as a panel in the
+  dock…", "The Materials panel filters to what you have drawn on…"
+  (`helpContent.ts:161,309`, `MaterialReader.tsx:790`).
+- **The seeded tutorial project's own body text — what every new writer reads on first
+  open:** "A composer opens in the panel on the right…" and "…the Materials panel will
+  say '1 used · 0 unused'…" (`packages/packs/src/tutorialProject.ts:52,111`).
+
+Proven, not just grepped: a probe `word: 'panel'` row was added to `vocabulary.test.ts`
+with the spec's own suggested minimal exceptions, run, and reverted. It failed with 19
+offences — the guard working exactly as ADR 0039 designed it to.
+
+**Why this matters and is not pedantry.** The two senses would sit in the same
+neighbourhood of prose the moment the rename shipped: "open Materials as a panel"
+beside "the Panel" (one specific container, formerly Shelf) is precisely the kind of
+confusion ADR 0039 exists to prevent. VS Code itself does not have this problem — it
+calls its sidebar "the Side Bar" and its docked regions "views" in ordinary prose, never
+"a panel," which is exactly why "Panel" is free there for its one specific bottom region.
+This studio's own code reached for "panel" as ordinary language independently, before
+this rename was proposed.
+
+**The forks, not resolved here — an owner naming call:**
+1. **Keep "Shelf."** No rename; item 1 stays closed as "not needed."
+2. **Pick a different, non-colliding name** for the bottom container (VS Code's own name
+   does not transplant cleanly here; a substitute needs its own check against the same
+   pervasive vocabulary before it ships).
+3. **Move the older, generic sense first, in its own larger pass**, then do the rename.
+   The studio's own architecture term "container" is one candidate — already used this
+   way in code comments (e.g. `commands.ts:1365-1367`, "ADR 0013's containers") but never
+   yet writer-facing — not a decision made here. This touches `contextMenus.ts`,
+   `commands.ts`, `PreferencesWindow.tsx`, `helpContent.ts`, `MaterialReader.tsx` and
+   `tutorialProject.ts` — a materially bigger unit than a label-only rename.
+
+Full evidence and the reverted probe's exact failure list: ADR 0098.
+
 ### A10. Two DEFERRED build items — each needs an owner decision, then its own unit (NEW, 2026-08-23)
 
 - **P4 item 4 — effect labels** (ADR 0079): a per-command "what this changes" label. No real
