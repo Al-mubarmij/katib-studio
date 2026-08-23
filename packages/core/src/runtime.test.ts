@@ -5,7 +5,29 @@ import {
   formatTickerReadout,
   frontTimes,
   runtimeMinutesForText,
+  spanContains,
+  spanEndSeconds,
+  type TimeSpanSeconds,
 } from './runtime'
+
+describe('TimeSpanSeconds — the interval primitive, end derived (ADR 0078)', () => {
+  it('spanEndSeconds derives the exclusive end from start + duration, never a stored field', () => {
+    const span: TimeSpanSeconds = { start: 10, duration: 5 }
+    expect(spanEndSeconds(span)).toBe(15)
+  })
+
+  it('spanContains is the half-open [start, start+duration) test the playhead reads by', () => {
+    const span: TimeSpanSeconds = { start: 10, duration: 5 }
+    expect(spanContains(span, 10)).toBe(true) // start is inside
+    expect(spanContains(span, 14.999)).toBe(true)
+    expect(spanContains(span, 15)).toBe(false) // the end is EXCLUSIVE — OTIO end_time_exclusive
+    expect(spanContains(span, 9.999)).toBe(false)
+  })
+
+  it('a zero-duration span (a point / OTIO duration-0 marker) contains nothing', () => {
+    expect(spanContains({ start: 10, duration: 0 }, 10)).toBe(false)
+  })
+})
 
 describe('front times — cumulative start seconds (ADR 0051)', () => {
   it('starts the first item at zero and sums the durations before each one', () => {

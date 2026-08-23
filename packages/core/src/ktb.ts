@@ -382,7 +382,7 @@ function parseDeliverables(
       if (kind !== 'lower-third' && kind !== 'quote-card') invalidArchiveField(`${notePath}.kind`)
       const createdAt = requiredString(record.createdAt, `${notePath}.createdAt`)
       if (!isValidIsoTimestamp(createdAt)) invalidArchiveField(`${notePath}.createdAt`)
-      return {
+      const note: ScreenNote = {
         id,
         kind,
         anchor: { ...anchor, sectionId },
@@ -390,6 +390,25 @@ function parseDeliverables(
         secondary: text(record.secondary, `${notePath}.secondary`),
         createdAt,
       }
+      // A quote card's authored text (de-personalization #5): read TOLERANTLY, an absent or
+      // non-string value is an empty card. Quote-card-only, so a lower third carrying it is
+      // read past — the same fold `readScreenNotes` makes.
+      if (kind === 'quote-card' && typeof record.quoteText === 'string' && record.quoteText) {
+        note.quoteText = record.quoteText
+      }
+      // The authored hold (ADR 0078). Validated as STRICTLY as a held beat's `durationSeconds`
+      // — an ABSENT field is fine (fall back to the pack default), but a PRESENT one must be a
+      // finite positive number, because a stored graphic hold that is 0, negative or NaN is a
+      // damaged record, not "no hold". Residue-free: only a real value lands on the note.
+      if (record.holdSeconds !== undefined) {
+        if (
+          typeof record.holdSeconds !== 'number' ||
+          !Number.isFinite(record.holdSeconds) ||
+          record.holdSeconds <= 0
+        ) invalidArchiveField(`${notePath}.holdSeconds`)
+        note.holdSeconds = record.holdSeconds
+      }
+      return note
     })
     if (notes.length > 0) next.screenNotes = notes
   }

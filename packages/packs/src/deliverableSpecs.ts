@@ -213,6 +213,17 @@ export interface DeliverablesProfile {
    */
   numeralSystems: readonly NumeralSystemOption[]
   captions: CaptionNorms
+  /**
+   * The default hold (in seconds) an on-screen graphic — a lower third or a quote card —
+   * stays up in the preview when the writer has authored no hold of its own on the note
+   * (ADR 0078). DATA per project type (ADR 0002): this is the seam that decides the
+   * graphic-hold value, so a different kind of production declares its own default without
+   * touching the preview code. It replaces the hardcoded `GRAPHIC_WINDOW_SECONDS = 5` the
+   * preview used to carry; the value stays 5, but it is pack DATA now and an authored
+   * `ScreenNote.holdSeconds` overrides it. One default is enough — a name card and a quote
+   * card can each be overridden individually where they need to differ.
+   */
+  defaultGraphicHoldSeconds: number
   screenNotes: readonly ScreenNoteSpec[]
   /**
    * The shot list's column headers, in order, as the trade names them. Data because
@@ -496,6 +507,10 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     automationCaution:
       'The BBC’s subtitle guidelines say line breaks are better inserted by hand and that “implementers should avoid automatic line breaking”. This split is a starting draft on that basis: it breaks at sentences and never inside a word, and it is meant to be read over.',
   },
+  // The pack-declared default graphic hold (ADR 0078), the value the preview used to carry
+  // as a hardcoded constant. Five seconds sits inside the cited 3–7s broadcast-CG band
+  // (research/video-player-and-preview-patterns.md §4); the writer overrides it per note.
+  defaultGraphicHoldSeconds: 5,
   screenNotes: [
     {
       kind: 'lower-third',

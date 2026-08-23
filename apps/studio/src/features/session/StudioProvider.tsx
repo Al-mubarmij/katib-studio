@@ -73,6 +73,7 @@ import {
   removeDeliverablesForSection,
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
+  setScreenNoteHoldSeconds as setScreenNoteHoldSecondsPure,
   pullScreenNoteSourceQuote as pullScreenNoteSourceQuotePure,
   isDefaultPackaging,
   briefOf,
@@ -631,6 +632,8 @@ export interface StudioValue {
    * ONE undo step, not a coalesced run.
    */
   pullScreenNoteSourceQuote: (id: string) => void
+  /** Set (or clear, with null) a screen note's authored hold in seconds (ADR 0078). */
+  setScreenNoteHold: (id: string, holdSeconds: number | null) => void
   removeScreenNote: (id: string) => void
   /** Start a shot-list row over a live manuscript body selection (ADR 0025 addendum). */
   addShotRow: (sectionId: string, start: number, end: number) => string | null
@@ -3164,6 +3167,17 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const setScreenNoteHold = useCallback(
+    (id: string, holdSeconds: number | null) => {
+      // Dragging the hold field coalesces into one undo step per note, exactly like typing
+      // into its text fields does (ADR 0078).
+      applyEdit((cur) => setScreenNoteHoldSecondsPure(cur, id, holdSeconds), {
+        coalesceKey: `deliverables:note:${id}:hold`,
+      })
+    },
+    [applyEdit],
+  )
+
   const pullScreenNoteSourceQuote = useCallback(
     (id: string) => {
       // Deliberately NOT coalesced: pulling the source's words is one deliberate act, so
@@ -4071,6 +4085,7 @@ export function StudioProvider({
       setTranslatorNote,
       addScreenNote,
       editScreenNote,
+      setScreenNoteHold,
       pullScreenNoteSourceQuote,
       removeScreenNote,
       addShotRow,
@@ -4209,6 +4224,7 @@ export function StudioProvider({
       setTranslatorNote,
       addScreenNote,
       editScreenNote,
+      setScreenNoteHold,
       pullScreenNoteSourceQuote,
       removeScreenNote,
       addShotRow,

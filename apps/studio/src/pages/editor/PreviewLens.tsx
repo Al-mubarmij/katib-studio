@@ -188,8 +188,8 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     }),
     [profile],
   )
-  const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third', tempo), [doc, chapters, tempo])
-  const quotes = useMemo(() => graphicOverlays(doc, chapters, 'quote-card', tempo), [doc, chapters, tempo])
+  const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third', profile, tempo), [doc, chapters, profile, tempo])
+  const quotes = useMemo(() => graphicOverlays(doc, chapters, 'quote-card', profile, tempo), [doc, chapters, profile, tempo])
   const cuts = useMemo(() => cameraCutList(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
   const frameCuts = useMemo(() => frameCutList(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
   const materialSource = useMemo(() => materialSourceFor(doc), [doc])

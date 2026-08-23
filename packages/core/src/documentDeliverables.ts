@@ -164,6 +164,17 @@ export interface ScreenNote {
    * change under the writer.
    */
   quoteText?: string
+  /**
+   * AUTHORED HOLD (ADR 0078) — how long this graphic stays up, in seconds, when the writer
+   * has set it. A lower third's and a quote card's hold are DESIGN CHOICES, not spoken-time
+   * facts: no source ties a graphic's duration to how many words its anchor spans
+   * (`preview.ts`'s own note), so the honest model is an authored out, the same shape as
+   * `HeldBeat.durationSeconds` (ADR 0017). Absent means "use the pack's declared default
+   * hold" (`DeliverablesProfile.defaultGraphicHoldSeconds`), read at preview time — so an
+   * unset graphic writes no key at all, residue-free exactly like `delivery?` / `quoteText?`.
+   * Applies to BOTH kinds; a lower third and a quote card can each carry one.
+   */
+  holdSeconds?: number
   createdAt: string // ISO
 }
 
@@ -467,6 +478,12 @@ function readScreenNotes(value: unknown): ScreenNote[] | undefined {
     if (kind === 'quote-card') {
       const quoteText = readText(raw.quoteText)
       if (quoteText) note.quoteText = quoteText
+    }
+    // The authored hold (ADR 0078), read tolerantly like every other optional field: only a
+    // finite POSITIVE number lands, so a damaged or absent value is simply "use the pack
+    // default" rather than a reason a document will not open. Applies to both kinds.
+    if (typeof raw.holdSeconds === 'number' && Number.isFinite(raw.holdSeconds) && raw.holdSeconds > 0) {
+      note.holdSeconds = raw.holdSeconds
     }
     notes.push(note)
   }
@@ -1025,6 +1042,33 @@ function setQuoteText(
   const next: ScreenNote = { ...current }
   if (value) next.quoteText = value
   else delete next.quoteText
+  const list = [...notes]
+  list[index] = next
+  return { ...deliverables, screenNotes: list }
+}
+
+/**
+ * Set (or clear) a screen note's AUTHORED HOLD (ADR 0078) — a numeric field, so it has its
+ * own setter rather than riding `setScreenNoteField`'s string union, the same way a held
+ * beat's `durationSeconds` is set apart from its text. Residue-free: `null`, or any value
+ * that is not a finite positive number, DELETES the key so the graphic falls back to the
+ * pack's declared default hold; only a real positive duration is stored. Same reference on
+ * a no-op, like every writer here.
+ */
+export function setScreenNoteHold(
+  deliverables: Deliverables,
+  id: string,
+  holdSeconds: number | null,
+): Deliverables {
+  const notes = deliverables.screenNotes ?? []
+  const index = notes.findIndex((note) => note.id === id)
+  const current = notes[index]
+  if (!current) return deliverables
+  const valid = holdSeconds !== null && Number.isFinite(holdSeconds) && holdSeconds > 0
+  if ((current.holdSeconds ?? null) === (valid ? holdSeconds : null)) return deliverables
+  const next: ScreenNote = { ...current }
+  if (valid) next.holdSeconds = holdSeconds as number
+  else delete next.holdSeconds
   const list = [...notes]
   list[index] = next
   return { ...deliverables, screenNotes: list }

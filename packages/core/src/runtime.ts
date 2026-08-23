@@ -123,6 +123,42 @@ export function frontTimes(
 }
 
 /**
+ * AN INTERVAL ON THE FRONT-TIME CLOCK (ADR 0078) — OTIO `TimeRange`-shaped: a start plus a
+ * duration, with the END DERIVED, never stored. `frontTimes` above is the studio's
+ * `RationalTime`-equivalent (it emits POINTS — the cumulative starts); this is its missing
+ * `TimeRange`-equivalent, the first-class interval that keeps a duration BESIDE each start
+ * instead of discarding it and letting each consumer re-invent an end its own way.
+ *
+ * It invents NO new clock and NO second duration formula (ADR 0015 / ADR 0051): it only
+ * holds numbers `frontTimes` / `runtimeMinutesForText` already produce. The half-open
+ * containment below is the SAME `[start, start + duration)` test already written twice —
+ * `sectionAtFrontTime` (`packaging.ts`) and the preview's `isActiveAt` — promoted onto the
+ * type so a playhead reads any interval the one way the OTIO `end_time_exclusive` shape
+ * intends. Points stay points: chapters, cuts, the position and the playhead are NOT
+ * expressed in this type (ADR 0078 §4b).
+ */
+export interface TimeSpanSeconds {
+  /** Whole/real seconds from the start of the running clock. */
+  start: number
+  /** How long the span runs, in seconds. The end is `start + duration`, derived. */
+  duration: number
+}
+
+/** The derived exclusive end: `start + duration`. OTIO's `end_time_exclusive`, never stored. */
+export function spanEndSeconds(span: TimeSpanSeconds): number {
+  return span.start + span.duration
+}
+
+/**
+ * Is `seconds` inside `[start, start + duration)` — the half-open containment a playhead
+ * reads an interval by (the OTIO `end_time_exclusive` shape). This is the one test
+ * `sectionAtFrontTime` and `isActiveAt` were each already spelling out; the type owns it now.
+ */
+export function spanContains(span: TimeSpanSeconds, seconds: number): boolean {
+  return seconds >= span.start && seconds < span.start + span.duration
+}
+
+/**
  * The Format-driven ticker readout. The word count is always present; the SECOND
  * term is the Format's length unit — run-time at speaking tempo for video,
  * read-time for prose, a mm:ss clock for capped shorts. One Format record decides

@@ -55,8 +55,8 @@ const startOf = (id: string) => chapters.find((c) => c.sectionId === id)!.startS
  * are no longer the same instant — read the real windows from the same derivations
  * `PreviewLens.tsx` calls, rather than assuming `startOf('b')` lands inside them.
  */
-const lowerThirdB = graphicOverlays(doc, chapters, 'lower-third', TEMPO)[0]!
-const quoteCardC = graphicOverlays(doc, chapters, 'quote-card', TEMPO)[0]!
+const lowerThirdB = graphicOverlays(doc, chapters, 'lower-third', profile, TEMPO)[0]!
+const quoteCardC = graphicOverlays(doc, chapters, 'quote-card', profile, TEMPO)[0]!
 const cutToCamera2 = cameraCutList(doc, chapters, profile, TEMPO).find((c) => c.deliveryId === 'delivery.to-camera-2')!
 
 let root: Root | null = null

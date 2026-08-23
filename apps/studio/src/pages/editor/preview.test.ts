@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { captionsFromSections, runtimeMinutesForText, type DerivedChapter, type StudioDocument } from '@katib/core'
 import { LONG_VIDEO_FORMAT, SHORT_VIDEO_FORMAT, listDeliverablesProfiles } from '@katib/packs'
 import {
-  GRAPHIC_WINDOW_SECONDS,
   activeCameraAt,
   activeCaptionCues,
   activeFrameKindAt,
@@ -14,6 +13,8 @@ import {
   previewChapters,
   seekPercent,
   seekTimeFromPercent,
+  shotCoverage,
+  spanWithinSection,
   wallClockDriver,
 } from './preview'
 
@@ -78,22 +79,39 @@ describe('the preview seek math (Video.js seek-bar mapping)', () => {
   })
 })
 
-describe('graphic overlays — WITHIN-section anchor front-time + the cited bounded window', () => {
-  it('a lower third starts at its anchor’s within-section front-time, up for GRAPHIC_WINDOW_SECONDS', () => {
-    const lt = graphicOverlays(doc, chapters, 'lower-third', WPM)[0]!
+describe('graphic overlays — within-section start + an AUTHORED hold (ADR 0078)', () => {
+  it('a lower third starts at its anchor’s within-section front-time, up for the pack default hold', () => {
+    // No `holdSeconds` on lt-b, so the hold is the profile's declared default — pack DATA now,
+    // not a hardcoded GRAPHIC_WINDOW_SECONDS.
+    const lt = graphicOverlays(doc, chapters, 'lower-third', profile, WPM)[0]!
     // lt-b is anchored 3 chars ("And") into section b, so it starts AFTER b's start, not on it.
     const withinB = runtimeMinutesForText('And', WPM) * 60
     expect(lt.startSeconds).toBeGreaterThan(20)
     expect(lt.startSeconds).toBeCloseTo(20 + withinB, 5)
-    expect(lt.endSeconds).toBeCloseTo(20 + withinB + GRAPHIC_WINDOW_SECONDS, 5)
+    expect(lt.endSeconds).toBeCloseTo(20 + withinB + profile.defaultGraphicHoldSeconds, 5)
     expect(isActiveAt(lt, lt.startSeconds)).toBe(true)
     expect(isActiveAt(lt, lt.endSeconds - 0.1)).toBe(true)
     expect(isActiveAt(lt, lt.endSeconds)).toBe(false) // the window is half-open
     expect(isActiveAt(lt, lt.startSeconds - 0.1)).toBe(false)
   })
 
+  it('an AUTHORED holdSeconds on the note overrides the pack default', () => {
+    const authored = { ...doc, deliverables: { screenNotes: [
+      { id: 'lt-h', kind: 'lower-third', anchor: anchor('a', 0, 'a-lt-h'), primary: 'X', secondary: 'Y', holdSeconds: 12, createdAt: '' },
+    ] } } as unknown as StudioDocument
+    const lt = graphicOverlays(authored, chapters, 'lower-third', profile, WPM)[0]!
+    expect(lt.endSeconds - lt.startSeconds).toBeCloseTo(12, 5)
+  })
+
+  it('falls back to a fixed hold only when NO profile is passed (the pure-call case)', () => {
+    // The real preview always has a profile; a null-profile pure call still yields a positive
+    // window rather than an invisible zero-duration one.
+    const lt = graphicOverlays(doc, chapters, 'lower-third', null, WPM)[0]!
+    expect(lt.endSeconds).toBeGreaterThan(lt.startSeconds)
+  })
+
   it('a quote card takes its own kind and its own within-section start', () => {
-    const quotes = graphicOverlays(doc, chapters, 'quote-card', WPM)
+    const quotes = graphicOverlays(doc, chapters, 'quote-card', profile, WPM)
     expect(quotes.map((q) => q.note.kind)).toEqual(['quote-card'])
     // qc-c is anchored 2 chars ("Th") into section c → c's start plus that within-section slice.
     expect(quotes[0]!.startSeconds).toBeCloseTo(40 + runtimeMinutesForText('Th', WPM) * 60, 5)
@@ -104,7 +122,45 @@ describe('graphic overlays — WITHIN-section anchor front-time + the cited boun
     const orphan = { ...doc, deliverables: { screenNotes: [
       { id: 'lt-x', kind: 'lower-third', anchor: anchor('missing', 0, 'a-x'), primary: 'X', secondary: 'Y', createdAt: '' },
     ] } } as unknown as StudioDocument
-    expect(graphicOverlays(orphan, chapters, 'lower-third', WPM)).toEqual([])
+    expect(graphicOverlays(orphan, chapters, 'lower-third', profile, WPM)).toEqual([])
+  })
+})
+
+describe('spanWithinSection + shotCoverage — a shot covers the spoken time of its own words (ADR 0078)', () => {
+  it('spanWithinSection returns {start, duration}: start before the range, duration = its spoken slice', () => {
+    const body = 'The night was cold and the crew waited by the gate for a long hour.'
+    const start = 10
+    const end = 30
+    const span = spanWithinSection(body, start, end, WPM, 60)
+    expect(span.start).toBeCloseTo(runtimeMinutesForText(body.slice(0, start), WPM) * 60, 5)
+    expect(span.duration).toBeCloseTo(runtimeMinutesForText(body.slice(start, end), WPM) * 60, 5)
+    // withinSectionSeconds is exactly this span's start — one arithmetic, not two.
+    expect(span.start).toBeGreaterThan(0)
+  })
+
+  it('a zero-width range (start === end) has zero duration — a point, not a span', () => {
+    const body = 'Some words in section a here.'
+    expect(spanWithinSection(body, 5, 5, WPM, 60).duration).toBe(0)
+  })
+
+  it('shotCoverage returns each shot’s coverage span on the video clock, in front-time order', () => {
+    const coverage = shotCoverage(doc, chapters, WPM)
+    // Three shot rows, each in a different section, so three coverage spans, ordered by start.
+    expect(coverage.map((c) => c.id)).toEqual(['row-a', 'row-b', 'row-c'])
+    for (let i = 1; i < coverage.length; i += 1) {
+      expect(coverage[i]!.coverage.start).toBeGreaterThanOrEqual(coverage[i - 1]!.coverage.start)
+    }
+    // row-a is anchored at section a's start (offset 0, one char), so its coverage starts at 0.
+    expect(coverage[0]!.coverage.start).toBeCloseTo(0, 5)
+    // Every coverage duration is the spoken length of the anchor's own one-char slice.
+    for (const c of coverage) expect(c.coverage.duration).toBeGreaterThanOrEqual(0)
+  })
+
+  it('drops a shot whose section has no clock', () => {
+    const orphan = { ...doc, deliverables: { shots: [
+      { id: 'row-x', anchor: anchor('missing', 0, 'sh-x'), footageType: '', visual: '', source: '', notes: '' },
+    ] } } as unknown as StudioDocument
+    expect(shotCoverage(orphan, chapters, WPM)).toEqual([])
   })
 })
 
@@ -291,6 +347,22 @@ describe('activeCaptionCues — per-cue WITHIN-section timing (ADR 0074 addendum
     for (let t = 0; t <= 60; t += 0.5) {
       expect(activeCaptionCues(capDoc, capChapters, t, captionRules, WPM).length).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('the last cue ends at its OWN spoken length, leaving a caption-free GAP over held silence (ADR 0078)', () => {
+    // The paragraph's total spoken length is far under the chapter's generous 60s clock; the
+    // slack is silence. WebVTT says silence is NO cue, not a lingering final caption.
+    const totalSpoken = allCues.reduce(
+      (sum, cue) => sum + runtimeMinutesForText(cue.lines.join(' '), WPM) * 60,
+      0,
+    )
+    expect(totalSpoken).toBeLessThan(50) // there really is a long silent tail to gap over
+    // Just after the last cue's own end — inside the section, but past all the words.
+    const inTheGap = totalSpoken + 2
+    expect(inTheGap).toBeLessThan(60)
+    expect(activeCaptionCues(capDoc, capChapters, inTheGap, captionRules, WPM)).toEqual([])
+    // And right at the very end of the section clock — still a gap, not a stretched last cue.
+    expect(activeCaptionCues(capDoc, capChapters, 59.5, captionRules, WPM)).toEqual([])
   })
 
   it('follows a subtitle-language pick: the caption text is the translation, an untranslated section shows none (ADR 0076)', () => {

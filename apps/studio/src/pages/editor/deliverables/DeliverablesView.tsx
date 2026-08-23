@@ -137,6 +137,8 @@ export interface DeliverablesViewProps {
   activeId: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
   onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
+  /** Set (or clear, with null) a screen note's authored hold in seconds (ADR 0078). */
+  onSetScreenNoteHold: (id: string, holdSeconds: number | null) => void
   /** Copy the linked source Material's exact words into a quote card (de-personalization #5). */
   onPullSourceQuote: (id: string) => void
   onRemoveScreenNote: (id: string) => void

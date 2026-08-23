@@ -644,6 +644,47 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(deliverablesOf(parsed.documents[0]!).shots?.[0]?.delivery).toBe('delivery.voice-over')
   })
 
+  it("carries a screen note's authored hold through the file, and reads a note without one as unset (ADR 0078)", () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const withHold = {
+      ...value,
+      screenNotes: value.screenNotes?.map((note) => ({ ...note, holdSeconds: 7.5 })),
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(withHold))))
+    expect(deliverablesOf(parsed.documents[0]!).screenNotes?.[0]?.holdSeconds).toBe(7.5)
+    // The unmodified bundle's note carries no hold, so it reads back without the key.
+    const plain = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle())))
+    expect(deliverablesOf(plain.documents[0]!).screenNotes?.[0]).not.toHaveProperty('holdSeconds')
+  })
+
+  it('refuses a screen note whose holdSeconds is present but not a positive number (ADR 0078)', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    const broken = {
+      ...value,
+      screenNotes: value.screenNotes?.map((note) => ({ ...note, holdSeconds: -2 })),
+    }
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(broken))))).toThrow(
+      KtbFormatError,
+    )
+  })
+
+  it("carries a quote card's authored quoteText through the file (round-trip, previously dropped)", () => {
+    // A quote card with authored words. The `.ktb` parse reconstructs screen notes field by
+    // field, and quoteText was not among the fields it read — so a saved card's words were
+    // silently lost on load. This asserts the round-trip the serialize side already promised.
+    const base = deliverableBundle().documents[0]!
+    let record = createScreenNote(base, 'section', 4, 11, 'quote-card', {
+      noteId: 'card',
+      anchorId: 'card-anchor',
+      now: NOW,
+    })
+    record = editScreenNote(record, 'card', 'quoteText', 'It was already too late.')
+    const value = deliverablesOf(record)
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle(value))))
+    const card = deliverablesOf(parsed.documents[0]!).screenNotes?.find((n) => n.id === 'card')
+    expect(card?.quoteText).toBe('It was already too late.')
+  })
+
   it('refuses a screen note whose anchor claims a section the file does not contain', () => {
     const value = deliverablesOf(deliverableBundle().documents[0]!)
     const broken = {

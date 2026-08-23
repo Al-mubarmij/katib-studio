@@ -42,6 +42,7 @@ import {
   screenNoteSourcePull,
   quoteSourceLookup,
   setScreenNoteField,
+  setScreenNoteHold,
   setShotRowField,
   type Deliverables,
   type DoNotTranslateStamp,
@@ -1318,6 +1319,21 @@ export function editScreenNote(
 ): StudioDocument {
   const current = deliverablesOf(doc)
   return withDeliverables(doc, setScreenNoteField(current, id, field, value))
+}
+
+/**
+ * Set (or clear) a screen note's authored hold, in seconds (ADR 0078). `null` clears it,
+ * returning the graphic to the pack's declared default hold at preview time.
+ */
+export function setScreenNoteHoldSeconds(
+  doc: StudioDocument,
+  id: string,
+  holdSeconds: number | null,
+): StudioDocument {
+  const current = deliverablesOf(doc)
+  const next = setScreenNoteHold(current, id, holdSeconds)
+  if (next === current) return doc
+  return withDeliverables(doc, next)
 }
 
 /**

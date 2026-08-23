@@ -12,6 +12,7 @@ import {
   editScreenNote,
   pullScreenNoteSourceQuote,
   removeDeliverablesForSection,
+  setScreenNoteHoldSeconds,
   updateSection,
   withDeliverables,
   type StudioDocument,
@@ -31,6 +32,7 @@ import {
   screenNotesOfKind,
   setPronunciationField,
   setScreenNoteField,
+  setScreenNoteHold,
   setShortPlanField,
   setShotRowField,
   shortPlanFor,
@@ -401,6 +403,76 @@ describe('screen notes ride the shared anchor substrate', () => {
     const record = deliverablesOf(document)
     expect(screenNotesOfKind(record, 'lower-third').map((n) => n.id)).toEqual(['n1'])
     expect(screenNotesOfKind(record, 'quote-card').map((n) => n.id)).toEqual(['n2'])
+  })
+
+  describe('the authored hold (ADR 0078)', () => {
+    it('a fresh note carries NO hold — absent means "use the pack default", residue-free', () => {
+      const note = deliverablesOf(withNote()).screenNotes?.[0]
+      expect(note).not.toHaveProperty('holdSeconds')
+    })
+
+    it('setScreenNoteHold sets a positive hold and clears it back to absent', () => {
+      let record: Deliverables = deliverablesOf(withNote())
+      record = setScreenNoteHold(record, 'n1', 6)
+      expect(record.screenNotes?.[0]?.holdSeconds).toBe(6)
+      // null clears — the graphic returns to the pack default; the key is gone, not zeroed.
+      record = setScreenNoteHold(record, 'n1', null)
+      expect(record.screenNotes?.[0]).not.toHaveProperty('holdSeconds')
+    })
+
+    it('refuses a non-positive or non-finite hold, treating it as a clear', () => {
+      let record: Deliverables = setScreenNoteHold(deliverablesOf(withNote()), 'n1', 5)
+      record = setScreenNoteHold(record, 'n1', 0)
+      expect(record.screenNotes?.[0]).not.toHaveProperty('holdSeconds')
+      record = setScreenNoteHold(setScreenNoteHold(record, 'n1', 5), 'n1', Number.NaN)
+      expect(record.screenNotes?.[0]).not.toHaveProperty('holdSeconds')
+    })
+
+    it('returns the same reference on a no-op, like every writer here', () => {
+      const record = setScreenNoteHold(deliverablesOf(withNote()), 'n1', 5)
+      expect(setScreenNoteHold(record, 'n1', 5)).toBe(record)
+      expect(setScreenNoteHold(record, 'missing', 9)).toBe(record)
+    })
+
+    it('deliverablesOf reads a stored positive hold and drops a damaged one', () => {
+      const good = deliverablesOf({ deliverables: { screenNotes: [
+        { id: 'n', kind: 'lower-third', anchor: { id: 'a', sectionId: 's1', start: 0, end: 1, quote: 'T', state: 'attached' }, primary: '', secondary: '', holdSeconds: 4, createdAt: NOW },
+      ] } })
+      expect(good.screenNotes?.[0]?.holdSeconds).toBe(4)
+      const bad = deliverablesOf({ deliverables: { screenNotes: [
+        { id: 'n', kind: 'lower-third', anchor: { id: 'a', sectionId: 's1', start: 0, end: 1, quote: 'T', state: 'attached' }, primary: '', secondary: '', holdSeconds: -3, createdAt: NOW },
+      ] } })
+      expect(bad.screenNotes?.[0]).not.toHaveProperty('holdSeconds')
+    })
+
+    it('setScreenNoteHoldSeconds on a document is same-ref on a no-op', () => {
+      const document = withNote()
+      expect(setScreenNoteHoldSeconds(document, 'n1', null)).toBe(document) // already absent
+      const held = setScreenNoteHoldSeconds(document, 'n1', 7)
+      expect(deliverablesOf(held).screenNotes?.[0]?.holdSeconds).toBe(7)
+    })
+
+    it('the hold rides the lifecycle: reanchor, Cut slice/restore, and Duplicate re-mint', () => {
+      const held = setScreenNoteHoldSeconds(withNote(), 'n1', 9)
+      // Reanchor (a body rewrite around the anchored line) keeps the hold.
+      const moved = updateSection(held, 's1', { body: 'By then the reactor was already unstable.' })
+      expect(deliverablesOf(moved).screenNotes?.[0]?.holdSeconds).toBe(9)
+      // Cut slice → restore carries the hold on the cloned note.
+      const slice = sliceDeliverablesForSection(deliverablesOf(held), 's1')
+      expect(slice.screenNotes?.[0]?.holdSeconds).toBe(9)
+      const restored = restoreDeliverablesForSection({}, 's1', slice)
+      expect(restored.screenNotes?.[0]?.holdSeconds).toBe(9)
+      // Duplicate re-mints ids but carries the authored hold.
+      let owned = 0
+      let section = 0
+      const copy = duplicateDocument(held, {
+        id: 'doc-2',
+        now: NOW,
+        sectionId: () => `copy-s${(section += 1)}`,
+        ownedId: () => `copy-o${(owned += 1)}`,
+      })
+      expect(deliverablesOf(copy).screenNotes?.[0]?.holdSeconds).toBe(9)
+    })
   })
 })
 

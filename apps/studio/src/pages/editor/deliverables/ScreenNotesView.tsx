@@ -54,6 +54,7 @@ export function ScreenNotesView({
   node,
   kind,
   onEditScreenNote,
+  onSetScreenNoteHold,
   onPullSourceQuote,
   onRemoveScreenNote,
   onLocateSection,
@@ -238,6 +239,43 @@ export function ScreenNotesView({
                 {kind === 'quote-card' && (
                   <SourceOrigin note={note} doc={doc} materialSource={materialSource} />
                 )}
+
+                {/* The authored hold (ADR 0078): how long this graphic stays up. Its shape is
+                    transcribed from the Held Beat "Duration in seconds" input (InspectorTab) —
+                    a numeric field, LTR, decimal input mode — not invented. Blank means "use the
+                    pack's default hold", so the graphic falls back to the convention rather than
+                    a guessed constant; a value the writer sets is an authored fact, no `~`.
+                    Grouped in its own container (not a bare `.dl-labelled` slot) because it is
+                    not one of the two pack-driven slots the fields above are. */}
+                <div className="dl-note-hold">
+                  <label className="dl-labelled">
+                    <span className="w-label">Hold on screen (seconds)</span>
+                    <input
+                      className="ed-input ed-input--well dl-input"
+                      type="number"
+                      min="0.5"
+                      step="0.5"
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={note.holdSeconds ?? ''}
+                      placeholder={String(profile.defaultGraphicHoldSeconds)}
+                      onChange={(event) =>
+                        onSetScreenNoteHold(
+                          note.id,
+                          event.target.value.trim() === '' ? null : Number(event.target.value),
+                        )
+                      }
+                    />
+                  </label>
+                  {/* Only while the field is BLANK: the hint says what the blank state means,
+                      so it is a genuine conditional, not standing explanation. */}
+                  {note.holdSeconds === undefined && (
+                    <p className="w-note dl-note">
+                      How long it stays up. Blank uses the default{' '}
+                      {profile.defaultGraphicHoldSeconds} seconds — a convention, not a measurement.
+                    </p>
+                  )}
+                </div>
 
                 <div className="dl-actions">
                   <button

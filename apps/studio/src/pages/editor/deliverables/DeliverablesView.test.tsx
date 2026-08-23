@@ -54,6 +54,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           activeId={activeId}
           onEdit={() => {}}
           onEditScreenNote={() => {}}
+          onSetScreenNoteHold={() => {}}
           onPullSourceQuote={() => {}}
           onRemoveScreenNote={() => {}}
           onEditShotRow={() => {}}

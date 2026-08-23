@@ -614,6 +614,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setTranslatorNote,
     addScreenNote,
     editScreenNote,
+    setScreenNoteHold,
     pullScreenNoteSourceQuote,
     removeScreenNote,
     addShotRow,
@@ -3542,6 +3543,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             activeId={activeDeliverableId}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
+            onSetScreenNoteHold={setScreenNoteHold}
             onPullSourceQuote={pullScreenNoteSourceQuote}
             onRemoveScreenNote={removeScreenNote}
             onEditShotRow={editShotRow}
