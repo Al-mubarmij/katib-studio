@@ -339,8 +339,16 @@ export function PublishView(props: PublishViewProps) {
     [chosenDocuments, recipe, contextFor, selection],
   )
 
-  const archiveName = publishArchiveFilename(projectTitle)
-  const rootFolder = publishFolderName(projectTitle)
+  // The date that will land in the folder's own name once Hand off actually runs
+  // (ADR 0086) — read the same way `run()` reads `generatedAt`, so what this preview
+  // shows and what the button then writes can disagree by no more than the moment
+  // between looking and clicking. `slug` stays UNDATED: it is what leads every leaf
+  // filename inside the archive (`publishEntryFilename`), and only the root folder
+  // itself carries the date.
+  const previewGeneratedAt = (nowFn ?? (() => new Date().toISOString()))()
+  const slug = publishFolderName(projectTitle)
+  const archiveName = publishArchiveFilename(projectTitle, previewGeneratedAt)
+  const rootFolder = publishFolderName(projectTitle, 'project', previewGeneratedAt)
 
   /**
    * WHEN THE ONE BUTTON CANNOT RUN, AND WHAT IT SAYS ABOUT IT (F6, C-052; ADR 0047 §2).
@@ -564,7 +572,7 @@ export function PublishView(props: PublishViewProps) {
                             would not match the archive the writer then opens. */}
                         <p className="w-meta pb-item__files">
                           {item.files
-                            .map((file) => publishEntryFilename(rootFolder, file.filename))
+                            .map((file) => publishEntryFilename(slug, file.filename))
                             .join(' · ')}
                         </p>
                       </div>

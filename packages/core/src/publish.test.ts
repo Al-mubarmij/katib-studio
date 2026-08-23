@@ -352,16 +352,16 @@ describe('handing off more than one document', () => {
 
   it('gives each document its own folder once there is more than one', async () => {
     const { paths } = await publishJob([script, short])
-    expect(paths).toContain('why-chernobyl-exploded/script/01-script/why-chernobyl-exploded-script-master.md')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/script/01-script/why-chernobyl-exploded-script-master.md')
     expect(paths).toContain(
-      'why-chernobyl-exploded/the-test-that-failed/01-script/why-chernobyl-exploded-the-test-that-failed-master.md',
+      'why-chernobyl-exploded-2026-08-16/the-test-that-failed/01-script/why-chernobyl-exploded-the-test-that-failed-master.md',
     )
   })
 
   it('keeps ONE index at the root — a job has one front door', async () => {
     const { paths } = await publishJob([script, short])
     expect(paths.filter((path) => path.endsWith('00-START-HERE.html'))).toEqual([
-      'why-chernobyl-exploded/00-START-HERE.html',
+      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
     ])
   })
 
@@ -378,7 +378,7 @@ describe('handing off more than one document', () => {
     const withBrief = new Set([...OUT_IDS, 'brief'])
     const { paths, index } = await publishJob([script, short], withBrief)
     const briefs = paths.filter((path) => path.endsWith('brief.txt'))
-    expect(briefs).toEqual(['why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-brief.txt'])
+    expect(briefs).toEqual(['why-chernobyl-exploded-2026-08-16/04-working-notes/why-chernobyl-exploded-brief.txt'])
     // And it is listed under the JOB's name, not under either document's — and the job
     // is NOT counted as a third document ("Made from 3 documents" over a job of two was
     // the walkthrough's own finding).
@@ -405,13 +405,13 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
   it('lays the out files out in the recipe’s folders, each named for the project', async () => {
     const { paths } = await publish()
     expect([...paths].sort()).toEqual([
-      'why-chernobyl-exploded/00-START-HERE.html',
-      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-master.md',
-      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt',
-      'why-chernobyl-exploded/02-packaging/why-chernobyl-exploded-description.txt',
-      'why-chernobyl-exploded/02-packaging/why-chernobyl-exploded-title-options.txt',
-      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.csv',
-      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.html',
+      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
+      'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-master.md',
+      'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt',
+      'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-description.txt',
+      'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-title-options.txt',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.csv',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.html',
     ])
   })
 
@@ -429,8 +429,8 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
 
   it('includes an internal item only when the writer ticks it, and says where it went', async () => {
     const { paths, bytes } = await publish(new Set([...OUT_IDS, 'brief', 'comments']))
-    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-brief.txt')
-    expect(paths).toContain('why-chernobyl-exploded/04-working-notes/why-chernobyl-exploded-comments.csv')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/04-working-notes/why-chernobyl-exploded-brief.txt')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/04-working-notes/why-chernobyl-exploded-comments.csv')
     const text = new TextDecoder().decode(bytes)
     expect(text).toContain('A safety test destroyed the reactor.')
     expect(text).toContain('Check this against the transcript.')
@@ -441,7 +441,7 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
   it('drops an out item the writer unticks', async () => {
     const { paths } = await publish(new Set(['script']))
     expect(paths.some((path) => path.includes('02-packaging'))).toBe(false)
-    expect(paths).toContain('why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt')
   })
 
   it('never offers an item with nothing in it', () => {
@@ -551,9 +551,9 @@ describe('naming the archive', () => {
     // The name the recipient reads on the page is the name they can run shasum on.
     expect(index).toContain('why-chernobyl-exploded-teleprompter.txt')
     expect(index).not.toContain('<code>teleprompter.txt</code>')
-    expect(paths).toContain('why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt')
     // And the index itself is still plainly `00-START-HERE.html`.
-    expect(paths).toContain('why-chernobyl-exploded/00-START-HERE.html')
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/00-START-HERE.html')
   })
 
   it('slugs the folder inside the archive to ASCII', () => {
@@ -582,17 +582,68 @@ describe('naming the archive', () => {
       sections: [{ id: 's1', role: 'hook', title: 'الخطاف', body: 'لم يكن المفاعل هو أول ما فشل.' }],
     })
     const { paths, filename, bytes } = await publish(new Set(['script']), arabic, 'لماذا انفجرت تشيرنوبل')
-    expect(filename).toBe('لماذا انفجرت تشيرنوبل.zip')
+    expect(filename).toBe('لماذا انفجرت تشيرنوبل — 2026-08-16.zip')
     // The Arabic title slugs away to nothing, so the folder — and therefore the prefix
-    // — is the honest fallback `project`, never "untitled".
+    // — is the honest fallback `project`, never "untitled". The date still lands on the
+    // ROOT folder alone (ADR 0086); `project` (undated) still leads every leaf name.
     expect(paths).toEqual([
-      'project/01-script/project-teleprompter.txt',
-      'project/01-script/project-master.md',
-      'project/00-START-HERE.html',
+      'project-2026-08-16/01-script/project-teleprompter.txt',
+      'project-2026-08-16/01-script/project-master.md',
+      'project-2026-08-16/00-START-HERE.html',
     ])
     for (const path of paths) expect(path).toMatch(/^[\x20-\x7e]+$/u)
     // The writer's Arabic is in the FILES, which is the whole point of the trade.
     expect(new TextDecoder().decode(bytes)).toContain('لم يكن المفاعل هو أول ما فشل.')
+  })
+})
+
+/* ---- a file one level inside its own folder (ADR 0086) ----------------------- */
+
+describe('a file’s own subfolder, when the recipe declares one', () => {
+  // The mechanism lives in core; WHICH artifact gets WHICH subfolder is the pack's
+  // own data (`publishRecipes.ts`), never hardcoded here — this proves the engine
+  // honours whatever the recipe says, using a recipe built for this one test so the
+  // rest of the file’s fixture and assertions stay untouched.
+  const nested: PublishRecipe = {
+    ...RECIPE,
+    items: RECIPE.items.map((item) =>
+      item.id === 'shot-list'
+        ? { ...item, files: item.files.map((file) => ({ ...file, subfolder: 'shot-list' })) }
+        : item,
+    ),
+  }
+
+  it('nests the file inside its own folder in the archive, and says so on the index page', async () => {
+    const document = makeDocument()
+    const options = { recipe: nested, context: CONTEXT(document), selection: OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: nested.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.packet).not.toBeNull()
+    const archive = await publishArchive({
+      recipe: nested,
+      parts: [{ documentTitle: document.title, packet: assembly.packet as ProductionPacket, items: selectedPublishItems(options) }],
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(archive.paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/shot-list/why-chernobyl-exploded-shot-list.csv',
+    )
+    // A file NOT given a subfolder stays exactly where it always sat — absence changes
+    // nothing for every other artifact in the same folder.
+    expect(archive.paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-title-options.txt',
+    )
+    // The index page states the REAL path beside the checksum, not just the leaf name —
+    // otherwise the `shasum` instruction would point at a file that isn’t where it says.
+    const index = new TextDecoder().decode(archive.bytes)
+    expect(index).toContain('shot-list/why-chernobyl-exploded-shot-list.csv')
   })
 })
 
@@ -800,13 +851,13 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
   it('end to end: a Video script document keeps every shoot file, byte for byte (unchanged)', async () => {
     const { paths } = await publish()
     expect(paths).toContain(
-      'why-chernobyl-exploded/01-script/why-chernobyl-exploded-teleprompter.txt',
+      'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt',
     )
     expect(paths).toContain(
-      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.csv',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.csv',
     )
     expect(paths).toContain(
-      'why-chernobyl-exploded/03-deliverables/why-chernobyl-exploded-shot-list.html',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.html',
     )
   })
 })

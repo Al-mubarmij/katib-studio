@@ -59,6 +59,7 @@ _An entry states the convention, the named sources, the date checked, and an hon
 - [Packaging metadata editor and preview](packaging-metadata-editor-preview.md) — grounded P11 (PackagingView layout). Yoast SEO's snippet-preview pattern for a live metadata editor beside its preview. Checked 2026-08-22.
 - [Craft assistant panels](craft-assistant-panels.md) — grounded P11 (CraftTab). Sudowrite's Brainstorm/Story Bible as a partial match; the Memory sub-tab flagged as under-grounded. Checked 2026-08-22.
 - [Sentence-rhythm visualization](sentence-rhythm-visualization.md) — grounded P11 (RhythmTab). Sentence-length visualization — **NO real shipped precedent found** for either the bar-height strip's form or its bottom-panel placement; recorded as genuinely invented and flagged for reshape rather than graded up. Checked 2026-08-22.
+- [Hand-off packet naming conventions](handoff-packet-naming-conventions.md) — grounded the hand-off packet folder/file naming fix (ADR 0086). Frame.io's own file-naming guide as the closest real precedent (small crew, human recipients, no ingestion pipeline); Netflix IMF's `[Version]_[Date]`-in-folder-name convention as the source for dating the archive's root; AS-11/DPP found to be the WRONG precedent (one embedded-metadata media file, not a folder of human-readable files); post-production numbered-folder templates (The Post Flow) and Harvard HMS/SciLifeLab README-states-its-own-naming-rule guidance. Checked 2026-08-23.
 
 ## Research that predates this corpus (lives elsewhere; listed so it is not re-bought)
 

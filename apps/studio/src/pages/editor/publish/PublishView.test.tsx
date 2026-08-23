@@ -284,7 +284,9 @@ describe('the Hand off view', () => {
     expect(text).toContain('It was not the reactor that failed first.')
     expect(text).not.toContain('MY PRIVATE ONE IDEA')
     expect(text).not.toContain('MY PRIVATE RESEARCH NOTE')
-    expect(saved[0]?.filename).toBe('Why Chernobyl Exploded.zip')
+    // The hand-off date is on the ZIP's own name too (ADR 0086), so two hand-offs of
+    // the same project are distinguishable by name alone.
+    expect(saved[0]?.filename).toBe('Why Chernobyl Exploded — 2026-08-16.zip')
   })
 
   it('carries the brief into the archive once the writer ticks it', async () => {

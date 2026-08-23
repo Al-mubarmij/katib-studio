@@ -30,6 +30,11 @@
  *
  * The SHAPES (`PublishRecipe` and friends) live in core, exactly as `Format` does:
  * core owns the type, a pack owns the data.
+ *
+ * A `PublishFile` may also declare a `subfolder` (ADR 0086) — one level inside its own
+ * item's folder, e.g. `shot-list` inside `03-deliverables`. This is what a different
+ * project type's own recipe would set differently, or leave unset: it is DATA per
+ * recipe (ADR 0002), never a folder name `publish.ts` hardcodes.
  */
 
 import {
@@ -63,7 +68,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       nature: 'out',
       files: [
         { artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt' },
-        { artifactId: 'publish.script.master', filename: 'master.md' },
+        // Renamed from `master.md` (ADR 0086) — "master" is a real word inside
+        // post-production, but a translator or a sponsor has no reason to know it; the
+        // file is, plainly, the script as a document to read.
+        { artifactId: 'publish.script.master', filename: 'script.md' },
       ],
     },
     {
@@ -103,9 +111,11 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       note: 'One row per section: what is on screen, what kind of footage it is, and where it comes from.',
       folder: '03-deliverables',
       nature: 'out',
+      // Own subfolder (ADR 0086): `03-deliverables/` held 12 files of 6 kinds in one
+      // flat bucket, and its name distinguished none of them.
       files: [
-        { artifactId: 'publish.deliverables.shot-list-csv', filename: 'shot-list.csv' },
-        { artifactId: 'publish.deliverables.shot-list-html', filename: 'shot-list.html' },
+        { artifactId: 'publish.deliverables.shot-list-csv', filename: 'shot-list.csv', subfolder: 'shot-list' },
+        { artifactId: 'publish.deliverables.shot-list-html', filename: 'shot-list.html', subfolder: 'shot-list' },
       ],
     },
     {
@@ -115,8 +125,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.on-screen-text-csv', filename: 'on-screen-text.csv' },
-        { artifactId: 'publish.deliverables.on-screen-text-html', filename: 'on-screen-text.html' },
+        { artifactId: 'publish.deliverables.on-screen-text-csv', filename: 'on-screen-text.csv', subfolder: 'on-screen-text' },
+        { artifactId: 'publish.deliverables.on-screen-text-html', filename: 'on-screen-text.html', subfolder: 'on-screen-text' },
       ],
     },
     {
@@ -126,8 +136,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.quote-cards-txt', filename: 'quote-cards.txt' },
-        { artifactId: 'publish.deliverables.quote-cards-html', filename: 'quote-cards.html' },
+        { artifactId: 'publish.deliverables.quote-cards-txt', filename: 'quote-cards.txt', subfolder: 'quote-cards' },
+        { artifactId: 'publish.deliverables.quote-cards-html', filename: 'quote-cards.html', subfolder: 'quote-cards' },
       ],
     },
     {
@@ -136,7 +146,13 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       note: 'The caption text with no timecodes, because there is no recorded audio to time it against. The file says so in its own first lines.',
       folder: '03-deliverables',
       nature: 'out',
-      files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt' }],
+      files: [
+        {
+          artifactId: 'publish.deliverables.captions',
+          filename: 'captions-untimed.txt',
+          subfolder: 'captions',
+        },
+      ],
     },
     {
       id: 'pronunciation',
@@ -145,8 +161,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.pronunciation-csv', filename: 'pronunciation.csv' },
-        { artifactId: 'publish.deliverables.pronunciation-html', filename: 'pronunciation.html' },
+        { artifactId: 'publish.deliverables.pronunciation-csv', filename: 'pronunciation.csv', subfolder: 'pronunciation' },
+        { artifactId: 'publish.deliverables.pronunciation-html', filename: 'pronunciation.html', subfolder: 'pronunciation' },
       ],
     },
     {
@@ -156,8 +172,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.shorts-csv', filename: 'shorts.csv' },
-        { artifactId: 'publish.deliverables.shorts-html', filename: 'shorts.html' },
+        { artifactId: 'publish.deliverables.shorts-csv', filename: 'shorts.csv', subfolder: 'shorts' },
+        { artifactId: 'publish.deliverables.shorts-html', filename: 'shorts.html', subfolder: 'shorts' },
       ],
     },
     // ---- the writer's own material. Declared, named, and OFF. -----------------

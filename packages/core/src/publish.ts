@@ -79,6 +79,16 @@ export interface PublishFile {
   artifactId: string
   /** The leaf name inside the item's folder. ASCII, by the pack's own rule. */
   filename: string
+  /**
+   * An optional folder ONE level inside the item's own `PublishItem.folder` — e.g.
+   * `shot-list` inside `03-deliverables`, so the archive holds
+   * `03-deliverables/shot-list/{slug}-shot-list.csv` (ADR 0086). Data, not code (ADR
+   * 0002): the recipe says which artifact lands in which subfolder, so a different
+   * project type's recipe can group its own files differently, or not at all. Absent
+   * means the file sits directly in `item.folder`, exactly as before — that is why
+   * `editor-handoff.html` (the folder's front door) declares none.
+   */
+  subfolder?: string
 }
 
 /**
@@ -459,7 +469,16 @@ export function publishableItems(
 // `chapters.txt`, and no longer contains `shot-list.csv`/`.html` at all. A Video
 // script/Short document's packet is byte-for-byte unchanged. `master.md` (the
 // format-neutral manuscript) is unaffected for every Format.
-const PUBLISH_BUILDER_REVISION = '2026-08-23b'
+// 2026-08-23c: hand-off packet naming & structure (ADR 0086) — a THIRD behaviour
+// change the same day, so the revision takes the next `c` suffix (ADR 0021 §5). The
+// archive's root folder and the ZIP's own filename now carry the hand-off's own date;
+// the script manuscript's leaf name moved `master.md` → `script.md`; and six of
+// `03-deliverables/`'s files now sit one level deeper, in their own named subfolder
+// (`shot-list/`, `on-screen-text/`, `quote-cards/`, `captions/`, `pronunciation/`,
+// `shorts/`) — `editor-handoff.html` stays loose, as the folder's own front door. Every
+// renamed or relocated leaf changes its own digest, because ADR 0021 point 4 digests
+// the filename as well as the bytes.
+const PUBLISH_BUILDER_REVISION = '2026-08-23c'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -542,7 +561,25 @@ export function buildPublishRegistry(options: PublishRegistryOptions): Productio
 /* ---- the folder ------------------------------------------------------------------ */
 
 /**
- * The archive's root folder name, from the project's own name.
+ * The `YYYY-MM-DD` a `generatedAt` ISO timestamp carries — the one piece of it that
+ * belongs in a folder or file name (ADR 0086). The studio only ever produces
+ * `generatedAt` through `new Date().toISOString()`, whose first ten characters are
+ * exactly this, so a slice is enough and needs no second date parser or library.
+ */
+function publishDateStamp(generatedAt: string): string {
+  return generatedAt.slice(0, 10)
+}
+
+/**
+ * The em dash Frame.io's own worked file-naming examples use to separate fields
+ * (ADR 0086) — written as an escape rather than the literal glyph so it cannot be
+ * silently mangled by an editor's encoding.
+ */
+const DASH = '—'
+
+/**
+ * The archive's root folder name, from the project's own name — and, when a
+ * `generatedAt` is given, that day's date (ADR 0086).
  *
  * ASCII, for the reason the pack's `filename` note gives: ZIP readers disagree about
  * non-ASCII entry names and macOS normalises them differently from everyone else. The
@@ -550,8 +587,19 @@ export function buildPublishRegistry(options: PublishRegistryOptions): Productio
  * file's own name (which the operating system handles in UTF-8 without argument) and
  * printed at the top of the index page. A name that survives none of the slug is not
  * silently replaced by "untitled": it becomes `project`, which is at least true.
+ *
+ * The date is appended ONLY here, at the ROOT — never inside `publishEntryFilename`,
+ * which stays the project's slug alone. Netflix's own IMF naming guidance puts
+ * `[Version]_[Date]` in the folder name a human browses, not on every file inside it
+ * (`research/handoff-packet-naming-conventions.md`), and the reason transfers: two
+ * hand-offs of the same project now produce two folders a recipient can tell apart by
+ * name alone, without every single leaf filename repeating the same date as noise.
  */
-export function publishFolderName(projectTitle: string, fallback = 'project'): string {
+export function publishFolderName(
+  projectTitle: string,
+  fallback = 'project',
+  generatedAt?: string,
+): string {
   const slug = projectTitle
     .trim()
     .toLowerCase()
@@ -559,7 +607,8 @@ export function publishFolderName(projectTitle: string, fallback = 'project'): s
     .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
-  return slug || fallback
+  const base = slug || fallback
+  return generatedAt ? `${base}-${publishDateStamp(generatedAt)}` : base
 }
 
 /**
@@ -613,14 +662,21 @@ export function publishDocumentFolderNames(documentTitles: readonly string[]): s
 }
 
 /**
- * The name of the ZIP the writer is handed.
+ * The name of the ZIP the writer is handed — the project's own words, and, when a
+ * `generatedAt` is given, that day's date (ADR 0086).
  *
  * This one keeps the writer's own words. A download filename goes to the operating
  * system, not into a ZIP entry table, and every current OS takes UTF-8 there — so an
  * Arabic project arrives as an Arabic filename rather than as `untitled.zip`. Only
  * the characters a filesystem genuinely refuses are removed.
+ *
+ * The date joins with an em dash — Frame.io's own worked file-naming examples
+ * separate fields the same way, so `Why Chernobyl Exploded — 2026-08-23.zip` still
+ * reads as one title, one date. Two hand-offs made the same day still share a name
+ * (the studio has no revision counter to add) — the assessment's own named honest
+ * limit, not a defect.
  */
-export function publishArchiveFilename(projectTitle: string): string {
+export function publishArchiveFilename(projectTitle: string, generatedAt?: string): string {
   const cleaned = projectTitle
     .trim()
     // The intersection of what Windows, macOS and Linux refuse, plus control
@@ -628,7 +684,8 @@ export function publishArchiveFilename(projectTitle: string): string {
     .replace(/[<>:"/\\|?* -]/gu, ' ')
     .replace(/\s+/gu, ' ')
     .replace(/^[. ]+|[. ]+$/gu, '')
-  return `${cleaned || 'project'}.zip`
+  const base = cleaned || 'project'
+  return generatedAt ? `${base} ${DASH} ${publishDateStamp(generatedAt)}.zip` : `${base}.zip`
 }
 
 /* ---- the index page -------------------------------------------------------------- */
@@ -691,8 +748,13 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   const entry = digests.get(file.artifactId)
                   // The MANIFEST's filename, not the recipe's: what the recipient is told to
                   // run `shasum` on has to be the name they can actually see (ADR 0030).
+                  const leaf = entry?.filename ?? file.filename
+                  // A file that sits one level inside the folder heading above (ADR 0086)
+                  // says so here, so the path beside the checksum is the REAL path — never
+                  // just the leaf name with no way to tell it apart from a sibling.
+                  const shown = file.subfolder ? `${file.subfolder}/${leaf}` : leaf
                   return `<tr><td class="file"><code>${escapeHtml(
-                    entry?.filename ?? file.filename,
+                    shown,
                   )}</code></td><td>${escapeHtml(item.note)}</td><td class="sha"><code>${escapeHtml(
                     entry?.digest ?? '',
                   )}</code></td></tr>`
@@ -761,6 +823,17 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     } ${documentParts
       .map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`)
       .join(', ')} on ${escapeHtml(options.generatedAt)}.</p>`,
+    // The naming rule itself, stated once (ADR 0086) — Harvard HMS's and SciLifeLab's
+    // own README guidance says a top-level index should state its OWN file-naming
+    // convention, not just list the files, so a file read later, out of context,
+    // still carries a rule to decode it by.
+    '<p class="note">A note on names: every file in this folder starts with this ' +
+      'project’s own name, so one forwarded on its own still says where it came from. ' +
+      'This folder’s own name ends in today’s date, so handing this project off again ' +
+      'later makes a folder you can tell apart from this one. The numbered folders are ' +
+      'ordered the way you would use them: the script first, then the words the video ' +
+      'is met by, then what the edit needs, then — only if you chose to send it — your ' +
+      'own working notes.</p>',
     sections,
     held.length > 0 ? '<h2>Not in this folder</h2>' : '',
     held.length > 0
@@ -831,15 +904,24 @@ export interface PublishedArchive {
  * is what built the registry, and is refused rather than dropped at the root if it
  * ever does.
  *
- * WITH ONE PART this is byte-for-byte what ADR 0027 shipped: `{project}/01-script/…`
- * with the project's slug leading every leaf name. WITH SEVERAL, each document takes a
- * folder of its own and its own slug joins the leaf name after the project's — because
- * two documents in one job produce two files called `{project}-shot-list.csv`, and a
- * file that gets forwarded on its own has to say which of them it is (R8's reason,
- * applied one level down).
+ * WITH ONE PART this is `{project}-{date}/01-script/…` with the project's slug leading
+ * every leaf name — ADR 0027's shape, dated at the root since ADR 0086. WITH SEVERAL,
+ * each document takes a folder of its own and its own slug joins the leaf name after
+ * the project's — because two documents in one job produce two files called
+ * `{project}-shot-list.csv`, and a file that gets forwarded on its own has to say
+ * which of them it is (R8's reason, applied one level down).
  */
 export async function publishArchive(options: PublishArchiveOptions): Promise<PublishedArchive> {
-  const root = publishFolderName(options.projectTitle)
+  // TWO names, on purpose (ADR 0086). `slug` is the project's ASCII words alone — it
+  // leads every LEAF filename, exactly as it always did, so a file forwarded on its
+  // own still says which project it came from without repeating a date on every single
+  // name. `root` is the ARCHIVE'S OWN top folder, and it alone carries today's date —
+  // Netflix's own IMF naming guidance puts `[Version]_[Date]` in the folder a human
+  // browses, not on every file inside it (`research/handoff-packet-naming-
+  // conventions.md`) — so two hand-offs of the same project produce two folders a
+  // recipient can tell apart by name alone.
+  const slug = publishFolderName(options.projectTitle)
+  const root = publishFolderName(options.projectTitle, 'project', options.generatedAt)
   const many = options.parts.length > 1
   const documentFolders = publishDocumentFolderNames(
     options.parts.map((part) => part.documentTitle),
@@ -855,12 +937,14 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
 
   for (const [index, part] of options.parts.entries()) {
     const documentFolder = many ? (documentFolders[index] ?? `document-${index + 1}`) : ''
-    const prefix = documentFolder ? `${root}-${documentFolder}` : root
+    const prefix = documentFolder ? `${slug}-${documentFolder}` : slug
     const folderOf = new Map<string, string>()
+    const subfolderOf = new Map<string, string | undefined>()
     const scopeOf = new Map<string, PublishScope>()
     for (const item of part.items) {
       for (const file of item.files) {
         folderOf.set(file.artifactId, item.folder)
+        subfolderOf.set(file.artifactId, file.subfolder)
         scopeOf.set(file.artifactId, item.scope ?? 'document')
       }
     }
@@ -876,11 +960,15 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       // its own still says which project it belongs to (ADR 0030) — and which document
       // inside it, once there is more than one (ADR 0037). A job file carries the
       // project's slug alone, because it is not any one document's.
-      const entryName = publishEntryFilename(job ? root : prefix, artifact.filename)
+      const entryName = publishEntryFilename(job ? slug : prefix, artifact.filename)
+      // A subfolder is DATA the recipe declared for this artifact (ADR 0086), one level
+      // inside its own folder — `03-deliverables/shot-list/`, never a hardcoded list.
+      const subfolder = subfolderOf.get(artifact.id)
+      const folderPath = subfolder ? `${folder}/${subfolder}` : folder
       const path =
         documentFolder && !job
-          ? `${root}/${documentFolder}/${folder}/${entryName}`
-          : `${root}/${folder}/${entryName}`
+          ? `${root}/${documentFolder}/${folderPath}/${entryName}`
+          : `${root}/${folderPath}/${entryName}`
       entries.push({ path, content: artifact.content })
       const line = {
         id: artifact.id,
@@ -935,7 +1023,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     }),
   })
   return {
-    filename: publishArchiveFilename(options.projectTitle),
+    filename: publishArchiveFilename(options.projectTitle, options.generatedAt),
     mime: ZIP_MIME,
     bytes: zipArchive(entries, options.generatedAt),
     paths: entries.map((entry) => entry.path),
