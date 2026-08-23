@@ -121,6 +121,32 @@ export interface PublishFile {
    * byte-for-byte unchanged on the index page.
    */
   note?: string
+  /**
+   * The Arabic term for THIS FILE, carried ALONGSIDE `filename` rather than replacing
+   * it (ADR 0107, owner directive — overrides the ASCII-only entry-name rule `filename`'s
+   * own doc comment states, for an ARABIC delivery only). `filename` stays the ASCII
+   * machinery key `PUBLISH_SERIALIZERS`/the engine's `safeLeafFilename` guard reads;
+   * `arabicName` is read only by `localizedLeaf` below, and only when the packet's own
+   * delivery language is RTL, to build a BILINGUAL leaf name — `قائمة-اللقطات-shot-list.csv`
+   * — Arabic term first (the packet's own reading direction leads), a hyphen, then the
+   * English word, which stays as the always-ASCII fallback (`docs/studio/research/
+   * arabic-video-production-naming-conventions.md`'s own zip-encoding findings: keeping
+   * an ASCII half means the name still reads if a recipient's unzip tool mangles the
+   * Arabic). Populated only by a translated overlay (`publishRecipeVocab.ts`'s
+   * `publishRecipeFor`); absent for every English/uncatalogued recipe, so this field
+   * changes nothing about the byte-identical English path.
+   */
+  arabicName?: string
+  /**
+   * The Arabic term for THIS FILE's `subfolder`, carried the same way `arabicName`
+   * carries one for `filename` — a SEPARATE field because `subfolder` is a plain string,
+   * not a `PublishFolder` object with its own `arabicName` slot, and two files sharing
+   * one subfolder (`shot-list.csv`/`shot-list.html`, both `subfolder: 'shot-list'`) both
+   * carry the SAME term so the two land in the one decorated folder, not two differently-
+   * named ones. Absent means the subfolder segment stays English, exactly like `subfolder`
+   * itself when unset.
+   */
+  subfolderArabicName?: string
 }
 
 /**
@@ -156,6 +182,16 @@ export function isJobScoped(item: PublishItem): boolean {
 export interface PublishFolder {
   name: string
   label: string
+  /**
+   * The Arabic term for this folder, carried ALONGSIDE `name` (ADR 0107) — `name` stays
+   * the machinery key `folderOf`/`publishItemsInFolder` key off; `arabicName` is read
+   * only by `localizedFolderSegment` below, and only for an RTL delivery, to build the
+   * numbered folder's bilingual form: `03-التسليمات-deliverables` (the number leads for
+   * sort order, then the Arabic term, then the English word). Populated only by a
+   * translated overlay; absent for English, so this field changes nothing about the
+   * byte-identical English path.
+   */
+  arabicName?: string
 }
 
 export interface PublishRecipe {
@@ -752,7 +788,31 @@ export function publishableItems(
 // UNCHANGED: its other callers (the preflight report, the Hand-off view's own
 // size/file-count preview) must not gain a runtime-variable file count as a side effect
 // they never asked for.
-const PUBLISH_BUILDER_REVISION = '2026-08-23m'
+// 2026-08-23n: bilingual Arabic hand-off filenames + convention-corrected labels (ADR
+// 0107) — a FOURTEENTH behaviour change the same day, so the revision takes the next
+// `n` suffix (ADR 0021 §5). OWNER DECISION, overriding the ASCII-only entry-name rule
+// `publishFolderName`/`publishEntryFilename`'s own doc comments state: for an RTL
+// (Arabic) delivery only, every folder and file name inside the ZIP — and the matching
+// heading/path on `00-START-HERE.html` — is now BILINGUAL, Arabic term first, then a
+// hyphen, then the English word (`قائمة-اللقطات-shot-list.csv`), through two new shared
+// helpers (`localizedFolderSegment`, `localizedLeaf`) both `publishArchive` and
+// `publishIndexHtml` call, fed by a new optional `arabicName` field on `PublishFolder`/
+// `PublishFile` (plus `PublishFile.subfolderArabicName`, since a subfolder is a plain
+// string with no `PublishFolder` object of its own to carry one) that only a translated
+// overlay ever populates (`publishRecipeVocab.ts`'s `publishRecipeFor`, extended with a
+// new `filenameTerms` map). The project's own title also now survives Arabic-preserved
+// into the ROOT folder and the leaf-name PREFIX for an RTL delivery (a new
+// `arabicPreservingSlug`, mirroring `publishArchiveFilename`'s own cleaning regex but
+// hyphen-joined) instead of falling back to the honest-but-generic `project`. Two
+// existing Arabic LABELS were also corrected to the researched convention in the same
+// pass: `items.packaging.note`/`fileNotes['publish.packaging.tags']`'s "الوسوم" → YouTube's
+// own official Arabic string "العلامات" for tags, and `items.script.label`'s "النص" →
+// the creator-register "السكريبت". ENGLISH PACKETS ARE UNCHANGED, BYTE FOR BYTE: `rtl`
+// is false whenever `language.dir !== 'rtl'`, and both new helpers return their ASCII
+// input completely unchanged whenever `rtl` is false OR no Arabic term was supplied —
+// verified by the full pre-existing `publish.test.ts` suite passing with zero modified
+// assertions, plus this pass's own explicit English-untouched equality assertions.
+const PUBLISH_BUILDER_REVISION = '2026-08-23n'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -813,7 +873,8 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
   const translations = translationsOf(options.context.document)
   if (translations.length === 0) return items
   return items.map((item) => {
-    if (!item.files.some((file) => file.artifactId === 'publish.deliverables.captions')) return item
+    const captionsFile = item.files.find((file) => file.artifactId === 'publish.deliverables.captions')
+    if (!captionsFile) return item
     const perTranslationFiles: PublishFile[] = translations.map((translation) => ({
       artifactId: translationCaptionArtifactId(translation.id),
       // The BARE leaf name, matching the shape of the base `captions-untimed.txt`
@@ -821,6 +882,15 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
       // the project slug to this, exactly as it does for every other recipe file.
       filename: `captions-${slugify(translation.language || 'translation')}-untimed.txt`,
       subfolder: 'captions',
+      // Carries the SAME bilingual terms the static captions file was overlaid with
+      // (ADR 0107) — built here, not looked up fresh, because a per-translation file
+      // is minted at archive-build time and has no recipe entry of its own to read an
+      // overlay from. Without this, an Arabic delivery would land the base caption
+      // draft in a decorated `الترجمة-captions/` folder and every per-translation file
+      // beside it in an undecorated `captions/` — two different folders for the one
+      // logical group, which is exactly the invariant this ADR exists to hold.
+      arabicName: captionsFile.arabicName,
+      subfolderArabicName: captionsFile.subfolderArabicName,
     }))
     return { ...item, files: [...item.files, ...perTranslationFiles] }
   })
@@ -911,6 +981,84 @@ function publishDateStamp(generatedAt: string): string {
  */
 const DASH = '—'
 
+/* ---- bilingual (Arabic-then-English) entry names, for an RTL delivery only (ADR 0107) -
+ *
+ * OWNER DECISION, 2026-08-23, OVERRIDING the ASCII-only entry-name rule this file shipped
+ * with (ADR 0030/ADR 0086, restated just above and again at `publishArchiveFilename`
+ * below): when the packet's own delivery language is Arabic, the FILE and FOLDER names
+ * inside the ZIP are BILINGUAL — the Arabic term first (the packet's own reading
+ * direction leads, `docs/studio/research/arabic-video-production-naming-conventions.md`
+ * Part 2 §2), a hyphen, then the English word. The English half stays the ASCII
+ * fallback the old rule was FOR — if a recipient's unzip tool garbles the Arabic, the
+ * English half still reads — and it also serves creators who reach for the English term
+ * (the corpus's own finding: production vocabulary is genuinely mixed-register in
+ * Arabic-speaking crews, e.g. "سكريبت"/"script" beside "النص"). English packets are
+ * completely unaffected: every function below returns its ASCII input UNCHANGED whenever
+ * `rtl` is false OR no Arabic term was supplied — the same double guard `publish.test.ts`
+ * exercises directly.
+ *
+ * ONE SHARED HELPER, used by BOTH `publishArchive` (the ZIP paths) and `publishIndexHtml`
+ * (the index page's own folder headings and subfolder-in-path column) — the load-bearing
+ * invariant this ADR names: an index that described a different path than the ZIP holds
+ * would be worse than no localization at all. Both read the SAME `arabicName`/
+ * `subfolderArabicName` fields off the SAME (already-overlay-translated) `PublishRecipe`,
+ * so they cannot drift apart.
+ */
+
+/**
+ * One folder-like path SEGMENT, decorated for RTL — used for both a top-level numbered
+ * folder (`03-deliverables` → `03-التسليمات-deliverables`, the number leading so the
+ * archive still sorts in the ledger's own order) and a subfolder, which carries no
+ * number (`shot-list` → `قائمة-اللقطات-shot-list`, the Arabic term leading). Returns
+ * `name` UNCHANGED when not RTL or when no Arabic term was supplied for it.
+ */
+export function localizedFolderSegment(
+  name: string,
+  arabicName: string | undefined,
+  rtl: boolean,
+): string {
+  if (!rtl || !arabicName) return name
+  const numbered = /^(\d+)-(.+)$/u.exec(name)
+  if (numbered) {
+    const [, number, word] = numbered
+    return `${number}-${arabicName}-${word}`
+  }
+  return `${arabicName}-${name}`
+}
+
+/**
+ * One FILE leaf name, decorated for RTL — `shot-list.csv` → `قائمة-اللقطات-shot-list.csv`
+ * (the Arabic term leading; `publishEntryFilename` prepends the project's own slug to
+ * this AFTER it runs, exactly as it does for the plain English leaf). Returns `filename`
+ * UNCHANGED when not RTL or when no Arabic term was supplied for it.
+ */
+export function localizedLeaf(filename: string, arabicName: string | undefined, rtl: boolean): string {
+  if (!rtl || !arabicName) return filename
+  return `${arabicName}-${filename}`
+}
+
+/**
+ * The Arabic-PRESERVING counterpart of the ASCII slug `publishFolderName` builds below —
+ * used ONLY for an RTL delivery's own ROOT folder and leaf-name PREFIX (ADR 0107), so an
+ * Arabic project title survives into them instead of slugging away to the honest-but-
+ * generic `project`/`document-N` fallback the ASCII path still uses for English. Mirrors
+ * `publishArchiveFilename`'s own cleaning regex below — the same characters Windows,
+ * macOS and Linux all refuse, plus control characters — but joins the surviving words on
+ * HYPHENS rather than spaces: this name is going into a ZIP ENTRY PATH, where the
+ * studio's own numbered-folder convention already reads on hyphens, not into an OS
+ * download filename (which is what the space-joined form below is for).
+ */
+function arabicPreservingSlug(projectTitle: string): string {
+  const cleaned = projectTitle
+    .trim()
+    .toLowerCase()
+    .replace(/[<>:"/\\|?* -]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .replace(/^[. ]+|[. ]+$/gu, '')
+  if (!cleaned) return ''
+  return cleaned.split(' ').join('-')
+}
+
 /**
  * The archive's root folder name, from the project's own name — and, when a
  * `generatedAt` is given, that day's date (ADR 0086).
@@ -928,19 +1076,29 @@ const DASH = '—'
  * (`research/handoff-packet-naming-conventions.md`), and the reason transfers: two
  * hand-offs of the same project now produce two folders a recipient can tell apart by
  * name alone, without every single leaf filename repeating the same date as noise.
+ *
+ * `rtl` (ADR 0107, default `false` — every existing caller keeps its exact ASCII
+ * behaviour): when true, the project's title is run through the Arabic-PRESERVING slug
+ * above instead, so an Arabic title survives into the root/prefix rather than falling
+ * back to `project`. Still falls back to `fallback` when even that produces nothing
+ * (an empty or punctuation-only title) — the same honest-fallback posture, never
+ * "untitled".
  */
 export function publishFolderName(
   projectTitle: string,
   fallback = 'project',
   generatedAt?: string,
+  rtl = false,
 ): string {
-  const slug = projectTitle
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
+  const slug = rtl
+    ? arabicPreservingSlug(projectTitle)
+    : projectTitle
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
   const base = slug || fallback
   return generatedAt ? `${base}-${publishDateStamp(generatedAt)}` : base
 }
@@ -1203,7 +1361,13 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // A file that sits one level inside the folder heading above (ADR 0086)
                   // says so here, so the path beside the checksum is the REAL path — never
                   // just the leaf name with no way to tell it apart from a sibling.
-                  const shown = file.subfolder ? `${file.subfolder}/${leaf}` : leaf
+                  // The subfolder segment is decorated the SAME way `publishArchive`
+                  // decorates it for the ZIP path (ADR 0107, `localizedFolderSegment`) —
+                  // the leaf itself needs no separate decoration here: `entry.filename`
+                  // above already carries whatever `publishArchive` wrote to disk.
+                  const shown = file.subfolder
+                    ? `${localizedFolderSegment(file.subfolder, file.subfolderArabicName, rtl)}/${leaf}`
+                    : leaf
                   // Per-FILE note first, the item's own note as the fallback (ADR
                   // 0099) — the same RO-Crate/BagIt reasoning `PublishFile.note`'s own
                   // doc comment states: a group note repeated identically against six
@@ -1219,7 +1383,12 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
             )
             .join('\n')
           if (!rows) return ''
-          const path = part.folder ? `${part.folder}/${folder.name}` : folder.name
+          // Decorated with the SAME helper and the SAME `folder.arabicName` field
+          // `publishArchive` reads for the ZIP's own top-level path segment (ADR
+          // 0107) — the load-bearing invariant: this heading and the archive it
+          // describes cannot name the folder two different ways.
+          const localizedFolderName = localizedFolderSegment(folder.name, folder.arabicName, rtl)
+          const path = part.folder ? `${part.folder}/${localizedFolderName}` : localizedFolderName
           const headerCells = [
             `<th scope="col">${escapeHtml(chrome.index.fileHeader)}</th>`,
             `<th scope="col">${escapeHtml(chrome.index.whatItIsHeader)}</th>`,
@@ -1409,22 +1578,34 @@ export interface PublishedArchive {
  * which of them it is (R8's reason, applied one level down).
  */
 export async function publishArchive(options: PublishArchiveOptions): Promise<PublishedArchive> {
-  // TWO names, on purpose (ADR 0086). `slug` is the project's ASCII words alone — it
+  // The packet's own delivery language (ADR 0101) decides whether entry names are
+  // BILINGUAL (ADR 0107) — absent means English, exactly as every packet shipped
+  // before either ADR existed.
+  const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
+  const rtl = language.dir === 'rtl'
+  // TWO names, on purpose (ADR 0086). `slug` is the project's own words alone — it
   // leads every LEAF filename, exactly as it always did, so a file forwarded on its
   // own still says which project it came from without repeating a date on every single
   // name. `root` is the ARCHIVE'S OWN top folder, and it alone carries today's date —
   // Netflix's own IMF naming guidance puts `[Version]_[Date]` in the folder a human
   // browses, not on every file inside it (`research/handoff-packet-naming-
   // conventions.md`) — so two hand-offs of the same project produce two folders a
-  // recipient can tell apart by name alone.
-  const slug = publishFolderName(options.projectTitle)
-  const root = publishFolderName(options.projectTitle, 'project', options.generatedAt)
+  // recipient can tell apart by name alone. Both now carry `rtl`: an RTL delivery's
+  // title survives Arabic-preserved (ADR 0107); an LTR delivery keeps the exact ASCII
+  // slug it always produced.
+  const slug = publishFolderName(options.projectTitle, 'project', undefined, rtl)
+  const root = publishFolderName(options.projectTitle, 'project', options.generatedAt, rtl)
   const many = options.parts.length > 1
   const documentFolders = publishDocumentFolderNames(
     options.parts.map((part) => part.documentTitle),
   )
   const entries: ZipEntry[] = []
   const indexParts: PublishIndexPart[] = []
+
+  // The top-level folder's own Arabic term (ADR 0107), keyed by the SAME `PublishFolder
+  // .name` machinery key `folderOf` below reads — one lookup shared by every part and
+  // every artifact, built once because `options.recipe.folders` does not vary per part.
+  const folderArabicNameOf = new Map(options.recipe.folders.map((folder) => [folder.name, folder.arabicName]))
 
   // Job-scoped items are the whole job's, so they are written ONCE and only from the
   // first chosen document (ADR 0037). The brief is the only one today.
@@ -1438,11 +1619,18 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     const folderOf = new Map<string, string>()
     const subfolderOf = new Map<string, string | undefined>()
     const scopeOf = new Map<string, PublishScope>()
+    // The FILE's own Arabic term(s) (ADR 0107) — for its leaf name and, separately, for
+    // its subfolder (a plain string on `PublishFile`, not a `PublishFolder` object, so
+    // it cannot carry `arabicName` itself and needs this sibling lookup instead).
+    const fileArabicNameOf = new Map<string, string | undefined>()
+    const subfolderArabicNameOf = new Map<string, string | undefined>()
     for (const item of part.items) {
       for (const file of item.files) {
         folderOf.set(file.artifactId, item.folder)
         subfolderOf.set(file.artifactId, file.subfolder)
         scopeOf.set(file.artifactId, item.scope ?? 'document')
+        fileArabicNameOf.set(file.artifactId, file.arabicName)
+        subfolderArabicNameOf.set(file.artifactId, file.subfolderArabicName)
       }
     }
     const manifest: { id: string; filename: string; digest: string }[] = []
@@ -1453,15 +1641,22 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       }
       const job = scopeOf.get(artifact.id) === 'job'
       if (job && writtenJobArtifacts.has(artifact.id)) continue
-      // The project's slug leads every name inside the archive, so a file forwarded on
-      // its own still says which project it belongs to (ADR 0030) — and which document
-      // inside it, once there is more than one (ADR 0037). A job file carries the
-      // project's slug alone, because it is not any one document's.
-      const entryName = publishEntryFilename(job ? slug : prefix, artifact.filename)
+      // The leaf name is decorated BEFORE the project's slug is joined on, exactly as
+      // the English path always joined the slug onto the recipe's own plain leaf name
+      // (ADR 0107) — the project's slug leads every name inside the archive either way,
+      // so a file forwarded on its own still says which project it belongs to (ADR
+      // 0030) — and which document inside it, once there is more than one (ADR 0037). A
+      // job file carries the project's slug alone, because it is not any one document's.
+      const localizedFilename = localizedLeaf(artifact.filename, fileArabicNameOf.get(artifact.id), rtl)
+      const entryName = publishEntryFilename(job ? slug : prefix, localizedFilename)
       // A subfolder is DATA the recipe declared for this artifact (ADR 0086), one level
       // inside its own folder — `03-deliverables/shot-list/`, never a hardcoded list.
       const subfolder = subfolderOf.get(artifact.id)
-      const folderPath = subfolder ? `${folder}/${subfolder}` : folder
+      const localizedFolder = localizedFolderSegment(folder, folderArabicNameOf.get(folder), rtl)
+      const localizedSubfolder = subfolder
+        ? localizedFolderSegment(subfolder, subfolderArabicNameOf.get(artifact.id), rtl)
+        : undefined
+      const folderPath = localizedSubfolder ? `${localizedFolder}/${localizedSubfolder}` : localizedFolder
       const path =
         documentFolder && !job
           ? `${root}/${documentFolder}/${folderPath}/${entryName}`

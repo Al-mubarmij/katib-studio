@@ -1,5 +1,40 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — BILINGUAL ARABIC HAND-OFF FILENAMES + TWO CORRECTED LABELS (ADR 0107),
+gate green.** Owner complaint: an Arabic Hand-off packet's WORDS are all Arabic (ADR
+0101/0102) but its FILE and FOLDER names stayed English regardless. **Owner decision,
+overriding the ASCII-only entry-name rule ADR 0030/0086 shipped:** for an Arabic
+delivery only, every folder and file name inside the ZIP — and the matching heading/path
+on `00-START-HERE.html` — is now BILINGUAL, Arabic term first, then a hyphen, then the
+English word (`قائمة-اللقطات-shot-list.csv`, `03-التسليمات-deliverables/`); the English
+half stays the ASCII fallback the old rule existed to guarantee. Mechanism: two new
+optional fields, `PublishFolder.arabicName`/`PublishFile.arabicName` (plus
+`PublishFile.subfolderArabicName`, since a subfolder is a plain string with no
+`PublishFolder` of its own), populated only by `publishRecipeVocab.ts`'s
+`publishRecipeFor` from a new `filenameTerms` overlay map; two new shared helpers,
+`localizedFolderSegment`/`localizedLeaf` (`publish.ts`), called identically by BOTH
+`publishArchive` (the ZIP paths) and `publishIndexHtml` (the index page's own folder
+headings and per-file path cells) — the load-bearing invariant, so the two can never
+disagree. The project's own title also now survives Arabic-preserved into the root
+folder and leaf prefix for an Arabic delivery (`publishFolderName`'s new `rtl` parameter,
+`arabicPreservingSlug`), instead of falling back to the honest-but-generic `project`.
+Terms transcribed from `docs/studio/research/arabic-video-production-naming-
+conventions.md` (checked 2026-08-23) — ALL owner-verify, like every other Arabic string
+in this catalog. Same pass, two existing Arabic LABELS corrected to the researched
+convention: tags "الوسوم" → YouTube's own official "العلامات"; the script item's label
+"النص" → the creator-register "السكريبت" (the folder's own longer "النص" label is
+unchanged). **English packets stay byte-identical** — `rtl` is false whenever the
+delivery language isn't Arabic, and both new helpers return their ASCII input completely
+unchanged in that case; proved by the full pre-existing `publish.test.ts` suite (66
+tests) passing with zero modified assertions, plus a new explicit equality test built
+from a recipe fixture that DOES carry Arabic term data throughout.
+`PUBLISH_BUILDER_REVISION` `2026-08-23m` → `2026-08-23n`. No vocabulary/pattern/
+precedent row (packet-content filenames, not app UI — `PublishView.tsx` untouched, its
+on-screen checklist stays English-only per ADR 0101's own prior decision). No `FR-U###`
+row moved. `OPEN-QUESTIONS.md`'s "localization filename call" item is now DECIDED. Gate
+green: typecheck, core tests (1088→1100, +12), studio tests (1556, unchanged), lint,
+build, Feature Register, a11y, `git diff --check`. Full record: ADR 0107.
+
 **2026-08-23 — P13 END-TO-END ACCEPTANCE: the YouTube video type works idea → Hand off in
 English AND Arabic, fresh-browser verified (Batch E). No functional defects.** A real
 project taken through the whole flow on my own `studio-verify` server (port 5176, isolated

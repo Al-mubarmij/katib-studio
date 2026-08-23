@@ -27,6 +27,14 @@
  * `deliverablesVocab.ts` and `packages/packs/src/publishChrome.ts` — but, like both of
  * those, it has NOT been checked by a native Arabic speaker. Needs owner verification
  * before a real delivery goes out in Arabic (ADR 0101/0102, `docs/studio/HANDOFF.md`).
+ *
+ * BILINGUAL ENTRY NAMES (ADR 0107, owner directive, 2026-08-23) — a THIRD thing this
+ * overlay now carries, alongside the writer-facing strings above: `filenameTerms`, read
+ * only by `publishRecipeFor`'s new `arabicName`/`subfolderArabicName` assignments below,
+ * which `publish.ts`'s `localizedFolderSegment`/`localizedLeaf` then use to build the
+ * DELIVERED file/folder names — a different question from `folders`/`items` above (what
+ * the writer reads) and answered from `docs/studio/research/arabic-video-production-
+ * naming-conventions.md`, not invented here.
  */
 import type { PublishItem, PublishRecipe } from '@katib/core'
 
@@ -41,6 +49,23 @@ export interface PublishRecipeVocabOverlay {
   fileNotes: Readonly<Record<string, string>>
   /** Same order and length as `recipe.neverIncluded` — applied positionally. */
   neverIncluded: readonly { label: string; reason: string }[]
+  /**
+   * The BILINGUAL entry-name terms (ADR 0107, owner directive) — separate from
+   * `folders`/`items`/`fileNotes` above, which translate what a WRITER reads on the
+   * Hand-off checklist. This is what a RECIPIENT reads in the ZIP's own folder and file
+   * names, so it is keyed differently: `folders` here covers BOTH a top-level
+   * `PublishFolder.name` (`03-deliverables`) AND a `PublishFile.subfolder` string
+   * (`shot-list`) — both are folder-like path SEGMENTS `publish.ts`'s
+   * `localizedFolderSegment` decorates the same way — and `files` covers a
+   * `PublishFile.artifactId`. Absent for a key means that segment stays English in an
+   * Arabic delivery too (e.g. `shorts`, a kept product name, and the writer's own
+   * `04-working-notes` internal files, which the corpus found no settled trade term
+   * for) — never a silently-invented term.
+   */
+  filenameTerms: {
+    folders: Readonly<Record<string, string>>
+    files: Readonly<Record<string, string>>
+  }
 }
 
 /**
@@ -58,7 +83,12 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   },
   items: {
     script: {
-      label: 'النص',
+      // "السكريبت" (creator register), not "النص" — corrected 2026-08-23 (ADR 0107)
+      // against the corpus's own finding (`research/arabic-video-production-naming-
+      // conventions.md`): Arabic YouTube-creator usage settles on the transliteration
+      // for the artifact itself, while "النص" stays correct as the FOLDER's own longer
+      // label just above ("النص — للقراءة والقراءة منه"), left unchanged.
+      label: 'السكريبت',
       note: 'النص الذي يُقرأ منه يوم التصوير، والنص نفسه كمستند يُقرأ على صفحة.',
     },
     'script-sources': {
@@ -67,7 +97,11 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     packaging: {
       label: 'نصوص التغليف',
-      note: 'خيارات العنوان، وكلمات الصورة المصغّرة، والوصف، والفصول، والوسوم، والتعليق المثبَّت.',
+      // "العلامات" — YouTube's own official Arabic help string for "tags" — corrected
+      // 2026-08-23 (ADR 0107) from "الوسوم" (a real but non-official Arabic word for
+      // "tags" generally); the corpus's clearest label correction
+      // (`research/arabic-video-production-naming-conventions.md`, Tags row).
+      note: 'خيارات العنوان، وكلمات الصورة المصغّرة، والوصف، والفصول، والعلامات، والتعليق المثبَّت.',
     },
     'editor-handoff': {
       label: 'تسليم إلى محرر الفيديو',
@@ -115,7 +149,9 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.packaging.thumbnail-text': 'الكلمات التي تُكتب على الصورة المصغّرة.',
     'publish.packaging.description': 'وصف الفيديو.',
     'publish.packaging.chapters': 'أوقات الفصول وعناوينها، جاهزة للصق في الوصف.',
-    'publish.packaging.tags': 'وسوم البحث الخاصة بالفيديو.',
+    // "علامات" — corrected 2026-08-23 (ADR 0107), matching YouTube's own official
+    // Arabic term (see `items.packaging.note` above for the full citation).
+    'publish.packaging.tags': 'علامات البحث الخاصة بالفيديو.',
     'publish.packaging.pinned-comment': 'التعليق المراد تثبيته أسفل الفيديو.',
     'publish.deliverables.shot-list-csv': 'قائمة اللقطات كملف جدول بيانات.',
     'publish.deliverables.shot-list-html': 'قائمة اللقطات نفسها كصفحة يمكن لأي شخص فتحها بنقرة مزدوجة.',
@@ -140,6 +176,60 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
         'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف ◀ نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.',
     },
   ],
+  // ---- bilingual entry-name terms (ADR 0107, owner directive) ---------------------
+  //
+  // Transcribed from `docs/studio/research/arabic-video-production-naming-conventions.md`
+  // (checked 2026-08-23), the owner's chosen register (creator-familiar, e.g. "برومبتر"
+  // over the more formal calque "شاشة التلقين"). ALL OWNER-VERIFY, the same flag as
+  // every other Arabic string in this file — read the corpus entry's own per-term
+  // confidence column before relying on any one of these for a real delivery. Not
+  // exhaustive on purpose: a key with NO entry here (the internal `04-working-notes`
+  // files — no settled trade term was found for them at all — and `shorts`, a kept
+  // product name) stays English even inside an Arabic packet, rather than guessing.
+  filenameTerms: {
+    folders: {
+      '01-script': 'السكريبت',
+      // ⚠ no MENA trade term found for this studio-internal grouping concept — the
+      // corpus's own honest verdict (`filenameTerms.folders` doc comment above);
+      // "التغليف" is a plain, literal composition, not a transcribed idiom.
+      '02-packaging': 'التغليف',
+      // ⚠ same as above — literal, not a transcribed trade term.
+      '03-deliverables': 'التسليمات',
+      '04-working-notes': 'مواد-الكاتب',
+      'shot-list': 'قائمة-اللقطات',
+      'on-screen-text': 'نص-الشاشة',
+      'quote-cards': 'بطاقات-اقتباس',
+      captions: 'الترجمة',
+      pronunciation: 'النطق',
+      // `shorts` deliberately absent: YouTube's own product name, kept as-is
+      // (`research/platform-names-and-trademarks.md`) — decorating it here would
+      // produce the nonsensical `shorts-shorts`.
+    },
+    files: {
+      'publish.script.teleprompter': 'برومبتر',
+      'publish.script.master': 'السكريبت',
+      'publish.script.sources': 'النص-مع-المصادر',
+      'publish.packaging.titles': 'العناوين',
+      'publish.packaging.thumbnail-text': 'نص-المصغرة',
+      'publish.packaging.description': 'الوصف',
+      'publish.packaging.chapters': 'الفصول',
+      'publish.packaging.tags': 'العلامات',
+      'publish.packaging.pinned-comment': 'التعليق-المثبت',
+      // ⚠ studio-specific bundling artifact, no trade term — literal composition.
+      'publish.deliverables.handoff': 'تسليم-المونتاج',
+      'publish.deliverables.shot-list-csv': 'قائمة-اللقطات',
+      'publish.deliverables.shot-list-html': 'قائمة-اللقطات',
+      'publish.deliverables.on-screen-text-csv': 'نص-الشاشة',
+      'publish.deliverables.on-screen-text-html': 'نص-الشاشة',
+      'publish.deliverables.quote-cards-txt': 'بطاقات-اقتباس',
+      'publish.deliverables.quote-cards-html': 'بطاقات-اقتباس',
+      'publish.deliverables.captions': 'الترجمة',
+      'publish.deliverables.pronunciation-csv': 'النطق',
+      'publish.deliverables.pronunciation-html': 'النطق',
+      // `shorts-csv`/`shorts-html` deliberately absent — same "kept" reasoning as the
+      // `shorts` subfolder above.
+    },
+  },
 }
 
 const PUBLISH_RECIPE_VOCAB_CATALOG: Record<string, Record<string, PublishRecipeVocabOverlay>> = {
@@ -188,6 +278,13 @@ export function publishRecipeFor(
     folders: recipe.folders.map((folder) => ({
       ...folder,
       label: overlay.folders[folder.name] ?? folder.label,
+      // The BILINGUAL entry-name term (ADR 0107) — a SEPARATE lookup from `label`
+      // above: `label` is what the writer reads on the on-screen checklist,
+      // `arabicName` is what `publish.ts`'s `localizedFolderSegment` reads to build the
+      // delivered folder's own bilingual name. `undefined` when `filenameTerms.folders`
+      // has no entry for this folder, which leaves that folder's name English even in
+      // an Arabic delivery, exactly as the doc comment on `filenameTerms` states.
+      arabicName: overlay.filenameTerms.folders[folder.name],
     })),
     items: recipe.items.map((item) => {
       const translated = overlay.items[item.id]
@@ -200,6 +297,13 @@ export function publishRecipeFor(
         files: item.files.map((file) => ({
           ...file,
           note: translatedFileNote(file, note, overlay),
+          // Same reasoning as `folders` above, keyed by `artifactId` for the file's own
+          // leaf term, and by `subfolder` (through the SAME `filenameTerms.folders` map
+          // folders use — a subfolder is a folder-like path segment too) for the term
+          // its subfolder decorates to. Both `undefined` when the recipe file has no
+          // entry, or no `subfolder` at all.
+          arabicName: overlay.filenameTerms.files[file.artifactId],
+          subfolderArabicName: file.subfolder ? overlay.filenameTerms.folders[file.subfolder] : undefined,
         })),
       }
     }),

@@ -7,6 +7,8 @@ import {
 import {
   PUBLISH_SERIALIZERS,
   buildPublishRegistry,
+  localizedFolderSegment,
+  localizedLeaf,
   publishArchive,
   publishArchiveFilename,
   publishEntryFilename,
@@ -885,6 +887,188 @@ describe('a file’s own subfolder, when the recipe declares one', () => {
     // otherwise the `shasum` instruction would point at a file that isn’t where it says.
     const index = new TextDecoder().decode(archive.bytes)
     expect(index).toContain('shot-list/why-chernobyl-exploded-shot-list.csv')
+  })
+})
+
+/* ---- bilingual Arabic hand-off filenames (ADR 0107, owner directive) --------------
+ *
+ * `arabicName`/`subfolderArabicName` are set directly on a local recipe fixture here —
+ * exactly the shape `publishRecipeVocab.ts`'s `publishRecipeFor` would produce from its
+ * own `filenameTerms` overlay — because this file proves the core MECHANISM
+ * (`localizedFolderSegment`/`localizedLeaf`, both consumers reading them identically),
+ * not the real Arabic wording. The real catalog's own wiring — and the real strings —
+ * are proved separately in `apps/studio`'s `PublishView.test.tsx`.
+ */
+describe('bilingual Arabic hand-off filenames (ADR 0107)', () => {
+  const AR_LANGUAGE: PublishLanguage = { code: 'ar', dir: 'rtl' }
+
+  const RECIPE_AR: PublishRecipe = {
+    ...RECIPE,
+    folders: RECIPE.folders.map((folder) =>
+      folder.name === '03-deliverables' ? { ...folder, arabicName: 'التسليمات' } : folder,
+    ),
+    items: RECIPE.items.map((item) =>
+      item.id === 'shot-list'
+        ? {
+            ...item,
+            files: item.files.map((file) => ({
+              ...file,
+              subfolder: 'shot-list',
+              arabicName: 'قائمة-اللقطات',
+              subfolderArabicName: 'قائمة-اللقطات',
+            })),
+          }
+        : item,
+    ),
+  }
+
+  async function publishArabic(
+    selection: ReadonlySet<string> = OUT_IDS,
+    projectTitle = 'Why Chernobyl Exploded',
+  ): Promise<{ paths: readonly string[]; index: string }> {
+    const document = makeDocument()
+    const options = { recipe: RECIPE_AR, context: CONTEXT(document), selection }
+    const items = selectedPublishItems(options)
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE_AR.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.packet).not.toBeNull()
+    const packet = assembly.packet as ProductionPacket
+    const archive = await publishArchive({
+      recipe: RECIPE_AR,
+      parts: [{ documentTitle: document.title, packet, items }],
+      projectTitle,
+      generatedAt: NOW,
+      sha256,
+      language: AR_LANGUAGE,
+    })
+    return { paths: archive.paths, index: new TextDecoder().decode(archive.bytes) }
+  }
+
+  it('gives the shot list a bilingual leaf name — Arabic term, hyphen, then the English word', async () => {
+    const { paths } = await publishArabic()
+    expect(paths.some((path) => path.includes('قائمة-اللقطات-shot-list.csv'))).toBe(true)
+  })
+
+  it('decorates the top-level numbered folder — number leads, then Arabic, then the English word', async () => {
+    const { paths } = await publishArabic()
+    expect(paths.some((path) => path.includes('/03-التسليمات-deliverables/'))).toBe(true)
+  })
+
+  it('the index page names the SAME folder heading and file path the ZIP holds — the load-bearing invariant', async () => {
+    const { paths, index } = await publishArabic()
+    const shotListPath = paths.find((path) => path.includes('shot-list.csv'))
+    if (!shotListPath) throw new Error('no shot-list.csv path in the archive')
+    const [, folderSegment, subfolderSegment, leafSegment] = shotListPath.split('/')
+    if (!folderSegment || !subfolderSegment || !leafSegment) throw new Error('unexpected path shape')
+    // The index page's own folder heading names EXACTLY the ZIP's top-level path
+    // segment — `publishArchive` and `publishIndexHtml` both read the SAME
+    // `localizedFolderSegment` helper off the SAME recipe data, so they cannot diverge.
+    expect(index).toContain(`<code>${folderSegment}/</code>`)
+    // ...and its per-file row states EXACTLY the ZIP's own subfolder + leaf name, so a
+    // recipient reading "run shasum on this path" can copy it straight off the page.
+    expect(index).toContain(`${subfolderSegment}/${leafSegment}`)
+  })
+
+  it('leaves a folder undecorated when the recipe has no Arabic term for it', async () => {
+    // `02-packaging` carries no `arabicName` anywhere on this fixture.
+    const { paths } = await publishArabic()
+    expect(
+      paths.some((path) => path.includes('/02-packaging/why-chernobyl-exploded-title-options.txt')),
+    ).toBe(true)
+  })
+
+  it('keeps 00-START-HERE.html’s own name, even in an Arabic delivery', async () => {
+    const { paths } = await publishArabic()
+    expect(paths.some((path) => path.endsWith('/00-START-HERE.html'))).toBe(true)
+  })
+
+  it('preserves an Arabic project title into the root folder and the leaf prefix, instead of the ASCII "project" fallback', async () => {
+    const arabicTitle = 'لماذا انفجرت تشيرنوبل'
+    const { paths } = await publishArabic(new Set(['script']), arabicTitle)
+    expect(paths.some((path) => path.startsWith('لماذا-انفجرت-تشيرنوبل-2026-08-16/'))).toBe(true)
+    expect(paths.some((path) => path.includes('لماذا-انفجرت-تشيرنوبل-teleprompter.txt'))).toBe(true)
+    expect(paths.some((path) => path.includes('project-teleprompter.txt'))).toBe(false)
+  })
+
+  it('an explicit English language produces the exact same archive as no language at all — the bilingual fixture stays completely inert', async () => {
+    const document = makeDocument()
+    const options = { recipe: RECIPE_AR, context: CONTEXT(document), selection: OUT_IDS }
+    const items = selectedPublishItems(options)
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE_AR.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    const packet = assembly.packet as ProductionPacket
+    const bare = await publishArchive({
+      recipe: RECIPE_AR,
+      parts: [{ documentTitle: document.title, packet, items }],
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      sha256,
+    })
+    const explicit = await publishArchive({
+      recipe: RECIPE_AR,
+      parts: [{ documentTitle: document.title, packet, items }],
+      projectTitle: 'Why Chernobyl Exploded',
+      generatedAt: NOW,
+      sha256,
+      language: DEFAULT_PUBLISH_LANGUAGE,
+    })
+    expect(explicit.paths).toEqual(bare.paths)
+    expect(explicit.bytes).toEqual(bare.bytes)
+    // The SAME recipe that produced bilingual names above, with no language and with
+    // explicit English, produces the plain ASCII names ADR 0027/0030/0086 always did —
+    // proving the `arabicName`/`subfolderArabicName` data is inert unless `rtl` is true.
+    // No `quote-cards.txt`: `makeDocument()`'s default document carries no quote-card
+    // screen note, so `publish.deliverables.quote-cards-txt` serializes empty and the
+    // item is dropped, exactly as line ~480 above already establishes for the plain
+    // (non-Arabic) `RECIPE`.
+    expect(bare.paths).toEqual([
+      'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt',
+      'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-master.md',
+      'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-title-options.txt',
+      'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-description.txt',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/shot-list/why-chernobyl-exploded-shot-list.csv',
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/shot-list/why-chernobyl-exploded-shot-list.html',
+      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
+    ])
+  })
+
+  /* ---- the two shared helpers, directly (both `publishArchive` and `publishIndexHtml`
+   * call these exact functions — proved above end to end; this is the unit-level case
+   * coverage for the branches: numbered vs. non-numbered, and the double guard). ---- */
+  describe('localizedFolderSegment / localizedLeaf, directly', () => {
+    it('decorates a numbered folder with the number leading', () => {
+      expect(localizedFolderSegment('03-deliverables', 'التسليمات', true)).toBe('03-التسليمات-deliverables')
+    })
+
+    it('decorates a non-numbered segment (a subfolder) with the Arabic term leading', () => {
+      expect(localizedFolderSegment('shot-list', 'قائمة-اللقطات', true)).toBe('قائمة-اللقطات-shot-list')
+    })
+
+    it('decorates a leaf filename with the Arabic term leading', () => {
+      expect(localizedLeaf('shot-list.csv', 'قائمة-اللقطات', true)).toBe('قائمة-اللقطات-shot-list.csv')
+    })
+
+    it('returns the name unchanged when not RTL, even with an Arabic term supplied', () => {
+      expect(localizedFolderSegment('03-deliverables', 'التسليمات', false)).toBe('03-deliverables')
+      expect(localizedLeaf('shot-list.csv', 'قائمة-اللقطات', false)).toBe('shot-list.csv')
+    })
+
+    it('returns the name unchanged when RTL but no Arabic term was supplied', () => {
+      expect(localizedFolderSegment('04-working-notes', undefined, true)).toBe('04-working-notes')
+      expect(localizedLeaf('brief.txt', undefined, true)).toBe('brief.txt')
+    })
   })
 })
 

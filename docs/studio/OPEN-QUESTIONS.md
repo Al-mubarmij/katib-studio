@@ -418,6 +418,15 @@ translations.
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
+- **The Hand-off packet's localization filename call (ASCII-slug default vs. Arabic)** —
+  named as remaining/open in `HANDOFF.md`'s ★ block after ADR 0104 (which left it
+  untouched) and in ADR 0104's own "what remains" prose, though it was never logged as
+  its own numbered row here. **DECIDED 2026-08-23 (owner directive, ADR 0107): bilingual**
+  — Arabic term first, then a hyphen, then the English word
+  (`قائمة-اللقطات-shot-list.csv`), for an Arabic delivery only; English deliveries stay the
+  plain ASCII names ADR 0030/0086 always produced. Overrides the ASCII-only entry-name
+  rule those two ADRs shipped — recorded as the owner's own decision, not a reversion of
+  it. Full record: ADR 0107.
 - **A4 — the two Material fields, Direct quotation and Rights** — decided 2026-08-21 (CUT
   BOTH) and BUILT 2026-08-23 (ADR 0077), Phase 5's first step. Both fields removed from
   `MaterialItem`/`DocumentSeedContent`/`ProjectTypeSeedContent`. The ADR 0052 quote-card
