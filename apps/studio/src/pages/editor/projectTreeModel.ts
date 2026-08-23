@@ -328,7 +328,7 @@ function countOf(n: number): number | undefined {
  * a second sentence for the same fact.
  */
 const EMPTY_NOTES = {
-  documents: 'No documents yet — File ▸ Add document starts one.',
+  documents: 'No documents yet — File > Add document starts one.',
   sections: 'No sections yet — “Add section” at the end of the page starts one.',
   comments: 'No comments yet — select some writing and add one.',
   reels: 'Nothing marked as a Short yet — mark a moment from the Inspector.',

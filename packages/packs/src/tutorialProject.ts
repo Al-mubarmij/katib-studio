@@ -62,9 +62,9 @@ const TUTORIAL_SECTIONS = [
     body: [
       'Look at the tree: this section appears under "Shorts to cut", and there is a chip beside its heading here. That mark is all a Short is — you decide which moment is worth cutting, and nothing suggests one for you.',
       '',
-      'Open View ▸ Shorts to read only the marked sections, each with its own estimated length. That length is not a new number: it is the same speaking clock the whole script is counted at, scoped to this one section, so the parts add up to the whole.',
+      'Open View > Shorts to read only the marked sections, each with its own estimated length. That length is not a new number: it is the same speaking clock the whole script is counted at, scoped to this one section, so the parts add up to the whole.',
       '',
-      'Deliverables ▸ Shorts export is where you write what goes WITH it — a title, the opening line, a cover line and a description. Hashtags go in the description; every platform folds them in there, so there is no separate field.',
+      'Deliverables > Shorts export is where you write what goes WITH it — a title, the opening line, a cover line and a description. Hashtags go in the description; every platform folds them in there, so there is no separate field.',
       '',
       'Take the mark off from the Inspector on the right, and watch the tree row and the chip go together.',
     ].join('\n'),
@@ -87,11 +87,11 @@ const TUTORIAL_SECTIONS = [
     body: [
       'Everything after the writing is derived from it, so there is nothing to re-type.',
       '',
-      'Packaging counts your title and description against the destination\'s real published limits, and can append the chapters it derives from these very sections. Deliverables turns the same sections into a shot list, on-screen text, quote cards, an untimed caption draft and a read-only page for your editor. File ▸ Hand off writes all of it into one .zip for somebody who does not have this studio — holding your brief, your research and your comments back unless you tick them.',
+      'Packaging counts your title and description against the destination\'s real published limits, and can append the chapters it derives from these very sections. Deliverables turns the same sections into a shot list, on-screen text, quote cards, an untimed caption draft and a read-only page for your editor. File > Hand off writes all of it into one .zip for somebody who does not have this studio — holding your brief, your research and your comments back unless you tick them.',
       '',
-      'Two places worth visiting once: Preferences (⌘,) to tell the studio how fast you actually speak, and Help ▸ Studio help, which has a page on each of the above.',
+      'Two places worth visiting once: Preferences (⌘,) to tell the studio how fast you actually speak, and Help > Studio help, which has a page on each of the above.',
       '',
-      'When you are done here: File ▸ New project ▸ YouTube video, and write something real.',
+      'When you are done here: File > New project > YouTube video, and write something real.',
     ].join('\n'),
   },
 ] as const
@@ -104,11 +104,11 @@ const TUTORIAL_MATERIALS = [
     body: [
       'This is a research material. A source has a title, where it came from, and a body you can paste as much into as you like — a whole paper if you have one.',
       '',
-      'Click this source\'s row under Materials in the tree and it opens at full size in the middle of the screen. Or use View ▸ Read beside to put it in a pane beside the script, which is what you want when you are writing from it.',
+      'Click this source\'s row under Materials in the tree and it opens at full size in the middle of the screen. Or use View > Read beside to put it in a pane beside the script, which is what you want when you are writing from it.',
       '',
-      'To link the script to it: select some words in the script, start Edit ▸ Link to source ▸ Link source passage, then select the words here that they rest on. Both ends survive editing on their own. It is attribution — a record of what you drew on — and never a fact check.',
+      'To link the script to it: select some words in the script, start Edit > Link to source > Link source passage, then select the words here that they rest on. Both ends survive editing on their own. It is attribution — a record of what you drew on — and never a fact check.',
       '',
-      'Once one link exists, the Materials panel will say "1 used · 0 unused", and View ▸ Coverage will show which parts of the page rest on a source. Unused is not a fault; it is a fact about this draft.',
+      'Once one link exists, the Materials panel will say "1 used · 0 unused", and View > Coverage will show which parts of the page rest on a source. Unused is not a fault; it is a fact about this draft.',
     ].join('\n'),
   },
 ] as const

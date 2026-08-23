@@ -589,7 +589,7 @@ function projectStageLabel(
 ): string {
   if (view === 'deliverables' && activeDeliverableId !== null && deliverablesProfile) {
     const child = deliverableNodeFor(deliverablesProfile, activeDeliverableId)
-    if (child) return `${projectViewTitle(view)} ▸ ${child.label}`
+    if (child) return `${projectViewTitle(view)} > ${child.label}`
   }
   return projectViewTitle(view)
 }
@@ -2361,7 +2361,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : 'Deliverables'
       showNotice({
         kind: 'info',
-        text: `Added under Deliverables ▸ ${where}. You are still where you were in the script.`,
+        text: `Added under Deliverables > ${where}. You are still where you were in the script.`,
         action: {
           label: 'Open it',
           // Taking the offer ends it: the notice's owner decides when it goes away
@@ -2405,7 +2405,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Shot list'
     showNotice({
       kind: 'info',
-      text: `Added under Deliverables ▸ ${where}. You are still where you were in the script.`,
+      text: `Added under Deliverables > ${where}. You are still where you were in the script.`,
       action: {
         label: 'Open it',
         run: () => {
@@ -2436,7 +2436,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Translations'
     showNotice({
       kind: 'info',
-      text: `Kept as-is. It is listed under Deliverables ▸ ${where} to keep verbatim. You are still where you were in the script.`,
+      text: `Kept as-is. It is listed under Deliverables > ${where} to keep verbatim. You are still where you were in the script.`,
       action: {
         label: 'Open it',
         run: () => {
@@ -2467,7 +2467,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Pronunciation'
     showNotice({
       kind: 'info',
-      text: `Pronunciation added. It stands after the word in the script, and is listed under Deliverables ▸ ${where}. You are still where you were in the script.`,
+      text: `Pronunciation added. It stands after the word in the script, and is listed under Deliverables > ${where}. You are still where you were in the script.`,
       action: {
         label: 'Open it',
         run: () => {

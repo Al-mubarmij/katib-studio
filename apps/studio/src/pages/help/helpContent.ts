@@ -108,18 +108,18 @@ const GETTING_STARTED: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'The shortest way in: File ▸ New project ▸ YouTube video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
+      text: 'The shortest way in: File > New project > YouTube video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
     },
     {
       kind: 'para',
-      text: 'If you would rather learn by poking at something real, use Help ▸ Open the tutorial project. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
+      text: 'If you would rather learn by poking at something real, use Help > Open the tutorial project. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'You save; the studio does not',
-          note: '⌘S, or File ▸ Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
+          note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
         },
         {
           term: 'Nothing is a form',
@@ -211,7 +211,7 @@ const PIPELINE: HelpPage = {
         },
         {
           term: '5 · Hand off',
-          note: 'File ▸ Hand off writes one .zip holding all of the above in a readable folder, for somebody who does not have this studio. Your brief, your research and your comments are held back unless you tick them.',
+          note: 'File > Hand off writes one .zip holding all of the above in a readable folder, for somebody who does not have this studio. Your brief, your research and your comments are held back unless you tick them.',
         },
       ],
     },
@@ -242,7 +242,7 @@ const WRITING: HelpPage = {
       items: [
         {
           term: 'A section’s role',
-          note: 'Say what a beat IS — hook, context, payoff, sponsor read — from the format’s own list. Set it in Properties ▸ Inspector; the marker beside the heading is a button back to it.',
+          note: 'Say what a beat IS — hook, context, payoff, sponsor read — from the format’s own list. Set it in Properties > Inspector; the marker beside the heading is a button back to it.',
         },
         {
           term: 'A runtime target',
@@ -250,15 +250,15 @@ const WRITING: HelpPage = {
           // video should be checked the Brief, then Packaging, then gave up. Both pages
           // now point at this home, and so does the entry above it, which had said where
           // a role lives since N6 while this one did not.
-          note: 'Say how many minutes you are aiming at and the studio says how many words that is: minutes × your speaking pace × 0.85. The 15% is a labelled allowance for pauses and breaths. Going over is a sentence, never a block. Set it in Properties ▸ Inspector, under Document — it belongs to the script, not to the brief.',
+          note: 'Say how many minutes you are aiming at and the studio says how many words that is: minutes × your speaking pace × 0.85. The 15% is a labelled allowance for pauses and breaths. Going over is a sentence, never a block. Set it in Properties > Inspector, under Document — it belongs to the script, not to the brief.',
         },
         {
           term: 'Two clocks',
-          note: 'The status bar shows reading time and speaking time side by side, which is what catches a script that reads short and plays long. Both are proxies over your words, counted at a stated pace — set your own in Preferences ▸ General.',
+          note: 'The status bar shows reading time and speaking time side by side, which is what catches a script that reads short and plays long. Both are proxies over your words, counted at a stated pace — set your own in Preferences > General.',
         },
         {
           term: 'How wide the page runs',
-          note: 'View ▸ Editor width, or Preferences ▸ Editor: Standard, Wide or Full.',
+          note: 'View > Editor width, or Preferences > Editor: Standard, Wide or Full.',
         },
       ],
     },
@@ -291,14 +291,14 @@ const RESEARCH: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'View ▸ Read beside opens one source in a pane beside the manuscript, so you can read it while you write. The pane is read-only; the manuscript stays the only place you type.',
+      text: 'View > Read beside opens one source in a pane beside the manuscript, so you can read it while you write. The pane is read-only; the manuscript stays the only place you type.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Linking a section to a source',
-          note: 'Edit ▸ Link to source says “this part of the script rests on that source”. It is attribution — a record of what you drew on. It is never a fact check, and nothing here says whether a claim is true.',
+          note: 'Edit > Link to source says “this part of the script rests on that source”. It is attribution — a record of what you drew on. It is never a fact check, and nothing here says whether a claim is true.',
         },
         {
           term: 'Linking exact words',
@@ -310,7 +310,7 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Coverage',
-          note: 'View ▸ Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
+          note: 'View > Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
         },
         {
           term: 'Sourcing and Rights',
@@ -338,23 +338,23 @@ const CRAFT: HelpPage = {
       kind: 'facts',
       items: [
         {
-          term: 'Skim (View ▸ Skim)',
+          term: 'Skim (View > Skim)',
           note: 'Read the piece as its opening lines only — what a reader skimming would take away.',
         },
         {
-          term: 'Shorts (View ▸ Shorts)',
+          term: 'Shorts (View > Shorts)',
           note: 'Read only the sections you marked to become a short, in order, each with its own estimated length.',
         },
         {
-          term: 'Coverage (View ▸ Coverage)',
+          term: 'Coverage (View > Coverage)',
           note: 'Which parts of the page rest on a source. Presence, never a verdict.',
         },
         {
-          term: 'Review writing (View ▸ Review writing)',
+          term: 'Review writing (View > Review writing)',
           note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a comment or a link whose anchor has come loose shows up.',
         },
         {
-          term: 'Rhythm (Shelf ▸ Rhythm)',
+          term: 'Rhythm (Shelf > Rhythm)',
           note: 'The sentence-length strip, and the format’s own timeline of sections, keywords, promises, held beats and shorts.',
         },
         {
@@ -397,7 +397,7 @@ const CRAFT: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'View ▸ Marks controls what the page DRAWS over your words — comment tints, source-link underlines, screen-note anchors. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in Findings.',
+      text: 'View > Marks controls what the page DRAWS over your words — comment tints, source-link underlines, screen-note anchors. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in Findings.',
     },
     /**
      * THE MARKS LEGEND (ADR 0079, MAP-008) — a published colour key beside the toggle
@@ -460,7 +460,7 @@ const CRAFT: HelpPage = {
       items: [
         {
           term: 'Breath mark',
-          note: 'A small "/" after the word where a reader should breathe — the trade\'s own plain stroke for a pause. Not part of View ▸ Marks: it stands beside the writing like the pronunciation guide, and clicking it removes it. Shows on the page and in the teleprompter, the two surfaces you actually read from — a reading cue only, it never changes the runtime clock or the words.',
+          note: 'A small "/" after the word where a reader should breathe — the trade\'s own plain stroke for a pause. Not part of View > Marks: it stands beside the writing like the pronunciation guide, and clicking it removes it. Shows on the page and in the teleprompter, the two surfaces you actually read from — a reading cue only, it never changes the runtime clock or the words.',
         },
       ],
     },
@@ -830,7 +830,7 @@ function handoffPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File ▸ Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. It opens with a double click and needs nothing installed.',
+        text: 'File > Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. It opens with a double click and needs nothing installed.',
       },
       {
         kind: 'para',
@@ -851,8 +851,8 @@ function handoffPage(): HelpPage {
       {
         kind: 'facts',
         items: [
-          { term: 'Project copy (.ktb)', note: 'File ▸ Copy this project to a file (.ktb). Everything, re-importable into this studio with File ▸ Add a Project Copy. For you.' },
-          { term: 'Export', note: 'File ▸ Export. One document as one file, in one shape.' },
+          { term: 'Project copy (.ktb)', note: 'File > Copy this project to a file (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
+          { term: 'Export', note: 'File > Export. One document as one file, in one shape.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
         ],
       },
@@ -873,14 +873,14 @@ const SAVING: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File ▸ Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently.',
+      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File > Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Version history',
-          note: 'Properties ▸ History lists every saved version. You can name a milestone, compare exactly two versions side by side, and branch from any point.',
+          note: 'Properties > History lists every saved version. You can name a milestone, compare exactly two versions side by side, and branch from any point.',
         },
         {
           term: 'Nothing is destroyed by removing it',
@@ -888,7 +888,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'A copy of the whole project',
-          note: 'File ▸ Copy this project to a file writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File ▸ Add a Project Copy reads it back, validating the whole thing before it writes anything.',
+          note: 'File > Copy this project to a file writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File > Add a Project Copy reads it back, validating the whole thing before it writes anything.',
         },
       ],
     },
@@ -920,11 +920,11 @@ const MENUS_AND_KEYS: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Right-click over selected words in the manuscript opens the studio’s own menu. Right-click a plain caret and the browser’s menu appears instead, so spelling suggestions and “Add to dictionary” still work — a page cannot recreate those. Preferences ▸ Editor can turn the studio’s menu off in the writing altogether if you would rather always have the browser’s.',
+      text: 'Right-click over selected words in the manuscript opens the studio’s own menu. Right-click a plain caret and the browser’s menu appears instead, so spelling suggestions and “Add to dictionary” still work — a page cannot recreate those. Preferences > Editor can turn the studio’s menu off in the writing altogether if you would rather always have the browser’s.',
     },
     {
       kind: 'para',
-      text: 'Preferences ▸ Shortcuts lists every key the studio claims. It shows them; it does not rebind them.',
+      text: 'Preferences > Shortcuts lists every key the studio claims. It shows them; it does not rebind them.',
     },
   ],
 }
@@ -960,7 +960,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A YouTube video project holds exactly one Script — the job is one video. File ▸ Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
+        text: 'A YouTube video project holds exactly one Script — the job is one video. File > Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
       },
       {
         kind: 'para',
@@ -990,7 +990,7 @@ function repurposingPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File ▸ Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
+        text: 'File > Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
       },
       {
         kind: 'facts',
@@ -1079,7 +1079,7 @@ const FORMATTING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'A line break inside a paragraph is ⇧⏎ — the line below sits tight against the one above, with no paragraph gap. Plain ⏎ still starts a new paragraph, and it never starts a new section: sections are a decision, made with the + beside one or from Insert ▸ Section.',
+      text: 'A line break inside a paragraph is ⇧⏎ — the line below sits tight against the one above, with no paragraph gap. Plain ⏎ still starts a new paragraph, and it never starts a new section: sections are a decision, made with the + beside one or from Insert > Section.',
     },
   ],
 }
@@ -1099,7 +1099,7 @@ const TELEPROMPTER: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'View ▸ Teleprompter, or the chip at the top of the page, shows the script at prompter size: one complete sentence to a line, a narrow column, and each section under its own bracketed cue. It is a read-only view of the live script — nothing here can be edited, and nothing is a separate copy.',
+      text: 'View > Teleprompter, or the chip at the top of the page, shows the script at prompter size: one complete sentence to a line, a narrow column, and each section under its own bracketed cue. It is a read-only view of the live script — nothing here can be edited, and nothing is a separate copy.',
     },
     {
       kind: 'para',
@@ -1148,7 +1148,7 @@ const PREVIEW: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'View ▸ Preview, or the chip at the top of the page, plays the script through as a mock video frame: the words read past on the speaking clock, and your captions, on-screen text, quote cards and camera-angle calls appear over them at the moment each one is anchored to. It is a read-only view of the live script — nothing here is edited, nothing is a separate copy, and nothing is footage.',
+      text: 'View > Preview, or the chip at the top of the page, plays the script through as a mock video frame: the words read past on the speaking clock, and your captions, on-screen text, quote cards and camera-angle calls appear over them at the moment each one is anchored to. It is a read-only view of the live script — nothing here is edited, nothing is a separate copy, and nothing is footage.',
     },
     {
       kind: 'para',

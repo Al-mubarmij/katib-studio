@@ -219,7 +219,7 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
     act(() => treeRow('Shot list').click())
     const exposed = exposedMainLandmarks()
     expect(exposed).toHaveLength(1)
-    expect(computeAccessibleName(exposed[0]!)).toBe('Deliverables ▸ Shot list')
+    expect(computeAccessibleName(exposed[0]!)).toBe('Deliverables > Shot list')
 
     // Back to the overview: the landmark drops the child's name again.
     act(() => treeRow('Deliverables').click())

@@ -392,7 +392,7 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
       //    `promoteShort` already uses for an act that must not throw you into what it
       //    made, down to the button's wording.
       expect(studio().notice?.text).toBe(
-        `Added under Deliverables ▸ ${where}. You are still where you were in the script.`,
+        `Added under Deliverables > ${where}. You are still where you were in the script.`,
       )
       expect(studio().notice?.action?.label).toBe('Open it')
       // …and it WAITS. A passing notice clears in ten seconds, which is less than a

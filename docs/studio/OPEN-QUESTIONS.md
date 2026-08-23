@@ -327,13 +327,26 @@ row no pointer can reach and no scroll exists. The urgency of this row went up.
 
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 
-`research/pointing-at-a-fact-that-lives-elsewhere.md`: three vendors specify **`>` spaced
-and unbolded** as the separator for a written UI path; `▸` and `»` have zero published
-support, and Google ships an accessible form (`<span aria-label="and then">`) the studio
-has nowhere. The studio already uses `▸` in Preferences, Help, greyed reasons and the
-palette's computed paths — so this is a **studio-wide sourced debt**, not one label's.
-**To close it:** one label-only pass over every path string plus the accessible-form
-decision, in its own unit; not patched per-surface.
+**CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing
+`▸` path separator across the studio (62 occurrences, 11 files — the command palette's
+computed path, Preferences prose and Shortcuts rows, Help content, greyed "why this is
+disabled" reasons, Deliverables notices, the runtime-target pointer, and two surfaces
+found beyond this row's own named list: the tutorial project's own seeded script text
+and one Hand-off screen reason) now reads `>` spaced and unbolded, the form Microsoft,
+Google and Apple all independently specify. Code comments and test labels using `▸` as
+internal shorthand were left untouched on purpose, and so was `MenuBar.tsx`'s submenu
+disclosure chevron (confirmed a chevron, not a path separator).
+
+**Still open — the one thing this pass deliberately did not build:** Google's
+accessible form, `<span aria-label="and then">></span>`, so a screen reader does not
+read "Menu > Go To > Folders" as "Menu Go To Folders" (Microsoft's own named risk). That
+is a rendering refactor, not a label change, and needs its own unit.
+
+**A related finding, flagged not fixed:** an Arabic string
+(`packages/packs/src/publishRecipeVocab.ts:176`) uses a different, RTL-mirrored glyph
+(`◀`) for the identical job. No source read for ADR 0108 addresses RTL/Arabic breadcrumb
+convention, so it was left alone rather than guessed at, and spawned as its own research
+task.
 
 _(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
 arrived exactly as the row predicted, and `revealInProperties` now carries all four.

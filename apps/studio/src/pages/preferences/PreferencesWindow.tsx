@@ -62,7 +62,7 @@ import {
  */
 export interface ShortcutRow {
   id: string
-  /** The command's menu path, joined: 'File', 'File ▸ Move to', … */
+  /** The command's menu path, joined: 'File', 'File > Move to', … */
   path: string
   /** The command's own label, which may name the open document. */
   label: string
@@ -358,7 +358,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(editorWidth) => setPreferences({ editorWidth })}
               />
               <p className="w-note pw-note">
-                The same setting as View ▸ Editor width — changing it in either place
+                The same setting as View &gt; Editor width — changing it in either place
                 changes it in both.
               </p>
               <ChoiceGroup<TextSizeId>
@@ -373,7 +373,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(textSize) => setPreferences({ textSize })}
               />
               <p className="w-note pw-note">
-                The same setting as View ▸ Text size — changing it in either place changes
+                The same setting as View &gt; Text size — changing it in either place changes
                 it in both.
               </p>
               <ChoiceGroup<RightClickChoice>
@@ -487,8 +487,8 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
               <dl className="pw-facts">
                 <dt className="w-label pw-fact-term">You save</dt>
                 <dd className="w-note pw-fact-note">
-                  ⌘S, or File ▸ Save. It writes durably and records a version at the same
-                  time, so every save is also a point you can go back to in Properties ▸
+                  ⌘S, or File &gt; Save. It writes durably and records a version at the same
+                  time, so every save is also a point you can go back to in Properties &gt;
                   History.
                 </dd>
                 <dt className="w-label pw-fact-term">The studio backs up in between</dt>
@@ -508,7 +508,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                   No autosave, no backup folder and no backup frequency. Scrivener has all
                   three; this studio deliberately does not, because an interval to set is
                   the first half of saving behind your back. To keep a copy somewhere else,
-                  use File ▸ Copy this project to a file, which writes one <code>.ktb</code> file holding
+                  use File &gt; Copy this project to a file, which writes one <code>.ktb</code> file holding
                   the whole project.
                 </dd>
               </dl>

@@ -74,9 +74,9 @@ export function fuzzyMatchScore(query: string, target: string): number | null {
   return 100 + (ti - first)
 }
 
-/** The menu path a command lives at, for display: ['File', 'Move to'] → 'File ▸ Move to'. */
+/** The menu path a command lives at, for display: ['File', 'Move to'] → 'File > Move to'. */
 function groupPath(command: Command): string {
-  return command.menu.join(' ▸ ')
+  return command.menu.join(' > ')
 }
 
 /**

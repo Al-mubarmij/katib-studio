@@ -654,7 +654,7 @@ const REGISTRY: CommandEntry[] = [
           group: 'document',
           ...NOT_BUILT_YET(
             inEditor(ctx)
-              ? 'Make another project first — File ▸ New project.'
+              ? 'Make another project first — File > New project.'
               : 'Open a project first.',
           ),
           run: () => {},
@@ -1920,7 +1920,7 @@ export function buildShortcutRows(
     if (!command.shortcut || command.menu.length === 0) continue
     rows.push({
       id: command.id,
-      path: command.menu.join(' ▸ '),
+      path: command.menu.join(' > '),
       label: commandLabel(command, ctx),
       keys: formatShortcut(command.shortcut),
     })

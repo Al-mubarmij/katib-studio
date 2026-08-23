@@ -38,7 +38,7 @@ export const RUNTIME_TARGET_LABEL = 'Runtime target'
  * have; the control beside it supplies that name.
  */
 export const RUNTIME_TARGET_HOME =
-  'How long it should run is set with the script — Properties ▸ Inspector, under Document.'
+  'How long it should run is set with the script — Properties > Inspector, under Document.'
 
 /** The control's whole accessible name: it must still say what it does out of context. */
 export const RUNTIME_TARGET_SHOW = `Show the ${RUNTIME_TARGET_LABEL.toLowerCase()}`

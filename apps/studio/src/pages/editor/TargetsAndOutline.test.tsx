@@ -184,7 +184,7 @@ describe('the runtime target (ADR 0026)', () => {
     // The pointer's control must name this exact row, or a rename would leave two
     // surfaces sending writers to something that no longer exists.
     expect(RUNTIME_TARGET_SHOW.toLowerCase()).toContain(RUNTIME_TARGET_LABEL.toLowerCase())
-    expect(RUNTIME_TARGET_HOME).toContain('Properties ▸ Inspector')
+    expect(RUNTIME_TARGET_HOME).toContain('Properties > Inspector')
   })
 
   it('turns a runtime goal into a word budget, and states it in the status bar', async () => {

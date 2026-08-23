@@ -1,5 +1,29 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — THE `▸` → `>` PATH-SEPARATOR SWEEP (ADR 0108), gate green.** Closes
+`OPEN-QUESTIONS.md` §B7e: the corpus (`research/pointing-at-a-fact-that-lives-elsewhere.md`)
+found `▸` and `»` have zero published backing as a UI path separator, while Microsoft,
+Google and Apple all independently specify a spaced, unbolded `>`. Every RENDERED
+writer-facing path string was found and changed — 62 occurrences across 11 files: the
+command palette's computed path, Preferences ▸ Shortcuts rows and prose, Help content (35),
+the greyed "Move to" reason, four Deliverables notices plus the landmark name, the
+runtime-target pointer, the empty-documents note, a Craft notice, and — found beyond the
+corpus's named list by auditing every `▸` in the repo, not only the named surfaces — the
+tutorial project's own seeded script/material text (10) and one Hand-off screen reason
+(app-UI only; confirmed no packet serializer touched, so `PUBLISH_BUILDER_REVISION` is
+unchanged). ~180 code-comment and test-label `▸` occurrences are internal shorthand,
+never rendered, and were deliberately left untouched, as was `MenuBar.tsx`'s submenu
+disclosure chevron (confirmed a chevron, not a path separator). Six test assertions that
+hard-coded or recomputed the old separator were updated in the same commit. One related
+finding, NOT fixed here: an Arabic string (`publishRecipeVocab.ts:176`) uses a different,
+mirrored glyph (`◀`) for the same job — no source in this pass addresses RTL convention,
+so it is flagged as its own research task rather than guessed at. The accessible
+`aria-label="and then"` form (Google's own recipe) stays deferred, named in §B7e as the
+one remaining follow-up. No vocabulary/pattern/precedent/standingProse row, no `FR-U###`
+row moved. Gate green: typecheck, core tests (1100, unchanged), studio tests (1556,
+unchanged), lint, build, Feature Register, a11y, `git diff --check`. Full record: ADR
+0108.
+
 **2026-08-23 — BILINGUAL ARABIC HAND-OFF FILENAMES + TWO CORRECTED LABELS (ADR 0107),
 gate green.** Owner complaint: an Arabic Hand-off packet's WORDS are all Arabic (ADR
 0101/0102) but its FILE and FOLDER names stayed English regardless. **Owner decision,

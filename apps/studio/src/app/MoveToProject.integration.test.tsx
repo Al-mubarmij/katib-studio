@@ -312,7 +312,7 @@ describe('File ▸ Move to — the document changes job', () => {
     const trigger = menuRow('Move to')
     expect(trigger).toBeDefined()
     expect(trigger?.getAttribute('aria-disabled')).toBe('true')
-    expect(trigger?.getAttribute('title')).toBe('Make another project first — File ▸ New project.')
+    expect(trigger?.getAttribute('title')).toBe('Make another project first — File > New project.')
     // Greyed means it cannot be opened, not that it cannot be read or focused.
     act(() => trigger?.click())
     expect(document.querySelector('.ed-menu-flyout')).toBeNull()

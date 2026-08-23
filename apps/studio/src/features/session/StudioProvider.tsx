@@ -2656,7 +2656,7 @@ export function StudioProvider({
           return cur
         }
         writeSavedLines(next)
-        setNotice(infoNotice('Line saved. It will come back to you in Craft ▸ Memory.'))
+        setNotice(infoNotice('Line saved. It will come back to you in Craft > Memory.'))
         return next
       })
     },

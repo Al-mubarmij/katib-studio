@@ -304,7 +304,7 @@ describe('buildCommandGroups', () => {
     expect(groups.length).toBeGreaterThan(1)
     for (const group of groups) {
       for (const row of group.rows) {
-        expect(row.command.menu.join(' ▸ ')).toBe(group.path)
+        expect(row.command.menu.join(' > ')).toBe(group.path)
       }
     }
   })
@@ -321,7 +321,7 @@ describe('buildCommandGroups', () => {
     expect(narrowed.length).toBeGreaterThan(0)
     expect(narrowed.length).toBeLessThanOrEqual(all.length)
     for (const row of narrowed) {
-      const path = row.command.menu.join(' ▸ ')
+      const path = row.command.menu.join(' > ')
       expect(fuzzyMatchScore(query, `${path} ${row.label}`)).not.toBeNull()
     }
   })
