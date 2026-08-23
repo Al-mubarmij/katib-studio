@@ -29,6 +29,9 @@ import './properties.css'
  * Navigator and the Shelf, which is what stopped this dock being a junk drawer.
  * Collapsible from its header (mirrors View ▸ Show properties) and resizable from its
  * inline-start edge.
+ *
+ * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
+ * panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel form.
  */
 export type PropertiesTab = 'inspector' | 'history' | 'craft'
 

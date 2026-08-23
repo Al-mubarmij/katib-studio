@@ -132,6 +132,9 @@ import './editor.css'
  * control to reach once the dock is open on the right tab. The first three are the
  * original hand-copied callers, converged; the last two are the marked-range clicks
  * that made a fourth copy due.
+ *
+ * Precedent: ADR 0013 (workspace law); composite risk, not a verdict risk — see
+ * reference/p11-grounding-2026-08-23.md.
  */
 type PropertiesRevealTarget =
   | { kind: 'role'; sectionId: string }

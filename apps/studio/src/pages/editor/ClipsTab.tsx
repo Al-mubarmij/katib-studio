@@ -20,6 +20,9 @@ import './clips.css'
  *
  * It shows nothing but a plain sentence when nothing is marked: a marker panel with no
  * markers is not a problem to report, it is just a panel with nothing in it yet.
+ *
+ * Precedent: research/marker-panels-and-selects-reels.md — Premiere's Markers panel and
+ * Final Cut's Keyword Collections browser, the flat marker-list form this tab transcribes.
  */
 interface ClipsTabProps {
   /** Every section of the piece, in document order. The tab picks out the marked ones. */

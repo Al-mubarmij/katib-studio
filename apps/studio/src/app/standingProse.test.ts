@@ -74,31 +74,31 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 82,
+    line: 85,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 144,
+    line: 149,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 277,
+    line: 282,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 300,
+    line: 305,
     classes: 'w-note ed-craft-lede',
     reason: 'The scene card’s two questions, named — a field-group qualifier, not general explanation (census).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 454,
+    line: 459,
     classes: 'w-note ed-craft-note',
     reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
@@ -131,20 +131,20 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 404,
+    line: 408,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 413,
+    line: 417,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1291,
+    line: 1295,
     classes: 'w-note ed-insp-note',
     reason: 'The Two Clocks method line — ADR 0034 §5’s own named example of a value qualifier that stays.',
   },
@@ -181,14 +181,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
-    line: 88,
+    line: 91,
     classes: 'w-note ed-node-view__blurb',
     reason:
       'The whole component IS an honestly-empty state (its own file header: "for a project view whose DATA this project does not have") — a component-level empty state the JSX-local guard cannot see, only a caller\'s choice of WHICH view to mount.',
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
-    line: 89,
+    line: 92,
     classes: 'w-note ed-node-view__note',
     reason: 'Same component-level empty state as the row above — the reason a project type has nothing here.',
   },
@@ -252,7 +252,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/help/HelpWindow.tsx',
-    line: 71,
+    line: 76,
     classes: 'w-note hw-source',
     reason: 'Help rendering a page’s own "source" block — this IS destination 2 (ADR 0034), not an instance of the violation.',
   },
@@ -264,19 +264,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 121,
+    line: 125,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 188,
+    line: 192,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 189,
+    line: 193,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },

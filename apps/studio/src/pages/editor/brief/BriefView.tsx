@@ -30,6 +30,9 @@ import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
  * document-ownership to avoid, answered rather than re-argued. A brief a project has
  * never had is read forward from its documents, so an existing project opens showing
  * the lines the writer already wrote, and nothing on disk is rewritten until they type.
+ *
+ * Precedent: ADR 0026 — the pack-declared optional-fields brief form this view
+ * transcribes: no wizard, no required field, no completeness meter.
  */
 interface BriefViewProps {
   profile: BriefProfile

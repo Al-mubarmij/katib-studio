@@ -13,6 +13,9 @@ import { roleLabel } from './InspectorTab'
  * row leaving skim and scrolling that section into view.
  *
  * Rows are real buttons, so the lens is fully keyboard-operable.
+ *
+ * Precedent: research/outline-and-overview-views.md — Scrivener's Outliner/Corkboard
+ * and Google Docs' Outline, the collapsed read-only overview form this lens transcribes.
  */
 interface SkimViewProps {
   sections: Section[]

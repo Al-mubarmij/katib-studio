@@ -79,6 +79,63 @@ const CENSUS: readonly string[] = [
   // a plain list of conditions, each with a ready/not-ready state, cited in the file
   // head against `reference/p8-grounding-2026-08-23.md`.
   'pages/editor/publish/PublishView.tsx',
+  // The sentence-rhythm bar strip (P11, ADR 0100) — the 2026-08-22 pass's "UNPRECEDENTED"
+  // verdict was reversed by fresh discovery: ProWritingAid's Sentence Length Report ships
+  // the exact idiom (one bar per sentence, document order, click-to-locate), cited in the
+  // corpus's own 2026-08-23 section. Neutral-colour bars stay a deliberate ADR 0004
+  // divergence from that report family's colour-as-verdict convention.
+  'pages/editor/RhythmTab.tsx',
+  // The remaining P11 de-personalization-finish closures (ADR 0100) — the 2026-08-23
+  // grounding pass (reference/p11-grounding-2026-08-23.md) re-counted every file the
+  // 2026-08-22 pass had already researched, confirmed each corpus entry still exists on
+  // disk, and this build added the `Precedent:` line each row below cites in its own
+  // file head. Marker panel (Premiere Markers / Final Cut Keyword Collections):
+  'pages/editor/ClipsTab.tsx',
+  // Per-material used/unused finding, extended to per-section coverage:
+  'pages/editor/CoverageView.tsx',
+  // Sudowrite's Brainstorm/Story Bible for Method/Ideate — MIXED: Memory's own bookmarks/
+  // reading-list precedent (Safari Reading List, Pocket) is named in the corpus entry but
+  // not yet independently checked, and the file's own head comment says so honestly.
+  'pages/editor/CraftTab.tsx',
+  // Notion's Trash — searchable, restorable tray:
+  'pages/editor/CutsTab.tsx',
+  // ADR 0013's workspace law, with a composite-risk caveat: at 3,600+ lines the shell also
+  // houses individually-invented-risk sub-widgets no mechanical guard can see past this
+  // file's head comment — a future control-by-control pass, not closed by this line.
+  'pages/editor/EditorPage.tsx',
+  // VS Code / JetBrains / Visual Studio's jumpable, filterable Problems list:
+  'pages/editor/FindingsPanel.tsx',
+  // After Effects' Properties panel / Premiere's Effect Controls (also cited on
+  // PropertiesPanel.tsx below — the same convention grounds both docks):
+  'pages/editor/InspectorTab.tsx',
+  // VS Code / Xcode / Final Cut Pro's dock-chrome and panel-cluster conventions:
+  'pages/editor/NavigatorDock.tsx',
+  // The honest-absence empty-state card form:
+  'pages/editor/ProjectNodeView.tsx',
+  'pages/editor/PropertiesPanel.tsx',
+  // The editorial "stringout" / "selects reel" (marked moments played continuous, in order):
+  'pages/editor/ReelsLens.tsx',
+  // Scrivener's Outliner/Corkboard and Google Docs' Outline:
+  'pages/editor/SkimView.tsx',
+  // GitHub's unified diff view and the HTML `<ins>`/`<del>` convention:
+  'pages/editor/VersionComparisonLens.tsx',
+  // Google Docs' named-version naming/restore, combined with a Git-style commit graph —
+  // a real synthesis of two precedents, flagged in the file head for a quick owner look.
+  'pages/editor/VersionsTab.tsx',
+  // ADR 0026's pack-declared optional-fields brief form:
+  'pages/editor/brief/BriefView.tsx',
+  // No-per-panel-help-link convention (VS Code's Output/Problems/Terminal, Docs, Sheets,
+  // Slides), plus the shot-list/on-screen-text entries covering the views it gathers:
+  'pages/editor/deliverables/HandoffView.tsx',
+  // The labelled-drawing/slot form (never a finished graphic), extensively confirmed,
+  // including the 2026-08-22 ADR 0052 as-shipped record:
+  'pages/editor/deliverables/ScreenNotesView.tsx',
+  // Notion's Help & Support panel / Intercom/Zendesk's embeddable-widget convention —
+  // correcting an earlier over-attribution to "VS Code" specifically:
+  'pages/help/HelpWindow.tsx',
+  // Confirmed against live Adobe/Literature & Latte/VS Code sources, with one correction
+  // folded into the file head: Premiere ships sixteen categories, not fifteen:
+  'pages/preferences/PreferencesWindow.tsx',
 ]
 
 /**
@@ -89,28 +146,7 @@ const CENSUS: readonly string[] = [
  * A row whose file has ALREADY gained a `Precedent:` line is stale and fails — delete
  * it and move the file up.
  */
-const EXCEPTIONS: readonly string[] = [
-  'pages/editor/ClipsTab.tsx',
-  'pages/editor/CoverageView.tsx',
-  'pages/editor/CraftTab.tsx',
-  'pages/editor/CutsTab.tsx',
-  'pages/editor/EditorPage.tsx',
-  'pages/editor/FindingsPanel.tsx',
-  'pages/editor/InspectorTab.tsx',
-  'pages/editor/NavigatorDock.tsx',
-  'pages/editor/ProjectNodeView.tsx',
-  'pages/editor/PropertiesPanel.tsx',
-  'pages/editor/ReelsLens.tsx',
-  'pages/editor/RhythmTab.tsx',
-  'pages/editor/SkimView.tsx',
-  'pages/editor/VersionComparisonLens.tsx',
-  'pages/editor/VersionsTab.tsx',
-  'pages/editor/brief/BriefView.tsx',
-  'pages/editor/deliverables/HandoffView.tsx',
-  'pages/editor/deliverables/ScreenNotesView.tsx',
-  'pages/help/HelpWindow.tsx',
-  'pages/preferences/PreferencesWindow.tsx',
-]
+const EXCEPTIONS: readonly string[] = []
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

@@ -14,6 +14,10 @@ interface VersionComparisonLensProps {
  * below it — two readings of one fact, one of them unreadable. `isMilestone` is the
  * Versions tab's own already-correct check (`VersionsTab.tsx`); a named milestone still
  * shows its name, an auto-save shows only the one, human date.
+ *
+ * Precedent: research/trash-and-version-history-patterns.md — GitHub's unified diff
+ * view and the HTML `<ins>`/`<del>` convention, the inline two-version diff this
+ * lens transcribes.
  */
 function versionFact(version: DocumentVersion, label: 'A' | 'B') {
   return (

@@ -14,6 +14,12 @@ import { analyzeRhythm, type RhythmStats, type SectionRhythm } from './rhythm'
  * It is a neutral VISUALISATION, never a verdict (ADR 0004): no colour-coded
  * "good/bad", no score — one soft colour for every bar, only height varies. The writer
  * reads the shape and decides; the tool never tells them it is wrong.
+ *
+ * Precedent: research/sentence-rhythm-visualization.md, 2026-08-23 section — ProWritingAid's
+ * Sentence Length Report ships the exact idiom (one bar per sentence, document order, the
+ * same "flat = robotic / varied = music" reading this file's own comment already used). Its
+ * neutral, single-colour bars are a deliberate ADR-0004 divergence from that report family's
+ * own colour-as-verdict convention, not a gap to close toward the source.
  */
 interface RhythmTabProps {
   /** The manuscript's sections, read straight from the active document. */

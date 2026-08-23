@@ -70,6 +70,10 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * section (the writer's caret/last deliberate pick — not the scroll position) and
  * shows plain, labelled facts about it, then the whole-document overview beneath.
  * No scores, no colour verdicts (ADR 0004) — every value is an honest, labelled proxy.
+ *
+ * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
+ * panel and Premiere's Effect Controls, the stacked collapsible selection-driven form
+ * this tab transcribes.
  */
 interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */

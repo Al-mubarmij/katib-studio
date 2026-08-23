@@ -44,6 +44,10 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  *
  * Each clip's heading has a quiet "Open" that leaves the lens and drops the writer into
  * that section in the editable page, so a read-through can turn straight back into work.
+ *
+ * Precedent: research/marker-panels-and-selects-reels.md — the editorial "stringout" /
+ * "selects reel" (marked moments played back continuous, in order), the form this
+ * lens transcribes.
  */
 interface ReelsLensProps {
   /** Leave the lens and reveal this section in the editable manuscript. */

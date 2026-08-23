@@ -27,6 +27,9 @@ import { roleLabel } from './InspectorTab'
  * A finding is an honest observation, never a grade (ADR 0004): a plain kind, a plain
  * sentence, the offending words, and where they are. No scores, no colour verdicts —
  * the chips count, they do not judge.
+ *
+ * Precedent: research/bottom-panels-across-studios.md — a jumpable, filterable Problems
+ * list is the VS Code / JetBrains / Visual Studio convention this panel transcribes.
  */
 
 /** One promise still waiting for its payoff — a row in the Promises category. */

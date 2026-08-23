@@ -1,5 +1,36 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P11 DE-PERSONALIZATION FINISH COMPLETE (ADR 0100), built standalone in its
+own worktree, gate green.** Two things, per `reference/p11-grounding-2026-08-23.md`.
+**(1) RhythmTab's verdict REVERSED.** A fresh discovery pass (not a re-check of a
+pre-picked candidate) found ProWritingAid's Sentence Length Report ships the exact idiom
+RhythmTab does — one bar per sentence, document order, click-to-locate, the same
+"flat = robotic / varied = music" reading RhythmTab's own header already used
+independently. `RhythmTab.tsx` gained a `Precedent:` line citing
+`research/sentence-rhythm-visualization.md`'s new 2026-08-23 section and moved from
+`precedents.test.ts`'s `EXCEPTIONS` to its `CENSUS`. No UI reshape: placement (Panel vs.
+pull-on-demand) and click-to-jump stay open, named follow-ups, not decided here. Neutral,
+single-colour bars stay exactly as shipped — a deliberate ADR 0004 divergence from
+ProWritingAid's colour-as-verdict convention. **(2) The remaining 19 exceptions all
+closed.** Every file `precedents.test.ts`'s `EXCEPTIONS` list still held got a
+`Precedent:` head-comment line citing the real, on-disk corpus entry or ADR the
+2026-08-23 grounding pass named, and moved to `CENSUS`. Three needed more than a plain
+citation: **CraftTab.tsx** (MIXED — Method/Ideate cite Sudowrite cleanly, Memory's own
+precedent is named but not independently checked, stated honestly in the comment, not
+papered over); **EditorPage.tsx** (ADR 0013 + a stated composite-risk caveat — the shell
+is grounded, its many sub-widgets are not individually provable by this guard);
+**VersionsTab.tsx** (Google Docs naming/restore + a Git-style graph — a real synthesis
+of two precedents, flagged for a quick owner look, not claimed fully settled). Two
+files' own self-citations were CORRECTED, not just extended: **HelpWindow.tsx**
+("VS Code's shape" → Notion's Help & Support panel / Intercom-Zendesk convention, per
+the corpus's own finding) and **PreferencesWindow.tsx** ("fifteen" Premiere categories →
+sixteen, the confirmed live count). `precedents.test.ts`'s `EXCEPTIONS` array is now
+EMPTY. `vocabulary.test.ts`/`patterns.test.ts`/`studio:a11y` untouched (no JSX, no
+behaviour changed — head-comment citations and two markdown corpus files only).
+Display/comment-only: **no `FR-U###` row moved, `PUBLISH_BUILDER_REVISION` unchanged.**
+Gate green: typecheck (all workspaces), core tests, studio tests, lint, build, Feature
+Register (digest unchanged), `studio:a11y`, `git diff --check`. Full record: ADR 0100.
+
 **2026-08-23 — P7 FEATURE C COMPLETE: BREATH-MARK TELEPROMPTER DISPLAY + CUE (ADR 0091,
 all three pieces), built standalone, gate green.** Closed the two things piece 2 left
 open. (1) The breath mark now shows in the teleprompter, reached the SAME way the

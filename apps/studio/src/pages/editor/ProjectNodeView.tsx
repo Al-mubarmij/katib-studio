@@ -13,6 +13,9 @@ import { type ProjectViewId } from './projectTreeModel'
  * It is honestly empty: it names what the view is for and says plainly why this
  * project has nothing in it. No invented fields, no dead controls, no placeholder data
  * that could be mistaken for the writer's own (ADR 0004).
+ *
+ * Precedent: research/empty-states-and-honest-absence.md — the honest-absence card
+ * form this view transcribes.
  */
 interface ProjectNodeViewProps {
   view: ProjectViewId

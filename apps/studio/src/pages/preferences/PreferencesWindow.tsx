@@ -6,7 +6,7 @@
  * Ulysses, VS Code and Premiere all use a windowed, categorised surface; Shortcuts is
  * its own category in every one of them and is never folded into General; and Backup is
  * its own where an app has one at all. What this studio does NOT copy is Premiere's
- * fifteen categories — Ulysses' two is nearer the honest size, and a category here
+ * sixteen categories — Ulysses' two is nearer the honest size, and a category here
  * exists only when there is something real behind it.
  *
  * EVERY CONTROL ON THIS WINDOW ACTS ON SOMETHING THAT ALREADY EXISTED. Nothing was
@@ -22,6 +22,10 @@
  *  · Shortcuts is a read of the command registry, needing no new data at all,
  *  · Backups states what the studio already does and offers no control, because a
  *    frequency knob would be the first brick of the autosave ADR 0011 refuses.
+ *
+ * Precedent: research/settings-window-categorization.md — confirmed against live Adobe/
+ * Literature & Latte/VS Code sources, with one correction folded in above: Premiere ships
+ * sixteen categories, not fifteen.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {

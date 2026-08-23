@@ -2,10 +2,10 @@
  * THE HELP HOME — searchable in-app pages, reopenable any time (N6, ADR 0034;
  * Feature Register `FR-U229`).
  *
- * VS Code's shape, in this studio's own terms: a real page rather than a popup,
- * reachable from the Help menu and from the command palette whenever the writer wants
- * it, never fired at them once on first launch and then gone. A search box narrows the
- * list on the left; the page itself fills the right.
+ * The in-app help-centre shape, in this studio's own terms: a real page rather than a
+ * popup, reachable from the Help menu and from the command palette whenever the writer
+ * wants it, never fired at them once on first launch and then gone. A search box
+ * narrows the list on the left; the page itself fills the right.
  *
  * IT IS NAVIGATION, NOT TABS. Preferences next door uses the APG Tabs pattern, because
  * five fixed categories with one panel each is exactly what tabs are for. This is a
@@ -15,6 +15,11 @@
  *
  * The pages themselves are in `helpContent.ts`, and seven of them are built from the
  * packs so they cannot drift from what the studio actually does.
+ *
+ * Precedent: research/in-app-help-browsing-patterns.md — Notion's Help & Support panel
+ * and the Intercom/Zendesk embeddable-widget convention (search-narrowed list, content
+ * beside it); an earlier version of this comment over-attributed the shape to "VS
+ * Code" specifically, corrected here per that entry's own finding.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'

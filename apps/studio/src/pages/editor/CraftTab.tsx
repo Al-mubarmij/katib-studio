@@ -40,6 +40,11 @@ import './craft.css'
  * caption underneath. No trademarked or branded method title appears anywhere a writer
  * can read it — not as a name, not as a beat, not in help text. The catalogue and the
  * beat names live in `@katib/core`'s `craft.ts`, where a test enforces it.
+ *
+ * Precedent: research/craft-assistant-panels.md — Method and Ideate transcribe
+ * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
+ * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
+ * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
  */
 
 type CraftSubTab = 'method' | 'ideate' | 'memory'

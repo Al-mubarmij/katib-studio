@@ -31,6 +31,10 @@ import { type DeliverablesViewProps } from './DeliverablesView'
  * It also invents nothing. A section with no shot row shows no shot row. The captions
  * are labelled untimed here as loudly as they are in their own view, because this is
  * the page most likely to be read by somebody who did not write the script.
+ *
+ * Precedent: research/view-headers-and-standing-explainers.md — the no-per-panel-link
+ * convention this page's own header already follows (cited above), alongside the
+ * shot-list and on-screen-text entries covering the views this page gathers.
  */
 
 interface HandoffViewProps extends DeliverablesViewProps {

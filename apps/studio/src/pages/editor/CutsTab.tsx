@@ -15,6 +15,9 @@
  * document + `restoreTake`), so this second group needs no new props threaded through
  * from above. Putting one back restores it as an alternate take (`restoreTake` flips it
  * back to `kept`) — it never lands in the body.
+ *
+ * Precedent: research/trash-and-version-history-patterns.md — Notion's Trash, the
+ * searchable, restorable tray this tab transcribes.
  */
 import { useMemo, useState } from 'react'
 import { type DocTakes, type Section, type Take } from '@katib/core'

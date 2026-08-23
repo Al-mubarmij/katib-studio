@@ -40,6 +40,10 @@ import { exportLabelsFor } from './exportLabels'
  * "pull" (de-personalization #5, superseding ADR 0032's three-state chooser). The pull is
  * a one-time COPY the writer then owns and edits, not a live link. Nothing here matches,
  * checks or compares any text, and a Material's Rights (`FR-U251`) still do not travel.
+ *
+ * Precedent: research/on-screen-text-and-quote-graphics.md — the labelled-drawing/slot
+ * form (never a finished graphic), extensively confirmed there, including the
+ * 2026-08-22 ADR 0052 as-shipped record.
  */
 
 interface ScreenNotesViewProps extends DeliverablesViewProps {

@@ -11,6 +11,11 @@ import { useInlineRename } from '@/shared/useInlineRename'
  * are made visible by indenting children under their parent. A milestone you name with
  * "Lock draft" reads distinctly (a lock glyph + its name); plain auto-saves show just
  * their timestamp. Names are edited in place. No modals, no scores or colour dots.
+ *
+ * Precedent: research/trash-and-version-history-patterns.md — Google Docs' named-version
+ * naming/restore convention, combined here with a Git-style commit graph; no single
+ * surveyed writing tool ships both together, so the synthesis is worth a quick owner
+ * look rather than treated as fully settled.
  */
 interface VersionsTabProps {
   versions: DocumentVersion[]

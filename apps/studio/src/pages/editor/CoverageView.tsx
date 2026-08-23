@@ -22,6 +22,9 @@ import './coverage.css'
  *  · a section with no source is drawn in the SAME muted ink an empty state uses —
  *    quiet, not alarming. Plenty of good writing rests on nothing: an argument, a
  *    joke, an opinion. The lens says what is there, and the writer decides what it means.
+ *
+ * Precedent: research/research-materials-and-reference-readers.md — its per-material
+ * used/unused finding, extended here to per-section coverage.
  */
 interface CoverageViewProps {
   /** Leave the lens and reveal this section in the editable manuscript. */

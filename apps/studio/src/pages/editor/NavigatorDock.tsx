@@ -54,6 +54,10 @@ import {
  * The frame (.ed-dock, its header, the resizer) is the same one the Properties dock
  * uses. Collapsible from its header (mirrors View ▸ Show navigator) and resizable from
  * its inline-end edge.
+ *
+ * Precedent: research/view-switchers-and-window-chrome.md — the dock-chrome and
+ * panel-cluster conventions (VS Code, Xcode, Final Cut Pro) this dock's frame and
+ * collapse/close controls transcribe, beside the Explorer/Binder tree cited above.
  */
 interface NavigatorDockProps {
   onCollapse: () => void
