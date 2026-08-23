@@ -218,7 +218,14 @@ const RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.shot-list-csv', filename: 'shot-list.csv' },
+        // One file sets its own note (ADR 0099), the other does not — so the fixture
+        // itself proves both halves of the fallback: `file.note` wins when set,
+        // `item.note` still answers when it is not.
+        {
+          artifactId: 'publish.deliverables.shot-list-csv',
+          filename: 'shot-list.csv',
+          note: 'The shot list as a spreadsheet.',
+        },
         { artifactId: 'publish.deliverables.shot-list-html', filename: 'shot-list.html' },
       ],
     },
@@ -550,6 +557,17 @@ describe('00-START-HERE.html', () => {
     })
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('&lt;script&gt;')
+  })
+
+  it('describes each file of a multi-file item on its own, when the recipe sets one (C-083.14, ADR 0099)', async () => {
+    const { index } = await publish()
+    // `shot-list.csv` declares its own `PublishFile.note` in the fixture above — the
+    // FILE's own description, not the item's shared one.
+    expect(index).toContain('The shot list as a spreadsheet.')
+    // `shot-list.html` sets no note of its own, so its row still falls back to the
+    // item's shared note — a recipe that never sets a per-file note renders exactly as
+    // it did before ADR 0099.
+    expect(index).toContain('One row per section.')
   })
 })
 

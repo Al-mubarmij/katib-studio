@@ -35,6 +35,15 @@
  * item's folder, e.g. `shot-list` inside `03-deliverables`. This is what a different
  * project type's own recipe would set differently, or leave unset: it is DATA per
  * recipe (ADR 0002), never a folder name `publish.ts` hardcodes.
+ *
+ * A `PublishFile` may also declare its own `note` (ADR 0099) — what beside its name on
+ * the index page describes THIS file, not the item it belongs to. Most items hold one
+ * file, so the item's own `note` already says what it is; six of the items below hold
+ * several, and without a per-file note every one of those files repeats the same
+ * group sentence on the index page ("Title options, thumbnail words, the description,
+ * the chapters, the tags and the pinned comment" beside `tags.txt` says nothing about
+ * tags). RO-Crate and BagIt both describe a package at the FILE level for exactly this
+ * reason (`research/archival-package-manifests-and-multilingual-html.md`).
  */
 
 import {
@@ -89,12 +98,36 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '02-packaging',
       nature: 'out',
       files: [
-        { artifactId: 'publish.packaging.titles', filename: 'title-options.txt' },
-        { artifactId: 'publish.packaging.thumbnail-text', filename: 'thumbnail-text.txt' },
-        { artifactId: 'publish.packaging.description', filename: 'description.txt' },
-        { artifactId: 'publish.packaging.chapters', filename: 'chapters.txt' },
-        { artifactId: 'publish.packaging.tags', filename: 'tags.txt' },
-        { artifactId: 'publish.packaging.pinned-comment', filename: 'pinned-comment.txt' },
+        {
+          artifactId: 'publish.packaging.titles',
+          filename: 'title-options.txt',
+          note: "Options for the video's title.",
+        },
+        {
+          artifactId: 'publish.packaging.thumbnail-text',
+          filename: 'thumbnail-text.txt',
+          note: 'Words to put on the thumbnail.',
+        },
+        {
+          artifactId: 'publish.packaging.description',
+          filename: 'description.txt',
+          note: "The video's description.",
+        },
+        {
+          artifactId: 'publish.packaging.chapters',
+          filename: 'chapters.txt',
+          note: 'Chapter timestamps and titles, ready to paste into the description.',
+        },
+        {
+          artifactId: 'publish.packaging.tags',
+          filename: 'tags.txt',
+          note: 'Search tags for the video.',
+        },
+        {
+          artifactId: 'publish.packaging.pinned-comment',
+          filename: 'pinned-comment.txt',
+          note: 'The comment to pin under the video.',
+        },
       ],
     },
     {
@@ -114,8 +147,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       // Own subfolder (ADR 0086): `03-deliverables/` held 12 files of 6 kinds in one
       // flat bucket, and its name distinguished none of them.
       files: [
-        { artifactId: 'publish.deliverables.shot-list-csv', filename: 'shot-list.csv', subfolder: 'shot-list' },
-        { artifactId: 'publish.deliverables.shot-list-html', filename: 'shot-list.html', subfolder: 'shot-list' },
+        {
+          artifactId: 'publish.deliverables.shot-list-csv',
+          filename: 'shot-list.csv',
+          subfolder: 'shot-list',
+          note: 'The shot list as a spreadsheet.',
+        },
+        {
+          artifactId: 'publish.deliverables.shot-list-html',
+          filename: 'shot-list.html',
+          subfolder: 'shot-list',
+          note: 'The same shot list as a page anybody can double-click.',
+        },
       ],
     },
     {
@@ -125,8 +168,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.on-screen-text-csv', filename: 'on-screen-text.csv', subfolder: 'on-screen-text' },
-        { artifactId: 'publish.deliverables.on-screen-text-html', filename: 'on-screen-text.html', subfolder: 'on-screen-text' },
+        {
+          artifactId: 'publish.deliverables.on-screen-text-csv',
+          filename: 'on-screen-text.csv',
+          subfolder: 'on-screen-text',
+          note: 'The on-screen text as a spreadsheet.',
+        },
+        {
+          artifactId: 'publish.deliverables.on-screen-text-html',
+          filename: 'on-screen-text.html',
+          subfolder: 'on-screen-text',
+          note: 'The same on-screen text as a page anybody can double-click.',
+        },
       ],
     },
     {
@@ -136,8 +189,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.quote-cards-txt', filename: 'quote-cards.txt', subfolder: 'quote-cards' },
-        { artifactId: 'publish.deliverables.quote-cards-html', filename: 'quote-cards.html', subfolder: 'quote-cards' },
+        {
+          artifactId: 'publish.deliverables.quote-cards-txt',
+          filename: 'quote-cards.txt',
+          subfolder: 'quote-cards',
+          note: 'The quote cards as plain text, one block each.',
+        },
+        {
+          artifactId: 'publish.deliverables.quote-cards-html',
+          filename: 'quote-cards.html',
+          subfolder: 'quote-cards',
+          note: 'The same quote cards as a page anybody can double-click.',
+        },
       ],
     },
     {
@@ -161,8 +224,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.pronunciation-csv', filename: 'pronunciation.csv', subfolder: 'pronunciation' },
-        { artifactId: 'publish.deliverables.pronunciation-html', filename: 'pronunciation.html', subfolder: 'pronunciation' },
+        {
+          artifactId: 'publish.deliverables.pronunciation-csv',
+          filename: 'pronunciation.csv',
+          subfolder: 'pronunciation',
+          note: 'The pronunciation guide as a spreadsheet.',
+        },
+        {
+          artifactId: 'publish.deliverables.pronunciation-html',
+          filename: 'pronunciation.html',
+          subfolder: 'pronunciation',
+          note: 'The same pronunciation guide as a page anybody can double-click.',
+        },
       ],
     },
     {
@@ -172,8 +245,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       folder: '03-deliverables',
       nature: 'out',
       files: [
-        { artifactId: 'publish.deliverables.shorts-csv', filename: 'shorts.csv', subfolder: 'shorts' },
-        { artifactId: 'publish.deliverables.shorts-html', filename: 'shorts.html', subfolder: 'shorts' },
+        {
+          artifactId: 'publish.deliverables.shorts-csv',
+          filename: 'shorts.csv',
+          subfolder: 'shorts',
+          note: 'The shorts list as a spreadsheet.',
+        },
+        {
+          artifactId: 'publish.deliverables.shorts-html',
+          filename: 'shorts.html',
+          subfolder: 'shorts',
+          note: 'The same shorts list as a page anybody can double-click.',
+        },
       ],
     },
     // ---- the writer's own material. Declared, named, and OFF. -----------------

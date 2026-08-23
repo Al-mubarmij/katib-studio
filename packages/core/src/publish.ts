@@ -90,6 +90,18 @@ export interface PublishFile {
    * `editor-handoff.html` (the folder's front door) declares none.
    */
   subfolder?: string
+  /**
+   * What THIS one file is, shown beside it on the index page (ADR 0099). Optional,
+   * because most items hold one file and the item's own `note` already says what it
+   * is — this exists for the items that hold several: `PublishItem.note` describes the
+   * GROUP ("Title options, thumbnail words, the description…"), which reads correctly
+   * once per item but is meaningless repeated identically against six unrelated leaf
+   * names. RO-Crate and BagIt both describe a package at the FILE level, never the
+   * group, for exactly this reason (`research/archival-package-manifests-and-multilingual-html.md`).
+   * Absent falls back to `item.note`, so every recipe that never sets this is
+   * byte-for-byte unchanged on the index page.
+   */
+  note?: string
 }
 
 /**
@@ -547,7 +559,15 @@ export function publishableItems(
 // Material (`sourceLookup` is the shared choke point for both the text and HTML
 // paths); and the header line of every untimed caption draft — hence the revision
 // bump.
-const PUBLISH_BUILDER_REVISION = '2026-08-23g'
+// 2026-08-23h: per-file notes in the packet manifest (C-083.14, ADR 0099) — an EIGHTH
+// behaviour change the same day, so the revision takes the next `h` suffix (ADR 0021
+// §5). `publishIndexHtml` now reads `file.note ?? item.note` per row instead of always
+// `item.note`, so `00-START-HERE.html` prints a distinct description for each file of
+// a multi-file item once `publishRecipes.ts` sets one — the six `packaging` files and
+// the five two-way list items (`shot-list`, `on-screen-text`, `quote-cards`,
+// `pronunciation`, `shorts`) each gain their own. No other file in the packet changes;
+// a recipe that never sets `PublishFile.note` renders identically to before.
+const PUBLISH_BUILDER_REVISION = '2026-08-23h'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -842,9 +862,14 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // says so here, so the path beside the checksum is the REAL path — never
                   // just the leaf name with no way to tell it apart from a sibling.
                   const shown = file.subfolder ? `${file.subfolder}/${leaf}` : leaf
+                  // Per-FILE note first, the item's own note as the fallback (ADR
+                  // 0099) — the same RO-Crate/BagIt reasoning `PublishFile.note`'s own
+                  // doc comment states: a group note repeated identically against six
+                  // unrelated leaf names is not a description of any one of them.
+                  const described = file.note ?? item.note
                   return `<tr><td class="file"><code>${escapeHtml(
                     shown,
-                  )}</code></td><td>${escapeHtml(item.note)}</td><td class="sha"><code>${escapeHtml(
+                  )}</code></td><td>${escapeHtml(described)}</td><td class="sha"><code>${escapeHtml(
                     entry?.digest ?? '',
                   )}</code></td></tr>`
                 }),

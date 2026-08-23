@@ -1,5 +1,32 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P8 ITEM 14: PER-FILE NOTES IN THE HAND-OFF PACKET MANIFEST (C-083.14, ADR
+0099), built standalone in its own worktree, gate green.** `00-START-HERE.html`'s "What
+it is" column always came from `PublishItem.note`, one string per ITEM — fine for a
+single-file item, but the six multi-file items (`packaging`'s 6 files; `shot-list`,
+`on-screen-text`, `quote-cards`, `pronunciation`, `shorts`'s 2 files each) repeated the
+SAME group sentence beside every one of their files, so a recipient could not tell
+`tags.txt` from `pinned-comment.txt` by the description column alone. RO-Crate and BagIt
+both describe a package at the FILE level, never the group (the same corpus entry ADR
+0086/item 3 already cite, `research/archival-package-manifests-and-multilingual-
+html.md`). `PublishFile` (`packages/core/src/publish.ts:78-93`) gains an optional
+`note?: string`, read by `publishIndexHtml` as `file.note ?? item.note` — absent falls
+back to today's behaviour exactly. Fifteen per-file notes added as pack DATA in
+`packages/packs/src/publishRecipes.ts` (ADR 0002), each transcribing what the file
+already IS, reusing wording already shipped elsewhere in the studio ("as a spreadsheet" /
+"as a page anybody can double-click," from `DeliverablesView.tsx`'s own download buttons
+and `deliverableExports.ts`'s own head comment) rather than inventing new prose.
+**`PUBLISH_BUILDER_REVISION` bumped** `2026-08-23g` → `2026-08-23h` — `00-START-HERE.html`
+prints a distinct description per file for the six items above; every other packet file
+is byte-for-byte unchanged. Gate green: typecheck, 1035 core tests (1 new describe-block
+test in `publish.test.ts`, proving both the override and the fallback in one fixture),
+1521 studio tests (unchanged — no `.tsx` surface touched), lint, build, Feature Register
+(digest unchanged), `studio:a11y`, `git diff --check`. Guard tables unaffected:
+`vocabulary.test.ts` (no new reserved word), `patterns.test.ts`/`precedents.test.ts`
+(core/pack data files, not UI surfaces), `standingProse.test.ts` (no new `.w-note`
+paragraph). No `FR-U###` row moved (a detail fix inside the already-shipped Hand off
+capability, ADR 0027). Full record in ADR 0099.
+
 **2026-08-23 — PHASE 9, HALF 1: A NEUTRAL "SECTION" ROLE FOR THE VIDEO SCRIPT (ADR 0097),
 built standalone in its own worktree, gate green.** C-072
 (`OPEN-QUESTIONS.md` §A6, ruled 2026-08-21) — a long script's middle stretches had
