@@ -395,7 +395,7 @@ nothing is wrong yet.
 **To close it:** check a real Arabic build of Word or Docs before the studio ever ships
 an Arabic UI locale, and record the answer in the corpus entry.
 
-### B10. The Hand off packet has no per-language caption files yet — ADR 0053
+### B10. The Hand off packet has no per-language caption files yet — ADR 0053 — CLOSED (ADR 0106)
 
 Captions per language (de-personalization #6) ship on the Captions deliverable, with a
 language switcher and a per-language download. The **Hand off packet** does not carry them:
@@ -405,9 +405,14 @@ per-language caption files needs dynamic per-translation file generation — a
 shorts-CSV column has. The old `05-transcripts/` folder was removed, not replaced, so a
 translation reaches a recipient today only through the in-app per-language caption download.
 
-**To close it:** a packet-revision pass that adds a per-language caption folder to the
-recipe (dynamic files), bumps the builder revision, and updates the packet tests — its own
-small piece of work, named here so it is not lost by omission (ADR 0008).
+**Closed 2026-08-23 (ADR 0106):** a new `publishItemsForArchive` expands the ticked
+`captions` item with one `publish.deliverables.captions#<translation.id>` file per
+translation, dynamically, at archive-build time; `buildPublishRegistry`'s serializer
+lookup resolves each one through the already-shipped `translationCaptionsText`.
+`selectedPublishItems` itself stays unchanged (its other callers — the preflight report,
+the size/file-count preview — must not gain a runtime-variable file count as a side
+effect). `PUBLISH_BUILDER_REVISION` → `2026-08-23m`; byte-identical for a project with no
+translations.
 
 ---
 

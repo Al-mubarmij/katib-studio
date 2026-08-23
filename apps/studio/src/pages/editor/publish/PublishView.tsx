@@ -12,6 +12,7 @@ import {
   publishFolderName,
   publishFileContent,
   publishItemHasContent,
+  publishItemsForArchive,
   isJobScoped,
   selectedPublishItems,
   type Brief,
@@ -493,7 +494,12 @@ export function PublishView(props: PublishViewProps) {
       parts.push({
         documentTitle: target.title,
         packet: assembly.packet,
-        items: selectedPublishItems(options),
+        // Expanded with one caption file per document translation (B10, ADR 0106), so
+        // `publishArchive`'s folder mapping finds each translation's file — the archive
+        // build is the ONE caller that needs the expansion; every other read of the
+        // selection in this view (`bytesFor`, `chosenFileCount`, the preflight report)
+        // still reads the plain `selectedPublishItems`.
+        items: publishItemsForArchive(options),
         // A spoken document states its own runtime on the index (C-083, ADR 0105),
         // computed from the SAME speaking clock the chapters file uses (chapterClock),
         // so the index runtime and the chapters times can never disagree (ADR 0042).

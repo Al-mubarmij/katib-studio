@@ -163,7 +163,11 @@ the sweep's ADR.
   three named holes — per-language caption files (B10), the shorts position column
   (ADR 0051's deferral), the per-row delivery column — one builder-revision bump, so
   the packet carries everything the studio makes. This batch is what makes "end to
-  end" literally true.
+  end" literally true. **All three holes are now closed**, each in its own dated
+  builder-revision bump rather than one combined pass: the per-row delivery column
+  shipped 2026-08-21 (ADR 0058), the shorts position column shipped 2026-08-23 (ADR
+  0093), and **per-language caption files shipped 2026-08-23 (ADR 0106, closing B10)**
+  — the captions item now gains one file per document translation, dynamically.
 - **Batch C — the chrome debt burn-down:** an F-style fix pass over §B's real defects —
   the File menu taller than a 720p viewport with no scroll (B7d, urgency recorded as
   rising), the unsourced `▸` separators (B7e), the two where-am-I disagreements (B7h),

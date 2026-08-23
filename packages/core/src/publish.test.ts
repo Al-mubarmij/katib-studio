@@ -13,6 +13,7 @@ import {
   publishFolderName,
   publishIndexHtml,
   publishItemHasContent,
+  publishItemsForArchive,
   publishMimeFor,
   selectedPublishItems,
   type PublishContext,
@@ -25,7 +26,8 @@ import { paceBasis } from './targets'
 import { formatSeconds } from './runtime'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { type Format } from './types'
-import { type DeliverableExportLabels } from './deliverableExports'
+import { type DeliverableExportLabels, translationCaptionsText } from './deliverableExports'
+import { translationsOf } from './translations'
 import {
   DEFAULT_PUBLISH_CHROME,
   DEFAULT_PUBLISH_LANGUAGE,
@@ -1136,5 +1138,163 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(paths).toContain(
       'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.html',
     )
+  })
+})
+
+/* ---- per-language caption files in the Hand-off packet (B10, ADR 0106) -------- */
+
+describe('per-language caption files in the Hand-off packet', () => {
+  // The real recipe's own `captions` item (`publishRecipes.ts`) — built locally so the
+  // shared `RECIPE`/`OUT_IDS` fixture above, and every test that relies on its exact
+  // default file list (`toEqual` on `paths`), stays completely untouched (the "a file's
+  // own subfolder" describe block above uses the same local-recipe pattern).
+  const CAPTIONS_ITEM: PublishItem = {
+    id: 'captions',
+    label: 'Captions (untimed draft)',
+    note: 'The caption text with no timecodes, because there is no recorded audio to time it against.',
+    folder: '03-deliverables',
+    nature: 'out',
+    files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt', subfolder: 'captions' }],
+  }
+  const RECIPE_WITH_CAPTIONS: PublishRecipe = { ...RECIPE, items: [...RECIPE.items, CAPTIONS_ITEM] }
+  const CAPTIONS_OUT_IDS = new Set(
+    RECIPE_WITH_CAPTIONS.items.filter((item) => item.nature === 'out').map((item) => item.id),
+  )
+
+  /**
+   * The same shape as `publish()` above, for the recipe that also offers captions —
+   * except it builds `items` through `publishItemsForArchive`, exactly what
+   * `PublishView.tsx`'s own archive build calls in place of the plain
+   * `selectedPublishItems` (so this helper exercises the real production path, not a
+   * re-implementation of it).
+   */
+  async function publishWithCaptions(document: StudioDocument, selection: ReadonlySet<string> = CAPTIONS_OUT_IDS) {
+    const context = CONTEXT(document)
+    const options = { recipe: RECIPE_WITH_CAPTIONS, context, selection }
+    const items = publishItemsForArchive(options)
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE_WITH_CAPTIONS.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.issues.filter((issue) => issue.severity === 'error')).toEqual([])
+    expect(assembly.packet).not.toBeNull()
+    const packet = assembly.packet as ProductionPacket
+    const archive = await publishArchive({
+      recipe: RECIPE_WITH_CAPTIONS,
+      parts: [{ documentTitle: document.title, packet, items }],
+      projectTitle: document.title,
+      generatedAt: NOW,
+      sha256,
+    })
+    return { paths: archive.paths, bytes: archive.bytes, index: new TextDecoder().decode(archive.bytes) }
+  }
+
+  const withTwoTranslations = makeDocument({
+    translations: [
+      {
+        id: 't-fr',
+        language: 'French',
+        sections: {
+          s1: 'Ce n’était pas le réacteur qui a cédé en premier.',
+          s2: 'Le test a commencé à minuit.',
+        },
+      },
+      {
+        id: 't-de',
+        language: 'German',
+        sections: { s1: 'Es war nicht der Reaktor, der zuerst versagte.' },
+      },
+    ],
+  })
+
+  it('adds one caption file per translation, alongside the base draft', async () => {
+    const { paths, index } = await publishWithCaptions(withTwoTranslations)
+    expect(paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/captions/why-chernobyl-exploded-captions-untimed.txt',
+    )
+    expect(paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/captions/why-chernobyl-exploded-captions-french-untimed.txt',
+    )
+    expect(paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/captions/why-chernobyl-exploded-captions-german-untimed.txt',
+    )
+    // Listed on the index page too, not just present in the archive.
+    expect(index).toContain('captions-french-untimed.txt')
+    expect(index).toContain('captions-german-untimed.txt')
+  })
+
+  it('the per-language file’s content is exactly translationCaptionsText’s own draft', async () => {
+    const french = translationsOf(withTwoTranslations).find((translation) => translation.id === 't-fr')
+    expect(french).toBeDefined()
+    const expected = translationCaptionsText(withTwoTranslations, french!, LABELS).content
+    expect(expected).toContain('réacteur')
+    const { bytes } = await publishWithCaptions(withTwoTranslations)
+    const text = new TextDecoder().decode(bytes)
+    // Every non-blank line of the independently-derived draft lands in the archive
+    // verbatim — not just a loose substring match.
+    for (const line of expected.split('\n').filter((line) => line.trim().length > 0)) {
+      expect(text).toContain(line)
+    }
+  })
+
+  it('drops a translation with no caption content — no empty file', async () => {
+    const withOneEmptyTranslation = makeDocument({
+      translations: [
+        { id: 't-fr', language: 'French', sections: { s1: 'Ce n’était pas le réacteur.' } },
+        { id: 't-xx', language: 'Klingon', sections: {} },
+      ],
+    })
+    const { paths } = await publishWithCaptions(withOneEmptyTranslation)
+    expect(paths).toContain(
+      'why-chernobyl-exploded-2026-08-16/03-deliverables/captions/why-chernobyl-exploded-captions-french-untimed.txt',
+    )
+    expect(paths.some((path) => path.includes('captions-klingon'))).toBe(false)
+  })
+
+  it('is a no-op when the document has no translations — the SAME items array', () => {
+    const document = makeDocument()
+    const options = { recipe: RECIPE_WITH_CAPTIONS, context: CONTEXT(document), selection: CAPTIONS_OUT_IDS }
+    expect(publishItemsForArchive(options)).toEqual(selectedPublishItems(options))
+  })
+
+  it('a document with no translations produces a byte-identical archive, either way in', async () => {
+    const document = makeDocument()
+    const options = { recipe: RECIPE_WITH_CAPTIONS, context: CONTEXT(document), selection: CAPTIONS_OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: FORMAT,
+      definitionId: RECIPE_WITH_CAPTIONS.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    const packet = assembly.packet as ProductionPacket
+    // The OLD path — the exact call `buildPublishRegistry` made before this pass.
+    const before = await publishArchive({
+      recipe: RECIPE_WITH_CAPTIONS,
+      parts: [{ documentTitle: document.title, packet, items: selectedPublishItems(options) }],
+      projectTitle: document.title,
+      generatedAt: NOW,
+      sha256,
+    })
+    // The NEW path — what `publishWithCaptions`/`PublishView.tsx` actually call now.
+    const after = await publishWithCaptions(document)
+    expect(after.paths).toEqual(before.paths)
+    expect(after.bytes).toEqual(before.bytes)
+  })
+
+  it('offers the captions item once a translation has text, even with an empty base script', () => {
+    const blankScript = makeDocument({ sections: [{ id: 's1', title: 'Hook', body: '' }] })
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(CONTEXT(blankScript))).toBe('')
+    expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(blankScript))).toBe(false)
+    const withTranslation: StudioDocument = {
+      ...blankScript,
+      translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Bonjour.' } }],
+    }
+    expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(withTranslation))).toBe(true)
   })
 })

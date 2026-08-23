@@ -56,6 +56,7 @@ import {
   shortsHtml,
   shotListCsv,
   shotListHtml,
+  translationCaptionsText,
 } from './deliverableExports'
 import {
   DEFAULT_PUBLISH_CHROME,
@@ -76,8 +77,12 @@ import {
 } from './deliverables'
 import { type StudioDocument } from './document'
 import { type Format } from './types'
-import { escapeHtml, toAutocue, toMarkdown } from './export'
+import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
+// Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
+// already reads every other document field it needs straight off `StudioDocument`, and
+// `translationsOf` accepts the same shape (B10, ADR 0106).
+import { translationsOf } from './translations'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
 // an `Intl`-rendered Arabic month name actually came out in Arabic script, rather than
@@ -491,6 +496,27 @@ export function publishMimeFor(filename: string): string {
 }
 
 /**
+ * The per-translation caption artifact scheme (B10, ADR 0106): one dynamic artifact id
+ * per translation on the document, built here and parsed back by
+ * `perTranslationCaptionSerializer` below. Translations are a RUNTIME-VARIABLE count
+ * (ADR 0053 — as many languages as the writer added), so their files cannot be static
+ * pack data the way the base `publish.deliverables.captions` file is; a `#` cannot
+ * appear in a translation id (the provider mints ids the same way every other id in
+ * this studio is, never writer-typed), so a straight split is unambiguous.
+ */
+const TRANSLATION_CAPTIONS_ARTIFACT_PREFIX = 'publish.deliverables.captions#'
+
+function translationCaptionArtifactId(translationId: string): string {
+  return `${TRANSLATION_CAPTIONS_ARTIFACT_PREFIX}${translationId}`
+}
+
+function translationIdFromCaptionArtifactId(artifactId: string): string | undefined {
+  return artifactId.startsWith(TRANSLATION_CAPTIONS_ARTIFACT_PREFIX)
+    ? artifactId.slice(TRANSLATION_CAPTIONS_ARTIFACT_PREFIX.length)
+    : undefined
+}
+
+/**
  * Has this item got anything in it?
  *
  * The engine refuses to assemble a packet containing an empty file, and that refusal
@@ -499,7 +525,25 @@ export function publishMimeFor(filename: string): string {
  * decode — it is a row that reads "nothing to put in this yet" and cannot be ticked.
  */
 export function publishItemHasContent(item: PublishItem, context: PublishContext): boolean {
-  return item.files.some((file) => publishFileContent(file.artifactId, context).trim().length > 0)
+  if (item.files.some((file) => publishFileContent(file.artifactId, context).trim().length > 0)) {
+    return true
+  }
+  // The captions item's own BASE file can be empty while a document's TRANSLATION
+  // carries real caption text (B10, ADR 0106) — `item.files` here is always the
+  // recipe's STATIC one-file declaration (only `publishItemsForArchive` expands it,
+  // and only at build time), so without this check the checklist and the preflight
+  // report would call the captions item unavailable right up until the moment
+  // `publishItemsForArchive`/`buildPublishRegistry` go on to fill it with real
+  // per-translation files. Matched by the BASE artifact id rather than the item's own
+  // id, so this holds for any recipe that names the shared captions serializer, not
+  // only one particular item id.
+  const isCaptionsItem = item.files.some((file) => file.artifactId === 'publish.deliverables.captions')
+  if (!isCaptionsItem) return false
+  return translationsOf(context.document).some(
+    (translation) =>
+      translationCaptionsText(context.document, translation, context.labels, context.chrome).content.trim()
+        .length > 0,
+  )
 }
 
 /** Every item that could be ticked right now — declared, known, and not empty. */
@@ -690,7 +734,25 @@ export function publishableItems(
 // shot-list CSV/HTML now ship only when the script has real shot ROWS, not merely
 // sections (B11): a video script with sections but no marked passages omits the file
 // entirely rather than handing over a headed, row-less table.
-const PUBLISH_BUILDER_REVISION = '2026-08-23l'
+// 2026-08-23m: per-language caption files in the Hand-off packet (B10, ADR 0106) — a
+// THIRTEENTH behaviour change the same day, so the revision takes the next `m` suffix
+// (ADR 0021 §5). A document with TRANSLATIONS (ADR 0053) now gets one extra file per
+// translation inside `captions/`: `publishItemsForArchive` (a new function, used by
+// `buildPublishRegistry` here and by `PublishView.tsx`'s own archive build in place of
+// `selectedPublishItems`) adds a `publish.deliverables.captions#<translation.id>`
+// artifact per translation to the captions item's `files`, and `buildPublishRegistry`'s
+// serializer lookup falls through to the new `perTranslationCaptionSerializer` for that
+// id — which calls `translationCaptionsText` (`deliverableExports.ts`, UNCHANGED; the
+// per-language deriver already shipped with do-not-translate handling) rather than
+// re-implementing it. BYTE-IDENTICAL FOR A PROJECT WITH NO TRANSLATIONS:
+// `publishItemsForArchive` returns the exact array `selectedPublishItems` already
+// computed whenever `translationsOf(document)` is empty — verified by the full
+// pre-existing `publish.test.ts` suite passing with zero modified assertions, plus this
+// pass's own explicit before/after equality test. `selectedPublishItems` itself stays
+// UNCHANGED: its other callers (the preflight report, the Hand-off view's own
+// size/file-count preview) must not gain a runtime-variable file count as a side effect
+// they never asked for.
+const PUBLISH_BUILDER_REVISION = '2026-08-23m'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -725,6 +787,66 @@ export function selectedPublishItems(options: PublishRegistryOptions): PublishIt
 }
 
 /**
+ * `selectedPublishItems`, expanded with one extra caption file per document TRANSLATION
+ * (ADR 0053), for the ONE caller that needs the expansion: building the actual archive
+ * (B10, ADR 0106).
+ *
+ * `publishArchive`'s folder mapping walks each `PublishItem`'s own `files` to place a
+ * built artifact, and refuses the whole packet — "Artifact “X” is in the packet but no
+ * recipe item claims it" — for any artifact no item's `files` list names. A translation
+ * is a runtime-variable count, so its caption file cannot be static pack data the way
+ * `publishRecipes.ts`'s own `captions` item is; it has to be added here, dynamically, in
+ * lock-step with `buildPublishRegistry`'s own serializer resolution below, which is why
+ * both read the SAME `translationCaptionArtifactId` scheme.
+ *
+ * `selectedPublishItems` itself stays UNCHANGED on purpose: it has other callers (the
+ * preflight report, the Hand-off view's own size/file-count preview) that read it as the
+ * plain, narrow answer to "what was ticked and has content" and must not gain a
+ * runtime-variable file count as a side effect they never asked for.
+ *
+ * A document with NO translations returns the exact array `selectedPublishItems` already
+ * computed — so the archive built from it is byte-identical to what shipped before this
+ * function existed.
+ */
+export function publishItemsForArchive(options: PublishRegistryOptions): PublishItem[] {
+  const items = selectedPublishItems(options)
+  const translations = translationsOf(options.context.document)
+  if (translations.length === 0) return items
+  return items.map((item) => {
+    if (!item.files.some((file) => file.artifactId === 'publish.deliverables.captions')) return item
+    const perTranslationFiles: PublishFile[] = translations.map((translation) => ({
+      artifactId: translationCaptionArtifactId(translation.id),
+      // The BARE leaf name, matching the shape of the base `captions-untimed.txt`
+      // (`publishRecipes.ts`) — `publishArchive`'s own `publishEntryFilename` prepends
+      // the project slug to this, exactly as it does for every other recipe file.
+      filename: `captions-${slugify(translation.language || 'translation')}-untimed.txt`,
+      subfolder: 'captions',
+    }))
+    return { ...item, files: [...item.files, ...perTranslationFiles] }
+  })
+}
+
+/**
+ * The serializer for one per-translation caption artifact id — `undefined` when
+ * `artifactId` does not match the `publish.deliverables.captions#<id>` scheme at all, so
+ * `buildPublishRegistry`'s lookup falls through to it exactly like a missing key in
+ * `PUBLISH_SERIALIZERS` would (B10, ADR 0106). Reuses `translationCaptionsText`
+ * unchanged — the per-language deriver already shipped with do-not-translate handling
+ * built in — so this is plumbing, not a second implementation of it. A translation the
+ * id names that no longer exists on the document (removed between the checklist
+ * reading it and the button running) serializes to `''`, which the existing empty-skip
+ * two lines below `buildPublishRegistry`'s call site already drops for free.
+ */
+function perTranslationCaptionSerializer(artifactId: string): PublishSerializer | undefined {
+  const translationId = translationIdFromCaptionArtifactId(artifactId)
+  if (translationId === undefined) return undefined
+  return ({ document, labels, chrome }) => {
+    const translation = translationsOf(document).find((item) => item.id === translationId)
+    return translation ? translationCaptionsText(document, translation, labels, chrome).content : ''
+  }
+}
+
+/**
  * Turn the recipe and the writer's choices into a registry the packet engine accepts.
  *
  * Every artifact declares the `document` input, because these serializers ARE the
@@ -734,11 +856,11 @@ export function selectedPublishItems(options: PublishRegistryOptions): PublishIt
  * plainly does (ADR 0027).
  */
 export function buildPublishRegistry(options: PublishRegistryOptions): ProductionPacketRegistry {
-  const items = selectedPublishItems(options)
+  const items = publishItemsForArchive(options)
   const artifacts: ProductionArtifactDefinition[] = []
   for (const item of items) {
     for (const file of item.files) {
-      const serialize = PUBLISH_SERIALIZERS[file.artifactId]
+      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId)
       if (!serialize) continue
       // Emptiness is decided FILE by file, not item by item. An item can be half full
       // — quote cards written but none of them anchored, say — and the engine fails

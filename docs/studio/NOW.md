@@ -1,5 +1,29 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — PER-LANGUAGE CAPTION FILES IN THE HAND-OFF PACKET (B10, ADR 0106), gate
+green.** A project with translations (ADR 0053) now gets one extra caption file per
+language inside the packet's `captions/` folder, alongside the base draft — closing the
+gap §B10 named (a translation reached a recipient only through the in-app download
+before this). New `publishItemsForArchive` (`publish.ts`, beside `selectedPublishItems`)
+expands the ticked `captions` item with one `publish.deliverables.captions#<translation.id>`
+file per translation; `buildPublishRegistry`'s serializer lookup falls through to a new
+`perTranslationCaptionSerializer` for that id, which calls the already-shipped
+`translationCaptionsText` (unchanged — do-not-translate handling included) rather than
+reimplementing it. `PublishView.tsx`'s `run()` callback swaps its one
+`selectedPublishItems` call for `publishItemsForArchive`; `selectedPublishItems` itself is
+UNCHANGED (its other callers — the preflight report, the size/file-count preview — must
+not gain a runtime-variable file count as a side effect). `publishItemHasContent` also
+now checks translations for the captions item specifically, so the checklist still offers
+it when the base script is blank but a translation is not. **Byte-identical for a project
+with NO translations**: `publishItemsForArchive` is a no-op when `translationsOf(document)`
+is empty — the full pre-existing `publish.test.ts` suite (60 tests) passes with zero
+modified assertions, plus a new explicit before/after equality test.
+`PUBLISH_BUILDER_REVISION` `2026-08-23l` → `2026-08-23m`. No vocabulary/pattern/precedent
+row (packet plumbing, not a new UI control); `standingProse.test.ts`'s six
+`PublishView.tsx` line-refs re-lined +6 for the added import/comment lines. No `FR-U###`
+row moved. Gate green: typecheck, core tests (1082→1088, +6), studio tests (1556,
+unchanged), lint, build, Feature Register, a11y, `git diff --check`. Full record: ADR 0106.
+
 **2026-08-23 — TWO REMAINING PHASE-8 PACKET ITEMS: INDEX RUNTIME LINE + EMPTY SHOT LIST
 OMITTED (ADR 0105), gate green.** Both verified still open at HEAD; the other P8
 serializer items (6, 9, 10, 11, 13, 14, 19) were already shipped and left untouched.
