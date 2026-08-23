@@ -42,6 +42,8 @@ const LABELS: DeliverableExportLabels = {
     ordinal: '#',
     section: 'Section',
     passage: 'Passage',
+    start: 'Start',
+    end: 'End',
     visual: 'Visual',
     footageType: 'Footage type',
     source: 'Source',
@@ -116,17 +118,19 @@ function shot(
 
 describe('the shot list CSV', () => {
   it('has a quoted header row, then one quoted row per marked passage', () => {
-    // The header carries the Passage column; an unmarked script contributes no rows.
+    // The header carries the Passage column, then Start/End (ADR 0089); an unmarked
+    // script contributes no rows.
     expect(shotListCsv(doc(), LABELS).content).toBe(
-      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"\r\n`,
+      `${CSV_BOM}"#","Section","Passage","Start","End","Delivery","Visual","Footage type","Source","Notes"\r\n`,
     )
     const document = shot(doc(), 's1', 0, 3) // "The"
     const file = shotListCsv(document, LABELS)
     const lines = file.content.split('\r\n')
     expect(lines[0]).toBe(
-      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"`,
+      `${CSV_BOM}"#","Section","Passage","Start","End","Delivery","Visual","Footage type","Source","Notes"`,
     )
-    expect(lines[1]).toBe('"1","Hook","The","","","","",""')
+    // No coverage map passed — Start/End print blank rather than a fabricated time.
+    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
     expect(file.mime).toBe('text/csv;charset=utf-8')
   })
 
@@ -151,7 +155,34 @@ describe('the shot list CSV', () => {
   it('a row with no delivery leaves its cell empty — nothing is inherited from anywhere', () => {
     const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
     const lines = shotListCsv(document, LABELS).content.split('\r\n')
-    expect(lines[1]).toBe('"1","Hook","The","","Control room","","",""')
+    expect(lines[1]).toBe('"1","Hook","The","","","","Control room","","",""')
+  })
+
+  it('a row with no coverage map passed prints blank Start/End, never a fabricated time', () => {
+    const document = shot(doc(), 's1', 0, 3)
+    const lines = shotListCsv(document, LABELS).content.split('\r\n')
+    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
+  })
+
+  it('reads each row’s DERIVED coverage span from the map passed in — never re-derives it', () => {
+    // The map is keyed by the shot row's own id, exactly as `shotCoverage` (ADR 0078,
+    // `apps/studio/src/pages/editor/preview.ts`) produces it — passed in here as a plain
+    // constructed map, standing in for that app-layer deriver.
+    const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
+    const rowId = (deliverablesOf(document).shots ?? [])[0]!.id
+    const coverage = new Map([[rowId, { start: 9, duration: 5 }]])
+    const lines = shotListCsv(document, LABELS, coverage).content.split('\r\n')
+    // formatFrontTime's own `~` estimate label — an estimate over an estimated pace,
+    // never a measured runtime (ADR 0004/0051); end is the derived start + duration.
+    expect(lines[1]).toBe('"1","Hook","The","~00:09","~00:14","","Control room","","",""')
+  })
+
+  it('a row with no matching coverage entry (an orphaned anchor) prints blank, not a stale time', () => {
+    const document = shot(doc(), 's1', 0, 3)
+    const lines = shotListCsv(document, LABELS, new Map([['some-other-row-id', { start: 9, duration: 5 }]])).content.split(
+      '\r\n',
+    )
+    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
   })
 
   it('survives a comma, a quote and a formula in the writer’s own words', () => {
@@ -187,6 +218,16 @@ describe('the shot list HTML view', () => {
     expect(html).toContain('&lt;script&gt;')
     expect(html).not.toContain('<script>alert')
     expect(html).toContain('<td dir="auto">')
+  })
+
+  it('carries Start/End columns, typed LTR like the ordinal even in an Arabic table', () => {
+    const document = shot(doc(), 's1', 0, 3)
+    const rowId = (deliverablesOf(document).shots ?? [])[0]!.id
+    const html = shotListHtml(document, LABELS, new Map([[rowId, { start: 9, duration: 5 }]])).content
+    expect(html).toContain('<th scope="col">Start</th>')
+    expect(html).toContain('<th scope="col">End</th>')
+    expect(html).toContain('<td class="num" dir="ltr">~00:09</td>')
+    expect(html).toContain('<td class="num" dir="ltr">~00:14</td>')
   })
 })
 

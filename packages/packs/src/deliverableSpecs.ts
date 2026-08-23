@@ -234,6 +234,11 @@ export interface DeliverablesProfile {
     ordinal: string
     section: string
     passage: string
+    /** When the marked passage's DERIVED coverage estimates to start (ADR 0089). Plain,
+     *  broad-audience wording — not the broadcast rundown's own "Front time". */
+    start: string
+    /** When it estimates to end. */
+    end: string
     visual: string
     footageType: string
     source: string
@@ -441,6 +446,12 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     // The passage the writer marked — the audio side of a two-column AV script, the words
     // the picture goes over. It is the anchor's own quote, never retyped (ADR 0025 addendum).
     passage: 'Passage',
+    // Plain "Start"/"End" (ADR 0089) — not the broadcast rundown's own "Front time"/"Back
+    // time" jargon, following this studio's own plain-English voice (the Inspector's
+    // "Appears at" precedent). Both are estimates over the estimated speaking pace, never
+    // a shoot-day time; `formatFrontTime`'s `~` says so on every value.
+    start: 'Start',
+    end: 'End',
     visual: 'Visual',
     footageType: 'Footage type',
     source: 'Source',

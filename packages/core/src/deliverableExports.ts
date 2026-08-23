@@ -29,7 +29,8 @@ import {
   type MaterialItem,
   type StudioDocument,
 } from './document'
-import { formatSeconds } from './runtime'
+import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
+import { formatFrontTime } from './packaging'
 import { paceBasis, spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'
 import { type Format } from './types'
@@ -51,6 +52,10 @@ export interface DeliverableExportLabels {
     ordinal: string
     section: string
     passage: string
+    /** When this shot's covered passage estimates to START, on the video's own clock. */
+    start: string
+    /** When it estimates to END. Both are derived — see `shotTable`'s `coverage` param. */
+    end: string
     visual: string
     footageType: string
     source: string
@@ -99,11 +104,22 @@ function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) 
 
 /* ---- the shot list --------------------------------------------------------- */
 
-/** The shot list's rows as CSV values, header first. Shared by the CSV and HTML views. */
+/**
+ * The shot list's rows as CSV values, header first. Shared by the CSV and HTML views.
+ *
+ * `coverage` is each shot row's own DERIVED `{start, duration}` span (`shotCoverage`,
+ * `apps/studio/src/pages/editor/preview.ts`, ADR 0078), keyed by the row's own id —
+ * passed IN rather than recomputed, because that deriver lives in the app layer (it
+ * reads the Format's speaking clock) and core must not re-derive it (ADR 0051 — one
+ * formula, one place) or import upward from `apps/studio`. A row with no entry (an
+ * orphaned anchor, or no coverage supplied at all) prints blank Start/End cells rather
+ * than a fabricated time.
+ */
 function shotTable(
   doc: StudioDocument,
   deliverables: Deliverables,
   labels: DeliverableExportLabels,
+  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
 ): string[][] {
   const columns = labels.shotColumns
   // Delivery sits FIRST among the shot columns, before what is seen over it: it is how
@@ -117,6 +133,10 @@ function shotTable(
       columns.ordinal,
       columns.section,
       columns.passage,
+      // Start/End sit right beside the passage they time — the fact the reader wants
+      // next after WHAT the shot is, before HOW it is delivered (ADR 0089).
+      columns.start,
+      columns.end,
       ...(delivery ? [columns.delivery] : []),
       columns.visual,
       columns.footageType,
@@ -126,10 +146,16 @@ function shotTable(
   ]
   for (const entry of shotListRows(doc, deliverables)) {
     const mark = entry.row.delivery ?? ''
+    const span = coverage?.get(entry.id)
     rows.push([
       String(entry.ordinal),
       entry.sectionTitle,
       entry.passage,
+      // `formatFrontTime`'s own `~` — an estimate over an estimated pace, never a
+      // measured runtime (ADR 0004 / ADR 0051), the same honesty every other front-time
+      // stamp in the studio already carries.
+      span ? formatFrontTime(span.start) : '',
+      span ? formatFrontTime(spanEndSeconds(span)) : '',
       ...(delivery ? [mark ? labels.deliveryMarkLabel(mark) : ''] : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
@@ -143,11 +169,12 @@ function shotTable(
 export function shotListCsv(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shot-list.csv`,
     mime: CSV_MIME,
-    content: toCsv(shotTable(doc, deliverablesOf(doc), labels)),
+    content: toCsv(shotTable(doc, deliverablesOf(doc), labels, coverage)),
   }
 }
 
@@ -232,8 +259,9 @@ export function tablePage(options: TablePageOptions): string {
 export function shotListHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
 ): ExportedFile {
-  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels)
+  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, coverage)
   return {
     filename: `${slugify(doc.title)}-shot-list.html`,
     mime: 'text/html',
@@ -243,7 +271,11 @@ export function shotListHtml(
       note: 'Shot list — one row per marked passage of the script.',
       header,
       rows,
-      ltrColumns: [0],
+      // Ordinal (0), then Start/End (3, 4) — both `~mm:ss` timecodes, typed LTR even in
+      // an Arabic table, the same reasoning the ordinal already carries. Indices 3/4
+      // hold whether or not Delivery is present, because Delivery is only ever
+      // APPENDED after them (`shotTable`, above).
+      ltrColumns: [0, 3, 4],
     }),
   }
 }

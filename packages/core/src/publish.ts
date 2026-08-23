@@ -478,7 +478,14 @@ export function publishableItems(
 // `shorts/`) — `editor-handoff.html` stays loose, as the folder's own front door. Every
 // renamed or relocated leaf changes its own digest, because ADR 0021 point 4 digests
 // the filename as well as the bytes.
-const PUBLISH_BUILDER_REVISION = '2026-08-23c'
+// 2026-08-23d: estimated Start/End columns on the shot list (ADR 0089) — a FOURTH
+// behaviour change the same day, so the revision takes the next `d` suffix (ADR 0021
+// §5). `shotListCsv`/`shotListHtml` (`deliverableExports.ts`) gained two header cells,
+// so `publish.deliverables.shot-list-csv`/`-html`'s bytes change for every Video
+// script/Short packet, even where no `coverage` map is threaded in here (this file
+// still calls both with none, per this phase's own scope — the cells simply print
+// blank, exactly as a row with no delivery already does for that column).
+const PUBLISH_BUILDER_REVISION = '2026-08-23d'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

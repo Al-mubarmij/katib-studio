@@ -53,6 +53,10 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import { type AnchoredRecordRef } from '../canvas/chrome'
+// The shot list's Start/End columns (ADR 0089) read these two pure, React-free
+// derivers straight from the Preview lens's own module — the shot's own coverage span
+// (ADR 0078) is defined in exactly ONE place, never recomputed here.
+import { previewChapters, shotCoverage } from '../preview'
 import {
   addPronunciationTerm,
   captionsFromSections,
@@ -61,6 +65,7 @@ import {
   documentPlayableRuntimeMinutes,
   doNotTranslateByParagraph,
   doNotTranslateForSection,
+  formatFrontTime,
   formatSeconds,
   isArabicCode,
   longestCaptionLine,
@@ -70,6 +75,7 @@ import {
   screenNotesForSection,
   shotRowsForSection,
   sourceMarksByParagraph,
+  spanEndSeconds,
   toNumerals,
   translationCaptionsText,
   translationSectionBodies,
@@ -97,6 +103,7 @@ import {
   type ShotRowField,
   type SourceMarkRef,
   type StudioDocument,
+  type TimeSpanSeconds,
   type Translation,
 } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
@@ -291,6 +298,7 @@ interface NodeProps extends DeliverablesViewProps {
 
 function ShotList({
   document: doc,
+  format,
   profile,
   deliverables,
   node,
@@ -304,11 +312,24 @@ function ShotList({
   const columns = profile.shotColumns
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const hasDelivery = profile.deliveryMarks.length > 0
-  // The columns a passage row fills: # · Passage · Delivery · Visual · Footage type ·
-  // Source · Notes · (remove). Delivery is per-ROW (`FR-U264`, ADR 0058 — the AV
-  // audio-column shape), sitting right after the passage as it does in the CSV, and the
+  // Each row's estimated Start/End (ADR 0089) is the same DERIVED coverage span the
+  // Preview lens already computes (`shotCoverage`, ADR 0078) — never a second formula.
+  // `spokenWpm` is the studio's own pace ladder (ADR 0042 §1: this script's own runtime
+  // target beats the writer's studio-wide pace beats the Format's clock), the exact
+  // resolution `Captions`/`Shorts` below already use.
+  const { pace } = usePreferences()
+  const speakingWpm = spokenWpm(doc, format, pace)
+  const chapters = useMemo(() => previewChapters(doc, format, speakingWpm), [doc, format, speakingWpm])
+  const coverageById = useMemo(() => {
+    const map = new Map<string, TimeSpanSeconds>()
+    for (const entry of shotCoverage(doc, chapters, speakingWpm)) map.set(entry.id, entry.coverage)
+    return map
+  }, [doc, chapters, speakingWpm])
+  // The columns a passage row fills: # · Passage · Start · End · Delivery · Visual ·
+  // Footage type · Source · Notes · (remove). Delivery is per-ROW (`FR-U264`, ADR 0058 —
+  // the AV audio-column shape), sitting right after the passage as it does in the CSV, and the
   // whole column disappears when the production declares no delivery vocabulary.
-  const rowColumns = hasDelivery ? 8 : 7
+  const rowColumns = hasDelivery ? 10 : 9
 
   // One group per SECTION THAT HAS ROWS, in script order — the standard grouped-by-scene
   // shot list, populated on demand: no surveyed tool draws an empty scene group
@@ -361,8 +382,8 @@ function ShotList({
       <Head title={node.label} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels)} />
-        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels)} />
+        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels, coverageById)} />
+        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels, coverageById)} />
       </div>
 
       {/* The how-to note that used to sit here duplicated the shot-list blurb's own
@@ -383,6 +404,8 @@ function ShotList({
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
                 <th scope="col" className="w-label">{columns.passage}</th>
+                <th scope="col" className="w-label dl-table__time">{columns.start}</th>
+                <th scope="col" className="w-label dl-table__time">{columns.end}</th>
                 {hasDelivery && <th scope="col" className="w-label">{columns.delivery}</th>}
                 <th scope="col" className="w-label">{columns.visual}</th>
                 <th scope="col" className="w-label">{columns.footageType}</th>
@@ -426,6 +449,17 @@ function ShotList({
                         </span>
                       )}
                     </th>
+                    {/* When this shot's own marked passage estimates to start/end on the
+                        video's own clock (ADR 0089) — the same derived, `~`-carrying
+                        coverage span the Preview lens already draws (ADR 0078). A row
+                        whose section has no clock (an orphaned anchor) shows a dash
+                        rather than a fabricated time. */}
+                    <td className="w-meta dl-table__num dl-table__time">
+                      {coverageById.has(entry.id) ? formatFrontTime(coverageById.get(entry.id)!.start) : '—'}
+                    </td>
+                    <td className="w-meta dl-table__num dl-table__time">
+                      {coverageById.has(entry.id) ? formatFrontTime(spanEndSeconds(coverageById.get(entry.id)!)) : '—'}
+                    </td>
                     {hasDelivery && (
                       <td>
                         {/* How THIS passage is performed (`FR-U264`, ADR 0058) — the same

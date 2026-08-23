@@ -206,12 +206,13 @@ describe('the shot list', () => {
     expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
   })
 
-  it('names the type column "Footage type", never "Shot type"; Delivery follows the passage', () => {
+  it('names the type column "Footage type", never "Shot type"; Start/End and Delivery follow the passage', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list')
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    // Delivery is a COLUMN, right after the passage as the CSV orders it (ADR 0058).
-    expect(headers).toEqual(['#', 'Passage', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    // Start/End (ADR 0089) sit right after the passage they time; Delivery follows,
+    // right after the passage as the CSV orders it (ADR 0058).
+    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
     expect(headers).not.toContain('Shot type')
     expect(headers).not.toContain('Camera')
   })
@@ -248,7 +249,39 @@ describe('the shot list', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    expect(headers).toEqual(['#', 'Passage', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+  })
+
+  it('states each row’s estimated Start/End — a derived coverage span, honestly labelled', () => {
+    // A 20-word body at the Format-less fallback pace gives the row a real, positive
+    // coverage span, so both new cells carry the studio's own `~` estimate stamp
+    // (`formatFrontTime`) rather than reading blank.
+    const { document } = withShot(
+      doc({
+        sections: [
+          { id: 's1', role: 'hook', title: 'Hook', body: 'The reactor was already unstable and nobody in the control room knew it yet.' },
+          { id: 's2', title: 'Context', body: 'The test had been delayed. Nobody stopped it.' },
+        ],
+      }),
+      's1',
+      0,
+      3,
+    )
+    render(document, 'deliverable.shot-list')
+    const cells = [...host.querySelectorAll('[data-shot-row-id] td.dl-table__time')].map((td) => td.textContent)
+    expect(cells).toHaveLength(2)
+    expect(cells[0]).toMatch(/^~\d{2}:\d{2}$/)
+    expect(cells[1]).toMatch(/^~\d{2}:\d{2}$/)
+  })
+
+  it('a shot whose section has no clock (an orphaned anchor) shows a dash, never a fabricated time', () => {
+    // Marking a passage in s2 and then dropping s2 from the document leaves the row's
+    // anchor pointing at a section `shotCoverage` can no longer find a clock for.
+    let { document } = withShot(doc(), 's2', 0, 3)
+    document = { ...document, sections: document.sections.filter((section) => section.id !== 's2') }
+    render(document, 'deliverable.shot-list')
+    const cells = [...host.querySelectorAll('[data-shot-row-id] td.dl-table__time')].map((td) => td.textContent)
+    expect(cells).toEqual(['—', '—'])
   })
 
   it('the group banner carries the locator and NOTHING else — no control in a scene header', () => {

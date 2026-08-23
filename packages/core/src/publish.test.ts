@@ -64,6 +64,8 @@ const LABELS: DeliverableExportLabels = {
     ordinal: '#',
     section: 'Section',
     passage: 'Passage',
+    start: 'Start',
+    end: 'End',
     visual: 'On screen',
     footageType: 'Footage type',
     source: 'Source',
