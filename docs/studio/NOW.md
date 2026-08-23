@@ -1,5 +1,36 @@
 # NOW — current state and stop boundary
 
+**2026-08-23 — P8 ITEM 1: THE PRE-HAND-OFF READINESS CHECKLIST, "What's ready" (ADR
+0088), built standalone in its own worktree, gate green.** Grounded in
+`reference/p8-grounding-2026-08-23.md` item 1 (CRAFT-014): Adobe InDesign's **Preflight**
+panel, transcribed — a labelled list, each row a deliverable and a plain **Ready**/
+**Nothing written yet** state, never a score or a colour verdict (ADR 0004). **UI-only,
+no core change**: the new section in `PublishView.tsx` reads the SAME `availability` map
+(`recipe.items` × `publishItemHasContent`, `PublishView.tsx:216-220`) the tick-list
+already computes, so the checklist and the checkboxes can never disagree; `publish.ts`
+is untouched and `PUBLISH_BUILDER_REVISION` (`'2026-08-23c'`) is **NOT bumped** — nothing
+about the exported packet's bytes changed. Only `nature: 'out'` items get a row —
+Brief/Research/Comments (the writer's own material) are a held-back CHOICE, already
+reported by "Before you hand off," not a readiness gap. The row set is `recipe.items`
+pack DATA (ADR 0002), so a future second project type's own recipe gets the right rows
+for free — nothing here names a Format or hardcodes a list; today's one recipe already
+shows this working (C-082/ADR 0081's `isSpokenSurface` gate means a non-spoken document's
+`availability` for the teleprompter/shot-list items is already `false`, unchanged
+mechanism, not new). The "missing" state is told apart from "ready" by the SAME
+border-width treatment `.pb-finding[data-kind='refusal']` already uses two sections up —
+never a hue, never an icon (ADR 0046: a second idiom for the same question was rejected
+even though the brief permitted a `shared/icons.tsx` glyph). `PublishView.tsx` moved
+`precedents.test.ts`'s EXCEPTIONS → CENSUS (a new `Precedent:` line cites the grounding
+file). Gate green: **1014 core** (unchanged, `publish.ts` untouched) **+ 1504 Studio**
+tests (3 new, proving the ready/missing states match the tick-list's ticked/greyed state
+item for item, that internal items never appear, and that no `%`/count-out-of-N string
+appears anywhere in the checklist), typecheck, ESLint + Stylelint, build, Feature
+Register (digest unchanged, no `FR-U###` row — `CRAFT-014` is not a register id),
+`studio:a11y`, `git diff --check`. Browser-verified in this worktree's own dev server (a
+fresh project, one section written): "Script"/"Packaging text" read Ready, the untouched
+items read Nothing written yet, Brief/Research/Comments correctly absent from the list.
+Full record in ADR 0088. **The rest of P8 (items 2–4, 6, 8–19) stays sequenced,
+unbuilt.**
 **2026-08-23 — SHOT-TYPE FRAMES REDRAWN as serious storyboard illustrations (ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, then the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience (*"it has a psychological effect"*). All seven footage-type frames are now storyboard-style 16:9 illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, a title card, a framed landscape, a cinematic scene), with the pack label kept only as a small corner tag. **A serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle** (recorded in the ADR and in memory). Browser-verified; gate green (1501 Studio + core tests, typecheck, lint, a11y, build, Feature Register, diff-check). Display-only; no `FR-U###` row moved, `PUBLISH_BUILDER_REVISION` not bumped.
 **2026-08-23 — P9 HALF 2: A FAMILIAR HIGHLIGHT/TEXT-COLOUR PALETTE, WITH YELLOW (ADR
 0087), built standalone in its own worktree, file-disjoint from Half 1 (seed structure).**

@@ -74,6 +74,11 @@ const CENSUS: readonly string[] = [
   // text, and a story-spine trace generalising the shipped `PromiseStrip`/`videoPromise`
   // juxtaposition (the PR trade's "message map") to every downstream surface.
   'pages/editor/packaging/PackagingView.tsx',
+  // The pre-hand-off readiness checklist (P8 item 1, ADR 0088) — a genuinely new block
+  // on the page, transcribed from Adobe InDesign's Preflight panel rather than composed:
+  // a plain list of conditions, each with a ready/not-ready state, cited in the file
+  // head against `reference/p8-grounding-2026-08-23.md`.
+  'pages/editor/publish/PublishView.tsx',
 ]
 
 /**
@@ -103,7 +108,6 @@ const EXCEPTIONS: readonly string[] = [
   'pages/editor/brief/BriefView.tsx',
   'pages/editor/deliverables/HandoffView.tsx',
   'pages/editor/deliverables/ScreenNotesView.tsx',
-  'pages/editor/publish/PublishView.tsx',
   'pages/help/HelpWindow.tsx',
   'pages/preferences/PreferencesWindow.tsx',
 ]

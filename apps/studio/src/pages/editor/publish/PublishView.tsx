@@ -57,6 +57,13 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  * It builds nothing itself. The recipe is pack DATA, the serializers are core's, and
  * the assembly, the safe filenames and the SHA-256 manifest are ADR 0021's packet
  * engine, unchanged. This file gathers a choice and reports what happened.
+ *
+ * Precedent: the "What's ready" checklist below transcribes Adobe InDesign's Preflight
+ * panel — a live list of conditions, each with a plain ready/not-ready state, never a
+ * score — grounded in `reference/p8-grounding-2026-08-23.md` (P8 item 1, CRAFT-014,
+ * ADR 0088). It reads `availability`, the SAME per-item fact the tick-list below
+ * already computes (`publishItemHasContent`), so the checklist and the checkboxes can
+ * never disagree about what the document holds.
  */
 
 /** One document in the job, as the scope list needs to see it. */
@@ -474,6 +481,43 @@ export function PublishView(props: PublishViewProps) {
             </ul>
           </>
         )}
+      </section>
+
+      {/* THE CHECKLIST YOU CHECK BEFORE YOU HAND OFF (P8 item 1, ADR 0088). InDesign's
+          Preflight panel is the named precedent (see the file head): a plain list of
+          conditions, each with a ready/not-ready state, never a score. It reads
+          `availability` — the SAME per-item fact `publishItemHasContent` already
+          computes for the tick-list below — so the two can never disagree about what
+          the open document holds. Only the items that are the WORK (`nature: 'out'`)
+          are readiness conditions; the writer's own material is a choice, covered by
+          "held back" above, not a gap here. */}
+      <section className="pb-list pb-checklist" aria-labelledby="pb-checklist-title">
+        <h3 className="w-view-title pb-list__title" id="pb-checklist-title">
+          What’s ready
+        </h3>
+        <p className="w-note pb-folder__label">
+          One row for each thing the folder can hold, and whether{' '}
+          <Bidi>{doc.title || 'this document'}</Bidi> has it yet.
+        </p>
+        <ul className="pb-checklist__rows">
+          {recipe.items
+            .filter((item) => item.nature === 'out')
+            .map((item) => {
+              const ready = availability.get(item.id) === true
+              return (
+                <li
+                  className="pb-checklist__row"
+                  key={item.id}
+                  data-state={ready ? 'ready' : 'missing'}
+                >
+                  <span className="w-value pb-checklist__label">{item.label}</span>
+                  <span className="w-value pb-checklist__state">
+                    {ready ? 'Ready' : 'Nothing written yet'}
+                  </span>
+                </li>
+              )
+            })}
+        </ul>
       </section>
 
       {/* WHICH DOCUMENTS (ADR 0037 §3). Shown only when there is a choice to make: a

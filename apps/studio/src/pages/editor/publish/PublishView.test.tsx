@@ -386,6 +386,44 @@ describe('the Hand off view', () => {
   })
 })
 
+/* ---- the pre-hand-off readiness checklist (P8 item 1, ADR 0088) -------------- */
+
+describe('the "What’s ready" checklist', () => {
+  it('marks the work that is present as ready, and the rest as not yet — the SAME fact the tick-list already ticks and greys', () => {
+    render()
+    const rows = [...(host?.querySelectorAll('.pb-checklist__row') ?? [])]
+    const byLabel = new Map(
+      rows.map((row) => [row.querySelector('.pb-checklist__label')?.textContent ?? '', row]),
+    )
+    // Present in the document — the tick-list leaves these enabled.
+    expect(byLabel.get('Script')?.getAttribute('data-state')).toBe('ready')
+    expect(byLabel.get('Script')?.textContent).toContain('Ready')
+    expect(byLabel.get('Packaging text')?.getAttribute('data-state')).toBe('ready')
+    // Nothing written — the tick-list greys these out (`checkbox(id).disabled`).
+    expect(byLabel.get('Quote cards')?.getAttribute('data-state')).toBe('missing')
+    expect(byLabel.get('Quote cards')?.textContent).toContain('Nothing written yet')
+    expect(byLabel.get('Shorts to cut')?.getAttribute('data-state')).toBe('missing')
+    expect(checkbox('quote-cards').disabled).toBe(true)
+    expect(checkbox('shorts').disabled).toBe(true)
+  })
+
+  it('is about the work, not the writer’s own material — Brief, Research and Comments are held-back choices, not readiness gaps', () => {
+    render()
+    const labels = [...(host?.querySelectorAll('.pb-checklist__label') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(labels).not.toContain('Brief')
+    expect(labels).not.toContain('Research')
+    expect(labels).not.toContain('Comments')
+  })
+
+  it('never shows a score, a percentage or a colour-only verdict — only the row’s own words', () => {
+    render()
+    const text = host?.querySelector('.pb-checklist')?.textContent ?? ''
+    expect(text).not.toMatch(/%|\/\s*\d+\b/)
+  })
+})
+
 /* ---- the chosen scope: the whole job, or one document (N8, ADR 0037 §3) ------ */
 
 describe('choosing what to hand off', () => {

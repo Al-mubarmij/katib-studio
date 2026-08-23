@@ -22,6 +22,21 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
 > **SESSION HANDOFF (2026-08-22, later session) — read these seven points first; they are the things the owner does not want to re-explain.** HEAD is `0a5aec2`, tree clean, all on `main`.
 
+- **✅ SHIPPED — P8 item 1: the pre-hand-off readiness checklist, "What's ready" (2026-08-23,
+  ADR 0088), gate green.** A new labelled list on the Hand off page, between "Before you
+  hand off" and the item lists — one row per deliverable (`Script`, `Packaging text`, `Shot
+  list`, …), each stating **Ready** or **Nothing written yet**. Transcribes Adobe InDesign's
+  Preflight panel (`reference/p8-grounding-2026-08-23.md`, item 1, CRAFT-014). **UI-only** —
+  reads the SAME `availability` map (`recipe.items` × `publishItemHasContent`) the tick-list
+  already computes, so the two can never disagree; `packages/core/src/publish.ts` is
+  untouched and `PUBLISH_BUILDER_REVISION` is **NOT bumped**. Only `nature: 'out'` items get
+  a row (Brief/Research/Comments are a held-back CHOICE, not a readiness gap); the row set is
+  `recipe.items` pack DATA, so a second project type's own recipe gets the right rows for
+  free. No icon, no colour verdict — "missing" is told apart by the SAME border-width
+  treatment the preflight findings already use. `PublishView.tsx` moved
+  `precedents.test.ts`'s EXCEPTIONS → CENSUS (new `Precedent:` line). Gate green: 1014 core +
+  1504 Studio tests, typecheck, lint, build, Feature Register, `studio:a11y`, `git diff
+  --check`. Browser-verified in this worktree's own dev server. Full record: ADR 0088.
 - **✅ REDRAWN — Shot-type frames as serious storyboard illustrations (2026-08-23, ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, and the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience. The seven footage-type frames are now 16:9 storyboard illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, etc.), the pack label kept as a small corner tag. **Serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle.** Browser-verified; gate green.
 - **✅ SHIPPED — P9 Half 2: a familiar highlight/text-colour palette, with yellow
   (2026-08-23, ADR 0087).** Highlight and Text colour now share the SAME six named

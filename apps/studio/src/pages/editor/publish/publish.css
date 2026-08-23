@@ -261,3 +261,43 @@
   display: block;
   overflow-wrap: break-word;
 }
+
+/* ---- the checklist you check before you hand off (P8 item 1, ADR 0088) -----------
+ *
+ * InDesign's Preflight panel, transcribed (see the file head): a plain list of
+ * conditions, each with a ready/not-ready state. Same law as the findings above — no
+ * `--w-status-*` colour, and no colour difference between the two states at all. The
+ * "missing" row takes the SAME border-width treatment `.pb-finding[data-kind='refusal']`
+ * already uses a few rules up (one pattern, one implementation, ADR 0046), so the whole
+ * page tells "worth noticing" apart by a heavier rule, never a hue.
+ */
+.pb-checklist {
+  margin-block-end: var(--w-space-6);
+}
+.pb-checklist__rows {
+  margin: var(--w-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+.pb-checklist__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-1);
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 2px solid var(--w-line-hairline);
+}
+.pb-checklist__row[data-state='missing'] {
+  border-inline-start-color: var(--w-line-strong);
+  border-inline-start-width: 3px;
+}
+.pb-checklist__label {
+  min-inline-size: 0;
+}
+.pb-checklist__state {
+  flex: none;
+}
