@@ -18,9 +18,51 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 
    **The practical rule, unchanged and now seven times evidenced:** evidence that survives is a state check — a value still in an input, an attribute that is absent, a handler reporting `defaultPrevented === false`, a string missing from the source. Evidence that does not survive is "it took too long" or "nothing happened yet". **Put a positive control beside every negative one, or the finding is not a finding** — and prefer a control that can ONLY be true of the thing you are testing (a manuscript-only string, not a word that also appears in the tree).
 
-## Verified current state — 2026-08-22
+## Verified current state — 2026-08-23 (SESSION WIND-DOWN)
 
-> **SESSION HANDOFF (2026-08-22, later session) — read these seven points first; they are the things the owner does not want to re-explain.** HEAD is `0a5aec2`, tree clean, all on `main`.
+> **SESSION HANDOFF (2026-08-23, autonomous overnight drive) — read this whole block first: it maps what SHIPPED, what is ASSESSED-and-ready-to-build, and what is WAITING on the owner.** HEAD is `47548a5`, tree CLEAN, all on `main`, no worktrees. **Full gate GREEN** (typecheck · 1018 core + 1508 studio tests · lint · build · Feature Register · a11y · `git diff --check`). Always re-read HEAD from `git log` before trusting a hash here.
+
+**Standing owner directives reinforced this session — do NOT make the owner re-explain them:**
+- **SERIOUS / PREMIUM visual register — no emoji, cartoon, or playful/silly shapes.** The audience is a non-US / MENA professional audience; silliness reads as an unserious product (a real psychological effect). Recorded in ADR 0085's addendum and memory `owner-serious-premium-register`. The owner rejected a cartoon "animation" frame over exactly this.
+- **Real illustrations that look like the shot**, not a small icon + a word.
+- **Research + ASSESS, don't patch; delegate the muscle work** (context-saving), verify where the studio stands before designing.
+
+**SHIPPED + LANDED + gate-green this session (8 units — verify against `git log 9aa1c0b..HEAD`):**
+- **ADR 0084 — teleprompter font-size stepper** (`bc12e43`): the 3 fixed steps → a ± pt stepper (Docs/Word form), 24–120pt in 4pt steps. Browser-verified. [`decisions/0084-teleprompter-font-size-stepper.md`](decisions/0084-teleprompter-font-size-stepper.md)
+- **ADR 0085 (+ addendum) — shot-type frame illustrations** (`6f40553`, `50161a3`): the Preview frame draws a per-footage-type STORYBOARD ILLUSTRATION (framed presenter shot, real app window, framed landscape, cinematic scene, title card, motion study) instead of a word; the addendum records the two owner rejections and the serious-register principle. Browser-verified. [`decisions/0085-shot-type-frame-motifs.md`](decisions/0085-shot-type-frame-motifs.md)
+- **ADR 0086 — hand-off packet naming/structure** (`2ed76bd`): dated ZIP/folder, `script.md` (was `master.md`), six `03-deliverables/` subfolders as recipe DATA. Revision → `2026-08-23c`. [`decisions/0086-handoff-packet-naming.md`](decisions/0086-handoff-packet-naming.md)
+- **ADR 0087 — familiar highlight/text colour palette** (`189caad`): Google-Docs-style shared set + the missing **yellow**, additive/migration-free, contrast-checked. [`decisions/0087-highlight-text-colour-palette.md`](decisions/0087-highlight-text-colour-palette.md)
+- **ADR 0088 — pre-hand-off readiness checklist** (`5dd936e`): a plain "What's ready" list on the Hand-off page (InDesign Preflight precedent), per-project-type data. [`decisions/0088-pre-handoff-readiness-checklist.md`](decisions/0088-pre-handoff-readiness-checklist.md)
+- **ADR 0078 addendum — overlay clamp FIX** (`66a5c90`): graphic-overlay hold now clamps to its section boundary (was bleeding into the next section — the owner's "don't disappear at the right time").
+- **ADR 0089 — shot-list estimated Start/End times** (`0f45136`): two `~`-labelled columns from the already-derived `shotCoverage` (table + export). Revision → `2026-08-23d`. **Follow-up left open:** the packet's own shot-list CSV/HTML prints blank Start/End cells (not threaded with coverage). [`decisions/0089-shot-list-estimated-times.md`](decisions/0089-shot-list-estimated-times.md)
+- **ADR 0090 — Preview frame motion + overlay composition** (`47548a5`): `footage.animation` dot travels its arc (CSS Motion Path), `footage.graphic` a subtle build loop — no bounce, reduced-motion freezes to static art; three overlay defects fixed (backing surface, elevation, label → top-right, illustration recedes behind a scrim only for full quote cards). Agent-verified live. [`decisions/0090-frame-motion-and-overlay-composition.md`](decisions/0090-frame-motion-and-overlay-composition.md)
+
+**ASSESSED + READY TO BUILD next session (conclusions on disk — NOT yet built):**
+- **Hand-off packet LOCALIZATION (English/Arabic + full RTL)** — owner's ask: pick a delivery language; Arabic = every delivered file Arabic + RTL tables, not one English word. → [`reference/handoff-packet-localization-assessment-2026-08-23.md`](reference/handoff-packet-localization-assessment-2026-08-23.md). **Gated on owner decisions (below).**
+- **Preview frame motion + overlay** — BUILT this session (ADR 0090); the assessment that drove it is [`reference/preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md`](reference/preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md). The owner should still LOOK at the live motion/overlays and confirm the register.
+- **P7 — rundown / exposure / delivery marks** → [`reference/p7-grounding-2026-08-23.md`](reference/p7-grounding-2026-08-23.md) + [`research/coverage-and-exposure-views.md`](research/coverage-and-exposure-views.md). §A9 RESOLVED (pause/breath marks display-only, no clock). Feature B = a **1-D coverage bar** (SponsorBlock/NLE), NOT a grid, and must NOT be named "Coverage" (existing lens collision).
+- **P8 remainder** (~16 items: per-recipient packages, per-file notes, per-language captions in the packet, and real bug-fixes — quote-mark doubling, caption header language, chapters/description cross-ref, ISO timestamp, shorts position column) → [`reference/p8-grounding-2026-08-23.md`](reference/p8-grounding-2026-08-23.md).
+- **P9 Half 1 — seed structure + a neutral "Section" role** (Half 2 palette shipped as ADR 0087) → [`reference/p9-grounding-2026-08-23.md`](reference/p9-grounding-2026-08-23.md). Word = **"Section"** NOT "Chapter" (collision). Owner forks below.
+- **Preview HTML export** (assessed buildable + in-spirit; **VIDEO/MP4 export DECLINED** for this architecture — no shell, ffmpeg weight, duplicate-renderer guard) → [`reference/preview-export-assessment-2026-08-23.md`](reference/preview-export-assessment-2026-08-23.md).
+- Queued after: **P10** chrome debt, **P11** de-personalization finish (precedents exceptions + RhythmTab reshape — LAST, re-touches everything), **P13** end-to-end acceptance.
+
+**Corpus added this session** (verified conventions, `research/`): [`shot-type-depiction-and-prompter-font-size.md`](research/shot-type-depiction-and-prompter-font-size.md), [`coverage-and-exposure-views.md`](research/coverage-and-exposure-views.md), [`handoff-packet-naming-conventions.md`](research/handoff-packet-naming-conventions.md). **Small debt:** the `INDEX.md` line for `coverage-and-exposure-views` is still owed — add it next session.
+
+**OWNER DECISIONS WAITING — raise FIRST next session:**
+1. **Localization filenames:** "not a single English word" includes filenames, but `zip.ts`'s own research shows Arabic filenames break across ZIP tools; the assessment recommends localizing file *contents* + index, keeping ASCII slugs. Confirm.
+2. **Localization scope:** Arabic always vs only-when-project-has-Arabic; localize the shared `paceBasis()` sentence too (also shown in-app); v1 catalog width (EN+AR vs every translation).
+3. **P9 seed:** blank vs one-section seed; opt-in-at-creation vs a later "insert structure" action.
+4. **Preview HTML export** build slot; **P4 item 4** effect labels (no precedent found); **P5 element 2** claim+disclosure (a 7th anchored-record family).
+
+**Tracked deferrals (do NOT drop):** teleprompter accessibility font (needs font-vendoring); teleprompter gear-menu clip at narrow width; palette orange/pink (optional, ADR 0087); the packet shot-list Start/End blank-cells follow-up (ADR 0089).
+
+**One live guard caution (ADR 0090 agent flagged):** `PreviewLens.tsx`'s head doc-comment sits ~4092 bytes into `precedents.test.ts`'s 4096-byte scan window — any addition to that comment block needs trim care or the `Precedent:` citation silently stops matching (empty string, not an error).
+
+**Verify-server note:** the owner's dev server is on 5175 (main tree, HMR picks up merges). Use a SEPARATE port for your own checks and scope it to the main checkout — 5176 went stale mid-session when a worktree agent's server took it.
+
+---
+
+_The dated bullets below are each unit's own record, kept as accurate history of what shipped (some were written by their build agent before landing — treat "awaiting the owner's look" as history, not pending state)._
 
 - **✅ SHIPPED — Preview frame motion + overlay composition (2026-08-23, ADR 0090).** Two
   of the seven ADR-0085 footage illustrations now genuinely move — `footage.animation`'s
