@@ -48,45 +48,54 @@ export interface TextMark {
 /**
  * One named swatch. The NAME is the value the writer set (ADR 0004: a value is a
  * plainly-labelled thing, never a colour standing on its own), and the id resolves to
- * one of the studio's categorical `--w-chart-*` tokens in `marks.css` — deliberately
- * never to the `--w-status-*` family, so a coloured word can never read as a verdict.
+ * one of the studio's own dedicated `--w-mark-*` tokens in `marks.css` (ADR 0087) —
+ * deliberately never to the `--w-status-*` family, so a coloured word can never read
+ * as a verdict, and no longer to the categorical `--w-chart-*` data-viz palette either
+ * (ADR 0035 §2's original choice — see ADR 0087 for why that palette was the wrong
+ * source: it has no yellow, its hues are muted "chart-series" colour rather than bright
+ * "marker-pen" colour, and its six-hue budget is already spent elsewhere).
  *
  * These live in core rather than in a pack because a Format decides what a PIECE is,
  * and it has no opinion about which colours a writer likes.
  *
- * TWO THINGS THE LIST IS NOT, both found in N7's own walkthrough:
- *
- *  · THERE IS NO YELLOW, though every other editor's highlighter starts there. The
- *    studio has ONE categorical palette and no yellow is in it; a swatch labelled
- *    "Yellow" that painted the palette's amber would be a value whose name and whose
- *    meaning disagree, which is the exact thing ADR 0004 exists to prevent. Each name
- *    below is the colour the token really is.
- *  · AMBER IS DELIBERATELY ABSENT FROM THE HIGHLIGHTS. `--w-chart-4` is already the
- *    comment tint (ADR 0028, rung 1), and a highlight in the same hue would be the same
- *    voice at a different strength — which the ladder reserves for STATE (open versus
- *    resolved), not for a different kind of thing.
+ * HIGHLIGHT and COLOR share the SAME six named ids (Google Docs' pattern: one grid,
+ * used two ways — a translucent wash for Highlight, full-strength ink for Text colour;
+ * ADR 0087). Yellow is included on purpose — it is the corpus's most-confirmed missing
+ * colour (Word's `WdColorIndex` highlighter starts with Yellow; its Standard Colors text
+ * row includes it too) — and it is genuinely a fresh colour, not the studio's existing
+ * amber: `--w-mark-yellow`/`--w-mark-yellow-ink` are their own tokens, tuned to a
+ * visibly different hue from `--w-chart-4`'s comment/warn amber, never reused from it.
  */
 export interface TextMarkSwatch {
   id: string
   label: string
 }
 
-export const HIGHLIGHT_SWATCHES: readonly TextMarkSwatch[] = [
-  { id: 'green', label: 'Green' },
-  { id: 'blue', label: 'Blue' },
-  { id: 'teal', label: 'Teal' },
-  { id: 'purple', label: 'Purple' },
-]
-
-export const COLOR_SWATCHES: readonly TextMarkSwatch[] = [
+/**
+ * Red → Yellow → Green → Teal → Blue → Purple — the near-universal warm-to-cool
+ * spectrum order every reference tool's swatch row uses (Word's own Standard Colors
+ * row runs Dark Red…Purple the same way). Highlight and Text colour share this exact
+ * list and order (ADR 0087, Fork 4: the Google Docs pattern over Word's two-distinct-
+ * sets pattern, as the simpler and more familiar choice for a writing tool).
+ */
+const SHARED_SWATCHES: readonly TextMarkSwatch[] = [
   { id: 'red', label: 'Red' },
+  { id: 'yellow', label: 'Yellow' },
+  { id: 'green', label: 'Green' },
   { id: 'teal', label: 'Teal' },
   { id: 'blue', label: 'Blue' },
-  { id: 'green', label: 'Green' },
   { id: 'purple', label: 'Purple' },
 ]
 
-export const DEFAULT_HIGHLIGHT = 'green'
+export const HIGHLIGHT_SWATCHES: readonly TextMarkSwatch[] = SHARED_SWATCHES
+
+export const COLOR_SWATCHES: readonly TextMarkSwatch[] = SHARED_SWATCHES
+
+// Yellow is the archetypal highlighter colour and Word's own first/default swatch
+// (`WdColorIndex`: Yellow is listed first). Text colour's default is unchanged — Red
+// was already a familiar, valid choice (Word's Standard Colors row also opens on a red)
+// and moving it was no part of what this fix needed to correct.
+export const DEFAULT_HIGHLIGHT = 'yellow'
 export const DEFAULT_TEXT_COLOR = 'red'
 
 /** The swatches a kind offers, or `[]` for the three that carry no value. */

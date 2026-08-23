@@ -489,37 +489,50 @@
      carries the same fine outline the grid's own chips do. */
 }
 /* ONE token per swatch id, read twice: `marks.css`'s own `.w-mark-{kind}-{id}` rules
-   paint the mark on the writer's words; these mirror the SAME `--w-chart-*` choice for
+   paint the mark on the writer's words; these mirror the SAME `--w-mark-*` choice (ADR
+   0087 — the studio's own dedicated highlight/text-colour tokens, not `--w-chart-*`) for
    the picker's own chip, so the swatch you pick and the mark it paints are always the one
    fact, never two numbers that can drift apart. Solid here rather than the highlight
    mark's own translucent wash (`marks.css`'s `color-mix(... 26–30%, transparent)`),
    because a picker chip shows the ink at full strength — the same trade Word's and
    TinyMCE's own swatch grids make; the wash is right for text sitting UNDER it, not for a
-   small square standing for the colour on its own. */
+   small square standing for the colour on its own. Yellow's highlight chip reads
+   `--w-mark-yellow` (the bright wash source) while its text-colour chip reads
+   `--w-mark-yellow-ink` (the readable ink) — the one id whose two roles need two values,
+   see `warraq.css`'s own comment on why. */
+.w-mark-highlight-red .pc-swatch-chip {
+  background-color: var(--w-mark-red);
+}
+.w-mark-highlight-yellow .pc-swatch-chip {
+  background-color: var(--w-mark-yellow);
+}
 .w-mark-highlight-green .pc-swatch-chip {
-  background-color: var(--w-chart-3);
+  background-color: var(--w-mark-green);
 }
 .w-mark-highlight-blue .pc-swatch-chip {
-  background-color: var(--w-chart-2);
+  background-color: var(--w-mark-blue);
 }
 .w-mark-highlight-teal .pc-swatch-chip {
-  background-color: var(--w-chart-1);
+  background-color: var(--w-mark-teal);
 }
 .w-mark-highlight-purple .pc-swatch-chip {
-  background-color: var(--w-chart-6);
+  background-color: var(--w-mark-purple);
 }
 .w-mark-color-red .pc-swatch-chip {
-  background-color: var(--w-chart-5);
+  background-color: var(--w-mark-red);
+}
+.w-mark-color-yellow .pc-swatch-chip {
+  background-color: var(--w-mark-yellow-ink);
 }
 .w-mark-color-teal .pc-swatch-chip {
-  background-color: var(--w-chart-1);
+  background-color: var(--w-mark-teal);
 }
 .w-mark-color-blue .pc-swatch-chip {
-  background-color: var(--w-chart-2);
+  background-color: var(--w-mark-blue);
 }
 .w-mark-color-green .pc-swatch-chip {
-  background-color: var(--w-chart-3);
+  background-color: var(--w-mark-green);
 }
 .w-mark-color-purple .pc-swatch-chip {
-  background-color: var(--w-chart-6);
+  background-color: var(--w-mark-purple);
 }

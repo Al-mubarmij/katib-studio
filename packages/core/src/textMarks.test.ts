@@ -63,7 +63,7 @@ describe('normalising a mark list (ADR 0035)', () => {
 
   it('replaces an unknown swatch with the kind’s default rather than storing it', () => {
     expect(readTextMarks([{ kind: 'highlight', start: 0, end: 3, value: 'chartreuse' }], BODY))
-      .toEqual([{ kind: 'highlight', start: 0, end: 3, value: 'green' }])
+      .toEqual([{ kind: 'highlight', start: 0, end: 3, value: 'yellow' }])
   })
 
   it('carries no value on the kinds that have none, strikethrough included', () => {

@@ -98,6 +98,28 @@
   --w-chart-6: #6B5CA8;
   --w-chart-grid: rgb(28 27 26 / 0.10);
   --w-chart-band: rgb(14 95 99 / 0.08);
+  /*
+   * Rung-6 mark tokens (ADR 0087) — the writer's own Highlight/Text-colour swatches.
+   * A DEDICATED family, not a reuse of --w-chart-*: the chart tokens are a categorical
+   * DATA-VIZ palette (6 hues, already committed elsewhere — rung 1's find accent,
+   * rung 5's refused verdict-red, the remaining four split across the anchored-record
+   * rungs `marks.priority.test.ts` pins), and a highlighter/ink control is a different
+   * design object with different needs (bright, marker-pen colour, led by yellow).
+   * Five ids keep the SAME values the chart tokens carried (no visual change; only the
+   * token identity moves) — --w-mark-yellow/-ink are new. Read TWICE, same as the old
+   * chart mirror: full strength for Text colour, `color-mix(..., 30%, transparent)` for
+   * Highlight's wash (see marks.css). Yellow alone needs a second, darker "ink" value:
+   * true yellow's peak chroma sits at HIGH lightness, so one value cannot be both a
+   * bright marker-pen wash and legible full-strength text on paper — every other hue's
+   * peak chroma sits at a usable mid lightness, so one token still serves both roles.
+   */
+  --w-mark-red: #A6342A;
+  --w-mark-yellow: #EACB00;
+  --w-mark-yellow-ink: #6D6100;
+  --w-mark-green: #2E6B3F;
+  --w-mark-teal: #0E5F63;
+  --w-mark-blue: #2E5AA8;
+  --w-mark-purple: #6B5CA8;
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -148,6 +170,14 @@
   --w-chart-6: #6B5CA8;
   --w-chart-grid: rgb(28 27 26 / 0.10);
   --w-chart-band: rgb(14 95 99 / 0.08);
+  /* Rung-6 mark tokens (ADR 0087) — see the `:root` block's own comment. */
+  --w-mark-red: #A6342A;
+  --w-mark-yellow: #EACB00;
+  --w-mark-yellow-ink: #6D6100;
+  --w-mark-green: #2E6B3F;
+  --w-mark-teal: #0E5F63;
+  --w-mark-blue: #2E5AA8;
+  --w-mark-purple: #6B5CA8;
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -190,6 +220,20 @@
   --w-chart-6: #A99BE0;
   --w-chart-grid: rgb(255 255 255 / 0.10);
   --w-chart-band: rgb(79 179 184 / 0.12);
+  /*
+   * Rung-6 mark tokens (ADR 0087). Dark theme has enough contrast headroom that a
+   * single bright gold works as BOTH the highlight wash source and full-strength text
+   * ink for yellow (unlike the light/paper theme, where the readable-text-ink value has
+   * to be darker than the wash source) — so `--w-mark-yellow-ink` repeats
+   * `--w-mark-yellow`'s own value here rather than needing a second one.
+   */
+  --w-mark-red: #E06A5C;
+  --w-mark-yellow: #D9C750;
+  --w-mark-yellow-ink: #D9C750;
+  --w-mark-green: #66B27A;
+  --w-mark-teal: #4FB3B8;
+  --w-mark-blue: #7DA2E8;
+  --w-mark-purple: #A99BE0;
   --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
   --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -233,6 +277,14 @@
     --w-chart-6: #A99BE0;
     --w-chart-grid: rgb(255 255 255 / 0.10);
     --w-chart-band: rgb(79 179 184 / 0.12);
+    /* Rung-6 mark tokens (ADR 0087) — see the `:root`/`[data-theme='ink']` comments. */
+    --w-mark-red: #E06A5C;
+    --w-mark-yellow: #D9C750;
+    --w-mark-yellow-ink: #D9C750;
+    --w-mark-green: #66B27A;
+    --w-mark-teal: #4FB3B8;
+    --w-mark-blue: #7DA2E8;
+    --w-mark-purple: #A99BE0;
     --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
     --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
     --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));

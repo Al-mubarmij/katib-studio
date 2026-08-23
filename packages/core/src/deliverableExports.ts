@@ -753,14 +753,19 @@ export function editorHandoffHtml(
     // The writer's six formatting marks (ADR 0035 + addendum). <strong>/<em>/<u>/<s> style
     // themselves; only the two valued kinds need a rule, and they carry the same names the
     // studio uses so a reader comparing the page with the canvas sees the same colour.
-    // The studio's own categorical palette, at the tints the canvas draws it in, written
-    // literally because a handed-off page has no design tokens (`--w-chart-3` reaches a
-    // recipient's browser as nothing at all).
+    // The studio's own dedicated `--w-mark-*` palette (ADR 0087), at the tints the canvas
+    // draws it in, written literally because a handed-off page has no design tokens
+    // (`--w-mark-green` reaches a recipient's browser as nothing at all). Yellow and red
+    // are new to Highlight here — both were added/completed by ADR 0087; every other row
+    // is unchanged (additive only, same values as before).
+    '.w-mark-highlight-red{background:#e4c2bf}',
+    '.w-mark-highlight-yellow{background:#f9efb3}',
     '.w-mark-highlight-green{background:#d5e2d9}',
     '.w-mark-highlight-blue{background:#d5deef}',
     '.w-mark-highlight-teal{background:#cfe0e1}',
     '.w-mark-highlight-purple{background:#dedaee}',
     '.w-mark-color-red{color:#A6342A}',
+    '.w-mark-color-yellow{color:#6D6100}',
     '.w-mark-color-teal{color:#0E5F63}',
     '.w-mark-color-blue{color:#2E5AA8}',
     '.w-mark-color-green{color:#2E6B3F}',

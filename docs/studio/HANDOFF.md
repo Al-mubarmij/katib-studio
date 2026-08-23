@@ -23,6 +23,17 @@ Read this file, [`NOW.md`](NOW.md), [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md)
 > **SESSION HANDOFF (2026-08-22, later session) — read these seven points first; they are the things the owner does not want to re-explain.** HEAD is `0a5aec2`, tree clean, all on `main`.
 
 - **✅ REDRAWN — Shot-type frames as serious storyboard illustrations (2026-08-23, ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, and the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience. The seven footage-type frames are now 16:9 storyboard illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, etc.), the pack label kept as a small corner tag. **Serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle.** Browser-verified; gate green.
+- **✅ SHIPPED — P9 Half 2: a familiar highlight/text-colour palette, with yellow
+  (2026-08-23, ADR 0087).** Highlight and Text colour now share the SAME six named
+  colours — Red, **Yellow (new)**, Green, Teal, Blue, Purple — instead of two different,
+  overlapping subsets of the six-token categorical chart palette (the owner's "weird and
+  not familiar and not consistent" report, corpus fourth pass). New dedicated
+  `--w-mark-*` tokens replace `--w-chart-*` as rung 6's colour source, in all four theme
+  blocks; every existing colour id/value is unchanged (additive only — old documents keep
+  reading exactly what they read before). `DEFAULT_HIGHLIGHT` is now `'yellow'` (Word's
+  own first/default swatch). Built standalone in its own worktree, file-disjoint from P9
+  Half 1 (seed structure, still open). `PUBLISH_BUILDER_REVISION` grep-confirmed absent
+  from the codebase — nothing to bump. Full record: ADR 0087.
 - **✅ SHIPPED — Teleprompter font-size stepper (2026-08-23, ADR 0084).** Replaces the three
   fixed type-size steps (48/60/72pt) with a continuous `− 48 pt +` stepper, 24–120pt in 4pt
   steps, default unchanged at 48pt — transcribing the Google Docs/Word font-size box shape

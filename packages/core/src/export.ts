@@ -384,12 +384,14 @@ export function toEmailHtml(doc: StudioDocument): string {
 
 /**
  * The inline colours the two valued marks need in an email. Deliberately literal rather
- * than a token: a `var(--w-chart-1)` reaches an inbox as nothing at all. These are the
- * studio's own categorical palette, at the tints the canvas draws it in — and the names
- * are the colours the tokens really are, which is the whole reason there is no "yellow"
- * (see `textMarks.ts`).
+ * than a token: a `var(--w-mark-green)` reaches an inbox as nothing at all. These are the
+ * studio's own dedicated highlight/text-colour palette (ADR 0087), at the tints the
+ * canvas draws it in — and the names are the colours the tokens really are. Yellow and
+ * red-for-highlight are new rows added by ADR 0087; every other row keeps its old value.
  */
 const EMAIL_HIGHLIGHT: Record<string, string> = {
+  red: '#e4c2bf',
+  yellow: '#f9efb3',
   green: '#d5e2d9',
   blue: '#d5deef',
   teal: '#cfe0e1',
@@ -397,6 +399,7 @@ const EMAIL_HIGHLIGHT: Record<string, string> = {
 }
 const EMAIL_COLOR: Record<string, string> = {
   red: '#A6342A',
+  yellow: '#6D6100',
   teal: '#0E5F63',
   blue: '#2E5AA8',
   green: '#2E6B3F',
@@ -405,7 +408,7 @@ const EMAIL_COLOR: Record<string, string> = {
 
 function emailMarkStyle(mark: TextMark): string {
   if (mark.kind === 'highlight') {
-    return `background-color:${EMAIL_HIGHLIGHT[mark.value ?? ''] ?? EMAIL_HIGHLIGHT.green};`
+    return `background-color:${EMAIL_HIGHLIGHT[mark.value ?? ''] ?? EMAIL_HIGHLIGHT.yellow};`
   }
   if (mark.kind === 'color') return `color:${EMAIL_COLOR[mark.value ?? ''] ?? EMAIL_COLOR.red};`
   return ''

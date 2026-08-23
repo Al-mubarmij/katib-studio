@@ -1,6 +1,33 @@
 # NOW — current state and stop boundary
 
 **2026-08-23 — SHOT-TYPE FRAMES REDRAWN as serious storyboard illustrations (ADR 0085 addendum).** The owner rejected the first icon+label cut as too minimal, then the cartoon "animation" frame as too SILLY for a serious, non-US / MENA professional audience (*"it has a psychological effect"*). All seven footage-type frames are now storyboard-style 16:9 illustrations that fill the Preview mock frame (framed presenter shot, real app window, a professional motion study, a title card, a framed landscape, a cinematic scene), with the pack label kept only as a small corner tag. **A serious / premium register — no emoji, cartoon, or playful shapes — is now a durable studio design principle** (recorded in the ADR and in memory). Browser-verified; gate green (1501 Studio + core tests, typecheck, lint, a11y, build, Feature Register, diff-check). Display-only; no `FR-U###` row moved, `PUBLISH_BUILDER_REVISION` not bumped.
+**2026-08-23 — P9 HALF 2: A FAMILIAR HIGHLIGHT/TEXT-COLOUR PALETTE, WITH YELLOW (ADR
+0087), built standalone in its own worktree, file-disjoint from Half 1 (seed structure).**
+Fixed the owner's "weird and not familiar and not consistent" report
+(`research/toolbars-and-formatting-controls.md`, fourth pass): Highlight and Text colour
+now share the SAME six named colours (Google Docs' pattern) — Red, **Yellow (new — the
+corpus's #1 missing colour)**, Green, Teal, Blue, Purple — replacing the old, different,
+overlapping subsets drawn from the categorical `--w-chart-*` data-viz palette. New
+dedicated `--w-mark-*` tokens (`packages/ui/src/tokens/warraq.css`, all four theme
+blocks) hold the values, freeing the chart budget rung 6 had been stretching (a converging
+finding from the same-day pronunciation-reshaping grounding). **Additive only**: every
+existing id (`green`/`blue`/`teal`/`purple`/`red`) keeps its exact value —
+`resolveSwatch()` guarantees every already-saved document keeps reading exactly the
+colour it read before; only `yellow` is genuinely new. `DEFAULT_HIGHLIGHT` moves
+`'green'` → `'yellow'` (Word's own default/first swatch); `DEFAULT_TEXT_COLOR` stays
+`'red'`. Yellow alone needed a token PAIR (`--w-mark-yellow` wash / `--w-mark-yellow-ink`
+text) — true yellow's peak chroma sits at high lightness, so one value cannot be both a
+bright marker-pen wash and legible full-strength ink on the paper theme, unlike the other
+five hues — contrast-checked against WCAG's formula in both themes, not eyeballed. The
+picker's own control (`FormatMarkControls.tsx`, the ADR 0048 split-button + grid) needed
+NO code change — it already reads the swatch list generically. `PUBLISH_BUILDER_REVISION`
+grep-confirmed absent from the codebase (consistent with ADR 0084/0085's same finding) —
+nothing to bump. Gate green: **1014 core** (one test's hardcoded fallback expectation
+`'green'`→`'yellow'` updated, matching the new default) **+ 1501 Studio** tests,
+typecheck, ESLint + Stylelint, build, Feature Register (no row moved — `FR-U023`, the
+wider block-format question, is untouched), `studio:a11y`, `git diff --check`. Full
+record in ADR 0087. **Half 1 (seed structure, roadmap #7) is untouched by this
+change** — still open, per `reference/p9-grounding-2026-08-23.md`.
 
 **2026-08-23 — TELEPROMPTER FONT-SIZE STEPPER (ADR 0084).** The three fixed type-size steps
 (48/60/72pt, shipped baseline going into ADR 0083) are replaced with a continuous `− 48 pt +`

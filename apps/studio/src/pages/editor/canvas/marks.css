@@ -346,52 +346,71 @@
   text-decoration-color: currentcolor;
 }
 /*
- * The two VALUED kinds. Named swatches, resolved from the categorical `--w-chart-*`
- * tokens and never from `--w-status-*`, so a coloured word can never read as a verdict
- * (ADR 0004). The names are the value the writer set; the token is only how it is drawn,
- * which is what makes the same record correct in `paper` and in `ink`.
+ * The two VALUED kinds. Named swatches, resolved from the studio's own dedicated
+ * `--w-mark-*` tokens (ADR 0087) and never from `--w-status-*`, so a coloured word can
+ * never read as a verdict (ADR 0004). The names are the value the writer set; the token
+ * is only how it is drawn, which is what makes the same record correct in `paper` and
+ * in `ink`.
  *
  * EVERY NAME IS THE COLOUR THE TOKEN REALLY IS, and the walkthrough is why this comment
  * exists: the first attempt shipped a swatch called "Yellow" that resolved to
- * `--w-chart-3` and painted a green. `--w-chart-4` (the amber) is deliberately not among
- * the highlights either — it is the comment tint one rung up, and two fills in one hue
- * would be the same voice at two strengths, which the ladder reserves for STATE.
+ * `--w-chart-3` and painted a green. Yellow now has its own real tokens
+ * (`--w-mark-yellow` / `--w-mark-yellow-ink`, `warraq.css`), tuned to a visibly
+ * different hue from `--w-chart-4`'s comment/warn amber one rung up — so a highlight and
+ * an unresolved comment ping still read as two different kinds of thing, without having
+ * to leave yellow out to keep that true (ADR 0028's original concern, resolved by giving
+ * marks their own token family instead of sharing the chart palette's amber).
+ *
+ * Highlight and Text colour share the SAME six ids (Google Docs' pattern, ADR 0087):
+ * a translucent wash here for Highlight, full-strength ink for Text colour — ONE token
+ * per id, read twice, same mechanism this file already used before the switch.
  */
+.w-mark-highlight-red,
+.w-mark-highlight-yellow,
 .w-mark-highlight-green,
-.w-mark-highlight-blue,
 .w-mark-highlight-teal,
+.w-mark-highlight-blue,
 .w-mark-highlight-purple {
   color: inherit;
   border-radius: 2px;
   /* A highlight sits UNDER a find hit's own wash without either being lost. */
   padding: 0 0.05em;
 }
+.w-mark-highlight-red {
+  background-color: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
+}
+.w-mark-highlight-yellow {
+  background-color: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
+}
 .w-mark-highlight-green {
-  background-color: color-mix(in srgb, var(--w-chart-3) 30%, transparent);
+  background-color: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
 }
 .w-mark-highlight-blue {
-  background-color: color-mix(in srgb, var(--w-chart-2) 28%, transparent);
+  background-color: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
 }
 .w-mark-highlight-teal {
-  background-color: color-mix(in srgb, var(--w-chart-1) 26%, transparent);
+  background-color: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
 }
 .w-mark-highlight-purple {
-  background-color: color-mix(in srgb, var(--w-chart-6) 26%, transparent);
+  background-color: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
 }
 .w-mark-color-red {
-  color: var(--w-chart-5);
+  color: var(--w-mark-red);
+}
+.w-mark-color-yellow {
+  color: var(--w-mark-yellow-ink);
 }
 .w-mark-color-teal {
-  color: var(--w-chart-1);
+  color: var(--w-mark-teal);
 }
 .w-mark-color-blue {
-  color: var(--w-chart-2);
+  color: var(--w-mark-blue);
 }
 .w-mark-color-green {
-  color: var(--w-chart-3);
+  color: var(--w-mark-green);
 }
 .w-mark-color-purple {
-  color: var(--w-chart-6);
+  color: var(--w-mark-purple);
 }
 
 /* ---- rung 7 — the delivery mark beside the passage (FR-U264; ADR 0058) ----- */
