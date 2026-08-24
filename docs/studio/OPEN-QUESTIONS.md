@@ -18,6 +18,8 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ---
 
+_Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved rows A9, B7d, B7i, B10, B11 moved to §C, and B2 moved there as MOOT (ADR 0077 cut the field it depends on); C-072's role half is marked shipped (ADR 0097). §A12 (verify the first-pass Arabic strings) was added the same day._
+
 ## A. Waiting on the owner — raise these early
 
 ### A12. Verify the first-pass Arabic strings — one pass, three catalogs (NEW, 2026-08-24)
@@ -67,22 +69,6 @@ DEFERRED — needs a font-vendoring pass (`tools/fetch-fonts.sh` needs network +
 `apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width — a
 small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard, ADR
 0083 §12a) rather than the app's light paper look.
-
-### A9. P7 — does a pause/breath mark inject real clock silence? (NEW, 2026-08-23)
-
-The time-model root fix (ADR 0078) shipped Phase 7's foundation. Building **P7 Feature C**
-(delivery/breath/emphasis/cue marks) needs one owner call the grounding surfaced: **does a
-pause/breath mark inject real silence into the clock — like a Held beat, becoming a timed
-interval — or is it display-only on the teleprompter?** This decides whether the pause mark is a
-point-with-duration or pure decoration. Gates P7 Feature C only. Raise before P7 starts.
-
-**RESOLVED — display-only, no clock injection (2026-08-23, ADR 0091 piece 2).** Built
-per the corpus's own recommendation (the grounding's medium-high-confidence default,
-`reference/p7-grounding-2026-08-23.md` §A9): a breath mark touches none of `preview.ts`'s
-clock derivation, `previewChapters`/`derivedChapters`, or `targets.ts`'s word-budget
-arithmetic. If this reads wrong to the owner, it is a small, isolated reversal — the
-mark's whole model (`packages/core/src/breathMarks.ts`) carries no duration field to
-retrofit one onto.
 
 ### A11. "Panel" is not free — the Shelf → Panel rename needs an owner naming decision (NEW, 2026-08-23)
 
@@ -185,7 +171,7 @@ them; the full evidence is the [Reconciliation section of
 or change something and land in a later phase; the other five keep the current behaviour, so
 they are settled with no build:
 - **C-072 — ADD a neutral "Chapter"/"Section" role** → **Phase 9** (pack-data, feeds the
-  seed-structure work). Its ADR is written with the Phase 9 build.
+  seed-structure work). Its ADR is written with the Phase 9 build. **UPDATE 2026-08-24: the role half SHIPPED as ADR 0097 (the neutral "Section" role, Phase 9 half 1); what remains of Phase 9 is the SEED-SHAPE owner decision (blank/opt-in vs the guided skeleton), tracked in NOW.md's stop boundary.**
 - **C-083 — the package index states the RUNTIME line ONLY** (skip roles, keywords, and the
   verbatim promise) → **BUILT 2026-08-23 (ADR 0105).** The index states each SPOKEN
   document's own runtime line, computed from the same speaking clock the chapters file uses
@@ -241,18 +227,6 @@ unmeasured lag, and F4 did not build one.
 **To close it:** size the delay on a real browser with a running clock, on a project big
 enough to matter. If it is imperceptible, close the row as not-a-defect. If it is not,
 a pending affordance is then a real, measured requirement.
-
-### B2. A passage link cannot point at a Direct quotation (C-073) — ADR 0047 §7
-
-`MaterialRangeAnchor` carries offsets into `material.body` and **has no field naming which
-of a material's strings it means**. So the Direct quotation field is structurally
-incapable of arming "Link selection", and wiring an `onSelect` there would produce a link
-pointing into the body at the quotation's offsets — silently wrong. F4 made the control
-honest instead: the greyed command names which text to select, and the field says so
-beside itself.
-
-**To close it:** a data-model change (a field on the anchor saying which string it means,
-and migration for existing links), which needs its own ADR.
 
 ### B3. "Lock draft" commits on Enter — unverified in this environment — ADR 0047 §7
 
@@ -311,32 +285,6 @@ is dismissible, so nothing is unreachable for long, but a notice that hides a co
 surface it is not about needs its own small design decision (push-down versus overlay).
 Not decided in passing during F5.
 
-### B7d. The File menu is taller than a 720px viewport, and cannot scroll — ALREADY FIXED (ADR 0096); this row was stale
-
-**RESOLVED — the fix already shipped; this row was never updated.** Verified at HEAD `fb0f9b3`
-(2026-08-23): `menubar.css`'s `.ed-menu-drop` carries `max-block-size: calc(100vh - 16px)`
-and `overflow-y: auto` (lines 84–85), and `MenuBar.tsx` calls `scrollIntoView({ block:
-'nearest' })` on the roving keyboard focus — **exactly this row's own "to close it."** It
-landed in **ADR 0096** (P10 chrome honesty, commit `b5d0fe7`, "File-menu scroll"), and this
-entry simply was not moved when it did. No code action; kept here as a record of the stale
-finding until it is moved to §C. The original finding, for provenance:
-
-At 1280×720 the File dropdown measures 773px: clamped to the top it covers the menu bar
-including its own trigger, `Preferences… ⌘,` renders entirely below the fold and
-`Close ⌘W` is clipped — and the drop has no `max-block-size` and no scroll, so nothing
-below the fold is reachable by mouse at that height. Pre-existing (19 rows at the prior
-HEAD, 18 now — ADR 0049 made it slightly better, not worse). Every OS menu scrolls when
-it exceeds the screen; this one needs that behaviour, which is a `MenuBar`/portal change
-with its own keyboard implications (scroll-into-view for the roving focus), so it is not
-patched in passing. **To close it:** give the portalled drop a viewport-bounded
-`max-block-size` and overflow scrolling with focused-row reveal, in its own pass.
-**Re-measured by F6's acceptance walkthrough (2026-08-20), and F6 made it slightly
-worse, honestly recorded:** the File menu is now **791px** (+18px from step 7's two new
-separators; `Close` and `Preferences…` both entirely below a 720px fold), and the View
-menu is **785px** — F6's own `view.back` row plus its separator (47px) is what pushed
-"Save current layout" off-screen at 720p. Keyboard consequence measured: `End` focuses a
-row no pointer can reach and no scroll exists. The urgency of this row went up.
-
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 
 **CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing
@@ -385,41 +333,6 @@ off a standing route (ADR 0013 tension). **To close it:** clear the tree selecti
 the shown surface has no row, or give Hand off a row — a small design decision, not a
 patch.
 
-### B7i. "Open" on a zero-document project — NOT a no-op at HEAD; the finding was the harness's toast blindness
-
-**RESOLVED — the code already says something; F6's "says nothing" was almost certainly a
-harness artifact.** Verified at HEAD `fb0f9b3` (2026-08-23): `openProject`
-(`StudioProvider.tsx:2301`) reads `documentsInProjectOrder(projectId)[0]`, and when there
-is none it `setNotice(infoNotice('That project has no documents yet. Add one to start
-writing.'))` and returns — a plain spoken reason, not a silent no-op. This has been the
-behaviour since Phase 1 (`0969ee0`, 8 days ago), which PREDATES F6's finding — so F6's
-"does nothing and says nothing" is the exact toast-auto-dismiss blindness HANDOFF constraint
-7 records (a short-lived notice is gone before the browser pane observes it), not a real
-defect. The "say why" resolution the row itself offered is already how it behaves, done as
-the front door's own info notice rather than a greyed button. No code action; kept here
-until moved to §C. Original finding, for provenance:
-
-In the Library, `Open` on a blank project with no documents does nothing and says
-nothing (positive control: the identical click on a one-document project opened it).
-Exactly the control-does-nothing family F4/F6 exist to close, but it lives in ADR
-0049's front-door code, not F6's scope. **To close it:** open the project to its empty
-state (or grey the button with the reason), decided against the front-door research.
-
-### B11. The packet ships a headed, row-less shot-list CSV for an unmarked script — ADR 0058
-
-**► CLOSED 2026-08-23 (ADR 0105), by Batch B's own choice (option (a)):** the shot-list
-CSV/HTML now ship only when the script has real shot ROWS (`shotListRows(...).length > 0`),
-so an unmarked video script omits the files entirely rather than handing over an empty,
-headed CSV. `PUBLISH_BUILDER_REVISION` bumped `2026-08-23k` → `2026-08-23l`.
-
-The publish recipe's "shot list ships whenever the script has sections" gate survives
-ADR 0058, but its recorded reason (one row per section, so always a real list) died
-with the per-row grain — an unmarked script now hands off an empty-but-headed CSV, the
-exact "empty file ambiguity" the surrounding comment warns about. The comment was
-corrected to the truth; the behavior was left as shipped. **To close it:** decide in
-Batch B's packet-revision pass whether the packet omits the file when no rows exist —
-a packet decision with a builder-revision bump, not a patch.
-
 ### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
 Microsoft localizes the three letterform icons per UI language (German F/K/U, French
@@ -431,27 +344,6 @@ nothing is wrong yet.
 
 **To close it:** check a real Arabic build of Word or Docs before the studio ever ships
 an Arabic UI locale, and record the answer in the corpus entry.
-
-### B10. The Hand off packet has no per-language caption files yet — ADR 0053 — CLOSED (ADR 0106)
-
-Captions per language (de-personalization #6) ship on the Captions deliverable, with a
-language switcher and a per-language download. The **Hand off packet** does not carry them:
-its recipe is a static registry of serializers keyed by artifact id, so a folder of N
-per-language caption files needs dynamic per-translation file generation — a
-`PUBLISH_BUILDER_REVISION` change, exactly the packet-revision shape #3's deferred
-shorts-CSV column has. The old `05-transcripts/` folder was removed, not replaced, so a
-translation reaches a recipient today only through the in-app per-language caption download.
-
-**Closed 2026-08-23 (ADR 0106):** a new `publishItemsForArchive` expands the ticked
-`captions` item with one `publish.deliverables.captions#<translation.id>` file per
-translation, dynamically, at archive-build time; `buildPublishRegistry`'s serializer
-lookup resolves each one through the already-shipped `translationCaptionsText`.
-`selectedPublishItems` itself stays unchanged (its other callers — the preflight report,
-the size/file-count preview — must not gain a runtime-variable file count as a side
-effect). `PUBLISH_BUILDER_REVISION` → `2026-08-23m`; byte-identical for a project with no
-translations.
-
----
 
 ## C. Answered — kept briefly so a closed question is not reopened
 
@@ -566,3 +458,119 @@ translations.
 - **The Phase 5 questions** — the action is named **Hand off**; no-break spaces in pasted
   writing are deferred without their own ADR; one project = one video's job with exactly
   one Script (D1, ADR 0029). All three settled; see `NOW.md`.
+
+### Moved from §A/§B on 2026-08-24 (records reconciliation, ADR 0109 addendum)
+
+These rows were fully resolved but still sitting in the open queues; each keeps its own text and evidence.
+
+### A9. P7 — does a pause/breath mark inject real clock silence? (NEW, 2026-08-23)
+
+The time-model root fix (ADR 0078) shipped Phase 7's foundation. Building **P7 Feature C**
+(delivery/breath/emphasis/cue marks) needs one owner call the grounding surfaced: **does a
+pause/breath mark inject real silence into the clock — like a Held beat, becoming a timed
+interval — or is it display-only on the teleprompter?** This decides whether the pause mark is a
+point-with-duration or pure decoration. Gates P7 Feature C only. Raise before P7 starts.
+
+**RESOLVED — display-only, no clock injection (2026-08-23, ADR 0091 piece 2).** Built
+per the corpus's own recommendation (the grounding's medium-high-confidence default,
+`reference/p7-grounding-2026-08-23.md` §A9): a breath mark touches none of `preview.ts`'s
+clock derivation, `previewChapters`/`derivedChapters`, or `targets.ts`'s word-budget
+arithmetic. If this reads wrong to the owner, it is a small, isolated reversal — the
+mark's whole model (`packages/core/src/breathMarks.ts`) carries no duration field to
+retrofit one onto.
+
+### B7d. The File menu is taller than a 720px viewport, and cannot scroll — ALREADY FIXED (ADR 0096); this row was stale
+
+**RESOLVED — the fix already shipped; this row was never updated.** Verified at HEAD `fb0f9b3`
+(2026-08-23): `menubar.css`'s `.ed-menu-drop` carries `max-block-size: calc(100vh - 16px)`
+and `overflow-y: auto` (lines 84–85), and `MenuBar.tsx` calls `scrollIntoView({ block:
+'nearest' })` on the roving keyboard focus — **exactly this row's own "to close it."** It
+landed in **ADR 0096** (P10 chrome honesty, commit `b5d0fe7`, "File-menu scroll"), and this
+entry simply was not moved when it did. No code action; kept here as a record of the stale
+finding until it is moved to §C. The original finding, for provenance:
+
+At 1280×720 the File dropdown measures 773px: clamped to the top it covers the menu bar
+including its own trigger, `Preferences… ⌘,` renders entirely below the fold and
+`Close ⌘W` is clipped — and the drop has no `max-block-size` and no scroll, so nothing
+below the fold is reachable by mouse at that height. Pre-existing (19 rows at the prior
+HEAD, 18 now — ADR 0049 made it slightly better, not worse). Every OS menu scrolls when
+it exceeds the screen; this one needs that behaviour, which is a `MenuBar`/portal change
+with its own keyboard implications (scroll-into-view for the roving focus), so it is not
+patched in passing. **To close it:** give the portalled drop a viewport-bounded
+`max-block-size` and overflow scrolling with focused-row reveal, in its own pass.
+**Re-measured by F6's acceptance walkthrough (2026-08-20), and F6 made it slightly
+worse, honestly recorded:** the File menu is now **791px** (+18px from step 7's two new
+separators; `Close` and `Preferences…` both entirely below a 720px fold), and the View
+menu is **785px** — F6's own `view.back` row plus its separator (47px) is what pushed
+"Save current layout" off-screen at 720p. Keyboard consequence measured: `End` focuses a
+row no pointer can reach and no scroll exists. The urgency of this row went up.
+
+### B7i. "Open" on a zero-document project — NOT a no-op at HEAD; the finding was the harness's toast blindness
+
+**RESOLVED — the code already says something; F6's "says nothing" was almost certainly a
+harness artifact.** Verified at HEAD `fb0f9b3` (2026-08-23): `openProject`
+(`StudioProvider.tsx:2301`) reads `documentsInProjectOrder(projectId)[0]`, and when there
+is none it `setNotice(infoNotice('That project has no documents yet. Add one to start
+writing.'))` and returns — a plain spoken reason, not a silent no-op. This has been the
+behaviour since Phase 1 (`0969ee0`, 8 days ago), which PREDATES F6's finding — so F6's
+"does nothing and says nothing" is the exact toast-auto-dismiss blindness HANDOFF constraint
+7 records (a short-lived notice is gone before the browser pane observes it), not a real
+defect. The "say why" resolution the row itself offered is already how it behaves, done as
+the front door's own info notice rather than a greyed button. No code action; kept here
+until moved to §C. Original finding, for provenance:
+
+In the Library, `Open` on a blank project with no documents does nothing and says
+nothing (positive control: the identical click on a one-document project opened it).
+Exactly the control-does-nothing family F4/F6 exist to close, but it lives in ADR
+0049's front-door code, not F6's scope. **To close it:** open the project to its empty
+state (or grey the button with the reason), decided against the front-door research.
+
+### B11. The packet ships a headed, row-less shot-list CSV for an unmarked script — ADR 0058
+
+**► CLOSED 2026-08-23 (ADR 0105), by Batch B's own choice (option (a)):** the shot-list
+CSV/HTML now ship only when the script has real shot ROWS (`shotListRows(...).length > 0`),
+so an unmarked video script omits the files entirely rather than handing over an empty,
+headed CSV. `PUBLISH_BUILDER_REVISION` bumped `2026-08-23k` → `2026-08-23l`.
+
+The publish recipe's "shot list ships whenever the script has sections" gate survives
+ADR 0058, but its recorded reason (one row per section, so always a real list) died
+with the per-row grain — an unmarked script now hands off an empty-but-headed CSV, the
+exact "empty file ambiguity" the surrounding comment warns about. The comment was
+corrected to the truth; the behavior was left as shipped. **To close it:** decide in
+Batch B's packet-revision pass whether the packet omits the file when no rows exist —
+a packet decision with a builder-revision bump, not a patch.
+
+### B10. The Hand off packet has no per-language caption files yet — ADR 0053 — CLOSED (ADR 0106)
+
+Captions per language (de-personalization #6) ship on the Captions deliverable, with a
+language switcher and a per-language download. The **Hand off packet** does not carry them:
+its recipe is a static registry of serializers keyed by artifact id, so a folder of N
+per-language caption files needs dynamic per-translation file generation — a
+`PUBLISH_BUILDER_REVISION` change, exactly the packet-revision shape #3's deferred
+shorts-CSV column has. The old `05-transcripts/` folder was removed, not replaced, so a
+translation reaches a recipient today only through the in-app per-language caption download.
+
+**Closed 2026-08-23 (ADR 0106):** a new `publishItemsForArchive` expands the ticked
+`captions` item with one `publish.deliverables.captions#<translation.id>` file per
+translation, dynamically, at archive-build time; `buildPublishRegistry`'s serializer
+lookup resolves each one through the already-shipped `translationCaptionsText`.
+`selectedPublishItems` itself stays unchanged (its other callers — the preflight report,
+the size/file-count preview — must not gain a runtime-variable file count as a side
+effect). `PUBLISH_BUILDER_REVISION` → `2026-08-23m`; byte-identical for a project with no
+translations.
+
+---
+
+### B2. A passage link cannot point at a Direct quotation (C-073) — ADR 0047 §7
+
+_MOOT since 2026-08-24: ADR 0077 cut the `Direct quotation` field this row wants to point a passage link at — the question has nothing left to attach to. Recorded here rather than deleted, per this file's own rule._
+
+`MaterialRangeAnchor` carries offsets into `material.body` and **has no field naming which
+of a material's strings it means**. So the Direct quotation field is structurally
+incapable of arming "Link selection", and wiring an `onSelect` there would produce a link
+pointing into the body at the quotation's offsets — silently wrong. F4 made the control
+honest instead: the greyed command names which text to select, and the field says so
+beside itself.
+
+**To close it:** a data-model change (a field on the anchor saying which string it means,
+and migration for existing links), which needs its own ADR.
