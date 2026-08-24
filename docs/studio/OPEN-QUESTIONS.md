@@ -306,7 +306,13 @@ is a rendering refactor, not a label change, and needs its own unit.
 (`packages/packs/src/publishRecipeVocab.ts:176`) uses a different, RTL-mirrored glyph
 (`◀`) for the identical job. No source read for ADR 0108 addresses RTL/Arabic breadcrumb
 convention, so it was left alone rather than guessed at, and spawned as its own research
-task.
+task. **The research is DONE (2026-08-24,
+[`research/rtl-path-separator-conventions.md`](research/rtl-path-separator-conventions.md)):
+the plain `>` is a registered Unicode Bidi_Mirrored character (UAX #9 L4) and flips
+itself automatically inside RTL-resolved text — confirmed from the primary source, an
+original screenshotted browser test, and Microsoft's own Arabic support prose, which
+writes paths as literal `>`. The hand-mirrored `◀` solves by hand what `>` already does
+alone. The one-line string fix is a separate small unit, still not made here.**
 
 _(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
 arrived exactly as the row predicted, and `revealInProperties` now carries all four.
