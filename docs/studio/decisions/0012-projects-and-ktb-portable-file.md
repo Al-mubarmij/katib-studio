@@ -28,3 +28,15 @@ Today Katib stores standalone `StudioDocument`s in IndexedDB with **no container
 3. `.ktb` **v2** ZIP bundle — only alongside the Phase-3 asset work.
 
 _Research of record: Scrivener `.scriv`, Sketch `.sketch`, docx/OPC, ODT, Fountain-vs-FDX, Ulysses library, File System Access API + JSZip (cited in the session research)._
+
+## Addendum (2026-08-24) — a save that fails must not counterfeit a saved copy; import re-keys the translation bags
+
+Found on the first real, full-featured project to travel this path (a 16-section Arabic episode with two translations, 34 shot rows, 10 screen notes, comments, and a saved version — owner report: export produced a file that import rejected as "not valid JSON"). Three defects, all fixed at the rule:
+
+1. **Export could leave a 0-byte `.ktb` husk that looks exactly like a saved copy.** The File System Access Save dialog creates the file on disk BEFORE the write; when `createWritable`/`write`/`close` then dies, `saveKtb` fell through to the download fallback and the husk stayed behind — and a post-`await` programmatic download can itself be silently blocked, so the writer ends with an empty `.ktb` and no error (the observed file: 0 bytes, no quarantine metadata, i.e. the picker path, not a download). Now the handle is **removed best-effort on a failed write** (`FileSystemFileHandle.remove()`, Chromium's own cleanup; absent or blocked removal is tolerated) before falling back, so a failed save can never masquerade as a saved file. `apps/studio/src/shared/persistence/ktbArchive.ts` (`saveKtb`), tested in `ktbSave.test.ts` (4 tests: clean write, failed write → remove + fallback with full contents, no-`remove()`/blocked-removal still falls back, dismissed dialog stays a quiet no-op).
+
+2. **An empty file now says so.** `parseKtb` called every unparseable text "not valid JSON", which reads as corruption; for the empty husk the honest message is that the save that made it failed and the writer should export again. `packages/core/src/ktb.ts`, tested in `ktb.test.ts`.
+
+3. **Import orphaned the translation bags.** `remapImportedDocument` mints fresh section ids but carried `translations` (ADR 0053 — `sections` and `reviewedSource`, both keyed by section id) and `translatorNotes` through the `...doc` spread un-re-keyed, so an imported copy's languages silently vanished from the panel. Both bags now ride the same memoised `mapSectionId` walk `remapPackaging` gives `chapterLabels` (orphan keys carried, never dropped), each `Translation` row takes a fresh id like every other imported record, and the identity holds across History snapshots. `ktbArchive.ts` (`rekeyDoc`), tested in `ktbArchive.test.ts` (unit remap + a full serialize → import round trip), and verified live: the real episode exported (592 KB), re-imported, and landed with 16/16 section keys aligned in both languages, reviewed sources and notes included; the verification copy was then removed.
+
+No format change: `ktbFormatVersion` stays 1, and a file written before this addendum reads unchanged — the fix is in the writer's save path and the importer's remap, not the carrier.

@@ -1623,6 +1623,15 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
  * older backup.
  */
 export function parseKtb(text: string): KtbBundle {
+  // An empty file is not "invalid JSON" — it is the husk a failed save leaves behind
+  // (the Save dialog creates the file first; a write that dies afterwards leaves 0
+  // bytes, observed 2026-08-24). Name that plainly so the writer knows the fix is to
+  // export again, not that their copy is corrupt.
+  if (text.trim() === '') {
+    throw new KtbFormatError(
+      'Not a valid .ktb file: the file is empty. An empty copy usually means the save that made it failed partway — export the project again and import the new file.',
+    )
+  }
   let raw: unknown
   try {
     raw = JSON.parse(text)

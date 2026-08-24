@@ -1,5 +1,25 @@
 # NOW — current state and stop boundary
 
+**2026-08-24 — .KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum), gate green.**
+Owner report: a project copy exported as `.ktb` failed import as "not valid JSON". The
+file on disk was a 0-BYTE HUSK: the Save dialog creates the file BEFORE the write, and
+a write that dies afterwards left the husk behind while the download fallback could be
+silently blocked — a failed save masquerading as a saved copy. Three fixes: (1)
+`saveKtb` now removes the created file best-effort (`handle.remove()`) on a failed
+write before falling back to the download, so the husk can never survive; (2)
+`parseKtb` names an EMPTY file plainly ("the save that made it failed — export again")
+instead of calling it invalid JSON; (3) the real gap the same pass surfaced —
+`remapImportedDocument` re-mints every section id but carried `translations` (ADR
+0053: `sections` + `reviewedSource`, both section-keyed) and `translatorNotes` through
+un-re-keyed, so an imported copy's languages silently vanished — both bags now ride
+the same memoised `mapSectionId` walk `remapPackaging` gives `chapterLabels`, with
+fresh per-row translation ids held consistent across History snapshots. No format
+change (`ktbFormatVersion` stays 1). Verified live on the first real full-featured
+project through this path (16-section Arabic episode, two translations, 34 shot rows):
+export 592 KB, re-import lands 16/16 section keys aligned in both languages; the
+verification copy was removed after. Core tests 1100→1101, studio 1556→1562 (+2
+archive round-trip, +4 `ktbSave.test.ts`). Full record: the ADR 0012 addendum.
+
 **2026-08-24 — PREVIEW SHOT CUTS ARE PER-PASSAGE, NOT PERSIST-TO-END (ADR 0076 addendum,
 owner decision), gate green.** The bug: a shot marked "camera 1" (or a footage type) changed
 the preview at that point but held to the end of the video — the old "persist between cuts"

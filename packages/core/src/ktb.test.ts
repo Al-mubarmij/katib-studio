@@ -230,6 +230,13 @@ describe('parseKtb validation', () => {
     expect(() => parseKtb('not json at all {')).toThrow(KtbFormatError)
   })
 
+  it('names an EMPTY file plainly — the husk a failed save leaves is not "invalid JSON"', () => {
+    expect(() => parseKtb('')).toThrow(/empty.*export the project again/i)
+    expect(() => parseKtb('  \n\t ')).toThrow(/empty.*export the project again/i)
+    // Non-empty garbage keeps the JSON message.
+    expect(() => parseKtb('not json at all {')).toThrow(/not valid JSON/i)
+  })
+
   it('throws KtbFormatError when the top level is not an object', () => {
     expect(() => parseKtb('[]')).toThrow(KtbFormatError)
     expect(() => parseKtb('42')).toThrow(KtbFormatError)

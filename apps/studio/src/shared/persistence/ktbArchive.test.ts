@@ -23,6 +23,7 @@ import {
   type ProjectRepository,
   type SavedLine,
   type StudioDocument,
+  type Translation,
 } from '@katib/core'
 import { appendCut, listCuts, makeCut } from './cutsStore'
 import { createIndexedDbRepository } from './indexeddbRepo'
@@ -360,6 +361,84 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     expect(comment?.anchor.id).not.toBe('history-anchor')
     expect(comment?.anchor.sectionId).toBe(remapped.document.sections[0]?.id)
     expect(snapshot.comments?.[0]?.id).toBe('history-comment')
+  })
+
+  it('re-keys translations, reviewed sources, and translator notes onto the new section ids', () => {
+    const translations: Translation[] = [
+      {
+        id: 'tr-ar',
+        language: 'العربية الفصحى',
+        code: 'ar',
+        register: 'ar',
+        sections: { s1: 'واحد اثنان ثلاثة', s2: 'أربعة خمسة' },
+        reviewedSource: { s1: 'one two three' },
+      },
+      { id: 'tr-en', language: 'English', code: 'en', sections: { s2: 'four five' } },
+    ]
+    const translatorNotes = { s1: 'keep the numbers as digits' }
+    const doc = makeDoc({ id: 'a', translations, translatorNotes })
+    const versions = [
+      { ...makeVersion('a', 'v1'), snapshot: makeDoc({ id: 'a', translations: structuredClone(translations) }) },
+    ]
+    const { document, versions: out } = remapImportedDocument(doc, versions, sequentialIds())
+
+    const [s1, s2] = document.sections.map((s) => s.id)
+    const ar = document.translations?.[0]
+    const en = document.translations?.[1]
+    // Every language row keeps its words, keyed to the imported copy's OWN sections.
+    expect(ar?.sections).toEqual({ [s1!]: 'واحد اثنان ثلاثة', [s2!]: 'أربعة خمسة' })
+    expect(ar?.reviewedSource).toEqual({ [s1!]: 'one two three' })
+    expect(en?.sections).toEqual({ [s2!]: 'four five' })
+    expect(document.translatorNotes).toEqual({ [s1!]: 'keep the numbers as digits' })
+    // Fresh row ids — and the SAME fresh id in the live document and its History.
+    expect(ar?.id).not.toBe('tr-ar')
+    expect(out[0]?.snapshot.translations?.[0]?.id).toBe(ar?.id)
+    expect(out[0]?.snapshot.translations?.[0]?.sections).toEqual(ar?.sections)
+    // Language metadata rides through untouched.
+    expect(ar?.language).toBe('العربية الفصحى')
+    expect(ar?.register).toBe('ar')
+    // A document with neither key stays without them — no residue is invented.
+    const { document: bare } = remapImportedDocument(makeDoc({ id: 'b' }), [], sequentialIds())
+    expect('translations' in bare).toBe(false)
+    expect('translatorNotes' in bare).toBe(false)
+  })
+
+  it('lands translations aligned through a full serialize → import round trip', async () => {
+    const repo = memoryRepo()
+    const bundle = {
+      ktbFormatVersion: 1 as const,
+      app: 'katib-studio' as const,
+      appVersion: '0.0.0',
+      project: {
+        id: 'p',
+        title: 'X',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        documentIds: ['a'],
+        sharedMaterials: [],
+      },
+      documents: [
+        makeDoc({
+          id: 'a',
+          translations: [
+            { id: 'tr-1', language: 'English', code: 'en', sections: { s1: 'section one', s2: 'section two' } },
+          ],
+          translatorNotes: { s2: 'names stay transliterated' },
+        }),
+      ],
+      materials: [],
+      versions: {},
+    }
+
+    await importKtbIntoLibrary(serializeKtb(bundle), repo, { newId: sequentialIds() })
+
+    const summaries = await repo.list()
+    const imported = await repo.get(summaries[0]!.id)
+    const sectionIds = new Set(imported?.sections.map((s) => s.id))
+    const translation = imported?.translations?.[0]
+    expect(translation?.sections && Object.keys(translation.sections).every((k) => sectionIds.has(k))).toBe(true)
+    expect(translation?.sections[imported!.sections[0]!.id]).toBe('section one')
+    expect(imported?.translatorNotes?.[imported.sections[1]!.id]).toBe('names stay transliterated')
   })
 })
 

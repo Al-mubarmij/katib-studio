@@ -49,6 +49,7 @@ import {
   type SavedLine,
   type StoryPromise,
   type StudioDocument,
+  type Translation,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
 import {
@@ -103,6 +104,8 @@ interface KtbWritable {
 interface KtbFileHandle {
   createWritable(): Promise<KtbWritable>
   getFile(): Promise<File>
+  /** Chromium's non-standard cleanup — present since 110, used best-effort only. */
+  remove?: () => Promise<void>
 }
 interface KtbPickerWindow {
   showSaveFilePicker?: (opts: KtbSavePickerOptions) => Promise<KtbFileHandle>
@@ -288,16 +291,32 @@ export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise
   const showSaveFilePicker = picker.showSaveFilePicker
 
   if (typeof showSaveFilePicker === 'function') {
+    let handle: KtbFileHandle | undefined
     try {
-      const handle = await showSaveFilePicker({ suggestedName, types: ktbAcceptTypes() })
-      const writable = await handle.createWritable()
-      await writable.write(text)
-      await writable.close()
-      return
+      handle = await showSaveFilePicker({ suggestedName, types: ktbAcceptTypes() })
     } catch (err) {
       // User dismissed the Save dialog — respect that, don't force a download.
       if (isAbortError(err)) return
-      // Any other failure (blocked, unsupported filesystem): fall back to download.
+      // The dialog itself failed (blocked, unsupported filesystem): fall back to download.
+    }
+    if (handle) {
+      try {
+        const writable = await handle.createWritable()
+        await writable.write(text)
+        await writable.close()
+        return
+      } catch (err) {
+        if (isAbortError(err)) return
+        // The write died AFTER the Save dialog already created the file on disk. Left
+        // alone, that husk is a 0-byte `.ktb` that looks exactly like a saved copy and
+        // later fails import as "empty file" (observed 2026-08-24). Remove it
+        // best-effort, then fall back to the download below so the copy still lands.
+        try {
+          await handle.remove?.()
+        } catch {
+          // Even the cleanup was blocked; the import-side empty-file message covers it.
+        }
+      }
     }
   }
 
@@ -509,6 +528,23 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); breathMarkIdMap.set(oldId, fresh); return fresh
   }
+  // Translation rows (ADR 0053), memoised for the same reason: `rekeyDoc` runs once
+  // for the live document and again for every version snapshot, and a language row
+  // must keep the same identity across all of them.
+  const translationIdMap = new Map<string, string>()
+  const mapTranslationId = (oldId: string): string => {
+    const existing = translationIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); translationIdMap.set(oldId, fresh); return fresh
+  }
+  // Re-key a section-id-keyed bag onto the imported copy's own sections — the same
+  // unconditional walk `remapPackaging` gives `chapterLabels`, so an orphan key (a
+  // section the file no longer holds) is carried, never dropped.
+  const rekeySectionMap = (bag: Record<string, string>): Record<string, string> => {
+    const next: Record<string, string> = {}
+    for (const [sectionId, value] of Object.entries(bag)) next[mapSectionId(sectionId)] = value
+    return next
+  }
   const rekeyDoc = (doc: StudioDocument): StudioDocument => {
     const next: StudioDocument = {
       ...doc,
@@ -595,6 +631,28 @@ export function remapImportedDocument(
     // re-pointed at the imported copy's own sections.
     if (doc.deliverables !== undefined) {
       next.deliverables = remapDeliverables(deliverablesOf(doc), mapDeliverableId, mapSectionId)
+    }
+    // Translations (ADR 0053) are keyed by section id twice over — the text per
+    // section and the reviewed-source fingerprint — so both bags ride `mapSectionId`,
+    // and each language row takes a fresh id like every other imported record. Left
+    // unmapped they arrive keyed to sections that no longer exist and the languages
+    // silently vanish from the panel (found 2026-08-24).
+    if (doc.translations && doc.translations.length > 0) {
+      next.translations = doc.translations.map((translation) => {
+        const mapped: Translation = {
+          ...translation,
+          id: mapTranslationId(translation.id),
+          sections: rekeySectionMap(translation.sections),
+        }
+        if (translation.reviewedSource !== undefined) {
+          mapped.reviewedSource = rekeySectionMap(translation.reviewedSource)
+        }
+        return mapped
+      })
+    }
+    // Translator notes are one more section-keyed bag, and ride the same map.
+    if (doc.translatorNotes && Object.keys(doc.translatorNotes).length > 0) {
+      next.translatorNotes = rekeySectionMap(doc.translatorNotes)
     }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
