@@ -17,7 +17,7 @@ This repo accumulated ~147 planning documents across three overlapping eras with
 1. [`studio/product/CHARTER.md`](studio/product/CHARTER.md) — what this is, scope, principles, anti-goals (the north star; changes rarely).
 2. [`studio/decisions/`](studio/decisions/) — every binding decision as an ADR, append-only.
 3. [`studio/architecture/`](studio/architecture/) — how it's built (core + packs).
-4. [`studio/NOW.md`](studio/NOW.md) — current state + the immediate next step + a cold-start self-test.
+4. [`studio/NOW.md`](studio/NOW.md) — the window: current verified state + the live stop boundary (ADR 0109; older entries in `studio/reference/now-archive-2026-08.md`).
 5. [`studio/FEATURE-REGISTER.md`](studio/FEATURE-REGISTER.md) — permanent identity and disposition for every recovered capability; read before planning, selecting, or changing one.
 6. [`studio/roadmap.md`](studio/roadmap.md) — the sequenced build (walking skeleton → core → ROI).
 7. [`studio/reference/`](studio/reference/) — the salvaged idea catalog + the audit. **Reference, not authority** — build authority is the six above.

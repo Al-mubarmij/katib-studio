@@ -20,6 +20,10 @@ than at the end, and add a row whenever you leave something unfixed on purpose.
 
 ## A. Waiting on the owner — raise these early
 
+### A12. Verify the first-pass Arabic strings — one pass, three catalogs (NEW, 2026-08-24)
+
+Every writer-facing Arabic string shipped by the hand-off localization work (ADRs 0101/0102/0104/0106/0107) is a first-pass professional-MSA translation that needs a native speaker's read before a real Arabic delivery goes out. The flag was durable but SCATTERED — header comments in three code files and per-ADR notes — with no single owner-facing row, which is exactly the drop-failure this file exists to stop (found by the 2026-08-24 records audit, ADR 0109 session). The one pass covers: `packages/packs/src/publishChrome.ts` (chrome catalog), `packages/packs/src/deliverablesVocab.ts` (deliverables vocabulary), `packages/packs/src/publishRecipeVocab.ts` (recipe labels + `filenameTerms`), plus the Arabic Gregorian month forms (ADR 0104). Each file's header says which ADR shipped it. Corrections are label-only data edits — ids never move (ADR 0039).
+
 ### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
 
 The previously-dropped options are now restated. The owner's words: **the teleprompter should

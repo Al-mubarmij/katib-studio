@@ -1,0 +1,67 @@
+/**
+ * Records-budget guard (ADR 0109): NOW.md is a WINDOW, not a ledger.
+ *
+ * The session-start records are read before any work; a record that outgrows one
+ * readable pass has stopped doing its job (NOW.md reached 367 KB / 55k words before
+ * this guard existed — larger than the tooling's own single-read limit). The budgets
+ * below are DATA, same posture as `vocabulary.test.ts` and `patterns.test.ts`: when a
+ * row fails, the fix is to move older entries VERBATIM into
+ * `docs/studio/reference/now-archive-*.md` in the same commit — never to thin the
+ * writing, and never to raise a budget without an ADR.
+ */
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+
+interface RecordBudget {
+  /** Repo-relative path of the session-start record. */
+  path: string
+  /** Hard ceiling in bytes — generous for a window, impossible for a ledger. */
+  budgetBytes: number
+  /** Why this file is guarded (the failure message points here). */
+  why: string
+}
+
+/**
+ * CLAUDE.md is deliberately NOT here: it is the owner's launcher, and a build must
+ * never fail because the owner added words to their own file (ADR 0109 §3).
+ */
+const BUDGETS: readonly RecordBudget[] = [
+  {
+    path: 'docs/studio/NOW.md',
+    budgetBytes: 20_000,
+    why: 'NOW.md is the window: current state, live stop boundary, last few units. Older entries move verbatim to reference/now-archive-*.md in the same commit (ADR 0109).',
+  },
+  {
+    path: 'docs/studio/HANDOFF.md',
+    budgetBytes: 48_000,
+    why: 'HANDOFF.md holds constraints, the harness-blindness list, and run commands — per-unit state belongs in NOW.md and the ADRs (ADR 0109 §4; it bloated to ~36k words once before, consolidated 2026-08-23).',
+  },
+]
+
+describe('session-start records stay readable (ADR 0109)', () => {
+  it.each(BUDGETS.map((row) => [row.path, row] as const))('%s stays inside its budget', (_path, row) => {
+    const file = resolve(REPO_ROOT, row.path)
+    expect(existsSync(file), `${row.path} is a session-start record and must exist`).toBe(true)
+    const bytes = readFileSync(file).byteLength
+    expect(
+      bytes,
+      `${row.path} is ${bytes.toLocaleString()} bytes, over its ${row.budgetBytes.toLocaleString()}-byte budget. ${row.why}`,
+    ).toBeLessThanOrEqual(row.budgetBytes)
+  })
+
+  it('the NOW archive the window points at exists', () => {
+    const now = readFileSync(resolve(REPO_ROOT, 'docs/studio/NOW.md'), 'utf8')
+    const pointers = [...now.matchAll(/reference\/(now-archive-[\w-]+\.md)/g)].map((m) => m[1])
+    expect(pointers.length, 'NOW.md must point at its archive').toBeGreaterThan(0)
+    for (const name of new Set(pointers)) {
+      expect(
+        existsSync(resolve(REPO_ROOT, 'docs/studio/reference', name!)),
+        `NOW.md points at reference/${name} which does not exist`,
+      ).toBe(true)
+    }
+  })
+})
