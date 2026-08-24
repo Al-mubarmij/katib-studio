@@ -90,3 +90,7 @@ The item ADR 0023 logged as deferred, in those words, and ADR 0029 sequenced her
 - **Keeping a promoted Short in step with its section.** Refused above, with the reason.
 - **Any other project type gaining `documentNodes` or a `job`-scoped item.** Both fields exist; only the Long-video and tutorial types declare them.
 - **Remembering the chosen scope between hand offs.** ADR 0027 already logged remembered tick choices as out; the document scope is the same posture.
+
+## Addendum (2026-08-24) — the scope's grain, stated rather than implied
+
+The 2026-08-24 boundary audit (ADR 0109 records pass) found §3 describes the Hand-off scope only in terms of documents and never states the refusals the old NOW boundary carried. Stated here so they cannot be lost: **the scope's unit is the DOCUMENT.** No per-SECTION scope, no per-DELIVERABLE scope, no per-FOLDER scope — the tick-list already governs items; a second, finer scope axis would give one fact two homes. And on promotion: **there is no "re-promote" action** — the greyed "already a document" row IS the whole mechanism, and a second copy of the same Short is never offered. (Per-recipient PRESETS, ADR 0103, are a named subset of the same tick-list, not a finer scope — consistent with, not an exception to, this rule.)

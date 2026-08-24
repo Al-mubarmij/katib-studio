@@ -81,10 +81,15 @@ N7 (ADR 0036).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
   ADR 0046; the named residue is §B6.)
 - [ ] **Dubbing-script export** (timed speaker/source/translation table, toward the DAPT
-  standard) + a **protected-original + attested-translation** object — the one still-live
-  row of the archived production-handoff wishlist; every other row of that list shipped
-  under ADRs 0024–0027/0038/0053/0064–0072, and its "AI reel-candidate finder" stays out
-  by the no-AI stance.
+  standard) + a **protected-original + attested-translation** object — still live from
+  the archived production-handoff wishlist. Of that list's other rows (corrected
+  2026-08-24 after an adversarial check): most shipped under ADRs 0024–0027/0038/0053/
+  0064–0073; the **"(Podcast format) run-of-show + ad-read" row did NOT ship as such** —
+  no podcast project type exists (its disclosure concept generalised into the Sponsor-read
+  role, ADR 0026, and the run-of-show idea rides the later bucket's "other project
+  types"); and "register/tone adaptation" shipped narrower than the wishlist's words, as
+  the writer-declared Arabic dialect selector (ADR 0067), never AI adaptation. The "AI
+  reel-candidate finder" stays out by the no-AI stance.
 
 ## The later bucket (named so nothing is lost; being here schedules NOTHING)
 
