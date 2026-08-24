@@ -1,6 +1,6 @@
 # Deewan — writing studio work (session launcher)
 
-**First action every session:** read the two window records — both deliberately small, and guarded that way (ADR 0109):
+**First action every session:** read the two window records — both deliberately small, and guarded that way (ADR 0109). A `SessionStart` hook prints the session brief automatically (HEAD, tree state, and the OPEN-QUESTIONS §A owner-queue — `tools/studio-session-brief.mjs`), so the ritual runs without anyone typing it:
 
 1. [`docs/studio/HANDOFF.md`](docs/studio/HANDOFF.md) — orientation, the non-negotiable constraints (including the harness-blindness list), and run commands.
 2. [`docs/studio/NOW.md`](docs/studio/NOW.md) — current verified state and the live stop boundary.
