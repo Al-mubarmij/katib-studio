@@ -22,7 +22,40 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
-### A12. Verify the first-pass Arabic strings — one pass, three catalogs (NEW, 2026-08-24)
+### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
+
+The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
+panel next session — I'm questioning it."* The scope of the doubt is deliberately NOT
+guessed at here — whether it is the tab's existence, its name, its density, or what it
+holds is the discussion itself. This row is the handoff: the facts to bring, so the
+session opens with evidence instead of a scramble.
+
+**What the Inspector is today.** Container 4 of ADR 0013's workspace law — the right
+dock, PROPERTIES: "properties of what is selected, plus time." Three tabs — **Inspector ·
+History · Craft** — and the tab budget is FULL by its own header comment
+(`apps/studio/src/pages/editor/PropertiesPanel.tsx`: "Anything after this replaces
+something here or needs its own ADR"). The standing rule (ADR 0013:16): **every new
+selection-driven capability arrives as a collapsible GROUP inside Inspector, never as a
+new tab** — which is what stopped this dock being the old 6-tab junk drawer. Inspector
+(`InspectorTab.tsx`, ~1,580 lines) currently holds the groups: **Section** (role ·
+words · runtime · Short mark · status) · **Document** · **Keywords** · **Comments** ·
+**Sources** · **Takes** · **Promises**, plus Held beats — it has absorbed a group per
+phase since Phase 2, which may itself be what the owner is reacting to.
+
+**The cited precedent.** `research/inspector-and-properties-panels.md` — After Effects'
+Properties panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel
+form. If the question is about FORM, that entry is the corpus-first starting point
+(extend it, don't re-buy it); if it's about CONTENT, the one-fact-one-home map (ADR
+0013) decides where anything removed would go.
+
+**Adjacent open rows that touch the same dock:** §A1 (the Properties dock material
+pass, still open) and §A11 (the Shelf→Panel rename — "Panel" already means any docked
+pane). If the Inspector discussion moves anything, settle it BEFORE those, not after.
+
+**How the discussion lands, per the working rules:** the owner's live decision outranks
+the record; a change to what the dock is or holds revises ADR 0013's container 4 and
+needs its own ADR; the judge is the standard and the broad creator audience, not any
+one workflow — including the owner's own, by their own rule.
 
 Every writer-facing Arabic string shipped by the hand-off localization work (ADRs 0101/0102/0104/0106/0107) is a first-pass professional-MSA translation that needs a native speaker's read before a real Arabic delivery goes out. The flag was durable but SCATTERED — header comments in three code files and per-ADR notes — with no single owner-facing row, which is exactly the drop-failure this file exists to stop (found by the 2026-08-24 records audit, ADR 0109 session). The one pass covers: `packages/packs/src/publishChrome.ts` (chrome catalog), `packages/packs/src/deliverablesVocab.ts` (deliverables vocabulary), `packages/packs/src/publishRecipeVocab.ts` (recipe labels + `filenameTerms`), plus the Arabic Gregorian month forms (ADR 0104). Each file's header says which ADR shipped it. Corrections are label-only data edits — ids never move (ADR 0039). **The review sheet exists (2026-08-24): [`reference/arabic-strings-review-2026-08-24.md`](reference/arabic-strings-review-2026-08-24.md) — all 183 strings in one table (Arabic · English · surface · file:line), transcribed verbatim, ready for the one sitting.**
 
