@@ -166,10 +166,12 @@ describe('PreviewLens — the fifth read lens (ADR 0074)', () => {
     expect(has('pv-lower-third')).toBe(true)
     expect(container!.querySelector('.pv-camera__label')?.textContent).toBe('To camera 2')
 
-    // Past the lower third's bounded window: it is gone, the angle persists (no later cut).
+    // Past the lower third's window — and past the camera shot's own passage span — BOTH are
+    // gone: the camera has reverted to the baseline (A-roll), NOT held the last cut to the end
+    // (ADR 0076 addendum, owner 2026-08-23 — a shot is never asserted onto an unmarked moment).
     setSeek(lowerThirdB.endSeconds)
     expect(has('pv-lower-third')).toBe(false)
-    expect(container!.querySelector('.pv-camera__label')?.textContent).toBe('To camera 2')
+    expect(container!.querySelector('.pv-camera__label')).toBeNull()
 
     // Into section c, at the quote card's own within-section front-time: it is up.
     setSeek(quoteCardC.startSeconds)

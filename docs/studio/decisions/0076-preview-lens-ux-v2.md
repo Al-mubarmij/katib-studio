@@ -142,3 +142,45 @@ interaction at all.
   a pinned commit hash the guard forbids, and the guard-required "planning only, not standing
   implementation authorization" boundary phrase that a line wrap had split across a newline.
   Both are formatting fixes to `docs/studio/LAUNCHER-PROMPT.md`, no content decision.
+
+---
+
+## Addendum — 2026-08-24 (owner decision): a shot cut is per-passage, not persist-to-end
+
+**Reverses the "persist between cuts" model this ADR shipped for `cameraCutList`/`frameCutList`.**
+The owner reported the bug and reasoned the fix out in the open: a shot marked on the shot
+list (a camera delivery, or a footage/frame type) changed the preview at that point but never
+went back — one "camera 1" mark held to the end of the video. The original model treated each
+shot row as a **cut point** whose angle **persisted until the next cut** (Premiere's "generate
+cuts" convention, `research/video-player-and-preview-patterns.md` §6). That is right for a
+multi-camera edit, where you are always on *some* camera. It is wrong for a passage-anchored
+shot list.
+
+**The grounded model (owner, content-agnostic).** A shot row is anchored to a **passage**
+(ADR 0058), so it is specified *for that passage* — and for nothing else. A-roll is not a
+listed deliverable and is not written into the table: it is the script itself, the baseline the
+video is on when nothing is specified. So the shot list holds only the **B-roll / exceptions**,
+and every unmarked moment is the baseline. The decisive point, in the studio's own terms: the
+persist model **invented a specification the writer never made** — it asserted the last shot
+onto moments nobody marked, which is an ADR 0004 violation (claiming something untrue). The fix
+is simply *"do not claim a shot where none is specified."* It says nothing about what A-roll
+*looks like* (talking head or otherwise) — that stays pack data (`Format.defaultFrameKind`), a
+separate, changeable, honest default, untouched here.
+
+**What changed (code + behaviour):**
+- `CameraCut`/`FrameCut` each gain an `endSeconds` — the passage's own out-point, from the SAME
+  coverage arithmetic `shotCoverage` already uses (`spanWithinSection`, ADR 0078 §4c). No new
+  formula (ADR 0051).
+- `activeCameraAt`/`activeFrameKindAt` now return the shot whose span `[seconds, endSeconds)`
+  COVERS the instant (the latest-starting one if passages overlap), or `null` when none does —
+  so the preview falls back to the baseline (camera: no `.pv-camera__label`; Frame = Auto:
+  `Format.defaultFrameKind`) in the gaps, instead of holding the last cut to the end.
+- Only `apps/studio/src/pages/editor/preview.ts` (+ its two tests). **No data model, no shot-list
+  UI, no default-picker, no "default rows"** — the owner considered and rejected a settable
+  default and auto-inserted default rows as inventing non-standard machinery; the baseline is
+  inherent, not a deliverable. Packet bytes unchanged; `PUBLISH_BUILDER_REVISION` not bumped; no
+  `FR-U###` row moved.
+- **Deferred, named:** true multi-camera "always on some camera" (persist) could return later as
+  a per-video toggle if the owner ever shoots multicam; and whether the preview should render an
+  unmarked moment as an explicit "A-roll / not specified" rather than naming a footage type is a
+  separate ADR 0004 honesty question, not taken here.

@@ -23,13 +23,16 @@ const WPM = 120
 
 const profile = listDeliverablesProfiles().find((p) => p.deliveryMarks.length > 0)!
 
-/** A valid RangeAnchor literal — enough to survive `deliverablesOf`'s re-parse (`isAnchor`). */
-const anchor = (sectionId: string, start: number, id: string) => ({
+/** A valid RangeAnchor literal — enough to survive `deliverablesOf`'s re-parse (`isAnchor`).
+ *  `end` defaults to a one-char point; a shot passing a real `end` gets a real coverage span,
+ *  which the per-passage cut model (ADR 0076 addendum) needs. `isAnchor` is types-only, so the
+ *  `quote` need not match the offsets. */
+const anchor = (sectionId: string, start: number, id: string, end: number = start + 1) => ({
   id,
   sectionId,
   quote: 'x',
   start,
-  end: start + 1,
+  end,
   state: 'attached' as const,
 })
 
@@ -56,8 +59,8 @@ const doc = {
       { id: 'qc-c', kind: 'quote-card', anchor: anchor('c', 2, 'a-qc-c'), primary: 'Ada Lovelace', secondary: '', quoteText: 'The engine weaves patterns.', createdAt: '' },
     ],
     shots: [
-      { id: 'row-a', anchor: anchor('a', 0, 'sh-a'), footageType: 'footage.talking-head', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-1' },
-      { id: 'row-b', anchor: anchor('b', 1, 'sh-b'), footageType: 'footage.stock', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-2' },
+      { id: 'row-a', anchor: anchor('a', 0, 'sh-a', 20), footageType: 'footage.talking-head', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-1' },
+      { id: 'row-b', anchor: anchor('b', 1, 'sh-b', 30), footageType: 'footage.stock', visual: '', source: '', notes: '', delivery: 'delivery.to-camera-2' },
       { id: 'row-c', anchor: anchor('c', 0, 'sh-c'), footageType: '', visual: '', source: '', notes: '' }, // no delivery, no footageType → no cut in either list
     ],
   },
@@ -197,9 +200,9 @@ describe('spanWithinSection + shotCoverage — a shot covers the spoken time of 
     for (let i = 1; i < coverage.length; i += 1) {
       expect(coverage[i]!.coverage.start).toBeGreaterThanOrEqual(coverage[i - 1]!.coverage.start)
     }
-    // row-a is anchored at section a's start (offset 0, one char), so its coverage starts at 0.
+    // row-a is anchored at section a's start (offset 0), so its coverage starts at 0.
     expect(coverage[0]!.coverage.start).toBeCloseTo(0, 5)
-    // Every coverage duration is the spoken length of the anchor's own one-char slice.
+    // Every coverage duration is the spoken length of the anchor's own passage slice.
     for (const c of coverage) expect(c.coverage.duration).toBeGreaterThanOrEqual(0)
   })
 
@@ -224,13 +227,19 @@ describe('the camera-angle cut list — ShotRow.delivery walked in front-time or
     expect(cuts[1]!.seconds).toBeGreaterThan(20)
   })
 
-  it('the live angle is the last cut at or before the instant, persisting between cuts', () => {
+  it('a shot is live only for its own passage span, then reverts to the baseline in the gaps (ADR 0076 addendum)', () => {
     const cuts = cameraCutList(doc, chapters, profile, WPM)
-    expect(activeCameraAt(cuts, 0)?.deliveryId).toBe('delivery.to-camera-1')
-    expect(activeCameraAt(cuts, 10)?.deliveryId).toBe('delivery.to-camera-1') // persists between cuts
-    expect(activeCameraAt(cuts, 21)?.deliveryId).toBe('delivery.to-camera-2') // after section b's cut
-    expect(activeCameraAt(cuts, 59)?.deliveryId).toBe('delivery.to-camera-2') // persists to the end
-    expect(activeCameraAt(cuts, -1)).toBeNull()
+    const [a, b] = cuts
+    // Live from the start of each shot's passage and across its span…
+    expect(activeCameraAt(cuts, a!.seconds)?.deliveryId).toBe('delivery.to-camera-1')
+    expect(activeCameraAt(cuts, (a!.seconds + a!.endSeconds) / 2)?.deliveryId).toBe('delivery.to-camera-1')
+    expect(activeCameraAt(cuts, b!.seconds)?.deliveryId).toBe('delivery.to-camera-2')
+    // …but the passage's out-point is EXCLUSIVE: the moment it ends, nothing is specified, so the
+    // preview shows the baseline (A-roll) — NOT the last cut held forever (the bug this fixes).
+    expect(activeCameraAt(cuts, a!.endSeconds)).toBeNull() // the gap right after shot a
+    expect(activeCameraAt(cuts, b!.endSeconds)).toBeNull() // the last shot no longer holds to the end
+    expect(activeCameraAt(cuts, 59)).toBeNull() // deep in the unmarked tail: baseline, not to-camera-2
+    expect(activeCameraAt(cuts, -1)).toBeNull() // before the first shot
   })
 
   it('no cut list at all when the profile declares no delivery vocabulary (availability is DATA)', () => {
@@ -255,12 +264,15 @@ describe('the frame cut list — ShotRow.footageType walked in front-time order 
     expect(cuts[1]!.seconds).toBeGreaterThan(20)
   })
 
-  it('the live frame kind is the last cut at or before the instant, persisting between cuts', () => {
+  it('a shot is live only for its own passage span, then Frame = Auto reverts to the baseline in the gaps (ADR 0076 addendum)', () => {
     const cuts = frameCutList(doc, chapters, profile, WPM)
-    expect(activeFrameKindAt(cuts, 0)?.footageTypeId).toBe('footage.talking-head')
-    expect(activeFrameKindAt(cuts, 10)?.footageTypeId).toBe('footage.talking-head') // persists between cuts
-    expect(activeFrameKindAt(cuts, 21)?.footageTypeId).toBe('footage.stock') // after section b's cut
-    expect(activeFrameKindAt(cuts, 59)?.footageTypeId).toBe('footage.stock') // persists to the end
+    const [a, b] = cuts
+    expect(activeFrameKindAt(cuts, a!.seconds)?.footageTypeId).toBe('footage.talking-head')
+    expect(activeFrameKindAt(cuts, (a!.seconds + a!.endSeconds) / 2)?.footageTypeId).toBe('footage.talking-head')
+    expect(activeFrameKindAt(cuts, b!.seconds)?.footageTypeId).toBe('footage.stock')
+    expect(activeFrameKindAt(cuts, a!.endSeconds)).toBeNull() // the gap right after shot a
+    expect(activeFrameKindAt(cuts, b!.endSeconds)).toBeNull() // the last shot no longer holds to the end
+    expect(activeFrameKindAt(cuts, 59)).toBeNull() // deep in the unmarked tail: baseline, not stock
     expect(activeFrameKindAt(cuts, -1)).toBeNull()
   })
 

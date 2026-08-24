@@ -230,9 +230,13 @@ export function shotCoverage(
   return out.sort((a, b) => a.coverage.start - b.coverage.start || a.row.anchor.start - b.row.anchor.start)
 }
 
-/** One camera cut: the second it happens, the delivery id it switches to, and its label. */
+/**
+ * One camera cut: the second it starts, the second it ENDS (its passage's own out-point,
+ * ADR 0076 addendum), the delivery id it switches to, and its label.
+ */
 export interface CameraCut {
   seconds: number
+  endSeconds: number
   deliveryId: string
   label: string
 }
@@ -242,9 +246,13 @@ export interface CameraCut {
  * timeline" (`research/video-player-and-preview-patterns.md` §6). Every delivery-bearing
  * shot row, walked in front-time order (its section's start, then its anchor offset within
  * the section), reading each row's pack-declared `delivery` — main / cam 1 / cam 2 and the
- * other four ids are DATA (`profile.deliveryMarks`), not a UI label invented here. A row
- * with no `delivery` records no cut, so the previously live angle persists (§6). Timing is
- * section-granular, the same honest spine the captions and the scrub bar use.
+ * other four ids are DATA (`profile.deliveryMarks`), not a UI label invented here. Each cut
+ * carries the SPAN of its own passage (ADR 0076 addendum, owner 2026-08-23): a shot is
+ * specified FOR ITS PASSAGE, so it is live only while that passage is spoken and then the
+ * moment is unspecified — the preview falls back to the baseline (A-roll) rather than
+ * holding the last angle to the end. This is not a content claim about what A-roll looks
+ * like; it is the honesty rule (ADR 0004) that a shot is never asserted onto a moment the
+ * writer did not mark. Timing is the same honest spine the captions and the scrub bar use.
  */
 export function cameraCutList(
   doc: StudioDocument,
@@ -259,10 +267,13 @@ export function cameraCutList(
     .filter((row) => Boolean(row.delivery) && windows.has(row.anchor.sectionId))
     .map((row) => {
       const section = windows.get(row.anchor.sectionId)!
+      // The cut covers the spoken SPAN of its own passage — the same coverage arithmetic
+      // `shotCoverage` uses (ADR 0078 §4c). `seconds` is where the passage starts, `endSeconds`
+      // where it ends; between two shots in one section this is two moments, not one instant.
+      const span = spanWithinSection(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, row.anchor.end, wpm, section.duration)
       return {
-        // Each cut lands at its anchor's WITHIN-SECTION front-time, not the section start —
-        // two shots in one section now cut at two moments instead of the same instant.
-        seconds: section.start + withinSectionSeconds(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, wpm, section.duration),
+        seconds: section.start + span.start,
+        endSeconds: section.start + span.start + span.duration,
         offset: row.anchor.start,
         deliveryId: row.delivery!,
       }
@@ -270,24 +281,35 @@ export function cameraCutList(
     .sort((a, b) => a.seconds - b.seconds || a.offset - b.offset)
   return rows.map((row) => ({
     seconds: row.seconds,
+    endSeconds: row.endSeconds,
     deliveryId: row.deliveryId,
     label: deliveryMarkLabel(profile, row.deliveryId),
   }))
 }
 
-/** The angle live at `seconds`: the last cut at or before it, or null before the first cut. */
+/**
+ * The angle live at `seconds`: the shot whose passage SPAN `[seconds, endSeconds)` covers this
+ * moment — the latest-starting one if passages overlap. `null` when no shot is specified here,
+ * so the preview shows the baseline (A-roll) in the gaps rather than holding the last cut to the
+ * end (ADR 0076 addendum, owner 2026-08-23). Cuts are sorted by start, so the last covering one
+ * in iteration order is the latest-starting; iteration stops once a cut starts after `seconds`.
+ */
 export function activeCameraAt(cuts: readonly CameraCut[], seconds: number): CameraCut | null {
   let live: CameraCut | null = null
   for (const cut of cuts) {
-    if (cut.seconds <= seconds) live = cut
-    else break
+    if (cut.seconds > seconds) break
+    if (seconds < cut.endSeconds) live = cut
   }
   return live
 }
 
-/** One frame cut: the second it happens, the footage-type id it switches to, and its label. */
+/**
+ * One frame cut: the second it starts, the second it ENDS (its passage's own out-point,
+ * ADR 0076 addendum), the footage-type id it switches to, and its label.
+ */
 export interface FrameCut {
   seconds: number
+  endSeconds: number
   footageTypeId: string
   label: string
 }
@@ -297,10 +319,12 @@ export interface FrameCut {
  * column over. It walks every footage-bearing shot row in front-time order and reads each
  * row's pack-declared `footageType` instead of `delivery` — the storyboard trade's own
  * per-frame "Shot type" designation (Boords' per-frame framing field, StudioBinder's "Shot
- * Type" column). A row with no `footageType` records no cut, so the previously live frame
- * kind persists between cuts, exactly as the camera angle does. Availability is DATA (ADR
- * 0002): no profile, or a profile that declares no footage vocabulary, yields no cuts — so
- * Frame = Auto falls back to the Format's `defaultFrameKind` with nothing to read here.
+ * Type" column). Each cut carries the SPAN of its own passage and is live only while that
+ * passage is spoken, then the moment is unspecified and Frame = Auto falls back to the
+ * baseline — exactly as the camera cut does (ADR 0076 addendum, owner 2026-08-23): a shot is
+ * specified for its passage and never leaks onto unmarked moments (ADR 0004). Availability is
+ * DATA (ADR 0002): no profile, or a profile that declares no footage vocabulary, yields no
+ * cuts — so Frame = Auto falls back to the Format's `defaultFrameKind` with nothing to read.
  */
 export function frameCutList(
   doc: StudioDocument,
@@ -315,10 +339,12 @@ export function frameCutList(
     .filter((row) => Boolean(row.footageType) && windows.has(row.anchor.sectionId))
     .map((row) => {
       const section = windows.get(row.anchor.sectionId)!
+      // The cut covers the spoken SPAN of its own passage (ADR 0078 §4c), the same spine the
+      // camera cuts, the captions and the scrub bar all use — start and out-point both.
+      const span = spanWithinSection(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, row.anchor.end, wpm, section.duration)
       return {
-        // Each cut lands at its anchor's WITHIN-SECTION front-time, the same spine the
-        // camera cuts, the captions and the scrub bar all use.
-        seconds: section.start + withinSectionSeconds(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, wpm, section.duration),
+        seconds: section.start + span.start,
+        endSeconds: section.start + span.start + span.duration,
         offset: row.anchor.start,
         footageTypeId: row.footageType,
       }
@@ -326,17 +352,23 @@ export function frameCutList(
     .sort((a, b) => a.seconds - b.seconds || a.offset - b.offset)
   return rows.map((row) => ({
     seconds: row.seconds,
+    endSeconds: row.endSeconds,
     footageTypeId: row.footageTypeId,
     label: footageTypeLabel(profile, row.footageTypeId),
   }))
 }
 
-/** The frame kind live at `seconds`: the last cut at or before it, or null before the first. */
+/**
+ * The frame kind live at `seconds`: the shot whose passage SPAN `[seconds, endSeconds)` covers
+ * this moment — the latest-starting one if passages overlap — or `null` when none is specified
+ * here, so Frame = Auto falls back to the baseline in the gaps (ADR 0076 addendum, owner
+ * 2026-08-23) rather than holding the last frame kind to the end.
+ */
 export function activeFrameKindAt(cuts: readonly FrameCut[], seconds: number): FrameCut | null {
   let live: FrameCut | null = null
   for (const cut of cuts) {
-    if (cut.seconds <= seconds) live = cut
-    else break
+    if (cut.seconds > seconds) break
+    if (seconds < cut.endSeconds) live = cut
   }
   return live
 }

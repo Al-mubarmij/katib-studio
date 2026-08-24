@@ -1,5 +1,22 @@
 # NOW — current state and stop boundary
 
+**2026-08-24 — PREVIEW SHOT CUTS ARE PER-PASSAGE, NOT PERSIST-TO-END (ADR 0076 addendum,
+owner decision), gate green.** The bug: a shot marked "camera 1" (or a footage type) changed
+the preview at that point but held to the end of the video — the old "persist between cuts"
+model asserted the last shot onto moments the writer never marked (an ADR 0004 violation).
+The owner reasoned the fix out, content-agnostic: a shot is anchored to a PASSAGE (ADR 0058),
+so it is specified for that passage and nothing else — A-roll is the script itself, the
+baseline, not a listed deliverable. `CameraCut`/`FrameCut` gain an `endSeconds` (the passage
+out-point, from `shotCoverage`'s own `spanWithinSection`, ADR 0078 §4c); `activeCameraAt`/
+`activeFrameKindAt` return the shot whose span `[seconds, endSeconds)` covers the instant, else
+`null` → the preview reverts to the baseline (camera label gone; Frame = Auto →
+`defaultFrameKind`) in the gaps. **Only `preview.ts` + its two tests** — no data model, no
+shot-list UI, no settable-default control or "default rows" (owner considered and rejected
+those as inventing non-standard machinery; the baseline is inherent). Packet bytes unchanged,
+no `FR-U###` moved. Deferred/named: a future multicam "persist" toggle; and the ADR 0004
+question of rendering unmarked time as an explicit "A-roll / not specified". Full record: the
+ADR 0076 addendum. Studio tests 1556 → 1556 (two persist assertions rewritten to revert).
+
 **2026-08-23 — THE `▸` → `>` PATH-SEPARATOR SWEEP (ADR 0108), gate green.** Closes
 `OPEN-QUESTIONS.md` §B7e: the corpus (`research/pointing-at-a-fact-that-lives-elsewhere.md`)
 found `▸` and `»` have zero published backing as a UI path separator, while Microsoft,
