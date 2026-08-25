@@ -21,8 +21,10 @@ from the archived text, which had gone stale: the teleprompter options row SHIPP
 0083/0084, follow-ups in OPEN-QUESTIONS §A8), and `FR-U059`'s preflight report SHIPPED in
 N7 (ADR 0036).
 
-**The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **One initiative remains adopted and in build: the native mobile shell** (owner directive
-2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
+**The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **Two initiatives are adopted and in build: the native mobile shell** (owner directive
+2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) **and the launch-hygiene &
+deployability phase** (owner directive 2026-08-26,
+[ADR 0116](decisions/0116-launch-hygiene-phase.md)) — see the two sections directly
 below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
 software; what exists to adopt from is further down.
 
@@ -79,6 +81,30 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
+
+## Adopted and in build — launch hygiene & deployability (ADR 0116)
+
+**Goal:** the repository survives a first diligence glance — the deployment assessment's
+§11 item 2 ("clean the house"), adopted by owner directive 2026-08-26. Repo metadata and
+deploy posture only; no product behavior changes. Grounded in ONE batched pass
+([`reference/launch-hygiene-grounding-2026-08-26.md`](reference/launch-hygiene-grounding-2026-08-26.md)
++ five corpus entries). Five gated, committed units, each with its own ADR:
+
+- [ ] **1 · License + font compliance** (ADR 0117) — explicit "All Rights Reserved"
+  `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json` files + the
+  four verbatim SIL OFL texts shipped beside the self-hosted fonts.
+- [ ] **2 · Untrack committed junk** (ADR 0118) — `git rm -r --cached` on
+  `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines.
+- [ ] **3 · The README** (ADR 0119) — the root README becomes the studio's real README;
+  the legacy Deewan Web README moves verbatim to `app/README.md`.
+- [ ] **4 · Static-hosting deploy config** (ADR 0120) — `_headers` + `_redirects` beside
+  the build output; live verification that the built app loads and the service worker
+  registers.
+- [ ] **5 · Dependency-update hygiene** (ADR 0121) — `.github/dependabot.yml`
+  (dormant-but-ready while local-only) + a fresh `pnpm audit` recorded honestly.
+
+Out of scope, named: the repo split, any git-history rewrite, the product NAME/trademark
+(owner-only), and the legacy `app/` + `api/` tree itself.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 
