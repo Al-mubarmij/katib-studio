@@ -20,6 +20,8 @@ app/dist/
 fixtures/out/
 app/test-results/
 app/playwright-report/
+app/e2e/.report/
+app/e2e/.results/
 **/.vite/
 
 # Local env / secrets

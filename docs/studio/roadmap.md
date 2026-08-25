@@ -94,8 +94,9 @@ deploy posture only; no product behavior changes. Grounded in ONE batched pass
   Reserved" `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json`
   files + the four verbatim SIL OFL texts shipped beside the self-hosted fonts, guarded
   by `licensing.test.ts`.
-- [ ] **2 · Untrack committed junk** (ADR 0118) — `git rm -r --cached` on
-  `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines.
+- [x] **2 · Untrack committed junk** (SHIPPED, ADR 0118) — `git rm -r --cached` on
+  `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines;
+  history rewrite explicitly out of scope.
 - [ ] **3 · The README** (ADR 0119) — the root README becomes the studio's real README;
   the legacy Deewan Web README moves verbatim to `app/README.md`.
 - [ ] **4 · Static-hosting deploy config** (ADR 0120) — `_headers` + `_redirects` beside

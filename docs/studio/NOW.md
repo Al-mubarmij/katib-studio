@@ -53,6 +53,15 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — LAUNCH-HYGIENE UNIT 2 SHIPPED: THE COMMITTED PLAYWRIGHT JUNK UNTRACKED
+(ADR 0118), gate green.** Second of the five units (ADR 0116). `git rm -r --cached` on
+`app/e2e/.report` + `app/e2e/.results` (~98 MB, 64 files — the legacy app's Playwright
+report/traces, tracked by accident; the sibling `test-results`/`playwright-report` pair
+was already ignored) plus the two matching `.gitignore` lines, one commit so a test run
+cannot re-add them. Files stay on disk; the root recovery zips were already untracked.
+Honest caveat, recorded in the ADR: history still holds the old blobs — a rewrite
+(`git filter-repo`) is out of scope with the repo split. Full record: ADR 0118.
+
 **2026-08-26 — LAUNCH-HYGIENE UNIT 1 SHIPPED: THE LICENSE, STATED, AND THE FONTS' OWN
 LICENSES SHIPPED (ADR 0117), gate green.** First of the five units (ADR 0116). An explicit
 "All Rights Reserved" `LICENSE` at root (the choosealicense.com-recommended upgrade from
