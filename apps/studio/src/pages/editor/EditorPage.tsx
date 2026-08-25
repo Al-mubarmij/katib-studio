@@ -1,3 +1,11 @@
+/**
+ * The editor workspace — the studio's five-container shell (ADR 0013) and, at phone width, its
+ * single-surface mobile presentation (ADR 0110): one area at a time, switched by a bottom nav,
+ * the desktop layout untouched behind a width/pointer gate.
+ *
+ * Precedent: ADR 0013 (workspace law) — see reference/p11-grounding-2026-08-23.md; the mobile
+ * shell's form is transcribed in reference/mobile-ux-acceptance-criteria-2026-08-25.md.
+ */
 import {
   useCallback,
   useEffect,
@@ -125,6 +133,8 @@ import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './Properti
 import { VersionComparisonLens } from './VersionComparisonLens'
 import { LineageLine } from './LineageLine'
 import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
+import { useCompactShell } from '@/shared/useCompactShell'
+import { MobileTabBar, type MobileArea } from './MobileTabBar'
 import './editor.css'
 
 /**
@@ -930,6 +940,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [showNavigator, setShowNavigator] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
   const [showShelf, setShowShelf] = useState(false)
+
+  // The mobile single-surface shell (ADR 0110 Phase 3). `isCompact` is the live phone-width
+  // gate; `mobileArea` is which ONE workspace area is showing on a phone. Both are inert on
+  // desktop — `isCompact` is always false there, so `mobileArea` never decides which dock
+  // renders (the render conditions below fall back to the desktop show-toggles).
+  const isCompact = useCompactShell()
+  const [mobileArea, setMobileArea] = useState<MobileArea>('stage')
   // The Navigator is one project tree plus, when a node asks for them, the auxiliary
   // sections stacked under it (ADR 0023 and its N2 addendum). Two separate facts, on
   // purpose: which sections are OPEN in the dock at all, and which are folded to their
@@ -985,6 +1002,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+
+  // On a phone, opening a project view (Deliverables, Packaging, Brief, Hand off…) — by any
+  // route: the tree, a menu command, the project bar — brings the writer to the stage that
+  // shows it (ADR 0110 Phase 3). It fires only when `projectView` itself changes, so tapping
+  // "Navigator" while a project view stays open does not yank the writer back to the stage.
+  useEffect(() => {
+    if (isCompact && projectView !== null) setMobileArea('stage')
+  }, [isCompact, projectView])
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
@@ -3466,8 +3491,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           !shelfOnScreen && 'no-shelf',
         )}
         style={bodyStyle}
+        // On a phone, which single area is showing drives the CSS single-surface shell
+        // (editor.css). Absent on desktop, where `isCompact` is false and the grid rules.
+        data-mobile-area={isCompact ? mobileArea : undefined}
       >
-        {showNavigator && (
+        {(isCompact ? mobileArea === 'navigator' : showNavigator) && (
           <NavigatorDock
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
@@ -3481,7 +3509,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             treeSelectedId={treeSelectedId}
             expanded={expandedNodes}
             onToggleNode={toggleNode}
-            onActivateNode={activateTreeRow}
+            onActivateNode={(row, moveFocus) => {
+              activateTreeRow(row, moveFocus)
+              // On a phone the Navigator is its own surface, so activating a row moves the
+              // writer to where the row points (ADR 0110 Phase 3): a version row reveals the
+              // Inspector; a branch/panel/empty row stays in the Navigator; everything else
+              // (a section, a document, a deliverable, a material) shows in the stage.
+              if (!isCompact) return
+              const kind = row.action.kind
+              if (kind === 'reveal') setMobileArea('inspector')
+              else if (kind !== 'branch' && kind !== 'empty' && kind !== 'open-panel')
+                setMobileArea('stage')
+            }}
             onReorderNode={reorderSections}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
@@ -3732,7 +3771,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </div>
         )}
 
-        {showProperties && (
+        {(isCompact ? mobileArea === 'inspector' : showProperties) && (
           <PropertiesPanel
             activeTab={propertiesTab}
             onTabChange={setPropertiesTab}
@@ -3796,7 +3835,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             rhythm strip). With a project view in the middle there is no manuscript
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
-        {shelfOnScreen && (
+        {(isCompact ? mobileArea === 'shelf' && projectView === null : shelfOnScreen) && (
           <Shelf
             activeTab={shelfTab}
             onTabChange={setShelfTab}
@@ -3925,6 +3964,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onClose={closeRecordChooser}
         />
       ) : null}
+
+      {/* The mobile bottom navigation — the single-surface shell's area switch, only on a
+          phone (ADR 0110 Phase 3). Fixed to the foot of the viewport; the status bar below
+          is hidden at this width (editor.css), so the two bottom bars never stack. */}
+      {isCompact && <MobileTabBar active={mobileArea} onSelect={setMobileArea} />}
 
       {/* The bottom status bar (the mockup's `.statusbar`): format · save-state · both
           clocks · length, and — since N5 — two quiet panel toggles at the trailing end.

@@ -432,6 +432,59 @@
       'shelf';
   }
 }
+
+/* ---- Mobile: the single-surface shell (ADR 0110 Phase 3) ------------------
+   Precedent: reference/mobile-ux-acceptance-criteria-2026-08-25.md (AC-2.1/2.2, AC-8.1) +
+   research/mobile-app-shell-and-navigation.md (Scrivener iOS keeps the SAME areas as desktop
+   and shows ONE at a time). At phone width the studio stops stacking all its docks — the
+   textbook "shrunk desktop" failure both Apple and Material name — and shows ONE workspace area
+   at a time, chosen by the fixed bottom nav (MobileTabBar). The five ADR-0013 containers map to
+   four surfaces: the Canvas and the project views SHARE the stage (they already swap the same
+   grid slot on desktop), and Navigator / Inspector / Shelf are the other three. On a phone only
+   the ACTIVE dock is even mounted (EditorPage gates them on `mobileArea`), so this block only
+   has to (a) drop the desktop grid for one filling column, (b) hide the stage when another area
+   is up, and (c) reserve the bottom nav's height. A wider desktop matches none of it. 37.5rem is
+   the studio's phone/compact line (Material's Compact upper bound). */
+@media (max-width: 37.5rem) {
+  /* One filling column instead of the desktop grid. `display: flex` makes every
+     grid-template-* rule from the wider-tablet blocks above inert, so only what is written
+     here decides the layout. */
+  .ed-body {
+    display: flex;
+    flex-direction: column;
+    /* Clear the fixed bottom nav so no pane hides behind it. The bar itself pads the
+       home-indicator safe area and the shell already padded it once, so only the bar's own
+       visible height is reserved here. */
+    padding-block-end: var(--w-mobile-tabbar-h);
+  }
+  /* Whichever single area is mounted fills the column. */
+  .ed-dock--left,
+  .ed-centre,
+  .ed-project-stage,
+  .ed-dock--right,
+  .ed-shelf {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+  /* The stage (manuscript or a project view) stands down while another area is the active
+     surface — kept MOUNTED so the caret, lens and undo history survive the trip (ADR 0003),
+     just not shown. */
+  .ed-body:not([data-mobile-area='stage']) .ed-centre,
+  .ed-body:not([data-mobile-area='stage']) .ed-project-stage {
+    display: none;
+  }
+  /* No dock resizers on a phone; and no status bar — its dock toggles are the bottom nav's
+     job now, and its readouts clip at this width (they need a mobile home in a later phase). */
+  .ed-dock .ed-resizer--start,
+  .ed-dock .ed-resizer--end {
+    display: none;
+  }
+  .ed-statusbar {
+    display: none;
+  }
+}
 .ed-dock--left {
   grid-area: nav;
 }
