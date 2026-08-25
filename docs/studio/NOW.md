@@ -47,6 +47,20 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-25 — MOBILE EDITING PHASE 6a SHIPPED (ADR 0110), gate green, desktop untouched.** The
+safe, verifiable slice of Phase 6: prose virtual-keyboard input hints (AC-4.5). The manuscript's
+contenteditable root now carries `autocapitalize="sentences"` + `enterkeyhint="enter"` — via the
+exported `CANVAS_EDITOR_ATTRIBUTES` on the ProseMirror `EditorView`'s `attributes` prop — and the
+library search field carries `inputmode="search"` + `enterkeyhint="search"`. Per MDN all four
+shape ONLY on-screen keyboards / voice input; a desktop PHYSICAL keyboard ignores them, so desktop
+typing is untouched by construction. `spellcheck`/`autocorrect` were DELIBERATELY left untouched
+(those DO affect desktop rendering). Guards: `keyboardHints.test.ts` (the constant's shape + a real
+`EditorView` mount proving the DOM node carries the hints, with spellcheck/autocorrect absent) and
+a `LibraryFrontDoor` search-field case. Studio tests 1584 → 1588. **6b stays deferred — real-device
+only (ADR 0008)**: the keyboard accessory bar (AC-4.1), Visual-Viewport keyboard avoidance
+(AC-4.3/4.4), and the real Android marks/IME test (AC-4.6) cannot be built or verified here without
+a real mobile keyboard/device. Full record: ADR 0110 + the AC spec.
+
 **2026-08-25 — MOBILE SHELL PHASES 4a · 5 · 7 SHIPPED/VERIFIED (ADR 0110), gate green, desktop
 untouched.** The native mobile shell continues. **P4a** (`a38ddfa`): the cross-area jump gap
 Phase 3 left is closed — every Shelf/Inspector jump (findings, comments, source links, screen

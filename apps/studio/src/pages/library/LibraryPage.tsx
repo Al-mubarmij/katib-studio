@@ -262,6 +262,11 @@ export function LibraryPage() {
             aria-label="Search all your writing"
             placeholder="Search all your writing…"
             dir="auto"
+            // Virtual-keyboard hints (ADR 0110 Phase 6a, AC-4.5): request the search
+            // keyboard variant and label its Enter key "search". Both affect on-screen
+            // keyboards only, so desktop physical typing is unchanged.
+            inputMode="search"
+            enterKeyHint="search"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
           />

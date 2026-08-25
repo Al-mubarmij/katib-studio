@@ -407,6 +407,26 @@ export function focusSectionOn(view: EditorView, id: string): void {
 }
 
 /**
+ * DOM attributes ProseMirror sets on the contenteditable manuscript root.
+ *
+ * `class`/`aria-label` are the studio's own long-standing values. The two virtual-keyboard
+ * hints are ADR 0110 Phase 6a (AC-4.5): per MDN, `autocapitalize` and `enterkeyhint` affect
+ * ONLY on-screen keyboards and voice input — a desktop PHYSICAL keyboard ignores both — so
+ * desktop typing is untouched by construction, and the hints only shape the phone experience.
+ * `autocapitalize="sentences"` starts each sentence capitalised (an English concern; Arabic
+ * has no casing), and `enterkeyhint="enter"` labels the Enter key as a newline for a
+ * multi-line manuscript. `spellcheck`/`autocorrect` are DELIBERATELY OMITTED here: those two
+ * DO change desktop rendering/behaviour, so setting them would break desktop-untouched — they
+ * stay at the browser default. Exported so its guard test asserts the real value in use.
+ */
+export const CANVAS_EDITOR_ATTRIBUTES: Readonly<Record<string, string>> = {
+  class: 'pc-editor',
+  'aria-label': 'Manuscript',
+  autocapitalize: 'sentences',
+  enterkeyhint: 'enter',
+}
+
+/**
  * Mount the canvas and keep it in step with the studio.
  */
 export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
@@ -521,7 +541,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         doc: docToProse(source, { marker: wiringRef.current.marker }),
         plugins: canvasPlugins(chromeBox),
       }),
-      attributes: { class: 'pc-editor', 'aria-label': 'Manuscript' },
+      // Prose-favourable virtual-keyboard hints on the contenteditable root — see
+      // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
+      // physical typing and spellcheck/autocorrect are untouched.
+      attributes: { ...CANVAS_EDITOR_ATTRIBUTES },
       // Direct EditorView props run before state-plugin props. Claiming native history
       // input here keeps prosemirror-history's own beforeinput handler from bypassing
       // the studio's unified router (and, in particular, its abandoned-redo floor).

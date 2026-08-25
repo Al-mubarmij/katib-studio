@@ -61,9 +61,16 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   same `commands.ts` registry (`MobileMenu`), the desktop `MenuBar` untouched (AC-3.x). The
   command palette stays the supplementary route. Deferred: the status-bar readouts still lack a
   mobile home (fold into a later polish pass with 4b).
-- [ ] **6 · Editing** — the keyboard accessory bar (reusing `FormattingToolbar`), Visual-Viewport
-  keyboard avoidance, prose input attributes, and the REAL-DEVICE Android pass for the
-  ProseMirror marks+IME risk (AC-4.x; the Android test is a standing obligation, HANDOFF).
+- [~] **6 · Editing** — split. **6a (SHIPPED)**: prose virtual-keyboard input hints
+  (`autocapitalize`/`inputmode`/`enterkeyhint`) — the manuscript root carries
+  `autocapitalize="sentences"` + `enterkeyhint="enter"`, the library search field
+  `inputmode="search"` + `enterkeyhint="search"` (AC-4.5). Mobile-only effect (per MDN these shape
+  only on-screen keyboards/voice input); desktop physical typing unchanged, `spellcheck`/
+  `autocorrect` deliberately left untouched. **6b (REMAINING, real-device)**: the keyboard
+  accessory bar (reposition `FormattingToolbar` above the keyboard) + Visual-Viewport keyboard
+  avoidance + the real Android marks/IME test — cannot be built or verified without a real mobile
+  keyboard/device, so deferred (ADR 0008); fully specified in AC-4.1/4.3/4.4/4.6 (the Android test
+  is a standing obligation, HANDOFF).
 - [x] **7 · RTL pass** (VERIFIED live, no code) — at 375px with `dir=rtl` every mobile surface
   mirrors correctly because all were built with LOGICAL properties (inset-inline, padding-inline,
   flex): the bottom nav reverses order (Write becomes rightmost), the top bar mirrors, the Menu

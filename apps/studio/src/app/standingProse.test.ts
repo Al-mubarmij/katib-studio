@@ -258,7 +258,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/library/LibraryPage.tsx',
-    line: 330,
+    line: 335,
     classes: 'w-note new-start__caption',
     reason: 'A project type’s own one-line caption under its "New project" button — the template-picker-caption shape.',
   },

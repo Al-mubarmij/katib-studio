@@ -263,6 +263,23 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
     expect(document.querySelector('.library__lead')).toBeNull()
     expect(document.querySelector('.library-search')).not.toBeNull()
   })
+
+  /**
+   * ADR 0110 Phase 6a (AC-4.5): the search field asks for the phone's search keyboard.
+   * `inputmode`/`enterkeyhint` shape ONLY on-screen keyboards — a desktop physical keyboard
+   * ignores both — so this is additive mobile behaviour with no desktop effect.
+   */
+  it('the search field requests the mobile search keyboard (inputmode/enterkeyhint)', async () => {
+    await openTheFrontDoor()
+    await click(newProjectButtons()[0]!) // seeds a script → `hasWriting` → the search renders
+    const search = document.querySelector<HTMLInputElement>('#library-search-input')
+    expect(search).not.toBeNull()
+    expect(search!.getAttribute('inputmode')).toBe('search')
+    expect(search!.getAttribute('enterkeyhint')).toBe('search')
+    // Positive controls the hints ride alongside rather than replace.
+    expect(search!.getAttribute('type')).toBe('search')
+    expect(search!.getAttribute('dir')).toBe('auto')
+  })
 })
 
 /**
