@@ -53,6 +53,19 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — LAUNCH-HYGIENE UNIT 1 SHIPPED: THE LICENSE, STATED, AND THE FONTS' OWN
+LICENSES SHIPPED (ADR 0117), gate green.** First of the five units (ADR 0116). An explicit
+"All Rights Reserved" `LICENSE` at root (the choosealicense.com-recommended upgrade from
+silent default copyright; copyright line open to owner override) with a carve-out naming
+the fonts' own licensing; `"license": "UNLICENSED"` (npm's own no-rights value) in the
+five workspace manifests; and `apps/studio/public/fonts/LICENSES/` — the four families'
+verbatim upstream OFL texts (md5-verified against the fetched sources), shipping into
+`dist/` beside the woff2 files so the deployed bundle is compliant too. The
+source-available group (BUSL/SSPL/Elastic) was surveyed and refuted as the fit — it
+grants rights the studio doesn't. Guard: `licensing.test.ts` (+11) — including "no woff2
+outside a licensed family", the seam a fifth font must pass through. Studio tests
+1707 → 1718; core unchanged. Full record: ADR 0117.
+
 **2026-08-26 — LAUNCH-HYGIENE PHASE ADOPTED + GROUNDED (ADR 0116), docs-only, gate
 green.** Owner directive (session goal): make the repository survive a first diligence
 glance — the assessment's §11 item 2, answering §8 items 5 and 6. ONE batched grounding

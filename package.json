@@ -1,6 +1,7 @@
 {
   "name": "deewan-web",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "type": "module",
   "description": "Deewan — Arabic-first, bilingual, accessible web command centre over the Deewan spine.",

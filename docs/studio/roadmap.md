@@ -90,9 +90,10 @@ deploy posture only; no product behavior changes. Grounded in ONE batched pass
 ([`reference/launch-hygiene-grounding-2026-08-26.md`](reference/launch-hygiene-grounding-2026-08-26.md)
 + five corpus entries). Five gated, committed units, each with its own ADR:
 
-- [ ] **1 · License + font compliance** (ADR 0117) — explicit "All Rights Reserved"
-  `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json` files + the
-  four verbatim SIL OFL texts shipped beside the self-hosted fonts.
+- [x] **1 · License + font compliance** (SHIPPED, ADR 0117) — explicit "All Rights
+  Reserved" `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json`
+  files + the four verbatim SIL OFL texts shipped beside the self-hosted fonts, guarded
+  by `licensing.test.ts`.
 - [ ] **2 · Untrack committed junk** (ADR 0118) — `git rm -r --cached` on
   `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines.
 - [ ] **3 · The README** (ADR 0119) — the root README becomes the studio's real README;
