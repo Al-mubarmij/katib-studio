@@ -192,6 +192,7 @@ import {
   requestPersistOnce,
   type StoragePersistedStatus,
 } from '@/shared/persistence/storagePersistence'
+import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
@@ -1435,6 +1436,33 @@ export function StudioProvider({
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // ADR 0113 — register the service worker (vite-plugin-pwa, `registerType:
+  // 'prompt'`) once, on mount. This lives HERE rather than in `main.tsx` for the
+  // same reason ADR 0112's boot check does: `main.tsx` has no test today, while a
+  // mount-time effect inside `StudioProvider` is reachable from the same headless
+  // provider harness every other provider behavior already uses. A new version
+  // never replaces itself silently (ADR 0003/ADR 0011) — it waits, and this posts
+  // ONE sticky notice through the studio's own notice slot, offering the reload as
+  // the writer's own action rather than taking it for them.
+  useEffect(() => {
+    registerStudioSw({
+      onNeedRefresh: (update) => {
+        setNotice({
+          kind: 'info',
+          text: 'A new version of Katib Studio is ready.',
+          action: { label: 'Reload to update', run: update },
+          sticky: true,
+        })
+      },
+      onRegisterError: (error) => {
+        // Console-only: the studio works with no service worker at all, so a
+        // registration failure (an unsupported browser, an offline first load, a
+        // blocked worker) is never a writer-facing error.
+        console.error('Service worker registration failed', error)
+      },
+    })
   }, [])
 
   /**

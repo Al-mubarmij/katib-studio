@@ -14,6 +14,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Katib Studio</title>
+    <!-- The home-screen icon for iOS's Add to Home Screen (no manifest support there
+         until the icon is actually installed) — vite-plugin-pwa injects the
+         <link rel="manifest"> tag at build time, but not this one (ADR 0113). The
+         PNG itself is a provisional letterform transcription; see ADR 0113. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
       Display face — Fraunces (the endorsed mockup's display serif), for the
       document title + section scene-markers only. Loaded from Google Fonts, the

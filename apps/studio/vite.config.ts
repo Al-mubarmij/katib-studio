@@ -3,10 +3,63 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
+import { studioWebManifest } from './src/app/webManifest'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // PWA installability (ADR 0113, spec §2): `generateSW` (the least code — one
+    // static bundle, no bespoke routing, matches this app's own shape) precaches
+    // the build output and serves it offline. `registerType: 'prompt'` — never
+    // `'autoUpdate'` — because ADR 0003/ADR 0011 both hold that nothing may
+    // silently replace what the writer is looking at; a waiting update instead
+    // calls `onNeedRefresh` (wired in `shared/pwa/registerStudioSw.ts`, called
+    // from `StudioProvider`), which posts ONE sticky notice through the studio's
+    // own notice slot and waits for the writer's own click.
+    //
+    // `devOptions` is left at its default (disabled) ON PURPOSE: a service worker
+    // registered during `pnpm --filter @katib/studio dev` would sit in front of
+    // the owner's live dev tab at :5175, serving stale precached assets across
+    // reloads — exactly the kind of silent-replacement ADR 0003 refuses, and with
+    // zero benefit, since dev is never the offline/installed surface this unit is
+    // for. The manifest content lives in its own module (`app/webManifest.ts`)
+    // because `vite.config.ts` itself is not reachable from Vitest — that module,
+    // not this file, is what `webManifest.test.ts` checks.
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['apple-touch-icon.png'],
+      manifest: studioWebManifest,
+      workbox: {
+        runtimeCaching: [
+          {
+            // The Google Fonts STYLESHEET (index.html:26-31) — text that can
+            // change, so re-check the network but serve the cached copy first.
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'google-fonts-stylesheets' },
+          },
+          {
+            // The actual font FILES — immutable once fetched, so cache-first is
+            // safe. Restricted to status 200 ONLY (not the recipe's documented
+            // default of 0-or-200) per a real, dated Workbox bug the corpus entry
+            // cites (GoogleChrome/workbox#2461, #3303): caching an opaque
+            // status-0 response here can wedge a stale or missing font until the
+            // cache is cleared by hand.
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-webfonts',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   resolve: {
     // The workspace packages and the app must share ONE React instance — two copies
     // break hooks silently. pnpm can otherwise resolve a second copy via peer deps.

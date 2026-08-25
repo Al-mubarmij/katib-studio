@@ -94,9 +94,10 @@ committed units in the spec's dependency order, decisions recorded open-to-owner
   0112) — silent `persisted()` boot check; ONE `persist()` request tied to the first
   explicit Save; `QuotaExceededError` named and answered with a specific, actionable
   notice on the durable save path.
-- [ ] **2 · PWA installability** (ADR 0113) — `vite-plugin-pwa` (`generateSW`), minimal honest
-  manifest, `registerType: 'prompt'` riding the one notice system (an update never silently
-  replaces the page); interim letterform icon, explicitly provisional.
+- [x] **2 · PWA installability** (SHIPPED this commit — ADR 0113) — `vite-plugin-pwa`
+  (`generateSW`), minimal honest manifest, `registerType: 'prompt'` riding the one notice
+  system (an update never silently replaces the page); interim letterform icon,
+  explicitly provisional.
 - [ ] **3 · Honest storage surface** (ADR 0114) — status-bar fact beside save state, a Help
   topic in plain language (Safari's counter named), Preferences ▸ Backups gains real facts
   (ADR 0004: labeled values, no fake reassurance).

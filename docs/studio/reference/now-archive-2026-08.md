@@ -7,6 +7,69 @@
 > own state blocks (2026-08-17/18 era) — parts of them were already superseded by
 > the entries above them at the time of the move.
 
+## Entries (2026-08-24 and older, newest first)
+
+**2026-08-24 — .KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum), gate green.**
+Owner report: a project copy exported as `.ktb` failed import as "not valid JSON". The
+file on disk was a 0-BYTE HUSK: the Save dialog creates the file BEFORE the write, and
+a write that dies afterwards left the husk behind while the download fallback could be
+silently blocked — a failed save masquerading as a saved copy. Three fixes: (1)
+`saveKtb` now removes the created file best-effort (`handle.remove()`) on a failed
+write before falling back to the download, so the husk can never survive; (2)
+`parseKtb` names an EMPTY file plainly ("the save that made it failed — export again")
+instead of calling it invalid JSON; (3) the real gap the same pass surfaced —
+`remapImportedDocument` re-mints every section id but carried `translations` (ADR
+0053: `sections` + `reviewedSource`, both section-keyed) and `translatorNotes` through
+un-re-keyed, so an imported copy's languages silently vanished — both bags now ride
+the same memoised `mapSectionId` walk `remapPackaging` gives `chapterLabels`, with
+fresh per-row translation ids held consistent across History snapshots. No format
+change (`ktbFormatVersion` stays 1). Verified live on the first real full-featured
+project through this path (16-section Arabic episode, two translations, 34 shot rows):
+export 592 KB, re-import lands 16/16 section keys aligned in both languages; the
+verification copy was removed after. Core tests 1100→1101, studio 1556→1562 (+2
+archive round-trip, +4 `ktbSave.test.ts`). Full record: the ADR 0012 addendum.
+
+**2026-08-24 — PREVIEW SHOT CUTS ARE PER-PASSAGE, NOT PERSIST-TO-END (ADR 0076 addendum,
+owner decision), gate green.** The bug: a shot marked "camera 1" (or a footage type) changed
+the preview at that point but held to the end of the video — the old "persist between cuts"
+model asserted the last shot onto moments the writer never marked (an ADR 0004 violation).
+The owner reasoned the fix out, content-agnostic: a shot is anchored to a PASSAGE (ADR 0058),
+so it is specified for that passage and nothing else — A-roll is the script itself, the
+baseline, not a listed deliverable. `CameraCut`/`FrameCut` gain an `endSeconds` (the passage
+out-point, from `shotCoverage`'s own `spanWithinSection`, ADR 0078 §4c); `activeCameraAt`/
+`activeFrameKindAt` return the shot whose span `[seconds, endSeconds)` covers the instant, else
+`null` → the preview reverts to the baseline (camera label gone; Frame = Auto →
+`defaultFrameKind`) in the gaps. **Only `preview.ts` + its two tests** — no data model, no
+shot-list UI, no settable-default control or "default rows" (owner considered and rejected
+those as inventing non-standard machinery; the baseline is inherent). Packet bytes unchanged,
+no `FR-U###` moved. Deferred/named: a future multicam "persist" toggle; and the ADR 0004
+question of rendering unmarked time as an explicit "A-roll / not specified". Full record: the
+ADR 0076 addendum. Studio tests 1556 → 1556 (two persist assertions rewritten to revert).
+
+**2026-08-23 — THE `▸` → `>` PATH-SEPARATOR SWEEP (ADR 0108), gate green.** Closes
+`OPEN-QUESTIONS.md` §B7e: the corpus (`research/pointing-at-a-fact-that-lives-elsewhere.md`)
+found `▸` and `»` have zero published backing as a UI path separator, while Microsoft,
+Google and Apple all independently specify a spaced, unbolded `>`. Every RENDERED
+writer-facing path string was found and changed — 62 occurrences across 11 files: the
+command palette's computed path, Preferences ▸ Shortcuts rows and prose, Help content (35),
+the greyed "Move to" reason, four Deliverables notices plus the landmark name, the
+runtime-target pointer, the empty-documents note, a Craft notice, and — found beyond the
+corpus's named list by auditing every `▸` in the repo, not only the named surfaces — the
+tutorial project's own seeded script/material text (10) and one Hand-off screen reason
+(app-UI only; confirmed no packet serializer touched, so `PUBLISH_BUILDER_REVISION` is
+unchanged). ~180 code-comment and test-label `▸` occurrences are internal shorthand,
+never rendered, and were deliberately left untouched, as was `MenuBar.tsx`'s submenu
+disclosure chevron (confirmed a chevron, not a path separator). Six test assertions that
+hard-coded or recomputed the old separator were updated in the same commit. One related
+finding, NOT fixed here: an Arabic string (`publishRecipeVocab.ts:176`) uses a different,
+mirrored glyph (`◀`) for the same job — no source in this pass addresses RTL convention,
+so it is flagged as its own research task rather than guessed at. The accessible
+`aria-label="and then"` form (Google's own recipe) stays deferred, named in §B7e as the
+one remaining follow-up. No vocabulary/pattern/precedent/standingProse row, no `FR-U###`
+row moved. Gate green: typecheck, core tests (1100, unchanged), studio tests (1556,
+unchanged), lint, build, Feature Register, a11y, `git diff --check`. Full record: ADR
+0108.
+
 ## Entries (2026-08-23 and older, newest first)
 
 **2026-08-23 — BILINGUAL ARABIC HAND-OFF FILENAMES + TWO CORRECTED LABELS (ADR 0107),
