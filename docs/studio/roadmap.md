@@ -90,9 +90,10 @@ manifest/service-worker/`storage.persist()`) before anything is public. Owner-di
 the binding build spec, with sources in `research/local-first-data-safety.md`). Four gated,
 committed units in the spec's dependency order, decisions recorded open-to-owner-override:
 
-- [ ] **1 · Persistent storage + the full-storage answer** (ADR 0112) — silent `persisted()`
-  boot check; ONE `persist()` request tied to the first explicit Save; `QuotaExceededError`
-  named and answered with a specific, actionable notice on the durable save path.
+- [x] **1 · Persistent storage + the full-storage answer** (SHIPPED this commit — ADR
+  0112) — silent `persisted()` boot check; ONE `persist()` request tied to the first
+  explicit Save; `QuotaExceededError` named and answered with a specific, actionable
+  notice on the durable save path.
 - [ ] **2 · PWA installability** (ADR 0113) — `vite-plugin-pwa` (`generateSW`), minimal honest
   manifest, `registerType: 'prompt'` riding the one notice system (an update never silently
   replaces the page); interim letterform icon, explicitly provisional.

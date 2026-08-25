@@ -51,6 +51,27 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-25 — DATA-SAFETY UNIT 1 SHIPPED: PERSISTENT STORAGE + THE FULL-STORAGE ANSWER
+(ADR 0112), gate green.** First of the four data-safety units (ADR 0111). A new
+`shared/persistence/storagePersistence.ts` wraps `navigator.storage`'s `persisted()`
+(silent) and `persist()` (may prompt, Firefox) behind a `boolean | 'unsupported'` type, so
+"the browser has no Storage Manager API" is never confused with "checked and denied".
+`StudioProvider` reads it silently on boot (a mount-time effect, chosen over `main.tsx` for
+a testable seam) and makes the one possibly-prompting request from `save()`'s success path
+— the writer's first explicit Save, a real gesture, per web.dev's/Dexie's own timing
+guidance — fire-and-forget so a slow Firefox dialog can never hold up the Save button.
+Gated to once per app lifetime by a `katib.storage.persistRequested` localStorage flag
+(open to owner override); a fresh `persisted()` re-check answers the boot-race the spec
+named; a denial is recorded honestly as `false` and never re-asked. Quota resilience rides
+the same save path: `catch {` became `catch (err) {`, and a `DOMException` named
+`QuotaExceededError` now gets its own specific notice (storage is full, the save did not
+go through, use File > "Copy this project to a file (.ktb)…" to protect the work) while
+every other failure keeps the generic text. `indexeddbRepo.ts` needed no change — the
+error already propagated untouched. No vocabulary/precedent/pattern row needed (checked,
+not assumed). Studio tests 1588 → 1608 (+12 `storagePersistence.test.ts`, +8
+`StudioProvider.storagePersistence.test.tsx`); core unchanged at 1101. Full record: ADR
+0112.
+
 **2026-08-25 — DATA-SAFETY PHASE ADOPTED + GROUNDED (ADR 0111), docs-only, gate green.** Owner
 directive: close the #1 pre-launch risk (deployment assessment §8.1/§8.3, §11.1) — the studio is
 local-first and a writer's only copy can silently vanish (Safari's 7-day eviction; clearing site

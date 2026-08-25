@@ -187,6 +187,11 @@ import {
   projectTypeFor,
 } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import {
+  checkPersisted,
+  requestPersistOnce,
+  type StoragePersistedStatus,
+} from '@/shared/persistence/storagePersistence'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
@@ -798,6 +803,16 @@ export interface StudioValue {
   // Crash recovery
   crashRestore: CrashRestore
 
+  /**
+   * Whether THIS origin's storage is protected from browser storage-pressure eviction
+   * (ADR 0112 — `navigator.storage.persisted()`). `null` until the silent boot-time
+   * check resolves; `'unsupported'` when the browser has no Storage Manager API at
+   * all — never conflated with `false` (checked, and best-effort/denied). Populated
+   * on mount, and again after the one gesture-tied `persist()` request `save()` makes
+   * on the writer's first successful explicit Save.
+   */
+  storagePersisted: StoragePersistedStatus
+
   // Derived readouts (honest proxies — ADR 0004)
   wordCount: number
   runtimeMinutes: number
@@ -943,6 +958,8 @@ export function StudioProvider({
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [savedTick, setSavedTick] = useState(0)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
+  // ADR 0112 — null until the silent boot-time persisted() check resolves.
+  const [storagePersisted, setStoragePersisted] = useState<StoragePersistedStatus>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
   const [cutsRev, setCutsRev] = useState(0)
@@ -1405,6 +1422,20 @@ export function StudioProvider({
   useEffect(() => {
     void refreshLibrary()
   }, [refreshLibrary])
+
+  // ADR 0112 — a SILENT boot-time read (never prompts) of whether this origin already
+  // holds persistent storage, so the status is available the moment anything wants to
+  // render it. The one call that can actually PROMPT (Firefox) waits for the writer's
+  // first successful explicit Save, in save() below — never here.
+  useEffect(() => {
+    let cancelled = false
+    void checkPersisted().then((result) => {
+      if (!cancelled) setStoragePersisted(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   /**
    * Re-read the projects. `withDefaultProject` supplies the default when the store has
@@ -3730,6 +3761,15 @@ export function StudioProvider({
       }
       setLastSavedAt(stamped.updatedAt)
       setSavedTick((n) => n + 1)
+      // The ONE gesture-tied persist() request (ADR 0112): the writer's first
+      // successful explicit Save is both a real user gesture (Firefox may show a
+      // permission dialog) and the moment "critical user data" first exists — the
+      // exact timing web.dev's and Dexie's own guidance recommends. Never awaited
+      // here, so a slow-to-answer permission prompt can never hold up the Save
+      // button; requestPersistOnce() itself re-checks fresh, skips when already
+      // persisted or unsupported, and gates the possibly-prompting call to once per
+      // app lifetime, recording a denial honestly rather than ever asking again.
+      void requestPersistOnce().then(setStoragePersisted)
       // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
       // Keep those newer edits instead of clobbering them with the snapshot, and leave
       // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
@@ -3743,14 +3783,25 @@ export function StudioProvider({
       // now a lie — clear it (and only it: a newer notice must stay put).
       setNotice((cur) => (cur === saveErrorRef.current ? null : cur))
       saveErrorRef.current = null
-    } catch {
+    } catch (err) {
       // A failed save is the one failure that must never be quiet or self-clearing:
       // the work stays dirty (and crash-backed-up), the message stays on screen, and
       // it carries the one useful next move. `saving` comes down in `finally`, so the
       // Save button can never be left dead for the rest of the session.
+      //
+      // A full-storage failure (ADR 0112) gets its OWN honest text rather than the
+      // generic one: "could not be saved" is true either way, but a writer who is
+      // actually out of browser storage needs to be told THAT specifically, and
+      // pointed at the manual .ktb export as the way to protect the work right now.
+      // Every other failure keeps the generic message and Retry action unchanged.
+      const isQuotaExceeded = err instanceof DOMException && err.name === 'QuotaExceededError'
       const failed: Notice = {
         kind: 'error',
-        text: 'Sorry, your changes could not be saved. Your work is still here.',
+        text: isQuotaExceeded
+          ? 'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
+            'did not save. Your work is still here. Use File > "Copy this project to ' +
+            'a file (.ktb)…" to protect it, then free up space or try a different browser.'
+          : 'Sorry, your changes could not be saved. Your work is still here.',
         sticky: true,
         action: { label: 'Retry', run: () => void saveRef.current() },
       }
@@ -4199,6 +4250,7 @@ export function StudioProvider({
         onRestore,
         onDismiss,
       },
+      storagePersisted,
       wordCount,
       runtimeMinutes,
       twoClocks,
@@ -4336,6 +4388,7 @@ export function StudioProvider({
       backup,
       onRestore,
       onDismiss,
+      storagePersisted,
       wordCount,
       runtimeMinutes,
       twoClocks,
