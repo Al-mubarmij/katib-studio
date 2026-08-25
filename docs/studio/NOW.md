@@ -51,6 +51,38 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — DATA-SAFETY UNIT 3 SHIPPED: THE HONEST STORAGE SURFACE (ADR 0114), gate
+green.** Third of the four data-safety units (ADR 0111), read-only — no backup engine
+(that is Unit 4, ADR 0115). Three precedents, three already-shipped surfaces extended,
+no new surface class: Google Docs' beside-the-title chrome fact → a new status-bar item
+beside `saveState` (`EditorPage.tsx`, `ed-statusbar-storage`) reading `storagePersisted`
+(ADR 0112) — "Storage protected" / "Storage at risk" / "Storage status unknown", and
+nothing at all while `null` (not yet checked), the same discipline `saveState` already
+follows. The fuller sentence rides the runtime-target item's own `BasisCard` two items
+over — no new tooltip mechanism — and is written ONCE
+(`storagePersistedSentence()`, `storagePersistence.ts`) so the status bar and
+Preferences cannot say different things about the same fact. Counted WITH save-state,
+not as a 7th status-bar slot (ADR 0013 caps it at six) — the same "two facts, one
+question" accounting ADR 0015 already used for the two clocks. Excalidraw's help-area
+disclaimer → the existing Saving/history/backups Help page gains the Safari nuance by
+name (a home-screen install's own seven-day counter, not blanket immunity — the corpus's
+verified WebKit wording) and the persistent/best-effort explanation, rather than a new
+page. draw.io's at-the-decision-point warning → Preferences ▸ Backups gains three fact
+rows in its existing `<dl>` shape: the same persisted-state sentence, a plain
+`estimate()` reading ("N MB used, of about M GB available", never a percentage/bar —
+ADR 0004), and automatic backups stated as an honest absence (none yet; the manual
+`.ktb` export is the protection today). The pane's standing "no backup folder,
+deliberately" prose is left untouched on purpose — superseded by ADR 0115, not this
+unit — and the resulting tension (two adjacent facts saying almost the same thing for
+different reasons) is named in the ADR, not smoothed over. `estimate()` is read locally
+in the pane (no new provider state — nothing else consumes it). No vocabulary row
+("storage"/"protected"/"used" are ordinary words, not a second meaning of a reserved
+one; "backup" stays informal until Unit 4 makes it a real feature); both `EditorPage.tsx`
+and `PreferencesWindow.tsx`'s `Precedent:` lines extended to cite the corpus entry.
+Studio tests 1620 → 1648 (+10 `storagePersistence.test.ts`, +7
+`StorageStatusItem.test.tsx`, +7 `PreferencesWindow.test.tsx`, +4 `helpContent.test.ts`);
+core unchanged at 1101. Full record: ADR 0114.
+
 **2026-08-25 — DATA-SAFETY UNIT 2 SHIPPED: PWA INSTALLABILITY (ADR 0113), gate green.**
 Second of the four data-safety units (ADR 0111), built on ADR 0112. `vite-plugin-pwa`
 (`generateSW`, `registerType: 'prompt'`) ships a manifest (`app/webManifest.ts`: name

@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   checkPersisted,
+  formatStorageEstimate,
+  readStorageEstimate,
   requestPersist,
   requestPersistOnce,
+  storagePersistedSentence,
 } from './storagePersistence'
 
 /** Install a fake `navigator.storage` for one test; jsdom ships none by default, so
@@ -123,5 +126,77 @@ describe('requestPersistOnce — the gated, gesture-tied orchestration', () => {
 
     await expect(requestPersistOnce()).resolves.toBe(false)
     expect(persist).not.toHaveBeenCalled()
+  })
+})
+
+describe('readStorageEstimate (ADR 0114)', () => {
+  it('reports "unsupported" when the browser has no navigator.storage at all', async () => {
+    removeStorageManager()
+    await expect(readStorageEstimate()).resolves.toBe('unsupported')
+  })
+
+  it('reports "unsupported" when navigator.storage exists but has no estimate()', async () => {
+    stubStorageManager({})
+    await expect(readStorageEstimate()).resolves.toBe('unsupported')
+  })
+
+  it('reads the real usage/quota straight through', async () => {
+    stubStorageManager({
+      estimate: () => Promise.resolve({ usage: 12_582_912, quota: 62_277_025_792 }),
+    })
+    await expect(readStorageEstimate()).resolves.toEqual({
+      usedBytes: 12_582_912,
+      quotaBytes: 62_277_025_792,
+    })
+  })
+
+  it('reports "unsupported" rather than a guessed number when either figure is missing', async () => {
+    stubStorageManager({ estimate: () => Promise.resolve({ usage: 100 }) })
+    await expect(readStorageEstimate()).resolves.toBe('unsupported')
+  })
+
+  it('reports "unsupported" rather than throwing if estimate() itself rejects', async () => {
+    stubStorageManager({ estimate: () => Promise.reject(new Error('opaque origin')) })
+    await expect(readStorageEstimate()).resolves.toBe('unsupported')
+  })
+})
+
+describe('storagePersistedSentence — one honest sentence per state (ADR 0114)', () => {
+  it('never claims outright safety, and never conflates unsupported with denied', () => {
+    expect(storagePersistedSentence(true)).toMatch(/protected/i)
+    expect(storagePersistedSentence(true)).not.toMatch(/safe/i)
+    expect(storagePersistedSentence(false)).toMatch(/may clear/i)
+    expect(storagePersistedSentence('unsupported')).toMatch(/does not report/i)
+    expect(storagePersistedSentence(null)).toBe('Not checked yet.')
+    // The four states are four different sentences — no two collapse into one.
+    const sentences = [true, false, 'unsupported', null].map((s) =>
+      storagePersistedSentence(s as Parameters<typeof storagePersistedSentence>[0]),
+    )
+    expect(new Set(sentences).size).toBe(4)
+  })
+})
+
+describe('formatStorageEstimate — plain labeled values, never a bar or a percentage (ADR 0114)', () => {
+  it('states unsupported plainly', () => {
+    expect(formatStorageEstimate('unsupported')).toBe(
+      'This browser does not report how much storage is used or available.',
+    )
+  })
+
+  it('rounds to whole MB used and whole GB available', () => {
+    expect(formatStorageEstimate({ usedBytes: 12_582_912, quotaBytes: 62_277_025_792 })).toBe(
+      '12 MB used, of about 58 GB available.',
+    )
+  })
+
+  it('never prints a misleading "0 MB" or "0 GB" for a real, small amount', () => {
+    expect(formatStorageEstimate({ usedBytes: 500, quotaBytes: 500_000 })).toBe(
+      '<1 MB used, of about <1 MB available.',
+    )
+  })
+
+  it('never renders a percentage or any bar-shaped figure — plain labeled values only (ADR 0004)', () => {
+    const text = formatStorageEstimate({ usedBytes: 12_582_912, quotaBytes: 62_277_025_792 })
+    expect(text).not.toMatch(/%/)
   })
 })

@@ -869,7 +869,22 @@ const SAVING: HelpPage = {
   title: 'Saving, history and backups',
   summary: 'You save; the studio keeps a net under you in between.',
   section: 'Keeping your work',
-  keywords: ['autosave', 'crash', 'version', 'restore', 'trash', 'delete', 'ktb', 'backup'],
+  keywords: [
+    'autosave',
+    'crash',
+    'version',
+    'restore',
+    'trash',
+    'delete',
+    'ktb',
+    'backup',
+    'persist',
+    'persistent',
+    'storage',
+    'quota',
+    'safari',
+    'home screen',
+  ],
   blocks: [
     {
       kind: 'para',
@@ -895,6 +910,18 @@ const SAVING: HelpPage = {
     {
       kind: 'para',
       text: 'Everything lives in this browser’s storage on this computer. There is no server and no account, so a .ktb copy is how work moves to another machine.',
+    },
+    {
+      kind: 'para',
+      text: 'This browser can decide to clear that storage if it needs the space back, the same as it can for any other website. After your first save, the studio asks it to protect this site’s storage from being cleared that way — most browsers grant it quietly, and Firefox may ask you once. Preferences > Backups states plainly whether it was granted: protected, may be cleared, or not reported by this browser.',
+    },
+    {
+      kind: 'para',
+      text: 'Safari is a separate case, and that request does not cover it. Safari deletes a site’s storage after seven days without a visit to it, whether or not the browser protected it above. Installed as a Home Screen web app (Share > Add to Home Screen on iPhone/iPad, or your browser’s Install option on a Mac), Katib Studio gets its own seven-day usage counter instead, reset every time you open it as an app — that is what actually answers Safari’s rule, not the request above.',
+    },
+    {
+      kind: 'para',
+      text: 'Whatever this browser does, File > Copy this project to a file (.ktb) puts a real copy outside it entirely. That is the one way to protect your work that nothing above changes.',
     },
   ],
 }

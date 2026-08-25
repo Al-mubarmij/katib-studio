@@ -10,6 +10,16 @@
  * browser too old) — feature-detected the same way `shared/persistence/index.ts` feature-
  * detects `indexedDB`, so "unsupported" is representable and never confused with
  * "checked and denied".
+ *
+ * ADR 0114 adds two more feature-detected reads over the SAME `navigator.storage`
+ * object — `readStorageEstimate()` (the `estimate()` call the Preferences ▸ Backups
+ * pane shows plain used/available figures from) — and the two plain-English sentence
+ * builders (`storagePersistedSentence`, `formatStorageEstimate`) that the status bar's
+ * `BasisCard` and the Preferences fact row both read, so the ONE honest sentence per
+ * fact cannot drift between the two surfaces that show it (`local-first-data-safety.md`
+ * §4). Kept in this file rather than a new one: same feature-detection shape, same
+ * `navigator.storage` object, one concern ("what does this browser tell us about our
+ * storage") rather than two.
  */
 
 /** `false` is a real, honest answer ("best-effort", subject to storage-pressure eviction) —
@@ -85,4 +95,77 @@ export async function requestPersistOnce(): Promise<StoragePersisted> {
   if (hasRequestedPersist()) return false
   markPersistRequested()
   return requestPersist()
+}
+
+/* ---- the honest storage-status surface (ADR 0114) ---------------------------- */
+
+/** A real reading of `navigator.storage.estimate()` — bytes used, bytes available. */
+export interface StorageEstimateInfo {
+  usedBytes: number
+  quotaBytes: number
+}
+
+/** 'unsupported' when the browser has no `estimate()`, or it did not answer both
+ *  numbers — never a guessed or zeroed figure standing in for a missing one. */
+export type StorageEstimateResult = StorageEstimateInfo | 'unsupported'
+
+/** A silent read of the current usage/quota. Never prompts — `estimate()` never does. */
+export async function readStorageEstimate(): Promise<StorageEstimateResult> {
+  const storage = storageManager()
+  if (!storage || typeof storage.estimate !== 'function') return 'unsupported'
+  try {
+    const { usage, quota } = await storage.estimate()
+    if (usage === undefined || quota === undefined) return 'unsupported'
+    return { usedBytes: usage, quotaBytes: quota }
+  } catch {
+    return 'unsupported'
+  }
+}
+
+/**
+ * The ONE honest sentence for what `StoragePersistedStatus` means, read by both the
+ * status bar's `BasisCard` and the Preferences ▸ Backups fact row (ADR 0114) — plain
+ * English, no colour, no verdict (ADR 0004), and never overselling `persist()`: a
+ * `true` protects against storage-pressure eviction only, which is the honest claim,
+ * not "your data is safe" (the corpus entry's own explicit warning, §1).
+ */
+export function storagePersistedSentence(status: StoragePersistedStatus): string {
+  if (status === true) {
+    return 'Your work is protected from being cleared automatically to free up space in this browser.'
+  }
+  if (status === false) {
+    return 'Your browser may clear this if it needs space. See Help for what protects your work today.'
+  }
+  if (status === 'unsupported') {
+    return 'This browser does not report whether your storage is protected.'
+  }
+  return 'Not checked yet.'
+}
+
+/** Rounds to whole megabytes; a real, non-zero amount under 1 MB reads as "<1 MB"
+ *  rather than a misleading "0 MB". */
+function approxMB(bytes: number): string {
+  const mb = bytes / (1024 * 1024)
+  if (mb > 0 && mb < 1) return '<1 MB'
+  return `${Math.round(mb)} MB`
+}
+
+/** Whole gigabytes down to 1 GB; below that, megabytes — a browser's own storage
+ *  settings pages round the same way rather than printing "0 GB". */
+function approxGB(bytes: number): string {
+  const gb = bytes / (1024 * 1024 * 1024)
+  if (gb < 1) return approxMB(bytes)
+  return `${Math.round(gb)} GB`
+}
+
+/**
+ * The plain-labeled sentence the Preferences ▸ Backups pane shows for `estimate()` —
+ * "about" on the available figure because a quota is the browser's own estimate, never
+ * a hard promise (ADR 0004: no fake precision). Never a percentage bar or colour.
+ */
+export function formatStorageEstimate(result: StorageEstimateResult): string {
+  if (result === 'unsupported') {
+    return 'This browser does not report how much storage is used or available.'
+  }
+  return `${approxMB(result.usedBytes)} used, of about ${approxGB(result.quotaBytes)} available.`
 }

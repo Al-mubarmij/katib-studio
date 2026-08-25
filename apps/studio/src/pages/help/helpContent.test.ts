@@ -230,6 +230,45 @@ describe('what the views stopped printing is still said here', () => {
 })
 
 /**
+ * ADR 0114 — the honest storage-status surface's Help topic. Extends the existing
+ * `saving` page (Excalidraw's help-area-disclaimer precedent, `local-first-data-safety.md`
+ * §4) rather than a new page, since "where work lives" and "what protects it" is exactly
+ * this page's own subject already.
+ */
+describe('the storage-status Help content (ADR 0114)', () => {
+  const saving = textOf('saving')
+
+  it('says where work lives, and names the studio\'s own persist() request in plain words', () => {
+    expect(saving).toMatch(/this browser can decide to clear that storage/i)
+    expect(saving).toMatch(/protect this site.s storage/i)
+    expect(saving).toMatch(/preferences > backups/i)
+  })
+
+  it('states the Safari nuance by name — persist() does not answer it, the Home Screen install does', () => {
+    // The exact mechanism the corpus entry verified against WebKit's own blog post: a
+    // home-screen web app gets its OWN seven-day counter, reset by using the app — not
+    // blanket immunity, and not fixed by the persistent-storage request above.
+    expect(saving).toContain(
+      'Safari deletes a site’s storage after seven days without a visit to it, whether or not the browser protected it above.',
+    )
+    expect(saving).toContain(
+      'Katib Studio gets its own seven-day usage counter instead, reset every time you open it as an app',
+    )
+    expect(saving).toMatch(/add to home screen/i)
+  })
+
+  it('still points at the manual .ktb export as the one way outside the browser entirely', () => {
+    expect(saving).toMatch(/puts a real copy outside it entirely/i)
+    expect(saving).toMatch(/copy this project to a file \(\.ktb\)/i)
+  })
+
+  it('is reachable by searching "persist", "safari" or "quota"', () => {
+    expect(searchHelpPages(PAGES, 'persist').map((p) => p.id)).toContain('saving')
+    expect(searchHelpPages(PAGES, 'safari').map((p) => p.id)).toContain('saving')
+  })
+})
+
+/**
  * THE HEADER SWEEP (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md).
  * `Head` and its non-Head copies (Captions, ScreenNotesView) stopped printing a generated
  * "For {document}" sentence and a standing `blurb` paragraph, and the 15-row census's

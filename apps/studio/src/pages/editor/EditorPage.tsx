@@ -4,7 +4,10 @@
  * the desktop layout untouched behind a width/pointer gate.
  *
  * Precedent: ADR 0013 (workspace law) — see reference/p11-grounding-2026-08-23.md; the mobile
- * shell's form is transcribed in reference/mobile-ux-acceptance-criteria-2026-08-25.md.
+ * shell's form is transcribed in reference/mobile-ux-acceptance-criteria-2026-08-25.md. The
+ * status bar's storage-status item (ADR 0114) reuses the runtime-target item's own BasisCard
+ * idiom beside it, per research/local-first-data-safety.md §4 (Google Docs' beside-the-title
+ * always-on chrome fact).
  */
 import {
   useCallback,
@@ -78,6 +81,7 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { HANDOFF_NO_RECIPE_WHY, NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
+import { storagePersistedSentence, type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import {
   BookIcon,
   ClipIcon,
@@ -380,6 +384,20 @@ function formatSavedAt(iso: string): string {
   return time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
+/**
+ * The status bar's own terse storage-status word (ADR 0114) — 2–4 words, chrome-sized,
+ * beside `saveState`. The full honest sentence lives in the `BasisCard` beside it
+ * (`storagePersistedSentence`); this is only the label. `null` (not yet checked) has NO
+ * label — the item renders nothing rather than a spinner or a guess, exactly as
+ * `saveState` itself renders nothing before the first save.
+ */
+function storageStatusLabel(status: StoragePersistedStatus): string | null {
+  if (status === true) return 'Storage protected'
+  if (status === false) return 'Storage at risk'
+  if (status === 'unsupported') return 'Storage status unknown'
+  return null
+}
+
 /** A section that was just removed and is still recoverable via the undo toast. */
 interface PendingRemoval {
   key: string
@@ -646,6 +664,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     twoClocks,
     crashRestore,
     lastSavedAt,
+    storagePersisted,
     versions,
     restoreVersion,
     lockDraft,
@@ -3367,6 +3386,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : savedAt
         ? `Saved ${savedAt}`
         : ''
+  // ADR 0114 — the honest storage-status fact beside it. `null` (not yet checked)
+  // renders nothing; see `storageStatusLabel`'s own comment.
+  const storageLabel = storageStatusLabel(storagePersisted)
   const backedUpAt = crashRestore.backedUpAt
   // The per-section Runtime readout counts at the SAME resolved pace as everything else
   // (ADR 0042 §3), not the bare Format clock — one of the two surfaces F3's sweep missed.
@@ -4067,6 +4089,36 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <>
             <span className="ed-statusbar-sep" aria-hidden="true" />
             <span className="ed-statusbar-item ed-statusbar-saved">{saveState}</span>
+          </>
+        ) : null}
+        {/* THE HONEST STORAGE-STATUS FACT (ADR 0114), immediately beside save-state —
+            Google Docs' own beside-the-title placement for an always-on chrome fact
+            (research/local-first-data-safety.md §4). `storageLabel` is null until the
+            silent boot-time check (ADR 0112) resolves, so this renders nothing rather
+            than a spinner or a guess — the same discipline `saveState` above already
+            follows before the first save. The fuller sentence — what "protected" /
+            "at risk" / "unsupported" actually means — rides the EXACT `BasisCard`
+            idiom the runtime-target item already uses two items over, not a new
+            tooltip mechanism.
+
+            COUNTED WITH SAVE-STATE, NOT AS A SEVENTH SLOT (ADR 0013 caps this bar at
+            six — see the footer's own budget comment above). Both facts answer the
+            same question a writer has ("is my work safe right now") the way the two
+            clocks already answer one question ("how long does this run") as one
+            bundled fact rather than two — so the leading cluster still counts as ONE
+            slot, format · save/storage · clocks · length · target · the toggle
+            cluster. */}
+        {storageLabel ? (
+          <>
+            <span className="ed-statusbar-sep" aria-hidden="true" />
+            <BasisCard
+              basis={{ formula: storagePersistedSentence(storagePersisted) }}
+              label="Storage"
+              className="ed-statusbar-item ed-statusbar-storage"
+              openDirection="up"
+            >
+              {storageLabel}
+            </BasisCard>
           </>
         ) : null}
         <span

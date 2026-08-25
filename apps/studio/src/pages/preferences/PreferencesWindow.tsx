@@ -25,7 +25,9 @@
  *
  * Precedent: research/settings-window-categorization.md — confirmed against live Adobe/
  * Literature & Latte/VS Code sources, with one correction folded in above: Premiere ships
- * sixteen categories, not fifteen.
+ * sixteen categories, not fifteen. The Backups pane's new storage facts (ADR 0114) follow
+ * research/local-first-data-safety.md §4 — draw.io's at-the-decision-point precedent for
+ * surfacing a storage fact where the writer is already looking at what protects their work.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -41,6 +43,7 @@ import {
   normalisePace,
 } from '@katib/core'
 import { StudioWindow } from '@/shared/StudioWindow'
+import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import {
   EDITOR_WIDTHS,
@@ -50,6 +53,12 @@ import {
   type TextSizeId,
   type ThemeChoice,
 } from '@/features/preferences/preferences'
+import {
+  formatStorageEstimate,
+  readStorageEstimate,
+  storagePersistedSentence,
+  type StorageEstimateResult,
+} from '@/shared/persistence/storagePersistence'
 
 /**
  * One keyboard shortcut, as the window needs to see it.
@@ -210,8 +219,27 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
     paceFocusRequested,
     clearPaceFocusRequest,
   } = usePreferences()
+  // ADR 0114 — the SAME three-state fact the status bar reads (ADR 0112's boot check),
+  // not a second copy of it.
+  const { storagePersisted } = useStudio()
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
+  const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
+
+  // A fresh read each time the Backups pane is actually opened — cheap, and it means a
+  // writer who frees up disk space and reopens Preferences sees a current number rather
+  // than a stale one from whenever the window first mounted (ADR 0114). Only `estimate()`
+  // needs this local state; `storagePersisted` above already lives on the provider.
+  useEffect(() => {
+    if (!open || category !== 'backups') return
+    let cancelled = false
+    void readStorageEstimate().then((result) => {
+      if (!cancelled) setStorageEstimate(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, category])
 
   // THE ARABIC CAUTION'S REAL ROUTE, the other half (ADR 0042 §2): once the window is
   // open and something asked to focus the pace field, land on General (where the pace
@@ -510,6 +538,25 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                   the first half of saving behind your back. To keep a copy somewhere else,
                   use File &gt; Copy this project to a file, which writes one <code>.ktb</code> file holding
                   the whole project.
+                </dd>
+                {/* ADR 0114 — three honest facts about the browser itself, draw.io's
+                    at-the-decision-point precedent: surface the real storage facts where
+                    the writer is already reading what protects their work, in the SAME
+                    dt/dd shape as every fact above. Labeled values only, never a bar or a
+                    percentage (ADR 0004). */}
+                <dt className="w-label pw-fact-term">This browser’s storage</dt>
+                <dd className="w-note pw-fact-note">{storagePersistedSentence(storagePersisted)}</dd>
+                <dt className="w-label pw-fact-term">Storage used</dt>
+                <dd className="w-note pw-fact-note">
+                  {storageEstimate === null
+                    ? 'Not checked yet.'
+                    : formatStorageEstimate(storageEstimate)}
+                </dd>
+                <dt className="w-label pw-fact-term">Automatic backups</dt>
+                <dd className="w-note pw-fact-note">
+                  None yet — this studio does not write a copy for you on its own today.
+                  File &gt; Copy this project to a file above is the one way to keep a copy
+                  outside this browser.
                 </dd>
               </dl>
             </section>
