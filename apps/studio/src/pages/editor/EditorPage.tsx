@@ -3796,6 +3796,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             commentSelection={commentSelection}
             onCommentSelectionChange={setCommentSelection}
             onJumpPassage={(link) => {
+              // On a phone the Inspector is its own surface, so a jump brings the stage back.
+              if (isCompact) setMobileArea('stage')
               transitionReadLens('manuscript')
               requestAnimationFrame(() => {
                 if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
@@ -3812,7 +3814,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The Keywords card's click-through to every section a keyword is on
             // (ADR 0079, IDE-001/002) — the same jump a locator row in the project
             // tree already takes, never a second mechanism.
-            onJumpToSection={locateSection}
+            onJumpToSection={(id) => {
+              locateSection(id)
+              if (isCompact) setMobileArea('stage')
+            }}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
             passageSelection={liveBodySelection}
             revealComment={revealComment}
@@ -3847,10 +3852,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onResizerChange={setShelfHeight}
             findings={checks}
             onRunChecks={runChecksNow}
-            onJump={scrollToSection}
+            // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
+            // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
+            onJump={(id) => {
+              scrollToSection(id)
+              if (isCompact) setMobileArea('stage')
+            }}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {
+              if (isCompact) setMobileArea('stage')
               transitionReadLens('manuscript')
               setPickedSectionId(comment.anchor.sectionId)
               setShowProperties(true)
@@ -3868,6 +3879,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               link.material.state === 'detached' || link.manuscript.state === 'detached',
             )}
             onJumpSourceLink={(link) => {
+              if (isCompact) setMobileArea('stage')
               if (link.manuscript.state === 'attached') {
                 transitionReadLens('manuscript')
                 setPickedSectionId(link.manuscript.sectionId)
@@ -3886,7 +3898,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             screenNotes={(deliverables?.screenNotes ?? []).filter(
               (note) => note.anchor.state === 'detached',
             )}
-            onJumpScreenNote={(note) => locateSection(note.anchor.sectionId)}
+            onJumpScreenNote={(note) => {
+              locateSection(note.anchor.sectionId)
+              if (isCompact) setMobileArea('stage')
+            }}
             shotRows={
               deliverables
                 ? shotListRows(activeDocument, deliverables).filter((row) => row.detached)

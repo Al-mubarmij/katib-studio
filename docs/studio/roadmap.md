@@ -45,8 +45,15 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
 - [x] **3 · The shell** (SHIPPED `cdf5653`) — single-surface Canvas + a fixed bottom nav
   (Write/Navigator/Inspector/Shelf) replacing the naive vertical stack (AC-2.1/2.2, AC-8.1). The
   mobile TOP bar (menu → overflow) is folded into Phase 5, not built here.
-- [ ] **4 · Summonable panels** — Inspector and Shelf as non-modal sheets; status-bar overflow
-  resolved (AC-2.3/2.4).
+- [~] **4 · Summonable panels** — split. **4a (SHIPPED)**: the cross-area jump gap Phase 3
+  left is closed — every Shelf and Inspector jump (findings, comments, source links, screen
+  notes, keyword locate) now brings the stage back on a phone, so a jump from a full-surface
+  panel lands the writer on the manuscript where it went. **4b (DEFERRED, reasoned)**: the
+  non-modal peek SHEET treatment for Inspector/Shelf (AC-2.3/2.4). Kept full-surface for now —
+  it works and reads native — while a true drag-detent sheet has real integration friction (the
+  dock components carry their own header/collapse chrome a sheet header would duplicate) and its
+  drag physics are not verifiable in this harness. Revisit as polish; not dropped (ADR 0008).
+  Status-bar readouts still need a mobile home (folds into P5).
 - [ ] **5 · Commands** — the three-tier overflow ("More") sheet reading the command registry
   (AC-3.x).
 - [ ] **6 · Editing** — the keyboard accessory bar (reusing `FormattingToolbar`), Visual-Viewport
