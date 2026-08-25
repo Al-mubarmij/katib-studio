@@ -1,0 +1,191 @@
+/*
+ * The mobile menu overflow (ADR 0110 Phase 5; see MobileMenu.tsx for the shape and precedent).
+ * A "Menu" trigger in a top bar, and a scrimmed bottom sheet of the same commands grouped by
+ * category. Only ever rendered at compact width (AppShell mounts it behind useCompactShell).
+ */
+
+/* The top row, in place of the desktop menu bar — the same bar material and hairline edge. */
+.mobile-menu__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  block-size: var(--w-topbar-height);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+  background: var(--w-surface-bar);
+}
+
+.mobile-menu__trigger {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.mobile-menu__trigger:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* The overlay: scrim + sheet, above everything including the bottom nav. */
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-modal);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.mobile-menu__scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: var(--w-surface-scrim);
+}
+
+.mobile-menu__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-block-size: 85dvh;
+  background: var(--w-surface-overlay);
+  border-start-start-radius: var(--w-radius-card);
+  border-start-end-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+.mobile-menu__head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  padding-block: var(--w-space-3) var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+/* The grabber — a visual affordance for the drag enhancement (not yet wired), presentational. */
+.mobile-menu__grabber {
+  position: absolute;
+  inset-block-start: var(--w-space-1);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 2.25rem;
+  block-size: 4px;
+  border-radius: var(--w-radius-full);
+  background: var(--w-line-strong);
+}
+.mobile-menu__title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.mobile-menu__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--w-touch-target);
+  min-block-size: var(--w-touch-target);
+  border: none;
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.mobile-menu__close:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+.mobile-menu__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding-block: var(--w-space-2);
+}
+
+.mobile-menu__group + .mobile-menu__group {
+  border-block-start: 1px solid var(--w-line-hairline);
+  margin-block-start: var(--w-space-2);
+  padding-block-start: var(--w-space-2);
+}
+.mobile-menu__grouphead {
+  margin: 0;
+  padding-inline: var(--w-space-4);
+  padding-block: var(--w-space-1);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mobile-menu__subhead {
+  margin: 0;
+  padding-inline: var(--w-space-4);
+  padding-block: var(--w-space-1);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-faint);
+}
+
+.mobile-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  inline-size: 100%;
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-4);
+  padding-block: var(--w-space-2);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  text-align: start;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.mobile-menu__item--nested {
+  padding-inline-start: var(--w-space-6);
+}
+.mobile-menu__item:active {
+  background: var(--w-surface-sunken);
+}
+.mobile-menu__item[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.mobile-menu__item:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.mobile-menu__check {
+  flex: none;
+  inline-size: 1rem;
+  color: var(--w-accent-nile);
+}
+.mobile-menu__label {
+  flex: 1;
+  min-inline-size: 0;
+}
+.mobile-menu__shortcut {
+  flex: none;
+  font-family: var(--w-font-mono);
+  color: var(--w-ink-faint);
+}
+.mobile-menu__sep {
+  block-size: 1px;
+  margin-block: var(--w-space-1);
+  margin-inline: var(--w-space-4);
+  background: var(--w-line-hairline);
+}

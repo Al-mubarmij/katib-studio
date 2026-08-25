@@ -24,6 +24,8 @@ import { selectedText, watchSelection } from '@/shared/selection'
 import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
+import { MobileMenu } from '@/pages/editor/MobileMenu'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { offerableProjects } from '@/pages/library/projectsView'
 import { HelpLinkProvider } from '@/shared/helpLink'
@@ -82,6 +84,10 @@ export function isPaletteShortcut(event: KeyboardEvent): boolean {
  */
 export function AppShell() {
   const studio = useStudio()
+
+  // On a phone the desktop menu bar collapses to a single "Menu" overflow (ADR 0110 Phase 5).
+  // Width-gated, so a full-width mouse desktop always gets the real menu bar.
+  const isCompact = useCompactShell()
 
   // What the editor screen contributes while it is mounted. Null in the library, which
   // is exactly what greys out the editor-only rows there.
@@ -453,7 +459,11 @@ export function AppShell() {
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
       <div className="app-shell">
-        <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
+        {isCompact ? (
+          <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} />
+        ) : (
+          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
+        )}
         <div className="app-shell__view">
           {studio.view === 'editor' ? (
             // Opening a project puts you INSIDE it (ADR 0023): the editor page is the

@@ -54,8 +54,13 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   dock components carry their own header/collapse chrome a sheet header would duplicate) and its
   drag physics are not verifiable in this harness. Revisit as polish; not dropped (ADR 0008).
   Status-bar readouts still need a mobile home (folds into P5).
-- [ ] **5 · Commands** — the three-tier overflow ("More") sheet reading the command registry
-  (AC-3.x).
+- [x] **5 · Top chrome + commands** (SHIPPED `0975627` + this commit). **5a**: the project-bar
+  title truncates instead of running off the edge, Hand off reachable. **5b**: the desktop menu
+  bar collapses to a single "Menu" overflow — a scrimmed bottom sheet of the SAME commands, still
+  grouped by their original category (Apple's grouping rule + Google Docs mobile), run from the
+  same `commands.ts` registry (`MobileMenu`), the desktop `MenuBar` untouched (AC-3.x). The
+  command palette stays the supplementary route. Deferred: the status-bar readouts still lack a
+  mobile home (fold into a later polish pass with 4b).
 - [ ] **6 · Editing** — the keyboard accessory bar (reusing `FormattingToolbar`), Visual-Viewport
   keyboard avoidance, prose input attributes, and the REAL-DEVICE Android pass for the
   ProseMirror marks+IME risk (AC-4.x; the Android test is a standing obligation, HANDOFF).
