@@ -211,8 +211,41 @@ here identically.
   reuses the existing one-slot `Notice`/`showNotice` mechanism verbatim, not a new
   interactive pattern).
 
-## Addendum — live verification (owner directive, performed by the orchestrator)
+## Addendum — live verification (2026-08-25/26, orchestrator, real Chromium via `vite preview`)
 
-_To be dated and filled in immediately after this commit: service worker registered and
-controlling in a fresh tab, manifest served with the expected content, and an offline
-reload actually serving the cached shell._
+Verified against the built `dist/` served by `vite preview` on `:4173` (the
+`studio-preview` entry added to `.claude/launch.json` in the fix commit below), in the
+in-app Chromium pane, minding the harness-blindness list (state reads only, no timing
+claims):
+
+- **Manifest**: `/manifest.webmanifest` served 200 and parsed — name "Katib Studio",
+  short_name "Katib", `display: standalone`, `start_url: /`, both colors `#F6F3EC`,
+  three icons (192 any · 512 any · 512 maskable); the injected `<link rel="manifest">`
+  and the hand-added `<link rel="apple-touch-icon">` both present in the served HTML.
+- **Service worker**: registered and `activated` on first load; controlling
+  (`navigator.serviceWorker.controller` → `/sw.js`) after one reload — the expected
+  first-visit shape for `registerType: 'prompt'` (no `clientsClaim`).
+- **The update path, verified live** (unplanned but complete): rebuilding while the tab
+  held the old worker put the new one in `waiting`, and the studio posted exactly the
+  sticky notice this ADR specifies — "A new version of Katib Studio is ready." /
+  "Reload to update" — through the one notice slot; pressing the notice's own button
+  activated the new worker (`waiting: false`, controller present, page reloaded).
+  Nothing reloaded on its own at any point.
+- **Offline reload — a real defect found and fixed forward**: with the preview server
+  STOPPED, the first offline reload rendered the shell but every self-hosted font in
+  `public/fonts/` (Newsreader, Noto Naskh Arabic, Plex) failed with
+  `ERR_CONNECTION_REFUSED` — `generateSW`'s default precache glob is js/css/html only,
+  and the Arabic reading face is not cosmetic. Fixed in the same pass:
+  `workbox.globPatterns` now includes `png` and `woff2` (precache 42 entries,
+  ≈1.8 MB). Re-verified offline after the fix: the full library view renders, **zero**
+  local resource failures, the font files served from the worker's cache. This is
+  exactly the gap the "live verification is not claimed from build output" rule in this
+  ADR existed to catch.
+- **Installability**: what a browser's install prompt requires — a served, parseable
+  manifest with the required fields and icon purposes, a controlling service worker,
+  and an offline-capable `start_url` — is verified above, piece by piece. The
+  browser-chrome "Install" button itself sits outside any page-automation reach, so
+  "the OS-level install completes" is stated as the criteria being met, not as a
+  clicked-through install. Safari's Add-to-Home-Screen path likewise needs a real
+  iOS/macOS device and stays on the standing real-device obligation list (with the
+  ADR 0110 Android pass).

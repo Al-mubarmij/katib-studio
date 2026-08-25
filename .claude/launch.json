@@ -32,6 +32,22 @@
       "autoPort": false
     },
     {
+      "name": "studio-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/studio",
+        "exec",
+        "vite",
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173,
+      "autoPort": false
+    },
+    {
       "name": "studio-verify",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

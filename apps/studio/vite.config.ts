@@ -33,6 +33,14 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png'],
       manifest: studioWebManifest,
       workbox: {
+        // generateSW's default precache glob is js/css/html ONLY — the live
+        // offline-reload verification (ADR 0113 addendum, 2026-08-25) caught the
+        // self-hosted fonts in public/fonts/ (Newsreader, Noto Naskh Arabic, Plex)
+        // hitting the dead network and failing, so an offline writer lost the
+        // reading faces — and the Arabic face is not cosmetic. Fonts and the
+        // manifest's own icons precache too (516 KB of fonts total, well under
+        // Workbox's 2 MB per-file default).
+        globPatterns: ['**/*.{js,css,html,png,woff2}'],
         runtimeCaching: [
           {
             // The Google Fonts STYLESHEET (index.html:26-31) — text that can
