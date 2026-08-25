@@ -219,6 +219,41 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
     ],
   },
+  {
+    word: 'backup',
+    means:
+      'the AUTOMATIC safety copy the studio writes on its own, with each explicit ' +
+      'Save, to a folder the writer chose (ADR 0115) — distinct from Save itself ' +
+      '(the durable checkpoint, ADR 0011) and from "Copy this project to a file ' +
+      '(.ktb)…" (the manual, on-demand export a writer runs by hand)',
+    // A plain descriptive word, not a capitalised product noun (the spec's own open
+    // decision, resolved this pass: "backup" stays lowercase and informal, matching
+    // how the pane's PRE-EXISTING crash-net prose already used it before this
+    // feature existed). No row existed for it before this unit (confirmed by a
+    // direct grep) — the studio's OWN crash-recovery net already says "crash
+    // backup" everywhere (`PreferencesWindow.tsx`'s "The studio backs up in
+    // between", `helpContent.ts`'s "a crash backup is kept in the background"),
+    // and that is a DIFFERENT thing from this new automatic-folder feature — so the
+    // bare word is refused everywhere except the files that explain or implement
+    // either sense, exactly the `emphasis` row's own shape one entry up.
+    banned: /\bbackups?\b/i,
+    // `crashBackup.ts`'s own localStorage key prefix — a stored id, predating this
+    // row and this feature, never read by a writer.
+    literals: new Set<string>(['katib.backup.']),
+    classes: new Set<string>(),
+    homes: [
+      // The engine and its own state (the connection status, the chooser, the
+      // reminder notice, the `file.backupNow` command and its menu group).
+      /^apps\/studio\/src\/features\/session\/StudioProvider\.tsx$/,
+      /^apps\/studio\/src\/shared\/persistence\/backupFolderStore\.ts$/,
+      /^apps\/studio\/src\/app\/commands\.ts$/,
+      // The Preferences ▸ Backups pane — both senses (the crash net's own
+      // pre-existing prose, and this unit's new live facts) are explained here.
+      /^apps\/studio\/src\/pages\/preferences\/PreferencesWindow\.tsx$/,
+      // The Saving/history/backups Help page — same dual-sense reason.
+      /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
+    ],
+  },
 ]
 
 /**
@@ -442,6 +477,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
+    backupNow: () => {},
     importProject: () => {},
     openBackCatalogueImport: () => {},
     exportFile: () => {},

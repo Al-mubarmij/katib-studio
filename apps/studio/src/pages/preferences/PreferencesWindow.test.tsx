@@ -1,3 +1,10 @@
+// ADR 0115's Backups pane can reach an active File System Access chooser, whose
+// boot-time status check (`StudioProvider`'s own mount effect) reads a remembered
+// folder through REAL IndexedDB (`backupFolderStore.ts` → `db.ts`) — needed only by
+// the tests below that stub `window.showDirectoryPicker`; every other test in this
+// file never reaches it (jsdom has no picker by default, so the check short-circuits
+// before ever touching storage).
+import 'fake-indexeddb/auto'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -165,18 +172,78 @@ describe('Preferences ▸ Backups — the new storage facts (ADR 0114)', () => {
     expect(note).not.toMatch(/%/)
   })
 
-  it('states automatic backups as an honest absence — no mechanics, no "Back up now" button', async () => {
+  it('states the retired "no backup folder" promise\'s replacement — still no autosave', async () => {
     stubStorageManager({ persisted: () => Promise.resolve(true) })
     await openBackupsPane()
-    expect(factNote('Automatic backups')).toMatch(/none yet/i)
+    const note = factNote('What is not here') ?? ''
+    expect(note).toMatch(/no autosave/i)
+    expect(note).not.toMatch(/no backup folder/i)
+  })
+})
+
+/**
+ * THE AUTOMATIC `.KTB` SAFETY COPY (ADR 0115) — Preferences ▸ Backups goes live.
+ *
+ * `backupFolderStore.test.ts` proves `describeAutomaticBackup`'s own sentence logic
+ * across every reachable state, including `'active'`/`'paused'` with a real
+ * last-backup record — those states depend on a REAL, functional
+ * `FileSystemDirectoryHandle`, which fake-indexeddb's structured clone cannot
+ * round-trip (confirmed directly: it throws `DataCloneError` on any object carrying
+ * a function), so they are not reachable through this real-provider harness. What
+ * IS reachable here, and is exactly the wiring worth proving: the two states a
+ * fresh mount can actually reach — no File System Access support at all
+ * (jsdom's own default, needing no stub), and a capable-but-not-yet-connected
+ * browser (`showDirectoryPicker` stubbed present, nothing stored) — and that the
+ * chooser button only ever appears where it could do something.
+ */
+function stubDirectoryPickerSupport(): void {
+  Object.defineProperty(window, 'showDirectoryPicker', {
+    configurable: true,
+    value: () => Promise.reject(new DOMException('cancelled', 'AbortError')),
+  })
+}
+
+function removeDirectoryPickerSupport(): void {
+  Reflect.deleteProperty(window, 'showDirectoryPicker')
+}
+
+describe('Preferences ▸ Backups — the automatic backup folder (ADR 0115)', () => {
+  afterEach(() => {
+    removeDirectoryPickerSupport()
+  })
+
+  it('states plainly that this browser cannot offer a folder, and shows no chooser', async () => {
+    stubStorageManager({ persisted: () => Promise.resolve(true) })
+    await openBackupsPane()
+    expect(factNote('Automatic backups')).toMatch(/cannot give the studio a folder/i)
     expect(
-      all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Back up now'),
+      all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Choose a backup folder…'),
     ).toBe(false)
   })
 
-  it('leaves the existing "what is not here" prose untouched (superseded only by ADR 0115, not this unit)', async () => {
+  it('offers the chooser on a capable browser with nothing connected yet', async () => {
     stubStorageManager({ persisted: () => Promise.resolve(true) })
+    stubDirectoryPickerSupport()
     await openBackupsPane()
-    expect(factNote('What is not here')).toMatch(/no autosave, no backup folder and no backup frequency/i)
+    expect(factNote('Automatic backups')).toMatch(/none yet — choose a backup folder/i)
+    expect(
+      all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Choose a backup folder…'),
+    ).toBe(true)
+    // Nothing is connected yet, so there is nothing to change or stop.
+    expect(all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Change…')).toBe(
+      false,
+    )
+    expect(
+      all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Stop backing up'),
+    ).toBe(false)
+  })
+
+  it('never shows the File menu\'s own "Back up now" command as a Preferences button', async () => {
+    stubStorageManager({ persisted: () => Promise.resolve(true) })
+    stubDirectoryPickerSupport()
+    await openBackupsPane()
+    expect(
+      all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Back up now'),
+    ).toBe(false)
   })
 })

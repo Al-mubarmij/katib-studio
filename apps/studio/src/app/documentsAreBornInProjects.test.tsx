@@ -111,6 +111,7 @@ function libraryCtx(): CommandContext {
     deleteDocument: noop,
     close: noop,
     exportProject: noop,
+    backupNow: noop,
     importProject: noop,
     openBackCatalogueImport: noop,
     exportFile: noop,

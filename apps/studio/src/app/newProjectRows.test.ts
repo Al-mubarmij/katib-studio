@@ -63,6 +63,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
+    backupNow: () => {},
     importProject: () => {},
     openBackCatalogueImport: () => {},
     exportFile: () => {},

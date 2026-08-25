@@ -13,17 +13,32 @@
  *       `projectId` simply reads as belonging to the default project (`projectIdOf`
  *       in @katib/core). That is the whole migration — lossless by construction,
  *       and reversible, because there is nothing to roll back.
+ *   v3: adds `backupHandle` (ADR 0115) — a single-row, fixed-key store holding the
+ *       remembered `FileSystemDirectoryHandle` for the automatic `.ktb` safety copy,
+ *       plus when it was granted. NOTHING ELSE CHANGES — `documents` and `projects`
+ *       are untouched, and a library that has never chosen a backup folder simply
+ *       finds no row there, which `backupFolderStore.ts` reads as "not connected".
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { type Project, type StudioDocument } from '@katib/core'
 
 export const DB_NAME = 'katib-studio'
-/** Bumped 1 → 2 to add the `projects` store. See the schema history above. */
-export const DB_VERSION = 2
+/** Bumped 2 → 3 to add the `backupHandle` store. See the schema history above. */
+export const DB_VERSION = 3
 
 export const DOCUMENTS_STORE = 'documents'
 export const PROJECTS_STORE = 'projects'
 export const UPDATED_AT_INDEX = 'by-updatedAt'
+export const BACKUP_HANDLE_STORE = 'backupHandle'
+/** The store's one fixed row — there is only ever one remembered backup folder. */
+export const BACKUP_HANDLE_KEY = 'default'
+
+/** The one row `BACKUP_HANDLE_STORE` ever holds (ADR 0115). */
+export interface StoredBackupHandle {
+  handle: FileSystemDirectoryHandle
+  /** ISO time the writer granted this folder. */
+  grantedAt: string
+}
 
 /** The typed shape of the database — lets `idb` check store names, keys, and values. */
 export interface KatibStudioDB extends DBSchema {
@@ -35,6 +50,10 @@ export interface KatibStudioDB extends DBSchema {
   [PROJECTS_STORE]: {
     key: string
     value: Project
+  }
+  [BACKUP_HANDLE_STORE]: {
+    key: string
+    value: StoredBackupHandle
   }
 }
 
@@ -57,6 +76,12 @@ export function getDb(): Promise<IDBPDatabase<KatibStudioDB>> {
       }
       if (!db.objectStoreNames.contains(PROJECTS_STORE)) {
         db.createObjectStore(PROJECTS_STORE, { keyPath: 'id' })
+      }
+      if (!db.objectStoreNames.contains(BACKUP_HANDLE_STORE)) {
+        // No keyPath: the one row is written and read by the fixed `BACKUP_HANDLE_KEY`
+        // (out-of-line keys), the same shape `documents`/`projects` would need if they
+        // ever held a single record rather than many.
+        db.createObjectStore(BACKUP_HANDLE_STORE)
       }
     },
   })

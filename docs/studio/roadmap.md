@@ -101,10 +101,13 @@ committed units in the spec's dependency order, decisions recorded open-to-owner
 - [x] **3 · Honest storage surface** (SHIPPED this commit — ADR 0114) — status-bar fact
   beside save state, a Help topic in plain language (Safari's counter named), Preferences ▸
   Backups gains real facts (ADR 0004: labeled values, no fake reassurance).
-- [ ] **4 · Automatic `.ktb` safety copy** (ADR 0115) — writer-chosen remembered folder (File
-  System Access), written with each explicit Save, small rotation; honest reminder-toward-export
-  fallback on Safari/Firefox. Reconciles ADR 0011 (safety copy ≠ autosave); supersedes the
-  Preferences pane's "no backup folder" stance with a dated note.
+- [x] **4 · Automatic `.ktb` safety copy** (SHIPPED this commit — ADR 0115) — writer-chosen
+  remembered folder (File System Access), written with each explicit Save, small rotation;
+  honest reminder-toward-export fallback on Safari/Firefox. Reconciles ADR 0011 (safety copy
+  ≠ autosave); supersedes the Preferences pane's "no backup folder" stance with a dated note.
+  Step 0 confirmed the model against Scrivener's own real Backup preferences. All four units
+  of this phase are now built; the phase itself is closed by the orchestrator after live
+  browser verification, not by this row.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

@@ -101,7 +101,11 @@ interface KtbWritable {
   write(data: string): Promise<void>
   close(): Promise<void>
 }
-interface KtbFileHandle {
+/** Exported so `backupFolderStore.ts` (ADR 0115) can pass a remembered directory's
+ *  own file handle through the same minimal shape, via an explicit `as unknown as`
+ *  cast at its call site — the same idiom `KtbPickerWindow` below already uses for
+ *  `window`, rather than making the real (partial) lib.dom types structurally match. */
+export interface KtbFileHandle {
   createWritable(): Promise<KtbWritable>
   getFile(): Promise<File>
   /** Chromium's non-standard cleanup — present since 110, used best-effort only. */
@@ -110,6 +114,13 @@ interface KtbFileHandle {
 interface KtbPickerWindow {
   showSaveFilePicker?: (opts: KtbSavePickerOptions) => Promise<KtbFileHandle>
   showOpenFilePicker?: (opts: KtbOpenPickerOptions) => Promise<KtbFileHandle[]>
+}
+/** The minimal shape `writeKtbToDirectory` needs from a remembered directory handle —
+ *  declared locally for the same reason every other FSA type in this file is (lib.dom's
+ *  partial coverage, this header's own note above). Exported for the same reason
+ *  `KtbFileHandle` is. */
+export interface KtbBackupDirectory {
+  getFileHandle(name: string, options?: { create?: boolean }): Promise<KtbFileHandle>
 }
 
 /** True when the user dismissed a native file picker — treated as "do nothing", never an error. */
@@ -284,8 +295,14 @@ export function suggestedKtbFileName(projectTitle: string): string {
  * Access API's real Save dialog where it exists (Chromium); everywhere else
  * (Firefox / Safari) it falls back to a plain `<a download>` Blob. A cancelled
  * native dialog is a no-op — it does NOT fall through to a download.
+ *
+ * Returns whether a copy actually left the browser: `true` for a completed write
+ * OR a triggered download, `false` when the writer dismissed the native dialog and
+ * nothing happened. ADR 0115's automatic-backup reminder reads this to decide
+ * whether a manual export counts as a real protective copy — a cancelled dialog
+ * must never be recorded as one.
  */
-export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise<void> {
+export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise<boolean> {
   const text = serializeKtb(bundle)
   const picker = window as unknown as KtbPickerWindow
   const showSaveFilePicker = picker.showSaveFilePicker
@@ -296,7 +313,7 @@ export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise
       handle = await showSaveFilePicker({ suggestedName, types: ktbAcceptTypes() })
     } catch (err) {
       // User dismissed the Save dialog — respect that, don't force a download.
-      if (isAbortError(err)) return
+      if (isAbortError(err)) return false
       // The dialog itself failed (blocked, unsupported filesystem): fall back to download.
     }
     if (handle) {
@@ -304,9 +321,9 @@ export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise
         const writable = await handle.createWritable()
         await writable.write(text)
         await writable.close()
-        return
+        return true
       } catch (err) {
-        if (isAbortError(err)) return
+        if (isAbortError(err)) return false
         // The write died AFTER the Save dialog already created the file on disk. Left
         // alone, that husk is a 0-byte `.ktb` that looks exactly like a saved copy and
         // later fails import as "empty file" (observed 2026-08-24). Remove it
@@ -321,6 +338,41 @@ export async function saveKtb(bundle: KtbBundle, suggestedName: string): Promise
   }
 
   downloadFile({ filename: suggestedName, mime: KTB_MIME, content: text })
+  return true
+}
+
+/**
+ * Write a `.ktb` bundle straight into a REMEMBERED directory — no dialog, no picker.
+ * The automatic backup engine's own write mechanics (ADR 0115): the manual export
+ * command above keeps using `saveKtb()`'s per-call Save dialog; this is the ONLY
+ * other place `.ktb` bytes touch a real filesystem, and it copies `saveKtb()`'s own
+ * proven try/write/catch/0-byte-husk-cleanup shape for this exact API's failure
+ * modes rather than inventing a second one. Unlike `saveKtb()`, a failure here is
+ * NOT swallowed into a fallback — it is rethrown so the caller can record it as a
+ * failed backup rather than silently doing nothing.
+ */
+export async function writeKtbToDirectory(
+  bundle: KtbBundle,
+  directory: KtbBackupDirectory,
+  fileName: string,
+): Promise<void> {
+  const text = serializeKtb(bundle)
+  let handle: KtbFileHandle | undefined
+  try {
+    handle = await directory.getFileHandle(fileName, { create: true })
+    const writable = await handle.createWritable()
+    await writable.write(text)
+    await writable.close()
+  } catch (err) {
+    if (handle) {
+      try {
+        await handle.remove?.()
+      } catch {
+        // Even the cleanup was blocked; the caller records the failure either way.
+      }
+    }
+    throw err
+  }
 }
 
 /**

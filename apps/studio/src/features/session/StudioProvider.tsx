@@ -192,6 +192,22 @@ import {
   requestPersistOnce,
   type StoragePersistedStatus,
 } from '@/shared/persistence/storagePersistence'
+import {
+  clearBackupHandle,
+  getLastBackupRecord,
+  hasDirectoryPickerSupport,
+  isBackupReminderDue,
+  loadBackupHandle,
+  pickBackupDirectory,
+  queryBackupPermission,
+  recordBackupFailure,
+  recordBackupSuccess,
+  requestBackupPermission,
+  storeBackupHandle,
+  writeAndRotateBackup,
+  type BackupDirectoryHandle,
+  type BackupFolderStatus,
+} from '@/shared/persistence/backupFolderStore'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -814,6 +830,35 @@ export interface StudioValue {
    */
   storagePersisted: StoragePersistedStatus
 
+  /**
+   * The automatic `.ktb` safety copy's own connection state (ADR 0115): whether
+   * this browser can offer a folder at all, whether one is remembered, and whether
+   * writing to it is currently permitted. Populated on mount (the same seam ADR
+   * 0112's boot check uses) and again after `chooseBackupFolder`/
+   * `disconnectBackupFolder`/`reconnectBackupFolder`.
+   */
+  backupFolderStatus: BackupFolderStatus
+  /**
+   * Open the native folder picker (`showDirectoryPicker`) and remember the choice.
+   * Chromium only — callers check `backupFolderStatus.kind !== 'unsupported'`
+   * first. Always from inside a real click handler.
+   */
+  chooseBackupFolder: () => Promise<void>
+  /** Forget the remembered folder — "Stop backing up" in Preferences. Nothing on
+   *  disk is touched; only the studio's own memory of it is cleared. */
+  disconnectBackupFolder: () => Promise<void>
+  /** Re-request permission on the ALREADY remembered folder — the reconnect
+   *  notice's action, and Preferences' own "Reconnect…" when paused. Always from
+   *  inside a real click handler. */
+  reconnectBackupFolder: () => Promise<void>
+  /**
+   * `File ▸ Back up now` (ADR 0115): a connected folder backs up the open
+   * project immediately; an unconnected, capable browser opens the chooser first;
+   * an incapable browser runs the existing manual export instead — one shared
+   * code path, no duplicated writer.
+   */
+  backupNow: () => Promise<void>
+
   // Derived readouts (honest proxies — ADR 0004)
   wordCount: number
   runtimeMinutes: number
@@ -961,6 +1006,30 @@ export function StudioProvider({
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   // ADR 0112 — null until the silent boot-time persisted() check resolves.
   const [storagePersisted, setStoragePersisted] = useState<StoragePersistedStatus>(null)
+  // ADR 0115 — 'none' until the boot-time load resolves (no folder remembered yet is
+  // the correct default, unlike storagePersisted's 'not yet checked' null: there is
+  // nothing dishonest about "none" before the check, since "none" IS the fresh-install
+  // truth for almost every writer).
+  const [backupFolderStatus, setBackupFolderStatusState] = useState<BackupFolderStatus>({ kind: 'none' })
+  // The real handle, kept OUT of state (it is not itself a rendered fact — only
+  // `backupFolderStatus`'s name/kind are) and read fresh by the engine and the
+  // reconnect action alike, the same ref idiom `saveRef`/`saveErrorRef` already use.
+  const backupHandleRef = useRef<BackupDirectoryHandle | null>(null)
+  // Mirrored SYNCHRONOUSLY (never through a separate effect, which would only catch
+  // up on the NEXT render) so `backupNow` can read the true-as-of-this-await status
+  // right after `chooseBackupFolder`/`reconnectBackupFolder` change it, inside the
+  // same async function — the same reason `saveRef`/`activeDocRef` are set directly
+  // at the point of change rather than mirrored later.
+  const backupFolderStatusRef = useRef<BackupFolderStatus>(backupFolderStatus)
+  const setBackupFolderStatus = useCallback((status: BackupFolderStatus) => {
+    backupFolderStatusRef.current = status
+    setBackupFolderStatusState(status)
+  }, [])
+  // ONE reconnect notice and ONE export reminder per app session (this component's own
+  // lifetime — a full reload starts a fresh session, which is the same granularity
+  // `registerStudioSw`'s update notice already uses for "posted once, not renewed").
+  const reconnectNoticeShownRef = useRef(false)
+  const exportReminderShownRef = useRef(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
   const [cutsRev, setCutsRev] = useState(0)
@@ -1464,6 +1533,91 @@ export function StudioProvider({
       },
     })
   }, [])
+
+  // ADR 0115 — re-request permission on the ALREADY remembered folder. Defined
+  // before the boot effect below (which calls it from the reconnect notice's
+  // action) and used again by Preferences' own "Reconnect…" — both are real click
+  // handlers, which is the one rule `requestPermission()` itself enforces.
+  const reconnectBackupFolder = useCallback(async () => {
+    const handle = backupHandleRef.current
+    if (!handle) return
+    const result = await requestBackupPermission(handle)
+    setBackupFolderStatus(
+      result === 'granted'
+        ? { kind: 'active', name: handle.name }
+        : { kind: 'paused', name: handle.name, reason: result === 'prompt' ? 'prompt' : 'denied' },
+    )
+  }, [setBackupFolderStatus])
+
+  // ADR 0115 — the SAME mount-time seam ADR 0112's boot check and ADR 0113's SW
+  // registration use: load whatever folder was remembered, and re-check permission
+  // silently (never prompting on its own — `queryPermission` never does). A
+  // `'prompt'` grant gets ONE non-nagging notice this session, offering the
+  // reconnect as the writer's own action; `'denied'`/missing state plainly in
+  // Preferences, with no notice at all (a denial is not something to keep asking
+  // about, the same posture ADR 0112 already takes for `persist()`).
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      if (!hasDirectoryPickerSupport()) {
+        if (!cancelled) setBackupFolderStatus({ kind: 'unsupported' })
+        return
+      }
+      const stored = await loadBackupHandle()
+      if (cancelled) return
+      if (!stored) {
+        setBackupFolderStatus({ kind: 'none' })
+        return
+      }
+      const handle = stored.handle as unknown as BackupDirectoryHandle
+      backupHandleRef.current = handle
+      const permission = await queryBackupPermission(handle)
+      if (cancelled) return
+      if (permission === 'granted') {
+        setBackupFolderStatus({ kind: 'active', name: handle.name })
+        return
+      }
+      setBackupFolderStatus({
+        kind: 'paused',
+        name: handle.name,
+        reason: permission === 'prompt' ? 'prompt' : 'denied',
+      })
+      if (permission === 'prompt' && !reconnectNoticeShownRef.current) {
+        reconnectNoticeShownRef.current = true
+        setNotice({
+          kind: 'info',
+          text: `Backups are paused until you reconnect “${handle.name}”.`,
+          action: { label: 'Reconnect backup folder', run: () => void reconnectBackupFolder() },
+        })
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [reconnectBackupFolder, setBackupFolderStatus])
+
+  // ADR 0115 — "Choose a backup folder…" / "Change…" in Preferences. Chromium
+  // only; the caller checks `backupFolderStatus.kind !== 'unsupported'` first. A
+  // dismissed picker is a quiet no-op, exactly like `saveKtb()`'s own Save dialog.
+  const chooseBackupFolder = useCallback(async () => {
+    const picked = await pickBackupDirectory()
+    if (picked === 'unsupported') {
+      setBackupFolderStatus({ kind: 'unsupported' })
+      return
+    }
+    if (picked === 'cancelled') return
+    await storeBackupHandle(picked, nowIso())
+    backupHandleRef.current = picked
+    setBackupFolderStatus({ kind: 'active', name: picked.name })
+  }, [setBackupFolderStatus])
+
+  // ADR 0115 — "Stop backing up". Only the studio's OWN memory of the folder is
+  // cleared; nothing already written to it is touched or removed.
+  const disconnectBackupFolder = useCallback(async () => {
+    backupHandleRef.current = null
+    setBackupFolderStatus({ kind: 'none' })
+    await clearBackupHandle()
+  }, [setBackupFolderStatus])
 
   /**
    * Re-read the projects. `withDefaultProject` supplies the default when the store has
@@ -2186,19 +2340,142 @@ export function StudioProvider({
         setNotice(errorNotice('Open a project first, or use "Copy to a file" on its row in the Library.'))
         return
       }
+      const stamp = nowIso()
       const bundle = await exportProjectToKtb(repository, {
-        now: nowIso(),
+        now: stamp,
         appVersion: KATIB_APP_VERSION,
         project,
         visibleDocument: activeDocRef.current,
       })
       // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
       // that reaches this catch is a real failure worth telling the writer about.
-      await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+      const wrote = await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+      // ADR 0115 — a completed manual export is a REAL protective copy, exactly like
+      // an automatic one, so it counts toward "when was this project last backed
+      // up" for the unsupported-browser export reminder. A cancelled dialog wrote
+      // nothing and must NOT be recorded (`wrote` is false precisely then).
+      // `describeAutomaticBackup()` deliberately ignores an `origin: 'manual'`
+      // success, so this never makes Preferences claim an AUTOMATIC backup ran.
+      if (wrote) recordBackupSuccess(project.id, stamp, 'manual')
     } catch {
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
   }, [repository, protectVisibleWork])
+
+  /**
+   * The automatic backup engine (ADR 0115) — called from `save()`'s success branch,
+   * fire-and-forget, for exactly the reason ADR 0112's `persist()` request already
+   * is: a slow or failing write must never hold up or fail the Save the writer just
+   * made. Three branches:
+   *  - a Chromium browser with no folder connected has nothing to write to yet —
+   *    the engine is silent (Preferences carries the invitation instead);
+   *  - a connected, permitted folder gets the actual write + rotation, recorded
+   *    honestly either way;
+   *  - a browser that cannot offer a folder at all gets the honest fallback: a
+   *    dismissible reminder toward the existing manual export, at most once per
+   *    session and only when the last known protective copy is stale or absent.
+   * NOTHING here ever throws into `save()` — every failure is caught and recorded,
+   * never surfaced as a save failure, because the backup is a byproduct of the
+   * checkpoint, not the checkpoint itself (ADR 0011).
+   */
+  const runBackupAfterSave = useCallback(
+    async (doc: StudioDocument) => {
+      const stamp = nowIso()
+      const status = backupFolderStatusRef.current
+
+      if (status.kind === 'unsupported') {
+        if (exportReminderShownRef.current) return
+        const projectId = projectIdOf(doc)
+        const record = getLastBackupRecord(projectId)
+        if (!isBackupReminderDue(record, stamp)) return
+        exportReminderShownRef.current = true
+        setNotice({
+          kind: 'info',
+          text:
+            'This browser can’t keep an automatic backup folder. Use File > "Copy ' +
+            'this project to a file (.ktb)…" now and then to keep a safety copy ' +
+            'outside the browser.',
+          action: {
+            label: 'Copy this project to a file',
+            run: () => void exportProject(projectId),
+          },
+        })
+        return
+      }
+
+      if (status.kind !== 'active') return
+      const handle = backupHandleRef.current
+      if (!handle) return
+      const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
+      if (!project) return
+      try {
+        const bundle = await exportProjectToKtb(repository, {
+          now: stamp,
+          appVersion: KATIB_APP_VERSION,
+          project,
+          visibleDocument: doc,
+        })
+        await writeAndRotateBackup(handle, bundle, project.title, stamp)
+        recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
+      } catch (err) {
+        recordBackupFailure(
+          project.id,
+          stamp,
+          err instanceof Error ? err.message : 'an unknown error',
+        )
+      }
+    },
+    [repository, exportProject],
+  )
+
+  /**
+   * `File ▸ Back up now` (ADR 0115) — modeled on `exportProject`'s own guard shape.
+   * Three branches, one code path shared with the automatic engine and with the
+   * manual export command, never a duplicate writer:
+   *  - connected → an immediate write, reported with a notice either way;
+   *  - Chromium, no folder yet → the chooser, then a write on success;
+   *  - unsupported → the existing manual export flow, unchanged.
+   */
+  const backupNow = useCallback(async () => {
+    const doc = activeDocRef.current
+    if (!doc) return
+    const projectId = projectIdOf(doc)
+
+    if (backupFolderStatusRef.current.kind === 'unsupported') {
+      await exportProject(projectId)
+      return
+    }
+
+    if (backupFolderStatusRef.current.kind === 'none') {
+      await chooseBackupFolder()
+    } else if (backupFolderStatusRef.current.kind === 'paused') {
+      await reconnectBackupFolder()
+    }
+    if (backupFolderStatusRef.current.kind !== 'active') {
+      setNotice(errorNotice('Sorry, this project could not be backed up.'))
+      return
+    }
+
+    const handle = backupHandleRef.current
+    const project = projectsRef.current.find((candidate) => candidate.id === projectId)
+    if (!handle || !project) return
+    const stamp = nowIso()
+    try {
+      const bundle = await exportProjectToKtb(repository, {
+        now: stamp,
+        appVersion: KATIB_APP_VERSION,
+        project,
+        visibleDocument: doc,
+      })
+      await writeAndRotateBackup(handle, bundle, project.title, stamp)
+      recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
+      setNotice(infoNotice(`Backed up to “${handle.name}”.`))
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'an unknown error'
+      recordBackupFailure(project.id, stamp, reason)
+      setNotice(errorNotice(`Sorry, this backup failed — ${reason}`))
+    }
+  }, [repository, exportProject, chooseBackupFolder, reconnectBackupFolder])
 
   // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
   // the service mints fresh ids, so it can never overwrite or delete existing work. A
@@ -3798,6 +4075,13 @@ export function StudioProvider({
       // persisted or unsupported, and gates the possibly-prompting call to once per
       // app lifetime, recording a denial honestly rather than ever asking again.
       void requestPersistOnce().then(setStoragePersisted)
+      // ADR 0115 — the automatic `.ktb` safety copy rides the SAME success branch,
+      // the SAME reasoning: cadence = "with each explicit Save" (Scrivener's own
+      // model), never a new independent clock. Fire-and-forget for the same reason
+      // `persist()` above is — a slow or failing backup write must never hold up or
+      // fail the Save the writer just made; every failure is caught and recorded
+      // inside `runBackupAfterSave` itself, never thrown here.
+      void runBackupAfterSave(stamped)
       // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
       // Keep those newer edits instead of clobbering them with the snapshot, and leave
       // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
@@ -3839,7 +4123,7 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -4279,6 +4563,11 @@ export function StudioProvider({
         onDismiss,
       },
       storagePersisted,
+      backupFolderStatus,
+      chooseBackupFolder,
+      disconnectBackupFolder,
+      reconnectBackupFolder,
+      backupNow,
       wordCount,
       runtimeMinutes,
       twoClocks,
@@ -4417,6 +4706,11 @@ export function StudioProvider({
       onRestore,
       onDismiss,
       storagePersisted,
+      backupFolderStatus,
+      chooseBackupFolder,
+      disconnectBackupFolder,
+      reconnectBackupFolder,
+      backupNow,
       wordCount,
       runtimeMinutes,
       twoClocks,

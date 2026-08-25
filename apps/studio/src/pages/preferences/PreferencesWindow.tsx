@@ -25,9 +25,11 @@
  *
  * Precedent: research/settings-window-categorization.md — confirmed against live Adobe/
  * Literature & Latte/VS Code sources, with one correction folded in above: Premiere ships
- * sixteen categories, not fifteen. The Backups pane's new storage facts (ADR 0114) follow
+ * sixteen categories, not fifteen. The Backups pane's storage facts (ADR 0114) follow
  * research/local-first-data-safety.md §4 — draw.io's at-the-decision-point precedent for
- * surfacing a storage fact where the writer is already looking at what protects their work.
+ * surfacing a storage fact where the writer is already looking at what protects their
+ * work. The pane's automatic-backup controls (ADR 0115) follow the SAME entry's §3 —
+ * `showDirectoryPicker({mode:'readwrite'})`'s own native chooser, no custom widget.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -59,6 +61,10 @@ import {
   storagePersistedSentence,
   type StorageEstimateResult,
 } from '@/shared/persistence/storagePersistence'
+import {
+  describeAutomaticBackup,
+  getLastBackupRecord,
+} from '@/shared/persistence/backupFolderStore'
 
 /**
  * One keyboard shortcut, as the window needs to see it.
@@ -220,8 +226,18 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
     clearPaceFocusRequest,
   } = usePreferences()
   // ADR 0114 — the SAME three-state fact the status bar reads (ADR 0112's boot check),
-  // not a second copy of it.
-  const { storagePersisted } = useStudio()
+  // not a second copy of it. ADR 0115 adds the folder-connection state and its actions,
+  // and `activeProject` — the automatic backup's own per-project last-result record is
+  // read fresh below, the same "no provider state nothing else consumes" reasoning
+  // ADR 0114 already used for `estimate()`.
+  const {
+    storagePersisted,
+    backupFolderStatus,
+    chooseBackupFolder,
+    disconnectBackupFolder,
+    reconnectBackupFolder,
+    activeProject,
+  } = useStudio()
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
@@ -531,13 +547,17 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                   Reopening the document offers that copy back, naming when it was taken.
                   Nothing is ever restored silently — you choose.
                 </dd>
+                {/* ADR 0115 SUPERSEDES this row's earlier claim, dated: it used to say
+                    "no backup folder and no backup frequency", stated as this studio's
+                    OWN deliberate stance. That stance is retired — a backup folder is a
+                    real feature now (below) — and the ADR records the supersession with
+                    the old sentence quoted in full; only the still-true half (no
+                    autosave) stays. */}
                 <dt className="w-label pw-fact-term">What is not here</dt>
                 <dd className="w-note pw-fact-note">
-                  No autosave, no backup folder and no backup frequency. Scrivener has all
-                  three; this studio deliberately does not, because an interval to set is
-                  the first half of saving behind your back. To keep a copy somewhere else,
-                  use File &gt; Copy this project to a file, which writes one <code>.ktb</code> file holding
-                  the whole project.
+                  No autosave. ⌘S, or File &gt; Save, is still the only way this studio
+                  writes durably — an automatic backup folder (below) is a safety copy
+                  written alongside your saves, never a replacement for one.
                 </dd>
                 {/* ADR 0114 — three honest facts about the browser itself, draw.io's
                     at-the-decision-point precedent: surface the real storage facts where
@@ -552,13 +572,58 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                     ? 'Not checked yet.'
                     : formatStorageEstimate(storageEstimate)}
                 </dd>
+                {/* ADR 0115 — the fact this pane's own Unit 3 absence-row promised would
+                    go live here: a real per-project backup outcome once a folder is
+                    connected, read through the ONE sentence function the engine's own
+                    success/failure records feed, so this pane can never disagree with
+                    what actually happened. */}
                 <dt className="w-label pw-fact-term">Automatic backups</dt>
                 <dd className="w-note pw-fact-note">
-                  None yet — this studio does not write a copy for you on its own today.
-                  File &gt; Copy this project to a file above is the one way to keep a copy
-                  outside this browser.
+                  {describeAutomaticBackup(
+                    backupFolderStatus,
+                    activeProject ? getLastBackupRecord(activeProject.id) : {},
+                  )}
                 </dd>
               </dl>
+              {backupFolderStatus.kind !== 'unsupported' ? (
+                <p className="pw-backup-actions">
+                  {backupFolderStatus.kind === 'none' ? (
+                    <button
+                      type="button"
+                      className="ed-control"
+                      onClick={() => void chooseBackupFolder()}
+                    >
+                      Choose a backup folder…
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="ed-control"
+                        onClick={() => void chooseBackupFolder()}
+                      >
+                        Change…
+                      </button>
+                      {backupFolderStatus.kind === 'paused' ? (
+                        <button
+                          type="button"
+                          className="ed-link"
+                          onClick={() => void reconnectBackupFolder()}
+                        >
+                          Reconnect…
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="ed-link"
+                        onClick={() => void disconnectBackupFolder()}
+                      >
+                        Stop backing up
+                      </button>
+                    </>
+                  )}
+                </p>
+              ) : null}
             </section>
           ) : null}
 

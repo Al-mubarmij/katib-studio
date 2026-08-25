@@ -257,7 +257,7 @@ describe('the storage-status Help content (ADR 0114)', () => {
     expect(saving).toMatch(/add to home screen/i)
   })
 
-  it('still points at the manual .ktb export as the one way outside the browser entirely', () => {
+  it('still points at the manual .ktb export as a way outside the browser entirely', () => {
     expect(saving).toMatch(/puts a real copy outside it entirely/i)
     expect(saving).toMatch(/copy this project to a file \(\.ktb\)/i)
   })
@@ -265,6 +265,33 @@ describe('the storage-status Help content (ADR 0114)', () => {
   it('is reachable by searching "persist", "safari" or "quota"', () => {
     expect(searchHelpPages(PAGES, 'persist').map((p) => p.id)).toContain('saving')
     expect(searchHelpPages(PAGES, 'safari').map((p) => p.id)).toContain('saving')
+  })
+})
+
+/**
+ * ADR 0115 — the automatic `.ktb` safety copy's own Help fact. Extends the SAME
+ * `saving` page yet again (the page's own stated subject already covers this), and
+ * corrects the earlier "the one way" framing (ADR 0114) now that a second real way
+ * exists on capable browsers.
+ */
+describe('the automatic backup folder\'s Help content (ADR 0115)', () => {
+  const saving = textOf('saving')
+
+  it('names the automatic folder, its cadence, its cap, and that Safari/Firefox cannot offer one', () => {
+    expect(saving).toMatch(/preferences > backups can remember a folder/i)
+    expect(saving).toMatch(/chrome and edge only/i)
+    expect(saving).toMatch(/safari and firefox cannot offer one/i)
+    expect(saving).toMatch(/after every save you make, keeping the most recent 5/i)
+    expect(saving).toMatch(/back up now/i)
+  })
+
+  it('states it is a safety copy, never a replacement for Save (ADR 0011 reconciled)', () => {
+    expect(saving).toMatch(/never a replacement for save/i)
+  })
+
+  it('now names TWO ways to protect the work, not one — the stale singular claim is gone', () => {
+    expect(saving).toMatch(/the two ways to protect your work/i)
+    expect(saving).not.toMatch(/the one way to protect your work/i)
   })
 })
 

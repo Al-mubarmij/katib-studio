@@ -264,19 +264,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 134,
+    line: 140,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 201,
+    line: 207,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 202,
+    line: 208,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },

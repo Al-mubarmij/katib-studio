@@ -905,6 +905,10 @@ const SAVING: HelpPage = {
           term: 'A copy of the whole project',
           note: 'File > Copy this project to a file writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File > Add a Project Copy reads it back, validating the whole thing before it writes anything.',
         },
+        {
+          term: 'An automatic backup folder',
+          note: 'Preferences > Backups can remember a folder on this computer (Chrome and Edge only — Safari and Firefox cannot offer one). Once chosen, the same .ktb copy is written there again after every save you make, keeping the most recent 5. It is a safety copy, never a replacement for Save: the document’s own saved state is exactly the same either way. File > Back up now runs it on demand.',
+        },
       ],
     },
     {
@@ -921,7 +925,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Whatever this browser does, File > Copy this project to a file (.ktb) puts a real copy outside it entirely. That is the one way to protect your work that nothing above changes.',
+      text: 'Whatever this browser does, File > Copy this project to a file (.ktb) puts a real copy outside it entirely, any time you run it by hand. An automatic backup folder (above, where this browser can offer one) does the same thing without you having to remember — together they are the two ways to protect your work that nothing above changes.',
     },
   ],
 }

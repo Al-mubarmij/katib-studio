@@ -51,6 +51,39 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — DATA-SAFETY UNIT 4 SHIPPED: THE AUTOMATIC `.KTB` SAFETY COPY (ADR 0115),
+gate green.** Fourth and LAST of the four data-safety units (ADR 0111) — the orchestrator,
+not this unit, closes the phase after live verification. Step 0 confirmed the
+orchestrator's own hypothesis: Scrivener's real Backup preferences (checked directly,
+two independent sources) already combine a chosen folder, "back up with each manual
+save", and a small "keep the most recent N" cap as ONE shipped feature — this unit
+transcribes that model onto the File System Access mechanism, corrected from the spec's
+"three-part synthesis" framing. `db.ts` v2→v3 (additive: a new `backupHandle` store, one
+row, the remembered directory handle) and a new one-concern module,
+`backupFolderStore.ts` (permission wrappers, filename/rotation rules reusing
+`ktbArchive.ts`'s own sanitizer, the per-project last-backup record). The engine
+(`StudioProvider.runBackupAfterSave`) rides `save()`'s SAME success branch ADR 0112's
+`persist()` request already uses — cadence = every explicit Save, never a new clock —
+and writes through a NEW `writeKtbToDirectory()` beside `saveKtb()` in `ktbArchive.ts`,
+the exact bytes `file.exportProject` already produces, rotated to the 5 most recent;
+`saveKtb()` itself now returns whether it actually wrote, so a cancelled manual export
+is never mistaken for a protective copy. A write failure is caught and recorded —
+**never surfaced as a save failure**, proven directly with a rejecting mock. Chromium
+only (caniuse-confirmed): Safari/Firefox get an honest, dismissible, once-per-session
+reminder toward the existing manual export instead, gated on a real 7-day staleness
+check, never a fabricated "backed up" claim. `file.backupNow` (label "Back up now" —
+Time Machine's AND, independently confirmed this pass, Scrivener's own label) joins the
+File menu in its own group beside Export/Import. Preferences ▸ Backups goes live: the
+chooser (`showDirectoryPicker`, no custom widget), and the pane's long-standing "no
+backup folder, no backup frequency… deliberately" stance is formally retired — quoted
+verbatim and dated in the ADR — with its still-true half (no autosave, ADR 0011
+untouched) kept. `vocabulary.test.ts` gains a "backup" row (the automatic copy,
+distinct from Save and the manual export; the studio's own pre-existing "crash backup"
+phrase is a different, coexisting sense in the same two homed files). Studio tests
+1648 → 1707 (+59: `backupFolderStore.test.ts` 36, `StudioProvider.backupEngine.test.tsx`
+13, `db.test.ts` 1, `ktbSave.test.ts` +4, `helpContent.test.ts` +3,
+`PreferencesWindow.test.tsx` +2 net); core unchanged at 1101. Full record: ADR 0115.
+
 **2026-08-26 — DATA-SAFETY UNIT 3 SHIPPED: THE HONEST STORAGE SURFACE (ADR 0114), gate
 green.** Third of the four data-safety units (ADR 0111), read-only — no backup engine
 (that is Unit 4, ADR 0115). Three precedents, three already-shipped surfaces extended,
@@ -127,21 +160,6 @@ not assumed). Studio tests 1588 → 1608 (+12 `storagePersistence.test.ts`, +8
 `StudioProvider.storagePersistence.test.tsx`); core unchanged at 1101. Full record: ADR
 0112.
 
-**2026-08-25 — DATA-SAFETY PHASE ADOPTED + GROUNDED (ADR 0111), docs-only, gate green.** Owner
-directive: close the #1 pre-launch risk (deployment assessment §8.1/§8.3, §11.1) — the studio is
-local-first and a writer's only copy can silently vanish (Safari's 7-day eviction; clearing site
-data; no manifest/service worker/`storage.persist()`). ONE batched grounding pass ran corpus-first
-and wrote its findings as they landed: `research/local-first-data-safety.md` (sources, dates,
-honest confidence — including the corrected finding that Excalidraw does NOT call `persist()`,
-and that the WebKit exemption is a per-app seven-day usage counter, not blanket immunity) and the
-binding build spec `reference/data-safety-grounding-2026-08-25.md` (per feature: the real pattern,
-the exact shipped control to reuse file:line, the schema change, the guard obligations). Four
-units follow, each gated + committed with its own ADR: 0112 persistent storage + quota answer ·
-0113 PWA installability (interim letterform icon, provisional — the real mark stays an owner
-call) · 0114 honest storage surface · 0115 automatic `.ktb` safety copy (reconciles ADR 0011 —
-a safety copy riding the explicit Save, never autosave; supersedes the Preferences pane's "no
-backup folder" stance with a dated note). Full record: ADR 0111.
-
 **2026-08-25 — MOBILE EDITING PHASE 6a SHIPPED (ADR 0110), gate green, desktop untouched.** The
 safe, verifiable slice of Phase 6: prose virtual-keyboard input hints (AC-4.5). The manuscript's
 contenteditable root now carries `autocapitalize="sentences"` + `enterkeyhint="enter"` — via the
@@ -195,26 +213,9 @@ tests 1566 → 1579. **Next: P4 (Inspector/Shelf as non-modal sheets), P5 (mobil
 (RTL pass).** The status bar's readouts (save-state etc.) need a mobile home in P4/P5, and the
 Shelf's cross-area jump handlers land in P4 — both named, not dropped.
 
-**2026-08-25 — NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110), docs-only, gate green.**
-Owner directive: make the studio native on a phone, still recognizably the studio, without
-breaking desktop — research first, then define the acceptance criteria, then build. Three
-concurrent Sonnet discovery passes were run and written to the corpus AS THEY LANDED
-(`research/mobile-app-shell-and-navigation.md`, `…/touch-targets-gestures-and-responsive-strategy.md`,
-`…/mobile-text-editing-and-rtl.md`), each citing Apple HIG, Material 3, WCAG 2.2, MDN and
-named real apps directly. Synthesised into a binding acceptance-criteria spec
-(`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, 30+ testable criteria) and ADR 0110,
-which reconciles the mobile shell with the studio's own laws (ADR 0013 five containers —
-same areas, one at a time; ADR 0003 non-modal — sheets are non-modal summoned chrome, not
-modes; ADR 0046 precedents; ADR 0002 feature-availability — the shell is a rendering concern,
-not pack data). The shape decided, grounded: Canvas is the default full-screen surface; a
-bottom `<nav>` (not `role="tab"`) switches the five areas; Inspector/Shelf become non-modal
-"peek" sheets; the menu bar redistributes by frequency into a grouped "More" overflow;
-formatting becomes a keyboard accessory bar reusing `FormattingToolbar`; keyboard avoidance
-via the Visual Viewport API. Desktop untouched is a property of the branch (`pointer: coarse`
-+ width breakpoint). A standing real-device obligation is recorded (ProseMirror marks + Android
-IME). No code changed; this unit is the grounded plan. Full record: ADR 0110 + the AC spec.
-
-**Before this window:** .KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum) ·
+**Before this window:** NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110) ·
+DATA-SAFETY PHASE ADOPTED + GROUNDED (ADR 0111) ·
+.KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum) ·
 PREVIEW SHOT CUTS ARE PER-PASSAGE (ADR 0076 addendum) · THE `▸` → `>` PATH-SEPARATOR
 SWEEP (ADR 0108) · BILINGUAL ARABIC HAND-OFF FILENAMES (ADR 0107) — and everything
 older, in

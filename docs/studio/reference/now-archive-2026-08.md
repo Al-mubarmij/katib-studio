@@ -7,7 +7,41 @@
 > own state blocks (2026-08-17/18 era) — parts of them were already superseded by
 > the entries above them at the time of the move.
 
-## Entries (2026-08-24 and older, newest first)
+## Entries (2026-08-25 and older, newest first)
+
+**2026-08-25 — NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110), docs-only, gate green.**
+Owner directive: make the studio native on a phone, still recognizably the studio, without
+breaking desktop — research first, then define the acceptance criteria, then build. Three
+concurrent Sonnet discovery passes were run and written to the corpus AS THEY LANDED
+(`research/mobile-app-shell-and-navigation.md`, `…/touch-targets-gestures-and-responsive-strategy.md`,
+`…/mobile-text-editing-and-rtl.md`), each citing Apple HIG, Material 3, WCAG 2.2, MDN and
+named real apps directly. Synthesised into a binding acceptance-criteria spec
+(`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, 30+ testable criteria) and ADR 0110,
+which reconciles the mobile shell with the studio's own laws (ADR 0013 five containers —
+same areas, one at a time; ADR 0003 non-modal — sheets are non-modal summoned chrome, not
+modes; ADR 0046 precedents; ADR 0002 feature-availability — the shell is a rendering concern,
+not pack data). The shape decided, grounded: Canvas is the default full-screen surface; a
+bottom `<nav>` (not `role="tab"`) switches the five areas; Inspector/Shelf become non-modal
+"peek" sheets; the menu bar redistributes by frequency into a grouped "More" overflow;
+formatting becomes a keyboard accessory bar reusing `FormattingToolbar`; keyboard avoidance
+via the Visual Viewport API. Desktop untouched is a property of the branch (`pointer: coarse`
++ width breakpoint). A standing real-device obligation is recorded (ProseMirror marks + Android
+IME). No code changed; this unit is the grounded plan. Full record: ADR 0110 + the AC spec.
+
+**2026-08-25 — DATA-SAFETY PHASE ADOPTED + GROUNDED (ADR 0111), docs-only, gate green.** Owner
+directive: close the #1 pre-launch risk (deployment assessment §8.1/§8.3, §11.1) — the studio is
+local-first and a writer's only copy can silently vanish (Safari's 7-day eviction; clearing site
+data; no manifest/service worker/`storage.persist()`). ONE batched grounding pass ran corpus-first
+and wrote its findings as they landed: `research/local-first-data-safety.md` (sources, dates,
+honest confidence — including the corrected finding that Excalidraw does NOT call `persist()`,
+and that the WebKit exemption is a per-app seven-day usage counter, not blanket immunity) and the
+binding build spec `reference/data-safety-grounding-2026-08-25.md` (per feature: the real pattern,
+the exact shipped control to reuse file:line, the schema change, the guard obligations). Four
+units follow, each gated + committed with its own ADR: 0112 persistent storage + quota answer ·
+0113 PWA installability (interim letterform icon, provisional — the real mark stays an owner
+call) · 0114 honest storage surface · 0115 automatic `.ktb` safety copy (reconciles ADR 0011 —
+a safety copy riding the explicit Save, never autosave; supersedes the Preferences pane's "no
+backup folder" stance with a dated note). Full record: ADR 0111.
 
 **2026-08-24 — .KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum), gate green.**
 Owner report: a project copy exported as `.ktb` failed import as "not valid JSON". The

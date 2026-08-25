@@ -316,6 +316,7 @@ export function AppShell() {
       },
       close: studio.closeDocument,
       exportProject: () => void studio.exportProject(),
+      backupNow: () => void studio.backupNow(),
       importProject: () => void studio.importProject(),
       openBackCatalogueImport: studio.openBackCatalogueImport,
       exportFile: (preset) => {

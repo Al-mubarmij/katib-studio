@@ -161,6 +161,12 @@ export interface CommandContext {
   deleteDocument: () => void
   close: () => void
   exportProject: () => void
+  /**
+   * `File ▸ Back up now` (ADR 0115): a connected folder backs up immediately; an
+   * unconnected, capable browser opens the chooser first; an incapable browser
+   * runs `exportProject` instead — one shared writer, no duplicate.
+   */
+  backupNow: () => void
   importProject: () => void
   openBackCatalogueImport: () => void
   /** Write the open document out as a file (File ▸ Export ▸ …). */
@@ -739,7 +745,11 @@ const REGISTRY: CommandEntry[] = [
   },
   // PROMISE 4 — "the WHOLE project, out and back in." Neither of these is a document
   // and neither is for somebody else's program: they are the archive pair, and they
-  // are the only two rows here that act on the project rather than on the writing.
+  // were the only two rows here that act on the project rather than on the writing —
+  // ADR 0115 adds a third, `file.backupNow`, directly below in its own group. "The
+  // only two" above described this menu before that unit; kept for its own historical
+  // reasoning (why Export/Import naming was refused for THIS pair), superseded only
+  // on that one count.
   {
     id: 'file.exportProject',
     /**
@@ -794,6 +804,22 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'project-copy',
     run: (c) => c.importProject(),
+  },
+  {
+    id: 'file.backupNow',
+    // "Back up now" is Time Machine's own menu-bar label for the same act — an
+    // immediate, on-demand run of an automatic backup that otherwise happens on its
+    // own cadence (research/local-first-data-safety.md §3). Its OWN group, not
+    // `project-copy`'s: a backup and a manual export are close cousins a writer
+    // would expect to find nearby (Microsoft's "complementary pairs stay adjacent"),
+    // but they are not the same promise — one writes to a REMEMBERED folder on a
+    // recurring cadence, the other opens a dialog every time — so they get their own
+    // separator-fenced group, placed directly beside the pair they complement.
+    label: 'Back up now',
+    menu: ['File'],
+    group: 'backup',
+    ...NEEDS_PROJECT,
+    run: (c) => c.backupNow(),
   },
   {
     id: 'file.importWriting',
