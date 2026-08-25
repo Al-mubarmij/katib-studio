@@ -53,6 +53,17 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — LAUNCH-HYGIENE UNIT 3 SHIPPED: THE ROOT README DESCRIBES THE PRODUCT THAT
+LIVES HERE (ADR 0119), gate green.** Third of the five units (ADR 0116). The legacy Deewan
+Web README moved VERBATIM to `app/README.md` (`git mv`, history follows); the root
+`README.md` is now the studio's own — transcribed from the five-repo survey's common core
+(one-line what-it-is, run/build, the full gate stated honestly, a layout table naming the
+legacy tree for what it is, the records map, tldraw's "contributions not currently
+accepted", and an explicit License section — the survey found exactly the
+non-default-license repos give License its own section). No screenshot (owner's to stage);
+no second `apps/studio` README (root IS the studio's — drift risk, open to override on a
+repo split). Full record: ADR 0119.
+
 **2026-08-26 — LAUNCH-HYGIENE UNIT 2 SHIPPED: THE COMMITTED PLAYWRIGHT JUNK UNTRACKED
 (ADR 0118), gate green.** Second of the five units (ADR 0116). `git rm -r --cached` on
 `app/e2e/.report` + `app/e2e/.results` (~98 MB, 64 files — the legacy app's Playwright
