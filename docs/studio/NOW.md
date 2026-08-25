@@ -53,6 +53,17 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — LAUNCH-HYGIENE UNIT 5 SHIPPED: DEPENDENCY-UPDATE HYGIENE (ADR 0121), gate
+green.** Fifth and last of the five units (ADR 0116); the orchestrator's closing pass
+follows. `.github/dependabot.yml` — npm ecosystem over `/`, `/apps/*`, `/packages/*`
+(Dependabot reads `pnpm-lock.yaml`; `directories` globs hand-mirror the workspace),
+weekly, `@katib/*` grouped into one PR, plus the `github-actions` ecosystem. No Renovate
+(corpus comparison: higher setup cost at this scale). Fresh `pnpm audit` AND
+`pnpm audit --prod`: **"No known vulnerabilities found"** — nothing accepted or ignored.
+Honest caveat in the ADR: the repo is local-only, so the config is DORMANT-BUT-READY —
+it starts working the moment the repo is pushed, and claims nothing before that. No
+guard (a dormant YAML has nothing to verify). Full record: ADR 0121.
+
 **2026-08-26 — LAUNCH-HYGIENE UNIT 4 SHIPPED: THE STATIC-HOST DEPLOY CONFIG
 (ADR 0120), gate green + live-verified.** Fourth of the five units (ADR 0116).
 `apps/studio/public/_headers` + `_redirects` — the host-agnostic pair Netlify and

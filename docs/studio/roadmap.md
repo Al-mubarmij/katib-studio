@@ -103,8 +103,9 @@ deploy posture only; no product behavior changes. Grounded in ONE batched pass
 - [x] **4 · Static-hosting deploy config** (SHIPPED, ADR 0120) — `_headers` +
   `_redirects` beside the build output, guarded by `deployConfig.test.ts`; live-verified
   from the built bundle (app renders, service worker activated and controlling).
-- [ ] **5 · Dependency-update hygiene** (ADR 0121) — `.github/dependabot.yml`
-  (dormant-but-ready while local-only) + a fresh `pnpm audit` recorded honestly.
+- [x] **5 · Dependency-update hygiene** (SHIPPED, ADR 0121) — `.github/dependabot.yml`
+  (weekly, workspace globs, `@katib/*` grouped; dormant-but-ready while local-only) +
+  fresh `pnpm audit` full and prod both clean, recorded in the ADR.
 
 Out of scope, named: the repo split, any git-history rewrite, the product NAME/trademark
 (owner-only), and the legacy `app/` + `api/` tree itself.
