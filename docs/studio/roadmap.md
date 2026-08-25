@@ -37,13 +37,14 @@ units, each citing its precedent; broad features decompose (the infra-stall rule
 version is untouched as a property of the branching mechanism (touch behind `pointer: coarse`,
 layout behind a width breakpoint — neither can match a full-width mouse desktop).
 
-- [ ] **1 · Foundation seam** — the desktop-safe branch (`pointer: coarse` + width breakpoint),
-  `viewport-fit=cover` + safe-area tokens, `overscroll-behavior` guards, a 44px coarse-pointer
-  target baseline. No visible restructure; proves desktop untouched (AC-0.1, AC-1.x, AC-5.1, AC-6.1).
-- [ ] **2 · Front door** — fix the broken library cards on phone: title stacks over actions,
-  actions reachable without hover (AC-5.1/5.2).
-- [ ] **3 · The shell** — bottom navigation + single-surface Canvas + a mobile top bar,
-  replacing the naive vertical stack (AC-2.1/2.2, AC-8.1).
+- [x] **1 · Foundation seam** (SHIPPED `eb8f5c6`) — `viewport-fit=cover` + safe-area protection,
+  the `--w-touch-target` token, `overscroll-behavior` guards behind `@media (pointer: coarse)`.
+  No visible restructure; desktop untouched by the mechanism (AC-0.1, AC-1.x, AC-5.1, AC-6.1).
+- [x] **2 · Front door** (SHIPPED `126ddb7`) — the library cards stack title-over-actions at
+  compact width, actions reachable without hover, 44px targets on coarse pointer (AC-5.1/5.2).
+- [x] **3 · The shell** (SHIPPED `cdf5653`) — single-surface Canvas + a fixed bottom nav
+  (Write/Navigator/Inspector/Shelf) replacing the naive vertical stack (AC-2.1/2.2, AC-8.1). The
+  mobile TOP bar (menu → overflow) is folded into Phase 5, not built here.
 - [ ] **4 · Summonable panels** — Inspector and Shelf as non-modal sheets; status-bar overflow
   resolved (AC-2.3/2.4).
 - [ ] **5 · Commands** — the three-tier overflow ("More") sheet reading the command registry

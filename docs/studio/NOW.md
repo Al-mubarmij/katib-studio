@@ -47,6 +47,26 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-25 — MOBILE SHELL PHASES 1–3 SHIPPED (ADR 0110), gate green, desktop untouched.**
+Three committed, verified, desktop-safe units built from the acceptance criteria. **P1
+Foundation** (`eb8f5c6`): `viewport-fit=cover` + `env(safe-area-inset-*)` on `.app-shell`,
+the `--w-touch-target: 44px` token, and `overscroll-behavior: contain` gated behind
+`@media (pointer: coarse)` — no visible restructure. **P2 Front door** (`126ddb7`): the
+library row card stacks title-over-actions at ≤37.5rem, its hover-only actions become
+reachable on narrow-OR-touch, tap targets grow to 44px on a coarse pointer. **P3 The shell**
+(`cdf5653`): the naive vertical stack is replaced by a native single-surface shell — the
+manuscript fills the screen and a fixed bottom `<nav>` (Write/Navigator/Inspector/Shelf, NOT
+role=tab) switches areas; only the active dock mounts; the stage stays mounted but hidden when
+another area is up (ADR 0003); the clipping status bar hides on a phone. Desktop is untouched
+as a property of the branch (`pointer: coarse` + a 37.5rem width gate — neither matches a
+full-width mouse desktop): verified live at 1280px (grid, no bottom nav, status bar present,
+both docks) and 375px (single surface, bottom nav, tab-switching, section-tap returns to the
+stage). Guards: `mobile.test.ts`, `libraryMobile.test.ts`, `MobileTabBar.test.tsx`. Studio
+tests 1566 → 1579. **Next: P4 (Inspector/Shelf as non-modal sheets), P5 (mobile menu/overflow
++ top bar), P6 (keyboard accessory bar + Visual-Viewport avoidance + Android device test), P7
+(RTL pass).** The status bar's readouts (save-state etc.) need a mobile home in P4/P5, and the
+Shelf's cross-area jump handlers land in P4 — both named, not dropped.
+
 **2026-08-25 — NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110), docs-only, gate green.**
 Owner directive: make the studio native on a phone, still recognizably the studio, without
 breaking desktop — research first, then define the acceptance criteria, then build. Three
