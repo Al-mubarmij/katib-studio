@@ -395,3 +395,31 @@ committed units in the spec's dependency order, decisions recorded open-to-owner
   Step 0 confirmed the model against Scrivener's own real Backup preferences. All four units
   of this phase are now built; the phase itself is closed by the orchestrator after live
   browser verification, not by this row.
+
+## Adopted and in build — launch hygiene & deployability (ADR 0116)
+
+**Goal:** the repository survives a first diligence glance — the deployment assessment's
+§11 item 2 ("clean the house"), adopted by owner directive 2026-08-26. Repo metadata and
+deploy posture only; no product behavior changes. Grounded in ONE batched pass
+([`reference/launch-hygiene-grounding-2026-08-26.md`](reference/launch-hygiene-grounding-2026-08-26.md)
++ five corpus entries). Five gated, committed units, each with its own ADR:
+
+- [x] **1 · License + font compliance** (SHIPPED, ADR 0117) — explicit "All Rights
+  Reserved" `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json`
+  files + the four verbatim SIL OFL texts shipped beside the self-hosted fonts, guarded
+  by `licensing.test.ts`.
+- [x] **2 · Untrack committed junk** (SHIPPED, ADR 0118) — `git rm -r --cached` on
+  `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines;
+  history rewrite explicitly out of scope.
+- [x] **3 · The README** (SHIPPED, ADR 0119) — the root README is the studio's real
+  README (five-repo common core; tldraw's contributions-closed precedent; explicit
+  License section); the legacy Deewan Web README moved verbatim to `app/README.md`.
+- [x] **4 · Static-hosting deploy config** (SHIPPED, ADR 0120) — `_headers` +
+  `_redirects` beside the build output, guarded by `deployConfig.test.ts`; live-verified
+  from the built bundle (app renders, service worker activated and controlling).
+- [x] **5 · Dependency-update hygiene** (SHIPPED, ADR 0121) — `.github/dependabot.yml`
+  (weekly, workspace globs, `@katib/*` grouped; dormant-but-ready while local-only) +
+  fresh `pnpm audit` full and prod both clean, recorded in the ADR.
+
+Out of scope, named: the repo split, any git-history rewrite, the product NAME/trademark
+(owner-only), and the legacy `app/` + `api/` tree itself.

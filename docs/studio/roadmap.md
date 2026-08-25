@@ -21,10 +21,15 @@ from the archived text, which had gone stale: the teleprompter options row SHIPP
 0083/0084, follow-ups in OPEN-QUESTIONS §A8), and `FR-U059`'s preflight report SHIPPED in
 N7 (ADR 0036).
 
-**The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **Two initiatives are adopted and in build: the native mobile shell** (owner directive
-2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) **and the launch-hygiene &
-deployability phase** (owner directive 2026-08-26,
-[ADR 0116](decisions/0116-launch-hygiene-phase.md)) — see the two sections directly
+**The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **The launch-hygiene &
+deployability phase SHIPPED complete 2026-08-26** (ADRs 0116–0121: LICENSE + font-license
+compliance, the Playwright junk untracked, the root README, the `_headers`/`_redirects`
+deploy config live-verified from the built bundle, Dependabot dormant-but-ready; its
+sequenced section is in the archive verbatim; residuals are owner-only — the license
+override §A15 and the NAME question, assessment §11 item 3; the repo split stays open,
+out of scope by ADR 0116). **One initiative remains adopted and in build: the native
+mobile shell** (owner directive
+2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
 below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
 software; what exists to adopt from is further down.
 
@@ -81,34 +86,6 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
-
-## Adopted and in build — launch hygiene & deployability (ADR 0116)
-
-**Goal:** the repository survives a first diligence glance — the deployment assessment's
-§11 item 2 ("clean the house"), adopted by owner directive 2026-08-26. Repo metadata and
-deploy posture only; no product behavior changes. Grounded in ONE batched pass
-([`reference/launch-hygiene-grounding-2026-08-26.md`](reference/launch-hygiene-grounding-2026-08-26.md)
-+ five corpus entries). Five gated, committed units, each with its own ADR:
-
-- [x] **1 · License + font compliance** (SHIPPED, ADR 0117) — explicit "All Rights
-  Reserved" `LICENSE` + `"license": "UNLICENSED"` in the five workspace `package.json`
-  files + the four verbatim SIL OFL texts shipped beside the self-hosted fonts, guarded
-  by `licensing.test.ts`.
-- [x] **2 · Untrack committed junk** (SHIPPED, ADR 0118) — `git rm -r --cached` on
-  `app/e2e/.report` + `app/e2e/.results` (~98 MB) + the matching `.gitignore` lines;
-  history rewrite explicitly out of scope.
-- [x] **3 · The README** (SHIPPED, ADR 0119) — the root README is the studio's real
-  README (five-repo common core; tldraw's contributions-closed precedent; explicit
-  License section); the legacy Deewan Web README moved verbatim to `app/README.md`.
-- [x] **4 · Static-hosting deploy config** (SHIPPED, ADR 0120) — `_headers` +
-  `_redirects` beside the build output, guarded by `deployConfig.test.ts`; live-verified
-  from the built bundle (app renders, service worker activated and controlling).
-- [x] **5 · Dependency-update hygiene** (SHIPPED, ADR 0121) — `.github/dependabot.yml`
-  (weekly, workspace globs, `@katib/*` grouped; dormant-but-ready while local-only) +
-  fresh `pnpm audit` full and prod both clean, recorded in the ADR.
-
-Out of scope, named: the repo split, any git-history rewrite, the product NAME/trademark
-(owner-only), and the legacy `app/` + `api/` tree itself.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

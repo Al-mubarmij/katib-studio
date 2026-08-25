@@ -10,6 +10,129 @@
 ## Entries (2026-08-25 and older, newest first)
 
 
+**2026-08-26 — DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115), docs-only,
+gate green.** The orchestrator's closing pass over the four shipped units. Live, in real
+Chromium against the built app: the un-persisted origin honestly shows "Storage at risk"
+beside the save state (units 1+3 chained end to end); the PWA's manifest, service worker,
+offline reload and writer-clicked update path all verified — including one real defect the
+offline walk caught and fixed forward (`a70c5d4`: the self-hosted fonts, Arabic face
+included, were not precached); the backup engine wrote real timestamped `.ktb` files into
+a chosen folder on every explicit Save, rotated at exactly five, and the bytes parse as
+the real bundle format (verified via an OPFS directory handle standing in for the native
+picker — the true code path, a real filesystem). The assessment's §11 item 1 is marked
+DONE in place; the one owner-only residual is the provisional letterform icon
+(OPEN-QUESTIONS §A14). Records: the ADR 0115 verification addendum + this entry.
+
+**2026-08-26 — DATA-SAFETY UNIT 4 SHIPPED: THE AUTOMATIC `.KTB` SAFETY COPY (ADR 0115),
+gate green.** Fourth and LAST of the four data-safety units (ADR 0111) — the orchestrator,
+not this unit, closes the phase after live verification. Step 0 confirmed the
+orchestrator's own hypothesis: Scrivener's real Backup preferences (checked directly,
+two independent sources) already combine a chosen folder, "back up with each manual
+save", and a small "keep the most recent N" cap as ONE shipped feature — this unit
+transcribes that model onto the File System Access mechanism, corrected from the spec's
+"three-part synthesis" framing. `db.ts` v2→v3 (additive: a new `backupHandle` store, one
+row, the remembered directory handle) and a new one-concern module,
+`backupFolderStore.ts` (permission wrappers, filename/rotation rules reusing
+`ktbArchive.ts`'s own sanitizer, the per-project last-backup record). The engine
+(`StudioProvider.runBackupAfterSave`) rides `save()`'s SAME success branch ADR 0112's
+`persist()` request already uses — cadence = every explicit Save, never a new clock —
+and writes through a NEW `writeKtbToDirectory()` beside `saveKtb()` in `ktbArchive.ts`,
+the exact bytes `file.exportProject` already produces, rotated to the 5 most recent;
+`saveKtb()` itself now returns whether it actually wrote, so a cancelled manual export
+is never mistaken for a protective copy. A write failure is caught and recorded —
+**never surfaced as a save failure**, proven directly with a rejecting mock. Chromium
+only (caniuse-confirmed): Safari/Firefox get an honest, dismissible, once-per-session
+reminder toward the existing manual export instead, gated on a real 7-day staleness
+check, never a fabricated "backed up" claim. `file.backupNow` (label "Back up now" —
+Time Machine's AND, independently confirmed this pass, Scrivener's own label) joins the
+File menu in its own group beside Export/Import. Preferences ▸ Backups goes live: the
+chooser (`showDirectoryPicker`, no custom widget), and the pane's long-standing "no
+backup folder, no backup frequency… deliberately" stance is formally retired — quoted
+verbatim and dated in the ADR — with its still-true half (no autosave, ADR 0011
+untouched) kept. `vocabulary.test.ts` gains a "backup" row (the automatic copy,
+distinct from Save and the manual export; the studio's own pre-existing "crash backup"
+phrase is a different, coexisting sense in the same two homed files). Studio tests
+1648 → 1707 (+59: `backupFolderStore.test.ts` 36, `StudioProvider.backupEngine.test.tsx`
+13, `db.test.ts` 1, `ktbSave.test.ts` +4, `helpContent.test.ts` +3,
+`PreferencesWindow.test.tsx` +2 net); core unchanged at 1101. Full record: ADR 0115.
+
+**2026-08-26 — DATA-SAFETY UNIT 3 SHIPPED: THE HONEST STORAGE SURFACE (ADR 0114), gate
+green.** Third of the four data-safety units (ADR 0111), read-only — no backup engine
+(that is Unit 4, ADR 0115). Three precedents, three already-shipped surfaces extended,
+no new surface class: Google Docs' beside-the-title chrome fact → a new status-bar item
+beside `saveState` (`EditorPage.tsx`, `ed-statusbar-storage`) reading `storagePersisted`
+(ADR 0112) — "Storage protected" / "Storage at risk" / "Storage status unknown", and
+nothing at all while `null` (not yet checked), the same discipline `saveState` already
+follows. The fuller sentence rides the runtime-target item's own `BasisCard` two items
+over — no new tooltip mechanism — and is written ONCE
+(`storagePersistedSentence()`, `storagePersistence.ts`) so the status bar and
+Preferences cannot say different things about the same fact. Counted WITH save-state,
+not as a 7th status-bar slot (ADR 0013 caps it at six) — the same "two facts, one
+question" accounting ADR 0015 already used for the two clocks. Excalidraw's help-area
+disclaimer → the existing Saving/history/backups Help page gains the Safari nuance by
+name (a home-screen install's own seven-day counter, not blanket immunity — the corpus's
+verified WebKit wording) and the persistent/best-effort explanation, rather than a new
+page. draw.io's at-the-decision-point warning → Preferences ▸ Backups gains three fact
+rows in its existing `<dl>` shape: the same persisted-state sentence, a plain
+`estimate()` reading ("N MB used, of about M GB available", never a percentage/bar —
+ADR 0004), and automatic backups stated as an honest absence (none yet; the manual
+`.ktb` export is the protection today). The pane's standing "no backup folder,
+deliberately" prose is left untouched on purpose — superseded by ADR 0115, not this
+unit — and the resulting tension (two adjacent facts saying almost the same thing for
+different reasons) is named in the ADR, not smoothed over. `estimate()` is read locally
+in the pane (no new provider state — nothing else consumes it). No vocabulary row
+("storage"/"protected"/"used" are ordinary words, not a second meaning of a reserved
+one; "backup" stays informal until Unit 4 makes it a real feature); both `EditorPage.tsx`
+and `PreferencesWindow.tsx`'s `Precedent:` lines extended to cite the corpus entry.
+Studio tests 1620 → 1648 (+10 `storagePersistence.test.ts`, +7
+`StorageStatusItem.test.tsx`, +7 `PreferencesWindow.test.tsx`, +4 `helpContent.test.ts`);
+core unchanged at 1101. Full record: ADR 0114.
+
+**2026-08-25 — DATA-SAFETY UNIT 2 SHIPPED: PWA INSTALLABILITY (ADR 0113), gate green.**
+Second of the four data-safety units (ADR 0111), built on ADR 0112. `vite-plugin-pwa`
+(`generateSW`, `registerType: 'prompt'`) ships a manifest (`app/webManifest.ts`: name
+"Katib Studio", short_name "Katib" — a technical field, not a branding decision —
+standalone display, the Warraq paper token `#F6F3EC` for both colors) and a service
+worker precaching the app shell, plus a Google-Fonts runtime-caching recipe with
+`CacheableResponsePlugin` restricted to status 200 only (a real Workbox caching bug the
+corpus cites). The four PNGs already in `public/` — a Fraunces "K" in the paper ink
+token, EXPLICITLY PROVISIONAL, the real mark an owner call — became the manifest's
+icons plus `apple-touch-icon.png` (its own `<link>`, since the plugin injects the
+manifest link but not that one). A new `shared/pwa/registerStudioSw.ts` isolates the
+one `virtual:pwa-register` import; `StudioProvider` registers it on mount (same seam as
+ADR 0112's boot check, same testability reason) and posts ONE sticky notice — "A new
+version of Katib Studio is ready." / "Reload to update" — when a worker is waiting,
+never reloading on its own (ADR 0003/0011). WebKit's 7-day rule is recorded precisely:
+an installed app gets its OWN usage counter, reset by use, not blanket immunity.
+`workbox-window` needed adding as an explicit devDependency (pnpm's strict linking, a
+build-tooling fix, not a design choice). No vocabulary/precedent/pattern row needed
+(checked, not assumed). Studio tests 1608 → 1620 (+4 manifest, +3 wrapper, +5 provider
+wiring); core unchanged at 1101. Live browser verification (SW registering and
+controlling, manifest served, offline reload) follows as a dated ADR addendum — this
+unit's own gate proves build + config + wiring only. Full record: ADR 0113.
+
+**2026-08-25 — DATA-SAFETY UNIT 1 SHIPPED: PERSISTENT STORAGE + THE FULL-STORAGE ANSWER
+(ADR 0112), gate green.** First of the four data-safety units (ADR 0111). A new
+`shared/persistence/storagePersistence.ts` wraps `navigator.storage`'s `persisted()`
+(silent) and `persist()` (may prompt, Firefox) behind a `boolean | 'unsupported'` type, so
+"the browser has no Storage Manager API" is never confused with "checked and denied".
+`StudioProvider` reads it silently on boot (a mount-time effect, chosen over `main.tsx` for
+a testable seam) and makes the one possibly-prompting request from `save()`'s success path
+— the writer's first explicit Save, a real gesture, per web.dev's/Dexie's own timing
+guidance — fire-and-forget so a slow Firefox dialog can never hold up the Save button.
+Gated to once per app lifetime by a `katib.storage.persistRequested` localStorage flag
+(open to owner override); a fresh `persisted()` re-check answers the boot-race the spec
+named; a denial is recorded honestly as `false` and never re-asked. Quota resilience rides
+the same save path: `catch {` became `catch (err) {`, and a `DOMException` named
+`QuotaExceededError` now gets its own specific notice (storage is full, the save did not
+go through, use File > "Copy this project to a file (.ktb)…" to protect the work) while
+every other failure keeps the generic text. `indexeddbRepo.ts` needed no change — the
+error already propagated untouched. No vocabulary/precedent/pattern row needed (checked,
+not assumed). Studio tests 1588 → 1608 (+12 `storagePersistence.test.ts`, +8
+`StudioProvider.storagePersistence.test.tsx`); core unchanged at 1101. Full record: ADR
+0112.
+
+
 **2026-08-25 — MOBILE EDITING PHASE 6a SHIPPED (ADR 0110), gate green, desktop untouched.** The
 safe, verifiable slice of Phase 6: prose virtual-keyboard input hints (AC-4.5). The manuscript's
 contenteditable root now carries `autocapitalize="sentences"` + `enterkeyhint="enter"` — via the
