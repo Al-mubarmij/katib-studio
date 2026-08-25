@@ -21,8 +21,39 @@ from the archived text, which had gone stale: the teleprompter options row SHIPP
 0083/0084, follow-ups in OPEN-QUESTIONS §A8), and `FR-U059`'s preflight report SHIPPED in
 N7 (ADR 0036).
 
-**Nothing is currently authorized to build.** A new unit needs the owner to adopt it
-(ADR 0006), checked against working software. What exists to adopt FROM is below.
+**One initiative is now adopted and in build: the native mobile shell** (owner directive
+2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
+below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
+software; what exists to adopt from is further down.
+
+## Adopted and in build — the native mobile shell (ADR 0110)
+
+**Goal:** make the phone experience feel NATIVE and touch-first while staying recognizably
+the same studio, WITHOUT changing or breaking the desktop version. Grounded first in three
+research passes (SHELL · TOUCH · EDITING, `research/` INDEX) and a written acceptance-criteria
+spec, [`reference/mobile-ux-acceptance-criteria-2026-08-25.md`](reference/mobile-ux-acceptance-criteria-2026-08-25.md),
+which is the binding acceptance bar. Every phase is one or more committed, gated, desktop-safe
+units, each citing its precedent; broad features decompose (the infra-stall rule). The desktop
+version is untouched as a property of the branching mechanism (touch behind `pointer: coarse`,
+layout behind a width breakpoint — neither can match a full-width mouse desktop).
+
+- [ ] **1 · Foundation seam** — the desktop-safe branch (`pointer: coarse` + width breakpoint),
+  `viewport-fit=cover` + safe-area tokens, `overscroll-behavior` guards, a 44px coarse-pointer
+  target baseline. No visible restructure; proves desktop untouched (AC-0.1, AC-1.x, AC-5.1, AC-6.1).
+- [ ] **2 · Front door** — fix the broken library cards on phone: title stacks over actions,
+  actions reachable without hover (AC-5.1/5.2).
+- [ ] **3 · The shell** — bottom navigation + single-surface Canvas + a mobile top bar,
+  replacing the naive vertical stack (AC-2.1/2.2, AC-8.1).
+- [ ] **4 · Summonable panels** — Inspector and Shelf as non-modal sheets; status-bar overflow
+  resolved (AC-2.3/2.4).
+- [ ] **5 · Commands** — the three-tier overflow ("More") sheet reading the command registry
+  (AC-3.x).
+- [ ] **6 · Editing** — the keyboard accessory bar (reusing `FormattingToolbar`), Visual-Viewport
+  keyboard avoidance, prose input attributes, and the REAL-DEVICE Android pass for the
+  ProseMirror marks+IME risk (AC-4.x; the Android test is a standing obligation, HANDOFF).
+- [ ] **7 · RTL pass** — verify every mobile surface in an Arabic UI (AC-7.x).
+- [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
+  the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

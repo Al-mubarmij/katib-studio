@@ -22,10 +22,15 @@
 
 ## Stop boundary — live
 
-- **Nothing is currently authorized.** Phases 0–5, N1–N8, N9, N10, the de-personalization
-  pass and the finishing batches through P13 are all shipped history; each unit's record
-  is its ADR. A new phase needs the owner to adopt it first (ADR 0006), checked against
-  working software.
+- **One initiative is authorized and in build: the native mobile shell** (owner directive
+  2026-08-25, ADR 0110). It is grounded and its acceptance criteria are written
+  (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`); the phased build (roadmap
+  "Adopted and in build") follows, each phase a committed, gated, desktop-safe unit. The
+  hard rule for every mobile unit: **desktop is untouched** (touch behind `pointer: coarse`,
+  layout behind a width breakpoint — neither matches a full-width mouse desktop), and every
+  new mobile surface cites a precedent. Everything ELSE below is shipped history — Phases
+  0–5, N1–N8, N9, N10, the de-personalization pass and the finishing batches through P13 —
+  and a NEW, non-mobile phase still needs the owner to adopt it first (ADR 0006).
 - **What remains is owner decisions and named polish, tracked in
   [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md)** (raise §A items early in a session, not at
   the end): the P7 rundown view's placement; the Shelf→Panel rename (blocked, §A11); the
@@ -41,6 +46,25 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-25 — NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110), docs-only, gate green.**
+Owner directive: make the studio native on a phone, still recognizably the studio, without
+breaking desktop — research first, then define the acceptance criteria, then build. Three
+concurrent Sonnet discovery passes were run and written to the corpus AS THEY LANDED
+(`research/mobile-app-shell-and-navigation.md`, `…/touch-targets-gestures-and-responsive-strategy.md`,
+`…/mobile-text-editing-and-rtl.md`), each citing Apple HIG, Material 3, WCAG 2.2, MDN and
+named real apps directly. Synthesised into a binding acceptance-criteria spec
+(`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, 30+ testable criteria) and ADR 0110,
+which reconciles the mobile shell with the studio's own laws (ADR 0013 five containers —
+same areas, one at a time; ADR 0003 non-modal — sheets are non-modal summoned chrome, not
+modes; ADR 0046 precedents; ADR 0002 feature-availability — the shell is a rendering concern,
+not pack data). The shape decided, grounded: Canvas is the default full-screen surface; a
+bottom `<nav>` (not `role="tab"`) switches the five areas; Inspector/Shelf become non-modal
+"peek" sheets; the menu bar redistributes by frequency into a grouped "More" overflow;
+formatting becomes a keyboard accessory bar reusing `FormattingToolbar`; keyboard avoidance
+via the Visual Viewport API. Desktop untouched is a property of the branch (`pointer: coarse`
++ width breakpoint). A standing real-device obligation is recorded (ProseMirror marks + Android
+IME). No code changed; this unit is the grounded plan. Full record: ADR 0110 + the AC spec.
 
 **2026-08-24 — .KTB EXPORT/IMPORT FIXED AT THE RULE (ADR 0012 addendum), gate green.**
 Owner report: a project copy exported as `.ktb` failed import as "not valid JSON". The
