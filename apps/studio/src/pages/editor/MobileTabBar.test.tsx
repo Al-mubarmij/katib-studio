@@ -97,6 +97,13 @@ describe('the single-surface shell CSS (ADR 0110 Phase 3)', () => {
     expect(block).toMatch(/\.ed-statusbar\s*\{\s*display:\s*none/)
   })
 
+  it('lets the top-bar title truncate instead of running off the edge (Phase 5)', () => {
+    const block = mediaBlock(EDITOR_CSS, '@media (max-width: 37.5rem)')
+    expect(block).toMatch(/\.ed-project-name\s*\{[^}]*flex:\s*1/)
+    // the desktop-only promise strip stands down so the name + controls fit
+    expect(block).toContain('.promise-strip')
+  })
+
   it('fixes the bottom nav to the foot of the viewport, clear of the home indicator', () => {
     expect(BAR_CSS).toMatch(/\.mobile-tabbar\s*\{[\s\S]*position:\s*fixed/)
     expect(BAR_CSS).toContain('env(safe-area-inset-bottom)')
