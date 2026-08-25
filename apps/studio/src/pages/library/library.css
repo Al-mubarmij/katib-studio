@@ -592,3 +592,58 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
+
+/* ---- Mobile: the row card on a phone (ADR 0110 Phase 2) ------------------
+   Precedent: reference/mobile-ux-acceptance-criteria-2026-08-25.md (AC-5.1/5.2) +
+   research/touch-targets-and-responsive-strategy.md. The card is a horizontal flex row
+   (name | hover-revealed actions) — good with a mouse and room, but at phone width the
+   actions squeeze the name until a long Arabic title wraps one letter per line, and the
+   hover-reveal is unreachable on a touch screen. Three grounded, desktop-safe moves, each
+   on its own gate (AC-1.1): STACK on width, REVEAL on narrow-OR-touch, size TARGETS on
+   coarse pointer. A wide mouse desktop matches none of these queries, so it is unchanged. */
+
+/* Stack: the name block full width on top, actions across the row below. WIDTH only — a
+   wide touch tablet keeps the horizontal card. 37.5rem is Material's Compact upper bound
+   (600px), the studio's phone/compact line (research/…responsive-strategy §5). */
+@media (max-width: 37.5rem) {
+  .doc-row,
+  .project-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--w-space-2);
+  }
+  /* was margin-inline-start: auto, to push the cluster to the right of a row; the actions
+     own their own full-width row now, so the auto-margin has no work to do. */
+  .project-actions {
+    margin-inline-start: 0;
+  }
+}
+
+/* Reveal the quiet actions where there is no hover to reveal them (touch) OR where the
+   card has stacked (narrow) and they cost no horizontal space. `,` is OR in a media query.
+   Keyboard reach was never gated; this restores the mouse-hover affordance to those two
+   contexts only, leaving the wide mouse desktop's hover-to-reveal intact. */
+@media (max-width: 37.5rem), (pointer: coarse) {
+  .doc-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .project-actions .icon-btn:not(.icon-btn--primary) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Comfortable touch targets on a coarse pointer — the 44px shared token (AC-5.1). min-*,
+   so a button only ever grows to meet the floor; the word-labelled project actions keep
+   their content width. The `.project-actions .icon-btn` line is needed because that
+   selector already sets its own min-inline-size and would otherwise win on specificity. */
+@media (pointer: coarse) {
+  .icon-btn {
+    min-inline-size: var(--w-touch-target);
+    min-block-size: var(--w-touch-target);
+  }
+  .project-actions .icon-btn {
+    min-inline-size: var(--w-touch-target);
+  }
+}
