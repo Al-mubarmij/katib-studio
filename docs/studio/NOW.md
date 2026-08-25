@@ -22,8 +22,12 @@
 
 ## Stop boundary — live
 
-- **One initiative is authorized and in build: the native mobile shell** (owner directive
-  2026-08-25, ADR 0110). It is grounded and its acceptance criteria are written
+- **Two initiatives are authorized. (1) The data-safety readiness phase** (owner directive
+  2026-08-25, ADR 0111): persistent storage, PWA installability, the honest storage surface,
+  and the automatic `.ktb` safety copy — four gated units (ADRs 0112–0115), built from the
+  committed grounding spec (`reference/data-safety-grounding-2026-08-25.md`), decisions
+  recorded with an open-to-owner-override note rather than asked. **(2) The native mobile
+  shell** (owner directive 2026-08-25, ADR 0110). It is grounded and its acceptance criteria are written
   (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`); the phased build (roadmap
   "Adopted and in build") follows, each phase a committed, gated, desktop-safe unit. The
   hard rule for every mobile unit: **desktop is untouched** (touch behind `pointer: coarse`,
@@ -46,6 +50,21 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-25 — DATA-SAFETY PHASE ADOPTED + GROUNDED (ADR 0111), docs-only, gate green.** Owner
+directive: close the #1 pre-launch risk (deployment assessment §8.1/§8.3, §11.1) — the studio is
+local-first and a writer's only copy can silently vanish (Safari's 7-day eviction; clearing site
+data; no manifest/service worker/`storage.persist()`). ONE batched grounding pass ran corpus-first
+and wrote its findings as they landed: `research/local-first-data-safety.md` (sources, dates,
+honest confidence — including the corrected finding that Excalidraw does NOT call `persist()`,
+and that the WebKit exemption is a per-app seven-day usage counter, not blanket immunity) and the
+binding build spec `reference/data-safety-grounding-2026-08-25.md` (per feature: the real pattern,
+the exact shipped control to reuse file:line, the schema change, the guard obligations). Four
+units follow, each gated + committed with its own ADR: 0112 persistent storage + quota answer ·
+0113 PWA installability (interim letterform icon, provisional — the real mark stays an owner
+call) · 0114 honest storage surface · 0115 automatic `.ktb` safety copy (reconciles ADR 0011 —
+a safety copy riding the explicit Save, never autosave; supersedes the Preferences pane's "no
+backup folder" stance with a dated note). Full record: ADR 0111.
 
 **2026-08-25 — MOBILE EDITING PHASE 6a SHIPPED (ADR 0110), gate green, desktop untouched.** The
 safe, verifiable slice of Phase 6: prose virtual-keyboard input hints (AC-4.5). The manuscript's

@@ -80,6 +80,30 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
+## Adopted and in build — data-safety readiness (ADR 0111)
+
+**Goal:** a writer's work must survive their browser — close the #1 pre-launch risk (deployment
+assessment §8.1/§8.3, §11.1: Safari's 7-day eviction, clear-site-data loss, no
+manifest/service-worker/`storage.persist()`) before anything is public. Owner-directed
+2026-08-25; grounded first in ONE batched pass
+([`reference/data-safety-grounding-2026-08-25.md`](reference/data-safety-grounding-2026-08-25.md),
+the binding build spec, with sources in `research/local-first-data-safety.md`). Four gated,
+committed units in the spec's dependency order, decisions recorded open-to-owner-override:
+
+- [ ] **1 · Persistent storage + the full-storage answer** (ADR 0112) — silent `persisted()`
+  boot check; ONE `persist()` request tied to the first explicit Save; `QuotaExceededError`
+  named and answered with a specific, actionable notice on the durable save path.
+- [ ] **2 · PWA installability** (ADR 0113) — `vite-plugin-pwa` (`generateSW`), minimal honest
+  manifest, `registerType: 'prompt'` riding the one notice system (an update never silently
+  replaces the page); interim letterform icon, explicitly provisional.
+- [ ] **3 · Honest storage surface** (ADR 0114) — status-bar fact beside save state, a Help
+  topic in plain language (Safari's counter named), Preferences ▸ Backups gains real facts
+  (ADR 0004: labeled values, no fake reassurance).
+- [ ] **4 · Automatic `.ktb` safety copy** (ADR 0115) — writer-chosen remembered folder (File
+  System Access), written with each explicit Save, small rotation; honest reminder-toward-export
+  fallback on Safari/Firefox. Reconciles ADR 0011 (safety copy ≠ autosave); supersedes the
+  Preferences pane's "no backup folder" stance with a dated note.
+
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 
 - **The P7 rundown view** (the one unshipped piece of P7 and of the adopted Atlas set) —
