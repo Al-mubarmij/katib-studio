@@ -47,6 +47,25 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-25 — MOBILE SHELL PHASES 4a · 5 · 7 SHIPPED/VERIFIED (ADR 0110), gate green, desktop
+untouched.** The native mobile shell continues. **P4a** (`a38ddfa`): the cross-area jump gap
+Phase 3 left is closed — every Shelf/Inspector jump (findings, comments, source links, screen
+notes, keyword locate) now brings the stage back on a phone, landing the writer on the manuscript.
+(P4b — the non-modal peek SHEET for Inspector/Shelf — stays deferred with reasons, ADR 0008:
+full-surface works and reads native, and drag physics aren't harness-verifiable.) **P5a**
+(`0975627`): the project-bar title truncates instead of running off the edge; Hand off stays
+reachable. **P5b** (`2f0f62d`): the desktop menu bar collapses on a phone to a single "Menu"
+overflow — a scrimmed bottom sheet of the SAME commands, still grouped by their original category
+(Apple's grouping rule + Google Docs mobile), run from the same `commands.ts` registry
+(`MobileMenu`); the desktop `MenuBar` is untouched (AC-3.x). **P7 RTL** (this commit, docs-only):
+verified live — at 375px with `dir=rtl` every mobile surface mirrors correctly because all were
+built with LOGICAL properties (inset-inline, padding-inline, flex): the bottom nav reverses (Write
+becomes rightmost), the top bar and formatting toolbar mirror, the Menu button moves right. No
+code was needed; the studio's own Arabic UI-chrome (bilingual chrome, `FR-U216`) is a later-bucket
+item, so the surfaces are RTL-READY, not yet shown in Arabic. Status-bar readouts still need a
+mobile home (folds into a later polish pass with P4b). **Next: P6 editing** — the keyboard
+accessory bar + Visual-Viewport keyboard avoidance + the real-device Android marks/IME pass.
+
 **2026-08-25 — MOBILE SHELL PHASES 1–3 SHIPPED (ADR 0110), gate green, desktop untouched.**
 Three committed, verified, desktop-safe units built from the acceptance criteria. **P1
 Foundation** (`eb8f5c6`): `viewport-fit=cover` + `env(safe-area-inset-*)` on `.app-shell`,

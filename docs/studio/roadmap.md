@@ -64,7 +64,12 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
 - [ ] **6 · Editing** — the keyboard accessory bar (reusing `FormattingToolbar`), Visual-Viewport
   keyboard avoidance, prose input attributes, and the REAL-DEVICE Android pass for the
   ProseMirror marks+IME risk (AC-4.x; the Android test is a standing obligation, HANDOFF).
-- [ ] **7 · RTL pass** — verify every mobile surface in an Arabic UI (AC-7.x).
+- [x] **7 · RTL pass** (VERIFIED live, no code) — at 375px with `dir=rtl` every mobile surface
+  mirrors correctly because all were built with LOGICAL properties (inset-inline, padding-inline,
+  flex): the bottom nav reverses order (Write becomes rightmost), the top bar mirrors, the Menu
+  button moves to the right, the formatting toolbar mirrors (AC-7.x). No code was needed. The
+  studio's own Arabic UI-chrome (bilingual chrome, `FR-U216`) remains a later-bucket item, so
+  there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
