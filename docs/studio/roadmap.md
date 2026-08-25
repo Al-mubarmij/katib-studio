@@ -100,9 +100,9 @@ deploy posture only; no product behavior changes. Grounded in ONE batched pass
 - [x] **3 · The README** (SHIPPED, ADR 0119) — the root README is the studio's real
   README (five-repo common core; tldraw's contributions-closed precedent; explicit
   License section); the legacy Deewan Web README moved verbatim to `app/README.md`.
-- [ ] **4 · Static-hosting deploy config** (ADR 0120) — `_headers` + `_redirects` beside
-  the build output; live verification that the built app loads and the service worker
-  registers.
+- [x] **4 · Static-hosting deploy config** (SHIPPED, ADR 0120) — `_headers` +
+  `_redirects` beside the build output, guarded by `deployConfig.test.ts`; live-verified
+  from the built bundle (app renders, service worker activated and controlling).
 - [ ] **5 · Dependency-update hygiene** (ADR 0121) — `.github/dependabot.yml`
   (dormant-but-ready while local-only) + a fresh `pnpm audit` recorded honestly.
 

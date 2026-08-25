@@ -53,6 +53,18 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — LAUNCH-HYGIENE UNIT 4 SHIPPED: THE STATIC-HOST DEPLOY CONFIG
+(ADR 0120), gate green + live-verified.** Fourth of the five units (ADR 0116).
+`apps/studio/public/_headers` + `_redirects` — the host-agnostic pair Netlify and
+Cloudflare Pages both read, transcribed comment-free from vite-plugin-pwa's own deploy
+docs: `sw.js`/`index.html` never long-cached (a stale SW wedges updates), hashed
+`assets/*` immutable, the manifest's content type, and the one-line SPA fallback (shipped
+unconditionally by every official example, router or not). No `vercel.json` (no host
+chosen), no `vite.config.ts` change (ADRs 0113/0115 own it). Verified live from the BUILT
+output: app renders, SW registered → activated → CONTROLLING the page, both files served
+beside the bundle. Guard: `deployConfig.test.ts` (+2). Studio tests 1718 → 1720. Full
+record: ADR 0120.
+
 **2026-08-26 — LAUNCH-HYGIENE UNIT 3 SHIPPED: THE ROOT README DESCRIBES THE PRODUCT THAT
 LIVES HERE (ADR 0119), gate green.** Third of the five units (ADR 0116). The legacy Deewan
 Web README moved VERBATIM to `app/README.md` (`git mv`, history follows); the root

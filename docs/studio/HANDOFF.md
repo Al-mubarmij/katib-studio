@@ -33,5 +33,6 @@ The LIVE stop boundary is [`NOW.md`](NOW.md)'s "Stop boundary" section — one f
 ## Run and verify
 
 - Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
+- Production bundle: `pnpm --filter @katib/studio build` → `apps/studio/dist/` (static; the PWA files plus the `_headers`/`_redirects` deploy config, ADR 0120); serve it locally with `pnpm --filter @katib/studio preview`.
 - Targeted checks: `pnpm --filter @katib/studio typecheck`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio test`; core: `pnpm --filter @katib/core test`.
 - Do not use root `npm install`; Studio uses pnpm. When browser access is available, verify in a fresh tab.
