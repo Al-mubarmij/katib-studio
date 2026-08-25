@@ -8,6 +8,11 @@
    reason, one file over (F6, C-047). */
 @import './scrollport.css';
 
+/* The app-wide mobile/touch foundation — the touch-target token and the coarse-pointer
+   gesture guards (ADR 0110 Phase 1). Imported once here beside the other cross-screen
+   sheets; every rule inside is gated so the desktop is untouched. */
+@import './mobile.css';
+
 /* The two studio windows (Preferences and Help) belong to neither screen — they open
    over the library and over the editor alike — so their sheet is imported here beside
    the palette's rather than into a screen's own stylesheet. */
@@ -59,6 +64,13 @@ code {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* Keep all chrome and content clear of notches and the home-indicator strip when the
+     page draws edge-to-edge on a phone (viewport-fit=cover, index.html). box-sizing is
+     border-box, so the padding insets the content within the 100dvh rather than growing
+     past it. env() is 0 with no cutout, so the desktop and non-notched phones are
+     unchanged — the inset and the cover opt-in ship together (ADR 0110 Phase 1, AC-6.1). */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 .app-shell__view {

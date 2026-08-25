@@ -1,0 +1,39 @@
+/*
+ * Mobile foundation — the app-wide touch/mobile seam (ADR 0110, Phase 1).
+ * Grounding: reference/mobile-ux-acceptance-criteria-2026-08-25.md and the three
+ * research/mobile-*.md corpus entries (SHELL · TOUCH · EDITING, checked 2026-08-25).
+ *
+ * This file holds ONLY the app-wide foundation: a touch-target token surfaces apply, and
+ * the touch-only guards that stop the mobile browser's own gestures from stealing the
+ * studio's scrolling/swiping. Surface-specific mobile rules (the bottom nav, the sheets,
+ * the accessory bar) live in each surface's own scoped stylesheet under the same gates.
+ *
+ * DESKTOP IS UNTOUCHED, BY THE MECHANISM (AC-0.1): every rule here is gated behind
+ * `@media (pointer: coarse)`, which structurally cannot match a mouse-and-keyboard desktop
+ * (research/touch-targets-and-responsive-strategy, §2) — so it is a property of the
+ * selector, not of testing. Two axes, never mixed (AC-1.1): layout SHAPE keys on viewport
+ * WIDTH; touch AFFORDANCES key on POINTER. The safe-area insets the shell pads by
+ * (styles.css) are a third, self-neutralising case — env() is 0 with no cutout, so desktop
+ * and non-notched phones are unchanged with no gate needed.
+ */
+
+/* The minimum comfortable touch target — Apple's default and WCAG 2.5.5 AAA both land on
+   44px (Material is 48dp); the ~44–48 figure three sources converge on (TOUCH §1). It is a
+   TOKEN, applied per surface under `@media (pointer: coarse)`, never a blanket rule — so it
+   can never change a control the mouse desktop is using (AC-5.1). */
+:root {
+  --w-touch-target: 44px;
+}
+
+/* Touch-only gesture guards (AC-5.4). `overscroll-behavior: contain` is the one web-native
+   lever that stops a scroll at the top/edge of the app from chaining into the mobile
+   browser's own pull-to-refresh or edge-swipe back-navigation (Chrome for Developers, via
+   TOUCH §4). Gated on coarse pointer, so a trackpad/mouse desktop's scroll behaviour is
+   provably unchanged. */
+@media (pointer: coarse) {
+  html,
+  body,
+  .app-shell__view {
+    overscroll-behavior: contain;
+  }
+}

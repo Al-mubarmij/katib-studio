@@ -7,7 +7,11 @@
 <html lang="en" dir="ltr" data-theme="paper">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover lets the app draw edge-to-edge on a phone so the safe-area
+         insets become live; the shell pads by env(safe-area-inset-*) to keep chrome clear
+         of notches and the home indicator (ADR 0110 Phase 1; app/mobile.css). No effect on
+         desktop, which has no cutouts. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Katib Studio</title>
     <!--
