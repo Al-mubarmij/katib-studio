@@ -22,12 +22,11 @@
 
 ## Stop boundary — live
 
-- **Two initiatives are authorized. (1) The data-safety readiness phase** (owner directive
-  2026-08-25, ADR 0111): persistent storage, PWA installability, the honest storage surface,
-  and the automatic `.ktb` safety copy — four gated units (ADRs 0112–0115), built from the
-  committed grounding spec (`reference/data-safety-grounding-2026-08-25.md`), decisions
-  recorded with an open-to-owner-override note rather than asked. **(2) The native mobile
-  shell** (owner directive 2026-08-25, ADR 0110). It is grounded and its acceptance criteria are written
+- **The data-safety readiness phase is COMPLETE (2026-08-26, ADRs 0111–0115)** — all four
+  units shipped, gated, and live-verified (the assessment's §11 item 1 is marked done in
+  place). Its one residual is owner-only: the provisional letterform app icon
+  (OPEN-QUESTIONS §A14). **One initiative remains authorized and in build: the native
+  mobile shell** (owner directive 2026-08-25, ADR 0110). It is grounded and its acceptance criteria are written
   (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`); the phased build (roadmap
   "Adopted and in build") follows, each phase a committed, gated, desktop-safe unit. The
   hard rule for every mobile unit: **desktop is untouched** (touch behind `pointer: coarse`,
@@ -50,6 +49,19 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115), docs-only,
+gate green.** The orchestrator's closing pass over the four shipped units. Live, in real
+Chromium against the built app: the un-persisted origin honestly shows "Storage at risk"
+beside the save state (units 1+3 chained end to end); the PWA's manifest, service worker,
+offline reload and writer-clicked update path all verified — including one real defect the
+offline walk caught and fixed forward (`a70c5d4`: the self-hosted fonts, Arabic face
+included, were not precached); the backup engine wrote real timestamped `.ktb` files into
+a chosen folder on every explicit Save, rotated at exactly five, and the bytes parse as
+the real bundle format (verified via an OPFS directory handle standing in for the native
+picker — the true code path, a real filesystem). The assessment's §11 item 1 is marked
+DONE in place; the one owner-only residual is the provisional letterform icon
+(OPEN-QUESTIONS §A14). Records: the ADR 0115 verification addendum + this entry.
 
 **2026-08-26 — DATA-SAFETY UNIT 4 SHIPPED: THE AUTOMATIC `.KTB` SAFETY COPY (ADR 0115),
 gate green.** Fourth and LAST of the four data-safety units (ADR 0111) — the orchestrator,

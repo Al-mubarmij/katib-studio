@@ -284,3 +284,34 @@ commit the feature that supersedes it ships.
   `PreferencesWindow.test.tsx` (+2, net: the retired-prose test rewritten, three new
   reachable-state tests added, two now-stale ADR-0114-era tests removed). Studio tests
   1648 → 1707; core unchanged at 1101.
+
+## Addendum — live verification (2026-08-26, orchestrator, real Chromium via `vite preview`)
+
+The walkthrough this unit's own gate could not perform was run immediately after the
+commit, against the built `dist/` on `:4173`. Because a native OS folder-picker dialog
+sits outside any page automation, `showDirectoryPicker` was shimmed to return a REAL
+`FileSystemDirectoryHandle` from the origin-private file system (OPFS) — the same
+interface, real `createWritable` writes, native `queryPermission` — so everything from
+the button click down ran the true code path against a real filesystem:
+
+- **Chooser**: Preferences ▸ Backups' "Choose a backup folder…" connected the folder;
+  the fact row read *Connected to "backup-test". No backup written yet.* with Change… /
+  Stop backing up beside it.
+- **Engine**: each explicit File ▸ Save wrote a real `.ktb` into the folder —
+  timestamped, project-named (`YouTube video — 2026-08-25 21-36-26.ktb`, …).
+- **Rotation**: after more saves than the cap, the folder held EXACTLY five files and
+  the oldest two had been pruned — verified by enumerating the directory before and
+  after two further saves (count stayed 5, the oldest name advanced).
+- **The bytes are the real format**: a backup file parsed as JSON with the `.ktb`
+  bundle's own shape (`app`, `appVersion`, `ktbFormatVersion`, `project`, `documents`,
+  `cuts`, `materials`, `savedLines`).
+- **File ▸ Back up now** sits beside the manual-export pair and posted *Backed up to
+  "backup-test".*; the Preferences fact then read *Last backup: 8/26/2026, 1:37:43 AM
+  to "backup-test".*
+- **Not live-verifiable here, stated honestly**: the Safari/Firefox reminder fallback
+  (this Chromium has the API; the unsupported path is jsdom-covered), a real
+  Firefox `persist()` prompt, and a genuine quota-full save (the QuotaExceededError
+  branch is test-covered). These stand on their tests, not on a live sighting.
+
+The test data (the OPFS folder and the preview origin's IndexedDB/localStorage) was
+removed after the walkthrough.

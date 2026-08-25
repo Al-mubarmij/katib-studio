@@ -178,7 +178,7 @@ Three separate questions hide in this one.
 
 ## 11. What I would do next, in order
 
-1. **Make data safe** (PWA manifest + service worker + `storage.persist()`, automatic `.ktb` backups). One week. Nothing public before this.
+1. **Make data safe** (PWA manifest + service worker + `storage.persist()`, automatic `.ktb` backups). One week. Nothing public before this. — **DONE, 2026-08-26 (ADRs 0111–0115):** `persist()` requested on the first explicit Save and surfaced honestly; installable PWA with a working offline service worker (live-verified, including an offline reload and the update path); an automatic rotating `.ktb` safety copy to a writer-chosen folder (Scrivener's own model on the File System Access API, live-verified) with an honest reminder fallback on Safari/Firefox; the storage-status surface; `QuotaExceededError` named and answered. One residual is owner-only: the app icon is a provisional letterform (OPEN-QUESTIONS §A14).
 2. **Clean the house**: own repo for the studio, LICENSE + OFL texts, zips out, Dependabot on. Two days.
 3. **Resolve the name.** Trademark search; probably rename.
 4. **Put it in front of ten Arabic-speaking creators** who write scripts, for one real video each. Watch, don't pitch. This is the whole game for the next two months.

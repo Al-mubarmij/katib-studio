@@ -21,7 +21,7 @@ from the archived text, which had gone stale: the teleprompter options row SHIPP
 0083/0084, follow-ups in OPEN-QUESTIONS §A8), and `FR-U059`'s preflight report SHIPPED in
 N7 (ADR 0036).
 
-**One initiative is now adopted and in build: the native mobile shell** (owner directive
+**The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **One initiative remains adopted and in build: the native mobile shell** (owner directive
 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
 below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
 software; what exists to adopt from is further down.
@@ -79,35 +79,6 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
-
-## Adopted and in build — data-safety readiness (ADR 0111)
-
-**Goal:** a writer's work must survive their browser — close the #1 pre-launch risk (deployment
-assessment §8.1/§8.3, §11.1: Safari's 7-day eviction, clear-site-data loss, no
-manifest/service-worker/`storage.persist()`) before anything is public. Owner-directed
-2026-08-25; grounded first in ONE batched pass
-([`reference/data-safety-grounding-2026-08-25.md`](reference/data-safety-grounding-2026-08-25.md),
-the binding build spec, with sources in `research/local-first-data-safety.md`). Four gated,
-committed units in the spec's dependency order, decisions recorded open-to-owner-override:
-
-- [x] **1 · Persistent storage + the full-storage answer** (SHIPPED this commit — ADR
-  0112) — silent `persisted()` boot check; ONE `persist()` request tied to the first
-  explicit Save; `QuotaExceededError` named and answered with a specific, actionable
-  notice on the durable save path.
-- [x] **2 · PWA installability** (SHIPPED this commit — ADR 0113) — `vite-plugin-pwa`
-  (`generateSW`), minimal honest manifest, `registerType: 'prompt'` riding the one notice
-  system (an update never silently replaces the page); interim letterform icon,
-  explicitly provisional.
-- [x] **3 · Honest storage surface** (SHIPPED this commit — ADR 0114) — status-bar fact
-  beside save state, a Help topic in plain language (Safari's counter named), Preferences ▸
-  Backups gains real facts (ADR 0004: labeled values, no fake reassurance).
-- [x] **4 · Automatic `.ktb` safety copy** (SHIPPED this commit — ADR 0115) — writer-chosen
-  remembered folder (File System Access), written with each explicit Save, small rotation;
-  honest reminder-toward-export fallback on Safari/Firefox. Reconciles ADR 0011 (safety copy
-  ≠ autosave); supersedes the Preferences pane's "no backup folder" stance with a dated note.
-  Step 0 confirmed the model against Scrivener's own real Backup preferences. All four units
-  of this phase are now built; the phase itself is closed by the orchestrator after live
-  browser verification, not by this row.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

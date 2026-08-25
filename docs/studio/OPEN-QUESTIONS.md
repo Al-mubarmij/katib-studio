@@ -22,6 +22,21 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A14. The app icon is a provisional letterform — the real identity mark is an owner decision (NEW, 2026-08-26)
+
+The data-safety phase (ADR 0111) made the studio installable as a PWA, which requires
+real icon files. No mark of any kind existed in the repo, so ADR 0113 shipped a
+deliberately plain PLACEHOLDER transcribed from already-shipped identity only: the
+title's initial "K" in Fraunces 600 (the shipped display face) in ink `#1C1B1A` on
+paper `#F6F3EC` (the Warraq tokens) — the letter-mark convention, chosen so nothing
+about the app's identity was invented. It works, installs, and reads serious — but it
+is a stand-in, not a designed mark. **Owner decision needed:** keep the letterform, or
+commission/design a real identity mark (which then replaces four PNGs in
+`apps/studio/public/` and nothing else — the manifest points at fixed filenames).
+Related: ADR 0113 also notes `short_name: "Katib"` is a technical home-screen label,
+not a branding decision — the name-collision question (assessment §8 item 2) is still
+open and separate.
+
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 
 The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
