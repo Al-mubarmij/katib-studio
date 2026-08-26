@@ -153,8 +153,12 @@ const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/
 
 function leadingComment(file: string): string {
   const source = readFileSync(join(STUDIO_SRC, file), 'utf8')
-  // The first block comment in the file — the surface's own head. 4KB is plenty.
-  const head = source.slice(0, 4096)
+  // The first block comment in the file — the surface's own head. 4KB was "plenty"
+  // until 2026-08-27, when TeleprompterLens's imports grew and its (cited, correct)
+  // head comment closed at byte 4102 — the truncated window then read as "no
+  // Precedent line", a false negative. The window only bounds how far we LOOK; a
+  // surface with no citation still fails at any width, so widening it loosens nothing.
+  const head = source.slice(0, 16384)
   const match = head.match(/\/\*\*[\s\S]*?\*\//)
   return match ? match[0] : ''
 }

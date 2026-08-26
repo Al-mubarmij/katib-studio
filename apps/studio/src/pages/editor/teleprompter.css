@@ -88,9 +88,20 @@
 
 .tp-scroll {
   inline-size: 100%;
-  block-size: min(60vh, 32rem);
+  --tp-box: min(60vh, 32rem);
+  block-size: var(--tp-box);
   overflow-y: auto;
-  padding-block: var(--w-space-6);
+  /* LEAD-IN / LEAD-OUT (owner register 2026-08-27, issue 1 + F1). A real prompter's
+     text begins AT the reading line and scrolls until the LAST line has passed it —
+     both Cuevora (small top padding, 60vh bottom, focus line at 40%) and Eyevinn
+     (text enters from below the line) pad asymmetrically around the reading position
+     for exactly this. The fractions here derive from the same `READING_POSITION` the
+     cue-line marker uses (`--tp-lead`, set inline by the lens), so the first line
+     starts on the cue line and the last line ends on it — and any non-empty script
+     has real scroll distance, which is what made Play a silent no-op on a short
+     script before this. Flat symmetric padding was the confirmed root cause. */
+  padding-block-start: calc(var(--tp-box) * var(--tp-lead, 0.4));
+  padding-block-end: calc(var(--tp-box) * (1 - var(--tp-lead, 0.4)));
   padding-inline: var(--w-space-4);
   font-family: var(--w-font-ui);
   font-weight: var(--w-weight-medium);

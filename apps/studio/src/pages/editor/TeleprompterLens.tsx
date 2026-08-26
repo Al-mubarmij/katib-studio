@@ -25,7 +25,7 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
-import { ChevronDownIcon, ChevronUpIcon, SettingsIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
   ALIGNMENT_OPTIONS,
@@ -611,29 +611,52 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const speedLabel = SPEEDS.find((step) => step.id === speedId)?.label ?? '1×'
   const totalPlaySeconds = playSeconds(words, tempo, factor)
   const { elapsed, remaining } = clockAt(totalPlaySeconds, readFraction)
-  const readoutText = `${words.toLocaleString()} words · plays at ${tempo} wpm (an estimate)${
+  // The compact readout (owner register 2026-08-27, issue 4): the always-visible line
+  // carries only the figures — the method and the honest "estimate" wording move into
+  // the BasisCard below, the surface ADR 0079 built for exactly this disclosure. The
+  // honesty is relocated, not deleted (ADR 0004).
+  const readoutText = `${words.toLocaleString()} words · ${tempo} wpm${
+    factor !== 1 ? ` · ${speedLabel}` : ''
+  }`
+  const readoutDetail = ` Playback paces the whole read to this clock — an estimate, not a measurement of you.${
     estimate
-      ? ` · about ${estimate.perLine} words a line and ${estimate.words} a screen, roughly ${estimate.seconds}s (measured here, an estimate)`
+      ? ` About ${estimate.perLine} words a line and ${estimate.words} a screen — roughly ${estimate.seconds}s of reading — measured from this lens as it stands, an estimate.`
       : ''
   }${
     factor !== 1
-      ? ` · scrolling at ${speedLabel} (~${equivalentWpm(tempo, factor)} wpm equivalent)`
+      ? ` Scrolling at ${speedLabel}, about ${equivalentWpm(tempo, factor)} wpm equivalent.`
       : ''
   }`
 
   return (
     <div className="tp-lens">
       <div className={cn('w-meta', 'tp-head', playing && 'tp-head--reading')}>
+        {/* Icon transport (owner register 2026-08-27, issues 2–3): a real player's
+            control bar wears the play/pause glyph with the name on the button, never
+            the word printed on its face — the same PlayTriangleIcon/PauseIcon the
+            Preview lens transcribed from Plyr / Video.js (ADR 0074 addendum). The
+            countdown counts as "playing" here, exactly as a player shows the pause
+            glyph while it buffers: the stage's own 3-2-1 says what is happening, and
+            the button honestly offers to stop it — which also makes the old silent
+            press-during-countdown cancel visible (register F2). */}
         <button
           type="button"
           className="ed-control tp-play"
-          aria-pressed={playing}
+          aria-pressed={playing || countdown !== null}
+          aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
+          title={playing || countdown !== null ? 'Pause' : 'Play'}
           onClick={togglePlay}
         >
-          {countdown !== null ? 'Starting…' : playing ? 'Pause' : 'Play'}
+          {playing || countdown !== null ? <PauseIcon /> : <PlayTriangleIcon />}
         </button>
-        <button type="button" className="ed-control" onClick={backToTop}>
-          Back to the top
+        <button
+          type="button"
+          className="ed-control"
+          aria-label="Restart"
+          title="Restart"
+          onClick={backToTop}
+        >
+          <RestartIcon />
         </button>
         {/* The type-size STEPPER (ADR 0084) — a numeric pt readout between − and +
             buttons, the Google Docs / Word font-size control's own shape, over a wide
@@ -814,7 +837,13 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         {/* Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
             method was previously invisible on touch and undiscoverable. */}
         {basis ? (
-          <BasisCard basis={paceValueBasis(basis)} label="Teleprompter readout">
+          <BasisCard
+            basis={{
+              ...paceValueBasis(basis),
+              formula: `${paceValueBasis(basis).formula}${readoutDetail}`,
+            }}
+            label="Teleprompter readout"
+          >
             <span className="w-stamp tp-readout">{readoutText}</span>
           </BasisCard>
         ) : (
@@ -854,6 +883,9 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               fontSize: `${px}px`,
               '--tp-line-height': lineHeightValue,
               '--tp-align': align,
+              // The reading-line fraction, handed to the CSS lead-in/lead-out padding
+              // (below in teleprompter.css) so the cue-line position has ONE home.
+              '--tp-lead': READING_POSITION,
             } as CSSProperties
           }
           onWheel={() => {

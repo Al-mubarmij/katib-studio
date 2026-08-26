@@ -243,9 +243,13 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
 
   it('labels its pace an estimate and names the wpm, rather than printing a spec', async () => {
     await openPrompter()
+    // ADR 0132: the always-visible line is compact (words · wpm); the honest estimate
+    // wording moved into the readout's own BasisCard body — relocated, not deleted.
     const readout = q('.tp-readout').textContent ?? ''
     expect(readout).toContain('150 wpm')
-    expect(readout).toContain('an estimate')
+    const basisBody = q('.basis-card__formula').textContent ?? ''
+    expect(basisBody).toContain('an estimate')
+    expect(basisBody).toContain('words a minute')
   })
 
   it('offers a Mirror control in the settings gear — the owner reversed the refusal (ADR 0083)', async () => {

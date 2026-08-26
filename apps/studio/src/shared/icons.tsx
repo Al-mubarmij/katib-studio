@@ -267,6 +267,22 @@ export function PauseIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/**
+ * Restart — back to the start of the read (owner register 2026-08-27, issue 3). Plyr
+ * ships `restart` as its own control, SEPARATE from rewind ("Restart" is its tooltip
+ * word), and the conventional glyph family is the counter-clockwise circular arrow
+ * (lucide/Feather `rotate-ccw`) — not the double-triangle skip-to-start, which belongs
+ * to track lists this lens does not have.
+ */
+export function RestartIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 3v5h5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /** The internationally recognised CC glyph: a rounded rectangle with short bars (lucide `captions`). */
 export function CaptionsIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (

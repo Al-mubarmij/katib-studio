@@ -66,6 +66,11 @@ re-grounding unit (issues 2–4), grounded by T1(d) of the batched research pass
 `apps/studio/e2e/teleprompter.spec.ts` now pins that Play really scrolls, in the
 real-browser suite where the pane's dead animation clock cannot lie about it.
 
+**► FIXED 2026-08-27 (ADR 0132), with issues 2–4 and F1 as one transport unit.** The
+reading-line padding (F1) — the confirmed structural defect that presents as "Play
+does nothing" — is in: the feed starts on the cue line, the last line ends on it, and
+even a one-line script has real scroll distance, all pinned in real Chromium.
+
 ---
 
 ### 2. Transport buttons are words, not icons — P2 — CONVENTION
@@ -83,6 +88,12 @@ renders the text `'Starting…' / 'Pause' / 'Play'`.
 **Existing records:** ADR 0083 grounded the teleprompter's option SET but the transport
 button's icon-vs-text form was not re-grounded there. No OPEN-QUESTIONS row.
 
+**► FIXED 2026-08-27 (ADR 0132).** Play/Pause is the icon pair the Preview lens
+already transcribed from Plyr/Video.js (`PlayTriangleIcon`/`PauseIcon`), name on the
+button. The countdown shows the pause glyph — a player's own buffering shape — which
+also makes the old silent press-during-countdown cancel visible (closes F2's
+visibility half).
+
 ---
 
 ### 3. "Back to the top" should be the restart icon — P2 — CONVENTION
@@ -98,6 +109,9 @@ them together as one pattern, not separately.
 button reading "Back to the top".
 
 **Existing records:** none specific.
+
+**► FIXED 2026-08-27 (ADR 0132).** One new `RestartIcon` (lucide `rotate-ccw` family —
+Plyr's own separate "Restart" control), `aria-label="Restart"`.
 
 ---
 
@@ -115,6 +129,10 @@ equivalent)").
 
 **Existing records:** the honest-labeled-values rule (ADR 0004) explains why the words
 "an estimate" are there — the fix has to keep the honesty while losing the wordiness.
+
+**► FIXED 2026-08-27 (ADR 0132).** The visible line is now `N words · N wpm` (plus the
+speed step when ≠1×); the method and the estimate wording moved into the readout's
+existing BasisCard body (ADR 0079's own disclosure surface) — relocated, not deleted.
 
 ---
 
@@ -431,10 +449,14 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   text at scroll 0, the opening lines never pass the cue position, and the final
   screenful never reaches it. Real prompters pad both ends. Found 2026-08-27 by the
   issue-1 diagnosis; grounding requested as T1(d); fix belongs to the transport unit.
+  **► FIXED 2026-08-27 (ADR 0132)** — asymmetric reading-line padding derived from
+  `READING_POSITION`, per Cuevora/Eyevinn.
 - **F2. A second press during the 3-2-1 countdown silently cancels it — P3.** By
   design in `togglePlay` (`TeleprompterLens.tsx:483-497`), but nothing tells the
   writer their impatient second click killed the start. Decide with the transport
-  unit (what real apps do is part of T1).
+  unit (what real apps do is part of T1). **► CLOSED 2026-08-27 (ADR 0132):** the
+  countdown now shows the pause glyph with `aria-pressed` on, so the second press
+  reads as what it is — stopping the start — a player's own buffering shape.
 - **F3. Play stops silently when there is no distance to cover — P3.** Lines 448-451:
   `distance <= 0` flips playing off with no message (rare in practice — the feed's own
   headers give even one sentence some scroll room — but it is the exact
