@@ -39,7 +39,7 @@ export function useFloatingMenuStyle<T extends HTMLElement>(
     if (!anchorEl || !el) return
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
     const anchor = anchorEl.getBoundingClientRect()
-    const { width, height } = el.getBoundingClientRect()
+    const { width } = el.getBoundingClientRect()
 
     // The PHYSICAL left edge that keeps the drop's own INLINE-END edge aligned with
     // the anchor's inline-end edge — the old `inset-inline-end: 0` read physically.
@@ -48,13 +48,18 @@ export function useFloatingMenuStyle<T extends HTMLElement>(
     // Converted to "distance from the viewport's OWN inline-start edge" — the value
     // `inset-inline-start` expects — so RTL still opens from the correct edge.
     const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
-    const rawBlockStart = anchor.bottom + GAP
+    const blockStart = anchor.bottom + GAP
 
     const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
 
+    // A below-anchored drop NEVER rises over its own trigger (the same wrong-edge
+    // clamp `MenuBar`'s `useFloatStyle` carried, fixed the same day — owner report
+    // 2026-08-27): the top stays put at the anchor's bottom and the HEIGHT takes the
+    // viewport bound instead, handing any excess to the drop's internal scroll.
     setPlaced({
       '--fm-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
-      '--fm-block-start': `${clamp(rawBlockStart, window.innerHeight - height - FLOAT_MARGIN)}px`,
+      '--fm-block-start': `${blockStart}px`,
+      '--fm-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
     } as CSSProperties)
   }, [anchorEl, dropRef])
 

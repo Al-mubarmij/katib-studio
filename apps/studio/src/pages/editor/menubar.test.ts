@@ -54,6 +54,28 @@ describe('a menu drop taller than the viewport scrolls internally, rather than r
     expect(rule).toMatch(/max-block-size:\s*calc\(100vh[^;]*\);/)
     expect(rule).toContain('overflow-y: auto')
   })
+
+  // Owner report 2026-08-27 (register issue 7): the viewport bound alone was measured
+  // from the WRONG edge — the position clamp slid a viewport-tall drop up to 8px and
+  // painted it over the whole bar. The float rule must take its bound from the space
+  // BELOW the anchor (`--mb-max-block`, set by `useFloatStyle` for 'below' mode),
+  // keeping the plain viewport bound only as the flyout fallback. The geometry itself
+  // is pinned in a real browser by e2e/menus.spec.ts — jsdom cannot measure it.
+  it('lets the float rule bound the drop to the space below its anchor', () => {
+    const rule = /\.ed-menu-drop--float\s*\{[^}]*\}/.exec(menubar)?.[0] ?? ''
+    expect(rule).toMatch(/max-block-size:\s*var\(--mb-max-block,\s*calc\(100vh[^;]*\)\);/)
+  })
+
+  // The SAME wrong-edge clamp lived in the second positioner (`useFloatingMenuStyle`,
+  // shared/floatingMenu.ts — the Keywords lane picker), fixed the same day at the
+  // same seam. B5 keeps the two positioners separate on purpose; this pins that the
+  // shared HAZARD is closed in both.
+  it('bounds the Keywords lane picker below its trigger the same way', () => {
+    const editor = read('src/pages/editor/editor.css')
+    const rule = /\.ed-lanes-menu--float\s*\{[^}]*\}/.exec(editor)?.[0] ?? ''
+    expect(rule).toMatch(/max-block-size:\s*var\(--fm-max-block,\s*calc\(100vh[^;]*\)\);/)
+    expect(rule).toContain('overflow-y: auto')
+  })
 })
 
 /**

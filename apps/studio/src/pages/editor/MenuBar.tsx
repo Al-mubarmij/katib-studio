@@ -162,11 +162,28 @@ function useFloatStyle(
     // Converted to "distance from the viewport's OWN inline-start edge" — the value
     // `inset-inline-start` expects — so RTL still opens from the right edge inward.
     const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
-    const rawBlockStart =
-      mode === 'below' ? anchor.bottom + DROP_GAP : anchor.top - FLYOUT_BLOCK_OFFSET
 
     const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
 
+    // The two modes bound the vertical axis differently. A top-level drop ('below')
+    // NEVER rises over the bar that opened it — no OS menu covers its own trigger —
+    // so its top stays put at the anchor's bottom and the HEIGHT takes the viewport
+    // bound instead, handing the excess to the drop's own internal scroll (ADR 0096's
+    // convention; before this, the position-clamp slid a viewport-tall File menu up
+    // to 8px and painted it over the whole bar). A flyout ('beside') keeps the
+    // slide-up clamp: a submenu near the bottom edge opens upward on every platform
+    // rather than shrinking to a scrolling sliver.
+    if (mode === 'below') {
+      const blockStart = anchor.bottom + DROP_GAP
+      setPlaced({
+        '--mb-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+        '--mb-block-start': `${blockStart}px`,
+        '--mb-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
+      } as CSSProperties)
+      return
+    }
+
+    const rawBlockStart = anchor.top - FLYOUT_BLOCK_OFFSET
     setPlaced({
       '--mb-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
       '--mb-block-start': `${clamp(rawBlockStart, window.innerHeight - height - FLOAT_MARGIN)}px`,

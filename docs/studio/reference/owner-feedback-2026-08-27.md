@@ -177,6 +177,21 @@ scroll fix — but the CLAMP direction may still put a tall menu over the bar. T
 feedback says the symptom is still visible, so B7d's fix needs re-checking at real
 viewport heights.
 
+**► FIXED 2026-08-27.** Root cause confirmed in `useFloatStyle` (`MenuBar.tsx`): the
+viewport position-clamp slid a taller-than-the-space drop UP over its own bar (top =
+8px) — ADR 0096 bounded the height to the viewport but the bound was measured from
+the wrong edge. Now a top-level drop's top stays below its anchor and the HEIGHT
+takes the clamp (`--mb-max-block` = the space below the anchor), handing the excess
+to the drop's own internal scroll — the way every OS menu handles it, ADR 0096's own
+cited convention. Flyouts keep the slide-up clamp on purpose (submenus open upward
+near the bottom edge on every platform). Pinned by `menubar.test.ts` (the CSS bound)
+and `e2e/menus.spec.ts` (real-browser geometry: drop below the bar, bar still
+hit-testable, last row reachable by internal scroll; the spec was proven against the
+pre-fix code first and failed at exactly the covering assertion). Per the roots-and-
+patterns rule, the SAME wrong-edge clamp was found and closed in the studio's second
+positioner too (`useFloatingMenuStyle`, `shared/floatingMenu.ts` — the Keywords lane
+picker), same seam, same bound, pinned in the same test file.
+
 ---
 
 ### 8. "Add document" vs "Add document from Script" — and should a project have extra documents at all? — P2 — REDUNDANCY + QUESTION

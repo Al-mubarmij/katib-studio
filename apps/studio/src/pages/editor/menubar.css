@@ -210,6 +210,11 @@
   position: fixed;
   inset-block-start: var(--mb-block-start, 0);
   inset-inline-start: var(--mb-inline-start, 0);
+  /* A top-level drop is bounded to the space BELOW its anchor (set by
+     `useFloatStyle`), so it can never rise over the bar; the internal scroll above
+     absorbs the excess. A flyout sets no `--mb-max-block` and keeps the viewport
+     fallback. */
+  max-block-size: var(--mb-max-block, calc(100vh - 16px));
 }
 /* Floated: the physical offset MenuBar.tsx measures already carries the flyout's own
    gap (see `.ed-menu-flyout` above), so the margin that used to provide it would

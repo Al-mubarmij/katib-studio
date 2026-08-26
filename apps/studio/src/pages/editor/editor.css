@@ -2022,6 +2022,11 @@ button.ed-chip--outline:hover:not(:disabled) {
   inset-block-start: var(--fm-block-start, 0);
   inset-inline-start: var(--fm-inline-start, 0);
   inset-inline-end: auto;
+  /* Bounded to the space BELOW the trigger (set by `useFloatingMenuStyle`), scrolling
+     internally past that — the same below-the-anchor rule `.ed-menu-drop--float`
+     takes, so this menu can never rise over the control that opened it. */
+  max-block-size: var(--fm-max-block, calc(100vh - 16px));
+  overflow-y: auto;
 }
 /* Type and disabled ink from `.ed-menuitem` — this menu reads like every other. */
 .ed-lanes-item {
