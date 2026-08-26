@@ -467,3 +467,35 @@ four corpus entries). One phase; no performance or product drift.
   defer), two default-ring `<summary>` disclosures (→ the house ring); one recorded not
   patched — Firefox scatters per-key Arabic in the canvas (OPEN-QUESTIONS B12,
   `test.fixme` self-flags).
+
+## Adopted and in build — the performance & resilience phase (ADR 0127)
+
+**Goal:** the assessment's §8.13 ceiling lifted (single bundle, no code-splitting) and
+honest degradation under a large project, a failed export, or storage pressure — never a
+blank screen or a lost draft. Grounded first in ONE batched pass (three corpus entries +
+the binding spec [`reference/perf-resilience-grounding-2026-08-26.md`](reference/perf-resilience-grounding-2026-08-26.md));
+the measured baseline (bundle 1,150.54 kB / 346.66 kB gzip, one chunk; first-load usable
+810 ms plain / 2,489 ms throttled) is in ADR 0127. Build order per the spec's dependency
+reasoning:
+
+- [x] **1 · Error resilience (ADR 0128)** — SHIPPED 2026-08-26. The hand-rolled
+  top-level boundary (the Excalidraw/tldraw convergent pattern) outside both providers;
+  honest reload-first fallback, no "clear local data" hatch. The verified async-save gap
+  turned out to be the CALLER, not `indexeddbRepo.ts` itself (rejections already
+  propagated) — `writeProject`'s catch was quota-blind; now shares the document path's
+  own quota check/message. Also closed: the Move Undo action's genuinely uncaught
+  write, and Hand-off's `run()` had no catch at all. Full record: ADR 0128.
+- [x] **2 · Bundle budget in the gate (ADR 0129, SHIPPED)** — `size-limit` as its own gate step
+  after `build`, landed BEFORE the split so the split's effect is provable; budget set
+  at measured size, re-tightened when the split lands.
+- [x] **3 · Code-splitting + loading states (ADR 0130, SHIPPED, live-verified)** —
+  `React.lazy` at the `studio.view` seam + lazy `HelpWindow` (mounted-on-first-open,
+  kept mounted); entry JS 346.66 → 174.58 kB gzip (−50%), throttled usable −40%;
+  budgets re-tightened; `vite:preloadError` surfaces through the BOUNDARY's fallback,
+  not a notice (recorded deviation — the crash unmounts the notice slot; proved live);
+  `manualChunks` skipped (recorded, owner-overridable).
+- [x] **4 · Large-project performance (ADR 0131, SHIPPED, measured before+after)** —
+  seeded 48-section/125k-char project; ONE real slow path found (typing p50 88 ms/key,
+  every key a long task) and fixed at the core seams (content-keyed bounded caches +
+  ratio-of-sums decomposition): **p50 16 ms, zero long tasks**; save/lenses/find/library
+  measured fine before and after.

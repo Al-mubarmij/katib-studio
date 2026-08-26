@@ -117,3 +117,23 @@ sequence). Everything else stays inside existing steps.
 - No `FR-U###` row moves: performance and resilience are not recovered capabilities.
 - No writer-facing vocabulary changes expected except the fallback's copy and the
   reload notice (each checked against the vocabulary table in its unit).
+
+## Addendum — 2026-08-26: phase complete
+
+All four units shipped the same day, each its own gated commit: ADR 0128 (error
+resilience — with the audit's honest corrections to this ADR's own spec: the
+`indexeddbRepo.save()` diagnosis was imprecise, the real gaps were the project-save
+quota path, the Move-Undo path, and Hand-off's `run()`), ADR 0129 (the budget in the
+gate, proved by breaking), ADR 0130 (the split — entry 346.66 → 174.58 kB gzip,
+throttled usable −40%, live-verified; one recorded deviation: `vite:preloadError`
+surfaces through the boundary's fallback because the crash unmounts the notice
+renderer, proved by deleting a chunk under a running tab), ADR 0131 (typing
+88 → 16 ms/key at 125k chars, zero long tasks, measured before and after).
+
+What this phase deliberately did NOT do, named so nothing is lost by omission:
+`manualChunks`/vendor splitting (tldraw precedent; open to owner override);
+Excalidraw's "clear local data" escape hatch (OPEN-QUESTIONS §A16, owner);
+`PreferencesWindow` lazy-loading (below the worth-it line); any fix to the 2–3
+redundant `canvasSignature` passes per keystroke (each now cheap — ADR 0131's honest
+limits); and any splash screen (no real precedent found). The assessment's §8.13 row
+is marked addressed in place.

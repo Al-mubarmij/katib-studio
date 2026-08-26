@@ -152,7 +152,7 @@ Ordered by how much they'd hurt.
 10. **The core bet is unvalidated:** that creators write a script first and treat it as truth. Many improvise on camera; for them, captions "derived from the script" are wrong captions. Only users can confirm the premise.
 11. **Analytics flips your legal status.** Zero network calls means arguably no privacy policy needed. The first Sentry or PostHog call makes you a data controller under GDPR/PDPL. Choose deliberately.
 12. **Support is the real subscription cost.** Every paid user is a person who can email you. With two jobs, that is the resource you don't have.
-13. **Single bundle, no code-splitting, desktop-width.** Fine today; a ceiling later on mobile and on slow connections in the region you're targeting.
+13. **Single bundle, no code-splitting, desktop-width.** Fine today; a ceiling later on mobile and on slow connections in the region you're targeting. *(ADDRESSED 2026-08-26, the performance & resilience phase, ADRs 0127–0131: the bundle is split at the editor seam — entry JS 346.66 → 174.58 kB gzip, throttled first-load usable −40% — with a size-limit budget in the per-commit gate; the desktop-width half was separately addressed by the mobile shell, ADR 0110.)*
 
 ## 9. Estimates of potential — ranges, with my confidence stated
 

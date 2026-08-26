@@ -41,15 +41,18 @@
   `reference/mobile-ux-acceptance-criteria-2026-08-25.md`, each phase a committed, gated,
   desktop-safe unit; the hard rule for every mobile unit: **desktop is untouched** (touch
   behind `pointer: coarse`, layout behind a width breakpoint), and every new mobile surface
-  cites a precedent. **A second initiative is adopted and in build: the performance &
-  resilience phase** (owner directive 2026-08-26, ADR 0127) — grounded, binding spec
-  `reference/perf-resilience-grounding-2026-08-26.md`, four units (error resilience ·
-  bundle budget · code-splitting + loading · large-project measurement), each a
-  committed, gated unit. **Units 1–3 are SHIPPED** (error resilience ADR 0128 · the
-  bundle budget in the gate ADR 0129 · code-splitting + loading ADR 0130, live-verified);
-  one unit remains: the measure-first large-project pass (ADR 0131). Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
+  cites a precedent. **The performance & resilience phase is COMPLETE (2026-08-26,
+  ADRs 0127–0131)** — all four units shipped, gated, and measured in real Chromium
+  (the assessment's §8.13 row is closed in place): the top-level error boundary +
+  loud export/save failures; the size-limit budget as a per-commit gate step; the
+  editor-seam code split (entry JS −50% gzip, throttled first-load −40%,
+  live-verified including the chunk-removed failure path); and the large-project
+  pass (typing 88 → 16 ms/key, zero long tasks). Its residuals: §A16 (the
+  deliberately-not-built "clear local data" hatch, owner question) and the ADR-recorded
+  owner-overridables (`manualChunks` skipped, `PreferencesWindow` eager). Everything
+  ELSE below is shipped history — Phases 0–5, N1–N8, N9,
   N10, the de-personalization pass and the finishing batches through P13 — and a NEW
-  phase beyond these two still needs the owner to adopt it first (ADR 0006).
+  phase beyond the mobile shell still needs the owner to adopt it first (ADR 0006).
 - **What remains is owner decisions and named polish, tracked in
   [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md)** (raise §A items early in a session, not at
   the end): the P7 rundown view's placement; the Shelf→Panel rename (blocked, §A11); the
@@ -65,6 +68,21 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131), closing
+pass, gate green.** The orchestrator's closing pass over the four shipped units. What
+holds now: a component fault shows an honest recoverable screen naming the real cause
+where one is known, never a blank page (ADR 0128 + 0130's boundary-reported chunk
+failure); export/packet/save failures all surface through the one notice pattern with
+quota named specifically; the bundle ships split at its one real seam with the budget
+in the per-commit gate (entry 174.58 kB gzip against a 195 kB limit, all-JS 385,
+CSS 30 — regression now fails the gate); and a 125k-char project types at 16 ms/key
+with zero long tasks, measured in real Chromium before and after. The assessment's
+§8.13 row is closed in place. Residuals: §A16 (owner), and ADR-recorded
+owner-overridables. Records: this entry, the roadmap flip (section archived
+verbatim), ADR 0127's closing addendum. The scratchpad measurement harness's method
+(seed shape, Event Timing observation, sourcemap-resolved profile) is recorded in
+ADR 0131 so the measurement is repeatable.
 
 **2026-08-26 — PERFORMANCE & RESILIENCE UNIT 4 SHIPPED: LARGE-PROJECT PERFORMANCE
 (ADR 0131), gate green + measured before AND after in real Chromium.** Last of the

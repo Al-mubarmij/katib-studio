@@ -32,13 +32,17 @@ out of scope by ADR 0116). **The accessibility & real-browser hardening phase SH
 the shared focus trap + the `inert` shell, the logical-CSS stylelint law, and the
 three-engine Playwright acceptance — 60 passing, OPEN-QUESTIONS §B6 and B3 closed, one
 honest new row B12 opened for Firefox's Arabic-typing scatter; its sequenced section is
-in the archive verbatim). **Two initiatives are adopted and in build: the native
-mobile shell** (owner directive
-2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
-below — **and the performance & resilience phase** (owner directive 2026-08-26,
-[ADR 0127](decisions/0127-performance-resilience-phase.md)) — see its own section.
-Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
-software; what exists to adopt from is further down.
+in the archive verbatim). **The performance & resilience phase SHIPPED complete
+2026-08-26** (ADRs 0127–0131: the top-level error boundary + loud export/save
+failures, the size-limit budget in the per-commit gate, code-splitting at the one
+real seam — entry JS −50% gzip, throttled first-load −40% — and the measured
+large-project pass: typing 88 → 16 ms/key, zero long tasks; its sequenced section is
+in the archive verbatim; the assessment's §8.13 row is closed in place; the one
+owner residual is §A16, the deliberately-not-built "clear local data" hatch).
+**One initiative remains adopted and in build: the native mobile shell** (owner
+directive 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the
+section directly below. Everything ELSE still needs the owner to adopt it (ADR 0006),
+checked against working software; what exists to adopt from is further down.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
 
@@ -93,38 +97,6 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
-
-## Adopted and in build — the performance & resilience phase (ADR 0127)
-
-**Goal:** the assessment's §8.13 ceiling lifted (single bundle, no code-splitting) and
-honest degradation under a large project, a failed export, or storage pressure — never a
-blank screen or a lost draft. Grounded first in ONE batched pass (three corpus entries +
-the binding spec [`reference/perf-resilience-grounding-2026-08-26.md`](reference/perf-resilience-grounding-2026-08-26.md));
-the measured baseline (bundle 1,150.54 kB / 346.66 kB gzip, one chunk; first-load usable
-810 ms plain / 2,489 ms throttled) is in ADR 0127. Build order per the spec's dependency
-reasoning:
-
-- [x] **1 · Error resilience (ADR 0128)** — SHIPPED 2026-08-26. The hand-rolled
-  top-level boundary (the Excalidraw/tldraw convergent pattern) outside both providers;
-  honest reload-first fallback, no "clear local data" hatch. The verified async-save gap
-  turned out to be the CALLER, not `indexeddbRepo.ts` itself (rejections already
-  propagated) — `writeProject`'s catch was quota-blind; now shares the document path's
-  own quota check/message. Also closed: the Move Undo action's genuinely uncaught
-  write, and Hand-off's `run()` had no catch at all. Full record: ADR 0128.
-- [x] **2 · Bundle budget in the gate (ADR 0129, SHIPPED)** — `size-limit` as its own gate step
-  after `build`, landed BEFORE the split so the split's effect is provable; budget set
-  at measured size, re-tightened when the split lands.
-- [x] **3 · Code-splitting + loading states (ADR 0130, SHIPPED, live-verified)** —
-  `React.lazy` at the `studio.view` seam + lazy `HelpWindow` (mounted-on-first-open,
-  kept mounted); entry JS 346.66 → 174.58 kB gzip (−50%), throttled usable −40%;
-  budgets re-tightened; `vite:preloadError` surfaces through the BOUNDARY's fallback,
-  not a notice (recorded deviation — the crash unmounts the notice slot; proved live);
-  `manualChunks` skipped (recorded, owner-overridable).
-- [x] **4 · Large-project performance (ADR 0131, SHIPPED, measured before+after)** —
-  seeded 48-section/125k-char project; ONE real slow path found (typing p50 88 ms/key,
-  every key a long task) and fixed at the core seams (content-keyed bounded caches +
-  ratio-of-sums decomposition): **p50 16 ms, zero long tasks**; save/lenses/find/library
-  measured fine before and after.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 
