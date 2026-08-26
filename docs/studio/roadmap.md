@@ -32,10 +32,12 @@ out of scope by ADR 0116). **The accessibility & real-browser hardening phase SH
 the shared focus trap + the `inert` shell, the logical-CSS stylelint law, and the
 three-engine Playwright acceptance — 60 passing, OPEN-QUESTIONS §B6 and B3 closed, one
 honest new row B12 opened for Firefox's Arabic-typing scatter; its sequenced section is
-in the archive verbatim). **One initiative remains adopted and in build: the native
+in the archive verbatim). **Two initiatives are adopted and in build: the native
 mobile shell** (owner directive
 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
-below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
+below — **and the performance & resilience phase** (owner directive 2026-08-26,
+[ADR 0127](decisions/0127-performance-resilience-phase.md)) — see its own section.
+Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
 software; what exists to adopt from is further down.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
@@ -91,6 +93,33 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
+
+## Adopted and in build — the performance & resilience phase (ADR 0127)
+
+**Goal:** the assessment's §8.13 ceiling lifted (single bundle, no code-splitting) and
+honest degradation under a large project, a failed export, or storage pressure — never a
+blank screen or a lost draft. Grounded first in ONE batched pass (three corpus entries +
+the binding spec [`reference/perf-resilience-grounding-2026-08-26.md`](reference/perf-resilience-grounding-2026-08-26.md));
+the measured baseline (bundle 1,150.54 kB / 346.66 kB gzip, one chunk; first-load usable
+810 ms plain / 2,489 ms throttled) is in ADR 0127. Build order per the spec's dependency
+reasoning:
+
+- [ ] **1 · Error resilience (ADR 0128)** — the hand-rolled top-level boundary (the
+  Excalidraw/tldraw convergent pattern) outside both providers; honest reload-first
+  fallback; `indexeddbRepo.save()` wired into the existing notice pattern with the
+  quota-specific message.
+- [ ] **2 · Bundle budget in the gate (ADR 0129)** — `size-limit` as its own gate step
+  after `build`, landed BEFORE the split so the split's effect is provable; budget set
+  at measured size, re-tightened when the split lands.
+- [ ] **3 · Code-splitting + loading states (ADR 0130)** — `React.lazy` at the
+  `studio.view` seam (tldraw's non-router precedent) + lazy `HelpWindow`
+  (mounted-on-first-open, kept mounted); immediate honest Suspense fallback;
+  `vite:preloadError` → the existing sticky-notice pattern; `manualChunks` skipped
+  (recorded, owner-overridable).
+- [ ] **4 · Large-project performance (ADR 0131)** — seed a large synthetic project,
+  measure real slow paths in real Chromium (Playwright route; the pane is
+  timing-blind), fix only measured costs from the spec §2's reference map; a
+  no-real-cost result is a valid, recorded outcome.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

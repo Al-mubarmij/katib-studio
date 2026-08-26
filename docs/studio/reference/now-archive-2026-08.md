@@ -1440,3 +1440,30 @@ scope by ADR 0116 — the grounding spec's "root README out of scope" line was a
 misreading), `_headers`/`_redirects` deploy config, and Dependabot. Repo metadata only;
 no product behavior changes; the PWA build config stays untouched (ADRs 0113/0115 own
 it). Full record: ADR 0116.
+
+**2026-08-26 — A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122), docs-only, gate
+green.** Owner directive (session goal): close ADR 0046's three named runtime gaps
+(OPEN-QUESTIONS §B6) and run the first REAL cross-browser acceptance — the studio's own
+harness is blind ~20 ways (HANDOFF constraint 7). ONE batched grounding pass produced
+three corpus entries + one extension (runtime axe testing · cross-browser E2E drivers ·
+RTL-chrome hardening/logical CSS · the APG dialog contract) and the binding spec
+`reference/a11y-hardening-grounding-2026-08-26.md`. Four units follow (ADRs 0123–0126):
+runtime axe in the gate, the shared focus trap (CommandPalette and MobileMenu claim
+`aria-modal` without one — the spec's confirmed inconsistency), the logical-CSS stylelint
+rule (built into the pinned stylelint — config-only), and the Playwright three-engine
+acceptance (closes B3's real-Enter question). An orchestrator dry run already sized the
+violation landscape (small: one contrast token, landmark structure, one
+scrollable-menu question). Full record: ADR 0122.
+
+**2026-08-26 — LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121), docs-only, gate green.**
+The orchestrator's closing pass over the five shipped units. What an evaluator now sees
+first: an explicit LICENSE (all rights reserved, fonts' OFL carve-out named), the four
+font families' verbatim license texts shipping in the bundle, a tracked set without the
+~98 MB of Playwright junk, a root README that describes THIS product (legacy README
+preserved verbatim at `app/README.md`), a deploy config a static host applies as-is
+(live-verified: built bundle renders, SW activated and controlling), and Dependabot
+ready for the day the repo is hosted, with a clean audit. Guards added: `licensing.test.ts`
+(+11) and `deployConfig.test.ts` (+2). The assessment's §11 item 2 marked done in place
+(repo split excepted, out of scope by ADR 0116). Owner-only residuals: §A15 (license
+override + copyright name) and the NAME (assessment §11 item 3). Records: this entry, the
+roadmap flip (section archived verbatim), and the six ADRs.

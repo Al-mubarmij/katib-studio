@@ -41,9 +41,13 @@
   `reference/mobile-ux-acceptance-criteria-2026-08-25.md`, each phase a committed, gated,
   desktop-safe unit; the hard rule for every mobile unit: **desktop is untouched** (touch
   behind `pointer: coarse`, layout behind a width breakpoint), and every new mobile surface
-  cites a precedent. Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
-  N10, the de-personalization pass and the finishing batches through P13 — and a NEW,
-  non-mobile phase still needs the owner to adopt it first (ADR 0006).
+  cites a precedent. **A second initiative is adopted and in build: the performance &
+  resilience phase** (owner directive 2026-08-26, ADR 0127) — grounded, binding spec
+  `reference/perf-resilience-grounding-2026-08-26.md`, four units (error resilience ·
+  bundle budget · code-splitting + loading · large-project measurement), each a
+  committed, gated unit. Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
+  N10, the de-personalization pass and the finishing batches through P13 — and a NEW
+  phase beyond these two still needs the owner to adopt it first (ADR 0006).
 - **What remains is owner decisions and named polish, tracked in
   [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md)** (raise §A items early in a session, not at
   the end): the P7 rundown view's placement; the Shelf→Panel rename (blocked, §A11); the
@@ -59,6 +63,22 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — PERFORMANCE & RESILIENCE PHASE ADOPTED + GROUNDED (ADR 0127), docs-only,
+gate green.** Owner directive (session goal): lift the assessment's §8.13 ceiling (one
+1,150.54 kB JS chunk, no code-splitting, no error boundary anywhere) and make the studio
+degrade honestly under a big project, a failed export, or storage pressure. ONE batched
+grounding pass produced three corpus entries (code-splitting/bundle budgets · editor
+large-document performance · error boundaries/recovery UI) and the binding spec
+`reference/perf-resilience-grounding-2026-08-26.md`. The orchestrator's own baseline is
+in the ADR: bundle composition attributed by sourcemap (editor+ProseMirror+editor-only
+core ≈ half the bundle; the first screen is always the library), first-load usable
+810 ms plain / 2,489 ms Fast-3G-class throttled. Four units follow (ADRs 0128–0131):
+the top-level error boundary (Excalidraw/tldraw's convergent hand-rolled pattern) +
+the `indexeddbRepo.save()` gap; `size-limit` as its own gate step BEFORE the split so
+the split is provable; `React.lazy` at the `studio.view` seam + lazy `HelpWindow` +
+`vite:preloadError` recovery through the existing notice; then measure-first
+large-project performance (fix only measured costs). Full record: ADR 0127.
 
 **2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
 green.** The orchestrator's closing pass over the four shipped units. What holds now:
@@ -176,34 +196,9 @@ phase's look-pass behind a named, dated override rather than fixed blind. Telepr
 deferred to unit 4 (no component-render test file exists to extend). Studio tests
 1720 → 1734. Full record: ADR 0123.
 
-**2026-08-26 — A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122), docs-only, gate
-green.** Owner directive (session goal): close ADR 0046's three named runtime gaps
-(OPEN-QUESTIONS §B6) and run the first REAL cross-browser acceptance — the studio's own
-harness is blind ~20 ways (HANDOFF constraint 7). ONE batched grounding pass produced
-three corpus entries + one extension (runtime axe testing · cross-browser E2E drivers ·
-RTL-chrome hardening/logical CSS · the APG dialog contract) and the binding spec
-`reference/a11y-hardening-grounding-2026-08-26.md`. Four units follow (ADRs 0123–0126):
-runtime axe in the gate, the shared focus trap (CommandPalette and MobileMenu claim
-`aria-modal` without one — the spec's confirmed inconsistency), the logical-CSS stylelint
-rule (built into the pinned stylelint — config-only), and the Playwright three-engine
-acceptance (closes B3's real-Enter question). An orchestrator dry run already sized the
-violation landscape (small: one contrast token, landmark structure, one
-scrollable-menu question). Full record: ADR 0122.
-
-**2026-08-26 — LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121), docs-only, gate green.**
-The orchestrator's closing pass over the five shipped units. What an evaluator now sees
-first: an explicit LICENSE (all rights reserved, fonts' OFL carve-out named), the four
-font families' verbatim license texts shipping in the bundle, a tracked set without the
-~98 MB of Playwright junk, a root README that describes THIS product (legacy README
-preserved verbatim at `app/README.md`), a deploy config a static host applies as-is
-(live-verified: built bundle renders, SW activated and controlling), and Dependabot
-ready for the day the repo is hosted, with a clean audit. Guards added: `licensing.test.ts`
-(+11) and `deployConfig.test.ts` (+2). The assessment's §11 item 2 marked done in place
-(repo split excepted, out of scope by ADR 0116). Owner-only residuals: §A15 (license
-override + copyright name) and the NAME (assessment §11 item 3). Records: this entry, the
-roadmap flip (section archived verbatim), and the six ADRs.
-
-**Before this window:** LAUNCH-HYGIENE UNITS 1–5 (ADRs 0117–0121; the phase-complete summary above remains) · DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115) ·
+**Before this window:** A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
+LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121) ·
+LAUNCH-HYGIENE UNITS 1–5 (ADRs 0117–0121) · DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115) ·
 DATA-SAFETY UNITS 1–4 (ADRs 0112–0115) · MOBILE EDITING PHASE 6a (ADR 0110) ·
 MOBILE SHELL PHASES 4a · 5 · 7 (ADR 0110) · MOBILE SHELL PHASES 1–3 (ADR 0110) ·
 NATIVE MOBILE SHELL ADOPTED + GROUNDED (ADR 0110) ·
