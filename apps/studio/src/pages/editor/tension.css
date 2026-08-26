@@ -160,6 +160,13 @@ button.ed-timeline-card:focus-visible {
 .ed-exposure-segment {
   position: absolute;
   inset-block: 0;
+  /* stylelint-disable-next-line property-layout-mappings -- deliberately physical
+     (ADR 0125): this file's own header comment above states the exposure bar's time
+     axis runs physically left to right regardless of page direction ("a timeline is
+     a clock face, not prose, so it does not mirror for Arabic"); --exposure-left is a
+     JS-computed percentage of that fixed physical axis, so inset-inline-start would
+     silently flip the segment to the wrong end under dir=rtl — the opposite of
+     correct here. */
   left: var(--exposure-left, 0%);
   width: var(--exposure-width, 0%);
   min-width: 3px;

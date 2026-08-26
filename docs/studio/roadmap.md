@@ -112,8 +112,15 @@ four corpus entries). One phase; no performance or product drift.
   extracted from `StudioWindow`'s correct trap; applied to `CommandPalette` (its own
   panel) + `MobileMenu` (its sheet, which also gained focus-return-on-close); a
   `patterns.test.ts` row guards the pattern, proved by breaking it.
-- [ ] **3 · RTL/bidi hardening** (ADR 0125) — stylelint's built-in `property-layout-mappings`
-  joins the CSS law (config-only); the Arabic-title ellipsis risk spot-checked for real.
+- [x] **3 · RTL/bidi hardening** (ADR 0125) — SHIPPED 2026-08-26. Stylelint's built-in
+  `property-layout-mappings` joins the CSS law (config-only, no plugin); scoped with
+  `ignoreProperties` to the genuinely RTL-relevant half (writing-mode-only properties like
+  `width`/`overflow-x` excluded, evidence-based, same call made for the two sibling rules,
+  both run against the tree and declined — their only hits were viewport units and
+  `resize: vertical`, not RTL-relevant). One real exception found and disabled with reason
+  (`tension.css`'s exposure-lane `left:`, deliberately physical). The Arabic-title ellipsis
+  risk the grounding named was spot-checked for real: the shipped `<Bidi>` primitive
+  already handles it correctly, no fix needed.
 - [ ] **4 · Cross-browser real-driver acceptance** (ADR 0126) — Playwright chromium/firefox/
   webkit: core flow with the ZIP opened for real, full-page axe, a real keyboard walk
   (closes B3), PWA/persistence per-engine with the limits stated.

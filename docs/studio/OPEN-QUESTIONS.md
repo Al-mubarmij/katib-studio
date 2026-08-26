@@ -331,7 +331,9 @@ by `patterns.test.ts`.
 
 - **No runtime accessibility testing** (`axe-core` / `jest-axe`). `jsx-a11y` reads source
   and cannot see a computed contrast, a focus order, or a live region firing.
-- **No CSS accessibility linting.**
+- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
+  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
+  now enforces flow-relative CSS in the per-commit gate.
 - **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
   live regions, because the census found several independent implementations of each and
   deciding which is canonical is a design decision rather than a guard one.

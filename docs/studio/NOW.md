@@ -56,6 +56,30 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — A11Y-HARDENING UNIT 3 SHIPPED: THE LOGICAL-CSS LAW (ADR 0125), gate
+green.** Third of the four units (ADR 0122). Stylelint's own built-in
+`property-layout-mappings` (added `17.8.0`, already inside the pinned `^17.14.1` — no
+plugin, config-only) joins `stylelint.config.mjs`, grounded in a real, dated precedent
+(Mozilla Bugzilla 1956526, fixed in Firefox 146). `ignoreProperties` scopes out the
+size/axis family (`width`/`height`/`overflow-x`/`overflow-y`/their min-max) — these have
+no inline start/end polarity, so they vary only under a vertical writing mode this studio
+never ships, never under RTL/LTR. The two sibling rules (`unit-layout-mappings`,
+`value-keyword-layout-mappings`) were run against the tree and left OFF on their own
+findings: every hit was a viewport unit (`vw`/`vh`/`dvh`) or `resize: vertical` — the
+identical writing-mode-not-direction reasoning, zero genuinely RTL-relevant hits (no
+physical `text-align`/`float`/`clear`). Of 36 raw violations, 35 were silenced by the
+scoping (confirmed no-RTL-implication by direct read) and exactly ONE was genuinely
+physical: `tension.css`'s exposure-lane `left: var(--exposure-left, 0%)`, already
+commented as deliberately physical (a timeline's time axis, not prose) — now carries a
+per-site `stylelint-disable-next-line` with that reason, ADR 0046's pattern. Zero
+conversions needed — the tree's own ~330-logical-uses discipline left no genuine
+physical-with-a-safe-swap stragglers once size/axis was scoped out. Orchestrator
+real-browser evidence (chromium, built bundle): a long Arabic project title's ellipsis
+truncation falls on the correct logical end through the existing `<Bidi>` primitive alone
+— the risk class the grounding named is confirmed handled, no fix needed. Closes
+OPEN-QUESTIONS §B6's second bullet for the RTL/logical class. Studio tests unchanged at
+1740 (CSS + one comment only). Full record: ADR 0125.
+
 **2026-08-26 — A11Y-HARDENING UNIT 1 ADDENDUM: THE VERIFIED VIOLATIONS, FIXED
 (ADR 0123 addendum), gate green.** A dedicated max-effort verification pass
 adversarially re-checked every named override and dry-run finding unit 1 shipped

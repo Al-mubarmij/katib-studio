@@ -10,8 +10,20 @@
 // No base config is extended on purpose — this file enforces exactly the two
 // rules ADR 0013 asks for (plus one commented-out future rule), nothing more.
 // Formatting/style rules (quotes, indentation, etc.) are out of scope here.
+//
+// languageOptions.directionality (ADR 0125) — the studio's CSS is authored
+// LTR-first, RTL handled by the browser's own mirroring (display language
+// drives mirroring, docs/studio/research/rtl-and-localization.md, already
+// confirmed) — so `inline: 'left-to-right'` is a statement of how the source
+// is WRITTEN, not a claim the rendered app never shows RTL. `block:
+// 'top-to-bottom'` is simply the only block direction this studio ships
+// (no vertical writing mode). Required for property-layout-mappings below to
+// emit an exact "X should be Y" fix instead of a bare rejection.
 
 export default {
+  languageOptions: {
+    directionality: { block: 'top-to-bottom', inline: 'left-to-right' },
+  },
   plugins: [
     './tools/stylelint/no-raw-color-literal.mjs',
     './tools/stylelint/no-border-on-fields.mjs',
@@ -36,6 +48,63 @@ export default {
     // pages/editor/editor.css). Added 2026-08-17, after one kind of sentence was found
     // set three different ways across three cards.
     'katib/panel-type-role': true,
+
+    // The logical-CSS law (ADR 0125). Basis: docs/studio/research/
+    // rtl-chrome-hardening-and-logical-css.md §1-§2 — Stylelint's own
+    // built-in rule (added 17.8.0; this repo already pins ^17.14.1, so no
+    // plugin/dependency was needed), grounded in a real, dated precedent
+    // (Mozilla Bugzilla 1956526, "Theme reviewers frequently have to manually
+    // flag that logical properties should be used over physical properties
+    // during CSS code reviews" — fixed and shipped in Firefox 146). Catches a
+    // REGRESSION going forward; the tree was already ~330 logical uses
+    // strong by hand before this rule existed (§3).
+    //
+    // ignoreProperties excludes the SIZE/AXIS half of Stylelint's own
+    // physical→flow-relative map (width/height and their min/max, plus
+    // overflow-x/y and contain-intrinsic-*): these have no inline
+    // start/end polarity, so they only diverge from their logical name
+    // under a VERTICAL writing mode (vertical-rl/vertical-lr) — never under
+    // RTL/LTR direction, which is the only axis this studio's `direction`
+    // ever changes (block stays top-to-bottom always, per
+    // languageOptions.directionality above). Converting them would be safe
+    // but a no-op for RTL correctness in this studio, at the cost of ~33
+    // touched sites (confirmed by running the rule unscoped, 2026-08-26) —
+    // same reasoning as declining unit-layout-mappings below, applied
+    // inside this rule instead of at the sibling-rule level because the
+    // rule bundles both families under one "flow-relative" name.
+    // margin/padding/border/inset physical sides, and the border-radius
+    // corner properties, stay enforced — those DO have inline polarity.
+    'property-layout-mappings': [
+      'flow-relative',
+      {
+        ignoreProperties: [
+          'width',
+          'height',
+          'min-width',
+          'min-height',
+          'max-width',
+          'max-height',
+          'overflow-x',
+          'overflow-y',
+          'contain-intrinsic-width',
+          'contain-intrinsic-height',
+        ],
+      },
+    ],
+
+    // unit-layout-mappings (vw/vh/dvh → vi/vb/dvb) and
+    // value-keyword-layout-mappings (resize: vertical/horizontal →
+    // block/inline; text-align/float/clear physical keywords → start/end)
+    // were run against this same tree (2026-08-26) and left OFF, on the
+    // sibling rules' own findings: every hit was a viewport unit (vw/vh/dvh,
+    // 19 sites) or `resize: vertical` (5 sites) — both writing-mode-relative,
+    // not RTL-relative, for the identical reason ignoreProperties states
+    // above (this studio never ships a vertical writing mode, so vi/vb and
+    // vw/vh are the same length always, regardless of RTL/LTR). Zero
+    // genuinely RTL-relevant findings turned up (no physical text-align,
+    // float, or clear) — the discipline already holds there too. Re-run
+    // both if the studio ever adds vertical-rl/vertical-lr content, or if a
+    // future physical text-align/float/clear regresses.
 
     // TODO(studio): ban raw px length literals (spacing must come from --w-space-*
     // tokens) once the known pre-existing 2px legacy value (see base.css
