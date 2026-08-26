@@ -120,10 +120,11 @@ reasoning:
   budgets re-tightened; `vite:preloadError` surfaces through the BOUNDARY's fallback,
   not a notice (recorded deviation — the crash unmounts the notice slot; proved live);
   `manualChunks` skipped (recorded, owner-overridable).
-- [ ] **4 · Large-project performance (ADR 0131)** — seed a large synthetic project,
-  measure real slow paths in real Chromium (Playwright route; the pane is
-  timing-blind), fix only measured costs from the spec §2's reference map; a
-  no-real-cost result is a valid, recorded outcome.
+- [x] **4 · Large-project performance (ADR 0131, SHIPPED, measured before+after)** —
+  seeded 48-section/125k-char project; ONE real slow path found (typing p50 88 ms/key,
+  every key a long task) and fixed at the core seams (content-keyed bounded caches +
+  ratio-of-sums decomposition): **p50 16 ms, zero long tasks**; save/lenses/find/library
+  measured fine before and after.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

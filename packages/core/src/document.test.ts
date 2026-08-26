@@ -396,6 +396,33 @@ describe('updateSection', () => {
     expect(updatedSecond).toEqual(second)
   })
 
+  /**
+   * ADR 0131 (large-project performance): the per-keystroke recomputation this phase
+   * fixed relies on every untouched section's BODY STRING arriving unchanged on the
+   * next call — which only holds if `updateSection` keeps the same section object (and
+   * so the same `body` string) for every section it did not patch. The new caches in
+   * `textRange.ts`/`searchNormalization.ts`/`runtime.ts` are content-keyed rather than
+   * identity-keyed, so they would still be correct even if this invariant broke — but
+   * they would stop being FAST, silently, with nothing to catch the regression. This
+   * test pins the invariant directly (`.toBe`, not `.toEqual`) so a future change that
+   * broke it would fail here first.
+   */
+  it('keeps the exact object reference of every section it does not touch (ADR 0131)', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const [first, second, third] = doc.sections
+    expect(first && second && third).toBeTruthy()
+    if (!first || !second || !third) throw new Error('unreachable')
+
+    const updated = updateSection(doc, first.id, { body: 'changed only here' })
+    const updatedSecond = updated.sections.find((s) => s.id === second.id)
+    const updatedThird = updated.sections.find((s) => s.id === third.id)
+    expect(updatedSecond).toBe(second)
+    expect(updatedThird).toBe(third)
+    // The `sections` array itself is a new array (the document is immutable) even
+    // though its untouched elements are the very same objects.
+    expect(updated.sections).not.toBe(doc.sections)
+  })
+
   it('returns the same reference when no section matches', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     const result = updateSection(doc, 'missing-id', { title: 'X' })
@@ -544,6 +571,93 @@ describe('documentRuntimeMinutes', () => {
       body: 'materials that would add runtime if they counted',
     })
     expect(documentRuntimeMinutes(withMaterial, 240)).toBe(before)
+  })
+})
+
+/**
+ * ADR 0131 (large-project performance): `documentWordCount`, `documentRuntimeMinutes`
+ * and `documentIsPredominantlyArabic` now lean on bounded, content-keyed caches inside
+ * `runtime.ts`/`searchNormalization.ts` (and `documentIsPredominantlyArabic` no longer
+ * joins the manuscript into one string first). These tests prove the decomposed/cached
+ * path returns results IDENTICAL to a direct, independently-written reimplementation of
+ * the same formula, over documents mixing Arabic and English across several sections —
+ * and call them INTERLEAVED across documents, so a cache-key collision between two
+ * different sections' text (or two different documents') would surface as a wrong
+ * number, not silently pass.
+ */
+describe('documentWordCount / documentRuntimeMinutes / documentIsPredominantlyArabic — matches direct computation (ADR 0131)', () => {
+  const wordCountDirect = (text: string): number => {
+    const trimmed = text.trim()
+    return trimmed ? trimmed.split(/\s+/).length : 0
+  }
+  const arabicLetterCountsDirect = (text: string): { letters: number; arabicLetters: number } => {
+    let letters = 0
+    let arabicLetters = 0
+    for (const ch of text) {
+      if (!/\p{L}/u.test(ch)) continue
+      letters += 1
+      if (/\p{Script_Extensions=Arabic}/u.test(ch)) arabicLetters += 1
+    }
+    return { letters, arabicLetters }
+  }
+
+  const buildDoc = (bodies: [string, string, string]): StudioDocument => {
+    let doc = createDocument(FORMAT, { now: NOW })
+    const [hook, body, cta] = doc.sections
+    if (!hook || !body || !cta) throw new Error('unreachable')
+    doc = updateSection(doc, hook.id, { body: bodies[0] })
+    doc = updateSection(doc, body.id, { body: bodies[1] })
+    doc = updateSection(doc, cta.id, { body: bodies[2] })
+    return doc
+  }
+
+  const mixedDocs: StudioDocument[] = [
+    // predominantly Arabic across sections, one section mixing scripts, one empty
+    buildDoc([
+      'السلام عليكم ورحمة الله، a short English aside.',
+      'مرحبا بكم في هذه الحلقة الجديدة من البرنامج اليوم',
+      '',
+    ]),
+    // predominantly English, one short all-Arabic section
+    buildDoc([
+      'Welcome back to the show, everyone.',
+      'Today we talk about a dozen different topics in depth, at some length.',
+      'شكرا',
+    ]),
+    // empty document — the zero-letters edge case every formula must fall through honestly
+    createDocument(FORMAT, { now: NOW }),
+  ]
+
+  it('word count, runtime-minutes stability and the Arabic-share verdict all match, interleaved across documents', () => {
+    for (let round = 0; round < 3; round += 1) {
+      for (const doc of mixedDocs) {
+        const expectedWords = doc.sections.reduce((sum, s) => sum + wordCountDirect(s.body), 0)
+        expect(documentWordCount(doc)).toBe(expectedWords)
+
+        for (const wpm of [150, 240]) {
+          // `runtimeMinutesForText`'s paragraph/kind-inference heuristic is its own
+          // documented formula (`runtime.ts`), not something worth re-deriving in a
+          // test — what the CACHE must preserve is that asking twice (the second call
+          // is a guaranteed cache hit) gives the exact same number as the first,
+          // uncached call, for every document and every tempo asked about.
+          const first = documentRuntimeMinutes(doc, wpm)
+          const second = documentRuntimeMinutes(doc, wpm)
+          expect(second).toBe(first)
+          expect(first).toBeGreaterThanOrEqual(0)
+        }
+
+        const counts = doc.sections.reduce(
+          (sum, s) => {
+            const c = arabicLetterCountsDirect(s.body)
+            return { letters: sum.letters + c.letters, arabicLetters: sum.arabicLetters + c.arabicLetters }
+          },
+          { letters: 0, arabicLetters: 0 },
+        )
+        const expectedPredominantlyArabic =
+          counts.letters > 0 && counts.arabicLetters / counts.letters > PREDOMINANTLY_ARABIC_SHARE
+        expect(documentIsPredominantlyArabic(doc)).toBe(expectedPredominantlyArabic)
+      }
+    }
   })
 })
 

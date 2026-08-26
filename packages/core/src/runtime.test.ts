@@ -76,3 +76,47 @@ describe('length engine (honest proxy, not a score — ADR 0004)', () => {
     expect(formatMinutes(75)).toBe('1h 15m')
   })
 })
+
+/**
+ * `countWords` and `runtimeMinutesForText` gained bounded, content-keyed caches (ADR
+ * 0131) so `documentWordCount`/`documentRuntimeMinutes` — which sum these over EVERY
+ * section on every keystroke elsewhere in the document — do not re-scan an unedited
+ * section's body from scratch each time. Both functions' public contract is unchanged
+ * (same text/wpm in, same number out); these tests prove the cache never returns a
+ * stale or cross-contaminated result.
+ */
+describe('countWords / runtimeMinutesForText — bounded content-keyed caches (ADR 0131)', () => {
+  it('countWords is a pure function of the text: repeated and interleaved calls agree', () => {
+    const a = 'one two three four five'
+    const b = 'a single lone word plus six seven eight nine ten'
+    const expectedA = countWords(a)
+    const expectedB = countWords(b)
+    for (let i = 0; i < 5; i += 1) {
+      expect(countWords(a)).toBe(expectedA)
+      expect(countWords(b)).toBe(expectedB)
+    }
+    // Push well past the cache's bound (500) with distinct strings, including some
+    // that count to zero words, so `a`/`b`'s own entries are evicted, then ask again.
+    for (let i = 0; i < 600; i += 1) countWords(i % 7 === 0 ? '   ' : `filler word count ${i}`)
+    expect(countWords(a)).toBe(expectedA)
+    expect(countWords(b)).toBe(expectedB)
+  })
+
+  it('runtimeMinutesForText caches per wpm — the SAME text at two tempos is not confused', () => {
+    const text = 'one two three four five six seven eight nine ten eleven twelve'
+    const at240 = runtimeMinutesForText(text, 240)
+    const at150 = runtimeMinutesForText(text, 150)
+    expect(at240).not.toBe(at150)
+    // Re-asking (now a cache hit in each wpm's own bucket) must return the identical
+    // number, not the other tempo's.
+    expect(runtimeMinutesForText(text, 240)).toBe(at240)
+    expect(runtimeMinutesForText(text, 150)).toBe(at150)
+  })
+
+  it('runtimeMinutesForText stays correct once many distinct bodies have pushed a text out of its wpm bucket', () => {
+    const text = 'one two three four five six seven eight nine ten'
+    const expected = runtimeMinutesForText(text, 240)
+    for (let i = 0; i < 400; i += 1) runtimeMinutesForText(`filler paragraph number ${i} with several words`, 240)
+    expect(runtimeMinutesForText(text, 240)).toBe(expected)
+  })
+})

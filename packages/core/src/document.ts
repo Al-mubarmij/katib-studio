@@ -67,7 +67,7 @@ import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinut
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
 // The Arabic-script mechanical fact (ADR 0042 §2). Pure text function, no cycle.
-import { arabicScriptShare } from './searchNormalization'
+import { arabicLetterCounts } from './searchNormalization'
 import {
   captureDurableTextRange,
   durableTextRangeIntegrity,
@@ -2353,14 +2353,27 @@ export function documentWordCount(doc: StudioDocument): number {
  */
 export const PREDOMINANTLY_ARABIC_SHARE = 0.5
 
-/** The manuscript's own text, exactly as `documentWordCount` reads it — every section body, joined. */
-function manuscriptText(doc: StudioDocument): string {
-  return doc.sections.map((section) => section.body).join('\n')
-}
-
-/** Is this document's manuscript predominantly Arabic script? See `PREDOMINANTLY_ARABIC_SHARE`. */
+/**
+ * Is this document's manuscript predominantly Arabic script? See `PREDOMINANTLY_ARABIC_SHARE`.
+ *
+ * Summed per-section rather than joined into one string first (ADR 0131): the joined
+ * manuscript is a fresh ~whole-document string on every call (any one section's edit
+ * changes it), which would defeat `arabicLetterCounts`' own content-keyed cache in
+ * `searchNormalization.ts` — that cache only pays off when the SAME text is asked about
+ * again, and a single section's body is exactly that for every section the writer did not
+ * just touch. Summing `{letters, arabicLetters}` counts across sections and dividing once
+ * is the identical fraction a single scan of the join would produce (a ratio of sums, not
+ * an average of per-section ratios — see `arabicLetterCounts`' own doc comment).
+ */
 export function documentIsPredominantlyArabic(doc: StudioDocument): boolean {
-  return arabicScriptShare(manuscriptText(doc)) > PREDOMINANTLY_ARABIC_SHARE
+  let letters = 0
+  let arabicLetters = 0
+  for (const section of doc.sections) {
+    const counts = arabicLetterCounts(section.body)
+    letters += counts.letters
+    arabicLetters += counts.arabicLetters
+  }
+  return letters > 0 && arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
 }
 
 /** Total runtime minutes across every section body at a given tempo (honest proxy — ADR 0004). */

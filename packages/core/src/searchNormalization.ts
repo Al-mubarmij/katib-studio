@@ -57,6 +57,59 @@ export const BIDI_CONTROL = /\p{Bidi_Control}/u
  *  inflate nor dilute the count. */
 const ANY_LETTER = /\p{L}/u
 
+/** The two counts `arabicScriptShare` is a ratio of — exposed so a caller that owns
+ *  several pieces of text (a manuscript's sections) can sum the COUNTS across pieces and
+ *  divide once, rather than joining the pieces into one string first (ADR 0131). Summing
+ *  counts and dividing once is the identical fraction a single scan of the concatenation
+ *  would produce — it is `(a₁+a₂+…)/(l₁+l₂+…)`, not an average of per-piece ratios,
+ *  which would be a different (and wrong) number whenever the pieces differ in length. */
+export interface ArabicLetterCounts {
+  letters: number
+  arabicLetters: number
+}
+
+/**
+ * Bounded, content-keyed cache for `arabicLetterCounts` (ADR 0131), the same shape and
+ * for the same reason as `graphemeBoundaries`' cache in `textRange.ts`: a document-wide
+ * Arabic-share check re-scans every section's full text on every keystroke elsewhere in
+ * the document, even though only one section's text changed. Keyed by the exact string
+ * VALUE (`===` is already value equality for strings in JavaScript), so it hits
+ * regardless of which layer rebuilt an unchanged section's text. The result is a plain
+ * `{letters, arabicLetters}` value object, never mutated once cached, so sharing one
+ * instance across callers is safe. Bounded for the same reason: an actively-edited
+ * section's text changes every keystroke and must not grow this without limit.
+ */
+const ARABIC_LETTER_COUNTS_CACHE_LIMIT = 300
+const arabicLetterCountsCache = new Map<string, ArabicLetterCounts>()
+
+function computeArabicLetterCounts(text: string): ArabicLetterCounts {
+  let letters = 0
+  let arabicLetters = 0
+  for (const character of text) {
+    if (!ANY_LETTER.test(character)) continue
+    letters += 1
+    if (ARABIC_SCRIPT.test(character)) arabicLetters += 1
+  }
+  return { letters, arabicLetters }
+}
+
+/** `{letters, arabicLetters}` over `text` — see `arabicScriptShare` for what each counts. */
+export function arabicLetterCounts(text: string): ArabicLetterCounts {
+  const cached = arabicLetterCountsCache.get(text)
+  if (cached) {
+    arabicLetterCountsCache.delete(text)
+    arabicLetterCountsCache.set(text, cached)
+    return cached
+  }
+  const counts = computeArabicLetterCounts(text)
+  if (arabicLetterCountsCache.size >= ARABIC_LETTER_COUNTS_CACHE_LIMIT) {
+    const oldestKey = arabicLetterCountsCache.keys().next().value
+    if (oldestKey !== undefined) arabicLetterCountsCache.delete(oldestKey)
+  }
+  arabicLetterCountsCache.set(text, counts)
+  return counts
+}
+
 /**
  * The share of LETTERS in `text` that are Arabic script (ADR 0042 §2) — a mechanical
  * codepoint fact, the same class of fact as the bidi rendering the app already does and
@@ -75,13 +128,7 @@ const ANY_LETTER = /\p{L}/u
  * where it is made.
  */
 export function arabicScriptShare(text: string): number {
-  let letters = 0
-  let arabicLetters = 0
-  for (const character of text) {
-    if (!ANY_LETTER.test(character)) continue
-    letters += 1
-    if (ARABIC_SCRIPT.test(character)) arabicLetters += 1
-  }
+  const { letters, arabicLetters } = arabicLetterCounts(text)
   return letters === 0 ? 0 : arabicLetters / letters
 }
 

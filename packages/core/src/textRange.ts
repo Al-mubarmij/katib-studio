@@ -51,11 +51,53 @@ export interface DurableTextRange {
 
 export type DurableTextRangeIssue = 'id' | 'range' | 'quote' | 'context' | 'state'
 
-export function graphemeBoundaries(text: string): Set<number> {
+/**
+ * Bounded, content-keyed cache for `graphemeBoundaries` (ADR 0131). Every writer-facing
+ * per-keystroke recomputation this file is called from — `normaliseTextMarks` fingerprinting
+ * every section for the canvas echo guard, a comment/link re-anchoring its quote, a breath
+ * mark validating its position — asks for the SAME whole-body boundary Set again and again
+ * for every section the writer did NOT just touch, because a document-wide pass re-derives
+ * each section from scratch rather than remembering that section's own unchanged text.
+ *
+ * Keyed by the exact string VALUE, not by object identity: `===` on a string is already a
+ * value comparison in JavaScript, so two call sites that hand in separately-built but
+ * byte-identical text (a ProseMirror snapshot rebuilds every section's body string on every
+ * keystroke, not only the edited one) still hit the same cache entry — no object-identity
+ * plumbing is needed for this to be correct. `Intl.Segmenter` grapheme boundaries are a
+ * pure function of the text (the runtime's default locale does not change mid-session), so
+ * a cached Set is byte-identical to a freshly computed one; every caller here only ever
+ * reads it (`.has(...)`, spread into an array), never mutates it, so sharing one Set
+ * instance across callers is safe.
+ *
+ * Bounded (not a plain growing Map) so a long session that keeps re-editing one section —
+ * whose body genuinely changes on every keystroke and so is a permanent cache miss — cannot
+ * grow this without limit; eviction is oldest-first, which becomes LRU because a hit
+ * re-inserts its key at the newest position (`Map` preserves insertion order).
+ */
+const GRAPHEME_BOUNDARIES_CACHE_LIMIT = 300
+const graphemeBoundariesCache = new Map<string, Set<number>>()
+
+function computeGraphemeBoundaries(text: string): Set<number> {
   const boundaries = new Set<number>([0])
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   for (const item of segmenter.segment(text)) boundaries.add(item.index)
   boundaries.add(text.length)
+  return boundaries
+}
+
+export function graphemeBoundaries(text: string): Set<number> {
+  const cached = graphemeBoundariesCache.get(text)
+  if (cached) {
+    graphemeBoundariesCache.delete(text)
+    graphemeBoundariesCache.set(text, cached)
+    return cached
+  }
+  const boundaries = computeGraphemeBoundaries(text)
+  if (graphemeBoundariesCache.size >= GRAPHEME_BOUNDARIES_CACHE_LIMIT) {
+    const oldestKey = graphemeBoundariesCache.keys().next().value
+    if (oldestKey !== undefined) graphemeBoundariesCache.delete(oldestKey)
+  }
+  graphemeBoundariesCache.set(text, boundaries)
   return boundaries
 }
 

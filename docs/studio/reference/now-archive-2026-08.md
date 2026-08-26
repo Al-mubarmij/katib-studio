@@ -1503,3 +1503,69 @@ and the Deliverables/Preview/Hand-off surfaces. One real, new finding —
 phase's look-pass behind a named, dated override rather than fixed blind. Teleprompter
 deferred to unit 4 (no component-render test file exists to extend). Studio tests
 1720 → 1734. Full record: ADR 0123.
+
+**2026-08-26 — A11Y-HARDENING UNIT 4 SHIPPED: THE REAL-BROWSER ACCEPTANCE (ADR 0126),
+gate green + the suite itself green.** Last of the four units; built by the
+orchestrator. `apps/studio/e2e/` + `playwright.config.ts` — Chromium/Firefox/WebKit +
+a Pixel-7 profile, `pnpm run studio:e2e`, per-phase not per-commit (ADR 0122's split).
+**54 passing**: the core flow with the Hand-off ZIP really extracted by `ditto`,
+full-page axe (WCAG tags, the wp0 precedent), the real keyboard walk — **OPEN-QUESTIONS
+B3 CLOSED in three engines** (Enter really submits Lock draft) — PWA/SW (registers and
+activates in ALL three engines) and ADR 0114's storage-honesty contract, and the Arabic
+fixtures. Four real engine findings fixed: WebKit's text-fields-only Tab policy walked
+straight past ADR 0124's keydown trap and out of the modal → **the `inert` shell**
+(0124's recorded alternative, now taken); the close-restore then raced the un-inert
+(Chromium forgives focusing inert, Firefox/WebKit refuse) → rAF-deferred; two
+`<summary>` disclosures wore the browser's 1px default ring → the house 2px ring. One
+finding recorded, not patched blind: **Firefox scatters per-key Arabic-with-spaces in
+the canvas** (isolated with positive controls; plain inputs/Chromium/WebKit clean) —
+NEW row B12, `test.fixme` self-flags. Studio tests stay 1740 (two focus-return tests now flush the deferred frame; the new coverage lives in the e2e suite). Full record: ADR 0126.
+
+**2026-08-26 — A11Y-HARDENING UNIT 3 SHIPPED: THE LOGICAL-CSS LAW (ADR 0125), gate
+green.** Third of the four units (ADR 0122). Stylelint's own built-in
+`property-layout-mappings` (added `17.8.0`, already inside the pinned `^17.14.1` — no
+plugin, config-only) joins `stylelint.config.mjs`, grounded in a real, dated precedent
+(Mozilla Bugzilla 1956526, fixed in Firefox 146). `ignoreProperties` scopes out the
+size/axis family (`width`/`height`/`overflow-x`/`overflow-y`/their min-max) — these have
+no inline start/end polarity, so they vary only under a vertical writing mode this studio
+never ships, never under RTL/LTR. The two sibling rules (`unit-layout-mappings`,
+`value-keyword-layout-mappings`) were run against the tree and left OFF on their own
+findings: every hit was a viewport unit (`vw`/`vh`/`dvh`) or `resize: vertical` — the
+identical writing-mode-not-direction reasoning, zero genuinely RTL-relevant hits (no
+physical `text-align`/`float`/`clear`). Of 36 raw violations, 35 were silenced by the
+scoping (confirmed no-RTL-implication by direct read) and exactly ONE was genuinely
+physical: `tension.css`'s exposure-lane `left: var(--exposure-left, 0%)`, already
+commented as deliberately physical (a timeline's time axis, not prose) — now carries a
+per-site `stylelint-disable-next-line` with that reason, ADR 0046's pattern. Zero
+conversions needed — the tree's own ~330-logical-uses discipline left no genuine
+physical-with-a-safe-swap stragglers once size/axis was scoped out. Orchestrator
+real-browser evidence (chromium, built bundle): a long Arabic project title's ellipsis
+truncation falls on the correct logical end through the existing `<Bidi>` primitive alone
+— the risk class the grounding named is confirmed handled, no fix needed. Closes
+OPEN-QUESTIONS §B6's second bullet for the RTL/logical class. Studio tests unchanged at
+1740 (CSS + one comment only). Full record: ADR 0125.
+
+**2026-08-26 — A11Y-HARDENING UNIT 1 ADDENDUM: THE VERIFIED VIOLATIONS, FIXED
+(ADR 0123 addendum), gate green.** A dedicated max-effort verification pass
+adversarially re-checked every named override and dry-run finding unit 1 shipped
+(hand-computed WCAG luminance, `axe-core@4.13` source reading, jsdom reproductions,
+real upstream issues) — this lands the real half. Fixed: Paper's `--w-ink-faint`
+(`#6D685F`→`#6B665D`, WCAG 1.4.3 — `colorContrast.test.ts` now computes the three
+`color-mix(in oklab, …)` tint backgrounds too, the gap that let it ship; one new real
+Ink gap the extension surfaced, `--w-status-warn-tint` at 4.48:1, named and left for
+the look-pass rather than fixed outside this pass's authorised scope); the
+`.new-start__primary:hover` translucent wash (composited to a real ~3.9:1, now an
+opaque oklab mix computed to 4.53:1); the command palette's empty listbox (the APG
+combobox collapse — `aria-expanded` is now real, the empty note moved outside the now-
+`hidden` listbox, the pending-verification override deleted); `StudioWindow`/
+`MobileMenu`'s dialog headers (`<header>`→`<div>` — ARIA-in-HTML: a header computes
+`banner` regardless of `role="dialog"`); the H1 convention (seven project views
+promoted `h2`→`h1`, their own internal trees promoted one level to match, the
+manuscript gained a screen-reader-only `h1`); `ProjectRow.tsx`'s heading-order skip
+(`h3`→`h2`, unit 1's own override deleted); `ContextMenu.tsx`'s five focus sites now
+`scrollIntoView` (ADR 0096 parity, one shared helper). Declined and cited rather than
+gated: `scrollable-region-focusable` (upstream-acknowledged, dequelabs/axe-core#4914/
+#4830 — recorded as unit 4's per-scan `disableRules`); the menu bar's own landmark
+role (APG application-menubar precedent + VS Code's `role="none"`). Studio tests
+unchanged at 1740 (fixes and deleted overrides, no new surface). Full record: ADR
+0123's own addendum section.

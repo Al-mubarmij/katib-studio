@@ -32,10 +32,39 @@ const KIND_FACTOR: Record<BlockKind, number> = {
 const SHORT_PARAGRAPH_WORDS = 12
 const SHORT_PARAGRAPH_FACTOR = 0.9 // short lines land fast (dialogue beats, one-line paras)
 
-export function countWords(text: string): number {
+/**
+ * Bounded, content-keyed cache for `countWords` (ADR 0131). `documentWordCount` sums this
+ * over EVERY section on every keystroke elsewhere in the document, so an unedited
+ * section's word count was being recomputed from scratch every time, not just the one
+ * section that changed. Keyed by the exact string value — `===` on a string is already
+ * value equality in JavaScript — so it is correct regardless of which layer rebuilt an
+ * unchanged section's text. Bounded because the actively-edited section's body changes on
+ * every keystroke and must not grow this without limit; see `graphemeBoundaries`'
+ * matching cache in `textRange.ts` for the fuller rationale, shared here.
+ */
+const WORD_COUNT_CACHE_LIMIT = 500
+const wordCountCache = new Map<string, number>()
+
+function computeWordCount(text: string): number {
   const trimmed = text.trim()
   if (!trimmed) return 0
   return trimmed.split(/\s+/).length
+}
+
+export function countWords(text: string): number {
+  const cached = wordCountCache.get(text)
+  if (cached !== undefined) {
+    wordCountCache.delete(text)
+    wordCountCache.set(text, cached)
+    return cached
+  }
+  const words = computeWordCount(text)
+  if (wordCountCache.size >= WORD_COUNT_CACHE_LIMIT) {
+    const oldestKey = wordCountCache.keys().next().value
+    if (oldestKey !== undefined) wordCountCache.delete(oldestKey)
+  }
+  wordCountCache.set(text, words)
+  return words
 }
 
 /**
@@ -64,14 +93,48 @@ export function runtimeMinutesForBlocks(blocks: Block[], wpm: number = DEFAULT_W
   return blocks.reduce((sum, b) => sum + minutesForParagraph(b.text, b.kind, wpm), 0)
 }
 
-/** Split an editable buffer into paragraphs (blank-line separated), infer each
- *  kind, and sum — so a ticker reflects exactly what is on screen. */
-export function runtimeMinutesForText(text: string, wpm: number = DEFAULT_WPM): number {
+function computeRuntimeMinutesForText(text: string, wpm: number): number {
   return text
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
     .reduce((sum, p) => sum + minutesForParagraph(p, inferBlockKind(p), wpm), 0)
+}
+
+/**
+ * Bounded, content-keyed cache for `runtimeMinutesForText` (ADR 0131), one bucket per wpm
+ * actually asked for (a session queries only a handful of distinct tempos — the reading
+ * and speaking clocks, occasionally a Format's own or a runtime target's — so the outer
+ * map stays small; each bucket is independently bounded the same way `countWords`' cache
+ * above is). `documentRuntimeMinutes` sums this over EVERY section on every keystroke
+ * elsewhere in the document, so this closes the identical whole-document-recomputed-per-
+ * keystroke gap `countWords`' cache closes, at the one extra dimension (wpm) this
+ * function's result actually depends on.
+ */
+const RUNTIME_MINUTES_CACHE_LIMIT_PER_WPM = 300
+const runtimeMinutesCache = new Map<number, Map<string, number>>()
+
+/** Split an editable buffer into paragraphs (blank-line separated), infer each
+ *  kind, and sum — so a ticker reflects exactly what is on screen. */
+export function runtimeMinutesForText(text: string, wpm: number = DEFAULT_WPM): number {
+  let bucket = runtimeMinutesCache.get(wpm)
+  if (!bucket) {
+    bucket = new Map<string, number>()
+    runtimeMinutesCache.set(wpm, bucket)
+  }
+  const cached = bucket.get(text)
+  if (cached !== undefined) {
+    bucket.delete(text)
+    bucket.set(text, cached)
+    return cached
+  }
+  const minutes = computeRuntimeMinutesForText(text, wpm)
+  if (bucket.size >= RUNTIME_MINUTES_CACHE_LIMIT_PER_WPM) {
+    const oldestKey = bucket.keys().next().value
+    if (oldestKey !== undefined) bucket.delete(oldestKey)
+  }
+  bucket.set(text, minutes)
+  return minutes
 }
 
 /** "59 min" under an hour; "4h 12m" at or above. */

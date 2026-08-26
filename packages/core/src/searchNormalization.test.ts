@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  arabicLetterCounts,
   arabicScriptShare,
   findSearchSpans,
   normalizeSearchText,
@@ -142,5 +143,53 @@ describe('arabicScriptShare', () => {
     // السلام = 6 Arabic letters, abcd = 4 Latin letters: 6/10 = 0.6 (a codepoint tally,
     // not a word count).
     expect(arabicScriptShare('السلام abcd')).toBeCloseTo(0.6, 10)
+  })
+})
+
+/**
+ * `arabicLetterCounts` (ADR 0131) — the `{letters, arabicLetters}` pair `arabicScriptShare`
+ * is now a thin ratio over, exposed so a caller holding several pieces of text (a
+ * manuscript's own sections) can sum the COUNTS and divide once instead of joining the
+ * pieces into one string first. It also carries a bounded, content-keyed cache so asking
+ * about the SAME text twice does not re-scan it — both are proved directly here.
+ */
+describe('arabicLetterCounts (ADR 0131)', () => {
+  it('is exactly what arabicScriptShare divides — the same fraction, recovered from the counts', () => {
+    for (const text of ['', '   123 — 456!  ', 'مرحبا بالعالم', 'Hello, world!', 'مر 42 ab', 'السلام abcd']) {
+      const { letters, arabicLetters } = arabicLetterCounts(text)
+      const expectedShare = letters === 0 ? 0 : arabicLetters / letters
+      expect(arabicScriptShare(text)).toBe(expectedShare)
+    }
+  })
+
+  it('summing counts across pieces and dividing once is a DIFFERENT (and correct) number from averaging each piece\'s own share', () => {
+    // Piece A: a long, all-Arabic phrase (its own share is 1.0). Piece B: a short,
+    // all-English phrase (its own share is 0.0). Because A has far more letters than
+    // B, the ratio of the SUMS sits well above 0.5 — genuinely "predominantly Arabic".
+    // Naively averaging the two per-piece shares would give (1.0 + 0.0) / 2 = 0.5
+    // instead, the WRONG, length-blind number an average produces.
+    // `documentIsPredominantlyArabic` (document.ts) sums counts for exactly this reason.
+    const a = 'السلام عليكم ورحمة الله وبركاته اجمعين يا اصدقاء'
+    const b = 'hi there!' // 7 Latin letters
+    const countsA = arabicLetterCounts(a)
+    const countsB = arabicLetterCounts(b)
+    expect(countsA.letters).toBe(countsA.arabicLetters) // A is all-Arabic
+    expect(countsB.arabicLetters).toBe(0) // B is all-Latin
+    const totalLetters = countsA.letters + countsB.letters
+    const totalArabic = countsA.arabicLetters + countsB.arabicLetters
+    const ratioOfSums = totalArabic / totalLetters
+    const averageOfShares = (arabicScriptShare(a) + arabicScriptShare(b)) / 2
+    expect(ratioOfSums).toBeGreaterThan(0.5)
+    expect(averageOfShares).not.toBe(ratioOfSums)
+  })
+
+  it('the cache never confuses two different strings, even interleaved past its bound', () => {
+    const arabic = 'مرحبا بالعالم'
+    const english = 'hello world'
+    const expectedArabic = arabicLetterCounts(arabic)
+    const expectedEnglish = arabicLetterCounts(english)
+    for (let i = 0; i < 320; i += 1) arabicLetterCounts(`filler ${i} نص`)
+    expect(arabicLetterCounts(arabic)).toEqual(expectedArabic)
+    expect(arabicLetterCounts(english)).toEqual(expectedEnglish)
   })
 })
