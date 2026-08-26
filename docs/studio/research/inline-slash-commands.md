@@ -1,4 +1,4 @@
-# Inline "/" command menus in editors — the open landscape
+# Inline trigger-character commands in editors — the open landscape
 
 **Date checked: 2026-08-27. DISCOVERY pass** — grounds
 `reference/owner-feedback-2026-08-27.md` item 18: "why don't we have inline commands
@@ -6,6 +6,13 @@ like notion." Per the standing discovery rule (CLAUDE.md, 2026-08-23 owner direc
 this reports the WHOLE landscape found — who ships slash menus, what they contain, how
 they behave, what happens in RTL Arabic, and the real ProseMirror implementation
 landscape — with no pre-picked winner and no conclusion assumed before searching.
+
+**Scope note, 2026-08-27, second pass:** the entry's own filename stays
+`inline-slash-commands.md` (an id, not renamed per ADR 0039's ids-never-move rule for
+corpus files), but its SCOPE has widened from "/" alone to the whole family of
+type-a-character-get-a-behaviour affordances — "/" was one member, not the category. See
+"§7 The wider family" below, added after the owner's correction that the first pass
+"took it literal."
 
 ---
 
@@ -173,5 +180,150 @@ discovery pass.
   word table** (`vocabulary.test.ts`) — it is a KEYBOARD trigger, not a writer-facing
   noun, so ADR 0039's one-word-one-thing rule does not apply to the character itself;
   only a command's own LABEL inside such a menu would need the usual vocabulary check.
+
+Checked 2026-08-27.
+
+---
+
+## 7. The wider family (2026-08-27, second pass)
+
+**Why this section exists:** the owner's own correction — "inline commands, not only
+slash but also there are other things maybe @ i don't know what else, you took it
+literal" — named "/" and "@" only as EXAMPLES of a class, explicitly not as the full
+list ("i don't know what else"). Per the standing discovery rule (CLAUDE.md,
+2026-08-23), the two named triggers are context for INTENT, not a candidate list to
+confirm — this section goes looking for the rest of the class, across genres, with no
+member picked as a build recommendation.
+
+### 7a. The two genuinely different MECHANISMS hiding under one word, "inline command"
+
+Reading across every real editor found this pass, "type a character, get a behaviour"
+splits into two structurally different mechanisms that are easy to conflate:
+
+1. **Trigger-a-menu affordances.** Typing a character opens a POPUP — a list the writer
+   navigates and commits (or dismisses with Escape, leaving the literal character
+   typed). `/`, `@`, `[[`, and `:` (below) are all this shape. The menu is a live UI
+   surface with its own focus, its own keyboard handling, and its own accessibility
+   contract (or lack of one — §4 below already found no ARIA guidance names this pattern
+   specifically).
+2. **Trigger-a-transform affordances (input rules / autoformatting).** Typing a pattern
+   silently REWRITES what was just typed, with no popup, nothing to navigate, and
+   nothing to dismiss — the transform already happened. Typing `# ` at the start of a
+   line becomes a heading; `* ` or `- ` becomes a bullet; `> ` becomes a blockquote;
+   `--` becomes an em dash; a pasted bare URL becomes a link. **CONFIRMED as ProseMirror's
+   own, named, first-party mechanism** — `prosemirror-inputrules`, "input rules... watch
+   what you type and transform it on the fly," is a real, separate package from anything
+   slash-menu-shaped, and ProseMirror's own basic/markdown examples ship exactly these
+   markdown-shortcut transforms (source: prosemirror.net's own basic/markdown examples,
+   the `prosemirror-inputrules` GitHub README, checked 2026-08-27). This is the SAME
+   mechanism family a plain word processor's "AutoCorrect" (smart quotes, `(c)` → ©,
+   `-- ` → em dash) already uses — it existed before block editors did, and it never
+   opens a popup.
+
+**This distinction matters for scope:** the owner's "/" and "@" are both TYPE 1
+(popup-menu) triggers. TYPE 2 (silent transform) is a genuinely different, older,
+already-converged convention that ProseMirror itself ships infrastructure for — worth
+naming because it is real prior art the studio's own canvas (`ProseCanvas.tsx`, plain
+ProseMirror, no Tiptap) could reuse directly for markdown-style shortcuts, entirely
+separate from any menu-building work a `/` or `@` feature would need.
+
+### 7b. The TYPE-1 (popup-menu) family, member by member
+
+Each checked against real, named tools; genre spread noted; RTL evidence searched for
+directly, not assumed, for each.
+
+- **`/` — insert/block-type menu.** Already covered in full above (§1–§6). Docs-tool/
+  block-editor genre (Notion, Coda, Craft, Confluence); absent from surveyed prose tools.
+- **`@` — mention/reference menu.** CONFIRMED shipped, three genres, each choosing a
+  different reference target:
+  - **Notion** (search-aggregated, its own Help docs, checked 2026-08-27): `@` opens one
+    menu covering people (notifies them), pages/database entries (creates a link), and
+    DATES — including `@remind` for an inline reminder that fires a real notification.
+    One trigger, several unrelated target KINDS in one list — the same "one registry,
+    several doors" shape `/` uses in Notion.
+  - **Google Docs** (YouTube Help/Google's own Help page, `support.google.com/docs/
+    answer/11276813` and `/10710316`, checked 2026-08-27): `@` opens "smart chips" —
+    People, Date, Dropdown, Stopwatch, Timer, Task, Variable, Voting, Placeholder, plus
+    "Building Blocks" (Meeting notes, Email draft, etc.) and recent Files/Calendar
+    events. **This is the single most load-bearing finding for this studio's own
+    question**: Google Docs is a TRADITIONAL, non-block-editor word processor — exactly
+    this studio's own genre, not Notion's — and it shipped `@` (a Type-1 popup trigger)
+    WITHOUT ever shipping `/`. A mainstream prose tool choosing ONE trigger from the
+    family and declining the other is real, first-party evidence that the family's
+    members are independent design choices, not a package deal.
+  - **Slack, Discord, GitHub** (search-aggregated, checked 2026-08-27): `@` for
+    people/role mentions is close to universal across chat and dev-collaboration tools;
+    GitHub additionally autocompletes `@` for usernames and `#` for issue/PR numbers in
+    the same comment box.
+  - **RTL evidence — CONFIRMED, and a genuinely different result from `/`'s.** Unlike
+    `/` (§4, no source found anywhere), a real, dated, primary bug report exists for `@`
+    specifically: Pachli (a Mastodon Android client), GitHub issue #870, "@usernames
+    should not determine bidi direction" (checked 2026-08-27) — a confirmed, real defect
+    class where an `@mention` at the start of a reply flips the WHOLE paragraph's
+    rendering direction, with the documented fix being to wrap the mention in a `bdi`
+    (bidirectional-isolation) element or equivalent CSS. **This is a real, live hazard
+    class for an `@`-mention feature specifically** (the mentioned name is often
+    Latin-script even in an Arabic-authored document), distinct from `/`'s honest
+    "nobody has documented this" gap — `@` has a documented failure mode to test
+    against, not just an absence of documentation.
+- **`[[` — wiki-link / page-reference menu.** CONFIRMED shipped, note-taking/PKM genre:
+  Obsidian, Roam Research, Notion (`[[`), TiddlyWiki (search-aggregated, checked
+  2026-08-27). A real, documented BEHAVIOURAL split inside the family: Roam creates the
+  target page immediately on typing the closing `]]`; Obsidian creates only a LINK
+  structure and defers actually creating the page until the writer clicks it — a
+  deliberate anti-typo design choice, stated as such by the comparison sources. Genre:
+  every tool found is a networked-notes/PKM tool; no prose-writing or docs-tool
+  precedent found for `[[` specifically (distinct from `/`, which docs tools do ship).
+- **`:` — emoji-shortcode picker.** CONFIRMED shipped, chat/dev-collaboration genre:
+  Slack, Discord, GitHub all convert `:name:` to an emoji, with autocomplete opening on
+  the colon (search-aggregated, checked 2026-08-27). The three platforms' shortcode SETS
+  overlap heavily but are not identical — a real, minor fragmentation the sources note
+  directly. No writing-tool precedent found.
+
+### 7c. Genres that ship none of this, and what they do instead
+
+Extending §1's docs-tool-vs-prose-tool split with the SAME negative result the first
+pass already found for `/`: this pass did not find `@`, `[[`, or `:` menus in Scrivener,
+Ulysses, iA Writer, or Final Draft either (search-aggregated, 2026-08-27 — the same
+honest-absence caveat as §1: vendor help pages were not individually re-fetched this
+pass for each trigger). **A reasoned, not directly vendor-sourced, account of WHY**: iA
+Writer and Ulysses are both explicitly built around a MINIMALIST, distraction-free
+philosophy (iA Writer's own marketing and third-party comparisons, e.g. Marius
+Masalar's iA-Writer-vs-Ulysses piece, checked 2026-08-27, describe iA Writer as
+"ruthlessly simple... removing all unnecessary features," Ulysses as keeping "formatting
+... for later so you can completely immerse yourself in the text") — a popup that
+interrupts typing to offer a menu of insertable objects is in tension with that stated
+design goal, which is a plausible reason none of the four tools ship the Type-1 family,
+though no source states the omission as a deliberate rejection IN THOSE WORDS. This is
+weaker evidence than a vendor's own stated design decision and is flagged as such — an
+inference from stated philosophy, not a confirmed anti-pattern statement.
+
+### 7d. Mapping onto capability the studio already has — a note, not a recommendation
+
+Per the brief: which family member (if any) suits this studio is an owner/orchestrator
+decision, not this pass's call. What follows is only where each member WOULD land if
+built, reusing the same registry/data-seam logic §6 above already applied to `/`:
+
+- **`/`** → the command registry (`commands.ts`, via `CommandPalette.tsx`'s same data
+  source) — already covered in full above.
+- **`@`** → the closest existing studio OBJECTS a mention could reference are Materials
+  (research items), sources/citations already recorded on a passage, and comments —
+  none of these currently have a stable, typeable short name/id a writer could type
+  after `@` to find them; a Notion/Docs-style `@` would need a new lightweight
+  lookup-by-name index over one or more of these, not a new object type.
+  keywords/Findings are the other existing per-document indexed lists it could search.
+- **`[[`** → the studio has no page/document-to-document linking model within a project
+  today (ADR 0029: one project is one video's one Script; other documents are derived
+  copies, not cross-linked notes) — this is the family member with the LEAST existing
+  capability to land on, since the PKM genre it comes from assumes exactly the
+  many-cross-linked-notes model this studio's one-document-per-job model does not have.
+- **`:`** → no existing studio capability is emoji- or shortcode-shaped; this member has
+  no visible mapping onto anything the studio already does.
+- **Input rules / autoformatting (§7a, type 2)** → maps cleanly onto the studio's
+  EXISTING five inline marks (`FR-U023`'s bucket, ADR 0035's bold/italic/etc. over a
+  plain string) as a pure convenience layer — e.g. `**bold**` while typing already
+  matching the mark the toolbar button also applies — with no new data model, since the
+  mark storage already exists; this is the one family member that would add UI
+  convenience without adding a single new concept to the document model.
 
 Checked 2026-08-27.

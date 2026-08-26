@@ -327,6 +327,70 @@ transaction), not installed.
 
 ---
 
+## T6b — the wider inline-affordance family (2026-08-27, second pass)
+
+**Corpus:** `research/inline-slash-commands.md` §7 "The wider family" (extended, not
+duplicated — filename kept per ADR 0039, scope note added at the top).
+
+**Why this second pass exists:** the owner's own correction after T6 landed — "inline
+commands, not only slash but also there are other things maybe @ i don't know what else,
+you took it literal." T6 answered the literal `/` question; it did not answer the CLASS
+question. Per the discovery-not-conclusions rule, "@" is context for intent here, not a
+second confirmed target — this pass goes wide and reports the landscape, with NO member
+picked as a recommendation.
+
+**One-line verdict:** the family splits into two structurally different mechanisms — a
+popup-menu trigger (`/`, `@`, `[[`, `:`) and a silent input-rule/autoformat transform
+(`# ` → heading, `--` → em dash, already ProseMirror's own separate, first-party
+mechanism) — and the single most load-bearing finding is that Google Docs, a TRADITIONAL
+prose tool in this studio's own genre, ships `@` and never shipped `/`, which is
+first-party proof the family's members are independent choices, not a package deal.
+
+- **The two mechanisms, real and distinct:** Type 1 (popup, needs navigation + dismiss)
+  is what `/` already is; Type 2 (silent transform, nothing to dismiss because the
+  rewrite already happened) is a SEPARATE, older, already-solved ProseMirror problem —
+  `prosemirror-inputrules` is a real, named, first-party package distinct from any
+  slash-menu plugin (prosemirror.net's own basic/markdown examples, checked 2026-08-27).
+- **`@` — mention/reference menu, three genres, one load-bearing case:** Notion (people
+  notify, pages link, `@remind` fires a real reminder — one menu, several unrelated
+  target kinds); Slack/Discord/GitHub (near-universal for people, GitHub also `#` for
+  issues); and **Google Docs's own smart chips** (`support.google.com/docs/answer/
+  11276813`, `/10710316`, checked 2026-08-27) — People/Date/Files/Meetings/Tasks — which
+  matters because Docs is exactly this studio's own non-block-editor genre and shipped
+  `@` alone.
+- **`@` carries a REAL, dated RTL hazard `/` does not.** Pachli (a Mastodon Android
+  client), GitHub issue #870, "@usernames should not determine bidi direction" (checked
+  2026-08-27): an `@mention` at the START of a reply flips the WHOLE paragraph's
+  rendering direction; the documented fix is a `bdi`/CSS bidi-isolation wrap. This is a
+  materially different risk profile from `/`'s honest "nobody has documented this" gap —
+  `@` has a confirmed failure mode to design against, not just an absence of evidence.
+- **`[[` — wiki-link menu**, PKM genre only (Obsidian/Roam/Notion/TiddlyWiki); a real,
+  documented behavioural split (Roam creates the target page on typing it, Obsidian
+  defers creation until clicked, an anti-typo choice). This is the family member with
+  the LEAST mapping onto the studio's own model — ADR 0029 makes a project one Script
+  plus derived copies, not a network of cross-linked notes, which is the assumption the
+  whole PKM genre this trigger comes from is built on.
+- **`:` — emoji shortcode**, chat/dev genre (Slack/Discord/GitHub), sets overlap but are
+  not identical across the three. No writing-tool precedent found, and no existing
+  studio capability to map it onto.
+- **Genres that ship NONE of this** (Scrivener/Ulysses/iA Writer/Final Draft) — same
+  honest-absence caveat as T6's own `/` finding, now extended to `@`/`[[`/`:` too. A
+  REASONED (not vendor-stated) account: iA Writer's and Ulysses' own stated minimalism
+  philosophy plausibly explains the omission, but no source states it as a deliberate
+  rejection in those words — flagged as inference, not a confirmed anti-pattern.
+- **Mapping note, not a recommendation (per the brief):** `/` → the existing
+  `commands.ts` registry (unchanged from T6); `@` → no existing studio object has a
+  stable typeable short name today (Materials/sources/comments/keywords are the nearest
+  candidates, none indexed for this); `[[` → nothing to map onto, by design (ADR 0029);
+  `:` → nothing to map onto; input-rule autoformatting → maps CLEANLY onto the studio's
+  existing five inline marks (ADR 0035's bold/italic/etc.) as a pure convenience layer,
+  no new data model needed — the one family member that adds UI convenience without
+  adding a single new concept.
+- **Guard obligation:** none yet — no code exists for any family member beyond `/`'s
+  existing T6 note.
+
+---
+
 ## T7 — Script export to PDF and Word (DISCOVERY + implementation landscape)
 
 **Corpus:** `research/script-export-pdf-word.md` (new entry); reuses
@@ -435,17 +499,40 @@ type pack-data seam.
 
 ---
 
+## T6b/T8b addendum — second pass, same date
+
+A second batched pass added **T6b** (above) and a widened version of T8's own territory:
+
+- **T6b** extended `research/inline-slash-commands.md` with a dated §7 "The wider
+  family" section, per the owner's "you took it literal" correction. No new corpus file
+  — the existing entry's scope widened, its filename kept (ADR 0039).
+- **T8's own territory widened** into a full landscape pass, per the owner's "what else
+  on YouTube... is missing or unmapped" — a NEW corpus entry,
+  `research/youtube-platform-artifacts-and-upload-surface.md` (YouTube's own
+  upload/publish field list, Cards, End screens, description conventions, hashtags,
+  A/B testing, channel-level artifacts, and the wider pre-production checklist), plus
+  the landscape-vs-studio-code mapping in
+  `reference/youtube-episode-coverage-map-2026-08-27.md` (new file, this directory) —
+  a coverage table and a plainly-flagged owner-decisions list, exactly as the T8 entry's
+  own "reported, not resolved" posture promised.
+
 ## Summary of every corpus file touched
 
 - Extended: `research/teleprompter-apps-and-view-controls.md`,
   `research/bottom-panels-across-studios.md`,
   `research/menu-ordering-and-command-names.md`,
   `research/annotated-text-interaction.md`,
-  `research/toolbars-and-formatting-controls.md`.
-- New: `research/inline-slash-commands.md`, `research/script-export-pdf-word.md`,
-  `research/episode-teaser-and-announcement-assets.md`.
-- `research/INDEX.md` updated with a pointer sentence on each extended entry and three
-  new bullet rows under a new "Owner live-review pass, 2026-08-27" heading.
+  `research/toolbars-and-formatting-controls.md`,
+  `research/inline-slash-commands.md` (second pass, §7).
+- New: `research/inline-slash-commands.md` (first pass), `research/script-export-pdf-word.md`,
+  `research/episode-teaser-and-announcement-assets.md`,
+  `research/youtube-platform-artifacts-and-upload-surface.md` (second pass).
+- `research/INDEX.md` updated with a pointer sentence on each extended entry, three
+  bullet rows under the "Owner live-review pass, 2026-08-27" heading from the first
+  pass, plus a fourth new bullet row and an extended `inline-slash-commands.md` pointer
+  from the second pass.
+- New reference file: `reference/youtube-episode-coverage-map-2026-08-27.md` (the
+  landscape-vs-studio coverage table and owner-decisions list for T8's widened scope).
 
 No app code, ADR, roadmap, NOW.md, or HANDOFF.md was touched by this pass — it is
 grounding only, for the orchestrator's next planning step.
