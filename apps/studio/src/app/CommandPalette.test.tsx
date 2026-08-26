@@ -623,3 +623,90 @@ describe('CommandPalette (ADR 0123 — runtime axe)', () => {
     })
   })
 })
+
+/**
+ * The shared focus trap (ADR 0124). Live-browser recon (chromium, the built bundle,
+ * 2026-08-26) found two Tab presses walking focus input → the listbox's own
+ * browser-assigned scrollable-region tab stop → `<body>`, clean out of an open
+ * `aria-modal` dialog — a real, reproduced defect, not a code-read hypothesis.
+ *
+ * The palette has exactly ONE real tab stop inside `.cmdk-panel` (the input; the
+ * result rows are deliberately not focusable, APG combobox-style — `focusableWithin`
+ * never selects them), so `useFocusTrap`'s wrap is a degenerate case: first and last
+ * are the same element, and "wrapping" means Tab/Shift+Tab both keep the keyboard on
+ * it. jsdom has no native Tab-advance to watch fail (HANDOFF blindness 6/7), so the
+ * observable proof the trap intercepted the key is `defaultPrevented` — the same
+ * "assert the invariant, not an outcome jsdom cannot show" rule HANDOFF states for
+ * every other harness-blind fact.
+ */
+describe('CommandPalette (ADR 0124 — the shared focus trap)', () => {
+  let root: Root | null = null
+  let host: HTMLDivElement | null = null
+
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+  })
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    host?.remove()
+    host = null
+    root = null
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  })
+
+  it('traps Tab and Shift+Tab on the input, its own only real tab stop, rather than letting either leave the panel', async () => {
+    const ctx = libraryCtx({ canUndo: true, canRedo: true })
+    await act(async () => {
+      root?.render(<CommandPalette open ctx={ctx} onClose={() => {}} />)
+      await Promise.resolve()
+    })
+    const input = host!.querySelector<HTMLInputElement>('.cmdk-input')!
+    expect(document.activeElement).toBe(input)
+
+    let tab!: KeyboardEvent
+    act(() => {
+      tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      input.dispatchEvent(tab)
+    })
+    expect(tab.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(input)
+
+    let shiftTab!: KeyboardEvent
+    act(() => {
+      shiftTab = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      input.dispatchEvent(shiftTab)
+    })
+    expect(shiftTab.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('gives the keyboard back to wherever it came from when it closes (already correct before this unit; verified here for the first time)', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const onClose = vi.fn()
+    const ctx = libraryCtx()
+    await act(async () => {
+      root?.render(<CommandPalette open ctx={ctx} onClose={onClose} />)
+      await Promise.resolve()
+    })
+    expect(document.activeElement).not.toBe(opener)
+    act(() => {
+      host!
+        .querySelector('.cmdk-input')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+})

@@ -101,9 +101,10 @@ four corpus entries). One phase; no performance or product drift.
 - [x] **1 · Runtime axe in the per-commit gate** (ADR 0123) — SHIPPED 2026-08-26. Direct
   `axe.run()` over the rendered surfaces via a shared `testA11y.ts`; every real violation
   fixed or, where structural, deferred with a named, dated override; inside `studio test`.
-- [ ] **2 · Keyboard & focus** (ADR 0124) — the shared `useFocusTrap` extracted from
-  `StudioWindow`'s correct trap; applied to `CommandPalette` + `MobileMenu` (both claim
-  `aria-modal` without it); a `patterns.test.ts` row guards the pattern.
+- [x] **2 · Keyboard & focus** (ADR 0124) — SHIPPED 2026-08-26. The shared `useFocusTrap`
+  extracted from `StudioWindow`'s correct trap; applied to `CommandPalette` (its own
+  panel) + `MobileMenu` (its sheet, which also gained focus-return-on-close); a
+  `patterns.test.ts` row guards the pattern, proved by breaking it.
 - [ ] **3 · RTL/bidi hardening** (ADR 0125) — stylelint's built-in `property-layout-mappings`
   joins the CSS law (config-only); the Arabic-title ellipsis risk spot-checked for real.
 - [ ] **4 · Cross-browser real-driver acceptance** (ADR 0126) — Playwright chromium/firefox/

@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { useFocusTrap } from '@/shared/useFocusTrap'
 import {
   commandEnabled,
   commandLabel,
@@ -127,6 +128,7 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [highlighted, setHighlighted] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const rowRefs = useRef(new Map<string, HTMLDivElement | null>())
   // Where the keyboard was BEFORE we took it — so closing (however it happens) can
   // give it back. Captured on open, before we steal focus for the input.
@@ -154,6 +156,15 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
     const row = rows[highlighted]
     if (row) rowRefs.current.get(row.command.id)?.scrollIntoView({ block: 'nearest' })
   }, [highlighted, rows])
+
+  // The shared trap (ADR 0124): wired on the PANEL, not the input, so it also catches
+  // Tab bubbling up from the input's own onKeyDown below — the input never stops
+  // propagation for Tab, only for the keys it already handles itself. Real-browser
+  // recon (chromium, the built bundle, 2026-08-26) found Tab walking input → the
+  // listbox's own browser-assigned scrollable-region tab stop → `<body>`, clean out
+  // of an open `aria-modal` dialog; this closes exactly that gap. Called unconditionally
+  // (before the `open` early return below), matching the Rules of Hooks.
+  const trapTab = useFocusTrap(panelRef)
 
   if (!open) return null
 
@@ -210,7 +221,18 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <div className="cmdk-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+      {/* The dialog's own focus trap (Tab wrap), which the APG requires OF a modal
+          dialog and which has nowhere else to live — same shape as StudioWindow's
+          panel. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        ref={panelRef}
+        className="cmdk-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        onKeyDown={trapTab}
+      >
         <input
           ref={inputRef}
           className="cmdk-input"

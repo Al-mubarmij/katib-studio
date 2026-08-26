@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@katib/ui'
 import { CloseIcon } from '@/shared/icons'
+import { useFocusTrap } from '@/shared/useFocusTrap'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from './MenuBar'
 import './mobileMenu.css'
 
@@ -33,26 +34,49 @@ interface MobileMenuProps {
 export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
   const [open, setOpen] = useState(false)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  // Where the keyboard was before the sheet took it — the same discipline
+  // StudioWindow/CommandPalette use, so closing (Escape, Close, or a run command)
+  // always gives it back to the "Menu" trigger rather than dropping it on <body>
+  // (ADR 0124; real-browser recon found focus landing on <body> after Escape here).
+  const previouslyFocused = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     onOpenChange?.(open)
   }, [open, onOpenChange])
 
+  // Close, THEN hand focus back to whatever had it before the sheet opened — the
+  // same discipline StudioWindow/CommandPalette use (ADR 0124), so Escape, the Close
+  // button, and running a command all return the keyboard to the "Menu" trigger
+  // rather than dropping it on <body>.
+  const close = useCallback(() => {
+    setOpen(false)
+    previouslyFocused.current?.focus()
+  }, [])
+
   // Escape closes (the studio's standing "return to the document" contract); focus the close
   // control on open so the keyboard / screen reader lands inside the sheet.
   useEffect(() => {
     if (!open) return
+    previouslyFocused.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
     closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, close])
+
+  // The shared trap (ADR 0124): wired on the SHEET, the `.mobile-menu__sheet` div, the
+  // seam the grounding spec named. `MobileMenu` had Escape-only handling before this —
+  // no Tab wrap at all — despite carrying the same `aria-modal="true"` claim as
+  // StudioWindow and CommandPalette.
+  const trapTab = useFocusTrap(sheetRef)
 
   const runAction = (item: MenuBarAction) => {
     if (item.disabled) return
-    setOpen(false)
+    close()
     item.run()
   }
 
@@ -128,9 +152,20 @@ export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
             className="mobile-menu__scrim"
             aria-label="Close menu"
             tabIndex={-1}
-            onClick={() => setOpen(false)}
+            onClick={close}
           />
-          <div className="mobile-menu__sheet" role="dialog" aria-modal="true" aria-label="Menu">
+          {/* The dialog's own focus trap (Tab wrap), which the APG requires OF a modal
+              dialog and which has nowhere else to live — same shape as StudioWindow's
+              and CommandPalette's panels (ADR 0124). */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+          <div
+            ref={sheetRef}
+            className="mobile-menu__sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            onKeyDown={trapTab}
+          >
             <header className="mobile-menu__head">
               <span className="mobile-menu__grabber" aria-hidden="true" />
               <h2 className="mobile-menu__title">Menu</h2>
@@ -139,7 +174,7 @@ export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
                 type="button"
                 className="mobile-menu__close"
                 aria-label="Close menu"
-                onClick={() => setOpen(false)}
+                onClick={close}
               >
                 <CloseIcon size={18} />
               </button>

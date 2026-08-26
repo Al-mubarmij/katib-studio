@@ -32,6 +32,7 @@ import {
   type ReactNode,
 } from 'react'
 import { focusableWithin } from './focusableWithin'
+import { useFocusTrap } from './useFocusTrap'
 
 export interface StudioWindowProps {
   open: boolean
@@ -69,9 +70,11 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
     previouslyFocused.current?.focus()
   }, [onClose])
 
-  // Escape closes from anywhere inside, including from a text field — captured on the
-  // panel rather than on `window`, so it can never reach past this window and cancel
-  // something behind it.
+  // The shared trap (ADR 0124, extracted from this file's own original
+  // implementation) handles Tab/Shift+Tab; Escape stays this window's own business,
+  // because it also needs `stopPropagation` so it can never reach past this window
+  // and cancel something behind it.
+  const trapTab = useFocusTrap(panelRef)
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -79,23 +82,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
       close()
       return
     }
-    if (event.key !== 'Tab') return
-    const panel = panelRef.current
-    if (!panel) return
-    const focusable = focusableWithin(panel)
-    if (focusable.length === 0) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    if (!first || !last) return
-    // A real trap, because this window is `aria-modal`: saying so and then letting Tab
-    // walk out into the menu bar behind the scrim would be a lie to a screen reader.
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
+    trapTab(event)
   }
 
   if (!open) return null

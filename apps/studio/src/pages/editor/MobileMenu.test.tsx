@@ -119,3 +119,80 @@ describe('MobileMenu — one overflow, grouped commands from the shared model', 
     expect(shelf.getAttribute('aria-pressed')).toBe('true')
   })
 })
+
+/**
+ * The shared focus trap (ADR 0124). Before this unit `MobileMenu` handled Escape only
+ * — no Tab wrap at all — despite carrying the same `aria-modal="true"` claim as
+ * `StudioWindow`. It also never returned focus to the "Menu" trigger on close;
+ * live-browser recon (Pixel-7 emulation, 2026-08-26) found Escape closing the sheet
+ * but leaving focus on `<body>`, where `StudioWindow` returns it to its own trigger.
+ * Unlike the command palette (one real tab stop), the sheet has several — Close, Save,
+ * a nested submenu row, and the Shelf toggle — so the wrap here is the same
+ * multi-element case `StudioWindow.test.tsx`'s own trap test exercises.
+ */
+describe('MobileMenu — the shared focus trap (ADR 0124)', () => {
+  function openViaTrigger(): HTMLButtonElement {
+    const trigger = container!.querySelector<HTMLButtonElement>('.mobile-menu__trigger')!
+    // Focus it first, the way a keyboard/AT user (or a real mouse click, which also
+    // focuses the clicked button) would arrive at it — `previouslyFocused` captures
+    // whatever `document.activeElement` is at the moment the sheet opens.
+    act(() => trigger.focus())
+    act(() => trigger.click())
+    return trigger
+  }
+
+  it('traps Tab, because saying aria-modal and then letting it out would be a lie', () => {
+    mount()
+    openViaTrigger()
+    const sheet = container!.querySelector<HTMLElement>('.mobile-menu__sheet')!
+    const first = sheet.querySelector<HTMLElement>('.mobile-menu__close')!
+    const last = [...sheet.querySelectorAll<HTMLElement>('.mobile-menu__item')].at(-1)!
+    expect(document.activeElement).toBe(first) // the open-effect's own focus-on-open
+
+    act(() => last.focus())
+    act(() => {
+      sheet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(first)
+
+    act(() => {
+      sheet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
+    })
+    expect(document.activeElement).toBe(last)
+  })
+
+  it('gives the keyboard back to the Menu trigger when Escape closes the sheet', () => {
+    mount()
+    const trigger = openViaTrigger()
+    expect(container!.querySelector('[role="dialog"]')).not.toBeNull()
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(container!.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('gives the keyboard back to the Menu trigger when the Close button closes the sheet', () => {
+    mount()
+    const trigger = openViaTrigger()
+    act(() => container!.querySelector<HTMLButtonElement>('.mobile-menu__close')!.click())
+    expect(container!.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('gives the keyboard back to the Menu trigger when running a command closes the sheet', () => {
+    mount()
+    const trigger = openViaTrigger()
+    const saveRow = [...container!.querySelectorAll<HTMLButtonElement>('.mobile-menu__item')].find(
+      (b) => b.textContent?.includes('Save'),
+    )!
+    // `save` is a module-level spy shared with the earlier "runs a command and
+    // closes" test above (no per-test mock reset in this file) — assert it ran
+    // AGAIN, not that this is its only call ever.
+    const before = save.mock.calls.length
+    act(() => saveRow.click())
+    expect(save.mock.calls.length).toBe(before + 1)
+    expect(container!.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+})

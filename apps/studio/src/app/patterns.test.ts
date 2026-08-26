@@ -75,6 +75,15 @@ interface SharedPattern {
    */
   elements?: string[]
   /**
+   * The exact string a `event.key === '…'` (or `!==`) comparison is made against —
+   * added by ADR 0124 for the one pattern that is neither markup nor a style but a
+   * KEYDOWN CONTRACT: a Tab/Shift+Tab focus-wrap. `CommandPalette` and `MobileMenu`
+   * both claimed `aria-modal="true"` with no trap behind it; a hand-rolled second
+   * `'Tab'` check anywhere outside `useFocusTrap` would be the same defect this
+   * unit closed, written a second time.
+   */
+  keyComparisons?: string[]
+  /**
    * Does this row apply to TEST files too?
    *
    * Test files are skipped by default, and that is right for the ARIA rows: a test
@@ -207,6 +216,22 @@ const PATTERNS: SharedPattern[] = [
     from: 'FormattingToolbar (pages/editor/canvas/FormattingToolbar.tsx) — the WAI-ARIA Toolbar pattern: one tab stop, Left/Right by UI direction, Home/End, and greyed (aria-disabled) controls kept in the order (F5, C-053)',
     homes: [/^apps\/studio\/src\/pages\/editor\/canvas\/FormattingToolbar\.tsx$/],
   },
+  {
+    pattern: 'a focus trap',
+    // Not markup, and not a style either — a KEYDOWN CONTRACT. `StudioWindow` shipped
+    // the one correct implementation since N6 (ADR 0034); the 2026-08-26 grounding
+    // pass found `CommandPalette` and `MobileMenu` both claiming `aria-modal="true"`
+    // with no Tab-trap behind it — confirmed live (chromium, the built bundle): two
+    // Tab presses walked the palette clean out of its own open modal. `event.key
+    // === 'Tab'` is the one literal every hand-rolled wrap needs to write, so it is
+    // the signature this row watches for, the same way the style row watches for
+    // `visibility: 'hidden'` rather than a class name.
+    roles: [],
+    classes: [],
+    keyComparisons: ['Tab'],
+    from: "useFocusTrap (shared/useFocusTrap.ts) — extracted from StudioWindow's own original Tab/Shift+Tab wrap, built on focusableWithin (ADR 0124)",
+    homes: [/^apps\/studio\/src\/shared\/useFocusTrap\.ts$/],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */
@@ -247,8 +272,9 @@ const isTestFile = (relativePath: string): boolean => /\.(test|spec)\.tsx?$/.tes
 
 interface Use {
   /** What kind of thing was found. */
-  kind: 'role' | 'class' | 'style' | 'element'
-  /** The role or class name, a `prop:value` style pair, or a JSX tag name. */
+  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison'
+  /** The role or class name, a `prop:value` style pair, a JSX tag name, or the
+   *  literal string an `event.key` comparison was made against. */
   value: string
   line: number
 }
@@ -268,6 +294,24 @@ function literalValue(attribute: ts.JsxAttribute): string | null {
   if (ts.isJsxExpression(init) && init.expression) {
     const inner = init.expression
     if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return inner.text
+  }
+  return null
+}
+
+/**
+ * The string an `event.key` comparison was made against, when `keySide` is a
+ * `.key` property access (however the receiver is named — `event.key`, `e.key`,
+ * `evt.key`) and `literalSide` is the string literal it is compared to. Checked
+ * both ways round by the caller, since `'Tab' === event.key` is as valid a way to
+ * write the same check as `event.key === 'Tab'`.
+ */
+function keyComparisonLiteral(keySide: ts.Expression, literalSide: ts.Expression): string | null {
+  if (
+    ts.isPropertyAccessExpression(keySide) &&
+    keySide.name.text === 'key' &&
+    ts.isStringLiteral(literalSide)
+  ) {
+    return literalSide.text
   }
   return null
 }
@@ -336,6 +380,18 @@ function parseFile(file: string, relativePath: string): ParsedFile {
       const pair = `${node.name.text}:${node.initializer.text}`
       if (GUARDED_STYLES.includes(pair)) uses.push({ kind: 'style', value: pair, line: lineOf(node) })
     }
+    // A keydown-contract comparison — `event.key === 'Tab'` or `'Tab' !== event.key`,
+    // whichever side the literal is written on. This is the ONE literal every
+    // hand-rolled focus trap needs (StudioWindow's original implementation wrote it
+    // as `event.key !== 'Tab'`), so it is the signature the `keyComparisons` rows
+    // watch for — the keydown equivalent of the style row's `visibility: 'hidden'`.
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsEqualsToken) {
+        const literal = keyComparisonLiteral(node.left, node.right) ?? keyComparisonLiteral(node.right, node.left)
+        if (literal !== null) uses.push({ kind: 'keyComparison', value: literal, line: lineOf(node) })
+      }
+    }
     // A string carrying a guarded class outside a `className=` attribute —
     // `classList.add('ed-resizer')`, a `cn()` argument, a className built by hand.
     // Template CHUNKS count too, because `` `ed-resizer--${edge}` `` is how a copy of
@@ -381,6 +437,7 @@ function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'role') return pattern.roles.includes(use.value)
   if (use.kind === 'style') return (pattern.styles ?? []).includes(use.value)
   if (use.kind === 'element') return (pattern.elements ?? []).includes(use.value)
+  if (use.kind === 'keyComparison') return (pattern.keyComparisons ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -411,7 +468,9 @@ function offencesIn(file: ParsedFile): Offence[] {
               ? `{ ${use.value.replace(':', ": '")}' }`
               : use.kind === 'element'
                 ? `<${use.value}>`
-                : `.${use.value}`,
+                : use.kind === 'keyComparison'
+                  ? `event.key === '${use.value}'`
+                  : `.${use.value}`,
         pattern,
       })
     }
@@ -462,6 +521,10 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     // the very thing the three checks above exist to stop.
     const elements = PATTERNS.flatMap((p) => p.elements ?? [])
     expect(elements).toEqual([...new Set(elements)])
+    // Same reasoning for `keyComparisons`, added by ADR 0124: two rows claiming
+    // `'Tab'` would make the focus-trap failure message a coin toss too.
+    const keyComparisons = PATTERNS.flatMap((p) => p.keyComparisons ?? [])
+    expect(keyComparisons).toEqual([...new Set(keyComparisons)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
@@ -469,7 +532,8 @@ describe('one pattern, one implementation (ADR 0044)', () => {
         pattern.roles.length +
           pattern.classes.length +
           (pattern.styles ?? []).length +
-          (pattern.elements ?? []).length,
+          (pattern.elements ?? []).length +
+          (pattern.keyComparisons ?? []).length,
       ).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.
