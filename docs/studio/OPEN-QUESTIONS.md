@@ -263,6 +263,25 @@ this rename was proposed.
 
 Full evidence and the reverted probe's exact failure list: ADR 0098.
 
+**Widened 2026-08-27 (owner live review, register issue 5).** The owner re-opened this
+with wider scope: "Shelf" AND "Findings" both need standard names — the tab, not just
+the container. The discovery pass reports the open landscape with no winner picked
+(`reference/owner-feedback-grounding-2026-08-27.md` §T2; corpus
+`research/bottom-panels-across-studios.md`, eighth pass). **For the container:** Panel
+(VS Code — still blocked by the proven collision above), Debug Area (Xcode — carries a
+live-debugger meaning this container doesn't have), Tool window (JetBrains — no fixed
+"bottom" sense), Bottom sheet (Material 3's own component name), Status bar (what every
+surveyed prose tool earns at its own bottom edge), and "Container" (the studio's own
+architecture term, fork 3 above). **For the checks panel:** Problems (VS Code/
+JetBrains), Issues (Xcode/GitHub) and Suggestions (Ulysses' own Dashboard tab) — all
+three checked collision-free against `vocabulary.test.ts` on 2026-08-27; Error List
+(Visual Studio); Word's own "Editor" pane (collides hard with the studio's manuscript
+canvas). **A second fork the owner may rule on with the name:** the prose tools (Word,
+Ulysses) dock their checks RIGHT, not bottom — so the Findings surface's HOME is
+arguably a right-dock question, while the Timeline is the studio's only true
+bottom-panel claim. Whichever word wins needs its `vocabulary.test.ts` row before it
+ships (ADR 0039).
+
 ### A10. Two DEFERRED build items — each needs an owner decision, then its own unit (NEW, 2026-08-23)
 
 - **P4 item 4 — effect labels** (ADR 0079): a per-command "what this changes" label. No real

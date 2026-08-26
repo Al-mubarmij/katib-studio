@@ -2,8 +2,10 @@
 
 **Date:** 2026-08-27
 **Source:** owner live feedback, given verbatim in one message while using the app.
-**Status:** captured, not yet acted on. This file is the durable record so nothing in
-the message is lost. Priorities here are provisional — the orchestrator finalizes them.
+**Status:** the pass ran 2026-08-27 — eight units shipped on `main`, each full-gate
+green, and every row below carries its own ► stamp (fixed, settled, grounded, or
+waiting on the owner). This file is the durable record so nothing in the message is
+lost.
 
 ## The operating rules the owner stated for this pass
 
@@ -154,6 +156,15 @@ writer-facing prose, proven in ADR 0098, 19 offences). The three forks are writt
 there and it is an owner naming call. This feedback re-opens the question with a wider
 scope: "Findings" needs a standard name too, which §A11 does not cover. ADR 0013 owns
 the container; ADR 0039 (one word, one thing) governs any candidate name.
+
+**► RESEARCHED 2026-08-27 — the landscape is in the grounding spec §T2; the pick is an
+owner naming call.** OPEN-QUESTIONS §A11 is widened with the full candidate lists (for
+the container: Panel — still blocked, Debug Area, Tool window, Bottom sheet, Status
+bar, "Container"; for the checks panel: Problems / Issues / Suggestions, all three
+checked collision-free against `vocabulary.test.ts` on 2026-08-27) and the second
+fork — prose tools dock their checks RIGHT, not bottom, so the Findings surface's home
+is arguably a right-dock question. Whichever word wins needs its `vocabulary.test.ts`
+row before shipping (ADR 0039).
 
 ---
 
@@ -453,6 +464,12 @@ publish, so it likely fits, but that check is part of the grounding.
 
 **Existing records:** none — the idea atlas has no community-post/teaser row.
 
+**► GROUNDED 2026-08-27, awaiting owner adoption.** The discovery is in the grounding
+spec §T8 plus the YouTube episode coverage map
+(`reference/youtube-episode-coverage-map-2026-08-27.md`). The Premiere-page fields are
+the structured sibling of this teaser — the same announce-before-publish family. No
+build until the owner adopts it (ADR 0006).
+
 ---
 
 ### 17. The bottom bar is missing buttons — P2 — QUESTION (needs the owner to point)
@@ -468,6 +485,13 @@ Findings/Rhythm — `apps/studio/src/pages/editor/Shelf.tsx`), the status bar (i
 
 **Existing records:** ADR 0013 (container budgets — any added control must respect
 them), the RhythmTab placement follow-up in NOW.md's stop boundary.
+
+**► WAITING ON THE OWNER 2026-08-27.** The message doesn't say which bar or which
+buttons, and the diagnosis found two candidates that would read as "missing buttons":
+the six lens toggles DIM on project views (disabled, not gone — but they can read as
+missing), and the status bar CLIPS with no overflow handling under narrow widths, so
+its rightmost items vanish. One look with the owner settles which one they meant —
+then the fix is scoped, not guessed.
 
 ---
 
@@ -487,6 +511,13 @@ exists as the closest shipped relative.
 
 **Existing records:** none — no roadmap row, no atlas row.
 
+**► GROUNDED AND WIDENED 2026-08-27, awaiting owner adoption.** The discovery is in
+the grounding spec §T6 plus the second pass §T6b, which widened the question to the
+whole inline-affordance family: Google Docs ships "@" WITHOUT "/", so the members are
+independent choices, not one bundle. The "@" route carries the documented RTL hazard
+(a leading "@" in an RTL run — §T6b names it), which any adoption must face head-on.
+No build until the owner adopts it (ADR 0006).
+
 ---
 
 ### 19. MISSING: export the script to PDF and Word — P3 — MISSING FEATURE
@@ -504,6 +535,12 @@ packet, `packages/packs/` recipes) as data.
 wedge')"** as a live, unscheduled row (docs/studio/roadmap.md, "Phase 3/4 rows never
 built"). PDF export appears nowhere. This feedback is the owner pulling that thread
 forward and widening it to PDF.
+
+**► GROUNDED 2026-08-27, awaiting owner adoption.** The discovery is in the grounding
+spec §T7: PDF + DOCX is the standard export pair the trade ships, the libraries have
+real weight so the existing lazy-load seam (ADR 0130) carries the cost, and DOCX
+IMPORT stays a separate, later row — export and import are different sizes of work
+and must not be bundled. No build until the owner adopts it (ADR 0006).
 
 ---
 
