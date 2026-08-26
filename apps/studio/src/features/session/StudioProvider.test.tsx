@@ -1502,3 +1502,46 @@ describe('where you land after deleting the open document', () => {
     expect(harness.studio().activeDocument?.id).toBe(keep)
   })
 })
+
+/**
+ * PROMISE MARKS CONFIRM THEMSELVES (ADR 0133, owner register issue 6).
+ *
+ * "Mark as setup" / "Payoff here" land their edit in the Properties panel's Promises
+ * card — away from where the writer clicked — and used to show nothing at all. The
+ * confirmation fires at the provider seam, so every route (menu, context menu, command
+ * palette, the card itself) gets it. What is pinned here is the writer-visible sentence,
+ * that it fades on its own (plain info, not sticky, no button), and that a mark that
+ * lands nothing says nothing.
+ */
+describe('promise marks confirm themselves', () => {
+  it('says what marking a setup and marking a payoff each did', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+
+    act(() => harness?.studio().markPromiseSetup(sectionId))
+    expect(harness.studio().notice).toEqual({
+      kind: 'info',
+      text: 'Marked as a setup. It is listed under Promises in Properties, and stays open until a later section pays it off.',
+    })
+    const promiseId = harness.studio().activeDocument!.promises![0]!.id
+
+    act(() => harness?.studio().markPromisePayoff(promiseId, sectionId))
+    expect(harness.studio().notice).toEqual({
+      kind: 'info',
+      text: 'Payoff marked. That promise is closed — both ends are listed under Promises in Properties.',
+    })
+  })
+
+  it('stays silent when the mark lands nothing', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+
+    // An unknown section is a no-op in @katib/core — no edit, so no confirmation.
+    act(() => harness?.studio().markPromiseSetup('no-such-section'))
+    expect(harness.studio().notice).toBeNull()
+
+    // Same for a payoff aimed at a promise that does not exist.
+    act(() => harness?.studio().markPromisePayoff('no-such-promise', sectionId))
+    expect(harness.studio().notice).toBeNull()
+  })
+})

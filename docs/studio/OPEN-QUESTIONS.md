@@ -22,6 +22,31 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
+
+The owner's live review (register issue 6) found the promise marks gave no visible
+feedback; ADR 0133 shipped the confirmation notice on every route. The SECOND half —
+a persistent badge on the marked section's own heading, plus a pressed/count state on
+the "Mark as setup" control — is deliberately not built, because it would print a word
+the studio has not yet settled. The collision, found by the grounding pass
+(`reference/owner-feedback-grounding-2026-08-27.md` §T4;
+`research/annotated-text-interaction.md`, "Extended 2026-08-27"): `PromiseStrip.tsx`
+in the project bar is labelled `aria-label="Promise"` and holds the video's idea/
+title/hook — ADR 0024's sense, "what the video promises the viewer" — while the
+setup/payoff marks feature (ADR 0015) uses "promise" for a section-level narrative
+marker. Two genuinely different meanings share one writer-facing word — the exact
+shape ADR 0039 polices, and its rule requires a `vocabulary.test.ts` `word:
+'promise'` row naming which sense keeps the bare word and what the other is renamed
+to. **Owner decision needed, two candidates from the corpus:** (a) keep "Promise" for
+the strip (the older, more prominent surface) and let the marks feature live by its
+own button words — Setup / Payoff, already the labels on its buttons; or (b) rename
+the marks feature "Story thread," Scrivener's own term reused sense-for-sense. Once
+ruled, the badge builds from already-named shipped precedents (grounding §T4): the
+`.pc-marker` role-marker family (`canvas.css` — a real button in the section heading,
+small-caps accent word, click-through to the card that set it, recoloured heading
+hairline), decoration wired in `chrome.ts` beside the existing role-marker handler,
+in its own accent colour (`--w-accent-nile` is claimed by the role marker).
+
 ### A16. The crash fallback's "clear local data and reload" escape hatch — deferred, not built (NEW, 2026-08-26)
 
 Error resilience (ADR 0128) shipped the top-level boundary transcribed from

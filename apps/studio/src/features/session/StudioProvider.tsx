@@ -3075,20 +3075,42 @@ export function StudioProvider({
   // Plain marks on the document, so they take the ordinary edit door: each one is a
   // structural change (no coalesce key), cuts its own undo step, and is dirty until
   // an explicit save. Nothing here scores or infers anything — the app only records
-  // what the writer marked.
+  // what the writer marked. Marking a setup or a payoff also confirms itself with a
+  // plain fading notice (ADR 0133): the mark lands in the Properties panel's Promises
+  // card, away from where the writer just clicked, so without the notice the action
+  // showed nothing at all. Firing it HERE covers every route at once — menu, context
+  // menu, command palette, and the card itself.
 
   const markPromiseSetup = useCallback(
     (sectionId: string) => {
+      const before = activeDocRef.current
       applyEdit((cur) =>
         addPromiseSetup(cur, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
       )
+      // Confirm only an edit that landed — a no-op (unknown section) stays silent,
+      // the same before/after honesty `editSection`'s detach notice uses.
+      if (activeDocRef.current !== before) {
+        setNotice(
+          infoNotice(
+            'Marked as a setup. It is listed under Promises in Properties, and stays open until a later section pays it off.',
+          ),
+        )
+      }
     },
     [applyEdit],
   )
 
   const markPromisePayoff = useCallback(
     (promiseId: string, sectionId: string) => {
+      const before = activeDocRef.current
       applyEdit((cur) => markPromisePayoffPure(cur, promiseId, sectionId))
+      if (activeDocRef.current !== before) {
+        setNotice(
+          infoNotice(
+            'Payoff marked. That promise is closed — both ends are listed under Promises in Properties.',
+          ),
+        )
+      }
     },
     [applyEdit],
   )

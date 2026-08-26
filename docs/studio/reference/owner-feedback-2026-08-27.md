@@ -176,6 +176,16 @@ bar, which is a readout, not a button).
 **Existing records:** ADR 0015 (promises/payoffs model), ADR 0024 (the promise strip).
 No OPEN-QUESTIONS row reports it broken.
 
+**► FIXED (feedback half) 2026-08-27 (ADR 0133).** The marks worked all along — they
+edited the document and showed nothing. Now `markPromiseSetup`/`markPromisePayoff`
+confirm themselves with a plain fading notice at the provider seam, so every route
+gets it: the Markers menu, the selection right-click, the command palette, and the
+Properties card itself. The SECOND half — a persistent badge on the marked section's
+heading, and the control's own pressed/count state — is deliberately deferred to
+**OPEN-QUESTIONS §A17** (an owner naming call: "Promise" currently means two
+different things, the strip's idea/title/hook and this marks feature, and ADR 0039
+requires the split before the word goes on the canvas).
+
 ---
 
 ### 7. Some menus open over the menu bar and hide it — P2 — BUG/CONVENTION
