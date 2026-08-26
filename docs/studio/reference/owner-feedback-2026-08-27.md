@@ -1,0 +1,396 @@
+# Owner feedback — 2026-08-27 (live review pass)
+
+**Date:** 2026-08-27
+**Source:** owner live feedback, given verbatim in one message while using the app.
+**Status:** captured, not yet acted on. This file is the durable record so nothing in
+the message is lost. Priorities here are provisional — the orchestrator finalizes them.
+
+## The operating rules the owner stated for this pass
+
+The owner set the rules for how ALL of this gets fixed, in the same message:
+
+1. **Roots, not patches.** "no patching we deal with roots and patterns" — fix the
+   pattern behind a problem, not each case one by one.
+2. **No invented implementations.** "no invention of implementation" — every fix is
+   transcribed from a real, named precedent, per the standing rules (ADR 0046 addendum).
+3. **Grounded, conventional design only.** "we don't personalize we follow grounded and
+   researched things" — the judge is the standard and the broad creator audience.
+4. **Batched research.** "for research and ground a subagent should do it for multiple
+   topics at once" — one grounding agent for many topics, not one per topic (matches the
+   standing one-batched-agent rule in CLAUDE.md).
+5. **The orchestrator orchestrates.** "you're an orchestrator" — and the first step was
+   this sweep, so the issues are on disk before any work starts.
+6. **Found issues join this list.** "any issue or inconvenience that arise while doing
+   these things should be added to list based on priority" — see the closing section.
+7. **The bar is near-perfect.** "we want an almost perfect product and we won't go for
+   less, not in features, not in ui, not in smoothness not in capability not in anything."
+8. **Read intent, not literal words.** "you need to understand the underlying intent of
+   my requests rather than literal."
+
+## Issue register
+
+Priority key: **P1** = reported broken. **P2** = convention, naming, or redundancy on a
+shipped surface. **P3** = missing feature that needs research first.
+
+---
+
+### 1. Teleprompter Play does nothing — P1 — BUG
+
+**Owner's words:** "The teleprompter is not working when you press play"
+
+**Intent:** pressing Play in the teleprompter must visibly start the scroll. Right now
+it does not (reported from real use, so this is not the known harness blindness about
+the browser pane's dead animation clock — it needs a real-browser reproduction and fix).
+
+**Surface:** `apps/studio/src/pages/editor/TeleprompterLens.tsx` (`togglePlay` around
+line 483, the Play effect around lines 356–500).
+
+**Existing records:** ADR 0035/0036 (the lens), ADR 0083 (the options build, which was
+browser-verified at the time), ADR 0084 (size stepper). OPEN-QUESTIONS §A8 tracks three
+teleprompter follow-ups — none of them is "Play broken", so this is new.
+
+---
+
+### 2. Transport buttons are words, not icons — P2 — CONVENTION
+
+**Owner's words:** "those buttons with long text i don't want, no one puts play every
+uses icon this is the type of unconventional design i don't want"
+
+**Intent:** the Play/Pause control should be the standard transport icon every media
+tool uses, not a text button. This is a re-grounding of the control's FORM against the
+convention, not just a label swap.
+
+**Surface:** `apps/studio/src/pages/editor/TeleprompterLens.tsx:627-634` — the button
+renders the text `'Starting…' / 'Pause' / 'Play'`.
+
+**Existing records:** ADR 0083 grounded the teleprompter's option SET but the transport
+button's icon-vs-text form was not re-grounded there. No OPEN-QUESTIONS row.
+
+---
+
+### 3. "Back to the top" should be the restart icon — P2 — CONVENTION
+
+**Owner's words:** "also the back to top to be written on a button it can just be the
+restart icon"
+
+**Intent:** replace the text button with the standard restart / skip-to-start icon.
+Same root as issue 2 — transport controls follow the universal icon convention. Fix
+them together as one pattern, not separately.
+
+**Surface:** `apps/studio/src/pages/editor/TeleprompterLens.tsx:635-637` — a text
+button reading "Back to the top".
+
+**Existing records:** none specific.
+
+---
+
+### 4. The time readout under the transport is too wordy — P2 — CONVENTION
+
+**Owner's words:** "the label below of those buttons about the time is too long"
+
+**Intent:** the line under the controls should be a short, standard time readout, not a
+sentence. What real prompter and player apps show is compact (elapsed/remaining, wpm).
+
+**Surface:** `apps/studio/src/pages/editor/TeleprompterLens.tsx:614-622` — the
+`readoutText` string ("N words · plays at N wpm (an estimate) · about N words a line
+and N a screen, roughly Ns (measured here, an estimate) · scrolling at N× (~N wpm
+equivalent)").
+
+**Existing records:** the honest-labeled-values rule (ADR 0004) explains why the words
+"an estimate" are there — the fix has to keep the honesty while losing the wordiness.
+
+---
+
+### 5. "Shelf" and "Findings" — non-standard names on the bottom bar — P2 — NAMING
+
+**Owner's words:** "the bottom bar has shelf and findings are redundant look for a
+standard name"
+
+**Intent:** the bottom container and its tab carry names no other tool uses. The owner
+wants the standard industry name found by research — not another invented one.
+
+**Surface:** `apps/studio/src/pages/editor/Shelf.tsx` (container `aria-label="Shelf"`,
+line 129; tabs `Findings` and `Rhythm`, lines 30–33),
+`apps/studio/src/pages/editor/FindingsPanel.tsx`.
+
+**Existing records:** **OPEN-QUESTIONS §A11 is exactly this** — the Shelf → Panel
+rename is BLOCKED on a real collision ("panel" already means any docked pane in
+writer-facing prose, proven in ADR 0098, 19 offences). The three forks are written
+there and it is an owner naming call. This feedback re-opens the question with a wider
+scope: "Findings" needs a standard name too, which §A11 does not cover. ADR 0013 owns
+the container; ADR 0039 (one word, one thing) governs any candidate name.
+
+---
+
+### 6. The Promise button — unclear or broken, no visible effect — P1 — BUG
+
+**Owner's words:** "the promise button, it's either not working or doesn't show the
+user exactly what it does, and it's else doesn't show anything on chrome or highlight
+if it should"
+
+**Intent:** pressing the promise control must do something the writer can SEE — a
+highlight, a visible state change — and its label must say plainly what it does. Right
+now the owner cannot tell whether it works at all (tested in Chrome).
+
+**Surface:** two candidates, to be confirmed against what the owner pressed:
+`apps/studio/src/pages/editor/InspectorTab.tsx:947-954` (the Promises group's "Mark as
+setup" button, `markPromiseSetup`) and
+`apps/studio/src/pages/editor/PromiseStrip.tsx` (the "Promise" strip in the project
+bar, which is a readout, not a button).
+
+**Existing records:** ADR 0015 (promises/payoffs model), ADR 0024 (the promise strip).
+No OPEN-QUESTIONS row reports it broken.
+
+---
+
+### 7. Some menus open over the menu bar and hide it — P2 — BUG/CONVENTION
+
+**Owner's words:** "the some of the menus hide the menu bar"
+
+**Intent:** a dropdown must open BELOW the menu bar, never on top of it — no real app's
+menu covers its own trigger.
+
+**Surface:** `apps/studio/src/pages/editor/MenuBar.tsx` and
+`apps/studio/src/pages/editor/menubar.css` (the drop is clamped to the viewport with
+`max-block-size: calc(100vh - 16px)` and scroll, per ADR 0096).
+
+**Existing records:** OPEN-QUESTIONS §B7d recorded exactly this symptom ("clamped to
+the top it covers the menu bar including its own trigger") and was closed by ADR 0096's
+scroll fix — but the CLAMP direction may still put a tall menu over the bar. This
+feedback says the symptom is still visible, so B7d's fix needs re-checking at real
+viewport heights.
+
+---
+
+### 8. "Add document" vs "Add document from Script" — and should a project have extra documents at all? — P2 — REDUNDANCY + QUESTION
+
+**Owner's words:** "in file menu it has things are probably redundant, like add
+document and add document from script, why are they both there, shouldn't the project
+be like a one unit and doesn't have extra documents, so do we need to add other
+document"
+
+**Intent:** two questions, and the second is the root. (a) Two "add" rows that read
+almost the same is confusing — if both stay, their difference must be obvious. (b) More
+fundamentally: the owner questions the multi-document model itself — if one project is
+one video, why does it grow extra documents? This is a product-model question, not a
+menu tidy-up, and must be answered first; the menu follows from the answer.
+
+**Surface:** `apps/studio/src/app/commands.ts:487` ("Add document"), `:521-560` ("Add
+document from Script" — the code's own comment explains the difference: Add makes a
+BLANK document of any format, Add-from-Script derives one from the script).
+
+**Existing records:** ADR 0029 (one project = one video's job, exactly ONE Script — the
+model the owner is probing), ADR 0063 (keep the "Documents" group always), ADR 0037/0038
+(the derived documents). No open row questions the multi-document model itself — this
+is new and needs the owner's discussion before any build.
+
+---
+
+### 9. "Duplicate" does not belong inside the project — P2 — REDUNDANCY
+
+**Owner's words:** "this duplicate is totally unecessary in the menu and should be done
+from outside because you cannot have two projects open at once"
+
+**Intent:** the owner read Duplicate as duplicating the PROJECT and says that belongs
+in the library (outside), since only one project is open at a time. Note what the code
+actually does: `file.duplicate` duplicates the open DOCUMENT, not the project — so
+either the label fails to say that (a naming problem) or the action itself is
+questionable under issue 8's one-unit model. Resolve together with issue 8 at the root.
+
+**Surface:** `apps/studio/src/app/commands.ts:608-618` (label 'Duplicate'),
+`apps/studio/src/app/contextMenus.ts:151-169` (also on the tree right-click).
+
+**Existing records:** ADR 0029 addendum (A2f — Duplicate greys at the format limit),
+the Save/Duplicate mis-pick history in `commands.ts:569-580` (C-049). No row questions
+its existence.
+
+---
+
+### 10. "Move to" is unnecessary — P2 — REDUNDANCY
+
+**Owner's words:** "also move to is unnecessary"
+
+**Intent:** moving a document between projects is not a thing the owner believes the
+product needs — same root as issues 8 and 9: if a project is one unit, cross-project
+document moves have no reason to exist. Decide at the model level.
+
+**Surface:** `apps/studio/src/app/commands.ts:635-676` (the "Move to" submenu).
+
+**Existing records:** ADR 0049 §2 (Move to deliberately kept ONE home, the File menu).
+No row questions its existence.
+
+---
+
+### 11. "Copy this project to a file (.ktb)…" should say "download" — P2 — NAMING
+
+**Owner's words:** "also copy this project is unnecessary, it's should be download
+right!"
+
+**Intent:** the action saves the project as a file — in the language every user knows,
+that is a DOWNLOAD (or export). "Copy" reads like duplication. The label should use the
+standard word for what it does.
+
+**Surface:** `apps/studio/src/app/commands.ts:784` (label 'Copy this project to a file
+(.ktb)…'; the comment at `:756` records it was "Save a Project Copy (.ktb)…" until F6 —
+this label has already been reworded once without landing on the standard word).
+
+**Existing records:** ADR 0012 addendum (.ktb export/import fixed at the rule),
+ADR 0107. Label-only renames follow ADR 0039 (ids never move).
+
+---
+
+### 12. "Add a Project Copy (.ktb)…" is mis-named too — P2 — NAMING
+
+**Owner's words:** "and add a project copy should be copy instead right!"
+
+**Intent:** the import action's name confuses the same way. Taken together with issue
+11, the underlying intent is: this export/import PAIR should carry the standard pair of
+words users already know (download/export and import/open — research decides which),
+instead of two invented "copy" phrasings that blur into each other. Fix both as one
+naming pass, grounded in what real apps call these two actions.
+
+**Surface:** `apps/studio/src/app/commands.ts:803` (label 'Add a Project Copy (.ktb)…').
+
+**Existing records:** same as issue 11.
+
+---
+
+### 13. "Back up now" — redundant or unclear — P2 — QUESTION
+
+**Owner's words:** "and what's this back up now! it's either redundant or doesn't make
+sense"
+
+**Intent:** the owner cannot tell what this row does or why it exists next to the
+copy-to-file row — three neighbouring rows (11, 12, 13) all sound like "save my project
+somewhere". The root fix is making the File menu's save/export/backup story read as ONE
+clear set, not explaining each row separately.
+
+**Surface:** `apps/studio/src/app/commands.ts:810-818` (label 'Back up now', Time
+Machine's own menu-bar wording per the comment),
+`apps/studio/src/shared/persistence/backupFolderStore.ts`.
+
+**Existing records:** ADR 0115 (the automatic backup engine this row belongs to).
+
+---
+
+### 14. "Lock draft" — not working, or not needed — P1 — BUG/QUESTION
+
+**Owner's words:** "and what's this lock draft, it's either not working or not
+neccessary because how will you lock and why is it not really locking"
+
+**Intent:** the owner pressed it and nothing visibly locked. Either the feature must
+show its effect plainly (what got locked, where to find it, what "locked" protects),
+or, if it earns no place, it should be questioned as a feature. First establish
+whether it works and what it is FOR; then decide.
+
+**Surface:** `apps/studio/src/app/commands.ts:860` (label 'Lock draft…') and the form
+it opens.
+
+**Existing records:** OPEN-QUESTIONS §B3 (CLOSED 2026-08-26, ADR 0126: Enter in the
+Lock-draft field DOES submit in Chromium/Firefox/WebKit, pinned by
+`apps/studio/e2e/keyboard.spec.ts`) — so the mechanism was proven working very
+recently. That makes the visible-feedback half the likelier gap: it works but shows
+the writer nothing they can recognize as "locked".
+
+---
+
+### 15. "Breath mark" — what is it, and why only in the menu? — P2 — QUESTION
+
+**Owner's words:** "and what's breath mark, and why is it only available in the menu
+and can't be anywhere else"
+
+**Intent:** two things. (a) The feature does not explain itself — a writer meeting
+"Add breath mark" in a menu cannot tell what it is. (b) A mark you place while writing
+should be reachable where the writing happens (toolbar, context, shortcut), not only
+through a menu row. Ground where real tools put this kind of insert action.
+
+**Surface:** `apps/studio/src/app/commands.ts:1243` ('Add breath mark'),
+`apps/studio/src/pages/editor/EditorPage.tsx:2527-2544` (placement + the explaining
+toast), `packages/core/src/breathMarks.ts` (the model),
+`apps/studio/src/pages/editor/TeleprompterLens.tsx:157-166` (how it renders in the
+prompter), `apps/studio/src/pages/editor/canvas/ProseCanvas.tsx:146` (removal).
+
+**Existing records:** ADR 0091 piece 2 (the build), OPEN-QUESTIONS §A9 (RESOLVED:
+display-only, no clock time). Nothing records why the menu is its only entry point.
+
+---
+
+### 16. NEW idea: a YouTube community-post style teaser — P3 — MISSING FEATURE
+
+**Owner's words:** "i see creators make posts on youtube that has photo and caption,
+and put the thumbnail and time for the episode, like a teaser"
+
+**Intent:** creators announce an upcoming episode with a community post — an image plus
+a caption, carrying the thumbnail and the premiere time. The owner wants the studio to
+help prepare that teaser as part of the episode's packaging/deliverables. Needs an OPEN
+discovery pass (what do real creators/tools actually ship for this?) before any design.
+
+**Surface:** none yet. It would live at the pack/deliverables seam
+(`packages/packs/`) as data per project type — never hardcoded (ADR 0002, the
+feature-availability-is-data rule). The visuals rule applies: static template frames
+with slots, never a finished image (ADR 0025 + owner directive). Also check it against
+the pre-production boundary (the studio ends at Hand off) — a teaser is prepared BEFORE
+publish, so it likely fits, but that check is part of the grounding.
+
+**Existing records:** none — the idea atlas has no community-post/teaser row.
+
+---
+
+### 17. The bottom bar is missing buttons — P2 — QUESTION (needs the owner to point)
+
+**Owner's words:** "and the bottom bar doesn't have all the buttons"
+
+**Intent:** somewhere along the bottom of the app, controls the owner expects are not
+there. The message does not say WHICH bar or WHICH buttons — this needs one clarifying
+look with the owner before work. Candidates: the Shelf (bottom container, two tabs
+Findings/Rhythm — `apps/studio/src/pages/editor/Shelf.tsx`), the status bar (inside
+`apps/studio/src/pages/editor/EditorPage.tsx`), or on mobile the tab bar
+(`apps/studio/src/pages/editor/MobileTabBar.tsx`, four tabs).
+
+**Existing records:** ADR 0013 (container budgets — any added control must respect
+them), the RhythmTab placement follow-up in NOW.md's stop boundary.
+
+---
+
+### 18. MISSING: inline slash commands like Notion — P3 — MISSING FEATURE
+
+**Owner's words:** "and why don't we have inline commands like notion"
+
+**Intent:** typing "/" in the editor should open an in-place command/insert menu, the
+way Notion (and now many editors) do — so actions like inserting a breath mark (issue
+15's "can't be anywhere else") are reachable without leaving the keyboard or the text.
+Needs grounding against how real editors ship it before any build.
+
+**Surface:** none yet. It would live at the canvas seam
+(`apps/studio/src/pages/editor/canvas/ProseCanvas.tsx`, ProseMirror) and would reuse
+the command registry (ADR 0013's single wiring seam) — the command palette (⌘K) already
+exists as the closest shipped relative.
+
+**Existing records:** none — no roadmap row, no atlas row.
+
+---
+
+### 19. MISSING: export the script to PDF and Word — P3 — MISSING FEATURE
+
+**Owner's words:** "and why don't we have export to pdf and word for the script"
+
+**Intent:** the script should export to the two formats the rest of the world reads —
+PDF and Word (.docx) — not only the studio's own formats. This is a real adoption and
+hand-off need, not a nice-to-have.
+
+**Surface:** none yet. It would join the Deliverables/Hand off seam (ADR 0030/0086's
+packet, `packages/packs/` recipes) as data.
+
+**Existing records:** the roadmap already carries **"DOCX round-trip (the 'adoption
+wedge')"** as a live, unscheduled row (docs/studio/roadmap.md, "Phase 3/4 rows never
+built"). PDF export appears nowhere. This feedback is the owner pulling that thread
+forward and widening it to PDF.
+
+---
+
+## Issues found along the way
+
+Anything discovered while working through the register above gets appended here, with
+a priority, in the same commit as the work that found it (per the owner's rule 6).
+
+- _none yet_
