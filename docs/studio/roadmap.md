@@ -114,11 +114,12 @@ reasoning:
 - [x] **2 · Bundle budget in the gate (ADR 0129, SHIPPED)** — `size-limit` as its own gate step
   after `build`, landed BEFORE the split so the split's effect is provable; budget set
   at measured size, re-tightened when the split lands.
-- [ ] **3 · Code-splitting + loading states (ADR 0130)** — `React.lazy` at the
-  `studio.view` seam (tldraw's non-router precedent) + lazy `HelpWindow`
-  (mounted-on-first-open, kept mounted); immediate honest Suspense fallback;
-  `vite:preloadError` → the existing sticky-notice pattern; `manualChunks` skipped
-  (recorded, owner-overridable).
+- [x] **3 · Code-splitting + loading states (ADR 0130, SHIPPED, live-verified)** —
+  `React.lazy` at the `studio.view` seam + lazy `HelpWindow` (mounted-on-first-open,
+  kept mounted); entry JS 346.66 → 174.58 kB gzip (−50%), throttled usable −40%;
+  budgets re-tightened; `vite:preloadError` surfaces through the BOUNDARY's fallback,
+  not a notice (recorded deviation — the crash unmounts the notice slot; proved live);
+  `manualChunks` skipped (recorded, owner-overridable).
 - [ ] **4 · Large-project performance (ADR 0131)** — seed a large synthetic project,
   measure real slow paths in real Chromium (Playwright route; the pane is
   timing-blind), fix only measured costs from the spec §2's reference map; a

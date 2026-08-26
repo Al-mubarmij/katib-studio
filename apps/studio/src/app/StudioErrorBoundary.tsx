@@ -46,6 +46,27 @@ interface State {
   hasError: boolean
 }
 
+/**
+ * A failed lazy-chunk load (ADR 0130). When a `React.lazy` dynamic import fails —
+ * in practice: a redeploy replaced the content-hashed chunk filenames while this tab,
+ * loaded from the previous deploy, was still open — Vite fires `vite:preloadError`
+ * on `window`, and React's lazy then THROWS to the nearest error boundary, which is
+ * this one. That throw unmounts the whole provider tree, so the failure CANNOT be
+ * surfaced through the studio's notice slot — the toast's own renderer is gone by
+ * the time anyone would read it (proved live against the built bundle, 2026-08-26:
+ * the chunk file removed under a running tab; the spec'd notice never appeared, this
+ * screen did). So the EXPLANATION lives here instead: `main.tsx` wires the event to
+ * `markPreloadError()`, and a crash that follows one within a few seconds shows the
+ * sentence that says what actually happened. The window keeps a timestamp, not a
+ * boolean, so a stale flag from a transient event cannot mislabel some unrelated
+ * crash minutes later.
+ */
+let preloadErrorAt = 0
+export function markPreloadError(): void {
+  preloadErrorAt = Date.now()
+}
+const crashFollowsPreloadError = (): boolean => Date.now() - preloadErrorAt < 10_000
+
 export class StudioErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false }
 
@@ -59,7 +80,12 @@ export class StudioErrorBoundary extends Component<Props, State> {
 
   render(): ReactNode {
     if (this.state.hasError) {
-      return <StudioCrashFallback onReload={() => window.location.reload()} />
+      return (
+        <StudioCrashFallback
+          preloadFailure={crashFollowsPreloadError()}
+          onReload={() => window.location.reload()}
+        />
+      )
     }
     return this.props.children
   }
@@ -79,11 +105,25 @@ export class StudioErrorBoundary extends Component<Props, State> {
  * silent, automatic recovery of unsaved text would oversell it. This sentence says
  * exactly what happens next.
  */
-function StudioCrashFallback({ onReload }: { onReload: () => void }): ReactNode {
+function StudioCrashFallback({
+  preloadFailure,
+  onReload,
+}: {
+  /** The crash followed a `vite:preloadError` — name the real cause, not "something". */
+  preloadFailure: boolean
+  onReload: () => void
+}): ReactNode {
   return (
     <div className="studio-crash">
       <div className="studio-crash__panel">
-        <h1 className="w-page-title">Something went wrong</h1>
+        <h1 className="w-page-title">
+          {preloadFailure ? 'Part of the studio could not load' : 'Something went wrong'}
+        </h1>
+        {preloadFailure && (
+          <p className="w-note w-note--loud">
+            The studio may have been updated since this page opened.
+          </p>
+        )}
         <p className="w-note w-note--loud">
           Your last save is safe on this device. Reload the page — if you had typed
           anything since, the studio will offer to bring it back.

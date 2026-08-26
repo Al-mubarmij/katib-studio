@@ -5,15 +5,23 @@ import '@katib/ui/fonts.css'
 import '@katib/ui/base.css'
 import './app/styles.css'
 import { App } from './app/App'
-import { StudioErrorBoundary } from './app/StudioErrorBoundary'
+import { StudioErrorBoundary, markPreloadError } from './app/StudioErrorBoundary'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createRepository } from '@/shared/persistence'
+import { registerPreloadErrorRecovery } from '@/shared/pwa/registerStudioSw'
 
 // The injected storage adapter (ADR 0011 — storage is behind a port): IndexedDB when
 // available, else the localStorage fallback. Selected once here; the app never knows
 // which is in use.
 const repository = createRepository()
+
+// ADR 0130 — when a lazy chunk fails to load (a redeploy replaced the hashed
+// filenames under this still-open tab), Vite fires `vite:preloadError` and React's
+// lazy then throws to the boundary below. Registered HERE, outside every provider,
+// because the surface that reports it is the boundary's own fallback — the notice
+// slot is unmounted by that very crash (proved live; see StudioErrorBoundary.tsx).
+registerPreloadErrorRecovery(markPreloadError)
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root missing from index.html')

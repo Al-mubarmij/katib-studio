@@ -13,6 +13,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
 /**
@@ -147,6 +148,8 @@ describe('File ▸ Move to — the document changes job', () => {
     let destinationId = ''
     await act(async () => { destinationId = (await studio().createProject("Rome's roads")) ?? '' })
     await act(async () => { await studio().createProjectOfType('project.long-video') })
+    // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+    await lazyViewReady(() => host)
     const docId = studio().activeDocument?.id ?? ''
     const from = studio().activeProject?.id ?? ''
     expect(docId).not.toBe('')
@@ -303,6 +306,9 @@ describe('File ▸ Move to — the document changes job', () => {
     mount()
     await settle()
     await act(async () => { await studio().createProjectOfType('project.long-video') })
+    // The editor page is a lazy chunk (ADR 0130) — the menu context reads the editor's
+    // command bridge, which only exists once the page has really mounted.
+    await lazyViewReady(() => host)
 
     // One project, so there is nowhere to move to. The row is STILL THERE — a writer who
     // goes looking for Move to is told what is missing, which a vanished row cannot do —

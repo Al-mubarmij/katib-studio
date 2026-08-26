@@ -13,7 +13,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
-import { StudioErrorBoundary } from './StudioErrorBoundary'
+import { StudioErrorBoundary, markPreloadError } from './StudioErrorBoundary'
 
 let host: HTMLDivElement
 let root: Root | null = null
@@ -119,6 +119,49 @@ describe('the studio error boundary', () => {
       )
     })
     await expectAxeClean(host)
+    consoleError.mockRestore()
+  })
+
+  it('an ordinary crash says "Something went wrong", never the update explanation', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    act(() => {
+      root?.render(
+        <StudioErrorBoundary>
+          <Bomb throwNow />
+        </StudioErrorBoundary>,
+      )
+    })
+    expect(host.querySelector('h1')?.textContent).toBe('Something went wrong')
+    expect(host.textContent).not.toContain('may have been updated')
+    consoleError.mockRestore()
+  })
+
+  /**
+   * LAST in this file on purpose: `markPreloadError()` writes module-level state (a
+   * timestamp with a 10-second window), so a crash rendered after it in ANY test of
+   * this file would read as a preload failure too. ADR 0130: a failed lazy-chunk
+   * import fires `vite:preloadError` (wired to `markPreloadError` in `main.tsx`) and
+   * then throws to THIS boundary — the fallback, not a notice, is where the writer
+   * learns why, because the crash unmounts the notice slot itself (proved live
+   * against the built bundle with the chunk file removed).
+   */
+  it('a crash right after vite:preloadError names the real cause and offers the reload (ADR 0130)', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    markPreloadError()
+    act(() => {
+      root?.render(
+        <StudioErrorBoundary>
+          <Bomb throwNow />
+        </StudioErrorBoundary>,
+      )
+    })
+    expect(host.querySelector('h1')?.textContent).toBe('Part of the studio could not load')
+    expect(host.textContent).toContain('may have been updated since this page opened')
+    // The safety sentence and the one action hold in this variant too.
+    expect(host.textContent).toContain('Your last save is safe on this device.')
+    expect(host.querySelector<HTMLButtonElement>('.studio-crash__reload')?.textContent).toBe(
+      'Reload',
+    )
     consoleError.mockRestore()
   })
 })

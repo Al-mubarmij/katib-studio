@@ -1467,3 +1467,39 @@ ready for the day the repo is hosted, with a clean audit. Guards added: `licensi
 (repo split excepted, out of scope by ADR 0116). Owner-only residuals: §A15 (license
 override + copyright name) and the NAME (assessment §11 item 3). Records: this entry, the
 roadmap flip (section archived verbatim), and the six ADRs.
+
+**2026-08-26 — A11Y-HARDENING UNIT 2 SHIPPED: THE SHARED FOCUS TRAP (ADR 0124), gate
+green.** Second of the four units (ADR 0122). Live-browser recon (chromium, the built
+bundle) had already reproduced the gap the grounding spec found by reading code: with
+the command palette open, two Tabs walked focus `input → the listbox's own
+browser-assigned scrollable-region stop → <body>`, clean out of the open
+`aria-modal="true"` dialog; MobileMenu's Escape closed its sheet but left focus on
+`<body>` instead of the "Menu" trigger. `StudioWindow`'s own Tab/Shift+Tab wrap
+(correct since N6) is now `shared/useFocusTrap.ts`, a small extracted hook —
+`StudioWindow` adopts it as a pure refactor (its own tests unchanged, still green);
+`CommandPalette` adopts it on its panel div; `MobileMenu` adopts it on its sheet AND
+gained focus-return-on-close for the first time (Escape, Close button, and running a
+command all now restore focus to the trigger). `patterns.test.ts` gained a
+`keyComparisons` node shape and a `'a focus trap'` row (`event.key === 'Tab'` is the
+signature, matching the style row's `visibility:'hidden'` precedent) — proved by
+breaking it: a probe file hand-writing the same comparison failed the build naming the
+exact file/line/home, then was removed. `inert` stays a named, NOT-taken stronger
+option (blocks mouse/AT navigation too, not just Tab), open to owner override. Studio
+tests 1734 → 1740. Full record: ADR 0124.
+
+**2026-08-26 — A11Y-HARDENING UNIT 1 SHIPPED: RUNTIME AXE IN THE PER-COMMIT GATE
+(ADR 0123), gate green.** First of the four units (ADR 0122). A shared
+`apps/studio/src/testA11y.ts` calls `axe-core` directly (no `jest-axe`/`vitest-axe`
+wrapper — the researched call, `runtime-a11y-testing.md`), with a readable per-violation
+failure message and calls serialized against axe's own "already running" constraint.
+Four jsdom-appropriate rules disabled by default, each cited to its source
+(`color-contrast`, `region`, `landmark-one-main`, `page-has-heading-one`). Wired into
+`StudioWindow`, `CommandPalette` (renamed `.test.ts` → `.test.tsx`, its first real
+render), `MobileMenu`, `MenuBar` (bar + drop + flyout), a **new**
+`pages/editor/ContextMenu.test.tsx` (the one dialog/menu surface with no test file at
+all before this), the full editor page and library page via existing integration tests,
+and the Deliverables/Preview/Hand-off surfaces. One real, new finding —
+`LibraryPage.tsx`'s `<h1>` to `ProjectRow.tsx`'s `<h3>`, a heading skip — left for the
+phase's look-pass behind a named, dated override rather than fixed blind. Teleprompter
+deferred to unit 4 (no component-render test file exists to extend). Studio tests
+1720 → 1734. Full record: ADR 0123.

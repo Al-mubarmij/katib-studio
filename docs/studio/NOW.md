@@ -45,9 +45,9 @@
   resilience phase** (owner directive 2026-08-26, ADR 0127) — grounded, binding spec
   `reference/perf-resilience-grounding-2026-08-26.md`, four units (error resilience ·
   bundle budget · code-splitting + loading · large-project measurement), each a
-  committed, gated unit. **Unit 1, error resilience, is SHIPPED (ADR 0128)** — the
-  top-level boundary, the project-save quota gap, and the Hand-off export gap; three
-  more units remain. Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
+  committed, gated unit. **Units 1–3 are SHIPPED** (error resilience ADR 0128 · the
+  bundle budget in the gate ADR 0129 · code-splitting + loading ADR 0130, live-verified);
+  one unit remains: the measure-first large-project pass (ADR 0131). Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
   N10, the de-personalization pass and the finishing batches through P13 — and a NEW
   phase beyond these two still needs the owner to adopt it first (ADR 0006).
 - **What remains is owner decisions and named polish, tracked in
@@ -65,6 +65,30 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 3 SHIPPED: CODE-SPLITTING + LOADING
+(ADR 0130), gate green + live-verified.** Third of the four units (ADR 0127), built by
+the orchestrator. `React.lazy` at the app's ONE heavy seam — `AppShell`'s
+`studio.view` switch (tldraw's non-router precedent): `EditorPage` (all of
+ProseMirror + the editor-only core) and `HelpWindow` (whose eager import pinned the
+50 kB help content to the entry) now load on demand; HelpWindow mounts on first open
+and STAYS mounted, so ADR 0124's focus-return is untouched. Entry JS **1,150.54 →
+577.08 kB (346.66 → 174.58 kB gzip, −50%)**; throttled first-load usable **2,489 →
+1,487 ms (−40%)**; budgets re-tightened 380→195 kB entry. Honest loading: an
+immediate one-line "Opening…" fallback (the library's own loading-line form; no
+delayed spinner — that trick is for sub-300 ms dialog flashes), bare fallback for
+Help, `index.html` stays empty (Excalidraw's own convention). ONE recorded deviation
+from the spec, taken on live evidence: `vite:preloadError` → notice CANNOT work (the
+failed import throws to the root boundary, which unmounts the notice's own renderer
+— proved by deleting the chunk under a running tab), so the boundary's fallback
+itself names the cause ("may have been updated since this page opened") via a
+timestamped `markPreloadError()` wired in `main.tsx`. Live-verified against the
+built bundle: library fetches only the entry; project-open fetches EditorPage;
+Help-open fetches HelpWindow; chunk-removed failure shows the explaining fallback
+with Reload. Studio tests 1751 → 1755; six integration files wait for the lazy
+mount through one shared `testLazyReady.ts` (a global module-warm was tried and
+REJECTED — it silently defeats `vi.mock`; reason recorded in the helper). Full
+record: ADR 0130.
 
 **2026-08-26 — PERFORMANCE & RESILIENCE UNIT 2 SHIPPED: THE BUNDLE BUDGET IN THE GATE
 (ADR 0129), gate green.** Second of the four units (ADR 0127), built by the
@@ -195,43 +219,7 @@ role (APG application-menubar precedent + VS Code's `role="none"`). Studio tests
 unchanged at 1740 (fixes and deleted overrides, no new surface). Full record: ADR
 0123's own addendum section.
 
-**2026-08-26 — A11Y-HARDENING UNIT 2 SHIPPED: THE SHARED FOCUS TRAP (ADR 0124), gate
-green.** Second of the four units (ADR 0122). Live-browser recon (chromium, the built
-bundle) had already reproduced the gap the grounding spec found by reading code: with
-the command palette open, two Tabs walked focus `input → the listbox's own
-browser-assigned scrollable-region stop → <body>`, clean out of the open
-`aria-modal="true"` dialog; MobileMenu's Escape closed its sheet but left focus on
-`<body>` instead of the "Menu" trigger. `StudioWindow`'s own Tab/Shift+Tab wrap
-(correct since N6) is now `shared/useFocusTrap.ts`, a small extracted hook —
-`StudioWindow` adopts it as a pure refactor (its own tests unchanged, still green);
-`CommandPalette` adopts it on its panel div; `MobileMenu` adopts it on its sheet AND
-gained focus-return-on-close for the first time (Escape, Close button, and running a
-command all now restore focus to the trigger). `patterns.test.ts` gained a
-`keyComparisons` node shape and a `'a focus trap'` row (`event.key === 'Tab'` is the
-signature, matching the style row's `visibility:'hidden'` precedent) — proved by
-breaking it: a probe file hand-writing the same comparison failed the build naming the
-exact file/line/home, then was removed. `inert` stays a named, NOT-taken stronger
-option (blocks mouse/AT navigation too, not just Tab), open to owner override. Studio
-tests 1734 → 1740. Full record: ADR 0124.
-
-**2026-08-26 — A11Y-HARDENING UNIT 1 SHIPPED: RUNTIME AXE IN THE PER-COMMIT GATE
-(ADR 0123), gate green.** First of the four units (ADR 0122). A shared
-`apps/studio/src/testA11y.ts` calls `axe-core` directly (no `jest-axe`/`vitest-axe`
-wrapper — the researched call, `runtime-a11y-testing.md`), with a readable per-violation
-failure message and calls serialized against axe's own "already running" constraint.
-Four jsdom-appropriate rules disabled by default, each cited to its source
-(`color-contrast`, `region`, `landmark-one-main`, `page-has-heading-one`). Wired into
-`StudioWindow`, `CommandPalette` (renamed `.test.ts` → `.test.tsx`, its first real
-render), `MobileMenu`, `MenuBar` (bar + drop + flyout), a **new**
-`pages/editor/ContextMenu.test.tsx` (the one dialog/menu surface with no test file at
-all before this), the full editor page and library page via existing integration tests,
-and the Deliverables/Preview/Hand-off surfaces. One real, new finding —
-`LibraryPage.tsx`'s `<h1>` to `ProjectRow.tsx`'s `<h3>`, a heading skip — left for the
-phase's look-pass behind a named, dated override rather than fixed blind. Teleprompter
-deferred to unit 4 (no component-render test file exists to extend). Studio tests
-1720 → 1734. Full record: ADR 0123.
-
-**Before this window:** A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
+**Before this window:** A11Y-HARDENING UNITS 1–2 (ADRs 0123–0124) · A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
 LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121) ·
 LAUNCH-HYGIENE UNITS 1–5 (ADRs 0117–0121) · DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115) ·
 DATA-SAFETY UNITS 1–4 (ADRs 0112–0115) · MOBILE EDITING PHASE 6a (ADR 0110) ·

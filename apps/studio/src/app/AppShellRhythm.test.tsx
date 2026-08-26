@@ -11,6 +11,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
 declare global { var IS_REACT_ACT_ENVIRONMENT: boolean | undefined }
@@ -88,6 +89,8 @@ describe('Rhythm shelf render stability', () => {
       mount()
       expect(listFormats().some((format) => format.id === formatId)).toBe(true)
       await act(async () => { await studio().createDocument(formatId, DEFAULT_PROJECT_ID) })
+      // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+      await lazyViewReady(() => host)
       const sectionId = studio().activeDocument!.sections[0]!.id
       act(() => studio().editSection(sectionId, { body: 'One short line. A longer second line follows.' }))
 

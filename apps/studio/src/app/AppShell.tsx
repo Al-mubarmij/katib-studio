@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   exportDocument,
   exportMenuEntries,
@@ -21,7 +21,7 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
 import { watchScrollActivity } from '@/shared/scrollActivity'
 import { selectedText, watchSelection } from '@/shared/selection'
-import { EditorPage, type EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { MobileMenu } from '@/pages/editor/MobileMenu'
@@ -29,8 +29,31 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { offerableProjects } from '@/pages/library/projectsView'
 import { HelpLinkProvider } from '@/shared/helpLink'
-import { HelpWindow } from '@/pages/help/HelpWindow'
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
+
+/**
+ * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
+ * modules export named components, so each import re-maps — the exact shape tldraw's
+ * dotcom client ships for its own non-router lazy seam (`LoginRedirectPage`,
+ * `research/code-splitting-and-bundle-budgets.md` §2).
+ *
+ *  - `EditorPage` is the app's ONE heavy seam: the sole importer of everything
+ *    ProseMirror plus the editor-only half of @katib/core. The library — the screen
+ *    every session starts on — no longer downloads any of it.
+ *  - `HelpWindow` is lazy because its statically-imported `helpContent.ts` (~50 kB
+ *    minified) would otherwise stay pinned in the entry chunk by this file's own
+ *    eager import. It mounts on FIRST open and stays mounted after (see below), so
+ *    close semantics and focus return (ADR 0124) are unchanged.
+ *
+ * `EditorCommandBridge` above stays a plain `import type` — types erase at build and
+ * cost nothing; only the component itself needs the lazy wrapper (spec §1.1).
+ */
+const EditorPage = lazy(() =>
+  import('@/pages/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
+)
+const HelpWindow = lazy(() =>
+  import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
+)
 import { CommandPalette } from './CommandPalette'
 import {
   buildMenus,
@@ -252,6 +275,14 @@ export function AppShell() {
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpTopic, setHelpTopic] = useState<string | null>(null)
+  // Lazy-mount latch (ADR 0130): the Help window's chunk loads on the FIRST open and
+  // the window then STAYS mounted, so closing keeps the exact open→false transition
+  // it has always had — focus return and close semantics (ADR 0124) never see the
+  // difference. Only the never-opened-this-session case renders nothing.
+  const [helpEverOpened, setHelpEverOpened] = useState(false)
+  useEffect(() => {
+    if (helpOpen) setHelpEverOpened(true)
+  }, [helpOpen])
   const windowOpenRef = useRef(false)
   useEffect(() => {
     windowOpenRef.current = preferencesOpen || helpOpen
@@ -481,7 +512,16 @@ export function AppShell() {
             // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
             // project workspace, navigated by its left project tree. It is the shell's
             // direct child, so the height contract in styles.css stays one hop.
-            <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
+            //
+            // The page is a lazy chunk (ADR 0130), so its first open in a session may
+            // genuinely wait on the network. The fallback is shown IMMEDIATELY, not
+            // after a delay: this is a full-screen navigation the writer deliberately
+            // triggered, not a sub-300ms dialog flash (the case Excalidraw's delayed
+            // spinner exists for — spec §1.5). One honest status line, the same shape
+            // as the library's own "Loading your projects…".
+            <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
+              <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
+            </Suspense>
           ) : (
             <LibraryPage />
           )}
@@ -492,18 +532,27 @@ export function AppShell() {
           shortcuts={shortcuts}
           onClose={() => setPreferencesOpen(false)}
         />
-        <HelpWindow
-          open={helpOpen}
-          topic={helpTopic}
-          onClose={() => setHelpOpen(false)}
-          onOpenTutorial={() => {
-            // Close first, then make it: the tutorial opens a project and lands the
-            // caret in its first line, and a window still over the page would take that
-            // caret straight back.
-            setHelpOpen(false)
-            ctx.openTutorial()
-          }}
-        />
+        {/* Mounted from the first open onward (the latch above) — never unmounted on
+            close, so ADR 0124's focus-return path is untouched. Fallback null: the
+            window's own open transition is the visible response, and the chunk is
+            small; a flash of extra chrome here would be noise (tldraw's own bare
+            `<Suspense>` shape for a near-instant resolve, spec §1.5). */}
+        {helpEverOpened && (
+          <Suspense fallback={null}>
+            <HelpWindow
+              open={helpOpen}
+              topic={helpTopic}
+              onClose={() => setHelpOpen(false)}
+              onOpenTutorial={() => {
+                // Close first, then make it: the tutorial opens a project and lands the
+                // caret in its first line, and a window still over the page would take
+                // that caret straight back.
+                setHelpOpen(false)
+                ctx.openTutorial()
+              }}
+            />
+          </Suspense>
+        )}
       </div>
     </HelpLinkProvider>
   )

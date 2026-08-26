@@ -2,13 +2,13 @@
   {
     "name": "entry JS (gzip)",
     "path": "dist/assets/index-*.js",
-    "limit": "380 kB",
+    "limit": "195 kB",
     "gzip": true
   },
   {
     "name": "all JS (gzip)",
     "path": "dist/assets/*.js",
-    "limit": "400 kB",
+    "limit": "385 kB",
     "gzip": true
   },
   {

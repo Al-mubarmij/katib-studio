@@ -86,6 +86,18 @@ code {
   block-size: 100%;
 }
 
+/* The editor chunk's Suspense fallback (ADR 0130) — one honest, centered status line
+   while the lazy page loads on its first open. The same quiet form as the library's
+   own `.library-status` loading line, placed by the shell because the page it waits
+   for is not there yet to place anything. */
+.app-shell__view-loading {
+  margin: 0;
+  padding: var(--w-space-8);
+  font-family: var(--w-font-ui);
+  color: var(--w-ink-faint);
+  text-align: center;
+}
+
 /*
  * ---- Command palette (⌘K) -------------------------------------------------
  * The one sanctioned floating surface besides menus and toasts — a menu, in the

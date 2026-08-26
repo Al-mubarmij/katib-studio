@@ -35,6 +35,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 import { PROJECT_VIEW_IDS } from '@/pages/editor/ProjectNodeView'
 import { type ProjectViewId } from '@/pages/editor/projectTreeModel'
@@ -145,6 +146,8 @@ async function openProject(): Promise<void> {
   await act(async () => {
     await Promise.resolve()
   })
+  // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+  await lazyViewReady(() => host)
 }
 
 function click(element: HTMLElement): void {

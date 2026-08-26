@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { registerStudioSw } from './registerStudioSw'
+import { registerPreloadErrorRecovery, registerStudioSw } from './registerStudioSw'
 
 // `virtual:pwa-register` is a Vite virtual module — it does not exist as a real
 // file, so it is mocked by its specifier rather than a file path. Every other test
@@ -54,5 +54,28 @@ describe('registerStudioSw — the one bridge to virtual:pwa-register (ADR 0113)
     const error = new Error('registration failed')
     expect(() => options.onRegisterError(error)).not.toThrow()
     expect(onRegisterError).toHaveBeenCalledWith(error)
+  })
+})
+
+describe('registerPreloadErrorRecovery (ADR 0130)', () => {
+  it('calls the handler when the real vite:preloadError event fires on window', () => {
+    const onPreloadError = vi.fn()
+    registerPreloadErrorRecovery(onPreloadError)
+
+    // Vite dispatches a real window event with this exact name when a dynamic
+    // import of a hashed chunk fails (vite.dev/guide/build). jsdom can dispatch
+    // the EVENT — only the underlying network failure is unreproducible here,
+    // which is why ADR 0130 also records a live manual verification.
+    window.dispatchEvent(new Event('vite:preloadError'))
+    expect(onPreloadError).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new Event('vite:preloadError'))
+    expect(onPreloadError).toHaveBeenCalledTimes(2)
+  })
+
+  it('does nothing until the event actually fires', () => {
+    const onPreloadError = vi.fn()
+    registerPreloadErrorRecovery(onPreloadError)
+    expect(onPreloadError).not.toHaveBeenCalled()
   })
 })

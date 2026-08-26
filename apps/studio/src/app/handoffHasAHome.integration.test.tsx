@@ -40,6 +40,7 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { HANDOFF_NO_RECIPE_WHY } from '@/shared/commandFacts'
 import { PROJECT_VIEW_IDS } from '@/pages/editor/ProjectNodeView'
 import { type ProjectViewId } from '@/pages/editor/projectTreeModel'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
 declare global {
@@ -150,6 +151,8 @@ async function openProject(): Promise<void> {
     await studio().createProjectOfType('project.long-video')
   })
   await settle()
+  // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+  await lazyViewReady(() => host)
 }
 
 function click(element: HTMLElement): void {

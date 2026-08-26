@@ -10,6 +10,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
 /**
@@ -129,6 +130,8 @@ async function openArabicScript() {
     </PreferencesProvider>,
   ))
   await act(async () => { await studio().createProjectOfType('project.long-video') })
+  // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+  await lazyViewReady(() => host)
   const first = studio().activeDocument?.sections[0]
   if (!first) throw new Error('the seeded project has no script section')
   act(() => studio().editSection(first.id, { title: 'المقدمة', body: ARABIC }))

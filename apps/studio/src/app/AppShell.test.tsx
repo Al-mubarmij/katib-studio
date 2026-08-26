@@ -10,6 +10,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
 declare global {
@@ -102,6 +103,8 @@ function treeRow(label: string): HTMLElement {
 async function openDocument() {
   mount()
   await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
+  // The editor page is a lazy chunk (ADR 0130) — wait for it to really mount.
+  await lazyViewReady(() => host)
 }
 
 describe('the project workspace — a project you are inside (ADR 0023)', () => {
@@ -113,6 +116,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(host?.querySelector('.room-bar')).toBeNull()
 
     await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
+    await lazyViewReady(() => host)
 
     expect(host?.querySelector('[role="tree"]')).not.toBeNull()
     expect(host?.querySelector('.ed-root')).not.toBeNull()

@@ -33,6 +33,11 @@ interface RegisterStudioSwHandlers {
 const registerStudioSwMock = vi.fn<(handlers: RegisterStudioSwHandlers) => void>()
 vi.mock('@/shared/pwa/registerStudioSw', () => ({
   registerStudioSw: (handlers: RegisterStudioSwHandlers) => registerStudioSwMock(handlers),
+  // ADR 0130's preload-error recovery lives at the main.tsx/boundary seam, not here —
+  // the provider never calls it (its notice slot is unmounted by the very crash it
+  // would report; see StudioErrorBoundary.tsx). The export exists so nothing that
+  // imports the real module breaks under this mock.
+  registerPreloadErrorRecovery: () => {},
 }))
 
 declare global {

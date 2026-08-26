@@ -36,3 +36,25 @@ export function registerStudioSw(handlers: RegisterStudioSwHandlers): void {
     onRegisterError: (error) => handlers.onRegisterError(error),
   })
 }
+
+/**
+ * registerPreloadErrorRecovery — Vite's own documented `vite:preloadError` window
+ * event (vite.dev/guide/build, live since Vite 4.4, current in the pinned Vite 6):
+ * fired when a dynamic `import()` of a hashed chunk fails. The real way that happens
+ * in this app (ADR 0130): a redeploy replaced the content-hashed filenames while a
+ * tab from the previous deploy was still open, so its first lazy navigation asks for
+ * a chunk that no longer exists. (An INSTALLED client is largely immune — the service
+ * worker precached every chunk of its own deploy — so this mostly protects the plain
+ * browser-tab writer.)
+ *
+ * Deliberately NOT Vite's docs example (an unconditional `window.location.reload()`):
+ * ADR 0003/ADR 0011 — nothing may silently replace what the writer is looking at, so
+ * the caller surfaces a sticky notice offering the reload as the writer's own click,
+ * the exact posture `onNeedRefresh` above already takes for the SW update case.
+ * `event.preventDefault()` is not called: the console error alongside is useful
+ * signal, not noise. Lives in this file because it is the same concern family — the
+ * deployed bundle's own lifecycle — one file, one seam (ADR 0113's convention).
+ */
+export function registerPreloadErrorRecovery(onPreloadError: () => void): void {
+  window.addEventListener('vite:preloadError', () => onPreloadError())
+}
