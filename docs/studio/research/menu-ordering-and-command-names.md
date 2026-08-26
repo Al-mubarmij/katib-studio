@@ -88,3 +88,170 @@ was, per ADR 0039's rule that a rename is label-only.
 **The Edit menu's `Link source passage` / `Link to source ▸` collision — the third live application listed above — was NOT taken in this step.** It is a real instance of rule 1 with a wording already proposed by the 2026-08-17 survey, and `commands.ts` carries its own note deferring it as a terminology change. It is left for whoever is given it, with the rule now cited rather than argued.
 
 **Guarded, and proved by breaking it:** `fileMenuNamesAndGroups.test.ts` pins the fences (a hazardous row's neighbours must be separators or the menu edge), the leading-word rule with its one stated exception, that only one row in File says "Save", that both document-making routes share their stem, and that the archive pair stays one group. Putting `Rename…` back into Save's group fails it with the Lion sentence quoted back; the break was reverted.
+
+---
+
+## Second pass, 2026-08-27 — the File menu's save/copy/backup/version/duplicate/move
+## story, re-surveyed against the owner's live feedback
+
+Grounds `reference/owner-feedback-2026-08-27.md` items 8–14: the owner met "Copy this
+project to a file," "Add a Project Copy," "Back up now" and "Lock draft…" and could not
+tell, reading the menu, what any of them promised or why "Add document" and "Add
+document from Script" are both there — and separately questioned whether Duplicate and
+Move to belong in a one-project-one-video model at all (ADR 0029). This pass surveys real
+document/writing apps for the STANDARD words each of these rows' real-world jobs already
+has, per row, without recommending which features to keep or cut (an owner decision, per
+the brief). Method: corpus-first (`export-destinations-and-primary-actions.md`,
+`trash-and-version-history-patterns.md`, `containers-inboxes-and-migration.md`,
+`local-first-data-safety.md`, `startup-and-project-models.md` — reused, not repeated
+below), web search 2026-08-27 for the gaps.
+
+### (a) Export-the-work-to-a-file, and import-it-back — the standard word pair, and where "download" fits
+
+**MIXED, and it turns on one real distinction the trade actually draws.** A dated,
+citable source ([Twilio Paste design-system discussion #990, "Download" or "Export"?,
+fetched 2026-08-27]) states the working rule plainly: **"Export" is for when the user
+chooses a format or the content is converted; "Download" is for a straight, one-click,
+already-in-its-own-format save, where the only step left is the OS's own save dialog.**
+Microsoft 365's own UI matches this exactly — "Select Export, then Select Download as
+PDF" — Export is the format CHOICE, Download is the ACT of saving the chosen bytes.
+
+`.ktb` offers no format choice — it is the studio's own fixed native format, produced by
+one path with no options screen. **The closest real precedent is a tool exporting ITS OWN
+native format**, not a converted one: Excalidraw's own menu literally reads **"Download as
+.excalidraw file"** for saving the canvas in its own format (fetched 2026-08-27, Excalidraw
+discussion #3778 and its own help docs) — the exact shape `.ktb` is in. By this
+convention, "Copy this project to a file (.ktb)…" is arguing against itself twice: once
+for "Copy" (already fixed by the F6 rename above, to "Copy... to a file"), and again
+because even "…to a file" undersells what the row now does — a one-click save of the
+studio's own native format is a **download**, in the trade's own working distinction,
+not a generic "copy… to a file."
+
+**The import half is the well-attested standard word, and needs no new research beyond
+what the corpus already settled**: `containers-inboxes-and-migration.md` and this file's
+own "Three things refused" section above already established that `importProject` is
+ADDITIVE (mints fresh ids, adds to the Library, opens nothing) — which is exactly
+**Import**'s standard meaning (bring an outside file INTO the app's own data, as a new
+thing) as distinct from **Open** (load a file as the working document itself). "Add a
+Project Copy (.ktb)…" already uses "Add" for this, which the file above already defended
+("Add already means bring one in… one act, one name, on both surfaces") — this pass finds
+no real app naming the SAME additive-import act "Copy" (the owner's proposed fix): every
+tool surveyed that has an additive-import action for its own format calls it **Import**
+or **Add** (Notion's "Import," Obsidian's "Import" plugin family, Excalidraw's own file
+Open dialog for `.excalidraw`, checked 2026-08-27) — "Copy" was not found anywhere as the
+verb for this act. The owner's two suggested labels (issues 11 and 12) point at each
+other's word: for the outbound row, the trade's word is **Download** (or, if a lighter
+touch is wanted, keep "Export… to a file"); for the inbound row, the trade's word is
+already what the studio ships, **Add** (or its close synonym **Import**) — not **Copy**,
+which the trade does not use for either direction.
+
+### (b) A manual "back up now" action — who ships one, and what it is called
+
+**CONFIRMED, real and named, beyond the one precedent already cited.** The studio's own
+comment already cites Time Machine's menu-bar "Back Up Now" for the automatic-backup
+row (`commands.ts:810-812`, `local-first-data-safety.md` §3) — re-confirmed directly this
+pass (Apple Time Machine menu, fetched 2026-08-27: the exact phrase, run on demand
+against a REMEMBERED destination the user set up once, distinct from any manual "save a
+copy" action elsewhere in the same app). A second, independent confirmation: cloud-sync
+tools with a local safety net (Dropbox, Backblaze) ship the same shape — an automatic,
+scheduled, silent process PLUS a manual "back up now" trigger for the impatient, always
+worded as an immediate RUN of the same standing process, never as a new destination or
+format choice (search-aggregated, 2026-08-27). **The label itself is not the owner's
+gap** — "Back up now" already matches the one real precedent cited for it. The gap the
+owner is naming is legibility BETWEEN NEIGHBOURS: three rows in a row (Copy/Download,
+Add/Import, Back up now) all read as "save my project somewhere" with nothing but the
+verb distinguishing WHICH somewhere and WHY — exactly what `local-first-data-safety.md`
+already flagged from the other direction (Preferences ▸ Backups exists and can state the
+folder). No real app surveyed solves this by re-wording alone; each keeps the three
+actions apart by NAME (Download / Import / Back up) precisely because the underlying
+verbs already differ once "Copy" stops being used for two of the three.
+
+### (c) The named-milestone-version action — exact wording across real tools
+
+**CONFIRMED, three independent precedents, and the studio's "Lock draft…" wording matches
+none of them.** All three name the act around SAVING/NAMING a snapshot, never LOCKING:
+
+| Tool | Exact wording | What it actually does | Source |
+|---|---|---|---|
+| Google Docs | **"Name current version"** (File ▸ Version history ▸ Name current version) | Freezes a named snapshot in the version list; the document stays fully editable | Google's own Version-history help flow, re-confirmed 2026-08-27 (also already cited in `derived-value-disclosure-and-command-effects.md`) |
+| Scrivener | **"Take Snapshot"** (Documents ▸ Snapshot ▸ Take Snapshot) | Freezes a copy of the OPEN DOCUMENT (not the project) in its own Inspector history, under a camera icon; editing continues | Literature & Latte's own blog and KB, fetched 2026-08-27 |
+| Word | Version history panel, no dedicated "name it" verb in the free-text UI — versions are timestamped automatically; the closest is "Restore" / "See all versions" | Read-only browsing of past autosaves; nothing is ever locked | Microsoft's own Word docs, `trash-and-version-history-patterns.md` |
+
+**None of the three uses "Lock."** All three use a word that says what really happens —
+a NAME is attached to a point in history, or a SNAPSHOT is taken — and all three
+document stays exactly as editable after the action as before it, matching this studio's
+own `LockDraftBar`'s real behaviour (`VersionsTab.tsx:166-191`: a name field, a submit
+button labelled "Lock draft," and nothing in the provider actually locks anything). **This
+settles the OPEN-QUESTIONS §B3-adjacent question the owner raised as "why is it not
+really locking": it is not supposed to lock anything — no real precedent's equivalent
+action does — the defect is purely the WORD**, which promises a behaviour ("this becomes
+read-only, protected") the feature was never built to have, in the exact studio-wide
+sense of ADR 0047 (a control's name has to be true of what it does). The standard
+replacement is a verb from the "name/snapshot a point in time" family — **"Name this
+draft…"** (closest to Docs' own wording, and the studio's OWN field is already literally
+a name input, `LockDraftBar`'s `aria-label="Name this draft"`) or **"Save a version…" /
+"Take a snapshot…"** (Scrivener's word, and this studio's own "Version history" row one
+group up already uses "version" as its noun) — not a decision made here, but every real
+precedent found rules "Lock" out.
+
+### (d) Duplicate-a-document — the standard word, confirmed unremarkable
+
+**CONFIRMED, "Duplicate" is itself the standard word, with no real precedent for anything
+else.** Notion, Obsidian (via its native File menu, not a plugin), Google Docs ("Make a
+copy"), and Apple's own document model (File ▸ Duplicate, the exact OS-level command this
+studio's own corpus already traced through the Lion/Save-As history above) all use
+**Duplicate** or, in Docs' case, the plain descriptive **"Make a copy."** Nothing here
+calls the studio's own label wrong. **The gap the owner names is not the WORD, it is the
+SCOPE it operates at**: the owner read "Duplicate" as duplicating the PROJECT (which they
+say belongs "outside," in the Library, since only one project is open at a time) — but
+the shipped command duplicates the open DOCUMENT (`commands.ts:606-618`'s own comment:
+"Duplicate makes ANOTHER document of the open one's Format"). No real precedent surveyed
+disambiguates this by wording alone either — Word/Docs/Notion's "Duplicate"/"Make a copy"
+on an open file is unambiguous in THEIR data model because there is no competing
+project-level duplicate action sitting one menu away with a near-identical name (this
+studio's own front-door Library DOES have a per-project "Copy this project to a file"
+capability, which is a different act — export, not an in-app duplicate — but the two can
+still read as siblings from inside one menu). This is the real, cited instance of item
+8's deeper question (does a one-project-one-video model want document-level duplication
+at all): the WORD is standard; whether the ACT belongs in this model is the owner's own
+call, flagged, not resolved, by this survey.
+
+### (e) Move-a-document-between-containers — the standard word, and a real absence worth noting
+
+**MIXED.** Where a real tool supports moving a leaf item between top-level containers, the
+verb is uniformly **"Move to"** (Notion's own "Move to" on any page/block, a workspace or
+another page; a plain file manager's own "Move to Folder…") — this studio's existing
+label already matches the standard word exactly, so there is no naming fix to make here.
+**The more interesting finding is how RARE the capability itself is** in tools whose
+top-level container is closer to this studio's "one project = one closed unit" model:
+Obsidian ships NO built-in cross-vault move at all — moving a note to a different vault
+needs a third-party community plugin ("Vault Transfer," fetched 2026-08-27, whose own
+forum thread shows users asking for it as a missing built-in) — Obsidian's own vaults are
+exactly the closed-unit model the owner is describing for this studio's projects. This is
+real, corroborating evidence for the owner's instinct (issue 10) that cross-container
+moves are NOT something every closed-unit tool ships as core — but it is not proof the
+studio should cut it (the existing `moveDocumentToProject` already has real dependency-
+checking and Undo behind it, ADR 0016/0049 §2, unlike Obsidian's plugin gap); it is the
+research's contribution to the same open model question item 8 asks, not its answer.
+
+### (f) Blank-new vs. derived-new document as sibling menu rows
+
+**CONFIRMED, real and exact, in the ONE place a matching data model exists.** Google Docs
+ships precisely this pair, side by side in its own File ▸ New menu: **"Document"** (a
+blank one) and **"Document from template"** (pre-filled, provenance implied by the
+template chosen) — the same shape as this studio's `File ▸ Add document` (blank, any
+Format) and `File ▸ Add document from Script` (pre-filled, provenance recorded). Notion's
+"New page" vs. "New page from template" and Word's "Blank document" vs. its Template
+gallery are the same pair again (search-aggregated, 2026-08-27). **None of the three
+tools merges the two into one row** — every one keeps blank-vs-derived as siblings,
+distinguished by an explicit modifier ("from template" / "from Script"), which is this
+studio's own already-applied fix (the F6 rename this file already documents, "the
+distinguishing word IN the label," Microsoft's rule 1). **This directly answers the
+"why are they both there" half of item 8**: two rows that make a document, one blank and
+one derived-with-provenance, is the standard shape wherever a tool supports both — the
+menu's REDUNDANCY complaint is resolved by the modifier already shipped; the deeper
+"should a project have extra documents at all" half of item 8 is a product-model question
+about ADR 0029, outside what a menu-naming survey can settle, and is left to the owner
+as this section's own honest boundary.
+
+Checked 2026-08-27.

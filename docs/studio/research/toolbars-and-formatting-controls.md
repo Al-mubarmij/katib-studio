@@ -253,3 +253,43 @@ pinned by `marks.priority.test.ts`). Expanding the SAME token family for a highl
 yellow would tighten an already-tight, unrelated budget for no reason — rung 6 (the
 writer's own formatting) is explicitly "a different kind of thing" from rungs 1–5
 (`marks.css:288-299`). A dedicated `--w-highlight-*`-style family avoids both problems.
+
+## Sixth pass, 2026-08-27 — where a low-frequency INSERT action belongs (quick-confirm)
+
+Grounds `reference/owner-feedback-2026-08-27.md` item 15's second half: the breath mark
+is reachable only from the Insert menu and the selection right-click
+(`commands.ts:1236-1252`, `contextMenus.ts:139`) — no toolbar row, no shortcut — and the
+owner asks why it "can't be anywhere else." Quick-confirm, reusing rather than repeating
+the toolbar-content passes above (first/third pass: the common core is bold/italic/
+underline/strikethrough/heading/lists/link; colour is "the LEAST universal item, always
+opt-in"; Final Draft's own floating toolbar — the genre's closest comparator — carries
+ONLY B/I/U/Strikethrough plus an Element selector, nothing else) and the fifth pass
+(object-creation stays OUT of an unprompted floating bar almost everywhere; Notion's own
+selection bar carries exactly ONE object-creation button, Comment).
+
+**CONFIRMED, by the same evidence already in this file: a toolbar is for HIGH-frequency,
+reached-for-constantly actions, and a low-frequency insert-a-marker action does not
+belong there.** No toolbar surveyed in any of the five prior passes carries an
+insert-a-footnote, insert-a-comment, or insert-a-special-mark button — Word and Docs both
+keep "Insert footnote"/"Insert comment" in their Insert menu (Word: Insert ▸ Footnote,
+Ctrl+Alt+F; Docs: Insert ▸ Footnote, Ctrl+Alt+F; Insert ▸ Comment, Ctrl+Alt+M — both
+confirmed from Microsoft's and Google's own keyboard-shortcut help pages, checked
+2026-08-27) — a **menu row plus a keyboard shortcut**, never a toolbar button, is the
+convention for exactly this class of action (attach a small, occasional marker to a
+point, not a selection-wide format). This matches the breath mark's own shape (a POINT
+mark, not a selection format, per `commands.ts:1237`'s own comment) precisely.
+
+**The gap, then, is not the ABSENCE of a toolbar button — it is the absence of the
+keyboard shortcut half of the convention.** Word's Ctrl+Alt+F and Ctrl+Alt+M are real,
+shipped, memorisable shortcuts for exactly this action class; the breath mark has none
+(`commands.ts:1243`'s command carries no `shortcut` field, confirmed by inspection). The
+fix the evidence points to is adding a shortcut to the existing Insert-menu row — matching
+the convention exactly — not adding a toolbar button, which the evidence argues against.
+
+**T6 is the other real route.** A slash-menu (`/`) is exactly the third insertion route
+real editors ship alongside menu+shortcut for this class of action (Notion's own `/`
+menu lists footnote/comment-shaped items) — see T6's own entry below for the landscape;
+this pass only confirms the toolbar is the wrong surface, not that a slash menu is the
+only right one.
+
+Checked 2026-08-27.

@@ -233,3 +233,180 @@ opacity (only meaningful overlaying other apps; the studio lens is a panel, not 
 
 Checked 2026-08-23. Full file:line mapping to shipped seams:
 [`../reference/teleprompter-options-grounding-2026-08-23.md`](../reference/teleprompter-options-grounding-2026-08-23.md).
+
+---
+
+## Seventh pass, 2026-08-27 — the transport CONTROL FORM (icons vs. text), the compact
+## readout, and lead-in/lead-out scroll padding
+
+Grounds the owner's live-review feedback (`reference/owner-feedback-2026-08-27.md` items
+1–4): the Play/Pause and "Back to the top" buttons are text, not icons; the readout line
+under them is a sentence, not a compact figure; and Play was reported to "do nothing."
+Live diagnosis narrowed the third item to a real mechanism, not the harness's dead
+animation clock: Play scrolls correctly in a real Playwright/Chromium run, so the bug is
+that the prompter has no lead-in/lead-out scroll room, not that the scroll never starts.
+
+### A — Transport icons: the studio already drew the right glyphs, one lens over
+
+**CONFIRMED, and already shipped in this codebase.** `apps/studio/src/shared/icons.tsx:254-268`
+carries `PlayTriangleIcon` and `PauseIcon`, built for the Preview lens's transport (ADR
+0074 addendum) and explicitly "transcribed from real players' own glyphs rather than
+composed" — Plyr and Video.js's `PlayToggle`, cited there and re-confirmed directly this
+pass: [Plyr `CONTROLS.md`](https://github.com/sampotts/plyr/blob/master/CONTROLS.md) and
+[Video.js `play-toggle.js`](https://docs.videojs.com/control-bar_play-toggle.js.html),
+both fetched 2026-08-22/27 — no real player checked in either pass prints "Play" or
+"Pause" as visible button text; every one swaps an icon (Plyr: `<use
+xlink:href="#plyr-play">` ↔ `#plyr-pause`; Video.js: `setIcon('pause')`/`setIcon('play')`
+plus a screen-reader-only text update, never a visible label).
+
+The teleprompter's own `.tp-play` button (`TeleprompterLens.tsx:627-634`) is the
+**identical control** — play/pause a scroll — one lens away from where the icon-only
+form is already built and already cited by this exact corpus entry. The fix is to reuse
+`PlayTriangleIcon`/`PauseIcon` here, not `PlayIcon` (a different, framed "this is a
+video" glyph that marks the ENTRY into a lens, per its own doc comment) and not a new
+drawing — this is `patterns.test.ts`'s one-pattern-one-implementation rule applied to a
+glyph the studio has already grounded once. The accessible name stays on the button
+(`aria-label="Play"` / `"Pause"`, toggled with the icon, `aria-pressed` already wired) —
+icons stay `aria-hidden`, exactly as `shared/icons.tsx`'s own header rule states.
+
+**The "Starting…" countdown state** has no icon precedent in any player checked (a
+countdown is prompter-specific, not a player convention) — keep it as the one text state
+the button legitimately shows, or replace it with the numeral itself (matching the
+already-shipped on-stage countdown numeral, ADR 0083 §4) beside the icon; either is
+consistent with "every real player's ONLY departure from icon-only is a state no icon
+sub-vocabulary covers."
+
+### B — "Back to the top": real prompter/player UI treats "restart" as its OWN icon, not the same glyph as "seek back"
+
+**CONFIRMED, directly from real shipped code, settling the ⏮ vs. ↺ question.** Plyr does
+not reuse one glyph for both "jump back N seconds" and "start over" — it ships **two
+separate, named controls**: `data-plyr="restart"` (`<use xlink:href="#plyr-restart">`,
+tooltip literally **"Restart"**) and `data-plyr="rewind"` (`<use
+xlink:href="#plyr-rewind">`, tooltip "Rewind {seektime} secs") — fetched directly from
+[Plyr's `CONTROLS.md`](https://github.com/sampotts/plyr/blob/master/CONTROLS.md),
+2026-08-27. The shape families are conventionally distinct across the trade: **restart**
+is the circular/counter-clockwise-arrow glyph (the universal "reset/replay" symbol —
+lucide/Feather's `rotate-ccw`/`refresh-cw` family, lineage shared with lucide's own
+`repeat`); **rewind** (or "skip to previous/start", ⏮) is the double-triangle-against-a-
+bar transport glyph, the family the studio's own `PlayTriangleIcon` sibling would need if
+it ever grew a "previous track" control (it has no track list, so this shape is not
+needed here). "Back to the top" is a restart action (scrollTop → 0, no track to skip to),
+so its icon is the **circular-arrow restart glyph**, not a skip-to-start bar-and-triangle.
+
+**Studio-side, a genuine gap, not a reuse:** `shared/icons.tsx` has no restart/undo/loop
+glyph today (checked directly — the file's full icon list has chevrons, close, plus,
+check, pencil, trash, duplicate, search, eye, focus, lanes, clip, link, prompter, play
+(framed), play-triangle, pause, captions, settings, fullscreen ×2, book, panel ×2, lock,
+comment, highlight, colour, and the six footage-type illustrations — no rotate/restart
+shape). A new `RestartIcon` (24×24 viewBox, `currentColor` stroke, the file's existing
+`STROKE`/`DEFAULT_ICON_SIZE` conventions) is a real, small addition to that ONE file,
+which is what `patterns.test.ts`'s `elements: ['svg']` rule requires for any new glyph
+— `aria-label="Restart"` on the button (Plyr's own tooltip word) carries the name.
+
+### C — The compact readout: the studio already ships the compact form beside the wordy one
+
+**CONFIRMED, and — like A — already half-shipped in this file.** The wide 2026-08-23 pass
+(above) already found "elapsed + remaining clocks" a real, common prompter convention
+(Teleprompter Pro's own "Show Clocks," §"The enumerated controls, per product"), and ADR
+0083 built exactly that: `TeleprompterLens.tsx:693-695` renders `{elapsed} elapsed ·
+{remaining} left` as its own `.tp-clock` span, right beside the long `readoutText`
+(`:614-622`, the sentence the owner flagged as too wordy). **The compact figure a real
+prompter shows is already on screen — the fix is not inventing a shorter sentence, it is
+demoting the long one.**
+
+The honest "estimate" wording (ADR 0004) does not have to live inline to stay honest: it
+already has a sanctioned second home. `readoutText` is already wrapped in a `BasisCard`
+(`:816-822`) whose own doc comment states its exact purpose — "Promoted from a
+hover-only tooltip to a basis card (ADR 0079, IDE-039): the method was previously
+invisible on touch and undiscoverable." That is precisely the destination for "how the
+wpm/words-a-line/words-a-screen figures were measured, and that they're estimates" —
+reachable on tap/click, not gone. The always-visible line collapses to the plain word
+count and pace (`"{words} words · {tempo} wpm"`) plus the clock that already sits next to
+it; the multiplier note (`"scrolling at {label}"`) and the per-line/per-screen breakdown
+move into the BasisCard body. No new surface — the honest detail's home already exists
+one property over.
+
+### D — What pressing Play at the end does
+
+**MIXED, not a strict universal — but YouTube's own convention is the closest and most
+familiar precedent.** Search-aggregated (2026-08-27): on YouTube, reaching the end swaps
+the control to a distinct "replay" state; pressing it seeks to 0 and plays again. The
+HTML5 `<video>` spec itself does NOT auto-flip `paused` at `ended` — real players special-
+case it by hand (confirmed via `w3.org` bug thread and multiple player-issue trackers,
+e.g. `mpv-player/mpv#3001`, `sampotts/plyr#525` "On ended event — restart player"), so
+"what happens" varies player to player; several never auto-reset at all.
+
+**Studio-side:** the Play effect already flips `playing` to `false` on reaching the end
+(`TeleprompterLens.tsx:458-460`), so the button correctly shows "Play" again — but
+`scrollTop` is left at the end, so pressing Play again finds ~zero distance left and is a
+near no-op. Given part B ships a one-press Restart control right beside Play, no new
+auto-reset mechanism is required to match YouTube's convenience — the Restart button
+already IS the "press once to go again" affordance every real player provides one way or
+another. Recorded as a MIXED verdict rather than a fix: worth a future note that Restart,
+not a silent auto-loop, is the studio's chosen mechanism (ADR 0083 already declined
+building Auto-loop in the curated subset).
+
+### E — Lead-in/lead-out scroll padding: the real mechanism behind "Play does nothing"
+
+**CONFIRMED, from two real open-source teleprompter engines already cited by this
+corpus** (`video-player-and-preview-patterns.md` §8, "the identical rAF-plus-elapsed-time
+loop") **as the studio's own scroll-engine precedent — re-fetched this pass for their
+padding, not just their timing loop:**
+
+- **Cuevora** (`iclectic/Cuevora`, `src/pages/Player.tsx`, fetched 2026-08-27): the
+  scrollable text container carries **asymmetric** padding — a small top pad
+  (`paddingTop: clamp(1rem, 4vh, 2.5rem)`, container class `pt-28`) and a **large** bottom
+  pad (`paddingBottom: 60vh`, container class `pb-40`) — with its own reading/focus line
+  fixed at **`top: 40%`**, matching the studio's `READING_POSITION = 0.4`
+  (`teleprompterView.ts:26`) exactly, an independent convergence (Cuevora's README
+  describes this as a "Semi-transparent gradient highlight anchored at 40% viewport
+  height," found before this pass even asked about padding). Its own end-of-scroll check
+  — `el.scrollTop + el.clientHeight >= el.scrollHeight - 10` — only fires once the padded
+  end is reached, by which point the real last line of text has already risen up through
+  and past the 40% line.
+- **Eyevinn/teleprompter** (`Eyevinn/teleprompter`, `display.css`/`display.js`, fetched
+  2026-08-27): a second, structurally different mechanism for the same guarantee — the
+  text container starts at **`top: 80%`** (i.e., the first line begins low, off/below the
+  reading position) and is animated upward via `translateY`, rather than via a bottom
+  padding box. Confirms the SHAPE ("never start the first line already sitting at the
+  reading line, and give the scroll somewhere to go past the content's own natural
+  height") is real across two independently-built engines, even though the mechanics
+  differ (padding vs. initial offset).
+
+**The arithmetic** (read directly off Cuevora's real numbers, generalised): with the
+reading/focus line at fraction `f` down the box (`f = 0.4` here), the padding a real
+prompter adds is roughly `padding-block-start ≈ f × box-height` (small — the first line
+only needs to rise a little to reach the 40% line) and `padding-block-end ≈ (1 − f) ×
+box-height` (large — the last line has to rise from the very bottom of the box, past the
+40% line, before the scroll can stop). Cuevora's own `pt-28`/`pb-40` (Tailwind spacing
+steps, not literally 28/40 of anything) land close to this shape without the source
+showing the derivation algebraically — kept as an honest gap: treat "60vh" as evidence
+for the ASYMMETRIC, reading-line-anchored SHAPE, not a constant to copy verbatim: the
+studio should derive its own from the `READING_POSITION` it already has, which is more
+self-consistent than a borrowed number.
+
+**ROOT CAUSE, confirmed in the studio's own code.** `.tp-scroll`
+(`apps/studio/src/pages/editor/teleprompter.css:89-106`) carries only a flat, symmetric
+`padding-block: var(--w-space-6)` — a few-`rem` token, not a reading-line-anchored pair.
+The Play effect (`TeleprompterLens.tsx:442-466`) computes `distance = scroller.scrollHeight
+- scroller.clientHeight` and explicitly bails — `if (distance <= 0 ...) { setPlaying(false);
+return }` — whenever that is non-positive. Any script (or, in this lens's per-section
+design, any single SECTION) short enough that its rendered height plus the token padding
+does not exceed the box's own client height produces exactly the silent "Play does
+nothing" the owner reported — this reproduces with a real short document, not just in the
+harness. And independent of that edge case, even a long script's last screenful can never
+reach the 40%-down reading line today, because there is no padding to scroll into after
+the text ends.
+
+**Fix direction (a CSS/measurement data change at the shipped seam, not a new
+mechanism).** Replace `.tp-scroll`'s flat `padding-block` with an asymmetric pair sized
+off the box's own live height and the already-exported `READING_POSITION` — e.g.
+`padding-block-start: calc(<box-height> * 0.4)`, `padding-block-end: calc(<box-height> *
+0.6)`, computed wherever `measure()` (`TeleprompterLens.tsx`) already reads the box's live
+`getBoundingClientRect()`, since the box's own `block-size: min(60vh, 32rem)` is itself
+responsive and a static CSS `calc()` cannot follow it without also being expressed in
+matching units. This single change fixes both the "Play does nothing on a short
+section/script" bug AND the "last line never reaches the cue line" defect the lead-in/
+lead-out shape exists to prevent — both are the same missing padding, not two bugs.
+
+Checked 2026-08-27.

@@ -459,3 +459,100 @@ extension settings, Docs' Tools ▸ Spelling and grammar) SEPARATE from the publ
 key, which is exactly the split `View ▸ Marks` (toggle) vs a new legend (meaning) would
 be. No score or verdict is implied by naming a colour's meaning — ADR 0004 is satisfied by
 stating the mark's KIND, never a quality judgement.
+
+## Extended 2026-08-27 — the Promise mark (SECTION-level, not a range), and its own
+## visible-feedback question
+
+Grounds `reference/owner-feedback-2026-08-27.md` item 6: pressing "Mark as setup"
+(`InspectorTab.tsx:947-954`, `markPromiseSetup`) gives the writer nothing to see —
+no toast, no canvas change, no highlight — so the owner cannot tell whether it worked.
+**This is a different grain from Part A/B above**: a story promise is a fact about a
+whole SECTION (`markPromiseSetup(section.id)`, ADR 0015), not an anchored text RANGE
+like a comment or screen note, so the click-opens-the-record precedents above (all
+range-level) are the wrong shape to reuse directly — the studio's own SECTION-level
+precedent, the role marker, is the closer match, confirmed by re-reading the shipped
+code this pass (`apps/studio/src/pages/editor/canvas/canvas.css:94-146`,
+`chrome.ts:180-186`, both already inventoried above).
+
+### What the code actually does today (re-confirmed 2026-08-27)
+
+- `markPromiseSetup`/`markPromisePayoff` are called ONLY from the Inspector's Promises
+  card (`InspectorTab.tsx:947-999`) — no canvas control, no shortcut, no context menu.
+- **No toast.** `showNotice` is never called from `PromisesGroup` or its handlers
+  (grepped directly) — contrast with the breath mark, whose OWN insertion path
+  (`EditorPage.tsx:2534-2547`, `startBreathMark`) calls `showNotice({ kind: 'info', text:
+  'Breath mark added. It stands after this point…', sticky: true })` immediately, and
+  with the screen-note/shot-row marking path's own sticky "Added under Deliverables ▸
+  {name}… Open it" notice (Part B above, `EditorPage.tsx:2164-2205`) — **both of this
+  studio's own comparable actions already confirm-on-mark; the Promise action is the
+  outlier, not the rule.**
+- **No canvas decoration.** `chrome.ts`'s `decorations` prop (Part B above) reads
+  `screenNotes`/`comments`/`passageLinks` only — `document.promises` never reaches the
+  canvas at all (grepped: zero references to `promises` in `chrome.ts`,
+  `canvas.css`, or `marks.css`). A marked section's heading looks IDENTICAL before and
+  after the click.
+- **The only feedback is a sentence in the SAME card the writer just clicked in**:
+  `here.length > 0 && <p className="w-note">This section is marked as a setup.</p>`
+  (`InspectorTab.tsx:955-961`) — visible only if the Inspector's Promises group is
+  already open and the writer is looking at the exact spot they just clicked, which is
+  the reading the owner's "doesn't show anything on chrome or highlight" report matches
+  precisely.
+
+### The shipped precedent this studio already has, one property over: the role marker
+
+**CONFIRMED, and it is the right shape to extend, not the range-level marks above.**
+`.pc-marker` (`canvas.css:109-145`) is a SECTION-level status badge already doing
+everything the Promise mark needs: it is a real `<button>` inside the heading line
+(`.pc-heading`), styled as a small-caps accent word (not an underline or a tint, because
+it is not decorating a RANGE of prose — it decorates the SECTION as a whole, same grain
+as a promise); it is CLICKABLE and takes the writer to the Inspector field that set it
+("a real button that takes them to the Inspector's Role select — the one place a role is
+set," `canvas.css:113-118`); and its presence changes a SECOND thing on the same heading
+— the leading hairline rule recolours (`.pc-heading:has(.pc-marker)::before { background-
+color: var(--w-accent-nile) }`, `canvas.css:105-107`) — so a section that carries a role
+reads differently at a glance even before the marker word is read. **This is the exact
+three-part shape the owner is asking for**: (a) an immediate confirmation the action
+did something, (b) a persistent visible trace on the document itself, (c) a control
+that reveals its own state — mapped onto Promise, a small accent word ("SETUP" / "SETUP,
+PAYOFF DUE" / "PAYOFF") beside the section heading, in the same family as the role
+marker but its own accent (not `--w-accent-nile`, which is already claimed — see the
+word-collision note below), clickable to reveal/scroll the Inspector's Promises card,
+would give exactly what `.pc-marker` already proves this canvas can carry at
+section grain.
+
+### The confirmation half: reuse the breath-mark's own toast, not a new pattern
+
+**CONFIRMED, directly from this studio's own two closest analogues, both already cited
+above.** The breath mark's `showNotice({kind:'info', text:'Breath mark added…',
+sticky:true})` and the screen-note/shot-row marking notice ("Added under Deliverables ▸
+{name}… Open it", the F6/C-046 "don't navigate on marking" shape) are BOTH real,
+shipped, one-line-away precedents for "confirm an attach-style action without leaving
+where the writer is." `markPromiseSetup` firing the same `showNotice` shape — "Marked as
+a setup. It's open until a later section pays it off." — closes the toast half with no
+new mechanism, matching ADR 0004 (a plain, honest sentence, no score) and this file's
+own verdict #1 above (click/attach actions get confirmation, universally, across every
+tool surveyed).
+
+### The "Promise" word collision (ADR 0039)
+
+**A real collision, not yet policed.** `PromiseStrip.tsx` (project-bar readout) is
+labelled `aria-label="Promise"` and holds the video's chosen TITLE/idea/hook — ADR 0024's
+sense, "what the video promises the viewer." The Inspector's "Promises" card
+(`InspectorTab.tsx:942-943`) and ADR 0015's setup/payoff model use "promise" for a
+DIFFERENT thing — a section-level narrative marker, closer to Chekhov's-gun bookkeeping
+than to the video's pitch. These are two genuinely different meanings sharing one
+reserved word in writer-facing surfaces, the exact shape `vocabulary.test.ts`'s existing
+`emphasis` and `backup` rows were added to police (both rows use the same technique: a
+`banned: /\bword\b/i` regex with a small `homes` allow-list for the files that legitimately
+use the word in each of its senses). **Owner-feedback item 6 itself is evidence writers
+already conflate them** ("doesn't show the user exactly what it does" reads as much like
+"which promise?" as "what does the button do?"). ADR 0039's rule requires a new
+`vocabulary.test.ts` row (`word: 'promise'`) naming ONE meaning and fencing the other —
+which meaning wins the bare word, and what the loser is renamed to (candidates: keep
+"Promise" for the pinned strip since it is the older, more prominent surface, and rename
+the setup/payoff feature to a word that does not collide — "Setup"/"Payoff" alone,
+already the writer-facing labels on the buttons themselves, or "Story thread," reused
+sense-for-sense from Scrivener's own document terminology — is an owner naming call, not
+resolved here) — the same shape this corpus already resolved once for "emphasis."
+
+Checked 2026-08-27.

@@ -166,4 +166,74 @@ _Extended 2026-08-22 (P10 grounding, C-063 — the "Shelf" rename)._
 
 ## What does VS Code actually call this region, by its own command id, not just its docs?
 **Verdict: CONFIRMED — "Panel," and the studio's own ⌘J shortcut is already VS Code's Panel-toggle command, not a coincidental key match.** This entry already quoted VS Code's UX guideline naming the region "the Panel" verbatim (above). Checked further for C-063 (the studio's "Shelf" holds Findings/Rhythm but is named for storage, not for what it holds): VS Code's Ctrl+J/Cmd+J keybinding is bound to the command `workbench.action.togglePanel` — labelled "Toggle Panel (Output/Terminal)" in VS Code's own command palette and keybinding docs (confirmed via GitHub issue references to the command id, e.g. [microsoft/vscode#281772](https://github.com/microsoft/vscode/issues/281772), [microsoft/vscode#142493](https://github.com/microsoft/vscode/issues/142493); search-aggregated, no single doc page fetched directly). `Shelf.tsx`'s own header comment already says "View ▸ Show shelf, ⌘J — VS Code's own panel key" — the studio copied the SHORTCUT already; the name it belongs to is "Panel," not "Shelf."
-**For this studio:** this closes the citation C-063 asks for. No writer-facing use of the bare word "Panel" exists anywhere in the studio today (checked: zero hits across `apps/studio/src` JSX text/aria-label/title), so renaming "Shelf" → "Panel" collides with nothing. Full rename mapping (every file:line, and what stays unchanged under ADR 0039's label-only rule) is in `docs/studio/reference/p10-grounding-2026-08-22.md` §3.
+**For this studio:** this closes the citation C-063 asks for. No writer-facing use of the bare word "Panel" exists anywhere in the studio today (checked: zero hits across `apps/studio/src` JSX text/aria-label/title), so renaming "Shelf" → "Panel" collides with nothing.
+
+**SUPERSEDED, 2026-08-23 (OPEN-QUESTIONS §A11, ADR 0098):** the "collides with nothing" claim above was wrong. A probe row (`word: 'panel'`) added to `vocabulary.test.ts` and run for real found "panel" was ALREADY the studio's own ordinary word for "any docked pane," in writer-facing prose predating this rename proposal by weeks — 19 offences, including the seeded tutorial project's own onboarding text ("A composer opens in the panel on the right…"). Full evidence in ADR 0098; the three forks (keep "Shelf" / pick a different name / move the generic sense first) are an owner naming call, not resolved here. Full rename mapping that is now known to be blocked: `docs/studio/reference/p10-grounding-2026-08-22.md` §3.
+
+---
+
+## Eighth pass, 2026-08-27 — the OPEN naming landscape, widened past "Panel"
+
+Grounds the owner's 2026-08-27 live feedback (`reference/owner-feedback-2026-08-27.md` item
+5): "the bottom bar has shelf and findings [which] are redundant — look for a standard
+name." §A11 above already proved "Panel" collides; this pass is the wider DISCOVERY the
+owner's re-opened question calls for — every name real tools use for (a) the bottom dock
+container itself, and (b) a panel that shows the results of checks/inspections run over a
+document — reported in full, with no winner picked (an owner naming decision, not a
+research one). Method: reuse what the corpus already found (`view-switchers-and-
+window-chrome.md`, the IDE/IDE-diagnostics passes above) and fill the gap with a targeted
+web pass, 2026-08-27.
+
+### (a) Names for the bottom dock container itself
+
+Already found in this entry, restated here so the whole landscape is in one place:
+
+| Name | Who uses it | Source |
+|---|---|---|
+| **Panel** | VS Code (`workbench.action.togglePanel`, its own UX guideline's literal word) | this entry, §"What does VS Code actually call this region" |
+| **Debug Area** | Xcode (bottom region when the debugger is attached) | Apple's own Xcode help, "About the debug area," fetched 2026-08-27 |
+| **Tool window** (generic; each one docks and is user-repositionable) | JetBrains IDEs — no single fixed "bottom" name, because tool windows move | JetBrains help, "Tool windows" |
+| **Bottom sheet** | Material Design 3's own component name for anything anchored to a screen's bottom edge (mobile/responsive, not desktop-chrome) | `m3.material.io/components/bottom-sheets`, fetched 2026-08-27 — explicitly NOT "drawer" or "tray": Material's own glossary reserves **"(navigation) drawer"** for a SIDE panel, and does not use "tray" as a component name at all |
+| **Status bar** (a thin line, not a panel) | Every prose/writing tool surveyed (Family 3 above) — the honest name for what a NON-timeline-owning tool earns at its own bottom edge |
+
+None of the surveyed writing/creator tools (the family closest to this studio by medium)
+has a bottom PANEL at all to name — confirmed above, unrevised by this pass. "Panel" is
+real but IDE-specific and already spoken-for in this app's own prose (§A11). "Debug Area"
+and "Tool window" are real but carry meanings (a live debugger; a movable dock) this
+studio's bottom container does not have. **"Container"** — the studio's own internal
+architecture term for one of ADR 0013's five regions (already used in code comments,
+e.g. `commands.ts:1365-1367`, never yet writer-facing) — remains the one candidate
+already on the table that names the SHAPE ("one of the five docked regions") rather than
+borrowing a tool-specific word; §A11's fork 3 already flagged the cost of promoting it
+(a bigger, multi-file pass, not a label swap).
+
+### (b) Names for a panel showing the results of checks/inspections over a document
+
+| Name | Who uses it | What it shows | Source |
+|---|---|---|---|
+| **Problems** | VS Code, JetBrains ("Problems" tool window) | Every lint/compile/type diagnostic, click-to-jump | already in this entry, Family 2 |
+| **Issue Navigator** / **Issues** | Xcode; GitHub's own noun for the same concept in a different domain | Static-analysis findings | Apple Xcode help, "issue navigator," fetched 2026-08-27 |
+| **Error List** | Visual Studio | Build errors/warnings/messages, filterable | already in this entry, Family 2 |
+| **Editor** (the "Editor pane") | Microsoft Word / Microsoft 365 — its OWN, literal, shipped name | Spelling, Grammar, Clarity and other writing-refinement suggestions, one at a time | Microsoft's own support docs, "Check grammar, spelling, and more in Word" and the Microsoft Editor product page, both fetched 2026-08-27 — collides hard with this studio's UNRELATED, already-reserved sense of "the editor" (the manuscript canvas itself), so it is a real precedent but not a transplantable name here |
+| **Suggestions** | Ulysses (its own side Dashboard tab) | Style/readability flags over the open sheet | already in the corpus, `bottom-panels-across-studios.md` Family 3 |
+| the right margin, unnamed as a region | Google Docs | Spelling/grammar underlines, resolved inline — Docs does not give the mechanism itself a standing panel NAME at all | Google's own Docs Editors Help, "Check your spelling & grammar," fetched 2026-08-27 — a real negative result: not every tool names this surface |
+| **Style Report** / **Sentence Length Report** | ProWritingAid (already the corpus's own precedent for the studio's Rhythm strip form, `sentence-rhythm-visualization.md`) | Per-check reports (style, readability, sentence length …), each its own named report | already in the corpus |
+| **Review** (a whole TAB, not a panel name) | Microsoft Word's ribbon groups Track Changes, Comments AND Spelling/Grammar under one "Review" tab | The broader activity, not a single findings list | Microsoft's own Word ribbon documentation, fetched 2026-08-27 |
+
+**Reading across both halves:** no tool in the writing-tool family (this studio's own
+medium) ships a NAMED bottom findings panel at all — the closest real precedents
+(Word's "Editor," Ulysses' "Suggestions") are SIDE docks, matching Family 3's earlier
+verdict that checks dock right in prose tools, not bottom. Among the words themselves,
+**"Editor" collides** (this studio's existing, load-bearing sense: the manuscript canvas)
+and **"Panel" collides** (§A11, already proven); **"Problems"/"Issues"/"Suggestions"**
+collide with nothing found in a vocabulary-table check (none of the three appears as a
+reserved row or a live writer-facing sense elsewhere in `apps/studio/src`, checked
+2026-08-27) and are each a real, live precedent from a different tool family (IDE / IDE /
+writing tool respectively) — reported as candidates, not a pick. The owner's decision
+also has a live PLACEMENT question underneath the naming one: per this entry's own
+Synthesis section (unchanged by this pass), the studio's only real claim to a BOTTOM
+panel is its derived-runtime Timeline; a checks/findings surface is, by the prose-tool
+convention, better argued as a RIGHT-dock citizen than a renamed bottom one — a second,
+independent fork the naming decision may want to resolve alongside the word itself.
+
+Checked 2026-08-27.
