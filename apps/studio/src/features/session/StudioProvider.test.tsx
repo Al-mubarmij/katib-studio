@@ -1072,6 +1072,49 @@ describe('nothing else moved', () => {
     expect(harness.studio().notice?.text).toMatch(/could not be moved/i)
   })
 
+  it('says so when the Move’s own Undo write fails, rather than an unhandled rejection (ADR 0128)', async () => {
+    // The Undo button's `run()` fires long after `moveDocumentToProject`'s own `try`
+    // has already returned — reached this pass while auditing the async-save gap: it
+    // had no catch of its own, so a failed write there was genuinely invisible to the
+    // writer (Excalidraw-shaped "silent failure", not the honest notice every other
+    // save failure in this file already gets).
+    class FailingUndoDocuments extends MemoryDocuments {
+      failNextSourceWrite = false
+      override save(document: StudioDocument): Promise<void> {
+        if (this.failNextSourceWrite && document.projectId === 'source-project') {
+          this.failNextSourceWrite = false
+          return Promise.reject(new Error('undo write failed'))
+        }
+        return super.save(document)
+      }
+    }
+    const sourceProject = createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' })
+    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
+    projectRecords.set(sourceProject.id, sourceProject)
+    projectRecords.set(destination.id, destination)
+    const document = createDocument(listFormats()[0]!, { id: 'undo-failure', now: '2026-08-13T00:00:00.000Z' })
+    document.projectId = sourceProject.id
+    const documents = new FailingUndoDocuments()
+    harness = mountStudio(documents)
+    harness.repository.docs.set(document.id, document)
+    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
+
+    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
+    expect(harness.repository.docs.get(document.id)?.projectId).toBe(destination.id)
+    const moved = harness.studio().notice
+    expect(moved?.action?.label).toBe('Undo')
+
+    documents.failNextSourceWrite = true
+    await act(async () => {
+      moved?.action?.run()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    // The write failed, so the document stays in the project Undo was trying to leave —
+    // and the writer is told, rather than the button silently doing nothing.
+    expect(harness.repository.docs.get(document.id)?.projectId).toBe(destination.id)
+    expect(harness.studio().notice?.text).toBe('Sorry, that document could not be moved.')
+  })
+
   it('blocks Close when dirty visible work cannot be synchronously protected', async () => {
     harness = mountStudio()
     const sectionId = await openDocument(harness)

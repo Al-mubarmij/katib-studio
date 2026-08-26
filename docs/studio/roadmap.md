@@ -104,10 +104,13 @@ the measured baseline (bundle 1,150.54 kB / 346.66 kB gzip, one chunk; first-loa
 810 ms plain / 2,489 ms throttled) is in ADR 0127. Build order per the spec's dependency
 reasoning:
 
-- [ ] **1 · Error resilience (ADR 0128)** — the hand-rolled top-level boundary (the
-  Excalidraw/tldraw convergent pattern) outside both providers; honest reload-first
-  fallback; `indexeddbRepo.save()` wired into the existing notice pattern with the
-  quota-specific message.
+- [x] **1 · Error resilience (ADR 0128)** — SHIPPED 2026-08-26. The hand-rolled
+  top-level boundary (the Excalidraw/tldraw convergent pattern) outside both providers;
+  honest reload-first fallback, no "clear local data" hatch. The verified async-save gap
+  turned out to be the CALLER, not `indexeddbRepo.ts` itself (rejections already
+  propagated) — `writeProject`'s catch was quota-blind; now shares the document path's
+  own quota check/message. Also closed: the Move Undo action's genuinely uncaught
+  write, and Hand-off's `run()` had no catch at all. Full record: ADR 0128.
 - [ ] **2 · Bundle budget in the gate (ADR 0129)** — `size-limit` as its own gate step
   after `build`, landed BEFORE the split so the split's effect is provable; budget set
   at measured size, re-tightened when the split lands.

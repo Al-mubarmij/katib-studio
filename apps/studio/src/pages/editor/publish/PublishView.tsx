@@ -461,64 +461,81 @@ export function PublishView(props: PublishViewProps) {
 
   const run = useCallback(async () => {
     setOutcome({ kind: 'working' })
-    const generatedAt = (nowFn ?? (() => new Date().toISOString()))()
-    // One packet per chosen document, assembled by the engine unchanged, folded into
-    // one archive (ADR 0037 §3). Fail-closed still means the WHOLE folder: if any one
-    // document cannot be assembled, nothing at all is written, because a folder missing
-    // a document without saying so is worse than no folder.
-    const parts: PublishPart[] = []
-    for (const target of chosenDocuments) {
-      const targetContext = contextFor(target)
-      const options = { recipe: deliveryRecipe, context: targetContext, selection }
-      const assembly = await assembleProductionPacket({
-        document: target,
-        format: formatOf(target.formatId) ?? format,
-        definitionId: deliveryRecipe.id,
-        registry: buildPublishRegistry(options),
+    // ADR 0128 — this whole body used to have no catch of its own: an unexpected
+    // failure below the engine's own fail-closed refusal (a corrupt digest, a browser
+    // download-API error, `publishArchive`'s own "artifact claimed by no recipe item"
+    // throw) left `outcome` stuck at `'working'` forever with nothing telling the
+    // writer why — an unhandled rejection, not a message. This is a READ-ONLY export:
+    // nothing here ever writes to the source document, the project or the durable
+    // save, so the only thing at risk was the writer's own understanding of what
+    // happened. The catch reuses the SAME 'refused' outcome the engine's own fail-
+    // closed path already renders below, rather than inventing a second shape for
+    // "nothing was written".
+    try {
+      const generatedAt = (nowFn ?? (() => new Date().toISOString()))()
+      // One packet per chosen document, assembled by the engine unchanged, folded into
+      // one archive (ADR 0037 §3). Fail-closed still means the WHOLE folder: if any one
+      // document cannot be assembled, nothing at all is written, because a folder missing
+      // a document without saying so is worse than no folder.
+      const parts: PublishPart[] = []
+      for (const target of chosenDocuments) {
+        const targetContext = contextFor(target)
+        const options = { recipe: deliveryRecipe, context: targetContext, selection }
+        const assembly = await assembleProductionPacket({
+          document: target,
+          format: formatOf(target.formatId) ?? format,
+          definitionId: deliveryRecipe.id,
+          registry: buildPublishRegistry(options),
+          generatedAt,
+          sha256,
+          pace,
+        })
+        if (!assembly.ok || !assembly.packet) {
+          // Fail-closed, and say what stopped it in the engine's own words, naming the
+          // document it stopped on.
+          setOutcome({
+            kind: 'refused',
+            reasons: assembly.issues
+              .filter((issue) => issue.severity === 'error')
+              .map((issue) => `${target.title || 'Untitled'} — ${issue.message}`),
+          })
+          return
+        }
+        const targetFormat = formatOf(target.formatId) ?? format
+        parts.push({
+          documentTitle: target.title,
+          packet: assembly.packet,
+          // Expanded with one caption file per document translation (B10, ADR 0106), so
+          // `publishArchive`'s folder mapping finds each translation's file — the archive
+          // build is the ONE caller that needs the expansion; every other read of the
+          // selection in this view (`bytesFor`, `chosenFileCount`, the preflight report)
+          // still reads the plain `selectedPublishItems`.
+          items: publishItemsForArchive(options),
+          // A spoken document states its own runtime on the index (C-083, ADR 0105),
+          // computed from the SAME speaking clock the chapters file uses (chapterClock),
+          // so the index runtime and the chapters times can never disagree (ADR 0042).
+          runtimeSeconds: isSpokenSurface(targetFormat)
+            ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60)
+            : undefined,
+        })
+      }
+      const archive = await publishArchive({
+        recipe: deliveryRecipe,
+        parts,
+        projectTitle,
         generatedAt,
         sha256,
-        pace,
+        language,
+        chrome,
       })
-      if (!assembly.ok || !assembly.packet) {
-        // Fail-closed, and say what stopped it in the engine's own words, naming the
-        // document it stopped on.
-        setOutcome({
-          kind: 'refused',
-          reasons: assembly.issues
-            .filter((issue) => issue.severity === 'error')
-            .map((issue) => `${target.title || 'Untitled'} — ${issue.message}`),
-        })
-        return
-      }
-      const targetFormat = formatOf(target.formatId) ?? format
-      parts.push({
-        documentTitle: target.title,
-        packet: assembly.packet,
-        // Expanded with one caption file per document translation (B10, ADR 0106), so
-        // `publishArchive`'s folder mapping finds each translation's file — the archive
-        // build is the ONE caller that needs the expansion; every other read of the
-        // selection in this view (`bytesFor`, `chosenFileCount`, the preflight report)
-        // still reads the plain `selectedPublishItems`.
-        items: publishItemsForArchive(options),
-        // A spoken document states its own runtime on the index (C-083, ADR 0105),
-        // computed from the SAME speaking clock the chapters file uses (chapterClock),
-        // so the index runtime and the chapters times can never disagree (ADR 0042).
-        runtimeSeconds: isSpokenSurface(targetFormat)
-          ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60)
-          : undefined,
+      const handoff = downloadBytes(archive)
+      setOutcome({ kind: 'done', handoff, paths: archive.paths })
+    } catch {
+      setOutcome({
+        kind: 'refused',
+        reasons: ['Sorry, something unexpected stopped it. Try again.'],
       })
     }
-    const archive = await publishArchive({
-      recipe: deliveryRecipe,
-      parts,
-      projectTitle,
-      generatedAt,
-      sha256,
-      language,
-      chrome,
-    })
-    const handoff = downloadBytes(archive)
-    setOutcome({ kind: 'done', handoff, paths: archive.paths })
   }, [
     deliveryRecipe,
     contextFor,

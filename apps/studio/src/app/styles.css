@@ -188,3 +188,53 @@ code {
   font-family: var(--w-font-mono);
   white-space: nowrap;
 }
+
+/*
+ * ---- The crash fallback (ADR 0128, StudioErrorBoundary.tsx) ----------------
+ * Styled HERE rather than in a scoped stylesheet (editor.css / library.css) because it
+ * must render even when whichever screen crashed never loaded its own stylesheet — this
+ * file is imported once, globally, before every provider (main.tsx). Plain and minimal
+ * on purpose: a heading, one sentence, one button, the same shape Excalidraw's own crash
+ * splash and tldraw's ErrorPage both keep to
+ * (research/error-boundaries-and-recovery-ui.md).
+ */
+.studio-crash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 100dvh;
+  padding: var(--w-space-6);
+}
+
+.studio-crash__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--w-space-3);
+  max-inline-size: 34rem;
+  text-align: center;
+}
+
+.studio-crash__reload {
+  margin-block-start: var(--w-space-3);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-6);
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-on-accent);
+  background-color: var(--w-accent-nile);
+  border: 1px solid var(--w-accent-nile);
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+
+.studio-crash__reload:hover {
+  background-color: var(--w-accent-nile-hover);
+  border-color: var(--w-accent-nile-hover);
+}
+
+.studio-crash__reload:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

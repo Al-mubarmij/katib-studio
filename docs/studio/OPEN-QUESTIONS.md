@@ -22,6 +22,28 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A16. The crash fallback's "clear local data and reload" escape hatch — deferred, not built (NEW, 2026-08-26)
+
+Error resilience (ADR 0128) shipped the top-level boundary transcribed from
+Excalidraw's `TopErrorBoundary` — the closer real precedent for a local-first,
+browser-storage app. Excalidraw's own fallback offers a SECOND, explicitly-labelled
+"clear canvas and reload" button beside the plain reload, with a visible warning: its
+own crash-recovery story acknowledges that sometimes the stored state itself is what
+is causing the repeated crash. This studio's fallback does NOT copy that second
+button — deliberately, not by oversight. The grounding spec (`reference/perf-resilience-
+grounding-2026-08-26.md` §3.2 item 3) flagged the real difference: Excalidraw holds ONE
+scene in local storage, so "clear and reload" costs one drawing; this studio's local
+storage holds the WHOLE multi-project library, so the equivalent button would be far
+more destructive, and adding it silently risked exactly the kind of invented,
+un-transcribed control CLAUDE.md's precedent rule exists to catch. **Owner decision
+needed:** is a "clear everything and start over" escape hatch appropriate for a
+multi-project library the way it is for a single-scene whiteboard — and if so, what
+should it actually clear (this project only? Everything? With what warning)? Recommend
+leaving it out until a real crash-loop is ever actually hit — the plain Reload plus the
+durable save (ADR 0011) plus the per-edit crash-backup (`crashBackup.ts`) already cover
+every crash this pass could reason about, and a destructive button invented ahead of a
+real need is the harder thing to walk back.
+
 ### A15. The license posture and the copyright name — decided from research, open to owner override (NEW, 2026-08-26)
 
 The launch-hygiene phase (ADR 0116) had a directive to decide from research without

@@ -303,6 +303,30 @@ export interface BackCataloguePersistence {
   clearVersions: (docId: string) => void | Promise<void>
 }
 
+/**
+ * Whether an unknown catch value is the browser's own "storage is full" error — a
+ * DOMException named `QuotaExceededError`, checked by NAME rather than by message text
+ * (Excalidraw's own real, shipped precedent, `local-first-data-safety.md` §5). Every
+ * save path that can hit browser storage checks this the same way, so the writer is
+ * never told the generic "could not be saved" when the honest, actionable answer is
+ * "this browser's storage is full" (ADR 0112, extended to the project-save path by
+ * ADR 0128).
+ */
+function isQuotaExceededError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'QuotaExceededError'
+}
+
+/**
+ * The ONE quota-specific message every save failure surfaces it with — written once so
+ * the document-save path (`save()`, below) and the project-save path (`writeProject`,
+ * below) can never say it two different ways. Unchanged from the text ADR 0112/0114
+ * already shipped for the document-save case.
+ */
+const QUOTA_EXCEEDED_MESSAGE =
+  'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
+  'did not save. Your work is still here. Use File > "Copy this project to ' +
+  'a file (.ktb)…" to protect it, then free up space or try a different browser.'
+
 async function rollbackBackCatalogueDocument(
   document: StudioDocument,
   persistence: BackCataloguePersistence,
@@ -1203,8 +1227,18 @@ export function StudioProvider({
         candidate.id === project.id ? project : candidate,
       )
       setProjects(projectsRef.current)
-      void projectsRepo.save(project).catch(() => {
-        setNotice(errorNotice('Sorry, that change to the project could not be saved.'))
+      // A full-storage failure (ADR 0112) gets the SAME honest, actionable text the
+      // document-save path below already shows — this write is silent otherwise
+      // (ADR 0128: it used to tell a quota failure apart from nothing at all, the one
+      // background save path that did not).
+      void projectsRepo.save(project).catch((err: unknown) => {
+        setNotice(
+          errorNotice(
+            isQuotaExceededError(err)
+              ? QUOTA_EXCEEDED_MESSAGE
+              : 'Sorry, that change to the project could not be saved.',
+          ),
+        )
       })
     },
     [projectsRepo],
@@ -2828,11 +2862,22 @@ export function StudioProvider({
           action: {
             label: 'Undo',
             run: () => {
+              // This runs long after the `try` around the move above has already
+              // exited, so its own failure was genuinely uncaught until ADR 0128:
+              // `fileDocument` can throw (a rejected `repository.save`, a failed
+              // verification read) with nothing downstream of this button to catch
+              // it — an unhandled rejection, not a message the writer could act on.
+              // Same message the move's own catch below already uses, since Undo is
+              // the identical move in the other direction.
               void (async () => {
-                await fileDocument(docId, from)
-                await refreshLibrary()
-                await refreshProjects()
-                setNotice((cur) => (cur === moved ? null : cur))
+                try {
+                  await fileDocument(docId, from)
+                  await refreshLibrary()
+                  await refreshProjects()
+                  setNotice((cur) => (cur === moved ? null : cur))
+                } catch {
+                  setNotice(errorNotice('Sorry, that document could not be moved.'))
+                }
               })()
             },
           },
@@ -4106,13 +4151,13 @@ export function StudioProvider({
       // actually out of browser storage needs to be told THAT specifically, and
       // pointed at the manual .ktb export as the way to protect the work right now.
       // Every other failure keeps the generic message and Retry action unchanged.
-      const isQuotaExceeded = err instanceof DOMException && err.name === 'QuotaExceededError'
+      // `isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` (module scope, above) are the
+      // SAME check and text `writeProject` uses for the project-save path (ADR 0128) —
+      // one quota answer, not two that could drift apart.
       const failed: Notice = {
         kind: 'error',
-        text: isQuotaExceeded
-          ? 'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
-            'did not save. Your work is still here. Use File > "Copy this project to ' +
-            'a file (.ktb)…" to protect it, then free up space or try a different browser.'
+        text: isQuotaExceededError(err)
+          ? QUOTA_EXCEEDED_MESSAGE
           : 'Sorry, your changes could not be saved. Your work is still here.',
         sticky: true,
         action: { label: 'Retry', run: () => void saveRef.current() },

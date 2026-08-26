@@ -45,7 +45,9 @@
   resilience phase** (owner directive 2026-08-26, ADR 0127) — grounded, binding spec
   `reference/perf-resilience-grounding-2026-08-26.md`, four units (error resilience ·
   bundle budget · code-splitting + loading · large-project measurement), each a
-  committed, gated unit. Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
+  committed, gated unit. **Unit 1, error resilience, is SHIPPED (ADR 0128)** — the
+  top-level boundary, the project-save quota gap, and the Hand-off export gap; three
+  more units remain. Everything ELSE below is shipped history — Phases 0–5, N1–N8, N9,
   N10, the de-personalization pass and the finishing batches through P13 — and a NEW
   phase beyond these two still needs the owner to adopt it first (ADR 0006).
 - **What remains is owner decisions and named polish, tracked in
@@ -63,6 +65,26 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 1 SHIPPED: ERROR RESILIENCE (ADR 0128),
+gate green.** First of the phase's four units (ADR 0127). `StudioErrorBoundary.tsx` —
+the hand-rolled Excalidraw/tldraw-convergent class boundary, wrapping `main.tsx`
+OUTSIDE every provider (the fallback must not depend on the thing that may have
+crashed); its own honest fallback (reload + "your last save is safe, and the studio
+will offer to restore anything typed since" — true under ADR 0011 + `crashBackup.ts`)
+deliberately does NOT copy Excalidraw's "clear local data" hatch (OPEN-QUESTIONS §A16,
+owner question). The audit re-verified the spec's own async-save diagnosis rather than
+building blind: `indexeddbRepo.ts`'s `save()` propagates fine to its callers, which
+already catch — the REAL gap was `writeProject` (the project-save path) being
+quota-blind while the document-save path already wasn't; fixed by sharing one
+`isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` between both. Tracing the same call
+sites surfaced a second, genuinely uncaught path the spec did not name: the Move
+action's own "Undo" button had no catch anywhere downstream of it — closed with the
+same message the move itself already uses. The export/hand-off audit found Hand-off's
+`run()` had no catch at all (closed, reusing the engine's own `'refused'`-outcome
+shape) while `.ktb` export (ADR 0107) and the automatic backup engine (ADR 0115) were
+both already correctly handled — confirmed, not redone. Studio tests 1740 → 1751
+(+11). Full record: ADR 0128.
 
 **2026-08-26 — PERFORMANCE & RESILIENCE PHASE ADOPTED + GROUNDED (ADR 0127), docs-only,
 gate green.** Owner directive (session goal): lift the assessment's §8.13 ceiling (one
