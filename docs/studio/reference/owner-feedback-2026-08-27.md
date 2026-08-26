@@ -420,6 +420,18 @@ prompter), `apps/studio/src/pages/editor/canvas/ProseCanvas.tsx:146` (removal).
 **Existing records:** ADR 0091 piece 2 (the build), OPEN-QUESTIONS §A9 (RESOLVED:
 display-only, no clock time). Nothing records why the menu is its only entry point.
 
+**► FIXED 2026-08-27 (ADR 0091 addendum).** The missing half ships: `edit.addBreathMark`
+now carries **⌥⌘R** (`Mod+Alt+R`), printed automatically on the menu row, in the ⌘K
+palette and on the Preferences ▸ Shortcuts page (one registry feeds all three). The
+grounding (T5) confirmed the rest of the question was already answered correctly: the
+Insert-menu + selection-right-click placement IS the convention (Word/Docs put insert
+actions in the Insert menu with a Ctrl+Alt chord, never on the toolbar — so no toolbar
+button, deliberately), and the "does not explain itself" half was already covered by
+the explaining toast piece 2 shipped (`EditorPage.tsx`). B was skipped for the chord
+(⌥⌘B is the Navigator, Scrivener's Binder key); R is bReath. The third route the owner
+may also want later — an inline "/" insert menu at the caret — is a separate adoption
+decision, tracked as register issue 18 / grounding T6, not folded in here.
+
 ---
 
 ### 16. NEW idea: a YouTube community-post style teaser — P3 — MISSING FEATURE

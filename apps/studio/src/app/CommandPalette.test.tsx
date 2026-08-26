@@ -182,6 +182,14 @@ describe('buildCommandGroups', () => {
     expect(commandEnabled(command!, libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() }))).toBe(false)
   })
 
+  it('carries ⌥⌘R on Add breath mark — the insert-family chord (ADR 0091 addendum)', () => {
+    // Beside ⌥⌘M above: Word/Docs pair a menu insert action with a Ctrl+Alt/⌥⌘ chord,
+    // and the breath mark's is R (bReath — B itself is the Navigator's ⌥⌘B).
+    const ctx = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })
+    const command = resolveCommands(ctx).find((item) => item.id === 'edit.addBreathMark')
+    expect(command?.shortcut).toBe('Mod+Alt+R')
+  })
+
   it('routes Link source passage through the shared registry and respects selection eligibility', () => {
     const run = vi.fn()
     const ctx = libraryCtx({

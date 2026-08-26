@@ -592,3 +592,40 @@ grounding is left unbuilt. The ONE item the grounding raised that this ADR delib
 does not resolve is unrelated to what shipped: `OPEN-QUESTIONS.md` §A9 (whether a pause
 mark should ever inject real clock silence) was already answered NO, display-only, in
 piece 2, and stands unchanged.
+
+## Addendum, 2026-08-27 — the breath mark gets its insert shortcut (⌥⌘R)
+
+Owner register issue 15 asked why "Add breath mark" is reachable only through a menu.
+The grounding pass (`reference/owner-feedback-grounding-2026-08-27.md` §T5, corpus
+`research/toolbars-and-formatting-controls.md` sixth pass) answered: the placement the
+studio already ships — the Insert menu plus the selection right-click — IS the surveyed
+convention for a low-frequency point-insert action, and a toolbar button would be
+against it (Word's and Docs' toolbars carry formatting, never object insertion). What
+the convention pairs with that menu row, and the studio was missing, is a keyboard
+shortcut: Word and Docs both give their insert-marker rows a Ctrl+Alt+letter chord
+(Insert ▸ Footnote Ctrl+Alt+F, Insert ▸ Comment Ctrl+Alt+M), and this studio's own
+`edit.addComment` already sits in exactly that family at ⌥⌘M.
+
+So `edit.addBreathMark` now carries **`Mod+Alt+R`** (⌥⌘R / Ctrl+Alt+R). The letter came
+from a mnemonic ladder, first free rung wins, checked against both shortcut guards in
+`shortcuts.test.ts` (one key one command; the A2d forbidden set):
+
+- **B (breath) — skipped, taken.** `Mod+Alt+B` is the Navigator toggle
+  (`view.toggleSections`), Scrivener's own Binder chord — the F5 key move recorded in
+  `commands.ts`. Claiming it would fail the one-key-one-command guard.
+- **R (bReath) — free, taken.** Nothing in the registry, the canvas keymap
+  (`pages/editor/canvas/keymap.ts`) or the shared constants (`shared/commandFacts.ts`)
+  claims `Mod+Alt+R`; R is not in the forbidden accel+W/T/N set, and the Option key
+  would lift that ban anyway. The ladder never reached H. One honest note: Safari maps
+  ⌥⌘R to "Reload Page From Origin", so the chord is CONTESTED there — but contested is
+  the class the studio already accepts deliberately (⌘S, ⌘D, ⌘F, ⌘, all are); only the
+  dead, never-dispatched accel+W/T/N set is forbidden (A2d), and letters stay the safe
+  key class across the Arabic layout (the registry matches them by physical key).
+
+Nothing else moved. The id, the menu row, the right-click placement, the two-tier
+disabled sentence and the explaining toast are all as piece 2 built them; the shortcut
+prints everywhere automatically because menus, palette and the Preferences ▸ Shortcuts
+page all read the one registry (`buildShortcutRows`). The pin lives beside ⌥⌘M's own in
+`CommandPalette.test.tsx`. The third reachability route the owner may still want — an
+inline "/" insert menu — is a separate adoption decision (register issue 18, grounding
+T6), not folded in here.

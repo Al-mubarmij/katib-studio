@@ -1260,10 +1260,18 @@ const REGISTRY: CommandEntry[] = [
     // than the selection gate every row above it needs. Worded and ordered exactly like
     // `edit.mark.emphasis`'s own two-tier sentence: the generic "no section" condition
     // first, the format-specific one second.
+    //
+    // ⌥⌘R (2026-08-27, ADR 0091 addendum): the menu+shortcut pair is the surveyed
+    // convention for a point-insert action (Word/Docs Insert ▸ Footnote Ctrl+Alt+F,
+    // Insert ▸ Comment Ctrl+Alt+M — this studio's own ⌥⌘M sits in that family). R is
+    // bReath: B itself is the Navigator's ⌥⌘B (Scrivener's Binder chord), so the
+    // mnemonic falls to the second letter. Deliberately NO toolbar button (T5: the
+    // toolbar's real common core is formatting, never object insertion).
     id: 'edit.addBreathMark',
     label: 'Add breath mark',
     menu: ['Insert'],
     group: 'notes',
+    shortcut: 'Mod+Alt+R',
     enabled: (c) => c.editor?.selectedSection != null && c.editor?.spokenSurface === true,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
