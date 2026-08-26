@@ -319,7 +319,7 @@ describe('the unsupported-browser export reminder — at most once per session',
     })
     await flush()
     expect(harness.studio().notice?.text).toMatch(/can.t keep an automatic backup folder/i)
-    expect(harness.studio().notice?.action?.label).toBe('Copy this project to a file')
+    expect(harness.studio().notice?.action?.label).toBe('Download a copy')
 
     // Dismiss it, then save again — it must NOT come back this session.
     act(() => harness?.studio().dismissNotice())

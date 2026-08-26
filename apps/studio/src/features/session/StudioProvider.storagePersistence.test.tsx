@@ -249,7 +249,7 @@ describe('quota resilience on the durable save path (ADR 0112)', () => {
     expect(notice?.kind).toBe('error')
     expect(notice?.sticky).toBe(true)
     expect(notice?.text).toMatch(/browser's storage for Katib Studio is full/)
-    expect(notice?.text).toMatch(/Copy this project to a file \(\.ktb\)…/)
+    expect(notice?.text).toMatch(/Download a copy \(\.ktb\)…/)
   })
 
   it('keeps the generic notice for every other save failure', async () => {

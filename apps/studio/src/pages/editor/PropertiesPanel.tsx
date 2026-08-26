@@ -89,7 +89,7 @@ interface PropertiesPanelProps {
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
 
-  // History data (the version graph + Lock draft)
+  // History data (the version graph + Name this draft)
   versions: DocumentVersion[]
   comparisonSelection: readonly string[]
   onComparisonSelectionChange: (ids: string[]) => void

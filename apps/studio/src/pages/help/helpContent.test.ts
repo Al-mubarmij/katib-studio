@@ -259,7 +259,9 @@ describe('the storage-status Help content (ADR 0114)', () => {
 
   it('still points at the manual .ktb export as a way outside the browser entirely', () => {
     expect(saving).toMatch(/puts a real copy outside it entirely/i)
-    expect(saving).toMatch(/copy this project to a file \(\.ktb\)/i)
+    // "Download a copy (.ktb)" — the export row's label since ADR 0134 (it was
+    // "Copy this project to a file (.ktb)" until the standard-words pass).
+    expect(saving).toMatch(/download a copy \(\.ktb\)/i)
   })
 
   it('is reachable by searching "persist", "safari" or "quota"', () => {

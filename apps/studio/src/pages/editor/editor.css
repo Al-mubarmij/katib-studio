@@ -1453,7 +1453,7 @@ body.ed-resizing-rows {
   cursor: pointer;
 }
 /* The accent variant is the card's OWN action ("Add material", "Mark as setup",
-   "Lock draft", "Run") — the one thing that card is for, as against a control that
+   "Name this draft", "Run") — the one thing that card is for, as against a control that
    only changes a value. Same shape and size; the accent is the only difference. */
 .ed-control--accent {
   color: var(--w-accent-nile);

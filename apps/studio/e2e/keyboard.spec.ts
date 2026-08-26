@@ -56,7 +56,7 @@ test('menus: arrows rove, Escape returns focus to the menubar trigger', async ({
   expect((await activeInfo(page)).label).toContain('File')
 })
 
-test('Lock draft commits on a real Enter — implicit form submission (closes OPEN-QUESTIONS B3)', async ({
+test('Name this draft commits on a real Enter — implicit form submission (closes OPEN-QUESTIONS B3)', async ({
   page,
 }) => {
   await newProject(page)
@@ -65,7 +65,7 @@ test('Lock draft commits on a real Enter — implicit form submission (closes OP
   await lockField.click()
   await lockField.fill('Enter-key acceptance draft')
   await page.keyboard.press('Enter')
-  // The locked draft appears as its own named row — HTML's implicit submission, the one
+  // The named draft appears as its own named row — HTML's implicit submission, the one
   // behaviour B3 said "wants a human / a real keyboard, once". This is that press.
   await expect(page.getByRole('button', { name: 'Enter-key acceptance draft' })).toBeVisible()
 })

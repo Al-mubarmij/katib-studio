@@ -254,7 +254,7 @@ describe('every greyed row says why (F4, C-041)', () => {
  * in one row: a control that lies about being usable, and an instruction pointing at
  * something that no longer exists.
  */
-describe('Copy this project to a file asks for a project up front, not after the click', () => {
+describe('Download a copy (.ktb) asks for a project up front, not after the click', () => {
   it('is greyed in the Library, with the standing reason', () => {
     const ctx = CONTEXTS[0]!.ctx
     const row = buildMenus(ctx)

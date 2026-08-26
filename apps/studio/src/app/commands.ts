@@ -778,10 +778,22 @@ const REGISTRY: CommandEntry[] = [
      * separators now draw. "Open a Project Copy" was refused as untrue: the import is
      * additive — it mints fresh ids and adds to the Library — and opens nothing.
      *
+     * AND THEN "Copy" HAD TO GO TOO (owner register issue 11, ADR 0134). The 2026-08-27
+     * survey (`menu-ordering-and-command-names.md`, second pass §a) found the trade's own
+     * working rule: **Export is for a format choice or a conversion; Download is the
+     * one-click save of already-in-its-own-format bytes** (Twilio Paste #990; Microsoft
+     * 365's own "Export ▸ Download as PDF"). `.ktb` offers no format choice — the closest
+     * real precedent is Excalidraw's own menu row "Download as .excalidraw file", a tool
+     * downloading ITS OWN native format. So the row now leads with the standard verb; the
+     * "(.ktb)" suffix keeps the format named, and the "…" stays because the row still
+     * opens a Save dialog (`saveKtb`'s native picker) before anything is written. The
+     * noun "a copy" is deliberate: the file IS the Project Copy the row below reads back
+     * (complementary nouns, different verbs — no rhyme, per the paragraph above).
+     *
      * LABEL-ONLY: the id, the `.ktb` writer and every record's `exportProject` are
      * untouched.
      */
-    label: 'Copy this project to a file (.ktb)…',
+    label: 'Download a copy (.ktb)…',
     menu: ['File'],
     group: 'project-copy',
     // A COPY OF WHICH PROJECT? This row was live from the front door, where the answer
@@ -789,7 +801,7 @@ const REGISTRY: CommandEntry[] = [
     // gesture that no longer exists ("Choose a Project in the Library…", the old
     // document-first home's project header). Its neighbours were already gated; this one
     // was simply missed. Greyed with the standing sentence now, exactly like them —
-    // and the front door still offers a per-project "Copy to a file" on every row, which
+    // and the front door still offers a per-project "Download a copy" on every row, which
     // is the surface that CAN name one (ADR 0047: a greyed control carries its reason).
     ...NEEDS_PROJECT,
     run: (c) => c.exportProject(),
@@ -855,9 +867,18 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.lockDraft',
-    // The "…" is the promise every menu makes: this one doesn't lock anything on the
+    // "Name this draft…" — Google Docs' own "Name current version" family (owner register
+    // issue 14, ADR 0134; `menu-ordering-and-command-names.md` second pass §c). It was
+    // "Lock draft…", and no surveyed precedent for this act uses "Lock" — Docs names a
+    // version, Scrivener takes a snapshot, and NEITHER locks anything, exactly like this
+    // feature (the document stays fully editable). The word promised a protection that
+    // was never built, failing ADR 0047's name-must-be-true test; the field this row
+    // focuses was already labelled "Name this draft", so the menu now matches its own
+    // form. The "…" is the promise every menu makes: this row settles nothing on the
     // spot, it opens the History tab with the cursor in the name field (non-modal).
-    label: 'Lock draft…',
+    // LABEL-ONLY (ADR 0039): the id, `lockDraft` fields and `.ed-versions-lock-*`
+    // classes never move.
+    label: 'Name this draft…',
     menu: ['File'],
     group: 'history',
     ...NEEDS_PROJECT,

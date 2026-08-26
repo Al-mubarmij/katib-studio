@@ -1998,7 +1998,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * AN A/B PICK SURVIVES AS LONG AS THE VERSION IT NAMES DOES (F4, C-033).
    *
    * This used to clear BOTH picks whenever the identity set changed — and adding a
-   * version changes the identity set, so every ordinary save, and every "Lock draft",
+   * version changes the identity set, so every ordinary save, and every "Name this draft",
    * silently threw away a comparison the writer had set up. The production run caught
    * it at Lock draft ("an unrelated control lost its state because a neighbour was
    * used") but it was never about Lock draft: it was the guard being the wrong shape.
@@ -2054,7 +2054,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     transitionReadLens,
   ])
 
-  // File ▸ Lock draft… — the same History tab, but the menu item must actually START
+  // File ▸ Name this draft… — the same History tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
   // One of the four callers of `revealInProperties` (ADR 0054, B7f) — the reach itself
   // is in the shared effect above.

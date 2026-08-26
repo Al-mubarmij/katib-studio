@@ -165,7 +165,7 @@ describe('portable output promises', () => {
   it('labels Project copy and Add-a-Copy distinctly from Save, content export, and Deliverables', () => {
     const commands = resolveCommands(libraryCtx())
     expect(commands.find((command) => command.id === 'file.save')?.label).toBe('Save')
-    expect(commands.find((command) => command.id === 'file.exportProject')?.label).toBe('Copy this project to a file (.ktb)…')
+    expect(commands.find((command) => command.id === 'file.exportProject')?.label).toBe('Download a copy (.ktb)…')
     expect(commands.find((command) => command.id === 'file.importProject')?.label).toBe('Add a Project Copy (.ktb)…')
   })
 })

@@ -179,7 +179,7 @@ describe('quota resilience on the project-save path (ADR 0128)', () => {
     const notice = harness.studio().notice
     expect(notice?.kind).toBe('error')
     expect(notice?.text).toMatch(/browser's storage for Katib Studio is full/)
-    expect(notice?.text).toMatch(/Copy this project to a file \(\.ktb\)…/)
+    expect(notice?.text).toMatch(/Download a copy \(\.ktb\)…/)
   })
 
   it('keeps the existing generic message for every other project-save failure', async () => {

@@ -302,7 +302,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Versions',
       reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File > Copy this project to a file) is what carries them.',
+        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them.',
     },
   ],
   // PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — each preset is a NAMED

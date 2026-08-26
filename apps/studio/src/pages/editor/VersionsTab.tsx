@@ -9,7 +9,7 @@ import { useInlineRename } from '@/shared/useInlineRename'
  * GRAPH: each save chains from the one before it, and saving after restoring an older
  * version starts a new branch off that node ("what if I'd gone another way"). Branches
  * are made visible by indenting children under their parent. A milestone you name with
- * "Lock draft" reads distinctly (a lock glyph + its name); plain auto-saves show just
+ * "Name this draft" reads distinctly (a lock glyph + its name); plain auto-saves show just
  * their timestamp. Names are edited in place. No modals, no scores or colour dots.
  *
  * Precedent: research/trash-and-version-history-patterns.md — Google Docs' named-version
@@ -29,7 +29,10 @@ interface VersionsTabProps {
 
 /** How deep the tree may visually indent before it stops (keeps a long line on-panel). */
 const MAX_INDENT_DEPTH = 6
-const DEFAULT_LOCK_NAME = 'Locked draft'
+// The fallback when the field is submitted blank — the studio's own "Untitled project"/
+// "Untitled material" family. It said "Locked draft" until ADR 0134 retired the word
+// Lock from this feature's wording (the const name is code, not a label; it stays).
+const DEFAULT_LOCK_NAME = 'Untitled draft'
 
 /**
  * A named milestone reads as a name; a plain auto-save's label is just its timestamp.
@@ -184,7 +187,7 @@ function LockDraftBar({ onLock }: { onLock: (label: string) => void }) {
         onChange={(e) => setName(e.target.value)}
       />
       <button type="submit" className="ed-control ed-control--accent ed-versions-lock-btn">
-        Lock draft
+        Name this draft
       </button>
     </form>
   )
@@ -226,8 +229,8 @@ export function VersionsTab({
       </div>
       {rows.length === 0 ? (
         <p className="w-empty ed-versions-empty">
-          No saved versions yet. Each time you save, a version is kept here — or lock a
-          named draft above.
+          No saved versions yet. Each time you save, a version is kept here — or name
+          this draft above.
         </p>
       ) : (
         <ul className="ed-versions-list">

@@ -320,7 +320,7 @@ export function describeAutomaticBackup(status: BackupFolderStatus, record: Last
   if (status.kind === 'unsupported') {
     return (
       'This browser cannot give the studio a folder to write to (no File System ' +
-      'Access support). Use File > “Copy this project to a file (.ktb)…” now and ' +
+      'Access support). Use File > “Download a copy (.ktb)…” now and ' +
       'then to keep a safety copy outside the browser.'
     )
   }

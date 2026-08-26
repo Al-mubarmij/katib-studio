@@ -22,6 +22,36 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
+
+The owner's live review (register issues 8–10) asked a product question underneath
+three menu rows, and the 2026-08-27 naming survey settled only the words, not the model
+(`reference/owner-feedback-grounding-2026-08-27.md` §T3;
+`research/menu-ordering-and-command-names.md`, second pass §d–§f). The words are all
+standard and stay (ADR 0134): "Add document" / "Add document from Script" is Google
+Docs' own blank-vs-from-template sibling pair, "Duplicate" is Notion/Apple's own word
+for a document-level act, "Move to" is the universal verb. **What the survey cannot
+settle is the model half, and that is the owner's decision:**
+
+- **Should a project carry companion documents at all?** The owner: "shouldn't the
+  project be like a one unit and doesn't have extra documents." The shipped model is
+  ADR 0029 (one project = one video's job, exactly ONE Script) with ADR 0037's
+  many-documents build on top. Load-bearing dependents if the answer narrows: promoting
+  a marked Short CREATES a Short document (ADR 0037), and Add-document-from-Script
+  derives companion documents with provenance (ADR 0037/0038) — neither survives a
+  strict one-document model unchanged.
+- **Do Duplicate and Move to earn their place in that model?** The owner read Duplicate
+  as project-level and called Move to unnecessary. The survey's corroborating (not
+  conclusive) finding: in the closest closed-unit precedent, Obsidian ships NO built-in
+  cross-vault move at all — users ask for it as a third-party plugin. Against that: the
+  studio's shipped Move to has real dependency checking and Undo behind it (ADR 0016,
+  ADR 0049 §2), which the Obsidian gap lacks, and Duplicate is greyed at the format
+  limit (ADR 0029 addendum A2f), so neither is dead weight today.
+
+This is the evidence, not a recommendation — the answer decides the menu, not the other
+way around (register issue 8's own framing). Until ruled, all three rows stay as
+shipped.
+
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 
 The owner's live review (register issue 6) found the promise marks gave no visible

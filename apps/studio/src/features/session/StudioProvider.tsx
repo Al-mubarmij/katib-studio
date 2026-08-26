@@ -324,8 +324,8 @@ function isQuotaExceededError(err: unknown): boolean {
  */
 const QUOTA_EXCEEDED_MESSAGE =
   'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
-  'did not save. Your work is still here. Use File > "Copy this project to ' +
-  'a file (.ktb)…" to protect it, then free up space or try a different browser.'
+  'did not save. Your work is still here. Use File > "Download a copy ' +
+  '(.ktb)…" to protect it, then free up space or try a different browser.'
 
 async function rollbackBackCatalogueDocument(
   document: StudioDocument,
@@ -787,7 +787,7 @@ export interface StudioValue {
   versions: (docId: string) => DocumentVersion[]
   /** Load a past version's snapshot as the working doc (dirty until saved). */
   restoreVersion: (versionId: string) => void
-  /** Snapshot the current state as a NAMED milestone ("Lock draft") — no save needed. */
+  /** Snapshot the current state as a NAMED milestone ("Name this draft") — no save needed. */
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
@@ -1449,7 +1449,7 @@ export function StudioProvider({
   // BRANCHES from that node instead of continuing the old line (the version graph).
   const currentVersionIdRef = useRef<string | null>(null)
   // A plain counter bumped when the versions store changes WITHOUT a document-state
-  // change (Lock draft, rename). Feeding it into the context value forces the Versions
+  // change (Name this draft, rename). Feeding it into the context value forces the Versions
   // tab to re-read the store; ordinary saves already re-render via document state.
   const [versionsRev, setVersionsRev] = useState(0)
   const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
@@ -2367,11 +2367,11 @@ export function StudioProvider({
       const project = projectsRef.current.find((candidate) => candidate.id === selectedId)
       if (!project) {
         // The menu row is greyed unless a project is open (ADR 0047), and the front
-        // door's own "Copy to a file" always passes an id, so this is the last-resort
+        // door's own "Download a copy" always passes an id, so this is the last-resort
         // branch — and it must not name a gesture the studio no longer has. It used to
         // say "Choose a Project in the Library", which was the old document-first home's
         // project header, gone since ADR 0049 §3.
-        setNotice(errorNotice('Open a project first, or use "Copy to a file" on its row in the Library.'))
+        setNotice(errorNotice('Open a project first, or use "Download a copy" on its row in the Library.'))
         return
       }
       const stamp = nowIso()
@@ -2426,11 +2426,11 @@ export function StudioProvider({
         setNotice({
           kind: 'info',
           text:
-            'This browser can’t keep an automatic backup folder. Use File > "Copy ' +
-            'this project to a file (.ktb)…" now and then to keep a safety copy ' +
+            'This browser can’t keep an automatic backup folder. Use File > ' +
+            '"Download a copy (.ktb)…" now and then to keep a safety copy ' +
             'outside the browser.',
           action: {
-            label: 'Copy this project to a file',
+            label: 'Download a copy',
             run: () => void exportProject(projectId),
           },
         })
@@ -4289,7 +4289,7 @@ export function StudioProvider({
     setBackup(null)
   }, [])
 
-  // `versionsRev` is a deliberate memo key, not used inside the reader: Lock draft and
+  // `versionsRev` is a deliberate memo key, not used inside the reader: Name this draft and
   // rename write to the store WITHOUT changing document state, so they bump it to rebind
   // this reader (and thus the context value) and re-render the Versions tab. Ordinary
   // saves already re-render through document state.
@@ -4316,7 +4316,7 @@ export function StudioProvider({
     [reportHeldBeatIntegrity, restoreDocumentWithCuts],
   )
 
-  // Lock draft — snapshot the current state as a NAMED milestone in the graph, without
+  // Name this draft — snapshot the current state as a NAMED milestone in the graph, without
   // changing dirty/save state. It chains from the current node and becomes current, so
   // the next save continues from the milestone.
   /**
@@ -4340,7 +4340,7 @@ export function StudioProvider({
       bumpVersions()
       // Isolated, because a writer's Arabic draft name inside an English sentence
             // must not drag the punctuation around it (the studio's own rule for notices).
-            setNotice(infoNotice(`Locked ${isolateNoticeText(label)}. It is in History, at the end.`))
+            setNotice(infoNotice(`Named ${isolateNoticeText(label)}. It is in History, at the end.`))
     },
     [bumpVersions],
   )

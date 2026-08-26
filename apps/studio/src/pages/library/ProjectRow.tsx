@@ -143,10 +143,10 @@ export function ProjectRow({
           <button
             type="button"
             className="icon-btn"
-            aria-label={`Copy ${project.title} to a file`}
+            aria-label={`Download a copy of ${project.title}`}
             onClick={onExport}
           >
-            Copy to a file
+            Download a copy
           </button>
           <button
             type="button"

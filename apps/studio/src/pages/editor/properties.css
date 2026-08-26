@@ -463,7 +463,7 @@
   gap: var(--w-space-4);
 }
 
-/* Lock draft — a non-modal inline field + button to name the current state as a
+/* Name this draft — a non-modal inline field + button to name the current state as a
    milestone. Same affordance weight as any other flat `.ed-control` action; the field
    stays flat. */
 .ed-versions-lockbar {
@@ -472,7 +472,7 @@
   gap: var(--w-space-2);
 }
 /* Flat, in-place field — no bordered box (borders live on the card/panel, never on
-   the field itself). The adjacent "Lock draft" button and the placeholder make it
+   the field itself). The adjacent "Name this draft" button and the placeholder make it
    read as an input; the focus-visible ring marks it while editing. */
 /* Type, flatness, placeholder ink and focus from `.ed-input` (editor.css). */
 .ed-versions-lock-input {

@@ -308,7 +308,7 @@ describe('one leading word, one idea (C-049)', () => {
 
   it('the archive pair no longer reads as one sentence with a word swapped', () => {
     const labels = fileMenu().items.map((item) => labelOf(item))
-    expect(labels).toContain('Copy this project to a file (.ktb)…')
+    expect(labels).toContain('Download a copy (.ktb)…')
     expect(labels).toContain('Add a Project Copy (.ktb)…')
     // The two are still one group — the pair belongs together; it is their WORDS that
     // had to stop rhyming.
@@ -334,7 +334,7 @@ describe('one leading word, one idea (C-049)', () => {
    * path. Add a retired label here whenever a writer-facing row is renamed.
    */
   it('no retired menu path survives in pack prose', () => {
-    const RETIRED = ['Save a Project Copy', 'New from Script']
+    const RETIRED = ['Save a Project Copy', 'New from Script', 'Copy this project to a file', 'Lock draft']
     const root = resolve(process.cwd(), '../../packages/packs/src')
     const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     const offenders: string[] = []

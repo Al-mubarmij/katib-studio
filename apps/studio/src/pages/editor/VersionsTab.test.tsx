@@ -99,7 +99,7 @@ describe('Restore this version: a two-step inline confirm, not a one click', () 
  * with a submit handler, and the button really is `type="submit"` rather than a plain
  * button with an onClick.
  */
-describe('Lock draft submits, rather than watching for a key (F4)', () => {
+describe('Name this draft submits, rather than watching for a key (F4)', () => {
   const lockInput = (): HTMLInputElement =>
     host.querySelector<HTMLInputElement>('.ed-versions-lock-input')!
 
@@ -130,6 +130,6 @@ describe('Lock draft submits, rather than watching for a key (F4)', () => {
     // The field empties itself for the next one, and a blank name still locks.
     expect(lockInput().value).toBe('')
     act(() => lockInput().form!.requestSubmit())
-    expect(onLock).toHaveBeenLastCalledWith('Locked draft')
+    expect(onLock).toHaveBeenLastCalledWith('Untitled draft')
   })
 })

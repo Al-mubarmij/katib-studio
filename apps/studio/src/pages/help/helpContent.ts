@@ -851,7 +851,7 @@ function handoffPage(): HelpPage {
       {
         kind: 'facts',
         items: [
-          { term: 'Project copy (.ktb)', note: 'File > Copy this project to a file (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
+          { term: 'Project copy (.ktb)', note: 'File > Download a copy (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
           { term: 'Export', note: 'File > Export. One document as one file, in one shape.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
         ],
@@ -903,7 +903,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'A copy of the whole project',
-          note: 'File > Copy this project to a file writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File > Add a Project Copy reads it back, validating the whole thing before it writes anything.',
+          note: 'File > Download a copy writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File > Add a Project Copy reads it back, validating the whole thing before it writes anything.',
         },
         {
           term: 'An automatic backup folder',
@@ -925,7 +925,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Whatever this browser does, File > Copy this project to a file (.ktb) puts a real copy outside it entirely, any time you run it by hand. An automatic backup folder (above, where this browser can offer one) does the same thing without you having to remember — together they are the two ways to protect your work that nothing above changes.',
+      text: 'Whatever this browser does, File > Download a copy (.ktb) puts a real copy outside it entirely, any time you run it by hand. An automatic backup folder (above, where this browser can offer one) does the same thing without you having to remember — together they are the two ways to protect your work that nothing above changes.',
     },
   ],
 }

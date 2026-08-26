@@ -244,6 +244,13 @@ model the owner is probing), ADR 0063 (keep the "Documents" group always), ADR 0
 (the derived documents). No open row questions the multi-document model itself — this
 is new and needs the owner's discussion before any build.
 
+**► RECORDED 2026-08-27 (ADR 0134; OPEN-QUESTIONS §A18).** The naming half is settled:
+the blank-vs-derived sibling pair IS the standard shape (Google Docs' own "Document" /
+"Document from template", Notion, Word — none merges them), so the two rows stand as
+worded. The model half — should a project carry companion documents at all — is now
+§A18, an owner decision framed with the evidence and the load-bearing dependents
+(Shorts promotion creates documents; Add-document-from-Script derives them).
+
 ---
 
 ### 9. "Duplicate" does not belong inside the project — P2 — REDUNDANCY
@@ -264,6 +271,10 @@ questionable under issue 8's one-unit model. Resolve together with issue 8 at th
 the Save/Duplicate mis-pick history in `commands.ts:569-580` (C-049). No row questions
 its existence.
 
+**► RECORDED 2026-08-27 (ADR 0134; OPEN-QUESTIONS §A18).** The word is standard
+(Notion/Apple's own "Duplicate", Docs' "Make a copy") and stays; the owner's real
+objection is SCOPE, which is §A18's model question — decided there, not by renaming.
+
 ---
 
 ### 10. "Move to" is unnecessary — P2 — REDUNDANCY
@@ -278,6 +289,11 @@ document moves have no reason to exist. Decide at the model level.
 
 **Existing records:** ADR 0049 §2 (Move to deliberately kept ONE home, the File menu).
 No row questions its existence.
+
+**► RECORDED 2026-08-27 (ADR 0134; OPEN-QUESTIONS §A18).** "Move to" is the universal
+verb and stays; whether the ACT belongs in a one-unit model is §A18, carrying the
+survey's corroborating finding (Obsidian ships no built-in cross-vault move) beside
+what the shipped act has that the precedent lacks (dependency checks, Undo).
 
 ---
 
@@ -297,6 +313,13 @@ this label has already been reworded once without landing on the standard word).
 **Existing records:** ADR 0012 addendum (.ktb export/import fixed at the rule),
 ADR 0107. Label-only renames follow ADR 0039 (ids never move).
 
+**► FIXED 2026-08-27 (ADR 0134).** The owner is right, and the survey names the exact
+standard: `.ktb` is a fixed native format with no format choice, which is the trade's
+"Download" case (Twilio Paste's Export-vs-Download rule; Excalidraw's own "Download as
+.excalidraw file"). The row is now **"Download a copy (.ktb)…"**, and the same act
+carries the same name on every surface (the Library row's button, both storage notices,
+Help, the publish recipe's prose). Label-only; `file.exportProject` never moved.
+
 ---
 
 ### 12. "Add a Project Copy (.ktb)…" is mis-named too — P2 — NAMING
@@ -312,6 +335,12 @@ naming pass, grounded in what real apps call these two actions.
 **Surface:** `apps/studio/src/app/commands.ts:803` (label 'Add a Project Copy (.ktb)…').
 
 **Existing records:** same as issue 11.
+
+**► SETTLED 2026-08-27 (ADR 0134) — no change, refuted by the survey.** No real app
+surveyed uses "Copy" as the verb for an additive import; every one uses **Import** or
+**Add** (Notion, Obsidian's import plugins, Excalidraw's own Open dialog). The shipped
+"Add" already matches the standard — the confusion was the NEIGHBOUR's word, which
+issue 11's Download rename fixes.
 
 ---
 
@@ -330,6 +359,13 @@ Machine's own menu-bar wording per the comment),
 `apps/studio/src/shared/persistence/backupFolderStore.ts`.
 
 **Existing records:** ADR 0115 (the automatic backup engine this row belongs to).
+
+**► SETTLED 2026-08-27 (ADR 0134) — the word stands; the neighbour's fix resolves the
+cluster.** "Back up now" is Time Machine's own menu-bar wording for the same act
+(re-verified; Dropbox/Backblaze ship the same shape). The real gap was three
+neighbouring rows all reading "save my project somewhere" — with Download / Add /
+Back up as the three verbs after issue 11's rename, the rows differ by name, which is
+how every surveyed app keeps them apart.
 
 ---
 
@@ -351,6 +387,17 @@ Lock-draft field DOES submit in Chromium/Firefox/WebKit, pinned by
 `apps/studio/e2e/keyboard.spec.ts`) — so the mechanism was proven working very
 recently. That makes the visible-feedback half the likelier gap: it works but shows
 the writer nothing they can recognize as "locked".
+
+**► FIXED 2026-08-27 (ADR 0134) — renamed; the mechanism was already proven working
+(ADR 0126).** The survey answers "why is it not really locking": it is not supposed
+to — Google Docs' "Name current version" and Scrivener's "Take Snapshot" are the same
+act, and neither locks anything either. The defect was the WORD, which promised a
+protection the feature never had (ADR 0047). The row is now **"Name this draft…"** —
+Docs' family, and the studio's own field already carried `aria-label="Name this
+draft"` — with the whole feature's wording moved coherently (the submit button, the
+empty-state line, the confirmation notice "Named {name}. It is in History, at the
+end.", and the blank-name fallback "Untitled draft"). Label-only; `file.lockDraft`,
+the `lockDraft` fields and the `.ed-versions-lock-*` classes never moved.
 
 ---
 

@@ -224,8 +224,8 @@ const RESERVED: ReservedWord[] = [
     means:
       'the AUTOMATIC safety copy the studio writes on its own, with each explicit ' +
       'Save, to a folder the writer chose (ADR 0115) — distinct from Save itself ' +
-      '(the durable checkpoint, ADR 0011) and from "Copy this project to a file ' +
-      '(.ktb)…" (the manual, on-demand export a writer runs by hand)',
+      '(the durable checkpoint, ADR 0011) and from "Download a copy (.ktb)…" ' +
+      '(the manual, on-demand export a writer runs by hand)',
     // A plain descriptive word, not a capitalised product noun (the spec's own open
     // decision, resolved this pass: "backup" stays lowercase and informal, matching
     // how the pane's PRE-EXISTING crash-net prose already used it before this
