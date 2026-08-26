@@ -57,7 +57,7 @@ export function BriefView({
   return (
     <div className="br-view">
       <header className="br-head">
-        <h2 className="w-page-title br-head__title">{profile.label}</h2>
+        <h1 className="w-page-title br-head__title">{profile.label}</h1>
         {/* No generated "For the whole job — {project}" sentence and no standing blurb
             paragraph (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md):
             no surveyed tool prints either — context is already ambient in the project bar
@@ -79,9 +79,9 @@ export function BriefView({
           const pins = profile.promiseFieldId === field.id
           return (
             <section className="br-field" key={field.id} aria-labelledby={`${id}-label`}>
-              <h3 className="w-view-title br-field__title" id={`${id}-label`}>
+              <h2 className="w-view-title br-field__title" id={`${id}-label`}>
                 <label htmlFor={id}>{field.label}</label>
-              </h3>
+              </h2>
               <p className="w-note br-field__help" id={`${id}-help`}>
                 {field.help}
                 {/* Said here, where the writer is typing it, rather than left for them

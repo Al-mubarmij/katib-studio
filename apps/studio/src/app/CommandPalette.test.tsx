@@ -615,12 +615,10 @@ describe('CommandPalette (ADR 0123 — runtime axe)', () => {
       await Promise.resolve()
     })
     act(() => type(host!.querySelector<HTMLInputElement>('.cmdk-input')!, 'zzzzqqqqxxxx-not-a-command'))
-    await expectAxeClean(host!, {
-      // empty-state listbox children — pending the phase's verification pass (ADR 0122
-      // dry run found it; do not fix silently). The `cmdk-list` keeps `role="listbox"`
-      // with no `role="option"` child while it shows "No matching commands" instead.
-      'aria-required-children': { enabled: false },
-    })
+    // The empty-listbox override is gone (ADR 0123 addendum, 2026-08-26): the listbox
+    // is now `hidden` while empty and the "No matching commands" note lives outside it,
+    // so this proves the fix with the real axe defaults rather than an override.
+    await expectAxeClean(host!)
   })
 })
 

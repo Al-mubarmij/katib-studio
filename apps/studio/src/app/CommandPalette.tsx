@@ -238,7 +238,7 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
           className="cmdk-input"
           type="text"
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={rows.length > 0}
           aria-controls="cmdk-listbox"
           aria-autocomplete="list"
           aria-activedescendant={activeRow ? optionId(activeRow.command.id) : undefined}
@@ -247,45 +247,53 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onInputKeyDown}
         />
-        <div id="cmdk-listbox" className="cmdk-list" role="listbox" aria-label="Commands">
-          {rows.length === 0 ? (
-            <div className="w-empty cmdk-empty">No matching commands</div>
-          ) : (
-            groups.map((group) => (
-              <div key={group.path} className="cmdk-group">
-                <div className="w-card-title cmdk-group-label">{group.path}</div>
-                {group.rows.map((row) => {
-                  const isActive = activeRow?.command.id === row.command.id
-                  return (
-                    // A listbox option is deliberately NOT focusable: focus stays in
-                    // the input and the active row is named by aria-activedescendant,
-                    // which is the APG combobox pattern. The keyboard route is the
-                    // input's own onKeyDown; a tabIndex per row would break it.
-                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
-                    <div
-                      key={row.command.id}
-                      id={optionId(row.command.id)}
-                      ref={(el) => {
-                        rowRefs.current.set(row.command.id, el)
-                      }}
-                      role="option"
-                      aria-selected={isActive}
-                      className={isActive ? 'cmdk-row is-active' : 'cmdk-row'}
-                      onMouseEnter={() => setHighlighted(rows.indexOf(row))}
-                      onClick={() => runRow(row)}
-                    >
-                      <span className="w-value cmdk-row-label">{row.label}</span>
-                      {row.command.shortcut ? (
-                        <span className="w-meta cmdk-row-shortcut">
-                          {formatShortcut(row.command.shortcut)}
-                        </span>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
-            ))
-          )}
+        {/* The APG combobox pattern's own collapse: a truly empty listbox has no
+            `role="option"` child to satisfy ARIA's required-children rule, so the
+            "no results" note lives OUTSIDE the listbox (matching VS Code's quick
+            pick) and the listbox itself is `hidden` rather than unmounted — it
+            stays in the DOM so `aria-controls="cmdk-listbox"` keeps resolving. */}
+        {rows.length === 0 ? <div className="w-empty cmdk-empty">No matching commands</div> : null}
+        <div
+          id="cmdk-listbox"
+          className="cmdk-list"
+          role="listbox"
+          aria-label="Commands"
+          hidden={rows.length === 0}
+        >
+          {groups.map((group) => (
+            <div key={group.path} className="cmdk-group">
+              <div className="w-card-title cmdk-group-label">{group.path}</div>
+              {group.rows.map((row) => {
+                const isActive = activeRow?.command.id === row.command.id
+                return (
+                  // A listbox option is deliberately NOT focusable: focus stays in
+                  // the input and the active row is named by aria-activedescendant,
+                  // which is the APG combobox pattern. The keyboard route is the
+                  // input's own onKeyDown; a tabIndex per row would break it.
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
+                  <div
+                    key={row.command.id}
+                    id={optionId(row.command.id)}
+                    ref={(el) => {
+                      rowRefs.current.set(row.command.id, el)
+                    }}
+                    role="option"
+                    aria-selected={isActive}
+                    className={isActive ? 'cmdk-row is-active' : 'cmdk-row'}
+                    onMouseEnter={() => setHighlighted(rows.indexOf(row))}
+                    onClick={() => runRow(row)}
+                  >
+                    <span className="w-value cmdk-row-label">{row.label}</span>
+                    {row.command.shortcut ? (
+                      <span className="w-meta cmdk-row-shortcut">
+                        {formatShortcut(row.command.shortcut)}
+                      </span>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </div>

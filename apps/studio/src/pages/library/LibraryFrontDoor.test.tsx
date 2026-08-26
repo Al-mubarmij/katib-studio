@@ -251,15 +251,10 @@ describe('the list of projects', () => {
   it('is axe-clean with projects listed', async () => {
     const seeded = aStudioWithWork()
     await openTheFrontDoor(seeded.projects, seeded.documents)
-    await expectAxeClean(host!, {
-      // heading-order (moderate), found live by this test: LibraryPage.tsx:242's own
-      // `<h1>` ("Your projects") is followed directly by ProjectRow.tsx:84's `<h3>`
-      // project-name, skipping h2 — a real document-structure question (does a project
-      // row want an intervening section heading, or a plain h2?), not a one-line ARIA
-      // fix, and not something this unit's brief authorises inventing an answer to.
-      // Pending the phase's verification/look pass (ADR 0122); do not fix silently.
-      'heading-order': { enabled: false },
-    })
+    // heading-order override is gone (ADR 0123 addendum, 2026-08-26): ProjectRow.tsx's
+    // project-name is now a plain `<h2>` directly under LibraryPage's `<h1>`, so this
+    // proves the fix with the real axe defaults.
+    await expectAxeClean(host!)
   })
 })
 

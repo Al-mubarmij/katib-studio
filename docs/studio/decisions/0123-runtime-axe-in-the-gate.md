@@ -99,6 +99,134 @@ to fix (dialogs claiming `aria-modal` without a real Tab trap): axe has no rule 
 confirmed in the grounding spec. A genuine human look-pass (VoiceOver/NVDA, a real
 keyboard walk) remains load-bearing after this unit, not superseded by it.
 
+## Addendum — the verified violations, fixed (2026-08-26)
+
+A dedicated max-effort verification pass adversarially re-checked every named override
+this unit shipped and every finding its own dry run had sized (hand-computed WCAG
+relative luminance, `axe-core@4.13.0` source reading, jsdom reproductions, real upstream
+issues) before anything was changed — this addendum is the fix half. Each verdict below,
+REAL findings fixed, everything else declined and cited rather than silently gated or
+silently ignored:
+
+**REAL, fixed:**
+
+1. **Paper's `--w-ink-faint` contrast (WCAG 1.4.3).** `#6D685F` read as low as 4.45:1
+   against `--w-status-block-tint` — a real background the token is painted on
+   (`.new-start__primary`'s `.w-note` caption) that ADR 0043's own audit never checked
+   (it covered the four flat surfaces only). `packages/ui/src/base.css` gains a Paper
+   override, `#6B665D`, verified at a minimum 4.59:1 across all seven real backgrounds
+   (page 5.14 / card 5.51 / sunken 4.75 / overlay 5.51 / accent-tint 4.61 / block-tint
+   4.59 / warn-tint 4.65). `colorContrast.test.ts` now computes the three `color-mix(in
+   oklab, …)` tint backgrounds itself (an Oklab implementation verified against Björn
+   Ottosson's own published worked example to 6 decimal places) rather than skipping
+   them — the gap that let this ship in the first place, closed at the guard, not just
+   the value. **One new REAL failure this extension surfaced, left NOT fixed, on
+   purpose**: Ink's own `--w-ink-faint` (`#97938C`, ADR 0043, untouched — this pass's
+   brief authorised the Paper value only) reads 4.48:1 against Ink's own
+   `--w-status-warn-tint` — under 4.5:1, and not one of ADR 0043's own eight fixed
+   failures. Named as a dated, cited exception in `colorContrast.test.ts`
+   (`KNOWN_UNFIXED_TEXT_FAILURES`) rather than dropped silently; left for the phase's
+   own look-pass.
+2. **The `.new-start__primary:hover` wash (found by this pass; axe cannot see a
+   contrast ratio in jsdom or otherwise).** The resting background is an OPAQUE
+   `color-mix(in oklab, var(--w-accent-nile) 12%, var(--w-surface-card))`
+   (`--w-accent-nile-tint`); hover swapped to a TRANSLUCENT
+   `color-mix(in srgb, var(--w-accent-nile) 18%, transparent)`, which composites over
+   whatever sits BEHIND the button — the page, `--w-surface-page` — not over the
+   button's own tint. Measured: that composites to `#E7D2C8`, where even the fixed
+   `--w-ink-faint` reads only ~3.9:1. Fixed with the same mechanism the resting
+   background already uses (an opaque oklab mix over `--w-surface-card`), computed
+   (not guessed) to the strongest step that still clears 4.5:1: the crossover is
+   ~13.3%, so 13% was chosen for headroom, verified at 4.53:1 (`#F3E2DA`) — a real
+   step up from the resting 12% (`#F4E4DC`).
+3. **The empty command palette listbox (`aria-required-children`, critical).** A truly
+   empty `role="listbox"` is exempted by axe's own `reviewEmpty` config
+   (`needsReview`, not a violation) — but `CommandPalette.tsx`'s old "No matching
+   commands" text sat INSIDE the listbox, defeating that exemption outright (a text
+   child with no `role="option"` is a real violation, not a reviewable maybe).
+   Transcribed the APG combobox-autocomplete pattern's own collapse, corroborated by
+   VS Code's Quick Open (checked directly): `aria-expanded` is now `rows.length > 0`;
+   the empty note moved OUTSIDE the listbox; the listbox itself is `hidden` while
+   empty (mirroring `EditorPage`'s own `.ed-centre` idiom) but stays in the DOM so
+   `aria-controls` keeps resolving. The pending-verification override in
+   `CommandPalette.test.tsx` is deleted; the axe call now proves the fix with axe's
+   real defaults.
+4. **Dialog headers computing the `banner` landmark (real by spec).** ARIA-in-HTML says
+   a `<header>` computes `banner` regardless of an ancestor's `role="dialog"` — that
+   suppression only applies inside `<article>`/`<aside>`/`<main>`/`<nav>`/`<section>`.
+   The APG's own dialog examples use a plain div for the title bar for the same
+   reason. `StudioWindow.tsx` and `MobileMenu.tsx`'s matching `<header>` are now plain
+   `<div>`s, classes unchanged, zero CSS movement.
+5. **The H1 convention.** Exactly one `<h1>` existed in the whole app
+   (`LibraryPage`'s "Your projects"); every editor-area project view topped out at
+   `h2`. Promoted each view's own `.w-page-title` to `h1`
+   (`PublishView`/`PackagingView`/`BriefView`/`DeliverablesView` (both its alternate
+   headers, mutually exclusive)/`ScreenNotesView`/`HandoffView`/`ProjectNodeView`),
+   then promoted each view's own internal heading tree one level to match, so no level
+   skips anywhere. The manuscript (`ProseCanvas.tsx`'s `<main class="ed-manuscript">`)
+   had no title element at all; it now carries a screen-reader-only `<h1>` (the open
+   document's title) using the shared `.w-visually-hidden` technique
+   (`CharacterCount.tsx`'s own live region uses the identical mechanism, `packages/
+   ui/src/base.css`), mounted as a sibling of the ProseMirror-owned `.pc-mount` host,
+   never inside it. axe's own `page-has-heading-one` explicitly accepts a
+   screen-reader-only heading (its CHANGELOG names this, #2065) — this is that.
+   `StudioWindow`'s `h2` and `HelpWindow`'s `h3` stay: a dialog title is not a page
+   h1, per the APG.
+6. **`ProjectRow.tsx`'s heading-order skip (unit 1's own parked finding).** `h3` → `h2`
+   (`w-subject` class unchanged, no visual change). The named override in
+   `LibraryFrontDoor.test.tsx` is deleted; the axe call now proves the fix.
+7. **`ContextMenu.tsx`'s missing scroll reveal (ADR 0096 parity).** `MenuBar.tsx`'s own
+   `focusMenuItem` reveals a newly focused row inside its scrolling `.ed-menu-drop`
+   (`max-block-size` + `overflow-y: auto`) with `scrollIntoView({ block: 'nearest' })`;
+   `ContextMenu.tsx` reuses the identical CSS idiom on its five focus sites but never
+   the reveal. One small local helper, `focusAndReveal`, mirrors `focusMenuItem`'s
+   shape rather than five inline copies.
+8. **`testA11y.ts`'s own header comment overstated its exceptions.** It read as if all
+   four disabled rules were load-bearing jsdom exceptions. Verified: `region` and
+   `color-contrast` are; `landmark-one-main`/`page-has-heading-one` are NOT — both
+   rules' selectors resolve to `html:not(html *)` (the document root), which cannot
+   match at container scope OR at `document.body` scope (this file's two real usage
+   patterns), so disabling them changes nothing in practice — they stay off, kept only
+   as cheap intent-documentation, and the comment now says so.
+
+**FALSE-POSITIVE / best-practice, declined, cited rather than gated:**
+
+- **`scrollable-region-focusable`** — real and upstream-acknowledged
+  (dequelabs/axe-core#4914 reproduces the identical failure against the APG's own
+  reference menu-button example — a scrolling menu whose items are roving-`tabindex`,
+  not native tab stops, exactly `.ed-menu-drop`'s shape; #4830 is the maintainers' own
+  "needs review" acknowledgment plus a posted `disableRules` snippet). The rule's own
+  `isComboboxPopup` exemption covers the command palette (a real `role="combobox"`
+  input owns it), but a `role="menu"` drop (`MenuBar.tsx`, `ContextMenu.tsx`) can never
+  qualify — different APG patterns. No jsdom-side fix exists; this is recorded as the
+  per-scan `disableRules(['scrollable-region-focusable'])` unit 4's real-browser e2e
+  config carries, cited to #4914/#4830, rather than invented away here.
+- **The menu bar's own landmark role.** `MenuBar.tsx` carries no landmark, and `region`
+  (best-practice-tagged) can flag that at document/body scope. Declined: the APG's own
+  Application Menubar example is a plain unlandmarked div (its separate Navigation
+  Menubar example IS `<nav>`, because it is site navigation — the difference is the
+  whole answer), and VS Code's title bar sets `role="none"` with its own "less chatty"
+  landmark-list comment (`workbench.ts:347-354`) for the identical reason. Full
+  citations: `research/keyboard-and-popover-contracts.md`'s 2026-08-26 menu-bar-
+  landmark section.
+- **`landmark-banner-is-top-level`'s own internal inconsistency.** Moot for this
+  studio now that `StudioWindow`/`MobileMenu` no longer render a `<header>` at all
+  (item 4 above), but worth recording since the verification pass found it while
+  checking the rule: axe's own `getRole()` for a `<header>` nested under `role="dialog"`
+  correctly returns `null` (no implicit banner role there per the ARIA-in-HTML spec
+  this fix already cites) — yet the rule's own matcher still fired, because its
+  `nativeScopeFilter` selects on the ELEMENT NAME (`header`) directly rather than on
+  the resolved role `getRole()` already computed. Two different parts of the same rule
+  disagreeing with each other is an axe-core internal inconsistency, not a real
+  finding about this app — named here so a future reader does not re-litigate it.
+
+**The e2e tag decision, recorded for unit 4 (ADR 0126).** Its gate assertion scopes to
+this repo's own `AXE_TAGS` (`wcag2a`/`wcag2aa`/`wcag21a`/`wcag21aa`/`wcag22aa`) — the
+exact set `app/e2e/wp0-a11y.spec.ts` already uses — which excludes the `best-practice`
+tag the landmark/region family carries. The best-practice findings above were triaged
+ONCE, here, with a real citation each, rather than left to fail (or be silently
+disabled) in every future real-browser run.
+
 ## Consequences
 
 - `apps/studio/src/testA11y.ts` is the one place a component test asks axe "is this

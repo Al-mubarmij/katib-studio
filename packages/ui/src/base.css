@@ -41,6 +41,24 @@
   --w-accent: var(--w-accent-nile);
 
   /*
+   * CONTRAST FIX (verification pass, 2026-08-26; ADR 0123 addendum) — Paper's own
+   * `--w-ink-faint`, WCAG 1.4.3. The vendored default (`warraq.css`, #6D685F, not
+   * hand-edited per that file's own header — ADR 0010) reads under 4.5:1 against the
+   * three `color-mix(in oklab, …, --w-surface-card)` tint backgrounds this token also
+   * paints text on (`--w-accent-nile-tint`, `--w-status-block-tint`,
+   * `--w-status-warn-tint`) — as low as 4.45:1 on the block tint, the narrowest case.
+   * #6B665D clears all seven real Paper backgrounds it is ever painted on (page 5.14,
+   * card 5.51, sunken 4.75, overlay 5.51, accent-tint 4.61, block-tint 4.59, warn-tint
+   * 4.65 — colorContrast.test.ts asserts all seven). #6C675E would already clear the
+   * bare 4.5:1 minimum (4.52 on the block tint); two hex steps further gives headroom
+   * that reads as imperceptibly different. This is Paper-only: it sits in the block
+   * BOTH themes share, but Ink re-declares its own `--w-ink-faint` (#97938C, ADR 0043)
+   * later in this file, in the ink-only block below, so the later declaration still
+   * wins there and Ink's own already-passing value is untouched.
+   */
+  --w-ink-faint: #6B665D;
+
+  /*
    * A control-boundary line, distinct from --w-line-hairline. The hairline
    * (~1.24:1 against the card surface) is intentionally near-invisible and must
    * stay separator-only (dividers between rows, panel edges); it is too faint to

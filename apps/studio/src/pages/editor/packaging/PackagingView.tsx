@@ -232,7 +232,7 @@ export function PackagingView({
   return (
     <div className="pk-view">
       <header className="pk-head">
-        <h2 className="w-page-title pk-head__title">Packaging</h2>
+        <h1 className="w-page-title pk-head__title">Packaging</h1>
         {/* No generated "For {document} · published to {destination}" sentence
             (re-grounded 2026-08-21, research/view-headers-and-standing-explainers.md):
             context is already ambient (the project bar, the tree), and which destination
@@ -257,9 +257,9 @@ export function PackagingView({
 
           {/* ---- description ------------------------------------------------ */}
           <section className="pk-field" aria-labelledby="pk-description-label">
-            <h3 className="w-view-title pk-field__title" id="pk-description-label">
+            <h2 className="w-view-title pk-field__title" id="pk-description-label">
               Description
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">
               You write it. One block of plain text — it is not formatted, so nothing
               you type is styled.
@@ -296,9 +296,9 @@ export function PackagingView({
               const inputId = `pk-sponsor-${field.id}`
               return (
                 <section className="pk-field" aria-labelledby={labelId} key={field.id}>
-                  <h3 className="w-view-title pk-field__title" id={labelId}>
+                  <h2 className="w-view-title pk-field__title" id={labelId}>
                     {field.label}
-                  </h3>
+                  </h2>
                   <p className="w-meta pk-field__meta">{field.help}</p>
                   <input
                     id={inputId}
@@ -425,9 +425,9 @@ export function PackagingView({
 
           {/* ---- chapters ---------------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-chapters-label">
-            <h3 className="w-view-title pk-field__title" id="pk-chapters-label">
+            <h2 className="w-view-title pk-field__title" id="pk-chapters-label">
               Chapters
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">
               Derived from your script: one chapter per section. You can rename any of
               them; the order and the boundaries follow the script.
@@ -500,9 +500,9 @@ export function PackagingView({
 
           {/* ---- tags -------------------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-tags-label">
-            <h3 className="w-view-title pk-field__title" id="pk-tags-label">
+            <h2 className="w-view-title pk-field__title" id="pk-tags-label">
               Tags
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">You write them, separated by commas.</p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
@@ -522,9 +522,9 @@ export function PackagingView({
 
           {/* ---- pinned comment ---------------------------------------------- */}
           <section className="pk-field" aria-labelledby="pk-pinned-label">
-            <h3 className="w-view-title pk-field__title" id="pk-pinned-label">
+            <h2 className="w-view-title pk-field__title" id="pk-pinned-label">
               Pinned comment
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">
               You write it, and post it yourself after publishing. Plain text.
             </p>
@@ -547,9 +547,9 @@ export function PackagingView({
 
           {/* ---- Arabic rendering check (ROOM-007, P6) ----------------------- */}
           <section className="pk-field" aria-labelledby="pk-bidi-label">
-            <h3 className="w-view-title pk-field__title" id="pk-bidi-label">
+            <h2 className="w-view-title pk-field__title" id="pk-bidi-label">
               Arabic rendering check
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">
               The same hidden-character and un-isolated-text check the manuscript
               already runs, read over your title, thumbnail text, description and tags.{' '}
@@ -577,9 +577,9 @@ export function PackagingView({
 
           {/* ---- story spine (PUB-017, P6) ------------------------------------ */}
           <section className="pk-field" aria-labelledby="pk-spine-label">
-            <h3 className="w-view-title pk-field__title" id="pk-spine-label">
+            <h2 className="w-view-title pk-field__title" id="pk-spine-label">
               Story spine
-            </h3>
+            </h2>
             <p className="w-meta pk-field__meta">
               The angle from your Brief, traced through every place it should show up —
               a plain list to read against each other. Nothing here compares them for
@@ -604,9 +604,9 @@ export function PackagingView({
 
         {/* ---- the preview ---------------------------------------------------- */}
         <aside className="pk-preview" aria-labelledby="pk-preview-label">
-          <h3 className="w-view-title pk-field__title" id="pk-preview-label">
+          <h2 className="w-view-title pk-field__title" id="pk-preview-label">
             Preview
-          </h3>
+          </h2>
           {/* ADR 0024's fourth preview rule: every frame SAYS it is a drawing. That
               sentence is load-bearing and stays; why real surfaces cannot be drawn
               faithfully is a paragraph and is in Help (N6). */}
@@ -702,9 +702,9 @@ function OptionsField({
 
   return (
     <section className="pk-field" aria-labelledby={`pk-${config.kind}-label`}>
-      <h3 className="w-view-title pk-field__title" id={`pk-${config.kind}-label`}>
+      <h2 className="w-view-title pk-field__title" id={`pk-${config.kind}-label`}>
         {config.title}
-      </h3>
+      </h2>
       <p className="w-meta pk-field__meta">{config.meta}</p>
       {/* The labelled ESTIMATE stays — a number that is not a limit has to say so, or
           it reads as one (ADR 0004). Where it came from, and why nobody publishes a

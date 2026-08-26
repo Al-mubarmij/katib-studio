@@ -91,6 +91,19 @@ export interface ContextMenuProps {
 /** Keep the whole menu on screen: flip back from an edge rather than hang off it. */
 const VIEWPORT_MARGIN = 8
 
+/**
+ * Focus `el`, then reveal it — the same `scrollIntoView({ block: 'nearest' })` reveal
+ * MenuBar.tsx's own `focusMenuItem` uses (ADR 0096): this menu reuses that file's
+ * `.ed-menu-drop` (`max-block-size` + `overflow-y: auto`, `menubar.css`), so a browser
+ * does not reliably bring a newly focused row into view here either. One small helper,
+ * used at every focus site below, rather than five inline copies of the same call.
+ */
+function focusAndReveal(el: HTMLElement | null | undefined): void {
+  if (!el) return
+  el.focus()
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
@@ -165,7 +178,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
     if (focusedOnce.current || placed === null) return
     const first = keys[0]
     if (!first) return
-    itemRefs.current.get(first)?.focus()
+    focusAndReveal(itemRefs.current.get(first))
     // Latch only if focus actually moved — never claim success on a no-op.
     if (document.activeElement === itemRefs.current.get(first)) focusedOnce.current = true
   }, [keys, placed])
@@ -186,7 +199,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
       const back = returnFocusTo.current
       // Only if it is still in the document — a row the menu just deleted is not
       // somewhere to put the caret.
-      if (back && back.isConnected) back.focus()
+      if (back && back.isConnected) focusAndReveal(back)
     }
   }, [])
 
@@ -234,7 +247,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
     const i = keys.indexOf(currentId)
     const n = i === -1 ? 0 : (i + dir + keys.length) % keys.length
     const key = keys[n]
-    if (key) itemRefs.current.get(key)?.focus()
+    if (key) focusAndReveal(itemRefs.current.get(key))
   }
 
   const activate = (item: MenuBarAction) => {
@@ -258,11 +271,11 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
         break
       case 'Home':
         e.preventDefault()
-        if (keys[0]) itemRefs.current.get(keys[0])?.focus()
+        if (keys[0]) focusAndReveal(itemRefs.current.get(keys[0]))
         break
       case 'End':
         e.preventDefault()
-        if (keys.at(-1)) itemRefs.current.get(keys.at(-1)!)?.focus()
+        if (keys.at(-1)) focusAndReveal(itemRefs.current.get(keys.at(-1)!))
         break
       case 'Enter':
       case ' ':

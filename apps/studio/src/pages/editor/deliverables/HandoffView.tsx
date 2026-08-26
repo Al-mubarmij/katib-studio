@@ -96,21 +96,21 @@ export function HandoffView(props: HandoffViewProps) {
   return (
     <div className="dl-view dl-handoff">
       <header className="dl-head">
-        <h2 className="w-page-title dl-head__title">
+        <h1 className="w-page-title dl-head__title">
           {node.label} <span className="w-stamp dl-head__stamp">Read only</span>
-        </h2>
+        </h1>
       </header>
 
       <section className="dl-handoff__part">
-        <h3 className="w-view-title dl-handoff__title">The script, with what goes over it</h3>
+        <h2 className="w-view-title dl-handoff__title">The script, with what goes over it</h2>
         {rows.length === 0 ? (
           <p className="w-empty dl-empty">The script has no sections yet.</p>
         ) : (
           rows.map(({ section, shots, lowerThirds, quoteCards }) => (
             <article className="dl-handoff__section" key={section.id}>
-              <h4 className="w-row-title dl-handoff__section-title" dir="auto">
+              <h3 className="w-row-title dl-handoff__section-title" dir="auto">
                 {section.title || 'Untitled section'}
-              </h4>
+              </h3>
               {section.body.trim() ? (
                 /* The writer's own formatting, drawn exactly as the exported
                    `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
@@ -195,7 +195,7 @@ export function HandoffView(props: HandoffViewProps) {
 
       {terms.length > 0 && (
         <section className="dl-handoff__part">
-          <h3 className="w-view-title dl-handoff__title">How to say it</h3>
+          <h2 className="w-view-title dl-handoff__title">How to say it</h2>
           <ul className="w-value dl-handoff__list">
             {terms.map((term) => (
               <li key={term.id} dir="auto">
@@ -209,7 +209,7 @@ export function HandoffView(props: HandoffViewProps) {
 
       {shorts.length > 0 && (
         <section className="dl-handoff__part">
-          <h3 className="w-view-title dl-handoff__title">Shorts to cut</h3>
+          <h2 className="w-view-title dl-handoff__title">Shorts to cut</h2>
           <ul className="w-value dl-handoff__list">
             {shorts.map((short) => (
               <li key={short.sectionId} dir="auto">
@@ -223,9 +223,9 @@ export function HandoffView(props: HandoffViewProps) {
       )}
 
       <section className="dl-handoff__part">
-        <h3 className="w-view-title dl-handoff__title">
+        <h2 className="w-view-title dl-handoff__title">
           Captions <span className="w-stamp dl-head__stamp">Untimed draft</span>
-        </h3>
+        </h2>
         {cues.length === 0 ? (
           <p className="w-empty dl-empty">There is no prose to caption yet.</p>
         ) : (

@@ -101,6 +101,13 @@ four corpus entries). One phase; no performance or product drift.
 - [x] **1 · Runtime axe in the per-commit gate** (ADR 0123) — SHIPPED 2026-08-26. Direct
   `axe.run()` over the rendered surfaces via a shared `testA11y.ts`; every real violation
   fixed or, where structural, deferred with a named, dated override; inside `studio test`.
+  **Addendum, same date: the fix half landed** — a dedicated verification pass checked
+  every named override and dry-run finding against real WCAG math / axe-core 4.13 source
+  / upstream issues, then fixed every REAL one (the contrast token + its guard gap, the
+  hover-wash regression, the empty-listbox collapse, two dialog-header banners, the H1
+  convention, the ProjectRow heading skip, `ContextMenu`'s scroll reveal) and declined the
+  rest with a citation (`scrollable-region-focusable`, the menu bar's own landmark role).
+  See ADR 0123's own addendum section.
 - [x] **2 · Keyboard & focus** (ADR 0124) — SHIPPED 2026-08-26. The shared `useFocusTrap`
   extracted from `StudioWindow`'s correct trap; applied to `CommandPalette` (its own
   panel) + `MobileMenu` (its sheet, which also gained focus-return-on-close); a

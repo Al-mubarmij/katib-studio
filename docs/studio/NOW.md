@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-26)
 
-- Everything is on `main`, tree clean, full gate green: **1101 core + 1734 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1101 core + 1740 studio tests**
   · lint · build · Feature Register · a11y · `git diff --check`. Always read HEAD from
   `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -55,6 +55,31 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — A11Y-HARDENING UNIT 1 ADDENDUM: THE VERIFIED VIOLATIONS, FIXED
+(ADR 0123 addendum), gate green.** A dedicated max-effort verification pass
+adversarially re-checked every named override and dry-run finding unit 1 shipped
+(hand-computed WCAG luminance, `axe-core@4.13` source reading, jsdom reproductions,
+real upstream issues) — this lands the real half. Fixed: Paper's `--w-ink-faint`
+(`#6D685F`→`#6B665D`, WCAG 1.4.3 — `colorContrast.test.ts` now computes the three
+`color-mix(in oklab, …)` tint backgrounds too, the gap that let it ship; one new real
+Ink gap the extension surfaced, `--w-status-warn-tint` at 4.48:1, named and left for
+the look-pass rather than fixed outside this pass's authorised scope); the
+`.new-start__primary:hover` translucent wash (composited to a real ~3.9:1, now an
+opaque oklab mix computed to 4.53:1); the command palette's empty listbox (the APG
+combobox collapse — `aria-expanded` is now real, the empty note moved outside the now-
+`hidden` listbox, the pending-verification override deleted); `StudioWindow`/
+`MobileMenu`'s dialog headers (`<header>`→`<div>` — ARIA-in-HTML: a header computes
+`banner` regardless of `role="dialog"`); the H1 convention (seven project views
+promoted `h2`→`h1`, their own internal trees promoted one level to match, the
+manuscript gained a screen-reader-only `h1`); `ProjectRow.tsx`'s heading-order skip
+(`h3`→`h2`, unit 1's own override deleted); `ContextMenu.tsx`'s five focus sites now
+`scrollIntoView` (ADR 0096 parity, one shared helper). Declined and cited rather than
+gated: `scrollable-region-focusable` (upstream-acknowledged, dequelabs/axe-core#4914/
+#4830 — recorded as unit 4's per-scan `disableRules`); the menu bar's own landmark
+role (APG application-menubar precedent + VS Code's `role="none"`). Studio tests
+unchanged at 1740 (fixes and deleted overrides, no new surface). Full record: ADR
+0123's own addendum section.
 
 **2026-08-26 — A11Y-HARDENING UNIT 2 SHIPPED: THE SHARED FOCUS TRAP (ADR 0124), gate
 green.** Second of the four units (ADR 0122). Live-browser recon (chromium, the built

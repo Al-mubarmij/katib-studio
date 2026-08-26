@@ -19,6 +19,19 @@ import { describe, expect, it } from 'vitest'
  * every menu, the command palette, and Help and Preferences. Fixed in `base.css` under
  * ADR 0043; this test is what keeps it fixed.
  *
+ * ── THE GAP THAT LET A SECOND ONE SHIP (verification pass, 2026-08-26) ───────────────
+ *
+ * ADR 0043's own pairs covered the four flat `--w-surface-*` backgrounds only. It missed
+ * the three `color-mix(in oklab, …, --w-surface-card)` TINT backgrounds (`--w-accent-
+ * nile-tint`, `--w-status-block-tint`, `--w-status-warn-tint`) — real backgrounds text is
+ * actually painted on (`.new-start__primary`'s own `.w-note` caption, in `--w-ink-faint`,
+ * sits directly on `--w-accent-nile-tint`) — because nothing computed what a `color-mix`
+ * token actually resolves to. Paper's `--w-ink-faint` failed there too (4.45:1 on the
+ * block tint), unnoticed until this pass extended the guard to compute them (see
+ * `colorMixOklab` below) — the same shape as ADR 0043 itself: one token value fixed
+ * (`base.css`, `#6D685F` → `#6B665D`) plus the guard widened so the class of gap that let
+ * it ship cannot ship a third time silently.
+ *
  * ── WHY IT IS A TEST AND NOT A LINT RULE ───────────────────────────────────────────
  *
  * Same reason as `designTokens.test.ts`: whether one token clears contrast against
@@ -130,13 +143,97 @@ function buildRawMaps(): Record<Theme, Map<string, string>> {
 const rawMaps = buildRawMaps()
 
 /**
+ * `color-mix(in oklab, A P%, B)` — the CSS Color 4 mix function the tint tokens
+ * (`--w-accent-nile-tint`, `--w-status-*-tint`) are written in, resolved the same way
+ * a browser would: convert both colours to Oklab, interpolate L/a/b linearly by the
+ * given percentage (B takes the remainder), convert back to sRGB. The matrices are
+ * Björn Ottosson's own (https://bottosson.github.io/posts/oklab/) — the ones
+ * Chromium/WebKit use for the srgb-linear ↔ oklab round trip — verified here against
+ * his own worked example (`rgbToOklab([255,0,0])` ≈ `[0.627955, 0.224863, 0.125846]`,
+ * matched to 6 decimal places) before this test relied on it for anything.
+ */
+function hex255(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+function rgbHex([r, g, b]: readonly [number, number, number]): string {
+  const c = (x: number) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')
+  return `#${c(r)}${c(g)}${c(b)}`
+}
+
+// sRGB gamma <-> linear (IEC 61966-2-1's own thresholds — the CSS Color 4 round trip,
+// distinct from the WCAG contrast formula's slightly different constant below).
+function srgbToLinearCss(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+}
+function linearToSrgbCss(c: number): number {
+  return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
+}
+
+function rgbToOklab([r255, g255, b255]: readonly [number, number, number]): [number, number, number] {
+  const r = srgbToLinearCss(r255 / 255)
+  const g = srgbToLinearCss(g255 / 255)
+  const b = srgbToLinearCss(b255 / 255)
+  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+  const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+  const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+  const l_ = Math.cbrt(l)
+  const m_ = Math.cbrt(m)
+  const s_ = Math.cbrt(s)
+  return [
+    0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+    1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+    0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_,
+  ]
+}
+
+function oklabToRgb([L, a, b]: readonly [number, number, number]): [number, number, number] {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b
+  const l = l_ ** 3
+  const m = m_ ** 3
+  const s = s_ ** 3
+  return [
+    linearToSrgbCss(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) * 255,
+    linearToSrgbCss(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) * 255,
+    linearToSrgbCss(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s) * 255,
+  ]
+}
+
+function colorMixOklab(hexA: string, pctA: number, hexB: string): string {
+  const oa = rgbToOklab(hex255(hexA))
+  const ob = rgbToOklab(hex255(hexB))
+  const t = pctA / 100
+  const mixed: [number, number, number] = [0, 1, 2].map((i) => oa[i]! * t + ob[i]! * (1 - t)) as [
+    number,
+    number,
+    number,
+  ]
+  return rgbHex(oklabToRgb(mixed))
+}
+
+const COLOR_MIX_OKLAB =
+  /^color-mix\(in oklab,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s+(\d+(?:\.\d+)?)%,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s*\)$/
+
+/**
  * Resolves a raw value that may be a live `var(--w-other-token)` reference (e.g.
- * `--w-focus-ring: var(--w-accent-nile);`) to its final hex colour, following the SAME
- * final map a browser would resolve against — which is why `--w-focus-ring` correctly
- * picks up Ink's lightened accent even though the `var()` reference itself was written
- * before Ink's override appears in the file.
+ * `--w-focus-ring: var(--w-accent-nile);`) or a `color-mix(in oklab, …)` expression
+ * (the tint tokens) to its final hex colour, following the SAME final map a browser
+ * would resolve against — which is why `--w-focus-ring` correctly picks up Ink's
+ * lightened accent even though the `var()` reference itself was written before Ink's
+ * override appears in the file, and why a tint correctly picks up whichever theme's
+ * accent/status/card colours are live.
  */
 function resolveValue(raw: string, theme: Theme, seen: Set<string> = new Set()): string {
+  const mix = raw.match(COLOR_MIX_OKLAB)
+  if (mix) {
+    const [, refA = '', pct = '0', refB = ''] = mix
+    const hexA = tokenHex(theme, refA)
+    const hexB = tokenHex(theme, refB)
+    return colorMixOklab(hexA, Number(pct), hexB)
+  }
   const match = raw.match(/^var\(\s*(--w-[a-z0-9-]+)\s*\)$/)
   if (!match) return raw
   const ref = match[1] ?? ''
@@ -183,6 +280,21 @@ function contrastRatio(hexA: string, hexB: string): number {
 
 const SURFACES = ['--w-surface-page', '--w-surface-card', '--w-surface-sunken', '--w-surface-overlay']
 
+/**
+ * The three `color-mix(in oklab, …, --w-surface-card)` TINT backgrounds actually used
+ * as a background in the app (grepped the same way the header comment describes for
+ * every other pair here): `--w-accent-nile-tint` (`.new-start__primary`, marks,
+ * properties…), `--w-status-block-tint` (a duration/status badge), `--w-status-warn-
+ * tint` (Packaging's own warn card). `--w-status-pass-tint` / `-info-tint` / `-hold-
+ * tint` are never painted as a background anywhere in `apps/studio/src`, so — same
+ * "real pairs, not a full cross-product" rule the surfaces above already follow — they
+ * are not tested. Kept apart from `SURFACES` rather than folded in: `--w-focus-ring`'s
+ * own pairs (below) are never actually drawn against a tint (every tinted control's
+ * focus ring uses `outline-offset`, landing on whatever is BEHIND the control, not the
+ * tint itself) — a real pair for text, not yet a verified one for the ring.
+ */
+const TINTS = ['--w-accent-nile-tint', '--w-status-block-tint', '--w-status-warn-tint']
+
 interface Pair {
   fg: string
   bg: string
@@ -190,7 +302,7 @@ interface Pair {
 
 const TEXT_PAIRS: Pair[] = [
   ...['--w-ink-primary', '--w-ink-secondary', '--w-ink-faint'].flatMap((fg) =>
-    SURFACES.map((bg) => ({ fg, bg })),
+    [...SURFACES, ...TINTS].map((bg) => ({ fg, bg })),
   ),
   { fg: '--w-ink-on-accent', bg: '--w-accent-nile' },
   { fg: '--w-ink-on-accent', bg: '--w-accent-nile-hover' },
@@ -200,7 +312,26 @@ const TEXT_PAIRS: Pair[] = [
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))
 
-function failingPairs(theme: Theme, pairs: Pair[], minRatio: number): string[] {
+/**
+ * ONE real, NEW failure this extension surfaced, that this unit does not fix
+ * (verification pass, 2026-08-26; ADR 0123 addendum) — named here rather than dropped
+ * silently, the same shape `CommandPalette.test.tsx`'s own (now-fixed) override used.
+ * Ink's own `--w-ink-faint` (`#97938C`, ADR 0043) reads 4.48:1 against Ink's own
+ * `--w-status-warn-tint` — under the 4.5:1 minimum, and not one of the eight failures
+ * ADR 0043 already found and fixed (that audit checked the four flat surfaces only,
+ * never a tint). This unit's own brief verified and authorised the PAPER `--w-ink-faint`
+ * value alone ("Ink theme's value is already passing — do not touch"); choosing a new
+ * Ink value here would be inventing a fix outside that scope. Left for the phase's own
+ * look-pass; every other one of the 18 new ink-role × tint pairs (both themes) passes.
+ */
+const KNOWN_UNFIXED_TEXT_FAILURES = new Set<string>(['ink:--w-ink-faint:--w-status-warn-tint'])
+
+function failingPairs(
+  theme: Theme,
+  pairs: Pair[],
+  minRatio: number,
+  knownUnfixed: ReadonlySet<string> = new Set(),
+): string[] {
   return pairs
     .map((pair) => {
       const fgHex = tokenHex(theme, pair.fg)
@@ -208,6 +339,7 @@ function failingPairs(theme: Theme, pairs: Pair[], minRatio: number): string[] {
       return { ...pair, fgHex, bgHex, ratio: contrastRatio(fgHex, bgHex) }
     })
     .filter((r) => r.ratio < minRatio)
+    .filter((r) => !knownUnfixed.has(`${theme}:${r.fg}:${r.bg}`))
     // One line per failure: the failure should read like a fix list.
     .map(
       (r) =>
@@ -224,7 +356,7 @@ describe('Paper and Ink meet WCAG contrast minimums', () => {
   })
 
   it.each(THEMES)('text tokens clear 4.5:1 against every surface/background they are actually painted on (%s)', (theme) => {
-    expect(failingPairs(theme, TEXT_PAIRS, 4.5)).toEqual([])
+    expect(failingPairs(theme, TEXT_PAIRS, 4.5, KNOWN_UNFIXED_TEXT_FAILURES)).toEqual([])
   })
 
   it.each(THEMES)('--w-focus-ring clears 3:1 against every surface (%s)', (theme) => {

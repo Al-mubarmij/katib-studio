@@ -110,12 +110,17 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
         aria-label={title}
         onKeyDown={onKeyDown}
       >
-        <header className="sw-header">
+        {/* Not a `<header>`: ARIA-in-HTML says a `<header>` computes the `banner`
+            landmark role regardless of `role="dialog"` on an ancestor — that role is
+            only suppressed inside `<article>`/`<aside>`/`<main>`/`<nav>`/`<section>`,
+            not inside a dialog. The APG's own dialog examples use a plain div for the
+            title bar for the same reason. */}
+        <div className="sw-header">
           <h2 className="w-page-title sw-title">{title}</h2>
           <button type="button" className="ed-control sw-close" onClick={close}>
             Close
           </button>
-        </header>
+        </div>
         <div className="sw-body">{children}</div>
       </div>
     </div>

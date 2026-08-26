@@ -121,7 +121,7 @@ export function ScreenNotesView({
   return (
     <div className="dl-view">
       <header className="dl-head">
-        <h2 className="w-page-title dl-head__title">{node.label}</h2>
+        <h1 className="w-page-title dl-head__title">{node.label}</h1>
         <p className="w-meta dl-head__meta">
           {notes.length} {notes.length === 1 ? 'entry' : 'entries'}{' '}
           <HelpLink topic={kind === 'quote-card' ? 'deliverable.quote-card' : 'deliverable.lower-third'} />
@@ -299,9 +299,9 @@ export function ScreenNotesView({
             decoration on a row. */}
         {shown && (
           <aside className="dl-preview" aria-labelledby="dl-note-preview-label">
-            <h3 className="w-view-title dl-preview__title" id="dl-note-preview-label">
+            <h2 className="w-view-title dl-preview__title" id="dl-note-preview-label">
               Preview
-            </h3>
+            </h2>
             {/* Which entry it is drawing, said in the entry's own words — the same line
                 the shorts preview carries, so two previews in one view name their
                 subject the same way. */}

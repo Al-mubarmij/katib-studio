@@ -537,7 +537,7 @@ export function PublishView(props: PublishViewProps) {
   return (
     <div className="pb-view">
       <header className="pb-head">
-        <h2 className="w-page-title pb-head__title">Hand off</h2>
+        <h1 className="w-page-title pb-head__title">Hand off</h1>
         <p className="w-meta pb-head__meta">
           <Bidi>{projectTitle}</Bidi>
         </p>
@@ -591,9 +591,9 @@ export function PublishView(props: PublishViewProps) {
           ADR 0024 refused the same shape for titles). The head says either that nothing
           would stop it or how many things would, in words. */}
       <section className="pb-preflight" aria-labelledby="pb-preflight-title">
-        <h3 className="w-view-title pb-preflight__title" id="pb-preflight-title">
+        <h2 className="w-view-title pb-preflight__title" id="pb-preflight-title">
           Before you hand off
-        </h3>
+        </h2>
         {preflight.findings.length === 0 ? (
           <p className="w-note pb-preflight__clear">
             Nothing here would stop the folder being written.
@@ -625,9 +625,9 @@ export function PublishView(props: PublishViewProps) {
           are readiness conditions; the writer's own material is a choice, covered by
           "held back" above, not a gap here. */}
       <section className="pb-list pb-checklist" aria-labelledby="pb-checklist-title">
-        <h3 className="w-view-title pb-list__title" id="pb-checklist-title">
+        <h2 className="w-view-title pb-list__title" id="pb-checklist-title">
           What’s ready
-        </h3>
+        </h2>
         <p className="w-note pb-folder__label">
           One row for each thing the folder can hold, and whether{' '}
           <Bidi>{doc.title || 'this document'}</Bidi> has it yet.
@@ -659,9 +659,9 @@ export function PublishView(props: PublishViewProps) {
           the item list below already uses. */}
       {projectDocuments.length > 1 ? (
         <section className="pb-list pb-scope" aria-labelledby="pb-scope-title">
-          <h3 className="w-view-title pb-list__title" id="pb-scope-title">
+          <h2 className="w-view-title pb-list__title" id="pb-scope-title">
             Which documents
-          </h3>
+          </h2>
           <p className="w-note pb-folder__label">
             The whole job, or one document out of it. Each one gets its own folder inside.
           </p>
@@ -702,9 +702,9 @@ export function PublishView(props: PublishViewProps) {
       ) : null}
 
       <section className="pb-list" aria-labelledby="pb-list-title">
-        <h3 className="w-view-title pb-list__title" id="pb-list-title">
+        <h2 className="w-view-title pb-list__title" id="pb-list-title">
           What goes in
-        </h3>
+        </h2>
         <p className="w-note pb-folder__label">
           {projectDocuments.length > 1
             ? 'The same choice applies to every document you hand off.'
@@ -739,9 +739,9 @@ export function PublishView(props: PublishViewProps) {
           if (items.length === 0) return null
           return (
             <div className="pb-folder" key={folder.name}>
-              <h4 className="w-row-title pb-folder__name">
+              <h3 className="w-row-title pb-folder__name">
                 <code>{folder.name}/</code>
-              </h4>
+              </h3>
               <p className="w-note pb-folder__label">{folder.label}</p>
               <ul className="pb-items">
                 {items.map((item) => {
@@ -786,7 +786,7 @@ export function PublishView(props: PublishViewProps) {
         })}
 
         <div className="pb-folder pb-folder--never">
-          <h4 className="w-row-title pb-folder__name">Never in the folder</h4>
+          <h3 className="w-row-title pb-folder__name">Never in the folder</h3>
           <ul className="w-note pb-never">
             {recipe.neverIncluded.map((entry) => (
               <li key={entry.label}>

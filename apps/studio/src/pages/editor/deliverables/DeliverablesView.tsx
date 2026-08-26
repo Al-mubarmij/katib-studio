@@ -234,7 +234,7 @@ function Head({
 }) {
   return (
     <header className="dl-head">
-      <h2 className="w-page-title dl-head__title">{title}</h2>
+      <h1 className="w-page-title dl-head__title">{title}</h1>
       {helpTopic ? (
         <p className="w-meta dl-head__meta">
           <HelpLink topic={helpTopic} />
@@ -583,9 +583,9 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
       <header className="dl-head">
         {/* The header IS the honesty. Whoever opens this must read "Untimed draft"
             before they read a single caption line (ADR 0004). */}
-        <h2 className="w-page-title dl-head__title">
+        <h1 className="w-page-title dl-head__title">
           {node.label} <span className="w-stamp dl-head__stamp">Untimed draft</span>
-        </h2>
+        </h1>
         <p className="w-meta dl-head__meta">
           {cues.length} {cues.length === 1 ? 'caption' : 'captions'} · longest line{' '}
           {longestCaptionLine(cues)} characters <HelpLink topic="deliverable.captions" />
@@ -1407,7 +1407,7 @@ function Shorts({
                   onClick={() => setPreviewId(row.sectionId)}
                 >
                   <div className="dl-short__head">
-                    <h3 className="w-subject dl-short__title">
+                    <h2 className="w-subject dl-short__title">
                       <button
                         type="button"
                         className="dl-locator"
@@ -1415,7 +1415,7 @@ function Shorts({
                       >
                         <Bidi>{row.sectionTitle}</Bidi>
                       </button>
-                    </h3>
+                    </h2>
                     {/* The script read at this format's speaking pace, for THIS section
                         alone — the same clock the status bar and the chapters read, never
                         a measurement of a recording that does not exist (ADR 0030). */}
@@ -1438,9 +1438,9 @@ function Shorts({
 
           {current && (
             <aside className="dl-preview" aria-labelledby="dl-sframe-label">
-              <h3 className="w-view-title dl-preview__title" id="dl-sframe-label">
+              <h2 className="w-view-title dl-preview__title" id="dl-sframe-label">
                 Preview
-              </h3>
+              </h2>
               {/* ADR 0024's rule, applied again: the frame SAYS it is a drawing. That
                   stays; why real surfaces cannot be drawn faithfully is in Help (N6). */}
               <p className="w-note dl-preview__note">

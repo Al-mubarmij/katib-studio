@@ -739,6 +739,18 @@ export function ProseCanvas({
               document, not about the manuscript view. */}
           {lineage}
 
+          {/* THE MANUSCRIPT'S OWN H1 (ADR 0123 addendum, 2026-08-26) — axe's
+              `page-has-heading-one` (a document must have exactly one, kept by
+              `LibraryPage`'s "Your projects" everywhere else) explicitly accepts a
+              screen-reader-only heading; this is that. Screen-reader-only rather than
+              printed, because `ManuscriptMasthead` already reads visually as the
+              title. A sibling of `.pc-mount` (the editor host below), never inside
+              it — ProseMirror owns that subtree's DOM and a React-rendered child
+              there would fight it for control. Reuses `.w-visually-hidden`
+              (`packages/ui/src/base.css`), the same technique `CharacterCount.tsx`'s
+              live region uses, rather than a second copy (ADR 0046). */}
+          <h1 className="w-visually-hidden">{activeDocument?.title.trim() || 'Untitled'}</h1>
+
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
               writer's cursor and its undo history, so coming back from Skim lands you
               where you left rather than at the top of a freshly built page. */}

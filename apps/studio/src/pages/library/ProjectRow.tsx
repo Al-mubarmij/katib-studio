@@ -81,9 +81,9 @@ export function ProjectRow({
             aria-label="Project name"
           />
         ) : (
-          <h3 className="w-subject project-name" onDoubleClick={rename.start}>
+          <h2 className="w-subject project-name" onDoubleClick={rename.start}>
             <Bidi>{project.title}</Bidi>
-          </h3>
+          </h2>
         )}
 
         {/* The facts a chooser row carries, in plain words: what kind of production

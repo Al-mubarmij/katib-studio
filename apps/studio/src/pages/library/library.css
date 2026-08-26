@@ -241,8 +241,26 @@
     transform var(--w-motion-overlay) var(--w-motion-easing);
 }
 
+/*
+ * A TRANSLUCENT wash used to sit here — `color-mix(in srgb, var(--w-accent-nile) 18%,
+ * transparent)` — which composites over whatever is BEHIND the button (the page,
+ * `--w-surface-page` #F6F3EC) rather than over the button's own resting tint. Measured
+ * (verification pass, 2026-08-26; ADR 0123 addendum): that composites to #E7D2C8, and
+ * the `.w-note` caption inside this button (`--w-ink-faint`) read only ~3.9:1 on it —
+ * under 4.5:1, even with the fixed, lighter `--w-ink-faint` this same pass landed.
+ *
+ * Fixed the way the RESTING background above is already built — an OPAQUE
+ * `color-mix(in oklab, …, var(--w-surface-card))`, `--w-accent-nile-tint`'s own form —
+ * one step stronger than rest's 12%. Computed, not guessed (a small node script using
+ * the WCAG luminance formula plus a CSS-Color-4 oklab mix, verified against Björn
+ * Ottosson's own published oklab worked example first): the ink-faint text stays
+ * readable only up to ~13.3% before it drops under 4.5:1 again — the accent itself is
+ * dark and saturated, so a stronger wash closes the gap fast. 13% clears it at a
+ * computed 4.53:1 (`#F3E2DA`), a real step up from the resting 12% (`#F4E4DC`) with a
+ * safe margin above the minimum.
+ */
 .new-start__primary:hover {
-  background-color: color-mix(in srgb, var(--w-accent-nile) 18%, transparent);
+  background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
 }
 
 .new-start__primary:active {

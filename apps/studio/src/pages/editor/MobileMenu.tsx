@@ -166,7 +166,10 @@ export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
             aria-label="Menu"
             onKeyDown={trapTab}
           >
-            <header className="mobile-menu__head">
+            {/* Not a `<header>`: ARIA-in-HTML says a `<header>` computes the `banner`
+                landmark role regardless of `role="dialog"` on an ancestor (StudioWindow
+                carries the same fix, same reasoning). */}
+            <div className="mobile-menu__head">
               <span className="mobile-menu__grabber" aria-hidden="true" />
               <h2 className="mobile-menu__title">Menu</h2>
               <button
@@ -178,7 +181,7 @@ export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
               >
                 <CloseIcon size={18} />
               </button>
-            </header>
+            </div>
             <div className="mobile-menu__body">
               {menus.map((menu) => (
                 <div key={menu.id} className="mobile-menu__group">

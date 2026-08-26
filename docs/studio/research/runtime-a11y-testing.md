@@ -67,6 +67,81 @@ Deque's report also states axe-core deliberately excludes cases that would be fa
 
 **Real-project triage practice, confirmed from axe-core's own documented impact taxonomy** ([dequelabs/axe-core#2798](https://github.com/dequelabs/axe-core/issues/2798) and the wider ecosystem's own docs, e.g. Cypress's accessibility docs) — axe assigns every violation an **impact**: **critical** (blocks a core task — missing button label, keyboard trap, empty link), **serious** (contrast, missing form labels), **moderate** (misplaced ARIA, redundant landmark), **minor** (edge-case/convention). The commonly-cited real-project practice is **fail CI on critical+serious, track moderate/minor** (the `skipFailures`-plus-impact-filter pattern named directly in Cypress's own docs for exactly this staged-adoption reason) — but this studio's own precedent (`app/e2e/wp0-a11y.spec.ts`) already fails on **any** violation (`expect(results.violations).toEqual([])`), zero exceptions, which is the stricter and simpler rule to carry forward rather than introduce a new triage tier this repo has never used.
 
+## Verification pass, 2026-08-26 — the disabled rules read against axe-core 4.13's own source, not assumed
+
+_Findings from the dedicated verification pass behind ADR 0123's addendum ("the verified
+violations, fixed") — a re-check, against `axe-core@4.13.0`'s own source and open
+upstream issues, of exactly which of `testA11y.ts`'s four disabled rules are real gaps
+versus documentation. Kept ALL findings this pass turned up, not only the ones a fix
+needed (CLAUDE.md's research-corpus rule)._
+
+**The tag boundary axe's own `AxeBuilder`/`axe.run` tag system draws, and why it matters
+for what a "clean" scan proves.** `landmark-one-main`, `page-has-heading-one`, and
+`region` are tagged `best-practice` in axe-core's own rule metadata — NOT any of the
+`wcag2a`/`wcag2aa`/`wcag21a`/`wcag21aa`/`wcag22aa` tags. This repo's own `app/e2e/
+wp0-a11y.spec.ts` (§4 above) already scopes its `AXE_TAGS` to that WCAG-only list, which
+means the landmark/region family was never going to be gated by unit 4's real-browser
+pass either — a decision this studio is now making explicitly (ADR 0123 addendum) rather
+than by omission. Separately, axe-core's own `passForModal: true` option (set on several
+rules including the heading/landmark family) makes a rule report a PASS unconditionally
+the moment any element with a visible `aria-modal="true"` exists in the scanned tree —
+so a scan taken WHILE a dialog is open proves nothing about these rules either way,
+whatever their tag. Both facts together mean: a runtime-axe suite that opens its dialogs
+before scanning (as this studio's does) was already structurally unable to catch a real
+landmark/region defect through these three rules, tag or no tag — reinforcing rather than
+weakening the case for `testA11y.ts`'s decision to disable them explicitly and rely on
+source-level review (ADR 0046) plus the human look-pass for this class instead.
+
+**`scrollable-region-focusable` — real, upstream-acknowledged, NOT one of `testA11y.ts`'s
+four disabled rules, and NOT fixable by a jsdom rule override.** The rule's own mechanism
+checks for a scrollable element (an ancestor chain carrying `overflow: auto`/`scroll` and
+a scrollable overflow) that is TABBABLE (reachable by Tab) but not natively FOCUSABLE
+(would not take `element.focus()` without an explicit `tabindex`) — the two are different
+axe-core internal predicates, and the rule fires when a container scrolls but nothing
+inside it is a real tab stop reachable independent of scroll position. Two open upstream
+issues confirm this is exactly this studio's shape, not a jsdom artifact: **dequelabs/
+axe-core#4914** reproduces the identical failure against the APG's OWN reference menu-
+button example — a scrolling menu whose items are not native tab stops, literally this
+codebase's `.ed-menu-drop` (`max-block-size` + `overflow-y: auto`, roving `tabindex="-1"`
+items) — and **#4830** is the maintainers' own acknowledgment that the rule needs review
+for exactly this pattern, including a maintainer-posted `disableRules(['scrollable-
+region-focusable'])` snippet as the interim answer for real projects hitting it. One
+exemption already built into the rule matters here too: `isComboboxPopup` exempts a
+scrollable region whose owning input carries `role="combobox"` with `aria-expanded` — the
+command palette's `.cmdk-list` qualifies (`CommandPalette.tsx`'s `role="combobox"` input),
+so the palette was never going to trip this rule regardless of unit 3's fix. A `role="menu"`
+drop (`MenuBar.tsx`, `ContextMenu.tsx`) can never qualify for that exemption — combobox and
+menu are different APG patterns — so those stay a real, acknowledged, upstream gap. This
+is the per-scan `disableRules` unit 4's e2e config carries (ADR 0123 addendum), cited to
+#4914/#4830 rather than silently added.
+
+**`region`'s own `regionMatcher` — confirms `testA11y.ts`'s existing citation, adds the
+dialog-specific half.** Beyond issue #3416 (already cited in §3 above, the fragment-scan
+false positive), the rule's `regionMatcher` carries its OWN deliberate exemption for an
+element inside an open dialog — dequelabs/axe-core issue **#2556** documents this as
+intentional: content inside a `role="dialog"`/`role="alertdialog"` (or an element it
+labels via `aria-modal`) is not required to sit in a landmark region, because a dialog is
+its own self-contained unit, not a slice of the page's regions. This is a second,
+independent reason `region` would have stayed quiet around this studio's own dialogs even
+before considering the fragment-scan issue — belt and suspenders, not one root cause.
+
+**`aria-required-children`'s `reviewEmpty` exemption — why unit 1's empty-palette finding
+was real rather than a false positive, and why the fix had to be structural.** The rule's
+own `reviewEmpty` config marks certain empty ARIA containers (an empty `role="listbox"`
+among them) as `needsReview` rather than an outright violation — BUT only when the
+container is truly empty of ANY content. A text node child (`CommandPalette.tsx`'s old
+"No matching commands" `<div>` rendered INSIDE the `role="listbox"` div) defeats that
+exemption outright: the listbox is no longer empty, it has one child, and that child
+carries no `role="option"` — so the rule reports a real violation, not a reviewable
+maybe. `role="presentation"` on the note does not help either — it does not change
+whether the listbox itself has a conforming child, only how that child announces. This is
+why the fix (moving the note OUTSIDE the listbox and hiding the listbox itself while
+empty) is the APG's own collapse pattern, not an ARIA attribute tweak: **cmdk** (the
+library this palette's classnames echo but does not import) renders its own "no results"
+text INSIDE its listbox and would fail this same rule if scanned; **VS Code's Quick Open**
+was checked directly (its own DOM, not assumed) and puts the "No matching results" row
+OUTSIDE the listbox, which is the precedent this fix transcribes.
+
 ## For this studio — what this settles
 
 1. **Component-level gate**: call `axe-core` directly (`axe.run(container, { rules: { region: { disabled: true }, 'landmark-one-main': { disabled: true }, 'page-has-heading-one': { disabled: true } } })`) against the rendered fragment — no `vitest-axe`/`jest-axe` dependency needed, avoiding an unmaintained-fork risk for a permanent per-commit gate step. `color-contrast` needs the SAME manual disable jest-axe applies invisibly, since jsdom has no layout engine (confirmed already by this studio's own `testBrowserGaps.ts` header, which independently documents "jsdom... has no layout engine" for an unrelated reason — the same fact, arrived at twice).
