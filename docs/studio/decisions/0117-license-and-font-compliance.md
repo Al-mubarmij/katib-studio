@@ -34,7 +34,11 @@ is the one shipped:
    contradicting each other. Copyright line: **"Copyright (c) 2026 Monzir Bashir"** — the
    owner's name as derived from their account identity; **the spelling and the whole
    posture are open to owner override** (swapping this file for any other license is a
-   one-commit change and no code depends on it).
+   one-commit change and no code depends on it). **Owner decision, 2026-08-26 (same
+   day):** the line now reads "Copyright (c) 2026 Monzir Zaroug (Monzir Bashir)" — the
+   owner's formal name for the legal notice, with the known-as name (their public
+   identity and handle) in parentheses; the legal notice anchors on the formal name,
+   attribution surfaces stay free to use the known-as name.
 2. **`"license": "UNLICENSED"`** in the five workspace manifests (root,
    `apps/studio`, `packages/core`, `packages/packs`, `packages/ui`) — npm's own
    documented value for "no rights granted", machine-readable by tooling and license

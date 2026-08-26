@@ -27,9 +27,10 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 The launch-hygiene phase (ADR 0116) had a directive to decide from research without
 prompting, so ADR 0117 shipped the researched fit for "closed-but-showable": an explicit
 "All Rights Reserved" `LICENSE` + `"license": "UNLICENSED"` in the five workspace
-manifests. Two things are the owner's to confirm or change: **(a)** the copyright line
-reads "Copyright (c) 2026 Monzir Bashir" — the name as derived from the account
-identity; correct the spelling/form if wanted (one line in `LICENSE`). **(b)** the whole
+manifests. **(a) ANSWERED 2026-08-26:** the owner supplied both names (formal: Monzir
+Zaroug; known as: Monzir Bashir) and the line now reads "Copyright (c) 2026 Monzir
+Zaroug (Monzir Bashir)" — formal name anchors the legal notice, known-as in parentheses
+(ADR 0117, dated note). Still open: **(b)** the whole
 posture is swappable in one commit if the owner ever wants to grant something
 (evaluation-use, source-available, open-core) — the landscape is already mapped in
 `research/source-available-licensing.md`, so that decision needs no new research.
