@@ -255,3 +255,90 @@ about ADR 0029, outside what a menu-naming survey can settle, and is left to the
 as this section's own honest boundary.
 
 Checked 2026-08-27.
+
+---
+
+## Third pass, 2026-08-27 — the build-wave grounding: single-item submenus, and the
+## blank-named-version default
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G1 and §G5. Two small, targeted
+verifications the second pass did not need, checked directly against primary/near-primary
+sources rather than re-derived.
+
+### (a) Microsoft's own minimum for using a submenu at all — confirmed verbatim, and the
+### remedy when a group would drop to one item
+
+The Win32 UX guide page already cited above (`learn.microsoft.com/.../cmd-menus`) was
+re-fetched in full 2026-08-27 for this exact clause, which the earlier passes summarized
+but never quoted. Under "Submenus," it lists, among the reasons to **consider** a
+submenu: **"The submenu would have three or more items."** Read together with "Avoid
+using submenus unnecessarily" and "Don't put frequently used menu items in a submenu"
+(same page), the plain implication for a submenu that would hold FEWER than three is
+the reverse: **collapse it.** The page's own worked example for a menu-item NAME
+elsewhere on the same page — "in the Insert menu category, use Text, Table, and Picture
+instead of Insert text, Insert table, and Insert picture" (omit the verb that repeats
+the category) — is the same move one level up: when a submenu would carry a single row,
+name that row directly at the parent level rather than opening a menu to reveal one
+choice. Checked 2026-08-27.
+
+**Applied to `File ▸ Add document ▸`:** today this submenu lists one row per Format
+(five rows: Video script, Short, Newsletter, Thread, Article), all but one of them
+permanently greyed by the one-Script cap or by having no legitimate from-scratch use
+(§G5 of the grounding spec). Gating the list down to only the Format(s) that declare
+themselves creatable from scratch (§G5's own data flag) drops it to ONE live row —
+below Microsoft's own three-item floor for keeping a submenu at all. The evidenced form
+is therefore not "a shorter submenu" but no submenu: a single direct File-menu row named
+for the one thing it makes ("Add a Short"), the same collapse the guide's own Insert-menu
+example performs.
+
+### (b) Scrivener's own Back Up submenu, confirmed as a real nested structure — not a
+### flat row
+
+`local-first-data-safety.md` §3 already named **"File ▸ Back Up ▸ Back Up Now"** as the
+real precedent for this studio's `file.backupNow` row, but had not confirmed the
+SUBMENU's other rows. Confirmed 2026-08-27 (two independent secondary sources
+corroborating the same structure — Literature & Latte's own backup documentation is
+paywalled/app-only and could not be fetched directly this pass, so this is search-
+aggregated at moderate confidence, not a primary-source quote): Scrivener's **File ▸
+Back Up ▸** submenu holds **Back Up Now** (an immediate run of the automatic, rotating,
+chosen-folder backup — `local-first-data-safety.md`'s own already-CONFIRMED mechanism)
+and **Back Up To…** (a separate, manual, pick-a-location-fresh export, distinct from the
+standing automatic mechanism). **This is a real, load-bearing structural fact for §G1**:
+Scrivener does not put "Back Up Now" as a flat File-menu row beside Save/Duplicate/
+Export — it nests the WHOLE backup family one level down, under one submenu label,
+which is both (i) the standard's own remedy for "don't stack near-synonymous rows
+directly beside each other" (the OS X Lion Save/Duplicate lesson, above) and (ii) exactly
+the ≤7-per-group discipline the same page states, applied to the File menu's own
+save-family cluster.
+
+### (c) The blank-named-version default, confirmed at the primary/near-primary level
+
+Grounds `build-wave-grounding-2026-08-27.md` §G4(ii) — whether "Untitled draft" (ADR
+0134's fallback for `file.lockDraft`'s now-renamed "Name this draft…" field) matches a
+real precedent, or whether the family's real default is a timestamp instead.
+
+- **Scrivener — CONFIRMED, and it is NOT a timestamp.** A live Literature & Latte forum
+  thread, titled by its own poster **"Option to allow changing default Untitled Snapshot
+  Title"** (`forum.literatureandlatte.com`, fetched 2026-08-27), states the exact default
+  wording Scrivener gives an un-named snapshot: **"Untitled (Status)"** — the word
+  "Untitled" plus the document's current Status value in parentheses (the poster's own
+  examples: "Untitled (First Draft)", "Untitled (Second Draft)"). A second, independent
+  description (search-aggregated, corroborating rather than primary) puts it as "a title
+  of 'Untitled' with your status for that document in brackets" — same shape, described
+  independently. **This settles the question the original grounding brief raised
+  ("if the convention is a timestamp, say so"): it is not a timestamp family, it is an
+  "Untitled" family**, with a qualifier appended (Scrivener's is the document's editorial
+  Status; this studio's own fallback is bare "Untitled draft", with no equivalent
+  Status concept to append) — so ADR 0134's choice is the SAME family as the one real,
+  checked precedent, not a divergence from it, though the precedent's own qualifier
+  does not transfer (this studio has no per-document Status field to echo).
+- **Google Docs — MIXED, not confirmed either way.** "Name current version"
+  (`alicekeeler.com/2018/11/25/google-docs-name-this-version`, fetched 2026-08-27)
+  describes the ACT of typing a custom name but does not state, and this pass could not
+  independently confirm, what (if anything) Docs stores when a writer opens the dialog
+  and submits without typing — whether the field simply cannot be submitted blank,
+  whether it silently falls back to a timestamp, or something else. Left open rather
+  than guessed at; the Scrivener precedent above is the one that actually answers the
+  question the grounding brief raised.
+
+Checked 2026-08-27.

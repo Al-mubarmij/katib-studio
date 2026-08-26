@@ -184,3 +184,41 @@ cited there from Excalidraw's own shipped code) should cover.
   serializer happened to be extended first.
 
 Checked 2026-08-27.
+
+---
+
+## Second pass, 2026-08-27 — the build-spec verification: the `docx` package's own RTL
+## API, named and checked for a real, dated gap
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G6's Arabic/RTL obligation —
+this studio's manuscript is bidi by construction (ADR 0053 and the whole RTL corpus),
+so an export feature that cannot carry direction correctly is not a smaller version of
+the feature, it is a different, unusable one for half the studio's own content.
+
+**CONFIRMED, the real, named API — `ParagraphOptions.bidirectional: boolean`** (the
+`docx` package, `dolanmiu/docx`, checked directly against its own GitHub source and
+docs, 2026-08-27): setting `bidirectional: true` on a paragraph is the package's own
+documented mechanism for a right-to-left paragraph, matching the same `w:bidi` OOXML
+property Word itself writes for an RTL paragraph.
+
+**CONFIRMED, a real, dated, currently-open gap the build must plan around, not
+discover later**: a live GitHub issue on the same repository, **`dolanmiu/docx#3419`**,
+"[Bug] RTL text alignment not applied correctly in generated documents" (fetched
+2026-08-27), reports that setting `bidirectional: true` alone switches the paragraph's
+DIRECTION correctly but leaves the text LEFT-aligned rather than right-aligned — the
+reporter's own words. **The evidenced mitigation, until upstream fixes it**: pair
+`bidirectional: true` with an explicit `alignment: AlignmentType.RIGHT` on the same
+paragraph, rather than relying on `bidirectional` to imply alignment. This is a real,
+citable, testable obligation for the export feature's own test suite — an Arabic-script
+`.docx` export must be opened (or its XML inspected for `w:bidi` AND `w:jc
+w:val="right"` together) and checked, not assumed correct because `bidirectional` was
+set.
+
+**For PDF**, the print-stylesheet route (§b, first pass) inherits whatever `dir`/CSS the
+studio's own screen already gets right for RTL (the RTL corpus's own already-confirmed
+`>`-mirrors-automatically and logical-CSS findings apply unchanged to `@media print`);
+a client-side PDF library route would need the SAME kind of direct verification this
+pass just did for `docx` — not assumed from the library's English-first examples — if
+that route is ever chosen over print-stylesheet.
+
+Checked 2026-08-27.

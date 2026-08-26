@@ -32,3 +32,78 @@ Prompted by the owner's report that the Prompter and Materials toggles are "down
 but NEITHER has a status-bar toggle to REOPEN it once collapsed — the owner's "down / inside panels" report is accurate for what exists, though for a more specific reason than placement alone: Prompter's own lens (`TeleprompterLens.tsx`) carries Play/Back-to-top/size controls but has no exit control of its own at all (`TeleprompterLens.tsx:243-330` checked in full — nothing closes the lens except the status-bar toggle, which the owner correctly reads as "low"), and Materials DOES carry its own in-panel "Close" button in its pane header (`materials/MaterialReader.tsx:887-894`, `aria-label="Close the materials pane"`) in addition to its status-bar toggle — genuinely two different close routes, the owner's "inside panels" half. Navigator and Properties, by contrast, have an in-panel CLOSE but no persistent, always-visible way to REOPEN outside the View menu — the asymmetry Materials/Shelf/Findings/the five lenses do not share.
 
 Against the confirmed pattern (one cluster, internal order tracking panel position — Xcode's own left/middle/right, Final Cut's own left-sidebar/right-inspector split): the owner's two suggestions land on the correct side of the precedent even though no surveyed tool spreads one cluster across the two far edges of the window the way "the bar's other end" might first suggest. **Properties replacing Findings** — taking the cluster's existing right-most slot — matches Xcode's right-button-for-the-right-panel order exactly, and Findings does not lose reachability: `View ▸ Review writing` already opens the same shelf tab (ADR 0033 §3), so it keeps a second entry point, the same "one fact, several entries" shape as everything else surveyed above. **A Navigator toggle joining the SAME cluster at its LEFT-most slot** (before Focus) reads as "added to the existing one-slot cluster, ordered to match Navigator's own left position" — the Xcode/Final Cut precedent — rather than as a second cluster at the status bar's opposite end, which no surveyed tool does and which would also collide with ADR 0013's six-slot cap a second way (the format/save-state/clocks/length/target group already owns that end).
+
+---
+
+## Third addendum, 2026-08-27 — "go there from anywhere": does a real view-switcher ever
+## grey itself based on the CURRENT view, and is a view-switch the same kind of control
+## as a panel-toggle?
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G3, on the owner's "the view
+buttons need to be accessed from everywhere, not only when the script is the view."
+Checked directly against the two real bottom/header view-rail precedents this corpus
+already cites for a different reason (`export-destinations-and-primary-actions.md`).
+
+**CONFIRMED, and unanimous across both re-checked precedents: a persistent view rail's
+own buttons are never greyed by the view currently showing — pressing one always GOES
+there.** DaVinci Resolve's bottom page bar (Media/Cut/Edit/Fusion/Color/Fairlight/
+Deliver) is, by construction, the thing that IS each page's entry point — there is no
+state in which "Deliver" is unavailable because you happen to be on "Edit"; clicking it
+always switches. Premiere's header tabs (Import·Edit·Export) behave identically — Export
+is "a full-screen MODE, not a dialog," reached by clicking its tab from Edit and left by
+clicking Edit's tab back, with neither tab ever disabled by the other being active
+(`export-destinations-and-primary-actions.md`, already in this corpus, re-read for this
+question rather than re-fetched). **No source in either entry, or found newly this pass,
+documents a persistent view-rail button that greys itself because its own view is not
+the one currently showing** — that would be a contradiction in terms for a control whose
+entire job is switching TO that view.
+
+**This is a genuinely different behavioural CONTRACT from a panel toggle**, and the
+studio's own code already draws the line correctly in one place and not in another
+(cross-checked against `EditorPage.tsx`, 2026-08-27): the Materials toggle
+(`toggleBesidePane`) and the Navigator/Properties toggles never grey while a project
+view (Brief/Packaging/Deliverables) is showing — the code's own comment states why:
+"MATERIALS DOES NOT GREY... `toggleBesidePane` clears the project view on its way, so
+asking for the pane from inside Packaging takes you back to the script and opens it
+beside the writing. It always does what it says." That IS the go-there contract, already
+correctly built for three of the status bar's ten controls. The SIX read lenses (Focus,
+Skim, Shorts, Coverage, Teleprompter, Preview), by contrast, grey with
+`NEEDS_MANUSCRIPT_WHY` the instant a project view is up — the code's own comment gives
+the reason ("each one changes how the MANUSCRIPT is drawn... here they would sit live
+over a Brief, flipping state with nothing visible happening") — which is a real, honest
+reason for the CURRENT implementation (a lens is wired as a property of the manuscript's
+rendering, not as a place to go), but it is not the shape a real view-switcher takes,
+and it is the literal, reproducible mechanism behind the owner's complaint.
+
+**The evidenced fix is not "remove the grey" in isolation — it is making the six lenses
+behave like `toggleBesidePane` already does**: pressing a lens button while a project
+view is showing should CLEAR the project view (return to the manuscript) and then apply
+the lens, the same two-step "go there" the Materials toggle already performs. This needs
+no new external precedent — the correct shape is already shipped, once, on a sibling
+control in the exact same cluster; the fix is extending an already-correct pattern to
+five/six more buttons, not inventing one.
+
+**The second half of the owner's ask — Brief/Packaging/Deliverables/Hand off
+"on the bottom bar" too — surfaces a real, separate, architectural gap, not a design
+question.** Checked directly against the registry (`commands.ts`, 2026-08-27): the six
+lenses are real commands (`view.lens.*`), each reachable from the View menu, the status
+bar AND the command palette — ADR 0013's one-wiring-seam rule, working as designed. The
+three project views (`brief` / `packaging` / `deliverables`) are **not commands at
+all** — `setProjectView` is local `EditorPage` state, set only from `onClick` handlers
+inside the Navigator tree (`grep`, 2026-08-27: zero `menu:`-bearing commands set it).
+Hand off is the one project-adjacent surface that IS already a registry command
+(`file.publish`, reachable from the File menu and the project bar's own trailing
+control) — so it already satisfies "from everywhere" in the sense the six lenses do not.
+**Putting Brief/Packaging/Deliverables on a bottom bar is therefore gated on giving each
+one a real registry command first** (`view.brief`, `view.packaging`,
+`view.deliverables` or equivalent, each gated on the same per-project-type data that
+already decides whether the Navigator tree shows the row at all — `briefProfile`,
+`deliverablesProfile`) — the same "one fact, one wiring seam" move ADR 0013 already
+requires, applied to a surface that skipped it. Once each is a command, it is eligible
+for the SAME never-greyed, go-there cluster the six lenses are being fixed to join,
+because by the evidence above a project-view command and a lens command are the SAME
+kind of thing (both are "switch what the centre pane shows"), which is the case for
+folding them into one undifferentiated view-switching group rather than two separately-
+designed mechanisms.
+
+Checked 2026-08-27.

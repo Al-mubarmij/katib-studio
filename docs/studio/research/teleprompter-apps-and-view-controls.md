@@ -409,4 +409,62 @@ matching units. This single change fixes both the "Play does nothing on a short
 section/script" bug AND the "last line never reaches the cue line" defect the lead-in/
 lead-out shape exists to prevent — both are the same missing padding, not two bugs.
 
+---
+
+## Eighth pass, 2026-08-27 — an AUDIT of what shipped from the seventh pass: does the
+## countdown's PAUSE glyph match a real convention, or was it invented past the grounding?
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G4(i). ADR 0132 §2 shipped:
+"While the 3-2-1 runs, the button shows the pause glyph and `aria-pressed` is on — the
+way a player shows pause while it buffers." **This pass checked that stated analogy
+against real sources and it does not hold — the shipped choice is a THIRD option the
+seventh pass's own grounding never offered, and the nearest real convention points the
+other way.**
+
+**What the seventh pass (T1(a), `owner-feedback-grounding-2026-08-27.md`) actually said,
+re-read verbatim:** *"Keep 'Starting…' as the one legitimate text state (no icon
+precedent found for a countdown in any player checked) — or show the countdown numeral
+itself, matching the on-stage countdown."* Two options were offered — keep the text, or
+show the numeral — and the grounding said plainly it found **no icon precedent for a
+countdown** at all. Showing the PAUSE icon during the countdown is a third path the
+grounding never named and never checked.
+
+**Checked directly, 2026-08-27:** the real convention for a player's transport control
+during a "the content is not yet playing but something is happening" state is a
+**loading spinner, not the pause icon** — search-aggregated across multiple current UI
+engineering sources on video-player buffering states (checked 2026-08-27): "the standard
+convention is to replace the Play button with a spinner"; "a player can be both playing
+and paused simultaneously... using a spinner instead of a pause button makes this
+distinction clear to users"; the guidance is explicit that a spinner communicates "the
+delay is due to content loading" as opposed to a state the user chose, which a pause
+glyph would imply. **Video.js's own architecture corroborates this from the code side**:
+it ships a *separate* `vjs-loading-spinner` component, distinct from `PlayToggle` (the
+same component this studio's own `PlayTriangleIcon`/`PauseIcon` pair was transcribed
+from, per the seventh pass above) — buffering is its own element, never a repurposed
+state of the play/pause button. **No source found in this pass, or in the original
+Elgato Prompter search this pass re-ran, documents a countdown-before-recording
+control showing the PAUSE glyph** — Elgato's own help pages (`help.elgato.com`, fetched
+2026-08-27) describe Play/Pause/chapter-navigation hotkeys but say nothing about the
+control's face during a pre-roll countdown specifically.
+
+**Verdict: the "like a player buffering" analogy in ADR 0132 §2 is NOT supported by the
+real convention it invokes — the real convention for buffering is a spinner, a THIRD
+glyph, not a repurposed pause icon — and it is not one of the two options the pass it
+cites actually grounded.** The one thing the shipped choice gets right, independently
+of the analogy: `aria-pressed` on during the countdown is defensible on its own terms
+(the second press cancels the start, so the control genuinely is in an "on" state), but
+the PAUSE GLYPH specifically is an invented third path.
+
+**Corrected form, from the two options the seventh pass actually found evidence for**:
+show the **countdown numeral itself** on the button face during the 3-2-1 (the seventh
+pass's own second-choice, which doubles as the on-stage countdown the lens already
+draws, so it needs no new number) — the closer of the two to what a viewer would
+recognize (a timer running down before something starts, not a control in a paused
+state), and it keeps `aria-pressed="true"` for the cancel-reads-as-stopping behaviour
+ADR 0132 correctly wanted. "Starting…" as plain text (the seventh pass's other option)
+remains the fallback if a numeral-on-glyph face is not practical to build. Neither
+matches "the pause icon."
+
+Checked 2026-08-27.
+
 Checked 2026-08-27.

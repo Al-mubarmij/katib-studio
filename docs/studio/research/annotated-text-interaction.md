@@ -556,3 +556,34 @@ sense-for-sense from Scrivener's own document terminology — is an owner naming
 resolved here) — the same shape this corpus already resolved once for "emphasis."
 
 Checked 2026-08-27.
+
+---
+
+## Addendum, 2026-08-27 — a build-wave AUDIT check: "quiet ink" vs. the marker's own accent
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G4(iii). **Two things worth
+recording plainly before anyone builds this badge.**
+
+**Nothing has shipped on the canvas yet.** ADR 0133 and OPEN-QUESTIONS §A17 (both
+2026-08-27) are explicit and current as of this check (`git log`, re-verified): the
+confirmation-toast half landed; the persistent section-heading badge is DEFERRED,
+waiting on the owner's "Promise" naming call above. There is no "ink" build on disk to
+audit — only a recorded PLAN.
+
+**And the recorded plan already answers the ink-vs-accent question, the other way.**
+Both ADR 0133 ("in its own accent colour... the `.pc-marker` role-marker family") and
+this entry's own "Extended 2026-08-27" section directly above ("a small ACCENT word...
+in the same family as the role marker but its own accent") say accent, not ink — because
+the shape being extended, `.pc-marker`, IS an accent-coloured small-caps word by design
+(`canvas.css:109-145`, re-confirmed this pass): it is the studio's OWN real precedent for
+marking a section-level status word, and it does not use quiet ink for that job anywhere
+today. A muted-ink treatment for the SAME kind of fact (a section-level status word) has
+no shipped precedent in this codebase to point to, and none of the real tools this file
+already surveyed for click/attach behaviour (Docs, Word, Notion, Confluence, Scrivener,
+Ulysses, Final Draft) marks a section-level status with quiet body-coloured text either —
+every one either uses a distinctly-coloured marker, a margin icon, or a persistent tint,
+never plain ink matching the surrounding prose. **If a future pass builds the badge in
+quiet ink, that would be a departure from the plan already recorded twice, not a
+continuation of it — flagged here so it is caught before it ships, not audited after.**
+
+Checked 2026-08-27.

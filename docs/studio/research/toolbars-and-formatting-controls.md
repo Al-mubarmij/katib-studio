@@ -293,3 +293,94 @@ this pass only confirms the toolbar is the wrong surface, not that a slash menu 
 only right one.
 
 Checked 2026-08-27.
+
+---
+
+## Seventh pass, 2026-08-27 — when a real tool makes the TOOLBAR the action home, what
+## does it carry, and how does overflow work?
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G2, on the owner's "all actions
+should be in the toolbar." This pass asks the question straight: in the tools already
+surveyed here, when does the toolbar carry MORE than pure character formatting, and what
+is the shape of "more" — is it everything, or a bounded set with an overflow route?
+
+### What the already-surveyed toolbars carry BEYOND formatting, re-read for this question
+
+- **Google Docs' single persistent toolbar** (first pass, above) already carries, past
+  the formatting cluster: **Insert link, Add comment** — object-creation/reference
+  actions sitting directly in the one formatting bar, no tab switch needed. This is the
+  studio's own nearest toolbar precedent for "insert cluster beside formatting," and the
+  shipped `FormattingToolbar.tsx` already matches it exactly (marks, then Link, then
+  Comment, per its own header comment, "Google Docs' arrangement").
+- **Word's ribbon** genuinely does split by TAB, confirmed again from the first pass:
+  Home carries formatting only; Insert (a **different tab**, not a different area of the
+  same bar) carries object-creation — Table, Pictures, Shapes, Link, Comment, Header/
+  Footer, Text Box, Symbol; Review carries Comments/Track Changes. Word's own answer to
+  "make the toolbar the action home" is not one bar with everything on it — it is
+  SEVERAL bars (tabs), each scoped to one activity, switched by clicking the tab label.
+  This is a real, citable divergence from a single do-everything bar, not a smaller
+  version of Docs' shape.
+- **Final Draft's floating/relocating toolbar** (third pass, above): B/I/U/Strikethrough
+  plus an Element selector — nothing else. The genre's own closest comparator carries the
+  SMALLEST action set of anything surveyed, not the largest.
+- **TipTap's Simple Editor template**, **Lexical's playground toolbar** (third pass,
+  above): both real, shipped, "the toolbar is the action home" reference UIs for their
+  engines, and both stop at formatting + a bounded Insert dropdown (Lexical) or a Link
+  popover (TipTap) — neither lists every possible editor command as a toolbar button.
+  Lexical's own "Insert" dropdown is itself an OVERFLOW mechanism: a single toolbar
+  button that opens a list of less-frequent insertable objects, rather than one button
+  per object.
+
+### The overflow/"more" convention, checked directly (new to this corpus)
+
+**CONFIRMED, a real, named, actively-documented design-system pattern** — PatternFly's
+own published Toolbar and Overflow-menu guidelines (`patternfly.org/components/
+overflow-menu` and `.../toolbar`, fetched 2026-08-27): a responsive toolbar keeps a
+SMALL set of primary actions always visible and moves the rest into an overflow control
+once the available width is exceeded, explicitly naming the trigger as either a
+double-chevron (`»`) or a kebab (⋮) icon — "avoid having more than [a few] actions fully
+displayed within a toolbar... reserve the rest for an overflow menu." This is the
+general, cross-vendor shape of what the brief called "the '…' overflow chevron
+convention": a real, standard mechanism for "more actions live behind one button," not
+an invented affordance.
+
+### Reading this against the sixth pass's own finding, immediately above
+
+The sixth pass (this same file, "where a low-frequency INSERT action belongs") already
+established, from Word's and Docs' OWN Insert-menu-plus-shortcut convention for a
+point-insert action (footnote, comment): **a toolbar is for high-frequency, reached-
+for-constantly actions; a low-frequency insert-a-marker action does not belong there in
+ANY toolbar surveyed, including Docs' own generous one.** That finding is not
+overturned by this pass — it is sharpened. Every real "action home" toolbar checked
+across both passes, from Docs' single bar to Word's tabbed ribbon to Lexical's
+playground, draws the SAME line: formatting (universal) plus a SMALL, bounded set of
+frequently-reached-for object/reference actions (link, comment — near-universal;
+occasionally image/table) sit in the toolbar directly; everything else that is real but
+occasional (footnotes, less-common inserts, markers) lives in a menu, a keyboard
+shortcut, or — where the toolbar itself is the OFFICIAL home for an occasional action —
+behind a bounded overflow control, never as its own permanently-visible button.
+
+### The honest tension this pass exists to name
+
+**The owner's literal words — "all actions should be in the toolbar" — read as
+"every command the registry has should be a toolbar button." No tool surveyed across
+seven passes of this corpus does that, and the evidence above says plainly why: Word
+tabs its ribbon rather than listing everything in one bar; Docs, TipTap and Lexical each
+stop at formatting plus a small, bounded insert cluster; Final Draft (the genre's own
+closest comparator) carries the SMALLEST set of any tool checked; and every toolbar wide
+enough to need one uses an overflow control rather than an ever-growing row of buttons.**
+The evidenced form of "the toolbar is the action home" is: (1) formatting, always
+visible; (2) a small, bounded, high-frequency insert/reference cluster, always visible,
+matching what this studio's toolbar already ships (Link, Comment); (3) an overflow
+control — a single button, PatternFly's own named pattern — for the REST of the
+registry's actions that are real, useful, and belong to "things you do to this
+document," reached in ONE more click rather than a menu detour; and (4) actions that are
+rare enough that even overflow is the wrong home (breath mark, pronunciation, DNT — the
+sixth pass's own finding) keep their menu-row-plus-shortcut, unmoved. This is a
+REFINEMENT of the owner's directive against real evidence, not a rejection of it — every
+studio action becomes reachable from the toolbar (directly, or one overflow-click away),
+which is the underlying intent the words point at; what the evidence refuses is a
+toolbar so long it stops reading as one bar, which no real tool in seven passes of this
+survey ships.
+
+Checked 2026-08-27.
