@@ -73,3 +73,42 @@ owner saw.
   reproduced as reported; the padding defect is the confirmed structural failure that
   presents that way. If the owner still sees a dead Play in a fresh tab after this,
   that is a new report against a now-pinned baseline.
+
+## Addendum 2026-08-27 — the Safari stall: the retired hypothesis was right, in the browser the probes never ran
+
+**The report.** After the transport unit landed, the owner reported: "the prompter
+works in chrome but not in safari." That is the new report the honest-limit line above
+anticipated — and it names the missing variable in the whole diagnosis: the browser.
+
+**The mechanism.** The play loop advanced the scroll by reading it back from the DOM:
+`scroller.scrollTop += (now - last) * pxPerMs`. At reading pace that per-frame delta
+is well under 1px. Chrome stores fractional scroll offsets, so the tiny additions
+accumulate — which is exactly why four real-Chromium probes (commit `0350097`) could
+not reproduce a stall and the sub-pixel hypothesis was retired. Safari rounds
+`scrollTop` to whole pixels on write and read, so the read-modify-write rounds back to
+its starting value every frame and the scroll never moves. The hypothesis was correct;
+the probes only ever ran it in the engine that cannot exhibit it.
+
+**The fix.** The loop now keeps its position as a LOCAL float and assigns it, never
+reading it back: `position` starts at `scroller.scrollTop`, each frame runs
+`position = min(distance, position + (now − last) × pxPerMs)` then writes
+`scroller.scrollTop = position`, and the end check reads `position`, not the DOM. This
+is the real prompter engines' own shape — Cuevora and Eyevinn (the corpus's cited
+scroll engines, `research/video-player-and-preview-patterns.md` §7) both drive
+position as their own accumulated delta-time variable. One exception, because only
+the WHEEL pauses playback (the lens's "any manual interaction wins" rule has no
+scroll-event pause, so a scrollbar drag would otherwise be snapped back by the float):
+when the DOM position has drifted from the loop's own float by more than
+`MANUAL_SCROLL_EPSILON_PX` (2px — more than Safari's rounding can explain), the loop
+adopts the reader's position and reads on from there. The step arithmetic is
+`playheadStep()` in `teleprompterView.ts`, unit-tested including a simulated
+integer-rounding DOM; `e2e/teleprompter.spec.ts` additionally pins the SUB-PIXEL
+regime (two 1-second samples must advance by >5px and <200px), so a future
+"just scroll faster" change cannot mask this stall class.
+
+**The honest verification limit.** Real Safari cannot be driven by this repo's
+harness: Playwright's WebKit is Apple's engine, not the Safari app
+(`playwright.config.ts`'s own header states it, per ADR 0126) — and that WebKit build
+passed the spec even BEFORE this fix, so it demonstrably does not share the Safari
+app's rounding. The closing verification is therefore the OWNER's next try in real
+Safari, stated plainly rather than implied covered.

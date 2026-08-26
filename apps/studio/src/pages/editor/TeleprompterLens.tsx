@@ -44,6 +44,7 @@ import {
   lineHeightOf,
   measureChOf,
   playSeconds,
+  playheadStep,
   sectionIndexAt,
   sizePxOf,
   speedFactor,
@@ -438,6 +439,18 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
    * pixels-per-second knob — which is also how every prompter R10 cites sets its speed.
    * The speed multiplier (§1) scales that rate and nothing else; `seconds` stays the
    * honest total, so the readout's wpm figure is untouched.
+   *
+   * THE POSITION IS A LOCAL FLOAT, never read back from the DOM (ADR 0132 addendum).
+   * At reading pace the per-frame delta is well under 1px, and Safari rounds
+   * `scrollTop` to whole pixels on write and read — so the old
+   * `scrollTop += delta` read-modify-write rounded back to its starting value every
+   * frame and the scroll never moved in real Safari. Chrome keeps fractional offsets,
+   * which is why the stall never reproduced in the Chromium diagnosis probes. The
+   * step arithmetic (float accumulation, the end clamp, and the one manual-scroll
+   * exception a scrollbar drag needs, since only wheel pauses playback) is
+   * `playheadStep` in teleprompterView.ts, unit-tested there — the same accumulated
+   * delta-time shape the corpus's cited scroll engines run (Cuevora, Eyevinn —
+   * research/video-player-and-preview-patterns.md §7).
    */
   useEffect(() => {
     if (!playing) return
@@ -450,12 +463,16 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
       return
     }
     const pxPerMs = (distance / (seconds * 1000)) * speedFactor(speedId)
+    let position = scroller.scrollTop
     let last: number | null = null
     let frame = 0
     const step = (now: number) => {
-      if (last !== null) scroller.scrollTop += (now - last) * pxPerMs
+      if (last !== null) {
+        position = playheadStep(position, scroller.scrollTop, now - last, pxPerMs, distance)
+        scroller.scrollTop = position
+      }
       last = now
-      if (scroller.scrollTop >= distance - 1) {
+      if (position >= distance - 1) {
         setPlaying(false)
         return
       }

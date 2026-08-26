@@ -8,6 +8,7 @@ import {
   SIZE_MIN_PT,
   SIZE_STEP_PT,
   SPEEDS,
+  MANUAL_SCROLL_EPSILON_PX,
   clampSizePt,
   clockAt,
   currentLineIndex,
@@ -15,6 +16,7 @@ import {
   lineHeightOf,
   measureChOf,
   playSeconds,
+  playheadStep,
   sectionIndexAt,
   sizePxOf,
   speedFactor,
@@ -76,6 +78,39 @@ describe('the live clock is derived from the same pace, never a second stopwatch
     // A fraction outside 0..1 is clamped, so the clock never goes negative or past the end.
     expect(clockAt(total, 1.4)).toEqual({ elapsed: 120, remaining: 0 })
     expect(clockAt(total, -0.2)).toEqual({ elapsed: 0, remaining: 120 })
+  })
+})
+
+describe('the playhead is a float the loop owns, so integer scrollTop cannot stall it (ADR 0132 addendum)', () => {
+  it('accumulates sub-pixel steps even when the DOM rounds every write to a whole pixel', () => {
+    // The Safari stall, in miniature: 100 frames advancing 0.4px each. The DOM hands
+    // back a FLOORED copy of whatever was last written (Safari rounds scrollTop on
+    // write and read); the old `scrollTop += delta` shape rounded back to its start
+    // every frame and never moved. The float accumulator must reach ~40px anyway.
+    let position = 0
+    for (let i = 0; i < 100; i += 1) {
+      const domScrollTop = Math.floor(position) // what Safari would report back
+      position = playheadStep(position, domScrollTop, 16, 0.025, 10_000) // 16ms × 0.025px/ms = 0.4px
+    }
+    expect(position).toBeCloseTo(40, 5)
+  })
+
+  it('treats sub-epsilon DOM drift as rounding, not as the reader scrolling', () => {
+    // Safari reports 100 for a written 100.7 — within the rounding epsilon, so the
+    // loop keeps its own float rather than adopting the rounded value.
+    expect(playheadStep(100.7, 100, 16, 0.025, 10_000)).toBeCloseTo(101.1, 5)
+    expect(MANUAL_SCROLL_EPSILON_PX).toBe(2)
+  })
+
+  it('adopts a genuine manual scroll — the scrollbar drag the wheel-pause never sees', () => {
+    // The reader dragged the scrollbar from ~100 to 400: the DOM has moved further
+    // than rounding can explain, so the reader's position wins and the read goes on
+    // from there.
+    expect(playheadStep(100.7, 400, 16, 0.025, 10_000)).toBeCloseTo(400.4, 5)
+  })
+
+  it('clamps at the end of the scrollable distance', () => {
+    expect(playheadStep(9_999.9, 9_999, 16, 10, 10_000)).toBe(10_000)
   })
 })
 

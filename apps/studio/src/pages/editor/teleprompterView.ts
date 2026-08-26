@@ -193,6 +193,40 @@ export function clockAt(totalSeconds: number, fraction: number): { elapsed: numb
 }
 
 /**
+ * How far the DOM's scroll position may drift from the play loop's own float before it
+ * counts as the READER scrolling rather than browser rounding. Safari rounds
+ * `scrollTop` to whole pixels on write and read (at most ~1px of drift a frame); a
+ * scrollbar drag moves many pixels at once.
+ */
+export const MANUAL_SCROLL_EPSILON_PX = 2
+
+/**
+ * ONE frame of Play (ADR 0132 addendum): the playhead is a FLOAT the loop owns and
+ * assigns to the DOM — never read back from it. At reading pace the per-frame delta is
+ * well under 1px, and Safari rounds `scrollTop` to whole pixels on write and read, so
+ * a read-modify-write of `scrollTop` itself rounds back to its starting value every
+ * frame and the scroll never moves. (Chrome keeps fractional offsets, which is exactly
+ * why the stall never reproduced in the Chromium diagnosis probes.) Cuevora and
+ * Eyevinn — the corpus's cited scroll engines,
+ * research/video-player-and-preview-patterns.md §7 — drive position as their own
+ * accumulated delta-time variable the same way. The one exception: when the DOM has
+ * moved further than rounding can explain (a scrollbar drag — the one manual path the
+ * lens's wheel-pause never sees), the reader's own position wins and the float adopts
+ * it before stepping on.
+ */
+export function playheadStep(
+  position: number,
+  domScrollTop: number,
+  dtMs: number,
+  pxPerMs: number,
+  distance: number,
+): number {
+  const from =
+    Math.abs(domScrollTop - position) > MANUAL_SCROLL_EPSILON_PX ? domScrollTop : position
+  return Math.min(distance, from + dtMs * pxPerMs)
+}
+
+/**
  * Which section (0-based) sits at the reading line, given each block's top edge in the
  * same coordinate space as `readingY`: the LAST block whose top has passed the line.
  * Clamps to the first block before any block's top has crossed it.

@@ -73,6 +73,18 @@ reading-line padding (F1) — the confirmed structural defect that presents as "
 does nothing" — is in: the feed starts on the cue line, the last line ends on it, and
 even a one-line script has real scroll distance, all pinned in real Chromium.
 
+**► SAFARI FOLLOW-UP 2026-08-27 (ADR 0132 addendum).** The owner then reported "the
+prompter works in chrome but not in safari" — the retired sub-pixel hypothesis was
+RIGHT, in the one browser the probes never ran: Safari rounds `scrollTop` to whole
+pixels, so the loop's read-modify-write (`scrollTop += delta`, delta well under 1px at
+reading pace) rounded back to its start every frame; Chrome keeps fractions, which is
+why Chromium could never reproduce it. Fixed by keeping the play position as the
+loop's own float and assigning it (the Cuevora/Eyevinn accumulated-delta shape,
+corpus §7 of research/video-player-and-preview-patterns.md), unit- and e2e-pinned.
+Honest limit: this harness cannot drive the real Safari app (Playwright WebKit is the
+engine, not Safari — playwright.config.ts's own header), so the owner's next
+real-Safari try is the closing verification.
+
 ---
 
 ### 2. Transport buttons are words, not icons — P2 — CONVENTION

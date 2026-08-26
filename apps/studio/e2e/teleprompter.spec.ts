@@ -3,8 +3,14 @@
  * of reference/owner-feedback-2026-08-27.md). The browser pane fires zero rAF frames
  * (HANDOFF constraint 7), so scroll playback can only ever be proven here.
  *
- * What this pins: Play really scrolls at reading pace (the original diagnosis run
- * refuted a sub-pixel-stall hypothesis with exactly this flow); the lead-in padding
+ * What this pins: Play really scrolls at reading pace — including the sub-pixel
+ * regime, where the per-frame delta is under 1px. The original diagnosis run
+ * "refuted" a sub-pixel-stall hypothesis with exactly this flow, but only in
+ * Chromium, which keeps fractional scrollTop; real Safari rounds scrollTop to whole
+ * pixels and DID stall until the play loop kept its position as its own float (ADR
+ * 0132 addendum). Note the honest limit: this suite's WebKit is Playwright's build
+ * of the engine, not the Safari app (see playwright.config.ts), so a green run here
+ * is evidence, not proof, for real Safari. Also pinned: the lead-in padding
  * puts the first line ON the reading line at rest (Cuevora/Eyevinn's asymmetric
  * padding — its absence made Play a silent no-op on a short script, the confirmed
  * root of "Play does nothing"); and the transport is the icon pair with accessible
@@ -51,7 +57,20 @@ test('Play really scrolls the prompter at reading pace', async ({ page }) => {
 
   // And it keeps going — a real accumulating read, not a one-off jump.
   await page.waitForTimeout(2000)
-  expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(moved)
+  const stillMoving = await scroller.evaluate((el) => el.scrollTop)
+  expect(stillMoving).toBeGreaterThan(moved)
+
+  // The SUB-PIXEL regime pin (ADR 0132 addendum). At the default settings the honest
+  // pace advances the scroll by well under 1px a frame — the exact regime Safari's
+  // integer scrollTop rounding stalled, which the float-accumulated playhead survives.
+  // Two samples ~a second apart must show a plausibly SMALL advance: more than a few
+  // px (it moves) but far less than 200 (it is still reading pace). A "just scroll
+  // faster" hack cannot pass this and still hide a stall class; the check reads only
+  // scrollTop, so it stays engine-generic.
+  await page.waitForTimeout(1000)
+  const advance = (await scroller.evaluate((el) => el.scrollTop)) - stillMoving
+  expect(advance).toBeGreaterThan(5)
+  expect(advance).toBeLessThan(200)
 })
 
 test('the first line rests on the reading line, and even a short script has scroll room', async ({
