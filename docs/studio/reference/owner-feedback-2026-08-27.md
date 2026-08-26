@@ -49,6 +49,23 @@ line 483, the Play effect around lines 356–500).
 browser-verified at the time), ADR 0084 (size stepper). OPEN-QUESTIONS §A8 tracks three
 teleprompter follow-ups — none of them is "Play broken", so this is new.
 
+**► DIAGNOSED 2026-08-27 (real-Chromium Playwright probes, four scenarios).** The
+first hypothesis (a sub-pixel scroll stall in the play loop) is REFUTED: Play scrolls
+at reading pace in real Chromium with a long script at DPR 1 AND DPR 2, with a
+one-sentence script, and with an Arabic script. Nothing persists between sessions that
+could wedge it (all view options are session-only), and mirror is a paint-only flip.
+So "press Play, nothing scrolls" does not reproduce at HEAD in Chromium — a fresh-tab
+retry in the owner's browser is needed (a hot tab can hold a stale service-worker
+bundle), plus one detail: does the 3-2-1 countdown appear, and does the text move at
+all after it? What IS confirmed broken, from the code and CSS, and plausibly what the
+owner actually saw: **the prompter has no lead-in or lead-out** (`.tp-scroll` has only
+token padding) — at start the cue line sits over MID-script text and the opening lines
+can never be read at it, and the last screenful can never scroll up to it. That is
+"not how a prompter behaves" for anyone who knows one. Fix lands with the transport
+re-grounding unit (issues 2–4), grounded by T1(d) of the batched research pass.
+`apps/studio/e2e/teleprompter.spec.ts` now pins that Play really scrolls, in the
+real-browser suite where the pane's dead animation clock cannot lie about it.
+
 ---
 
 ### 2. Transport buttons are words, not icons — P2 — CONVENTION
@@ -393,4 +410,17 @@ forward and widening it to PDF.
 Anything discovered while working through the register above gets appended here, with
 a priority, in the same commit as the work that found it (per the owner's rule 6).
 
-- _none yet_
+- **F1. The prompter has no lead-in/lead-out padding — P2 (likely the real face of
+  issue 1).** Confirmed from `teleprompter.css:89-106`: the text starts at the top of
+  the scroll box instead of below the reading line, so the cue line shows mid-script
+  text at scroll 0, the opening lines never pass the cue position, and the final
+  screenful never reaches it. Real prompters pad both ends. Found 2026-08-27 by the
+  issue-1 diagnosis; grounding requested as T1(d); fix belongs to the transport unit.
+- **F2. A second press during the 3-2-1 countdown silently cancels it — P3.** By
+  design in `togglePlay` (`TeleprompterLens.tsx:483-497`), but nothing tells the
+  writer their impatient second click killed the start. Decide with the transport
+  unit (what real apps do is part of T1).
+- **F3. Play stops silently when there is no distance to cover — P3.** Lines 448-451:
+  `distance <= 0` flips playing off with no message (rare in practice — the feed's own
+  headers give even one sentence some scroll room — but it is the exact
+  control-does-nothing family F4/F6 exist to close). Same home as F2.
