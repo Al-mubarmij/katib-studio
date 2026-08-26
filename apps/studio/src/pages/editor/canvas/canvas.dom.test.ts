@@ -494,6 +494,73 @@ describe('the marks the canvas draws', () => {
   })
 
   /**
+   * THE PROMISE BADGE (ADR 0133 addendum; owner register issue 6, second half) — the
+   * word Setup / Payoff standing in a marked section's heading. A widget at the
+   * heading's CONTENT START, so it renders inside `.pc-heading-text` — in the heading
+   * line beside the role marker's own home — which is exactly what the placement test
+   * below pins.
+   */
+  it('shows Setup on a setup section, both words on a section that also pays off, and no counts', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        promises: [
+          // Two setups still print the ONE word — the badge states a plain fact, never
+          // a number or a score (ADR 0004).
+          { sectionId: 'a', setups: 2, payoffs: 0 },
+          { sectionId: 'b', setups: 1, payoffs: 1 },
+        ],
+      }),
+    )
+    const words = (sectionId: string) =>
+      [...editor.dom.querySelectorAll<HTMLElement>(`[data-section-id="${sectionId}"] .pc-promise`)].map(
+        (el) => el.textContent,
+      )
+    expect(words('a')).toEqual(['Setup'])
+    expect(words('b')).toEqual(['Setup', 'Payoff'])
+    // The placement itself: inside the heading line, in the heading's own text span.
+    const badge = editor.dom.querySelector('[data-section-id="a"] .pc-promise')
+    expect(badge?.closest('.pc-heading')).not.toBeNull()
+    expect(badge?.parentElement?.classList.contains('pc-heading-text')).toBe(true)
+  })
+
+  it('a section with no promise mark shows no badge — and a new mark draws one', () => {
+    const { view: editor, box } = mount(
+      chromeWith({ promises: [{ sectionId: 'a', setups: 0, payoffs: 0 }] }),
+    )
+    expect(editor.dom.querySelector('.pc-promise')).toBeNull()
+    box.current = { ...box.current, promises: [{ sectionId: 'a', setups: 1, payoffs: 0 }] }
+    editor.dispatch(editor.state.tr)
+    expect(editor.dom.querySelector('[data-section-id="a"] .pc-promise')?.textContent).toBe('Setup')
+  })
+
+  it('takes the badge press to its SECTION — and never moves the caret', () => {
+    const opened: string[] = []
+    const { view: editor } = mount(
+      chromeWith({
+        handlers: { ...handlers, onOpenPromises: (sectionId) => opened.push(sectionId) },
+        promises: [{ sectionId: 'b', setups: 0, payoffs: 1 }],
+      }),
+    )
+    const badge = editor.dom.querySelector<HTMLElement>('.pc-promise')
+    expect(badge).not.toBeNull()
+    // The plain accessible name the a11y gate holds the button to.
+    expect(badge?.getAttribute('aria-label')).toBe('Payoff — open the Promises card')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    badge?.dispatchEvent(event)
+    expect(opened).toEqual(['b'])
+    // Prevented, so reaching for the badge cannot throw the caret out of a sentence.
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('the per-section promise counts ride the redraw fingerprint', () => {
+    const before = chromeWith({ promises: [{ sectionId: 'a', setups: 1, payoffs: 0 }] })
+    const afterSetup = chromeWith({ promises: [{ sectionId: 'a', setups: 2, payoffs: 0 }] })
+    const afterPayoff = chromeWith({ promises: [{ sectionId: 'a', setups: 1, payoffs: 1 }] })
+    expect(chromeSignature(before)).not.toBe(chromeSignature(afterSetup))
+    expect(chromeSignature(before)).not.toBe(chromeSignature(afterPayoff))
+  })
+
+  /**
    * A CLICK ON A MARKED RANGE reports the records under it (ADR 0054). jsdom cannot
    * drive ProseMirror's real mouse pipeline, so these call the plugin's own
    * `handleClick` prop with an engine-resolved position — the handler level, which is

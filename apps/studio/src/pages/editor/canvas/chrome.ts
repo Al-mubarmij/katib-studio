@@ -28,9 +28,11 @@ import {
   buildSectionTools,
   buildBreathMarkMarker,
   buildDeliveryMarker,
+  buildPromiseBadge,
   buildPronunciationMarker,
   breathMarkKey,
   deliveryMarkerKey,
+  promiseBadgeKey,
   pronunciationMarkerKey,
   sectionToolsKey,
   type SectionToolsHandlers,
@@ -148,6 +150,15 @@ export interface CanvasChrome {
    */
   breathMarks?: readonly { id: string; sectionId: string; position: number }[]
   /**
+   * The story-promise marks' canvas trace (ADR 0133 addendum) — per section, how many
+   * promises it SETS UP and how many it PAYS OFF. A SECTION-level fact, not a text
+   * range (the grounding's own finding, §T4), so it draws in the `.pc-marker` family:
+   * a small badge widget standing in the section's heading line — the word "Setup"
+   * when `setups > 0`, "Payoff" when `payoffs > 0`, both when both, nothing when
+   * neither. Populated above the canvas from the document's own promise list.
+   */
+  promises?: readonly { sectionId: string; setups: number; payoffs: number }[]
+  /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
    * to its one home — or raises its chooser when several records share the words. The
@@ -200,11 +211,14 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // The breath marks' own fingerprint (ADR 0091 piece 2): a set of ids and positions —
   // adding, removing or remapping one must redraw, the same posture pronunciation takes.
   const breathMarks = (chrome.breathMarks ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.position}`).join(',')
+  // The promise counts ride the fingerprint (ADR 0133 addendum): marking a setup or a
+  // payoff must draw its badge, and removing the last one must take it away.
+  const promises = (chrome.promises ?? []).map((p) => `${p.sectionId}.${p.setups}.${p.payoffs}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
   const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${shown}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -542,6 +556,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
 
         // ---- per-section: the tool row, the lane dim, the caret's section -----
         const caretSection = caretSectionPos(doc, state.selection.head)
+        const promiseBySection = new Map((chrome.promises ?? []).map((p) => [p.sectionId, p]))
         doc.forEach((node, offset) => {
           if (node.type.name !== 'section') return
           const id = attrString(node, 'id')
@@ -577,6 +592,35 @@ export function chromePlugin(box: ChromeBox): Plugin {
               ignoreSelection: true,
             }),
           )
+
+          // ---- the promise badges (ADR 0133 addendum) -------------------------
+          // A widget at the HEADING'S CONTENT START (`offset + 2`, side −1): the
+          // heading's contentDOM is `.pc-heading-text`, so the badge renders inside
+          // it at the start of the line — right beside the `.pc-marker` the schema's
+          // toDOM draws outside it, with no positioning CSS at all. Chosen over the
+          // tool row's own spot (`offset + 1`, before the `<h2>`), which would have
+          // needed absolute positioning into a corner the tool row already claims.
+          // Same furniture posture as every widget above; the DOM placement is pinned
+          // by canvas.dom.test.ts.
+          const promise = promiseBySection.get(id)
+          if (promise) {
+            for (const kind of ['setup', 'payoff'] as const) {
+              const count = kind === 'setup' ? promise.setups : promise.payoffs
+              if (count <= 0) continue
+              decorations.push(
+                Decoration.widget(
+                  offset + 2,
+                  () => buildPromiseBadge(id, kind, chrome.handlers.onOpenPromises),
+                  {
+                    key: promiseBadgeKey(id, kind),
+                    side: -1,
+                    stopEvent: () => true,
+                    ignoreSelection: true,
+                  },
+                ),
+              )
+            }
+          }
         })
 
         if (decorations.length === 0) return null

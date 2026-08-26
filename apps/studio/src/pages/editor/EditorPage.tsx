@@ -156,6 +156,9 @@ type PropertiesRevealTarget =
   | { kind: 'runtime-target' }
   | { kind: 'comment'; id: string; sectionId: string }
   | { kind: 'source-link'; id: string; sectionId: string }
+  // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
+  // sixth caller of the one reveal seam, landing on the Promises card.
+  | { kind: 'promises'; sectionId: string }
 
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
@@ -1654,7 +1657,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const revealInProperties = useCallback((target: PropertiesRevealTarget) => {
     // The kinds that name a section pick it first, so the section-scoped Inspector is
     // showing the right section before anything is reached for (ADR 0054 §5).
-    if (target.kind === 'role' || target.kind === 'comment' || target.kind === 'source-link') {
+    if (
+      target.kind === 'role' ||
+      target.kind === 'comment' ||
+      target.kind === 'source-link' ||
+      target.kind === 'promises'
+    ) {
       setPickedSectionId(target.sectionId)
     }
     setShowProperties(true)
@@ -1686,6 +1694,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       el.select()
       return
     }
+    if (target.kind === 'promises') {
+      // The Promises card's own first control — it renders once the badge's section is
+      // picked (the card needs a selected section to offer "Mark as setup" at all).
+      const button = document.querySelector<HTMLButtonElement>('.ed-promise-add')
+      if (!button) return
+      setPropertiesReveal(null)
+      button.focus()
+      button.scrollIntoView({ block: 'nearest' })
+      return
+    }
     // runtime-target. The row is the last of the last card in a panel that scrolls
     // (~1300px down at 720p, which is the whole of C-051), so the reveal is the point
     // — `focus()` alone relies on the browser's own scrolling.
@@ -1714,6 +1732,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const editSectionRole = useCallback(
     (id: string) => revealInProperties({ kind: 'role', sectionId: id }),
+    [revealInProperties],
+  )
+
+  /**
+   * The canvas's promise BADGE, pressed (ADR 0133 addendum). A promise mark has one
+   * home — the Inspector's Promises card (ADR 0013) — so the badge reveals that card
+   * through the same one-reveal seam the role marker rides (ADR 0054), landing on its
+   * "Mark as setup" control. The badge is the way in; the card is still the place.
+   */
+  const openPromisesCard = useCallback(
+    (id: string) => revealInProperties({ kind: 'promises', sectionId: id }),
     [revealInProperties],
   )
 
@@ -3580,6 +3609,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onOpenDelivery={openShotRow}
           onOpenPronunciation={openPronunciation}
           onRemoveBreathMark={removeBreathMark}
+          onOpenPromises={openPromisesCard}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)

@@ -98,3 +98,59 @@ that set it, plus the recoloured heading hairline — with its decoration wired 
   waiting on the owner's naming call, with its build shape already grounded.
 - Register issue 6 is closed for its feedback half; its "show it on the document"
   half is tracked, not forgotten.
+
+## Addendum — 2026-08-27: the badge half ships, on the collision-free words
+
+The owner clarified register issue 6: the control they meant is the Inspector's
+Promises card, and they want the mark VISIBLE on the document. So the persistent
+trace ships now — WITHOUT waiting on §A17's word split, because the badge never
+prints the bare word "Promise" at all. It prints the feature's own shipped button
+words, **Setup** and **Payoff** (the exact labels on "Mark as setup" / "Payoff
+here"), and those two words collide with nothing in the vocabulary table. §A17's
+open question — which sense keeps the bare word, for the strip's and the feature's
+NAMES — stays open and stays the owner's call.
+
+**What ships.** A small badge in a marked section's own heading line: the word
+"Setup" when the section sets up one or more promises, "Payoff" when it pays one or
+more off, both when both, nothing when neither. No counts and no numbers — the badge
+states a plain fact, never a score (ADR 0004). Clicking it opens the Inspector's
+Promises card and lands on its "Mark as setup" control.
+
+**The precedent family, and three choices made by evidence:**
+
+1. **Placement: the heading's content start** (`chrome.ts`, a `Decoration.widget` at
+   the section's `offset + 2`, `side: -1`, with the widget furniture posture every
+   marker here takes — `stopEvent`, `ignoreSelection`, a stable per-section-per-kind
+   key). The heading's contentDOM is `.pc-heading-text`, so the badge renders inside
+   it at the start of the heading line — right beside the `.pc-marker` the schema's
+   `toDOM` draws outside it — with no positioning CSS at all. The alternative
+   (`offset + 1`, the tool row's own spot before the `<h2>`) was rejected: it would
+   have needed absolute positioning into the inline-end corner the tool row already
+   claims (the standing 10rem heading gutter). The DOM placement is pinned by
+   `canvas.dom.test.ts` (the badge's parent IS `.pc-heading-text`).
+2. **The quiet ink, not a second accent.** `.pc-promise` (`canvas.css`) is the
+   `.pc-marker` family's own small-caps caption type in `--w-ink-secondary`, because
+   `--w-accent-nile` is the role marker's claimed accent and colour is never the only
+   carrier (the Warraq law) — the WORD carries the meaning. Hover strengthens to
+   `--w-ink-primary`; focus-visible mirrors `.pc-marker`'s ring.
+3. **The click is the builder's own, not the chrome funnel's.** The role marker
+   routes through the plugin's mousedown funnel only because a node's `toDOM` has
+   nowhere to hang a listener; a widget does, so the badge follows
+   `buildDeliveryMarker`'s house pattern (`sectionTools.ts`, `buildPromiseBadge`) —
+   its own prevented mousedown, handed up as `handlers.onOpenPromises(sectionId)`.
+   The page routes it through the one reveal seam (ADR 0054), a new
+   `PropertiesRevealTarget` kind `'promises'`. The badge also carries its own `dir`,
+   so its English word cannot flip an Arabic heading's `dir="auto"` direction (the
+   confirmed leading-mention bidi hazard, `research/inline-slash-commands.md` §7).
+
+**Data flow.** `CanvasChrome.promises` — per section, `setups` and `payoffs` counts —
+folded once in `ProseCanvas` from the document's own promise list (the same
+`doc.promises` the Inspector's `openPromises`/`paidOffPromises`/`promisesSetUpIn`
+filter; a paid-off promise still counts for its setup section). The counts ride
+`chromeSignature`, so marking and unmarking redraw.
+
+**Pinned by** `canvas.dom.test.ts`: the words per section (Setup / both / none, and
+one word regardless of count), the live-box redraw, the press routing the section id
+without moving the caret, the accessible name ("Setup — open the Promises card"),
+and the signature change. The "Mark as setup" control's own pressed/count state
+remains unbuilt with §A17, as before.

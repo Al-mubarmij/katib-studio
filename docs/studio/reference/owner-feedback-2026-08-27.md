@@ -209,6 +209,14 @@ heading, and the control's own pressed/count state — is deliberately deferred 
 different things, the strip's idea/title/hook and this marks feature, and ADR 0039
 requires the split before the word goes on the canvas).
 
+**► FIXED (canvas trace) 2026-08-27 (ADR 0133 addendum).** The second half ships
+after the owner clarified they meant the Promises card and want the mark visible: a
+marked section's heading now carries the word Setup and/or Payoff — the feature's own
+collision-free button words, never the bare word — as a quiet-ink badge in the
+`.pc-marker` family, clickable through to the Inspector's Promises card. The
+bare-word "Promise" naming split (and the control's pressed/count state, which would
+print it) stays open in §A17.
+
 ---
 
 ### 7. Some menus open over the menu bar and hide it — P2 — BUG/CONVENTION

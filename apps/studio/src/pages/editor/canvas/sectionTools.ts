@@ -63,6 +63,13 @@ export interface SectionToolsHandlers {
    * canvas mounted without the provider simply has an inert mark rather than a broken one.
    */
   onRemoveBreathMark?: (id: string) => void
+  /**
+   * Take the writer to the Inspector's Promises card, from the Setup/Payoff badge in a
+   * marked section's heading (ADR 0133 addendum) — the one home a promise mark has
+   * (ADR 0013). The id is the SECTION's. Optional, so a canvas mounted without the
+   * Inspector simply has an inert badge rather than a broken one.
+   */
+  onOpenPromises?: (sectionId: string) => void
 }
 
 /**
@@ -194,6 +201,56 @@ export function buildBreathMarkMarker(id: string, onRemove?: (id: string) => voi
     // Never let the press throw the caret out of a sentence.
     event.preventDefault()
     onRemove?.(id)
+  })
+  return button
+}
+
+/** One promise badge's own widget key — per section and kind, so a badge redraws only
+ *  when its section gains or loses that kind of mark. */
+export function promiseBadgeKey(sectionId: string, kind: 'setup' | 'payoff'): string {
+  return `promise:${kind}:${sectionId}`
+}
+
+/**
+ * THE PROMISE BADGE (ADR 0133 addendum; owner register issue 6, second half).
+ *
+ * A section that carries a promise mark says so on its own heading: the word "Setup"
+ * when it sets one or more promises up, "Payoff" when it pays one or more off — the
+ * feature's own shipped button words (InspectorTab's "Mark as setup" / "Payoff here"),
+ * which is what lets the badge ship while the bare word "Promise" is still an open
+ * naming call (OPEN-QUESTIONS §A17). The WORD carries the whole meaning, in the quiet
+ * ink rather than a second accent hue: `--w-accent-nile` is the role marker's claimed
+ * accent, and colour is never the only carrier (the Warraq law).
+ *
+ * It is a real `<button>` in the `.pc-marker` family — same small-caps caption type,
+ * standing in the same heading line — and takes the writer to the Inspector's Promises
+ * card, the one home a promise mark has (ADR 0013), on the role marker's own reasoning
+ * (N1): the word that says what a section carries is exactly what a writer reaches for
+ * to see it. `tabindex="-1"` keeps it off the Tab path THROUGH the manuscript, like
+ * every other piece of furniture beside the writing. Its own `dir` keeps the English
+ * word out of the heading's `dir="auto"` first-strong scan, so a badge at the start of
+ * an Arabic heading cannot flip the whole line's direction (the confirmed @-mention
+ * bidi hazard, `research/inline-slash-commands.md` §7).
+ */
+export function buildPromiseBadge(
+  sectionId: string,
+  kind: 'setup' | 'payoff',
+  onOpen?: (sectionId: string) => void,
+): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = `pc-promise pc-promise--${kind}`
+  button.tabIndex = -1
+  button.dir = 'ltr'
+  const word = kind === 'setup' ? 'Setup' : 'Payoff'
+  button.textContent = word
+  const label = `${word} — open the Promises card`
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onOpen?.(sectionId)
   })
   return button
 }

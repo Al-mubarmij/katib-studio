@@ -77,6 +77,13 @@ small-caps accent word, click-through to the card that set it, recoloured headin
 hairline), decoration wired in `chrome.ts` beside the existing role-marker handler,
 in its own accent colour (`--w-accent-nile` is claimed by the role marker).
 
+**2026-08-27, later — the badge itself shipped (ADR 0133 addendum) without waiting on
+the split:** the owner asked for the visible mark, and the badge prints the feature's
+own collision-free button words, Setup and Payoff, never the bare word. What stays
+open here is unchanged and still the owner's call: the bare-word "Promise" split for
+the strip's and the marks feature's NAMES, with its `vocabulary.test.ts`
+`word: 'promise'` row.
+
 ### A16. The crash fallback's "clear local data and reload" escape hatch — deferred, not built (NEW, 2026-08-26)
 
 Error resilience (ADR 0128) shipped the top-level boundary transcribed from

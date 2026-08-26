@@ -146,6 +146,12 @@ interface ProseCanvasProps {
   /** Remove a breath mark directly — the mark's own home (ADR 0091 piece 2; ADR 0003). */
   onRemoveBreathMark?: (id: string) => void
   /**
+   * Take the writer to the Inspector's Promises card, from the Setup/Payoff badge in a
+   * marked section's heading (ADR 0133 addendum) — the one home a promise mark has
+   * (ADR 0013).
+   */
+  onOpenPromises?: (sectionId: string) => void
+  /**
    * A click landed on a marked range: the record(s) whose marks cover it, and where the
    * pointer was (ADR 0054). The page routes one record to its home and raises its
    * chooser for several — the canvas only reports. Optional, like `onEditRole`: without
@@ -215,6 +221,7 @@ export function ProseCanvas({
   onOpenDelivery,
   onOpenPronunciation,
   onRemoveBreathMark,
+  onOpenPromises,
   onOpenAnchoredRecords,
   marks,
   onRemove,
@@ -376,9 +383,32 @@ export function ProseCanvas({
       onOpenDelivery,
       onOpenPronunciation,
       onRemoveBreathMark,
+      onOpenPromises,
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises],
   )
+
+  // The promise marks' canvas trace (ADR 0133 addendum): how many setups and payoffs
+  // each section carries, folded once from the same `doc.promises` list the Inspector's
+  // own helpers (`openPromises` / `paidOffPromises` / `promisesSetUpIn`) filter. A
+  // paid-off promise still counts for its setup section — paying a promise off never
+  // un-marks where it was set up.
+  const promiseTrace = useMemo(() => {
+    const counts = new Map<string, { sectionId: string; setups: number; payoffs: number }>()
+    const at = (sectionId: string) => {
+      let entry = counts.get(sectionId)
+      if (!entry) {
+        entry = { sectionId, setups: 0, payoffs: 0 }
+        counts.set(sectionId, entry)
+      }
+      return entry
+    }
+    for (const promise of activeDocument?.promises ?? []) {
+      at(promise.setupSectionId).setups += 1
+      if (promise.payoffSectionId) at(promise.payoffSectionId).payoffs += 1
+    }
+    return [...counts.values()]
+  }, [activeDocument])
 
   const chrome = useMemo<CanvasChrome>(
     // A read lens replaces the page, so nothing is drawn over it while one is up.
@@ -457,6 +487,8 @@ export function ProseCanvas({
       // list, so they are read directly off the document rather than through
       // `deliverablesOf`.
       breathMarks: activeDocument?.breathMarks ?? [],
+      // The promise marks' canvas trace (ADR 0133 addendum), folded above.
+      promises: promiseTrace,
       onOpenAnchoredRecords,
     }),
     [
@@ -468,6 +500,7 @@ export function ProseCanvas({
       marks,
       onOpenAnchoredRecords,
       deliveryLabels,
+      promiseTrace,
       // The whole document, because the screen-note anchors are read through
       // `deliverablesOf` rather than off a field of their own. The repaint is still
       // guarded by `chromeSignature`, so an ordinary keystroke costs a memo and nothing
