@@ -423,3 +423,47 @@ deploy posture only; no product behavior changes. Grounded in ONE batched pass
 
 Out of scope, named: the repo split, any git-history rewrite, the product NAME/trademark
 (owner-only), and the legacy `app/` + `api/` tree itself.
+
+## Archived 2026-08-26 — the accessibility & real-browser hardening phase (shipped complete, ADRs 0122–0126)
+
+## Adopted and in build — accessibility & real-browser hardening (ADR 0122)
+
+**Goal:** close ADR 0046's own three named runtime gaps (OPEN-QUESTIONS §B6) and do the
+first REAL cross-browser acceptance of the core flow — the studio's own harness is blind
+~20 ways (HANDOFF constraint 7) and has never been the proof for timing, real keys, or
+focus. Grounded in one batched pass
+([`reference/a11y-hardening-grounding-2026-08-26.md`](reference/a11y-hardening-grounding-2026-08-26.md),
+four corpus entries). One phase; no performance or product drift.
+
+- [x] **1 · Runtime axe in the per-commit gate** (ADR 0123) — SHIPPED 2026-08-26. Direct
+  `axe.run()` over the rendered surfaces via a shared `testA11y.ts`; every real violation
+  fixed or, where structural, deferred with a named, dated override; inside `studio test`.
+  **Addendum, same date: the fix half landed** — a dedicated verification pass checked
+  every named override and dry-run finding against real WCAG math / axe-core 4.13 source
+  / upstream issues, then fixed every REAL one (the contrast token + its guard gap, the
+  hover-wash regression, the empty-listbox collapse, two dialog-header banners, the H1
+  convention, the ProjectRow heading skip, `ContextMenu`'s scroll reveal) and declined the
+  rest with a citation (`scrollable-region-focusable`, the menu bar's own landmark role).
+  See ADR 0123's own addendum section.
+- [x] **2 · Keyboard & focus** (ADR 0124) — SHIPPED 2026-08-26. The shared `useFocusTrap`
+  extracted from `StudioWindow`'s correct trap; applied to `CommandPalette` (its own
+  panel) + `MobileMenu` (its sheet, which also gained focus-return-on-close); a
+  `patterns.test.ts` row guards the pattern, proved by breaking it.
+- [x] **3 · RTL/bidi hardening** (ADR 0125) — SHIPPED 2026-08-26. Stylelint's built-in
+  `property-layout-mappings` joins the CSS law (config-only, no plugin); scoped with
+  `ignoreProperties` to the genuinely RTL-relevant half (writing-mode-only properties like
+  `width`/`overflow-x` excluded, evidence-based, same call made for the two sibling rules,
+  both run against the tree and declined — their only hits were viewport units and
+  `resize: vertical`, not RTL-relevant). One real exception found and disabled with reason
+  (`tension.css`'s exposure-lane `left:`, deliberately physical). The Arabic-title ellipsis
+  risk the grounding named was spot-checked for real: the shipped `<Bidi>` primitive
+  already handles it correctly, no fix needed.
+- [x] **4 · Cross-browser real-driver acceptance** (ADR 0126) — SHIPPED 2026-08-26. The
+  Playwright suite (chromium/firefox/webkit + Pixel-7): 54 passing — core flow with the
+  ZIP really extracted (`ditto`), full-page axe, the real keyboard walk (B3 CLOSED,
+  three engines), PWA/SW + the storage-honesty contract, the Arabic fixtures. Four real
+  defects surfaced and closed: the WebKit Tab-policy escape (→ the `inert` shell, ADR
+  0124's recorded alternative taken), the sync focus-restore racing un-inert (→ rAF
+  defer), two default-ring `<summary>` disclosures (→ the house ring); one recorded not
+  patched — Firefox scatters per-key Arabic in the canvas (OPEN-QUESTIONS B12,
+  `test.fixme` self-flags).

@@ -104,3 +104,19 @@ and stays out of scope, stated rather than implied covered.
   reasoning).
 - No product behavior changes except where a verified violation requires one; each such
   change is recorded in its unit's ADR.
+
+## Addendum — 2026-08-26: phase complete
+
+All four units shipped the same day, each its own gated commit: ADR 0123 (+ its
+verified-violations addendum), ADR 0124 (+ its `inert` addendum), ADR 0125, ADR 0126.
+The closing pass lifted the last parked residual — Ink's `--w-ink-faint` failed 4.5:1 by
+two hundredths on the warn tint once the guard learned to compute tints; `#99958E` clears
+every Ink surface and tint, and the known-unfixed set is empty again — and added the two
+lens scans unit 1 deferred (Preview and Teleprompter, axe-clean in all three engines).
+Final suite state: 60 passed, 1 deliberate skip (B12's self-flagging fixme).
+
+What this phase deliberately did NOT claim: WCAG conformance (axe automates ~57% of
+issues by volume and 0% of focus order/visibility — units 2/4 covered those by hand once,
+not continuously); Safari-the-app coverage (WebKit engine only); a screen-reader
+session (VoiceOver/NVDA remain the owner-scheduled human pass); and B12's fix (upstream-
+suspected, recorded with its isolation matrix rather than patched by invention).

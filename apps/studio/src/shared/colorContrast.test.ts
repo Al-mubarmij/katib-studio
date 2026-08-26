@@ -312,19 +312,13 @@ const TEXT_PAIRS: Pair[] = [
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))
 
-/**
- * ONE real, NEW failure this extension surfaced, that this unit does not fix
- * (verification pass, 2026-08-26; ADR 0123 addendum) — named here rather than dropped
- * silently, the same shape `CommandPalette.test.tsx`'s own (now-fixed) override used.
- * Ink's own `--w-ink-faint` (`#97938C`, ADR 0043) reads 4.48:1 against Ink's own
- * `--w-status-warn-tint` — under the 4.5:1 minimum, and not one of the eight failures
- * ADR 0043 already found and fixed (that audit checked the four flat surfaces only,
- * never a tint). This unit's own brief verified and authorised the PAPER `--w-ink-faint`
- * value alone ("Ink theme's value is already passing — do not touch"); choosing a new
- * Ink value here would be inventing a fix outside that scope. Left for the phase's own
- * look-pass; every other one of the 18 new ink-role × tint pairs (both themes) passes.
+/*
+ * Empty since 2026-08-26 (the phase's closing pass lifted the one entry it ever held:
+ * Ink's `--w-ink-faint` on `--w-status-warn-tint`, 4.48:1, fixed at the token —
+ * base.css #97938C → #99958E). The mechanism stays: a KNOWN failure gets a NAMED,
+ * dated entry here rather than a silent skip, and an empty set is the healthy state.
  */
-const KNOWN_UNFIXED_TEXT_FAILURES = new Set<string>(['ink:--w-ink-faint:--w-status-warn-tint'])
+const KNOWN_UNFIXED_TEXT_FAILURES = new Set<string>([])
 
 function failingPairs(
   theme: Theme,

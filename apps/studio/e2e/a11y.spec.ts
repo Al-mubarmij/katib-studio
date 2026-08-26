@@ -77,6 +77,29 @@ test('Hand off surface is axe-clean', async ({ page }) => {
   await expectClean(page, 'Hand off')
 })
 
+// The two lens scans are separate tests on purpose: the palette's command list is
+// CONTEXTUAL (a lens already open changes which rows exist), so each starts clean.
+test('Preview lens is axe-clean (deferred here by unit 1)', async ({ page }) => {
+  await newProject(page)
+  await page.keyboard.press('Meta+k')
+  await expect(page.locator('.cmdk-input')).toBeVisible()
+  await page.keyboard.type('Preview')
+  await page.getByRole('option', { name: 'Preview', exact: true }).click()
+  await expect(page.locator('.pv-stage, [class*="pv-"]').first()).toBeVisible()
+  await expectClean(page, 'Preview lens')
+})
+
+test('Teleprompter lens is axe-clean (deferred here by unit 1)', async ({ page }) => {
+  await newProject(page)
+  await page.keyboard.press('Meta+k')
+  await expect(page.locator('.cmdk-input')).toBeVisible()
+  await page.keyboard.type('Teleprompter')
+  // Two palette rows match ("Teleprompter script (.txt)" first); pick the lens row.
+  await page.getByRole('option', { name: 'Teleprompter', exact: true }).click()
+  await expect(page.locator('[class*="tp-"], [class*="prompter"]').first()).toBeVisible()
+  await expectClean(page, 'Teleprompter lens')
+})
+
 test('dark scheme editor is axe-clean (real computed contrast)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await newProject(page)

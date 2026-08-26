@@ -257,10 +257,14 @@
    * `--w-ink-faint` (#8A8680) reads 4.17:1 against `--w-surface-overlay` (#232630),
    * the lightest of Ink's four surfaces and so its hardest case, under the 4.5:1
    * text minimum. It is live in every menu, the command palette, and Help and
-   * Preferences. #97938C clears all four Ink surfaces (4.94:1 on overlay, the
-   * narrowest).
+   * Preferences. #97938C cleared all four Ink surfaces (4.94:1 on overlay, the
+   * narrowest) — and then the a11y-hardening phase's guard extension (ADR 0123
+   * addendum) computed the three TINT backgrounds too and found it 4.48:1 on
+   * `--w-status-warn-tint`, two hundredths short. #99958E (one step lighter,
+   * imperceptible) clears every Ink surface AND tint; `colorContrast.test.ts`
+   * computes all of them for real, so a third shortfall cannot ship silently.
    */
-  --w-ink-faint: #97938C;
+  --w-ink-faint: #99958E;
 
   /*
    * The depth family is ink-on-paper too, and every part of it inverts. Ground has to

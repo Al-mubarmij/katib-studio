@@ -30,10 +30,14 @@
   live-verified from the built bundle (the assessment's §11 item 2 is marked done in
   place, except the repo split, which ADR 0116 records out of scope). Its residuals are
   owner-only: the license posture/copyright name (§A15) and the product NAME question
-  (assessment §11 item 3). **Two initiatives are authorized and in build: the
-  accessibility & real-browser hardening phase** (owner directive 2026-08-26, ADR 0122 —
-  grounded, four gated units; closes OPEN-QUESTIONS §B6 and B3) **and the native
-  mobile shell** (owner directive 2026-08-25, ADR 0110) — grounded, acceptance criteria in
+  (assessment §11 item 3). **The accessibility & real-browser hardening phase is
+  COMPLETE (2026-08-26, ADRs 0122–0126)** — all four units shipped and gated, the
+  three-engine suite green (60 passing), OPEN-QUESTIONS §B6 and B3 closed; its honest
+  residuals: B12 (Firefox Arabic-typing scatter, upstream-suspected), the deliberately
+  open tree/menu/dialog/live-region canonicalization rows (ADR 0046's own reasoning),
+  and the standing human look-pass (a real VoiceOver/NVDA session, a real visual RTL
+  read) that no automated layer replaces. **One initiative remains authorized and in
+  build: the native mobile shell** (owner directive 2026-08-25, ADR 0110) — grounded, acceptance criteria in
   `reference/mobile-ux-acceptance-criteria-2026-08-25.md`, each phase a committed, gated,
   desktop-safe unit; the hard rule for every mobile unit: **desktop is untouched** (touch
   behind `pointer: coarse`, layout behind a width breakpoint), and every new mobile surface
@@ -55,6 +59,20 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
+green.** The orchestrator's closing pass over the four shipped units. What holds now:
+runtime axe INSIDE the per-commit gate (jsdom, every surface family) with the
+real-browser AxeBuilder scans in the per-phase suite; ONE focus trap (`useFocusTrap`,
+guarded by its patterns row) plus the `inert` shell taken on WebKit evidence; the
+logical-CSS law in the per-commit lint; and the Playwright three-engine acceptance —
+60 passing — that closed B3 with a real Enter in three engines and extracted the
+Hand-off ZIP with `ditto`. This pass also lifted the one parked contrast residual: Ink's
+`--w-ink-faint` → `#99958E` (was 4.48:1 on the warn tint; the guard's own computed-tint
+extension now proves every pair, and `KNOWN_UNFIXED_TEXT_FAILURES` is empty — the
+healthy state), and added the two lens scans unit 1 had deferred. Residuals live in the
+stop boundary above. Records: this entry, the roadmap flip (section archived verbatim),
+ADR 0122's closing addendum.
 
 **2026-08-26 — A11Y-HARDENING UNIT 4 SHIPPED: THE REAL-BROWSER ACCEPTANCE (ADR 0126),
 gate green + the suite itself green.** Last of the four units; built by the
