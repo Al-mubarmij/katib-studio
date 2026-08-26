@@ -98,8 +98,9 @@ focus. Grounded in one batched pass
 ([`reference/a11y-hardening-grounding-2026-08-26.md`](reference/a11y-hardening-grounding-2026-08-26.md),
 four corpus entries). One phase; no performance or product drift.
 
-- [ ] **1 · Runtime axe in the per-commit gate** (ADR 0123) — direct `axe.run()` over the
-  rendered surfaces via a shared `testA11y.ts`; every real violation fixed; inside `studio test`.
+- [x] **1 · Runtime axe in the per-commit gate** (ADR 0123) — SHIPPED 2026-08-26. Direct
+  `axe.run()` over the rendered surfaces via a shared `testA11y.ts`; every real violation
+  fixed or, where structural, deferred with a named, dated override; inside `studio test`.
 - [ ] **2 · Keyboard & focus** (ADR 0124) — the shared `useFocusTrap` extracted from
   `StudioWindow`'s correct trap; applied to `CommandPalette` + `MobileMenu` (both claim
   `aria-modal` without it); a `patterns.test.ts` row guards the pattern.

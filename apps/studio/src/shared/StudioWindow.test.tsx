@@ -14,6 +14,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { expectAxeClean } from '@/testA11y'
 import { StudioWindow } from './StudioWindow'
 
 let host: HTMLDivElement
@@ -121,6 +122,11 @@ describe('the studio window', () => {
       )
     })
     expect(document.activeElement).toBe(last)
+  })
+
+  it('is axe-clean', async () => {
+    await render()
+    await expectAxeClean(host)
   })
 
   it('dismisses on the scrim itself, and never on a click inside the panel', async () => {

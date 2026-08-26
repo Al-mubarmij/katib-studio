@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { expectAxeClean } from '@/testA11y'
 import { isPaletteShortcut } from './AppShell'
 import { commandEnabled, resolveCommands, type CommandContext } from './commands'
-import { buildCommandGroups, fuzzyMatchScore } from './CommandPalette'
+import { buildCommandGroups, CommandPalette, fuzzyMatchScore } from './CommandPalette'
 
 /**
  * `buildCommandGroups` has no opinion of its own about what a command is — it only
@@ -566,5 +569,57 @@ describe('isPaletteShortcut (⌘K / Ctrl+K DOM wiring)', () => {
   it('does not match a different letter', () => {
     const event = new KeyboardEvent('keydown', { key: 'j', ctrlKey: true })
     expect(isPaletteShortcut(event)).toBe(false)
+  })
+})
+
+/** Type into a React-controlled input the way a real keystroke would (`ProjectBar.test.tsx`'s own helper). */
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+describe('CommandPalette (ADR 0123 — runtime axe)', () => {
+  let root: Root | null = null
+  let host: HTMLDivElement | null = null
+
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+  })
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    host?.remove()
+    host = null
+    root = null
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  })
+
+  it('is axe-clean, open with results showing', async () => {
+    // A context with real, currently-runnable commands, so the panel actually lists rows
+    // rather than starting from the empty state this file checks separately below.
+    const ctx = libraryCtx({ canUndo: true, canRedo: true })
+    await act(async () => {
+      root?.render(<CommandPalette open ctx={ctx} onClose={() => {}} />)
+      await Promise.resolve()
+    })
+    await expectAxeClean(host!)
+  })
+
+  it('is axe-clean, open with a query that matches nothing', async () => {
+    const ctx = libraryCtx()
+    await act(async () => {
+      root?.render(<CommandPalette open ctx={ctx} onClose={() => {}} />)
+      await Promise.resolve()
+    })
+    act(() => type(host!.querySelector<HTMLInputElement>('.cmdk-input')!, 'zzzzqqqqxxxx-not-a-command'))
+    await expectAxeClean(host!, {
+      // empty-state listbox children — pending the phase's verification pass (ADR 0122
+      // dry run found it; do not fix silently). The `cmdk-list` keeps `role="listbox"`
+      // with no `role="option"` child while it shows "No matching commands" instead.
+      'aria-required-children': { enabled: false },
+    })
   })
 })

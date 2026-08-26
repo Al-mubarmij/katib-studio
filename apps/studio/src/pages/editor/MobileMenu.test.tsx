@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { expectAxeClean } from '@/testA11y'
 import { MobileMenu } from './MobileMenu'
 import type { MenuBarMenu } from './MenuBar'
 
@@ -85,6 +86,12 @@ describe('MobileMenu — one overflow, grouped commands from the shared model', 
     expect(heads).toEqual(['File', 'View'])
     // the submenu renders as an inline nested group with its own sub-head
     expect(dialog.querySelector('.mobile-menu__subhead')?.textContent).toBe('New')
+  })
+
+  it('is axe-clean with the sheet open', async () => {
+    mount()
+    act(() => container!.querySelector<HTMLButtonElement>('.mobile-menu__trigger')!.click())
+    await expectAxeClean(container!)
   })
 
   it('runs a command and closes; a disabled row is aria-disabled and does not run', () => {

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { captionsFromSections, chaptersTotalSeconds, frontTimes, runtimeMinutesForText, type Format, type StudioDocument } from '@katib/core'
 import { LONG_VIDEO_FORMAT, SHORT_VIDEO_FORMAT, listDeliverablesProfiles } from '@katib/packs'
+import { expectAxeClean } from '@/testA11y'
 import { PreviewLens } from './PreviewLens'
 import { cameraCutList, graphicOverlays, previewChapters, type PreviewPlayDriver } from './preview'
 
@@ -142,6 +143,11 @@ describe('PreviewLens — the fifth read lens (ADR 0074)', () => {
     expect(seek).toBeTruthy()
     expect(seek.getAttribute('aria-label')).toMatch(/seek/i)
     expect(container!.querySelector('.pv-time')?.textContent).toContain('~')
+  })
+
+  it('is axe-clean (ADR 0123)', async () => {
+    render()
+    await expectAxeClean(container!)
   })
 
   it('falls to an empty state when the script has no words', () => {

@@ -27,6 +27,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { expectAxeClean } from '@/testA11y'
 import { MenuBar, type MenuBarMenu } from './MenuBar'
 
 declare global {
@@ -308,5 +309,33 @@ describe('the roving keyboard focus reveals the row it moves to (P10, ADR 0096)'
     } finally {
       reveal.mockRestore()
     }
+  })
+})
+
+/**
+ * Runtime axe (ADR 0123). Both the bar and its two portalled surfaces (`document.body`,
+ * not `host` — `MenuDropPortal` renders outside it, the whole point of this file) get a
+ * scan: closed, with a top-level drop open, and with a submenu flyout open.
+ */
+describe('is axe-clean', () => {
+  it('with the bar closed', async () => {
+    mount(MENUS)
+    await expectAxeClean(host!)
+  })
+
+  it('with a top-level drop open', async () => {
+    mount(MENUS)
+    const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+    act(() => trigger.click())
+    await expectAxeClean(document.body)
+  })
+
+  it('with a submenu flyout open', async () => {
+    mount(MENUS)
+    const trigger = host!.querySelector<HTMLButtonElement>('.ed-menu-top')!
+    act(() => trigger.click())
+    const submenuTrigger = document.querySelector<HTMLButtonElement>('.has-sub')!
+    act(() => submenuTrigger.click())
+    await expectAxeClean(document.body)
   })
 })

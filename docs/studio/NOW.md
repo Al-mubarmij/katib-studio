@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-26)
 
-- Everything is on `main`, tree clean, full gate green: **1101 core + 1720 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1101 core + 1734 studio tests**
   · lint · build · Feature Register · a11y · `git diff --check`. Always read HEAD from
   `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -55,6 +55,23 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — A11Y-HARDENING UNIT 1 SHIPPED: RUNTIME AXE IN THE PER-COMMIT GATE
+(ADR 0123), gate green.** First of the four units (ADR 0122). A shared
+`apps/studio/src/testA11y.ts` calls `axe-core` directly (no `jest-axe`/`vitest-axe`
+wrapper — the researched call, `runtime-a11y-testing.md`), with a readable per-violation
+failure message and calls serialized against axe's own "already running" constraint.
+Four jsdom-appropriate rules disabled by default, each cited to its source
+(`color-contrast`, `region`, `landmark-one-main`, `page-has-heading-one`). Wired into
+`StudioWindow`, `CommandPalette` (renamed `.test.ts` → `.test.tsx`, its first real
+render), `MobileMenu`, `MenuBar` (bar + drop + flyout), a **new**
+`pages/editor/ContextMenu.test.tsx` (the one dialog/menu surface with no test file at
+all before this), the full editor page and library page via existing integration tests,
+and the Deliverables/Preview/Hand-off surfaces. One real, new finding —
+`LibraryPage.tsx`'s `<h1>` to `ProjectRow.tsx`'s `<h3>`, a heading skip — left for the
+phase's look-pass behind a named, dated override rather than fixed blind. Teleprompter
+deferred to unit 4 (no component-render test file exists to extend). Studio tests
+1720 → 1734. Full record: ADR 0123.
 
 **2026-08-26 — A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122), docs-only, gate
 green.** Owner directive (session goal): close ADR 0046's three named runtime gaps

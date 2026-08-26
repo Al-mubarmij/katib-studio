@@ -29,6 +29,7 @@ import {
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { expectAxeClean } from '@/testA11y'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -239,6 +240,26 @@ describe('the list of projects', () => {
     // The name is `<bdi>`-isolated, the same protection the project tree gives its rows,
     // so an Arabic title cannot drag the row's English chrome around it.
     expect(projectRows()[0]?.querySelector('.project-name bdi')?.textContent).toBe('طريق الحرير')
+  })
+
+  /**
+   * Runtime axe over the library page (ADR 0123) — the cheapest way to cover a big
+   * surface: extend a test file that already mounts it end-to-end rather than build a
+   * second harness. Scanned with real project rows on screen, the same seeded state
+   * "puts the most recently worked-on project first" already renders above.
+   */
+  it('is axe-clean with projects listed', async () => {
+    const seeded = aStudioWithWork()
+    await openTheFrontDoor(seeded.projects, seeded.documents)
+    await expectAxeClean(host!, {
+      // heading-order (moderate), found live by this test: LibraryPage.tsx:242's own
+      // `<h1>` ("Your projects") is followed directly by ProjectRow.tsx:84's `<h3>`
+      // project-name, skipping h2 — a real document-structure question (does a project
+      // row want an intervening section heading, or a plain h2?), not a one-line ARIA
+      // fix, and not something this unit's brief authorises inventing an answer to.
+      // Pending the phase's verification/look pass (ADR 0122); do not fix silently.
+      'heading-order': { enabled: false },
+    })
   })
 })
 

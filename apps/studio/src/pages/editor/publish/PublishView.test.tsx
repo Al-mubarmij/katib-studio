@@ -12,6 +12,7 @@ import {
 } from '@katib/packs'
 import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
+import { expectAxeClean } from '@/testA11y'
 import { PublishView } from './PublishView'
 
 /**
@@ -241,6 +242,11 @@ describe('the Hand off view', () => {
     expect(checkbox('brief').checked).toBe(false)
     expect(checkbox('research').checked).toBe(false)
     expect(checkbox('comments').checked).toBe(false)
+  })
+
+  it('is axe-clean (ADR 0123)', async () => {
+    render()
+    await expectAxeClean(host!)
   })
 
   it('shows the internal items rather than hiding them, and says they are yours', () => {

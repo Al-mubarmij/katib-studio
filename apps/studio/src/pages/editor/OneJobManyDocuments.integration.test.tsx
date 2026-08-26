@@ -11,6 +11,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { expectAxeClean } from '@/testA11y'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -169,6 +170,20 @@ async function openProject() {
   })
   return { documents, projects }
 }
+
+/**
+ * Runtime axe over the WHOLE editor page (ADR 0123) — the cheapest way to cover a big
+ * surface: extend a test file that already mounts it end-to-end (`EditorPage`, real
+ * `StudioProvider`, memory repositories) rather than build a second harness. Scanned at
+ * the settled point every other test in this file starts from: a real project just
+ * opened, the tree rendered, nothing mid-transition.
+ */
+describe('the editor page (ADR 0123 — runtime axe)', () => {
+  it('is axe-clean once a project is open', async () => {
+    await openProject()
+    await expectAxeClean(host!)
+  })
+})
 
 /* ---- §2  Packaging and Deliverables sit under the document they act on -------- */
 

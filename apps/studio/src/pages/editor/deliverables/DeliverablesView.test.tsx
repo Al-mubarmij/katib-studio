@@ -16,6 +16,7 @@ import {
 } from '@katib/core'
 import { LONG_VIDEO_DELIVERABLES_PROFILE } from '@katib/packs'
 import { HelpLinkProvider } from '@/shared/helpLink'
+import { expectAxeClean } from '@/testA11y'
 import { DeliverablesView } from './DeliverablesView'
 
 const NOW = '2026-08-16T00:00:00.000Z'
@@ -113,6 +114,11 @@ describe('the Deliverables overview', () => {
     )
     act(() => (rows[0] as HTMLButtonElement).click())
     expect(onOpen).toHaveBeenCalledWith('deliverable.shot-list')
+  })
+
+  it('is axe-clean (ADR 0123)', async () => {
+    render(doc(), null)
+    await expectAxeClean(host)
   })
 })
 
