@@ -66,6 +66,19 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 2 SHIPPED: THE BUNDLE BUDGET IN THE GATE
+(ADR 0129), gate green.** Second of the four units (ADR 0127), built by the
+orchestrator. `size-limit` + `@size-limit/file` (v13, the corpus entry's
+registry-checked winner over bundlewatch) as its own gate step — `pnpm --filter
+@katib/studio run size`, wired into CLAUDE.md's gate sequence right after `build`
+(vitest never builds, so a budget can never live inside `test`; spec §1.4). Three
+gzip budgets in `apps/studio/.size-limit.json`, measure-then-gate at ~10% over the
+at-adoption sizes: entry JS 380 kB (measured 346.31), all JS summed 400 kB (348.66),
+CSS 30 kB (27.06). Proved by breaking: a 300 kB entry limit exits 1, restored exits 0
+(ADR 0046's practice). Landed BEFORE the split (ADR 0130) so the split's effect is
+provable by the gate; that unit re-tightens the entry limit from its own measured
+after. No writer-facing change; studio tests unchanged at 1751. Full record: ADR 0129.
+
 **2026-08-26 — PERFORMANCE & RESILIENCE UNIT 1 SHIPPED: ERROR RESILIENCE (ADR 0128),
 gate green.** First of the phase's four units (ADR 0127). `StudioErrorBoundary.tsx` —
 the hand-rolled Excalidraw/tldraw-convergent class boundary, wrapping `main.tsx`

@@ -49,7 +49,7 @@ This is written down because it kept not happening. `NOW.md` and the Feature Reg
 **The rule, concretely:**
 
 1. **One commit per phase**, on `main` (this repository is local-only and every phase commit in its history is on `main` — do not open a branch for a phase unless the owner asks).
-2. **Commit only when the whole gate is green**, in this order, and paste nothing into the record until it is: `pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm run studio:feature-register` · `git diff --check`.
+2. **Commit only when the whole gate is green**, in this order, and paste nothing into the record until it is: `pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm --filter @katib/studio run size` (the bundle budget, ADR 0129 — needs the `build` step's fresh `dist/`) · `pnpm run studio:feature-register` · `git diff --check`.
 3. **The code and its records go in the SAME commit** — the ADR(s), `roadmap.md`, `NOW.md`, `HANDOFF.md`, the walkthrough in `reference/`, and any `FR-U###` row that moved. That is what the "same commit" wording in `NOW.md` has always meant.
 4. **The message names the phase and its ADRs**: `feat(studio): N7 — the read and the record (ADR 0035, ADR 0036)`. A fix-up pass after a review uses `fix(studio):` and names what it closed.
 5. **Never bundle two phases.** If two are somehow pending, say so plainly and commit them separately where the diff allows it; where it does not, say that too rather than presenting one commit as one phase.

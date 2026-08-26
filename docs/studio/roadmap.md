@@ -111,7 +111,7 @@ reasoning:
   propagated) — `writeProject`'s catch was quota-blind; now shares the document path's
   own quota check/message. Also closed: the Move Undo action's genuinely uncaught
   write, and Hand-off's `run()` had no catch at all. Full record: ADR 0128.
-- [ ] **2 · Bundle budget in the gate (ADR 0129)** — `size-limit` as its own gate step
+- [x] **2 · Bundle budget in the gate (ADR 0129, SHIPPED)** — `size-limit` as its own gate step
   after `build`, landed BEFORE the split so the split's effect is provable; budget set
   at measured size, re-tightened when the split lands.
 - [ ] **3 · Code-splitting + loading states (ADR 0130)** — `React.lazy` at the

@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint:css": "stylelint \"src/**/*.css\" \"../../packages/ui/src/**/*.css\"",
     "lint": "eslint . --max-warnings 0 && pnpm run lint:css",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "size": "size-limit"
   },
   "dependencies": {
     "@katib/core": "workspace:*",
@@ -31,6 +32,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^9.20.0",
     "@playwright/test": "^1.62.1",
+    "@size-limit/file": "^13.0.3",
     "@tailwindcss/vite": "^4.0.6",
     "@types/node": "^22.13.1",
     "@types/react": "^19.0.8",
@@ -44,6 +46,7 @@
     "fake-indexeddb": "^6.0.0",
     "globals": "^15.15.0",
     "jsdom": "^26.0.0",
+    "size-limit": "^13.0.3",
     "stylelint": "^17.14.1",
     "tailwindcss": "^4.0.6",
     "typescript": "^5.7.3",
