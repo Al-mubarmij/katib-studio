@@ -54,3 +54,11 @@
 .basis-card__excludes-label {
   font-weight: var(--w-weight-medium);
 }
+
+/* The disclosure's <summary> is a real Tab stop; without this it wore the browser's
+   default 1px ring — the same unit-4 real-keyboard-walk finding as the Inspector's
+   Held-beats summary (ADR 0126). The house declaration every other control carries. */
+.basis-card__trigger:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

@@ -29,9 +29,14 @@ interface MobileMenuProps {
   menus: MenuBarMenu[]
   /** Told when the sheet opens/closes, so the app-wide keyboard listener stands aside. */
   onOpenChange?: (open: boolean) => void
+  /**
+   * True while an aria-modal dialog is open over the shell (ADR 0126). Applied to the
+   * trigger BAR only — the sheet is this component's own dialog and must stay live.
+   */
+  inert?: boolean
 }
 
-export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
+export function MobileMenu({ menus, onOpenChange, inert }: MobileMenuProps) {
   const [open, setOpen] = useState(false)
   const closeRef = useRef<HTMLButtonElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -132,7 +137,7 @@ export function MobileMenu({ menus, onOpenChange }: MobileMenuProps) {
     <>
       {/* The top row, in place of the desktop menu bar — same bar material so the frame reads
           as one thing (it is the app-shell's first child on a phone, as MenuBar is on desktop). */}
-      <div className="mobile-menu__bar">
+      <div className="mobile-menu__bar" inert={inert}>
         <button
           type="button"
           className="mobile-menu__trigger"

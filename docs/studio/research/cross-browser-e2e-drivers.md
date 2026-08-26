@@ -65,3 +65,33 @@ Playwright's own Downloads doc ([playwright.dev/docs/downloads](https://playwrig
 5. **ZIP content verification is plain Node, reusing `zip.ts`'s own reader shape** — no new unzip dependency needed, consistent with the studio's existing hand-written-ZIP precedent.
 
 Checked 2026-08-26.
+
+## As shipped, and what the engines actually did — 2026-08-26 (ADR 0126)
+
+The harness went live as `apps/studio/playwright.config.ts` + `e2e/` (six specs, four
+projects, 54 passing). Engine facts measured against this entry's own predictions:
+
+- **Service workers registered and activated in ALL THREE engines** under Playwright
+  1.62 — narrower than this entry's "Chromium-only" caveat, which turns out to govern
+  Playwright's SW NETWORK-INTERCEPTION API, not in-page registration. WebKit's
+  post-reload `controller` timing is the one residual (recorded as a per-run
+  annotation, not asserted).
+- **`devices['Desktop Chrome']` pins a Windows user-agent** — and an app that maps its
+  Mod key from the platform then ignores every ⌘-chord the macOS host sends. Desktop
+  projects must take each browser's own identity; the device presets are for DEVICE
+  emulation (the Pixel-7 mobile project keeps its preset on purpose).
+- **WebKit's native Tab policy is a modality test all its own:** plain Tab visits only
+  text fields and tabindexed elements, so a keydown Tab-trap that wraps at the
+  focusable-list boundary never fires — WebKit steps around it and OUT of an aria-modal
+  dialog. The structural answer is `inert` on the background (what native
+  `<dialog>.showModal()` does), shipped in ADR 0126; and note the engine split found
+  with it: **Chromium permits `.focus()` on an element inside an `inert` subtree;
+  Firefox and WebKit refuse** — a synchronous focus-restore racing a same-commit
+  un-inert works only in Chromium. Defer restores a frame.
+- **Firefox + ProseMirror + Arabic-with-spaces scatters per-key typing** (words land
+  across section boundaries, characters drop) while a plain `<input>`, no-space Arabic,
+  English, `insertText`, Chromium and WebKit are all clean — OPEN-QUESTIONS B12, the
+  desktop sibling of the mobile entry's documented ProseMirror Android/IME mark bugs.
+  Physical-Arabic-layout reproduction UNVERIFIED (no real layout in the harness).
+- **Real implicit form submission works in all three engines** via `keyboard.press('Enter')`
+  — confirmed by closing OPEN-QUESTIONS B3 (the Lock-draft field) three ways.

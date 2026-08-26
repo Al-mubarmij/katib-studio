@@ -94,6 +94,9 @@ describe('the studio window', () => {
     expect(document.activeElement).not.toBe(opener)
     act(() => host.querySelector<HTMLButtonElement>('.sw-close')!.click())
     expect(onClose).toHaveBeenCalledOnce()
+    // The restore is deferred one frame (ADR 0126: the target is inside the `inert`
+    // shell until the close re-render commits) — flush that frame before asserting.
+    await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
     expect(document.activeElement).toBe(opener)
     opener.remove()
   })

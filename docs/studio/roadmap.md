@@ -121,9 +121,15 @@ four corpus entries). One phase; no performance or product drift.
   (`tension.css`'s exposure-lane `left:`, deliberately physical). The Arabic-title ellipsis
   risk the grounding named was spot-checked for real: the shipped `<Bidi>` primitive
   already handles it correctly, no fix needed.
-- [ ] **4 · Cross-browser real-driver acceptance** (ADR 0126) — Playwright chromium/firefox/
-  webkit: core flow with the ZIP opened for real, full-page axe, a real keyboard walk
-  (closes B3), PWA/persistence per-engine with the limits stated.
+- [x] **4 · Cross-browser real-driver acceptance** (ADR 0126) — SHIPPED 2026-08-26. The
+  Playwright suite (chromium/firefox/webkit + Pixel-7): 54 passing — core flow with the
+  ZIP really extracted (`ditto`), full-page axe, the real keyboard walk (B3 CLOSED,
+  three engines), PWA/SW + the storage-honesty contract, the Arabic fixtures. Four real
+  defects surfaced and closed: the WebKit Tab-policy escape (→ the `inert` shell, ADR
+  0124's recorded alternative taken), the sync focus-restore racing un-inert (→ rAF
+  defer), two default-ring `<summary>` disclosures (→ the house ring); one recorded not
+  patched — Firefox scatters per-key Arabic in the canvas (OPEN-QUESTIONS B12,
+  `test.fixme` self-flags).
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

@@ -704,6 +704,9 @@ describe('CommandPalette (ADR 0124 — the shared focus trap)', () => {
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     })
     expect(onClose).toHaveBeenCalledOnce()
+    // The restore is deferred one frame (ADR 0126: the target sits inside the `inert`
+    // shell until the close re-render commits) — flush that frame before asserting.
+    await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
     expect(document.activeElement).toBe(opener)
     opener.remove()
   })

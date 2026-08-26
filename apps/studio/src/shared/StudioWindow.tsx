@@ -67,7 +67,12 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
 
   const close = useCallback(() => {
     onClose()
-    previouslyFocused.current?.focus()
+    // Deferred one frame: at this instant the restore target is still inside the
+    // `inert` shell (ADR 0126) — the un-inert lands with the close's own re-render,
+    // and Firefox/WebKit correctly refuse to focus an inert element (Chromium is
+    // forgiving, which is how this hid). The app's own rAF-focus convention.
+    const target = previouslyFocused.current
+    requestAnimationFrame(() => target?.focus())
   }, [onClose])
 
   // The shared trap (ADR 0124, extracted from this file's own original

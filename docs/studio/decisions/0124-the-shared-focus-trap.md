@@ -152,3 +152,14 @@ than taking jsdom's word alone.
   own reasoning, restated in ADR 0122/0123).
 - `inert` stays a named, recorded, NOT-taken option (`useFocusTrap.ts`'s own header,
   this ADR, and the grounding spec) — open to owner override, not silently dropped.
+
+## Addendum — 2026-08-26, same day: the `inert` alternative is now TAKEN (ADR 0126)
+
+Unit 4's WebKit run proved the limit this record predicted: Safari's native Tab policy
+(text fields and tabindexed elements only) steps around a keydown trap's wrap boundary
+entirely — focus walked out of the open Preferences window into the content behind the
+scrim, traced element by element. The stronger option recorded above — `inert` on the
+shell content while a dialog is open — shipped in ADR 0126, with this unit's trap kept
+as the in-dialog wrap. The close-restore consequently defers one frame (an inert target
+cannot take focus until the close re-render lifts the attribute; Chromium forgave the
+synchronous call, Firefox and WebKit correctly did not). Full evidence: ADR 0126.

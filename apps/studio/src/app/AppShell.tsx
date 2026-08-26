@@ -457,15 +457,26 @@ export function AppShell() {
     setHelpOpen(true)
   }, [])
 
+  // While any of the three aria-modal dialogs is open, the shell content behind the
+  // scrim goes `inert` — unfocusable, unclickable, hidden from assistive tech. This is
+  // what the native <dialog>.showModal() does to everything outside the dialog, and it
+  // is load-bearing beyond politeness: ADR 0126's WebKit run proved a keydown Tab-trap
+  // alone cannot hold there (Safari's native Tab policy visits only text fields and
+  // tabindexed elements, stepping around the trap's wrap boundary and out into the
+  // content behind the scrim). The dialogs are the shell's own later siblings, so they
+  // stay live. The mobile sheet handles its own containment (its trap plus this bar's
+  // scrim), so it is deliberately not in this list.
+  const modalOpen = paletteOpen || preferencesOpen || helpOpen
+
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
       <div className="app-shell">
         {isCompact ? (
-          <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} />
+          <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
         ) : (
-          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} />
+          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
         )}
-        <div className="app-shell__view">
+        <div className="app-shell__view" inert={modalOpen}>
           {studio.view === 'editor' ? (
             // Opening a project puts you INSIDE it (ADR 0023): the editor page is the
             // project workspace, navigated by its left project tree. It is the shell's

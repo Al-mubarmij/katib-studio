@@ -87,6 +87,13 @@ interface MenuBarProps {
    * aside while a menu has the keyboard (menus run their own key handling).
    */
   onOpenChange?: (open: boolean) => void
+  /**
+   * True while an aria-modal dialog is open over the shell (ADR 0126): the bar becomes
+   * `inert` — unfocusable and hidden from assistive tech — because a keydown Tab-trap
+   * alone provably does not hold in WebKit, whose native Tab policy visits only text
+   * fields and tabindexed elements and so steps around the trap's wrap boundary.
+   */
+  inert?: boolean
 }
 
 /**
@@ -245,7 +252,7 @@ function focusMenuItem(el: HTMLButtonElement): void {
   el.scrollIntoView({ block: 'nearest' })
 }
 
-export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
+export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
   const [openSub, setOpenSub] = useState<string | null>(null)
   // Which top menu is the menu bar's single tab stop (roving tabindex).
@@ -621,6 +628,7 @@ export function MenuBar({ menus, onOpenChange }: MenuBarProps) {
       className="ed-menubar"
       role="menubar"
       aria-label="Main menu"
+      inert={inert}
       onBlur={onRootBlur}
     >
       {menus.map((menu) => {

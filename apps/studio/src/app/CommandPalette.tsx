@@ -173,7 +173,11 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
   // on purpose (Rename → the title field) still wins.
   const close = (after?: () => void) => {
     onClose()
-    previouslyFocused.current?.focus()
+    // Deferred one frame — same reason as StudioWindow's close (ADR 0126): the target
+    // is still inside the `inert` shell until the close re-render commits, and
+    // Firefox/WebKit refuse to focus an inert element.
+    const target = previouslyFocused.current
+    requestAnimationFrame(() => target?.focus())
     after?.()
   }
 

@@ -1368,3 +1368,75 @@ The earlier boundaries all still hold — adopting a sequence does not loosen an
 - Do not rewrite ADR 0012/0013 or edit the roadmap during lifecycle stabilization. If the accepted contract changes ADR 0012, add a new ADR that narrowly supersedes only the affected portions.
 - Keep Save, Project copy, Library backup, content export, and Deliverables as distinct promises.
 - When a recovered feature changes, update its `FR-U###` row and its roadmap/NOW/ADR counterpart in the same commit, then run `pnpm run studio:feature-register`.
+
+## Moved from the NOW window on 2026-08-26 (a11y-hardening unit 4 landing; ADR 0109 rule)
+
+**2026-08-26 — LAUNCH-HYGIENE UNIT 5 SHIPPED: DEPENDENCY-UPDATE HYGIENE (ADR 0121), gate
+green.** Fifth and last of the five units (ADR 0116); the orchestrator's closing pass
+follows. `.github/dependabot.yml` — npm ecosystem over `/`, `/apps/*`, `/packages/*`
+(Dependabot reads `pnpm-lock.yaml`; `directories` globs hand-mirror the workspace),
+weekly, `@katib/*` grouped into one PR, plus the `github-actions` ecosystem. No Renovate
+(corpus comparison: higher setup cost at this scale). Fresh `pnpm audit` AND
+`pnpm audit --prod`: **"No known vulnerabilities found"** — nothing accepted or ignored.
+Honest caveat in the ADR: the repo is local-only, so the config is DORMANT-BUT-READY —
+it starts working the moment the repo is pushed, and claims nothing before that. No
+guard (a dormant YAML has nothing to verify). Full record: ADR 0121.
+
+**2026-08-26 — LAUNCH-HYGIENE UNIT 4 SHIPPED: THE STATIC-HOST DEPLOY CONFIG
+(ADR 0120), gate green + live-verified.** Fourth of the five units (ADR 0116).
+`apps/studio/public/_headers` + `_redirects` — the host-agnostic pair Netlify and
+Cloudflare Pages both read, transcribed comment-free from vite-plugin-pwa's own deploy
+docs: `sw.js`/`index.html` never long-cached (a stale SW wedges updates), hashed
+`assets/*` immutable, the manifest's content type, and the one-line SPA fallback (shipped
+unconditionally by every official example, router or not). No `vercel.json` (no host
+chosen), no `vite.config.ts` change (ADRs 0113/0115 own it). Verified live from the BUILT
+output: app renders, SW registered → activated → CONTROLLING the page, both files served
+beside the bundle. Guard: `deployConfig.test.ts` (+2). Studio tests 1718 → 1720. Full
+record: ADR 0120.
+
+**2026-08-26 — LAUNCH-HYGIENE UNIT 3 SHIPPED: THE ROOT README DESCRIBES THE PRODUCT THAT
+LIVES HERE (ADR 0119), gate green.** Third of the five units (ADR 0116). The legacy Deewan
+Web README moved VERBATIM to `app/README.md` (`git mv`, history follows); the root
+`README.md` is now the studio's own — transcribed from the five-repo survey's common core
+(one-line what-it-is, run/build, the full gate stated honestly, a layout table naming the
+legacy tree for what it is, the records map, tldraw's "contributions not currently
+accepted", and an explicit License section — the survey found exactly the
+non-default-license repos give License its own section). No screenshot (owner's to stage);
+no second `apps/studio` README (root IS the studio's — drift risk, open to override on a
+repo split). Full record: ADR 0119.
+
+**2026-08-26 — LAUNCH-HYGIENE UNIT 2 SHIPPED: THE COMMITTED PLAYWRIGHT JUNK UNTRACKED
+(ADR 0118), gate green.** Second of the five units (ADR 0116). `git rm -r --cached` on
+`app/e2e/.report` + `app/e2e/.results` (~98 MB, 64 files — the legacy app's Playwright
+report/traces, tracked by accident; the sibling `test-results`/`playwright-report` pair
+was already ignored) plus the two matching `.gitignore` lines, one commit so a test run
+cannot re-add them. Files stay on disk; the root recovery zips were already untracked.
+Honest caveat, recorded in the ADR: history still holds the old blobs — a rewrite
+(`git filter-repo`) is out of scope with the repo split. Full record: ADR 0118.
+
+**2026-08-26 — LAUNCH-HYGIENE UNIT 1 SHIPPED: THE LICENSE, STATED, AND THE FONTS' OWN
+LICENSES SHIPPED (ADR 0117), gate green.** First of the five units (ADR 0116). An explicit
+"All Rights Reserved" `LICENSE` at root (the choosealicense.com-recommended upgrade from
+silent default copyright; copyright line open to owner override) with a carve-out naming
+the fonts' own licensing; `"license": "UNLICENSED"` (npm's own no-rights value) in the
+five workspace manifests; and `apps/studio/public/fonts/LICENSES/` — the four families'
+verbatim upstream OFL texts (md5-verified against the fetched sources), shipping into
+`dist/` beside the woff2 files so the deployed bundle is compliant too. The
+source-available group (BUSL/SSPL/Elastic) was surveyed and refuted as the fit — it
+grants rights the studio doesn't. Guard: `licensing.test.ts` (+11) — including "no woff2
+outside a licensed family", the seam a fifth font must pass through. Studio tests
+1707 → 1718; core unchanged. Full record: ADR 0117.
+
+**2026-08-26 — LAUNCH-HYGIENE PHASE ADOPTED + GROUNDED (ADR 0116), docs-only, gate
+green.** Owner directive (session goal): make the repository survive a first diligence
+glance — the assessment's §11 item 2, answering §8 items 5 and 6. ONE batched grounding
+pass (per CLAUDE.md) produced five corpus entries (source-available licensing · OFL font
+compliance · static hosting for a Vite PWA · repo hygiene and README shape ·
+dependency-update hygiene) and the binding build spec
+`reference/launch-hygiene-grounding-2026-08-26.md`. Five units follow, each gated and
+committed with its own ADR (0117–0121): license + font-license texts, untracking the
+~98 MB of Playwright junk in `app/e2e/.report`/`.results`, the root README (corrected in
+scope by ADR 0116 — the grounding spec's "root README out of scope" line was a
+misreading), `_headers`/`_redirects` deploy config, and Dependabot. Repo metadata only;
+no product behavior changes; the PWA build config stays untouched (ADRs 0113/0115 own
+it). Full record: ADR 0116.

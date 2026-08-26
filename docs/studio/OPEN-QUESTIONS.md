@@ -296,6 +296,11 @@ a pending affordance is then a real, measured requirement.
 
 ### B3. "Lock draft" commits on Enter — unverified in this environment — ADR 0047 §7
 
+**► CLOSED 2026-08-26 (ADR 0126).** The one real Enter this row asked for was pressed —
+by the real-browser suite, in Chromium AND Firefox AND WebKit: Enter in the Lock-draft
+field performs HTML implicit submission and the named draft appears, now pinned per-run
+by `apps/studio/e2e/keyboard.spec.ts`. Original finding kept below for provenance.
+
 "Lock draft" is a real `<form>` with a real `type="submit"` button, which is HTML's own
 implicit submission. **This project's browser harness cannot perform implicit submission
 at all** — established with a positive control: a bare `<form><input></form>` AND a form
@@ -329,14 +334,41 @@ by `patterns.test.ts`.
 
 ### B6. Accessibility guarding stops short in three named places — ADR 0046
 
-- **No runtime accessibility testing** (`axe-core` / `jest-axe`). `jsx-a11y` reads source
-  and cannot see a computed contrast, a focus order, or a live region firing.
+**► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
+what stays open is one deliberately-kept design decision, restated below.**
+
+- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
+  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
+  test` step across the dialog/menu/page surfaces, and full-page real-browser
+  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
+  every verified-real violation was fixed.
 - **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
   property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
   now enforces flow-relative CSS in the per-commit gate.
 - **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
   live regions, because the census found several independent implementations of each and
-  deciding which is canonical is a design decision rather than a guard one.
+  deciding which is canonical is a design decision rather than a guard one. **► PARTLY
+  CLOSED 2026-08-26: the focus-trap row shipped (ADR 0124 — `useFocusTrap` is the one
+  home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
+  live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
+  canonicalizing several correct implementations is a design call, not a guard call.
+
+### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
+
+In Firefox only, typing Arabic WITH SPACES into the ProseMirror canvas scatters the
+words: after a space in an RTL run the caret jumps past the next section heading, so
+words land in different sections and characters drop. Isolated with positive controls
+(ADR 0126): a plain `<input>` types Arabic intact; no-space Arabic intact; English-with-
+spaces intact; one-shot `insertText` intact; Chromium and WebKit clean. Only
+ProseMirror + Firefox + Arabic-with-spaces fails — the known ProseMirror/Firefox
+bidi-caret family (the mobile corpus entry documents the sibling Android/IME family).
+`apps/studio/e2e/rtl.spec.ts` carries a `test.fixme(firefox)` so an upstream fix flags
+itself. **Honest limits:** whether a physical Arabic keyboard layout reproduces it is
+UNVERIFIED (the harness has no real Arabic layout), and no precedented in-app fix
+exists — an invented selection-correction is what the no-inventing rule refuses. **To
+close it:** reproduce (or fail to) on real Firefox with a real Arabic layout; if real,
+chase upstream (prosemirror-view's Firefox bidi issues) or adopt a fix a real editor
+ships — never a guess.
 
 ### B7. Two `patterns.test.ts` exceptions are live — ADR 0046
 

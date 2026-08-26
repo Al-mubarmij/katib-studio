@@ -669,6 +669,14 @@
 /* Held Beats are factual Section properties: flat ordered records, with duration kept
    visually distinct from free-direction intention text. */
 .ed-held > summary { cursor: pointer; }
+/* A <summary> is a real Tab stop, and it was the ONE chrome control wearing the
+   browser's default 1px ring instead of the house 2px ring — found by unit 4's real
+   keyboard walk (ADR 0126), invisible to jsdom and to axe (focus style is 0% automated,
+   per Deque's own coverage figures). Same declaration every other control carries. */
+.ed-insp-card-title:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
 /* A note is the studio's words ABOUT the writer's, so it takes the note role: 12px,
    ink-faint (see the panel type scale in editor.css). An ERROR keeps the reading ink,
    because it has to be read. */

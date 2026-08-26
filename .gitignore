@@ -38,3 +38,8 @@ app/e2e/.results/
 
 # Claude harness worktrees (agent isolation; never repo content)
 .claude/worktrees/
+
+# Playwright artifacts (the studio's real-browser suite, ADR 0126) — never tracked
+# again after ADR 0118 untracked 98 MB of the legacy app's.
+apps/studio/test-results/
+apps/studio/playwright-report/
