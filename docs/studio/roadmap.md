@@ -27,10 +27,12 @@ compliance, the Playwright junk untracked, the root README, the `_headers`/`_red
 deploy config live-verified from the built bundle, Dependabot dormant-but-ready; its
 sequenced section is in the archive verbatim; residuals are owner-only — the license
 override §A15 and the NAME question, assessment §11 item 3; the repo split stays open,
-out of scope by ADR 0116). **One initiative remains adopted and in build: the native
+out of scope by ADR 0116). **Two initiatives are adopted and in build: the native
 mobile shell** (owner directive
 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the section directly
-below. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
+below — **and the accessibility & real-browser hardening phase** (owner directive
+2026-08-26, [ADR 0122](decisions/0122-a11y-hardening-phase.md)) — see its own section
+after the mobile one. Everything ELSE still needs the owner to adopt it (ADR 0006), checked against working
 software; what exists to adopt from is further down.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
@@ -86,6 +88,26 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
+
+## Adopted and in build — accessibility & real-browser hardening (ADR 0122)
+
+**Goal:** close ADR 0046's own three named runtime gaps (OPEN-QUESTIONS §B6) and do the
+first REAL cross-browser acceptance of the core flow — the studio's own harness is blind
+~20 ways (HANDOFF constraint 7) and has never been the proof for timing, real keys, or
+focus. Grounded in one batched pass
+([`reference/a11y-hardening-grounding-2026-08-26.md`](reference/a11y-hardening-grounding-2026-08-26.md),
+four corpus entries). One phase; no performance or product drift.
+
+- [ ] **1 · Runtime axe in the per-commit gate** (ADR 0123) — direct `axe.run()` over the
+  rendered surfaces via a shared `testA11y.ts`; every real violation fixed; inside `studio test`.
+- [ ] **2 · Keyboard & focus** (ADR 0124) — the shared `useFocusTrap` extracted from
+  `StudioWindow`'s correct trap; applied to `CommandPalette` + `MobileMenu` (both claim
+  `aria-modal` without it); a `patterns.test.ts` row guards the pattern.
+- [ ] **3 · RTL/bidi hardening** (ADR 0125) — stylelint's built-in `property-layout-mappings`
+  joins the CSS law (config-only); the Arabic-title ellipsis risk spot-checked for real.
+- [ ] **4 · Cross-browser real-driver acceptance** (ADR 0126) — Playwright chromium/firefox/
+  webkit: core flow with the ZIP opened for real, full-page axe, a real keyboard walk
+  (closes B3), PWA/persistence per-engine with the limits stated.
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

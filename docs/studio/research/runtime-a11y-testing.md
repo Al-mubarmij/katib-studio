@@ -1,0 +1,76 @@
+# Runtime axe testing — wiring axe-core into fast component tests, and what "clean" actually means
+
+_IMPLEMENTATION grounding for the accessibility-and-real-browser-hardening phase (`../reference/a11y-hardening-grounding-2026-08-26.md`). Checked 2026-08-26, all fetched or searched directly. Corpus checked first: no existing entry covers axe-core wiring — `keyboard-and-popover-contracts.md` covers the APG contracts axe cannot check, not the tool itself._
+
+## 1. jest-axe / vitest-axe — which is the maintained 2026 path, and what they disable by default
+
+**Verdict: MIXED — the "maintained fork" story is less clean than expected; the safest choice for this studio is calling `axe-core` directly, not adopting either wrapper.**
+
+- **jest-axe** ([github.com/NickColley/jest-axe](https://github.com/NickColley/jest-axe), README fetched 2026-08-26) is the original: `expect.extend(toHaveNoViolations)`, then `const results = await axe(container); expect(results).toHaveNoViolations()`. Its README states plainly, quoted: **"Color contrast checks do not work in JSDOM so are turned off in jest-axe."** That is the one rule jest-axe disables by name in its own docs — everything else runs at axe-core's own defaults, and a caller can disable more (e.g. `region`) via `configureAxe({ rules: { region: { enabled: false } } })`.
+- **vitest-axe** ([npmjs.com/package/vitest-axe](https://www.npmjs.com/package/vitest-axe), [github.com/chaance/vitest-axe](https://github.com/chaance/vitest-axe)) is an explicit fork of jest-axe, same API, "to make it easier to include its matchers without clashes between Vitest and Jest's environment or types." **Maintenance signal, checked directly**: no new npm release in the past 12 months as of this check — a real, current freshness concern, even though it still gets ~230k weekly downloads. **`@chialab/vitest-axe`** is a more recently active alternative (latest release ~6 months old at check time) with the same API shape.
+- **Verdict for this studio**: none of the three wrappers add real value beyond what jest-axe's own README shows — they are a `expect.extend` convenience over `axe-core`'s own `axe.run()`, not a different testing mechanism. Given (a) the studio has **no @testing-library** (CLAUDE.md's own stated fact) and already renders with plain `react-dom/client` + `act()`, and (b) vitest-axe's stalled release cadence, the lower-risk, fewer-dependencies path is calling **`axe-core` directly** against the rendered container and asserting `results.violations` is empty by hand — the exact mechanism `toHaveNoViolations()` wraps, with no extra package needed. This also sidesteps ever depending on an unmaintained wrapper for a per-commit gate step.
+
+## 2. The direct axe-core API — what a jsdom-container call actually looks like
+
+**Verdict: CONFIRMED from axe-core's own API docs.**
+
+[`axe-core`'s own API.md](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) (fetched 2026-08-26): `axe.run(context, options, callback)` — all three optional. **`context`** scopes the analysis to a DOM subtree (defaults to the whole `document`); pass the rendered container element to scope a component test to just what was rendered, not `document.body`'s other contents. **`options`** configures which rules run (`runOnly`, `rules: { 'rule-id': { enabled: false } }`) and what result types come back (`resultTypes: ['violations']` trims the payload). The **promise form** (no callback) is what every wrapper above actually calls under the hood: `const results = await axe.run(container, options)`.
+
+**JSDOM support is axe-core's own documented, explicit limitation**, quoted directly from the same doc: **"there is limited support for JSDOM, and while we will attempt to make all rules compatible with JSDOM, where this is not possible, we recommend turning those rules off."** This is axe-core's own maintainers stating the posture this studio's gate should take — turn off what jsdom cannot support, don't treat a jsdom failure of an unsupported rule as a real defect.
+
+**For this studio's own shape (no @testing-library, `createRoot` + `act()`)**: the call is `axe.run(containerElement, options)` where `containerElement` is the same DOM node the test already rendered into — no adapter needed, since axe-core's context parameter accepts a plain `Element` directly, not a `@testing-library`-specific handle.
+
+## 3. jsdom-axe pitfalls — confirmed false positives, and the documented fix
+
+**Verdict: CONFIRMED — the `region` rule is the load-bearing one to disable for component-scoped tests, and modal/portal patterns trigger a second, related class.**
+
+- **The `region` rule and its neighbours (`landmark-one-main`, `page-has-heading-one`) assume a FULL PAGE.** A real, dated axe-core issue ([dequelabs/axe-core#3416, "False positive on 'Page must have one main landmark'?"](https://github.com/dequelabs/axe-core/issues/3416)) and a second ([#3359, "Modal dialogs cause axe to throw landmark-one-main and page-has-heading-one"](https://github.com/dequelabs/axe-core/issues/3359)) document the same root cause from two angles: **when you test an isolated component or fragment with axe (jsdom or otherwise), axe assumes it is looking at a whole document and flags the fragment for lacking a `<main>`, a top-level heading, or a landmark region** — the documented, community-standard fix is disabling `region` (and, where relevant, `landmark-one-main`/`page-has-heading-one`) for a **component-scoped** run, while leaving them ON for anything that renders a real full page/route.
+- **The second class is specifically about portals and `aria-hidden`.** Issue #3359's own explanation, quoted in substance: a modal dialog is commonly instantiated **outside the main DOM tree** (exactly this studio's `createPortal(..., document.body)` pattern in `MenuDropPortal`, `CommandPalette`'s backdrop, and `StudioWindow`) while the rest of the page is marked `aria-hidden="true"` — axe then scans only the non-hidden portion, which is the *portalled* dialog content alone, and flags it for the same missing-landmark/heading reasons. **This maps directly onto this studio's own architecture**: `MenuBar.tsx`'s `MenuDropPortal` and `CommandPalette`'s backdrop both render via `createPortal(..., document.body)` (`MenuBar.tsx:202-213`) — a component test that renders ONLY the portalled drop (not the whole app shell) will hit the identical false positive if `region`/`landmark-one-main` are left enabled.
+- **For this studio: the fix is the same one the trade already documented** — disable `region`, `landmark-one-main`, and `page-has-heading-one` for any axe run scoped to a component/fragment (the studio's entire component-test suite, since it has no full-page route rendering today), and leave the full rule set on only for a future full-page/full-shell scan (a real-browser Playwright run, §4 below, is the natural place for that, not a jsdom unit test).
+
+## 4. Real-browser axe — `@axe-core/playwright`'s `AxeBuilder`, and the studio's OWN existing precedent
+
+**Verdict: CONFIRMED, and already real, working code in this exact repository — this is IMPLEMENTATION grounding at its strongest: a shipped precedent one workspace away, not a third-party example.**
+
+**This repo's own legacy `app/` workspace already ships this.** `app/package.json` carries `@axe-core/playwright: ^4.10.1` and `@playwright/test: ^1.50.1` as devDependencies; `app/playwright.config.ts` defines three projects (`desktop-ar`, `desktop-en`, `phone-ar`, all Chromium-based via `devices['Desktop Chrome']`/`devices['Pixel 7']`, `fullyParallel: false`, `workers: 1` — "2 vCPU host"); and `app/e2e/wp0-a11y.spec.ts` is a full, working `AxeBuilder` suite:
+
+```ts
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+expect(results.violations).toEqual([])
+```
+
+with a readable failure summary built by hand (`impact · rule-id: help text` per violation, per node) before throwing — the exact "readable failure beats a stack trace" shape a new studio suite should copy verbatim. The same file also runs a **manual Tab-walk reachability test** and a **focus-ring-visibility check** (`getComputedStyle(el).outlineWidth`/`outlineStyle`) alongside the axe scan — i.e. this repo's own precedent already treats "axe-clean" as ONE of several checks in the same file, not the whole accessibility test, which is directly relevant to §6 below.
+
+**`axe-core` is already a transitive dependency of the whole workspace** — confirmed directly in `pnpm-lock.yaml`: `axe-core@4.13.0` is present (pulled in by `app/`'s `@axe-core/playwright`), and `@axe-core/playwright@4.13.0` is the current published version as of this check (npm, checked 2026-08-26) — the two are already version-matched in this repo's own lockfile with no upgrade needed. Adding `@axe-core/playwright` to `apps/studio`'s own devDependencies should dedupe against the same `axe-core@4.13.0` already resolved, not pull a second copy.
+
+**Official API, confirmed from `dequelabs/axe-core-npm`'s own package README** (`packages/playwright`, fetched 2026-08-26): `new AxeBuilder({ page })`, `.withTags([...])` to scope by WCAG/best-practice tag, `.include(selector)` / `.exclude(selector)` to scope by DOM region, `.disableRules(ruleId)` to skip a specific rule, `.analyze()` returns `{ violations, passes, incomplete, inapplicable }`. The package's own versioning note: it tracks axe-core's major.minor (not patch), so `@axe-core/playwright@4.13.x` always bundles `axe-core@4.13.x`.
+
+**Real projects beyond this repo, named:**
+- **Excalidraw** ([github.com/excalidraw/excalidraw/pull/9088](https://github.com/excalidraw/excalidraw/pull/9088), merged) added exactly this combination — Playwright + axe-core — as `.github/workflows/accessibility-check.yml`, run "automatically executed on every pull request and push to the master branch," an e2e-level check (browser automation, not a jsdom unit test), with reports uploaded as CI artifacts. This is the same real local-first editor this corpus already leans on for storage/PWA precedent (`local-first-data-safety.md`), now independently confirmed as an axe-in-CI precedent too.
+- **Shopware's Frontends** project ([developer.shopware.com/frontends/best-practices/testing/accessibility-testing.html](https://developer.shopware.com/frontends/best-practices/testing/accessibility-testing.html)) documents axe-core as part of its own testing best practices (page confirmed to exist via a redirect from `frontends.shopware.com`; full content not independently re-fetched after the redirect this pass — cited at lower confidence than Excalidraw's directly-read PR).
+
+## 5. What "zero violations" honestly means
+
+**Verdict: CONFIRMED, precisely — and the precise number matters more than the headline.**
+
+Deque's own **"Automated Accessibility Coverage Report"** ([deque.com/automated-accessibility-coverage-report](https://www.deque.com/automated-accessibility-coverage-report/), fetched 2026-08-26), analyzing 13,000+ pages and ~300,000 real issues: **axe-core identifies 57.38% of total ISSUES BY VOLUME** — a different, larger figure than the commonly-quoted "automated tools cover 20–30% of WCAG success criteria," because the two percentages measure different things (issue volume vs. how many of the 50 WCAG 2.1 AA success criteria have ANY automatable check at all — Deque's own study found 16 of 50 criteria had automated coverage). **The report names, explicitly, WHAT axe-core cannot catch at all**, which is exactly the class this phase's manual/E2E work must cover instead of trusting the gate:
+- **Focus Order (WCAG 2.4.3): 0% automated**
+- **Focus Visible (2.4.7): 0% automated**
+- **Non-text Contrast (1.4.11): 0% automated**
+- **Meaningful Sequence (1.3.2): 0% automated**
+- **Keyboard (2.1.1): only 2.49% automated**
+
+Deque's report also states axe-core deliberately excludes cases that would be false positives, which is itself PART of why the coverage number is honestly bounded rather than inflated — a stricter tool reports fewer "violations" but each one is more trustworthy.
+
+**Real-project triage practice, confirmed from axe-core's own documented impact taxonomy** ([dequelabs/axe-core#2798](https://github.com/dequelabs/axe-core/issues/2798) and the wider ecosystem's own docs, e.g. Cypress's accessibility docs) — axe assigns every violation an **impact**: **critical** (blocks a core task — missing button label, keyboard trap, empty link), **serious** (contrast, missing form labels), **moderate** (misplaced ARIA, redundant landmark), **minor** (edge-case/convention). The commonly-cited real-project practice is **fail CI on critical+serious, track moderate/minor** (the `skipFailures`-plus-impact-filter pattern named directly in Cypress's own docs for exactly this staged-adoption reason) — but this studio's own precedent (`app/e2e/wp0-a11y.spec.ts`) already fails on **any** violation (`expect(results.violations).toEqual([])`), zero exceptions, which is the stricter and simpler rule to carry forward rather than introduce a new triage tier this repo has never used.
+
+## For this studio — what this settles
+
+1. **Component-level gate**: call `axe-core` directly (`axe.run(container, { rules: { region: { disabled: true }, 'landmark-one-main': { disabled: true }, 'page-has-heading-one': { disabled: true } } })`) against the rendered fragment — no `vitest-axe`/`jest-axe` dependency needed, avoiding an unmaintained-fork risk for a permanent per-commit gate step. `color-contrast` needs the SAME manual disable jest-axe applies invisibly, since jsdom has no layout engine (confirmed already by this studio's own `testBrowserGaps.ts` header, which independently documents "jsdom... has no layout engine" for an unrelated reason — the same fact, arrived at twice).
+2. **Real-browser gate**: `@axe-core/playwright`'s `AxeBuilder`, exactly as `app/e2e/wp0-a11y.spec.ts` already does it — copy the pattern (tag set, readable failure summary, `toEqual([])`), not reinvent it.
+3. **Zero-violations honesty**: state plainly, wherever this phase's own record lands, that an axe-clean gate is real but bounded — Focus Order, Focus Visible, and Non-text Contrast are Deque's own named 0%-automated criteria, so the keyboard/focus work (see `keyboard-and-popover-contracts.md` and its 2026-08-26 dialog extension) and a human look-pass remain load-bearing, not superseded by a passing gate.
+
+Checked 2026-08-26.

@@ -30,7 +30,9 @@
   live-verified from the built bundle (the assessment's §11 item 2 is marked done in
   place, except the repo split, which ADR 0116 records out of scope). Its residuals are
   owner-only: the license posture/copyright name (§A15) and the product NAME question
-  (assessment §11 item 3). **One initiative remains authorized and in build: the native
+  (assessment §11 item 3). **Two initiatives are authorized and in build: the
+  accessibility & real-browser hardening phase** (owner directive 2026-08-26, ADR 0122 —
+  grounded, four gated units; closes OPEN-QUESTIONS §B6 and B3) **and the native
   mobile shell** (owner directive 2026-08-25, ADR 0110) — grounded, acceptance criteria in
   `reference/mobile-ux-acceptance-criteria-2026-08-25.md`, each phase a committed, gated,
   desktop-safe unit; the hard rule for every mobile unit: **desktop is untouched** (touch
@@ -53,6 +55,20 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-26 — A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122), docs-only, gate
+green.** Owner directive (session goal): close ADR 0046's three named runtime gaps
+(OPEN-QUESTIONS §B6) and run the first REAL cross-browser acceptance — the studio's own
+harness is blind ~20 ways (HANDOFF constraint 7). ONE batched grounding pass produced
+three corpus entries + one extension (runtime axe testing · cross-browser E2E drivers ·
+RTL-chrome hardening/logical CSS · the APG dialog contract) and the binding spec
+`reference/a11y-hardening-grounding-2026-08-26.md`. Four units follow (ADRs 0123–0126):
+runtime axe in the gate, the shared focus trap (CommandPalette and MobileMenu claim
+`aria-modal` without one — the spec's confirmed inconsistency), the logical-CSS stylelint
+rule (built into the pinned stylelint — config-only), and the Playwright three-engine
+acceptance (closes B3's real-Enter question). An orchestrator dry run already sized the
+violation landscape (small: one contrast token, landmark structure, one
+scrollable-menu question). Full record: ADR 0122.
 
 **2026-08-26 — LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121), docs-only, gate green.**
 The orchestrator's closing pass over the five shipped units. What an evaluator now sees
