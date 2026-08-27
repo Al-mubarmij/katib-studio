@@ -112,6 +112,137 @@ Promises, Sources — each already listed as full `<ul>`s in `InspectorTab.tsx`)
 flagged here as the reusable pattern a broader Inspector pass should adopt, not
 re-litigated per card in this section.
 
+## Part 3 — SECOND PASS, 2026-08-27 (second live-review batch, register row 47): the owner rejects the shipped form, going deeper on the exact anatomy
+
+The owner's own words: ADR 0140's "1 of 4" opener plus worded menu rows ("Remove: …")
+is "just fucking made up, no conventional ui does it like that" — specifically naming
+the DROPPED Previous/Next arrows as the exact point where the shipped form left the
+convention. This pass goes deeper on Final Draft's real anatomy (confirmed from its own
+first-party pages, not re-derived) and checks other real in-place-alternate switchers,
+then answers the semantics question ADR 0140 used to justify dropping the arrows.
+
+### 3a. Final Draft's Alternate Dialogue, transcribed exactly (two independent first-party sources)
+
+Fetched directly 2026-08-27: Final Draft's own Knowledge Base article ("How do I add
+alternate dialogue?", `kb.finaldraft.com`) and its own blog ("Tech Tips: Alternate
+Dialogue", `finaldraft.com/blog`). Both agree on the anatomy, confirming and sharpening
+Part 2a above (which had not yet separated "beside the paragraph" into its two sides):
+
+- **Previous/Next arrows sit at the LEFT of the dialogue paragraph.** Left arrow = the
+  previous alternate; right arrow = the next.
+- **The "x of y" counter sits BETWEEN the two arrows** — the ordinal of the
+  currently-displayed alternate and the total stored for this character at this
+  location. **Clicking the counter itself opens a menu listing every alternate**;
+  clicking one in the menu displays it in place.
+- **A plus icon sits at the RIGHT of the paragraph** — click to add a new alternate.
+- **A minus icon, also at the right**, deletes the CURRENTLY DISPLAYED alternate (not a
+  separate list row — the one embedded in the page right now).
+- Printing/exporting only ever outputs the currently-displayed alt; the others cost
+  nothing in page count.
+
+So the real anatomy is `[← ] [x of y → menu] [→]  … (paragraph text) …  [+] [−]` — arrows
+and counter grouped on one side, add/remove grouped on the other, not interleaved.
+
+### 3b. Other real switchers of an in-place alternate, checked for this pass
+
+- **Figma's component-variant switcher** (Figma Help Center, `help.figma.com`, "Explore
+  component properties," fetched 2026-08-27): when an instance of a component with
+  variants is selected, the right-side properties panel shows one DROPDOWN per property
+  (e.g. state, size) — picking a value swaps the instance to the matching variant in
+  place. This is a real, shipped, first-party "switch the current alternate of one
+  object" control, structurally different from Final Draft's stepper: a direct-select
+  dropdown per axis, not a stepper over an ordered list. It corroborates that "a menu
+  that lists every alternate and lets you pick one directly" (which ADR 0140 already
+  kept) is itself a real, standard shape — independent of Final Draft.
+- **iOS Photos' Burst-selection filmstrip** (multiple general how-to sources, checked
+  2026-08-27 for the mechanism, not a single first-party spec page): a horizontal
+  filmstrip of the burst's frames, swipe left/right through them, tap to mark a keeper
+  (a checkmark badge appears). This is a real "step through several in-place alternates
+  of one shot" control too, but it is a SELECTION mechanism (mark 1-or-more keepers) more
+  than a SWAP mechanism (exactly one is live) — closer to the studio's own Removed/kept
+  distinction than to "which one is embedded now," so it is evidence for the
+  swipe/step interaction shape, not for the menu or the labelling.
+- **No source checked, across either pass, renders alternate-switching as a plain HTML
+  `<select>`.** This corroborates ADR 0140's own finding again: a custom compact
+  stepper-plus-menu (Final Draft) or a set of per-property dropdowns (Figma) are the two
+  real shapes; a native select is not.
+
+### 3c. The shipped control already in this studio that is the closer transcription
+
+`apps/studio/src/pages/editor/FindReplaceBar.tsx:79-80,140-173` already ships almost
+exactly Final Draft's anatomy, for a different job (stepping through search matches):
+a "`{current} of {total}`" readout (`ed-find-count`), plus a Previous-match icon button
+and a Next-match icon button, each wrapped in the studio's own `Tooltip` (ADR 0142),
+each carrying `aria-label` and `disabled={!hasMatches}`. The icons used there are
+`ChevronUpIcon`/`ChevronDownIcon` (a vertical pair, appropriate to stepping through
+positions DOWN a scrolling document). The Takes switcher's own stepper is not
+positional in that sense — it swaps an ALTERNATE in place, inline, the same shape Final
+Draft's own horizontal, left-right arrows draw — so `ChevronLeftIcon`/`ChevronRightIcon`
+(already shipped and used for horizontal disclosure in `NavigatorDock.tsx`/
+`PropertiesPanel.tsx`) are the closer transcription for THIS control, not the find
+bar's vertical pair. **RTL note:** per this corpus's own `rtl-and-localization.md`
+entry, a directional chevron pair used for "previous/next" is exactly the icon class
+Material Design and Apple's HIG both say MUST mirror under RTL (the same rule already
+named, unbuilt, for `ProjectBar.tsx`/`TrashPage.tsx`'s own back arrow) — a guard
+obligation for whoever builds this, not a reason to avoid the icon.
+
+### 3d. Facing the semantics problem: what the take DATA must become for arrows to be honest
+
+ADR 0140 dropped Final Draft's arrows because "choosing a take re-files the outgoing
+body as a brand-new take with a new id and a new timestamp… there is no stable ordinal
+to step through." Read against `packages/core/src/takes.ts` directly (not re-derived):
+that is exactly right about the CURRENT model, and the fix has to change the model, not
+just the control — per the owner's row-47 ruling, "if the ordinal semantics fight [the
+convention], the semantics get rethought, not the convention," and per direction 17
+("adapt and extend… never passively copy" — this is the "product mechanisms may go
+beyond found precedent" half, not the UI-form half, which stays conventional).
+
+**Why today's model cannot support arrows.** `chooseTakeForSection` (`takes.ts:210-242`)
+always (a) takes the target alternate's text and writes it into the section, and (b)
+files the OUTGOING body as a brand-new `Take` with a fresh id and `createdAt: now`,
+unshifted to the front of the array. So "alternate #2" is never the SAME stored object
+from one swap to the next — every swap mints a new entry for whatever was just left
+behind. There is no position 2 that stays position 2. Final Draft's arrows assume the
+opposite: a STABLE, ordered array of N alternates plus a pointer to which one is
+currently shown, where stepping moves the pointer and touches nothing else, and only
+"+"/"−" change the array's membership.
+
+**The shape that would work, named plainly (a design sketch for the build agent, not a
+finished spec):**
+
+1. Represent a section's alternates as one ordered array of version SLOTS (stable ids,
+   creation order) plus a `currentId` pointing at which slot is presently embedded in the
+   document body — replacing the current "body is implicitly live, takes are a
+   recency-ordered side array" split.
+2. **Stepping (Previous/Next) moves `currentId` to the adjacent slot and does NOT mint a
+   new id.** If the writer had edited the live body since it was last chosen (so it no
+   longer matches its own slot's stored text), the edit is written BACK into that same
+   slot, in place, before the pointer moves — preserving the "nothing is ever lost"
+   guarantee `chooseTakeForSection` currently gives by re-filing, without needing to
+   re-file: the id and position never change, only the slot's own text does.
+3. **"Add take" stays exactly what it is today** (file the current text as a new,
+   separate slot; the writer keeps typing in the CURRENT slot) — this already matches
+   Scrivener's "take a snapshot, keep working" convention (Part 2b(b) above), and does
+   not need to change; it simply becomes "insert a new stable slot" instead of "unshift a
+   new Take object."
+4. **Removing the CURRENTLY-POINTED-AT slot** becomes possible for the first time under
+   this model (today's UI can only ever remove a listed alternate, never the live body,
+   because the live body isn't a `Take` at all) — Final Draft's own "−" removes the
+   shown one. This is a natural CONSEQUENCE of the fix, not a requirement of it; flagged
+   as an opening, not committed to.
+5. **Migration.** Existing `DocTakes` data has no stable slot order today (`kept`/`cut`
+   Takes are ordered by recency via `[take, ...rest]`). A one-time, lazy migration (the
+   same "never silent" posture `reanchorTakes` already uses) would need to: mint a slot
+   for the current live body (fresh id, `now`), then append the existing `kept` takes in
+   their stored order as the remaining slots, set `currentId` to the live slot. `cut`
+   takes and the anchor/re-pinning machinery (`TakeAnchor`, `reanchorTakes`) are
+   UNTOUCHED by this — they operate one level up, on which SECTION an anchor points at,
+   not on the internal order of one anchor's own slots.
+
+This is a genuine model change (ADR 0140's own "what this does not do" said the take
+model was explicitly out of scope) — naming it plainly rather than pretending the
+existing model can grow arrows without one.
+
 ## Verdict
 
 **"Why not more, why not whole?"** — the grain question has a real, evidenced answer:

@@ -696,3 +696,126 @@ mechanical removal — split the compound status line so the Attached/Detached h
 survives regardless of what happens to the Open/Resolved half.
 
 Checked 2026-08-27.
+
+## Extended 2026-08-27 (second live-review batch, register row 45, direction 16) — the CUT/MOVE/KEEP re-judgment, and two real blind spots in the guard's own reach
+
+**The ruling.** Direction 16: "don't write to me any of this disclaimer or explanatory
+shit anywhere on the studio." This is BLUNTER than ADR 0034 §5's own class-(a) carve-out
+(a short value qualifier stays) — the owner's own quoted examples ("A drawing, not the
+real thing — and never a file," "Premiere time: not set · set on the Packaging page")
+are both things ADR 0034 §5 and the first standing-prose pass judged as legitimate,
+load-bearing qualifiers, and the owner is overruling that judgment directly on the
+record, not merely weighing it (CLAUDE.md's "owner decisions outrank records" rule
+applies verbatim here — the record moves, not the app back). So this sweep re-judges
+`standingProse.test.ts`'s own TABLE plus the register's five named instances plus two
+more this pass found by reading past the guard's own stated blind spots.
+
+**Verdict key.** CUT = delete the sentence outright. MOVE = the FACT is real and
+load-bearing but the sentence is not — name its quieter home (Help topic, a `Tooltip`).
+KEEP = an honest VALUE or a short qualifier ADR 0004 protects, distinguishable from a
+disclaimer because its CONTENT is data (varies per item/state), not a fixed boilerplate
+sentence explaining the surface itself.
+
+### The five register-named instances
+
+| Site | Text | Verdict |
+|---|---|---|
+| `DeliverablesView.tsx:1470-1472` (`dl-preview__note`, Shorts frame) | "A drawing, not the real thing — and never a file." | **CUT.** The owner's own quoted example. The underlying DATA guarantee (nothing becomes a file) is a code property, not this sentence, and is untouched. |
+| `DeliverablesView.tsx:1560-1564` (`dl-teaser__premiere`) | "{label}: {value or 'not set'} · set on the Packaging page" | **SPLIT.** The VALUE half ("{label}: {value}", or the honest word "not set" when unset) is a real fact worth keeping in some plain form — KEEP that part. The "· set on the Packaging page" clause is the disclaimer/pointer half direction 16 targets — **CUT** it outright (the writer already has Navigator to reach Packaging; naming the destination in a trailing sentence is exactly the over-explaining row 39 already named as a global rule). If a real jump-to-Packaging affordance is wanted later, the corpus's own `pointing-at-a-fact-that-lives-elsewhere.md` rule is to make the DESTINATION'S NAME itself the link, never a trailing "set on the X page" sentence. |
+| `PackagingView.tsx:641-643` (`pk-preview__disclaimer`) | "A drawing, not the real thing — and never a file." | **CUT — a reversal.** `standingProse.test.ts`'s own TABLE (this file's earlier pass) named this row "ADR 0034 §5's own named example, load-bearing" — that verdict is now directly overruled by the owner's live ruling, per CLAUDE.md's owner-outranks-records rule. The ADR 0034/0024/0025 addendum this phase writes must say so by date, not just delete the row silently. |
+| `PreviewLens.tsx:434` (`pv-camera__note`) | "A labelled frame — not footage, and never a file." | **CUT.** |
+| `PreviewLens.tsx:441` and `:449` (`pv-overlay__note`, lower-third and quote-card) | "A drawing — never a file." (×2) | **CUT**, both. |
+
+### Found along the way: two more instances the register did not name, and why the guard could not see either
+
+- **`ScreenNotesView.tsx:457-459` and `:524-526`** (`LowerThirdFrame`/`QuoteCardFrame`,
+  each a `<figcaption className="w-note dl-frame__caption">`): "A drawing of where the
+  words sit — not the graphic, and never a file." / "A drawing of the words on a card —
+  not the card, and never a file." Same family, same verdict — **CUT**, both. **Why the
+  guard missed them:** `standingProse.test.ts`'s own scanner only walks `<p>` and
+  `<span>` tags (`scan()`, `if (tag === 'p' || tag === 'span')`) — a `<figcaption>` is
+  invisible to it by construction. A real, second, independent blind spot from the one
+  below.
+- **`PreviewLens.tsx:434/441/449` are also a distinct blind-spot CLASS**, worth stating
+  even though the register already named the exact lines: the scanner keys on the
+  literal token `w-note` (`hasWNote`), and these three use `pv-camera__note`/
+  `pv-overlay__note` — a real class, styled the same way, but not the token the guard
+  greps for. Two different reasons, one shape of gap: **the guard's own tag list and its
+  own class-token match are both narrower than the real surface.** Since every instance
+  found this pass is being CUT rather than kept, the guard does not strictly need
+  widening to close this specific gap (a deleted paragraph produces no hit either way) —
+  but the gap itself is real and worth naming so the next new disclaimer written in a
+  `<figcaption>` or a differently-named note class does not slip through silently the
+  same way.
+
+### The re-judgment of `standingProse.test.ts`'s own 30-row TABLE (as of this pass)
+
+Read every row's actual line in context (not just its recorded `reason`) before
+re-judging. The great majority are genuine ADR 0004 value qualifiers or per-item content
+data, not disclaimers, and stay:
+
+| File:line | What it is | Verdict |
+|---|---|---|
+| `BriefView.tsx:85` | `{field.help}` — a per-field help caption, one sentence, tied to the ONE input beside it | **KEEP** — a field's own named help text (the standard form-hint convention), not a page-level disclaimer; content is per-field data. |
+| `CraftTab.tsx:149` | `{t.summary}` — a template's own one-line description in a picker list | **KEEP** — content data, the template-picker-caption convention (Word/Notion/Canva). |
+| `CraftTab.tsx:282` | `{beat.note}` — a checklist beat's own description | **KEEP** — content data. |
+| `CraftTab.tsx:305` | "Two questions for the section you are in. Optional, and only ever your own words." — a FIXED sentence above two fields | **CUT.** This is the "for {X}"/generic-preamble shape the FIRST standing-prose pass already found problematic elsewhere; the two fields below are self-explanatory, and "optional" belongs on the fields themselves if it needs to be said at all (a lighter marker, not a sentence). |
+| `CraftTab.tsx:459` | "Write one paragraph that is both." — a fixed instruction beneath a live two-word writing prompt | **KEEP** — a functional task instruction for an interactive exercise (without it a writer would not know what "both" refers to), not an explainer about the tool; distinct in kind from a disclaimer. |
+| `DeliverablesView.tsx:308` | `{node.blurb}` — an overview list row's own summary | **KEEP** — content data. |
+| `DeliverablesView.tsx:617` | `{node.blurb}` — Captions' own summary, incl. a "pick a language" instruction | **KEEP** — already vetted once (first pass) as a unique functional instruction, not decoration; direction 16 does not newly implicate it. |
+| `DeliverablesView.tsx:683` | "Counted from your words, not from audio, {basis.sentence}" | **KEEP** — ADR 0004's own named method-line shape, explains a derived NUMBER, exactly what direction 16 explicitly preserves ("Honest VALUES stay values"). |
+| `DeliverablesView.tsx:1383` | "Each duration is counted {basis.sentence}" | **KEEP** — same method-line shape. |
+| `ScreenNotesView.tsx:408` | Source-origin "linked" branch — a field-consequence fact (what leaving the field blank does) | **KEEP** — a live behavioural fact, not decoration. |
+| `ScreenNotesView.tsx:417` | Source-origin "none" branch — a live fact about the current document plus an instruction | **KEEP.** |
+| `InspectorTab.tsx:1509` | Two Clocks method line | **KEEP** — ADR 0034 §5's own named example. |
+| `PackagingView.tsx:382` | The FTC-disclosure sentence | **KEEP** — a legal-consequence fact that makes an action honest, ADR 0034 §5's own named example; direction 16 does not target this shape. |
+| `PackagingView.tsx:391` | Live fact: which sections this script marks as sponsor reads | **KEEP** — a value, data-driven per document. |
+| `PackagingView.tsx:439` | "Counted from your words… an estimate, not a recording." | **KEEP** — method line. |
+| `PackagingView.tsx:641` | "A drawing, not the real thing — and never a file." | **CUT — see above; a reversal of this file's own prior verdict.** |
+| `PackagingView.tsx:740` | "About N characters usually show — an estimate…" / "N–M words — a convention, not a rule." | **KEEP** — value qualifier under a specific number. |
+| `ProjectNodeView.tsx:91-92` | `{content.blurb}`/`{content.note}` — a component-level EMPTY state | **KEEP** — an empty state (ADR 0034 destination-3), not a disclaimer on a working surface. |
+| `PublishView.tsx:563` | "Makes one .zip folder… Nothing is uploaded anywhere." + an adjacent `HelpLink` | **MOVE.** A standing explainer of what the page's action does, sitting permanently under the header — exactly direction 16's target shape. A `HelpLink` already sits beside it: fold the explanation fully into that existing Help topic (`handoff`) and drop the inline paragraph. |
+| `PublishView.tsx:650` | "One row for each thing the folder can hold, and whether {doc} has it yet." — a fixed legend above a self-describing checklist | **CUT** (or MOVE to Help if genuinely needed for a first-time user) — the checklist rows below already carry a label and a live status note each (`:790`), making this preamble redundant restating of what is already visible. |
+| `PublishView.tsx:708` | `{format label} · about {size}` / "Still reading this one." | **KEEP** — a live per-document fact, the manifest-row shape. |
+| `PublishView.tsx:727` | "The same choice applies to every document…" / "From the document {title}." | **KEEP** — a real scope fact directly relevant to the checkboxes beneath it (tells the writer whether their choice is global or single-document). |
+| `PublishView.tsx:767` | `{folder.label}` | **KEEP** — content data. |
+| `PublishView.tsx:790` | `{item.note}` / "Nothing in this yet." | **KEEP** — per-item content data, or an honest empty value. |
+| `TensionStrip.tsx:51`/`:61` | `{caption}` — the strip's own computed proxy caption | **KEEP** — a data-driven value, not fixed boilerplate. |
+| `TensionStrip.tsx:85` | "Counted as shared wording… It measures words, not quality." | **KEEP** — ADR 0034 §5's own named method-line example. |
+| `HelpWindow.tsx:83` | Help rendering a page's own source block | **KEEP** — this literally IS Help (destination 2), not an instance of the pattern at all. |
+| `PreferencesWindow.tsx:141`/`:208`/`:209` | Option blurbs, a pace hint and its citation | **KEEP** — Preferences is destination 2 by design, per this file's own first pass. |
+| `PreviewLens.tsx:617` | "Every time here is an estimate (~)… not a measured runtime." | **KEEP** — method line, ADR 0004. |
+
+**Net effect:** of the 30 existing rows, **4 move to CUT or MOVE** (`CraftTab.tsx:305`,
+`PackagingView.tsx:641`, `PublishView.tsx:563`, `PublishView.tsx:650`); the remaining 26
+are genuine class-(a) qualifiers or content data and stay exactly as this file's own
+first pass already found. Combined with the five register-named instances and the two
+found-along-the-way `ScreenNotesView.tsx` figcaptions, **the definitive cut list for this
+phase is nine sites CUT outright, one SPLIT (keep the value, cut the pointer clause),
+and two MOVED to an existing Help topic** — a small, nameable set, the same shape the
+first pass's own census found ("the violation class is small and nameable").
+
+### Quick-confirm: how real products render a derived fact that is not set yet
+
+Checked for the Premiere-time case specifically (`DeliverablesView.tsx:1562`'s "not
+set"). Two real, dated, named sources, in tension with each other, both worth stating
+honestly rather than picking the more convenient one:
+
+- **The Morningstar Design System** (`designsystem.morningstar.com`, its own published
+  editorial/punctuation guidance, fetched 2026-08-27) documents an em dash as its
+  convention for missing data in a table cell — a real, named, first-party design-system
+  rule, not a general web opinion.
+- **Accessibility guidance** (general web accessibility writing on dash usage, fetched
+  the same pass) recommends a plain word or short phrase ("No data," "Not applicable,"
+  "None") over a bare dash specifically because a dash can be misread or skipped by a
+  screen reader, and because a dash alone does not say WHY a value is missing.
+
+**Verdict for this studio:** the current word, "not set," already lands on the
+accessibility-preferred side (a plain, honest, unambiguous word, exactly ADR 0004's own
+value-labelling convention) — no change needed to that half. The Morningstar em-dash
+convention is real but is a DIFFERENT context (a dense data table with many empty
+cells, where a dash's compactness matters); it is not evidence to prefer a dash over the
+plain word here, in a single labelled line of prose. Keep the plain word; the fix this
+phase needs is only the pointer clause after it (see the SPLIT verdict above).
+
+Checked 2026-08-27.

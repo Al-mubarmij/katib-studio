@@ -918,4 +918,49 @@ its own edit. Pronunciation terms stay excluded, unchanged from ADR 0139's own r
   its new, correct bounds — the exact reproduction of "when you modify it it becomes
   normal again," pinned so it cannot silently regress.
 
+**Extended 2026-08-27 (second live-review batch, register row 49) — Held Beats need a
+canvas trace, and the fitting shape is this file's own SECTION-level family, not the
+range-level marks above.**
+
+**The question:** the owner reports "you don't know where it's added, you can't tell
+from the ui of the canvas if there's a fucking held beat or not" — a Held Beat is
+invisible on the canvas entirely today (confirmed by grep: `heldBeatsForSection` is
+read only by `InspectorTab.tsx` and `export.ts`; nothing in `canvas/` reads it).
+
+**The model, read first (`packages/core/src/document.ts:241-255`), before picking a
+trace shape.** A `HeldBeat`'s own doc comment states the anchor plainly: "`sectionId`
+says only which Section holds it… A Held Beat deliberately does NOT claim a sentence,
+paragraph, or inline editor position." So a held beat is a SECTION-level fact, exactly
+the same grain as the role marker and the Promise/Setup-Payoff badge this file already
+extended to in the entry above — NOT a range-level mark like a comment or a source
+link. The one difference from Promise: a section can hold SEVERAL Held Beats in an
+order (`reorderHeldBeat` in `InspectorTab.tsx`), so the trace is a COUNT-bearing fact
+("this section holds N"), not the Promise badge's binary state.
+
+**The fitting precedent, already shipped, twice.** `canvas.css:105-145` (`.pc-marker`,
+the role marker) and `:163-191` (`.pc-promise`, ADR 0133's addendum) are both: a
+small-caps, letter-spaced accent word inline on the section's own heading line, led by
+the heading's hairline rule, and a REAL clickable `<button>` that jumps to the fact's
+home in the Inspector (`.pc-marker` → the Role select; `.pc-promise` → the Promises
+card). A Held Beat badge belongs in this exact family — same heading line, same
+register, same click-through-to-Inspector contract (opening the Held Beats card,
+mirroring `.pc-marker`'s click-to-Role and `.pc-promise`'s click-to-Promises) — reading
+something like "HELD BEAT" (one) or "HELD BEATS · 2" (several), never a percentage or a
+verdict colour (ADR 0004).
+
+**The open flag this pass could not close by reading code alone: there is no spare
+categorical colour left.** `canvas.css`'s own comments (`:150-159`, `marks.css:100-105`,
+`:119-122`) already record which `--w-chart-*` id every rung has claimed and REFUSED,
+by name: `--w-chart-1` is refused everywhere because it IS `--w-accent-nile`, the
+find-hit's own colour; `--w-chart-2` is the Promise badge and the source-link
+underline; `--w-chart-3` is the shot-passage underline; `--w-chart-4` is the
+comment/do-not-translate underline and fill; `--w-chart-5` is refused everywhere
+because a red reads as a verdict (ADR 0004); `--w-chart-6` is the screen-note underline
+and the breath mark's ink. **All six are spoken for.** A Held Beat badge in this family
+therefore needs either a new token (a small ADR of its own, minting a seventh
+categorical colour) or a reasoned case for sharing an existing one without the two
+facts being confusable on the same heading line (Held Beat and Promise could plausibly
+coexist on one section) — named here as a genuine open decision, not resolved by
+guessing one.
+
 Checked 2026-08-27.

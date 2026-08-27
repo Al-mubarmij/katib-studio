@@ -1798,6 +1798,22 @@ names.
 updated there), `research/derived-content-sync-models.md` (the landscape stays valid
 as EVIDENCE), §G11, ADR 0029/0037/0038.
 
+**► DESIGN DELIVERED 2026-08-27:**
+[`reference/repurposing-link-model-2026-08-27.md`](repurposing-link-model-2026-08-27.md)
+— written user-side-first per rule 52. The short version: paragraphs have NO ids today
+(a section's body is one plain string); the design keeps ownership at the SECTION —
+an identity the studio already keeps stable from birth — and every derived section
+keeps a small birth record: which script section it came from plus the exact words it
+was cut from. Staleness becomes a real then-vs-now text comparison shown quietly at
+the exact derived section, reconciled only by the writer's own gestures (Mark as
+caught up · Use the script's current text, offered only while provably lossless ·
+Show in Script), and the link survives rewriting forever — the fatal flaw of the
+pull-button model. The script side shows "Used in: …" per section. Full .ktb
+round-trip and six committable build phases are in the doc. §7 records why paragraph
+ids themselves were weighed and not taken (a rewrite splits one paragraph into three —
+an id must lie or die; the kept words localise change finer than an id could).
+**Waiting on the owner's read before any build** (it changes the data model).
+
 ---
 
 ### 51. "/" reopened: we are a studio, not a prose doc — adapt, don't copy — P2 — DIRECTIVE
@@ -1951,6 +1967,12 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   wrong for a writer today (the UI is English/LTR), but the comment claims a mechanism
   the code does not ship; whichever unit answers F6 should either build the dir/lang half
   too or correct the comment. Found 2026-08-27 by the audit-completion pass.
+- **F9. Right-clicking while a menu is already open nudges the scroll and the second
+  menu closes itself — P3.** Found by row 46's diagnosis probes (probe V3): with a
+  context menu open, a second right-click elsewhere scrolled the manuscript ~90px and
+  the newly opened menu dismissed itself on that scroll (menus close on any scroll by
+  design). Not row 46's symptom and not fixed by its restore fix — the scroll's own
+  source needs its own small diagnosis. Found 2026-08-27.
 - **F8. The Arabic recipe string at `publishRecipeVocab.ts:176` is stale against its
   English sibling — P3, for the §A12 sitting.** Its wording still says "نسخ هذا المشروع
   إلى ملف" ("copying this project to a file"), but the English label it mirrors was

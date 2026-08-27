@@ -92,3 +92,74 @@ inventing a second collapse mechanism — there is no case for two different ove
 destinations on one bar.
 
 Checked 2026-08-27.
+
+## Extended 2026-08-27 (second live-review batch, register rows 47 and 49) — the Takes stepper and Held Beats' five worded buttons, reused from the studio's own already-shipped icons
+
+**Held Beats (`InspectorTab.tsx`'s `HeldBeatsGroup`/`HeldBeatForm`), the census the row
+asked for.** Reading the component directly: a beat row carries four worded buttons —
+"Earlier", "Later", "Edit", "Remove" — and the card carries a fifth, "Add Held Beat" (the
+closed-state trigger that opens the composer; the composer's OWN submit/cancel buttons,
+"Add Held Beat"/"Save changes"/"Cancel", are a different, still-conventional shape — a
+modal-style form's primary/secondary action pair, matched by Word/Google dialogs
+everywhere, and out of scope for this icon-ification). Every one of the four
+row-level actions and the one card-level trigger already has a shipped icon and a real
+in-app precedent to transcribe from — no new glyph needed:
+
+- **Earlier/Later → `ChevronUpIcon`/`ChevronDownIcon`.** Precedent:
+  `apps/studio/src/pages/editor/ProjectTree.tsx:419-445` — an icon-only "Move up"/"Move
+  down" pair (`pt-move-btn`, `aria-label` only, no visible text) reordering a tree row,
+  whose own comment says it is "the same pair the binder shipped with" —
+  `Binder.tsx:100-112` ships the identical pair a second time. Reusing it a third time
+  for Held Beats is the same pattern, not a new one. **A real, honest gap found in the
+  same read: NEITHER existing instance wraps `Tooltip`** — both are `aria-label`-only,
+  so today's shipped version has an accessible name but no VISIBLE hover name. Since row
+  49 explicitly asks for hover-named icons ("ever heard of hover"), Held Beats' own pair
+  should wrap `Tooltip` ("Move earlier"/"Move later" or similar) — and the two existing
+  sibling instances are a plausible one-pattern-one-implementation follow-up to bring
+  into line, flagged rather than fixed here.
+- **Edit → `PencilIcon`.** Already shipped and already carrying an "edit/write" meaning
+  in this exact codebase: `MobileTabBar.tsx:32` uses it for the "Write" tab. The
+  pencil-for-edit glyph is also the near-universal convention (Notion, Gmail, Google
+  Docs comments) — both an in-app and an industry precedent agree.
+- **Remove → `TrashIcon`.** Already shipped for a delete action: `LibraryPage.tsx:508`.
+- **Add Held Beat (the card-level trigger only) → `PlusIcon`.** Already shipped as an
+  icon-only "add a new item to this list" trigger elsewhere in the Inspector's own
+  neighbourhood: `ProjectTree.tsx`'s own row-level "+" (cited there as "ADR 0040 second
+  addendum"). Held Beats is actually the only card among Sources/Comments/Promises/Takes
+  that has a dedicated, closed-state "add new" trigger button at all (Comments opens its
+  compose form automatically on selection, ADR 0054; Takes' "Add take" stays as-is per
+  ADR 0140, unaffected by this row), so this is a new site for the icon, not a second
+  copy of an existing one — but the icon itself is already the studio's own vocabulary.
+
+All five, wrapped in `Tooltip` (ADR 0142, `shared/Tooltip.tsx`) carrying the SAME text
+the worded button used to say directly ("Move earlier", "Edit", "Remove", "Add Held
+Beat"), matching how `FindReplaceBar.tsx`'s own icon buttons are named (a `Tooltip`
+wrapping each, plus a matching `aria-label` for the accessible name — the visible hover
+name and the accessible name should say the same thing).
+
+**Other Inspector cards still wearing worded control buttons — the pattern-level part
+of the census, named rather than left implicit.** Reading every `Group`/`Card`
+component in `InspectorTab.tsx` directly: `SourcesGroup` ("Go to passage", "Go to
+source", "Reattach manuscript", "Unlink" — all plain-text buttons, `:757-771`);
+`CommentCard` ("Resolve"/"Reopen", "Remove" — plain text, `:461-468`); `PromisesGroup`
+("Reopen" on a paid-off promise, plain text). `ThreadsCard` (Keywords) is the one
+genuine carve-out: its "remove" control is already a bare "×" glyph, not a word, and its
+"+ keyword" control is a tag-adding CHIP, the Gmail/Notion "+ Add tag" shape, a
+different and already-accepted genre from a per-row action toolbar. Row 49 states the
+rule at pattern level ("this is pattern-level: any other card still wearing worded
+control buttons follows the same rule") — Sources, Comments and Promises are therefore
+in scope for the SAME icon-ification this section specs for Held Beats, using the SAME
+icons where the action matches (`TrashIcon` for Remove/Unlink; a "go to" jump action has
+no obvious existing icon in `icons.tsx` and would need its own quick check before
+building, flagged rather than guessed here).
+
+**The Takes stepper (row 47).** `ChevronLeftIcon`/`ChevronRightIcon` (already shipped,
+used for horizontal disclosure in `NavigatorDock.tsx`/`PropertiesPanel.tsx`) are the
+closer transcription of Final Draft's own horizontal Previous/Next arrows than the
+`FindReplaceBar`'s vertical `ChevronUpIcon`/`ChevronDownIcon` pair (built for stepping
+DOWN a scrolling document, a different geometry) — full reasoning in
+`alternate-versions-and-takes-across-tools.md`'s Part 3c. The existing "1 of N" control
+(`ChevronDownIcon` opening the menu) stays as the menu-opener; the two new step buttons
+are additive, one on each side of the counter, per Final Draft's own anatomy.
+
+Checked 2026-08-27.
