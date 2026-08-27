@@ -990,3 +990,220 @@ No app code was touched to produce this section; no browser was opened (G3's fir
 is confirmed by reading `index.html`/`main.tsx`/`PreferencesProvider.tsx` directly, not by
 observing it render). The one real, newly-confirmed gap is G3(a) — everything else in this
 pass either confirms a deliberate, reasoned studio choice or finds nothing to fix.
+
+---
+
+## Extended 2026-08-28 — native DESKTOP-app motion conventions (Fluent/WinUI, GTK, macOS
+Reduce Motion's real scope, and native OS tooltip delays), beyond the web design systems
+Part 1 already cites
+
+_DISCOVERY pass, docs-only, no app code touched. Corpus checked first: everything above (B1,
+B5, B6, F1) cites WEB design systems and WEB component libraries — Material 3, Apple's
+general HIG Motion page, Radix UI, Sonner, WCAG. None of it is drawn from a native desktop
+toolkit's OWN published spec. This section adds that half: what Windows' own WinUI/Fluent
+motion system publishes as EXACT numbers, what GNOME/GTK's own HIG says, what macOS's "Reduce
+Motion" setting is concretely SCOPED to (a citable answer to "what does reduced motion turn
+off" that Part 1 stated as a media-query mechanism but never as OS behavior), and how native
+OS tooltip delay compares to the web numbers the studio already adopted (F1 deep, above). Also
+answers the brief's specific "do professional desktop tools animate switching views" question
+— honestly, including where the source trail runs out._
+
+### What Fluent/WinUI actually publishes as numbers (Microsoft, fetched 2026-08-28)
+
+**[Microsoft Learn — Timing and easing (Windows apps)](https://learn.microsoft.com/en-us/windows/apps/design/motion/timing-and-easing)**,
+last updated 2024-09-18, quoted directly. WinUI 3 ships three NAMED duration resources, used
+throughout the platform's own controls:
+
+| `ThemeResource` name | Value |
+|---|---|
+| `ControlFasterAnimationDuration` | **83ms** |
+| `ControlFastAnimationDuration` | **167ms** |
+| `ControlNormalAnimationDuration` | **250ms** |
+
+And two named easing curves, given as exact `cubic-bezier` values, each with a stated PURPOSE
+(not just a shape):
+
+- **"Fast Out, Slow In"** — `cubic-bezier(0, 0, 0, 1)` — "Use for objects or UI entering the
+  scene, either navigating or spawning." The doc's own description: "the object is met with
+  extreme friction, which slows the object to rest... the velocity of the incoming object has
+  the effect of feeling fast and responsive." This is Microsoft's DECELERATE curve.
+- **"Slow Out, Fast In"** — `cubic-bezier(1, 0, 1, 1)` — "Use for UI or objects that are
+  exiting the scene... objects become powered and gain momentum until they reach escape
+  velocity." This is Microsoft's ACCELERATE curve.
+
+**Verdict: CONFIRMED, exact numbers, a genuinely different source family from Material 3's**
+(Material's four bands run `short1=50ms` up through `extra-long4`; Fluent's three bands are
+83/167/250ms — same order of magnitude, not identical steps, both real). The **enter-vs-exit
+curve split is the load-bearing shared idea** across every source this pass and Part 1 have
+now checked — Material's own "emphasized" (content entering) vs "standard" (micro-interaction)
+split, and Fluent's decelerate-in/accelerate-out pair, are the same instinct from two
+unrelated vendors: an entering element should feel like it's ARRIVING (fast start, gentle
+stop), an exiting one should feel like it's LEAVING (gentle start, fast finish). The studio's
+own `--w-motion-easing: cubic-bezier(0.16, 0.84, 0.44, 1)` (single curve, `warraq.css:56`) is
+closer in SHAPE to Fluent's decelerate curve (both end nearly flat) than to a symmetric
+ease-in-out, but the studio does not yet split enter vs. exit into two named curves the way
+either cited vendor does — flagged as a real, evidenced gap for whoever next touches
+`--w-motion-*`, not a defect (nothing said the studio had to match this, but nothing in the
+studio's own comments explains why it chose one curve over two either).
+
+**Fluent 2's own newer page** ([fluent2.microsoft.design/motion](https://fluent2.microsoft.design/motion),
+fetched 2026-08-28) restates the philosophy qualitatively — "keep durations short," "aim for
+fast and smooth motion without making people wait," a stated WCAG-aligned "no motion" setting
+requirement — but does NOT republish the WinUI numbers above; the numbers only live on the
+older Windows-apps docs page. Recorded as a real gap in Microsoft's OWN current documentation,
+not a search failure: the two Microsoft pages disagree in DEPTH, not in direction.
+
+### GNOME/GTK's own Human Interface Guidelines (checked 2026-08-28)
+
+**Verdict: CONFIRMED at the qualitative level, no numeric duration/easing table found.**
+GNOME's HIG (`developer.gnome.org/hig/`) is written for GTK 4/Libadwaita and covers the same
+territory as Apple/Microsoft's guides — icons, app identity, input handling — but this pass's
+search did not surface a numeric timing table the way Fluent's does. What IS confirmed,
+independently, from a dated trade report: **GTK added a first-class "reduced motion"
+accessibility option specifically to match macOS and Windows already having one**
+([Phoronix — "GTK Adds 'Reduced Motion' Accessibility Option To Follow macOS, Windows &
+Others"](https://www.phoronix.com/news/GTK-Reduced-Motion)), toggled via the
+`gtk-enable-animations` setting (exposed through GNOME Tweaks). This is the THIRD independent
+desktop platform (after the web's `prefers-reduced-motion` and the OS-level settings below) to
+treat "an app must be able to turn its own motion off" as a baseline platform contract, not an
+app-by-app nicety — strengthening B5's own citation with a genuinely different kind of source
+(a platform accessibility feature being ADDED specifically for parity, not a design-system
+recommendation).
+
+### What macOS "Reduce Motion" is actually SCOPED to (a concrete answer Part 1 didn't have)
+
+Part 1 (B5) already cites WCAG 2.3.3 and the `prefers-reduced-motion` media query as the
+MECHANISM. What was missing — and is now confirmed from Apple's own support documentation and
+cross-checked reporting — is what the OS-level setting actually TURNS OFF on a real desktop:
+
+- **[Apple Support — "Customise onscreen motion on Mac"](https://support.apple.com/guide/mac-help/stop-or-reduce-onscreen-motion-mchlc03f57a1/mac)**
+  and independent reporting ([How-To Geek — "How To Reduce Desktop Animations on a Mac with
+  Reduce Motion"](https://www.howtogeek.com/402725/how-to-reduce-desktop-animations-on-a-mac-with-reduce-motion/))
+  agree on the concrete scope: **parallax effects, app-OPENING animations, Dock magnification,
+  and WINDOW transitions.** Specifically named: switching between Spaces and entering Mission
+  Control — normally a sliding-pane animation — instead shows an immediate **fade**, not a
+  hard instant cut. **This is the single most directly relevant fact for the brief's "do
+  professional desktop tools animate switching between views" question**: macOS's OWN answer,
+  at the system level, is neither "always animate" nor "never animate" — it is "animate with a
+  slide by default, and substitute a FADE (not a snap) under reduced motion," i.e. the
+  preference degrades the motion's INTENSITY, not its EXISTENCE. This is the same idea the
+  studio's own `--w-motion-*` tokens already implement for its own overlay/drawer/pulse
+  timings (zeroed to `0ms` under the media query, `warraq.css:392-398`) — but zeroing to
+  `0ms` is a HARDER cut than macOS's own system convention of fade-instead-of-slide.
+  **Recorded as an honest, non-blocking observation, not a contradiction**: the studio's own
+  reduced-motion mechanism is still correct per WCAG (an instant change is always
+  reduced-motion-compliant; a substituted fade is a stronger but non-required choice some
+  platforms happen to make) — this is additional context for anyone choosing HOW FAR to
+  reduce a specific animation, not a defect in what already ships.
+- **Also confirmed, a genuinely reassuring finding for anyone worried reduced motion strips
+  affordances**: "disabling animations does not reduce visual feedback — macOS retains all
+  state indicators: window title highlights, menu bar pulsing, and keyboard focus rings remain
+  fully functional." Reduced motion removes the CHOREOGRAPHY, never the STATE information —
+  the same principle the studio's own `prefers-reduced-motion` block already follows (it
+  zeroes durations; it does not remove the state class that triggers a style change).
+
+### Native OS tooltip delay — how it compares to what the studio already shipped (F1 deep,
+above)
+
+The F1 deep-grounding section above already settled the studio's OWN tooltip timing (NN/g's
+0.3–0.5s band, Radix's 700ms/300ms numbers, landed on 400ms open / 300ms skip-window / 150ms
+hide). This pass adds the NATIVE OS numbers as a comparison point, not a replacement:
+
+- **Windows: 500ms**, confirmed from TWO independent, dated Microsoft sources: the native
+  Win32 `CToolTipCtrl::SetDelayTime` documentation states plainly "the default delay time is
+  500 milliseconds" ([Microsoft Learn — `CToolTipCtrl::SetDelayTime`](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2008/2e60zs4d(v=vs.90)),
+  archived but a first-party API reference, not a blog); and .NET WinForms' own `ToolTip`
+  component ships the same convention as a named, documented property (`AutomaticDelay`
+  defaulting to 500ms, with `InitialDelay`/`AutoPopDelay`/`ReshowDelay` derived from it by
+  documented multipliers) per Microsoft's own WinForms ToolTip docs. **This is inside NN/g's
+  own 0.3–0.5s band** (at the fast edge) — a real, first-party confirmation that the
+  studio's chosen 400ms sits between the two real precedents it already cites (NN/g's
+  qualitative research and Radix's 700ms default) rather than picking an arbitrary number.
+- **macOS: reported as ~1000ms (1 second)** by multiple independent but SECONDARY sources
+  (an Apple Community discussion thread and a long-standing Macworld utility article about
+  changing it) — **lower confidence than the Windows figure**: no first-party Apple API
+  documentation was found stating this number directly (unlike Windows' own
+  `CToolTipCtrl` reference), only third-party/community reports converging on the same
+  figure. Recorded honestly as PRACTITIONER-CONSENSUS, not CITABLE-FIRST-PARTY, the same
+  confidence distinction Part 1 already uses elsewhere in this file.
+- **Reading the two together**: native OS tooltip delays (500ms Windows, ~1000ms macOS) both
+  sit at or above the SLOW end of NN/g's usability-research band (300–500ms) and Radix's own
+  shipped default (700ms) sits between them — no source anywhere in this pass or Part 1 uses
+  a number under 300ms for a HOVER-triggered tooltip. This corroborates F1's own choice from
+  the opposite direction: **400ms was already a defensible middle point BEFORE this pass**,
+  now bracketed by real OS-level precedent on both sides rather than only web-library
+  precedent.
+
+### Does a professional native desktop CREATIVE tool actually animate a workspace/panel
+switch? — the honest answer, including where the trail runs out
+
+This is the brief's most direct "desktop apps specifically" question, and it deserves the
+same honesty the rest of this corpus applies: **the search for a first-party, dated source
+naming Adobe Premiere Pro's, Photoshop's, Final Cut Pro's, Xcode's, or VS Code's own stated
+design decision on this did NOT surface one.** Adobe's own Premiere help pages
+([helpx.adobe.com — "Change, create, and reset workspaces in Premiere"](https://helpx.adobe.com/premiere/desktop/get-started/tour-the-workspace/change-create-reset-workspaces.html))
+document HOW to switch/save workspaces but say nothing about whether the switch animates.
+Apple's Final Cut Pro support pages document VIDEO transitions (a content feature, a different
+thing entirely) but nothing about the app's OWN chrome switching panels. **This is a genuine,
+checked negative result, not a shortcut past the research** — recorded so a future pass does
+not re-spend a search cycle on the same dead end.
+
+What DOES exist, and answers the SAME underlying question from the accessibility/restraint
+angle rather than a direct "yes/no, do they animate" statement:
+
+- **Apple's HIG Motion page states the general principle directly** (already partially
+  quoted in Part 1's B2, extended here): "avoid using animations for interactions that occur
+  frequently, as repetitive animations that occur often can lead to the perception that
+  efficiency is being compromised for the sake of animation." A workspace/panel switch in a
+  professional tool is, by construction, exactly the kind of HIGH-FREQUENCY interaction this
+  sentence describes (an editor switches panels dozens of times an hour) — which is
+  citable, indirect evidence for why real creative tools tend NOT to animate this particular
+  transition, even though no vendor states it as a rule about panel-switching specifically.
+- **The one CONFIRMED, first-party, desktop-native example of a real view switch that DOES
+  animate is macOS's own Spaces/Mission Control transition** (previous section) — but that is
+  a system-level, INFREQUENT (once per context-switch, not once per click) transition between
+  whole virtual desktops, not an in-app panel/tab switch happening many times a minute. The
+  frequency distinction is likely the resolving variable: infrequent, spatially-meaningful
+  transitions (Spaces, opening an app, a modal appearing) earn motion; frequent,
+  utilitarian ones (switching a tab you'll switch again in ten seconds) do not — consistent
+  with, though not identical to, the studio's own already-audited B6 finding (zero
+  `startViewTransition` usage anywhere in the app today).
+- **What one general web-UX source claims should be treated with real skepticism for THIS
+  question**: a search on generic "tab switch animation" UX advice returned web-dev-blog
+  consensus recommending 200–300ms slide/fade transitions for web TABS — but every example
+  found (a Figma prototype-panel effect, generic component-library demos) is drawn from WEB
+  UI patterns, not from a professional native desktop tool's OWN documented behavior, and
+  general tab-switching (a browser-style content tab) is a different interaction from a
+  CREATIVE TOOL's workspace/panel layout switch. **This pass explicitly declines to launder
+  that generic web advice into a "this is what desktop apps do" claim** — flagged so a later
+  pass does not cite it as if it were the same thing.
+
+**Verdict for the brief's own question: MIXED, honestly under-sourced on the desktop-native
+side specifically, with the strongest real signal being Apple's own frequency-based
+restraint principle (already in Part 1) rather than any per-app documented behavior.** The
+studio's own B2 (restraint as a stated position) and B6 (no view transitions shipped) already
+land on the same side this new evidence points to — this pass corroborates the existing
+stance from a new angle rather than overturning it.
+
+### Found along the way, kept
+
+- **The enter/exit curve split (Fluent's decelerate-in / accelerate-out pair, Material's
+  emphasized/standard pair) is a genuinely convergent, cross-vendor idea this corpus had not
+  named as a PATTERN before** — both Part 1 (Material) and this section (Fluent) state it
+  independently; worth surfacing explicitly as "two curves, not one" the next time
+  `--w-motion-easing` is revisited, distinct from the reduced-motion question this pass was
+  actually sent to check.
+- **GTK's reduced-motion feature being added specifically "to follow macOS, Windows &
+  others"** (the Phoronix headline, quoted above) is itself evidence that a working
+  `prefers-reduced-motion`-equivalent is now considered a baseline desktop-platform
+  expectation across all three major desktop ecosystems, not a web-only or accessibility-
+  niche concern — strengthens the "this is not optional polish" framing B5 already uses.
+- **Windows' AutomaticDelay-derived multiplier family (`InitialDelay`/`AutoPopDelay`/
+  `ReshowDelay` as named ratios of `AutomaticDelay`)** is a real, first-party example of a
+  SINGLE base number generating a whole small family of related timings by formula rather
+  than four independently-chosen constants — the same "small closed set, not ad hoc numbers"
+  instinct B1 already cites from Material/Kowalski, now with a native-desktop precedent for
+  doing it by DERIVATION specifically (multiply a base) rather than by naming four values
+  separately the way the studio's own `--w-motion-*` family does today.
+
+Checked 2026-08-28. No app code touched; no browser opened.

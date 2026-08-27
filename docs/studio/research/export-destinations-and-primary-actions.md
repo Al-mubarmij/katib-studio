@@ -61,3 +61,116 @@ _**(2) The bar now carries five things, against Apple's cap of three** ([`sub-su
 - **A bottom-pinned action bar must be a DIRECT child of the scrolling element** (platform fact, 2026-08-20). CSS sticky positioning offsets an element within **its own parent's box**, clamped to the scrollport — so a `position: sticky; inset-block-end: 0` bar nested one section deeper than the scroll container is pinned only while *that section* is on screen, which for an action bar at the foot of a long page means it appears exactly when the writer has already scrolled to where it was anyway. The fix is structural, not stylistic, and it is invisible in the stylesheet: `.pb-run` had to become the last direct child of `.pb-view`, and a test asserts that rather than the CSS (`app/handoffHasAHome.integration.test.tsx`). Worth writing down because the CSS looks correct either way. Related and measured on the shipped bar: **sticky, not fixed, is what makes "it covers nothing" true** — the bar is still in the flow, so at maximum scroll it comes to rest at its natural place with the last content 24px above it, rather than sitting permanently over the end of the page.
 - **What a pinned action bar actually costs, measured** (2026-08-20, Hand off at 1280×720 with both docks open): the bar is **56px of a 590px stage — 9.5%** — and the page it sits on is still 3.15 screens tall below the fold, so pinning the action removed a 4.28-screen hunt at a tenth of the surface. Useful the next time somebody weighs a persistent bar against the room it takes.
 - **`scroll-padding-block-end` on the scroll container is the other half of a pinned bar**, and it is easy to forget: a browser scrolls a newly focused control just inside the **scrollport**, whose bottom edge is *behind* the bar — so without it, tabbing through a long form lands controls underneath the very bar that is meant to be always-visible. CSS cannot measure the bar, so the value is a stated approximation of its idle height rather than a computed one.
+
+---
+
+## Second pass, 2026-08-28 — how real apps structure an Export menu when there are several exportable things AND several target formats
+
+**Context.** The owner directed: "there should be a submenu, like export -> script,
+newsletter, thread, etc -> subdocuments -> target file types" — a project can hold
+several documents (Video script, Newsletter, Thread, Article — the same Format family
+already named in `menu-ordering-and-command-names.md`'s own fifth pass), each exportable
+to several file types (`.txt`/`.md`/`.html`/`.pdf`/`.docx`, per `Format.shipPresets`,
+ADR 0143). Before building a menu shaped like the owner's own sketch, this pass checks
+whether any real application actually nests a menu three levels deep for this job, or
+does something else once a second axis of choice (which document, as well as which
+format) appears. Extends this entry's own first-pass finding (§"Does 'the export step'
+get a persistent, named home") and `menu-ordering-and-command-names.md`'s general
+submenu-depth rules, rather than repeating either.
+
+### The one load-bearing citation: Apple's own HIG says restrict submenus to ONE level
+
+**CONFIRMED, quoted directly from the primary source** (`developer.apple.com/design/human-interface-guidelines/menus`,
+fetched 2026-08-28): **"It can be difficult for people to reveal multiple levels of
+hierarchical submenus, so it's generally best to restrict them to a single level."** The
+same page adds a second, related cap: **"if a submenu contains more than about five
+items, consider creating a new menu."** This is a direct, first-party, unambiguous
+statement against the owner's own three-level sketch (Export ▸ document ▸ file type is
+TWO nested submenu levels below the menu bar) — not a matter of interpretation. No
+equivalent explicit NESTING-DEPTH number was found on Microsoft's own Win32 UX guide
+(already fully quoted in `menu-ordering-and-command-names.md`) — that page states rules
+for WHEN to use a submenu and how to group items inside one, but this pass found no
+Microsoft sentence capping how many levels deep a chain of submenus should go, an honest
+gap distinct from Apple's explicit rule.
+
+### What real apps with a matching two-axis shape (which thing × which format) actually do — none of them chain three menu levels
+
+**CONFIRMED across every real app checked this pass, converging without exception**:
+every application with genuinely MORE than one axis of export choice (what to export,
+and in what format) switches from a plain cascading menu to a **flat list** or a
+**dialog/window holding both axes at once** — none was found chaining a third menu
+level.
+
+- **Google Docs** — `File ▸ Download ▸` is a flat, ONE-level submenu listing every
+  target format (`.docx`, `.odt`, `.rtf`, `.pdf`, `.txt`, zipped `.html`, `.epub`) —
+  confirmed by direct primary-source description of the menu path. There is only one
+  axis here (a Doc holds one document), so this is the studio's own existing
+  `File ▸ Export ▸ [preset rows]` shape exactly (`apps/studio/src/app/commands.ts:669-681`,
+  today's baseline, confirmed by reading the code) — evidence FOR the one level the
+  studio already ships, not evidence for adding a second nested level.
+- **Microsoft Word** — `File ▸ Export` is not a cascading submenu at all; it opens
+  Word's Backstage full-screen view, which then offers exactly two flat choices
+  ("Create PDF/XPS Document," "Change File Type") — each one, selected, opens a further
+  PANE inside the same Backstage screen, not a third cascading menu level
+  (search-aggregated, converging sources, 2026-08-28). The pattern is the same one this
+  entry's own first pass already found for Premiere's Export tab: a bigger surface takes
+  over once there is more than one thing to decide, rather than the menu bar growing
+  another level.
+- **Adobe Illustrator** — `File ▸ Export ▸` is a flat, two-item submenu ("Export As…",
+  "Export for Screens…"); EACH of those opens a full DIALOG with its own axes (which
+  artboards, which format(s), scale, per-format options) inside that one dialog, not as
+  further nested menu levels (Adobe's own Illustrator Help pages, search-aggregated
+  2026-08-28). Illustrator's actual two-axis problem — several artboards × several
+  target formats — is solved entirely INSIDE one dialog's own tabs/checkboxes, the exact
+  shape this entry's first pass already found for Scrivener's Compile and Premiere's
+  Export tab.
+- **Scrivener's Compile** (already summarized in `research/script-export-pdf-word.md`,
+  re-confirmed directly this pass) — `File ▸ Compile…` opens ONE window with three
+  panes: Formats on the left, a live preview in the centre, and **which documents/
+  contents to include** on the right — again, both axes (format, and which content)
+  live inside ONE surface, never as a chain of nested menus.
+
+**The pattern, stated once**: real apps with a genuine two-axis export choice (what ×
+how) either (a) collapse to ONE axis in the menu because the app only ever exports ONE
+thing at a time (Google Docs — the studio's own current shape), or (b) hold BOTH axes
+inside a single dialog/window/full-screen mode, never inside a THIRD nested menu level.
+**No real application was found, in this pass or the first pass combined, that ships a
+three-level cascading Export submenu** (Export ▸ thing ▸ format) — the owner's own
+sketch names a menu shape this pass could not find a single real precedent for, and
+Apple's own explicit one-level rule states directly why: "it can be difficult for people
+to reveal multiple levels of hierarchical submenus."
+
+### What this means for the studio's own two-axis problem, reported not decided
+
+The studio's real underlying need — a project can hold several documents (Video script,
+Newsletter, Thread, Article) and each has its own `Format.shipPresets` list of target
+file types — is real and matches the owner's own observation. What the evidence points
+to, following the converging pattern above rather than the owner's literal three-level
+sketch: **`File ▸ Export ▸` stays ONE flat submenu level**, and the SECOND axis (which
+document, when a project holds more than one) is resolved either by (i) Export always
+acting on the currently OPEN/active document — the studio's own existing model, and
+Google Docs' own model, where there genuinely is no second axis because only one
+document is ever "open" at a time — or (ii) if exporting a document OTHER than the
+active one is a real, wanted capability, giving it the Illustrator/Scrivener/Premiere
+answer: a small dialog or panel that holds the document choice AND the format choice
+together, reached by ONE menu row, not by two nested ones. Which of these two the studio
+should build is a real product decision this pass does not make — flagged for the owner,
+per the standing discovery-not-decision rule — but the MENU-DEPTH half of the owner's
+own sketch (three cascading levels) is not what any real precedent checked actually
+ships, and Apple's own guideline states directly why real apps avoid it.
+
+### Found along the way
+
+- **The studio's own `menu-ordering-and-command-names.md` already carries the general
+  submenu rules** (Microsoft's ≤7-per-group, the ≥3-items-or-collapse floor, Scrivener's
+  own nested `File ▸ Back Up ▸` as a real counter-example of ONE level used well) — this
+  pass adds the EXPORT-specific, two-axis case that file's own passes did not need to
+  answer, and the Apple one-level citation this file's passes had not yet fetched
+  directly (`menu-ordering-and-command-names.md` cites Apple's HIG for grouping and
+  destructive-row placement, but not this specific submenu-depth sentence).
+- **NN/g's "no more than three levels" figure**, found during this pass's initial search
+  and deliberately NOT used as the headline citation, governs website information
+  architecture (primary/secondary/tertiary navigation), a different UI genre from a
+  desktop/web app's menu bar — kept here as a noted, weaker, cross-genre data point
+  pointing the same direction (shallower is better), not conflated with Apple's own
+  menu-specific rule.

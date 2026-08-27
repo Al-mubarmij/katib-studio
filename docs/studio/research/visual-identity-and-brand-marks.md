@@ -293,3 +293,18 @@ against the studio's own current shipped files where relevant.
   specs, not so they get treated as settled.
 
 Checked 2026-08-27.
+
+---
+
+_Correction, 2026-08-28 (found while researching
+[`color-palettes-for-professional-creative-tools.md`](color-palettes-for-professional-creative-tools.md))._
+**§3's own "obvious three" brand colours are stale on one value.** It names "nile accent
+`#0E5F63`" as one of the three — that is the VENDORED Warraq default in
+`packages/ui/src/tokens/warraq.css`, not what the app actually renders. `packages/ui/src/
+base.css:15-27` overrides it to **terracotta** (`#a23b24` Paper theme / `#E08A72` Ink theme),
+a dated owner decision from 2026-08-12 ("shifted to the finished-feel mockup's warm
+terracotta... to sit with the literary-serif reading face") — predating this entry's own
+2026-08-27 check date, so the stale value is a real miss, not a later regression. The other
+two colours named alongside it (paper `#F6F3EC`, ink `#1C1B1A`) are still correct as read
+directly from the same files. Anyone reusing §3's palette for a brand mark should use the
+terracotta values, not the teal.

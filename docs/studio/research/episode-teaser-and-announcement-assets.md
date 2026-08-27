@@ -158,3 +158,130 @@ inventing a new mechanism.
   model.
 
 Checked 2026-08-27.
+
+---
+
+## Second pass, 2026-08-28 — widening the landscape further, and the honest divergence against the shipped ADR 0144
+
+**Context.** ADR 0144 shipped the same day this entry's first pass was written, from
+this entry alone. The owner has since judged the shipped teaser "improvised — built from
+the owner's own word and description instead of from evidence." This pass does two
+things the brief asks for separately: (1) widens the landscape further, per the standing
+discovery rule (go wide, do not stop at the first answer), with new platforms and trade
+terminology the first pass did not reach; (2) reads ADR 0144 and the shipped
+`DeliverablesView.tsx` Teaser surface directly and reports, plainly, where the shipped
+thing matches the landscape and where it does not.
+
+### 1. The wider landscape — new findings
+
+**A second real, structured, platform-native "premiere-shaped" mechanism exists, on a
+different platform.** Instagram's **Countdown Sticker** (Stories) is CONFIRMED
+structurally close to YouTube's Premiere page, not the Community post: a creator gives
+the countdown "a descriptive name and enters the start date and time," and viewers tap
+**"Remind me"** to get a push notification when it ends (search-aggregated, several
+independent creator-marketing sources, 2026-08-28). This is a second, independent,
+real-world precedent for "a named, structured moment a viewer can opt in to be reminded
+of" — the exact shape YouTube's own Premiere date/time field has — corroborating that
+the studio's split (an unstructured caption-post vs. a structured scheduled-moment
+mechanism) is a genuine cross-platform pattern, not a YouTube-only quirk. It sits outside
+this studio's current scope only because the studio's pack data is YouTube-only today
+(ADR 0002) — not because the pattern is unique to YouTube.
+
+**The trade's own name for this whole genre is "teaser campaign," made of several
+"teaser posts" or "teaser touchpoints."** A dated marketing-agency source (Heighton
+Agency, "What Is a Teaser Campaign & Why They Work," search-aggregated 2026-08-28)
+states plainly that a teaser campaign is "a pre-launch marketing strategy designed to
+create curiosity, anticipation and early engagement before a brand, product or campaign
+goes live," built from "two to three teaser touchpoints before the public reveal" —
+**a SEQUENCE, not one artifact.** This is a real, load-bearing landscape fact the first
+pass did not surface: real practice frequently treats "the teaser" as a small CAMPAIGN
+(several posts across several days, sometimes different in kind — a quick teaser, then a
+main announcement, then a closer-to-release reminder) rather than one static post. The
+studio's own "Teaser post" label and its single-artifact `TeaserPlan` model exactly ONE
+touchpoint — reported here as a landscape fact for the divergence section below, not
+pre-judged as a defect (a deliberate one-artifact simplification is a legitimate design
+choice; an invented multi-post campaign-management feature would be exactly the kind of
+scope creep this studio's own principles warn against).
+
+**Podcasts carry a related but DISTINCT in-episode mechanism: the "teaser trailer,"
+played inside the PRIOR episode**, not posted to social media at all. The Podcast
+Consultant and Libsyn (both search-aggregated, 2026-08-28) distinguish a **coming-soon
+trailer** (a dedicated, uploaded trailer episode, used before a show or season launches)
+from a **teaser clip** ("an unstructured audio excerpt, typically shared on social
+media") and note some creators "drop... a quickie to set up the feed, then the main
+trailer, then another host-centric teaser" — a real, three-artifact drip sequence,
+independently corroborating the campaign-not-single-post finding above from a completely
+different medium (audio, not image+caption). **None of this is pre-production writing
+work in the sense the studio's own boundary draws it** — a teaser TRAILER is itself a
+produced audio/video artifact, downstream of a shoot/record, not a caption a writer
+drafts ahead of one — so it is reported as landscape, not as a feature candidate.
+
+**No new creator TOOL was found this pass either** (re-confirming the first pass's own
+negative result) that prepares a teaser/announcement asset as a pre-production planning
+step, across the wider set checked (Buffer, Later, Hootsuite as the major scheduling
+tools, search-aggregated 2026-08-28) — these tools schedule and publish posts a creator
+has already written; none was found offering a dedicated "draft your teaser ahead of
+time" workflow distinct from composing any other scheduled post.
+
+### 2. The honest divergence — ADR 0144 read against the landscape, not softened
+
+Read directly: `docs/studio/decisions/0144-the-teaser.md`, and the shipped surface,
+`apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx`'s `Teaser` component
+(`:1513-1558` at this check) plus its `TeaserFrame` in `ShortFrame.tsx` and its Help
+page (`helpContent.ts`'s `teaserPage()`).
+
+**Matches, confirmed:**
+
+- The two-mechanism split (unstructured Community post vs. structured Premiere page) is
+  correctly modelled, and the writing-only scope (picture description in words + caption
+  text) matches the Community post's own real shape — an image and a free caption box,
+  nothing else.
+- The premiere time living inside the caption's free text, with no second structured
+  time field on the teaser itself, is exactly right: YouTube's Community post has no
+  time field, so a creator who wants to state one types it into the caption — the ADR's
+  own reasoning matches the mechanism precisely.
+- The frame drawing no title and no clock is correct: neither exists on a real Community
+  post.
+- No line of the script is offered as the teaser's source (§5 of the ADR) is consistent
+  with the finding, unchanged from the first pass, that a teaser announces the WHOLE
+  episode and has no natural single-passage source the way a Short's opening line does.
+
+**A real, confirmed divergence — not a matter of interpretation.** The ADR states the
+teaser frame's aspect is **16:9**, "from YouTube's own published 1280×720
+premiere-thumbnail spec" (ADR 0144 §4) — but the ADR's OWN decision, one section
+earlier, is that the teaser writes the COMMUNITY POST, the unstructured mechanism, on
+purpose, specifically declining the Premiere page's structured fields. **YouTube's own
+Help page for Community posts** (`support.google.com/youtube/answer/7124474`, fetched
+directly 2026-08-28) states the opposite spec for the artifact the studio actually
+built: **"We suggest 1:1 ratio because that's how images are shown in the feed."** The
+studio drew the frame for the mechanism it chose NOT to model (the Premiere thumbnail,
+16:9) rather than the mechanism it chose TO model (the Community post image, 1:1) — a
+real, sourced, first-party-confirmed mismatch between the shipped drawing's shape and
+the real shape of the artifact ADR 0144 itself says it is drawing. This is not a matter
+of the number being merely uncited; the correct, sourced number for the artifact the ADR
+says it built is the opposite of the one shipped.
+
+**A real, reported gap — not necessarily a defect.** The studio models the teaser as
+exactly ONE static artifact (one picture description, one caption). §1 above confirms
+the wider trade frequently treats this as a CAMPAIGN of two or three touchpoints,
+sometimes in different forms. This is reported plainly because the brief asks for it
+reported plainly, but it is not automatically a build item: a single, honest, one-post
+artifact is a legitimate, bounded pre-production deliverable, and building toward a
+multi-post campaign-scheduling feature would itself need its own grounding and its own
+owner decision — flagged, not resolved, exactly as the first pass's own open questions
+were left.
+
+**Terminology — no violation found.** "Teaser post" sits comfortably inside the trade's
+own vocabulary (teaser post / teaser touchpoint / coming-soon post / announcement post,
+all attested this pass and the first pass) — the label is not an invention, even though
+it is one of several equally valid trade names.
+
+**Not re-checked this pass, flagged as still resting on the first pass's own confidence
+level**: the caption-holds-hashtags claim, and the "picture, then words" vs. "words,
+then picture" order question — YouTube's own Help page (§2 above) describes the COMPOSE
+flow (text field first, then attach an image/video/poll from a bottom menu) but does not
+state the rendered POST's own display order; the ADR's "channel row, words, then the
+picture" was not independently confirmed or refuted against a primary source this pass,
+and is named here as an open confirmation gap rather than silently treated as settled.
+
+Checked 2026-08-28.

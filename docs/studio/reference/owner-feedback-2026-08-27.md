@@ -2045,6 +2045,18 @@ here; the new operating directives are playbook §(d) directions 19–21. Decisi
 (the product name) and 11 (the Arabic sitting) got no reply — per direction 18 they
 are re-presented, never treated as answered.
 
+**► The dispatched research LANDED the same day** (three Sonnet passes, nine topics,
+indexed in `../research/INDEX.md`): `color-palettes-for-professional-creative-tools`
+(row 65), `docx-export-typography-standards` (row 63 — the load-bearing find: the
+export sets NO font, NO Normal style, NO spacing and silently defaults to A4, because
+`exportDocx.ts` never passes a `styles` option), `creator-vocabulary-video-promise`
+(row 57 — "Promise" is the field's own convergent term across five trades),
+`keyword-filtering-presentation` (row 56), `newsletter-and-thread-tools` (row 55),
+plus dated extensions to the teaser entry (row 58 — the shipped 16:9 frame is a
+sourced mismatch: the Community post it models wants 1:1), the export-menus entry
+(row 64 — no real app ships a three-level Export chain; Apple's HIG says one level),
+and the interaction-craft entry (row 60 — native-desktop motion numbers).
+
 ### 53. Takes, and the Document card: every button must say its purpose and its journey — P1 — QUESTION + AUDIT
 
 **Owner's words:** "i need to know what was decided regarding takes, in document those
