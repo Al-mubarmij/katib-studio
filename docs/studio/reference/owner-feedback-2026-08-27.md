@@ -1620,7 +1620,16 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   the same pass: `publishRecipeVocab.ts:176`'s hand-mirrored `◀`, which solves by hand
   what `>` already does alone (§B7e, research done 2026-08-24), and §B7e's still-unbuilt
   accessible `>` form (`aria-label="and then"`). Found 2026-08-27 by the closing records
-  pass.
+  pass. **► GROUNDED 2026-08-27 (`reference/continuation-grounding-2026-08-27.md` §Q4).**
+  Material and Apple state the same first-party rule — direction-of-movement icons
+  mirror in RTL; clocks, physical objects and media transport do not — and `←`/`→` are
+  NOT Bidi_Mirrored characters, so nothing free happens. The grounding also found a
+  SECOND instance of the identical literal `←` at `TrashPage.tsx:120`, whose own comment
+  claims "never a second implementation" while being one. The honest scope: the studio
+  has no RTL UI chrome today (confirmed — no `document.dir` toggle exists), so the
+  mirror RULE is recorded, not built; the buildable pieces now are the `◀` → `>` string
+  fix, the §B7e accessible separator form, and unifying the two hand-rolled back
+  controls into one (ADR 0046).
 - **F5. The recovery banner cannot be seen from a project view — P3, flagged not
   diagnosed.** ADR 0041's addendum correctly gave `.ed-banner` its own normal-flow slot
   below the formatting toolbar (row 40). But the banner is handed to `ProseCanvas` as its
@@ -1648,3 +1657,10 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   wrong for a writer today (the UI is English/LTR), but the comment claims a mechanism
   the code does not ship; whichever unit answers F6 should either build the dir/lang half
   too or correct the comment. Found 2026-08-27 by the audit-completion pass.
+- **F8. The Arabic recipe string at `publishRecipeVocab.ts:176` is stale against its
+  English sibling — P3, for the §A12 sitting.** Its wording still says "نسخ هذا المشروع
+  إلى ملف" ("copying this project to a file"), but the English label it mirrors was
+  renamed to "Download a copy (.ktb)…" by ADR 0134. A translation-currency fix, not a
+  glyph fix — it belongs to the §A12 Arabic-strings review, flagged here so the sitting
+  catches it. Found 2026-08-27 by the continuation-grounding pass (§Q4b), alongside the
+  separate `◀` separator fix that IS building now.

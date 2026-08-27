@@ -146,3 +146,76 @@ control surface it isn't about" bug (owner-feedback issue 7, `menubar.test.ts`/
 layout fix to an existing surface, not a new writer-facing word or pattern.
 
 Checked 2026-08-27.
+
+---
+
+## 8. Is session/crash recovery scoped to the WHOLE app/window, or to one document view? (extended 2026-08-27, continuation grounding §Q5, register found-item F5)
+
+**The question.** `.ed-banner` (the fix in §7 above) rides `ProseCanvas`, and
+`ProseCanvas` does not render at all while a project view — Brief, Packaging,
+Deliverables — is showing (`EditorPage.tsx`: `.ed-centre` carries `hidden` exactly when
+`.ed-project-stage` mounts, and they occupy the same `grid-area: stage` cell,
+mutually exclusive). So a writer sitting on Packaging is never told there is a crash-
+recovered draft to restore. Is that correct scope (the banner is about the manuscript,
+and the manuscript is not on screen) or a real defect (session recovery is a fact about
+the whole PROJECT, and should say so regardless of which view is up)?
+
+**Verdict: CONFIRMED as a real defect — every precedent checked scopes recovery to the
+window/session, never to one content view, and the studio's own banner text agrees.**
+Three real, independently-designed precedents, re-read for this specific question:
+
+- **Word's Document Recovery task pane** is a genuine side panel that appears
+  regardless of which document (or view within a document) is on screen — it is a
+  window/session-level surface, structurally outside any one document's own body.
+- **Word/Excel's own AutoRecover "yellow bar"** sits between the ribbon and the document
+  body — but the RIBBON itself (the application's persistent chrome) is common to every
+  view a Word document can show; the bar is not scoped to "only the page-layout view" or
+  "only when not in outline view."
+- **VS Code's session-restore notification** is a corner TOAST at the WORKBENCH
+  (window) level, entirely outside any one editor tab's content area — it shows whichever
+  file or panel is active.
+
+**None of the three ties session/crash recovery to one specific content view being on
+screen.** This corroborates the studio's own banner TEXT, independent of any precedent:
+`EditorPage.tsx`'s `crashBanner` reads "Unsaved changes from a previous session were
+found" — a fact about the whole local-first SESSION/PROJECT (the same crash-backup
+mechanism that would just as easily have caught an edited Brief field or a Packaging
+change as a manuscript paragraph), not a fact specifically about manuscript prose. A
+banner whose own words describe project-wide state, hidden specifically because one
+of several equally-valid views of that SAME project happens to be showing, is the
+defect shape, not the correct-scope one.
+
+**The seam, and the constraint §7's own fix must not be reintroduced by mistake.**
+`.ed-project-stage` (`EditorPage.tsx:3870-3875`) is a single wrapping `<div role="main">`
+that Brief, Packaging and Deliverables all render INSIDE as conditional children — so
+one shared insertion point (the SAME already-computed `crashBanner` value, passed a
+second time) covers all three views without touching three separate component files.
+`.ed-project-stage` occupies exactly the same CSS grid area (`grid-area: stage`,
+`editor.css:607-612`, matching `.ed-centre`'s own `:518-519`) — it does not wrap Navigator, Properties or the
+Shelf, so adding a banner row inside it cannot shift those, honouring ADR 0041 rule 7's
+addendum. **The one thing this must NOT become is the ORIGINAL C-021 shape**: ADR 0041's
+own addendum names, and rejects, "a normal-flow row between the project bar and
+`.ed-body`, whose mount/unmount shifted the WHOLE body (Navigator, the formatting
+toolbar, Properties)" as the first, rejected fix — a banner placed structurally between
+`ProjectBar` and the `.ed-body` grid (rather than inside the `stage` grid cell itself)
+would be that exact rejected shape reintroduced one level up. Placed correctly (inside
+`.ed-project-stage`, not above `.ed-body`), only that view's own content shifts, which is
+the same "only content below an already-stable chrome moves" principle §7's fix already
+establishes for the manuscript case — there is no secondary toolbar inside a project
+view to protect from displacement, so the residual risk is smaller than the original
+C-021 bug, not equal to it, though a future project view that grows its OWN fixed action
+row near its top edge should re-check this reasoning before assuming it still holds.
+
+**Guard obligations.** No new `patterns.test.ts`/`vocabulary.test.ts`/`precedents.test.ts`
+row: this reuses the exact same `crashBanner` JSX value/markup a second time, not a
+second hand-authored banner (the "one implementation" is one render function invoked
+twice, not two copies). The e2e obligation mirrors `e2e/recoveryBanner.spec.ts`'s own
+proof shape (a positive control confirmed to fail against the pre-fix code before it was
+allowed to pass): a new spec (or an extension of that one) that arranges a pending
+crash-restore, opens Packaging (or Brief/Deliverables), and asserts the banner and its
+Restore/Dismiss controls ARE visible and operable — first confirmed to FAIL against
+today's code (the banner is inside the hidden `.ed-centre` subtree and absent from the
+accessibility tree while a project view is up), then confirmed to pass once the shared
+render point is added — so the test proves the fix rather than merely describing it.
+
+Checked 2026-08-27.

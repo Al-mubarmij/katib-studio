@@ -533,6 +533,148 @@ label or its accessible name. Recorded as a stated limit rather than a gap.
 
 ---
 
+_Extended 2026-08-27 (continuation grounding, §Q1 — A2 press states and F5 drag
+cursors, register row 44's craft tail item 1). The audit above already found BOTH
+DONE PARTIALLY with file:line evidence; this pass grounds the fix shape._
+
+## A2 (press states) — the census goes deeper: the few `:active` rules that DO exist do not agree with each other
+
+The original audit counted 3 of 29 files defining `:active` at all. Read directly, the
+three do not share a recipe — they are three genuinely different ideas of what "pressed"
+means, none token-driven:
+
+- `mobileMenu.css:161` — `.mobile-menu__item:active { background: var(--w-surface-sunken) }`
+  — the IDENTICAL value `.ed-row:hover` uses elsewhere in the app, so pressed reads as
+  hover, not as a distinct state.
+- `library.css:272` — `.library__new:active { transform: translateY(1px) }` — a physical
+  "sinks under the finger" cue, the one place in the app that already does this.
+- `editor.css:860-864` — `.ed-resizer:hover::after, .ed-resizer:active::after,
+  .ed-resizer:focus-visible::after { background-color: var(--w-accent-nile) }` — hover,
+  active and focus-visible are all given the SAME treatment, so "active" adds nothing
+  distinguishable from "hover" here either.
+
+**So the real finding is sharper than "most controls have no press state": the few that
+attempted one did not converge on a shared answer even by accident**, which is exactly
+the shape a TOKEN is for (the same reasoning `--w-motion-*` already applies to timing).
+
+**Published guidance, checked directly this pass.** Apple's HIG motion guidance (already
+in the corpus, cited above) frames all interaction feedback as showing "what will happen
+when people perform an action" — the general principle, not a numeric recipe. Adobe's
+own Spectrum design system (fetched directly,
+[opensource.adobe.com/spectrum-design-data/registry/states](https://opensource.adobe.com/spectrum-design-data/registry/states),
+2026-08-27) formally names **"Active"** ("Active or pressed state") and **"Down"**
+("Pressed or down state (mouse button down)") as states DISTINCT from hover in a real,
+shipped design system's own state registry — confirming "pressed is its own named
+state, not a hover variant" as a real, cross-vendor convention, though Spectrum's own
+page gives no specific colour/opacity/transform numbers (an honest gap, not a
+contradiction). Material 3's own "state layer" concept (hover/focus/pressed/dragged, each
+a named opacity over the content colour) is the closest published NUMERIC recipe, but
+this pass could not independently re-confirm the exact percentages by direct fetch
+(`m3.material.io` did not return readable content to this pass's fetch tool) — recorded
+as a real gap rather than asserted from memory.
+
+**The fix shape, matching the brief's own root-not-patch requirement.** Given the studio
+has NO existing global button reset (checked: no `reset.css`/`base.css`, no bare
+`button {}` rule anywhere; every hover/focus-visible rule is written per-component but
+draws from shared TOKENS — `--w-surface-sunken`, `--w-focus-ring`), the evidenced,
+architecture-matching fix is the SAME shape as B1's motion tokens and D1's scrollbar
+tokens: **new pressed-state tokens in `packages/ui/src/tokens/warraq.css`** (a
+`--w-press-*` family — at minimum a value distinct from `--w-surface-sunken` so pressed
+does not collapse back into hover, and reusing `library.css`'s own already-shipped
+`translateY(1px)` physical cue as the one precedent already in the codebase, promoted to
+a shared `--w-press-shift` token rather than three components each re-deriving their own
+answer), then each component's own `:active` rule is written (or rewritten) to consume
+those tokens, exactly the way every `:hover` rule already consumes `--w-surface-sunken`
+today. This is a many-small-edits pattern-level sweep across existing CSS files, not one
+new component — consistent with §G23's own note that A2/F5 are "pattern-level fixes
+across many existing controls rather than one surface."
+
+**The guard obligation, honestly stated.** `patterns.test.ts` parses only `.ts`/`.tsx`
+source (JSX roles, class names, style OBJECT literals, drawn elements, key comparisons)
+— it does not read `.css` files at all, so it cannot directly guard a CSS custom-
+property convention the way it guards a shared REACT component. The studio's own
+precedent for guarding a CSS-only convention is NOT `patterns.test.ts` — it is
+`apps/studio/src/pages/editor/teleprompterReducedMotion.test.ts` (built for B5's own
+fix, ADR 0132 addendum 3), which reads a `.css` file's TEXT directly in a vitest test and
+asserts no hardcoded duration literal remains outside the shared token. The honest,
+evidenced guard for this fix is a sibling test in that same shape — reading
+`warraq.css`/the touched component stylesheets as text and asserting every `:active`
+rule this pass touches references the new `--w-press-*` token(s) rather than a literal
+value — not a new `patterns.test.ts` row, because the mechanism that guard actually
+checks (JSX markup and TS object literals) is the wrong tool for a plain CSS declaration.
+If a FUTURE version of this fix introduces a shared REACT wrapper (e.g. a
+`usePressable`/`.w-pressable` class applied via `className`), THAT would be the moment a
+`patterns.test.ts` classes-row becomes the right additional guard, mirroring the
+`ed-resizer`/`w-tooltip`/`ed-list-more` rows already in the table — but it is not a
+prerequisite for the token-only fix described above.
+
+## F5 (drag cursors) — a real, load-bearing technical limit the brief did not anticipate
+
+**The census.** Two real drag-reorder surfaces exist, `ProjectTree.tsx` and
+`Binder.tsx`, and they are not equally equipped: `Binder.tsx:85` renders a dedicated
+`<span className="ed-grip">` with `cursor: grab` at rest (`editor.css:1005-1011`), while
+`ProjectTree.tsx` has **no grip element at all** — the whole row is `draggable` with
+`className="pt-row"`, which carries `cursor: pointer` (`projectTree.css:169`) at rest,
+never `grab`. Neither surface's dragged state (`.ed-row.is-dragging` /
+`.pt-row.is-dragging`, both `opacity` fades only) switches to `grabbing` during the
+active drag — confirmed by a repo-wide grep for `grabbing`: zero matches anywhere.
+**The Resizer splitter is correctly NOT part of this gap** — `editor.css:831-894` (and
+`body.ed-resizing`/`body.ed-resizing-rows`) correctly use `col-resize`/`row-resize`,
+which is the right cursor family for a two-way pane divider, not `grab`/`grabbing` (that
+pair is for picking an object UP and moving it, a different affordance).
+
+**The load-bearing finding: both drag surfaces use NATIVE HTML5 drag-and-drop, and
+native HTML5 drag-and-drop does not reliably honour a CSS `cursor` override during the
+active drag.** Confirmed directly in the code: both `ProjectTree.tsx:292-312` and
+`Binder.tsx`'s row (`draggable`, `onDragStart` setting
+`event.dataTransfer.effectAllowed = 'move'`) use the browser's native drag protocol, not
+pointer/mouse events. A real, dated practitioner source
+([xjavascript.com — Custom Grab & Grabbing Cursors for HTML Drag and
+Drop](https://www.xjavascript.com/blog/custom-cursor-with-drag-and-drop-an-html-element-without-libraries/),
+fetched 2026-08-27) states the concrete, cross-browser behaviour: "during active drag
+operations, browsers force their internal cursor implementation and ignore dynamic
+`style.cursor` modifications on the dragged element" — Chrome may occasionally honour an
+inline style, but Firefox, Safari and Edge consistently show their own drag cursor
+regardless. This is NOT a gap in the studio's CSS; it is a platform limit that would
+affect ANY fix applied the naive way (adding `cursor: grabbing` to `.is-dragging`).
+**The studio's OWN Resizer already proves the correct escape**, for a DIFFERENT reason
+than F5 names: `EditorPage.tsx:1522-1554`'s `startResize` drives the pane-divider drag
+with `pointermove`/`pointerup` on `window` (never native HTML5 `dragstart`), and
+`body.ed-resizing { cursor: col-resize }` (`editor.css:888-895`) reliably locks the
+cursor for the WHOLE drag because no native browser drag operation is ever in progress
+to override it. **The honest conclusion: `cursor: grabbing` is a fully reliable fix only
+for a POINTER-based drag (the Resizer's own shape); for the two NATIVE-HTML5-DnD
+surfaces (`ProjectTree.tsx`, `Binder.tsx`), it is worth shipping (harmless, correct
+where the browser does honour it, matches convention) but must not be the ONLY claim a
+test makes, since it will not reproduce in every real browser.**
+
+**The fix shape.** (1) Give `ProjectTree.tsx`'s row a rest-state `cursor: grab` — either
+by adding a grip element matching `Binder.tsx`'s own `.ed-grip` (the "roots, not
+patches" answer: one shared drag-handle treatment for both surfaces, closing a second,
+previously unnoticed gap — `ProjectTree.tsx` has no visual drag affordance at all today,
+a bigger gap than Binder's missing `grabbing`), or at minimum a `cursor: grab` rule on
+the row itself scoped to `[draggable="true"]` so it does not fight the row's own
+`cursor: pointer` click affordance. (2) Add `cursor: grabbing` to both `.is-dragging`
+rules (`editor.css`, `projectTree.css`) for the browsers/moments it does apply. (3)
+Record the platform limit in a code comment beside the change, the same way
+`teleprompterView.ts`'s Safari-rounding fix documents ITS platform quirk, so a future
+pass does not "fix" the remaining Firefox/Safari/Edge behaviour as if it were a bug.
+
+**The test obligation, honestly scoped.** The REST-state `cursor: grab` is a plain,
+reliable CSS fact, testable with a real positive control (assert `grab` before drag
+starts; this is the same class of claim `e2e/toolbar.spec.ts` already makes about
+computed styles). The ACTIVE-drag `cursor: grabbing` claim must NOT be asserted as a
+cross-browser DOM/computed-style fact in the e2e suite — per the finding above, a
+passing `getComputedStyle().cursor === 'grabbing'` assertion during a simulated native
+drag could pass in the test harness while showing something else entirely on a real
+screen, which is exactly the harness-blindness trap `HANDOFF.md` constraint 7 already
+warns about for other reasons. The honest e2e claim is scoped to what the platform
+actually guarantees: the CSS rule exists and is reachable (a jsdom/vitest assertion
+reading the stylesheet, not a live-drag screenshot), plus a code comment stating the
+real per-browser limit rather than a test that would quietly stop meaning anything.
+
+---
+
 ## Audit completed 2026-08-27 — B3, C2, C3, D3, E2, G3, G6, and the G4 re-check
 
 _Closes the "not audited this pass" row this entry's own Part 2 table left open, per

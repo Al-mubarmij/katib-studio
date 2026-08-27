@@ -106,4 +106,108 @@ kind of thing (both are "switch what the centre pane shows"), which is the case 
 folding them into one undifferentiated view-switching group rather than two separately-
 designed mechanisms.
 
+---
+
+_Fourth addendum, 2026-08-27 (continuation grounding, §Q2 — the status bar/view rail
+still clips at narrow widths, register row 17, ADR 0137's own recorded deferral). The
+addendum above answers WHERE a view rail's controls live and whether they grey; this
+one asks a question ADR 0137 explicitly left open: what does a real status bar/rail DO
+when it runs out of width?_
+
+## Does a real status bar handle running out of horizontal room — and how?
+
+**Verdict: REFUTES the assumption that this is a solved problem anywhere checked.** The
+brief for this pass presupposed VS Code's status bar "has a documented priority/hiding
+behaviour." Checked directly, twice over (the extension API docs and the live GitHub
+issue tracker), that presupposition does not hold:
+
+- **What IS documented** is an item-ORDERING convention, not an overflow-handling one:
+  VS Code's own first-party UX guideline states plainly, with no mention of overflow at
+  all, "place primary (global) items on the left and items that are secondary or
+  contextual (language, spacing, feedback) go on the right," plus a plea to extension
+  authors to "limit the number of items added" ([VS Code — Status Bar UX
+  guidelines](https://code.visualstudio.com/api/ux-guidelines/status-bar), fetched
+  2026-08-27). The extension API's numeric `priority` property governs left-to-right
+  POSITION among items, not what happens when they don't all fit.
+- **What actually happens on overflow, confirmed from VS Code's own issue tracker**: items
+  are silently clipped off the right edge. [Issue #117861 — "Status bar
+  overflow"](https://github.com/microsoft/vscode/issues/117861) (fetched 2026-08-27)
+  describes exactly the studio's own symptom — "this pushes some very useful
+  information like the line:column number off the right edge... such that it's not
+  visible any more" — with a proposed fix (extension items "spill over" into a
+  secondary bar on hover/click) that was never confirmed shipped. **[Issue #6651 —
+  "Implement an overflow design for status bar
+  entries"](https://github.com/Microsoft/vscode/issues/6651)**, filed **2016-05-23**,
+  remains open with no linked PR, confirming a real overflow mechanism was requested and
+  never delivered. A 2022 PR that touches the words "status bar overflow"
+  ([#155649](https://github.com/microsoft/vscode/pull/155649), fetched 2026-08-27) is a
+  narrow fix for an unrelated visual glitch (a notification "beak" wrapping to a second
+  line) and explicitly preserves "existing overflow behaviour (items drop from left to
+  right)" rather than replacing it. **VS Code's status bar, as actually shipped, has the
+  SAME defect the studio's does** — no automatic collapse, no overflow menu — with only
+  a manual, per-item "right-click → Hide" escape valve as its real mitigation.
+- **A second real rail checked for the same question, macOS's own menu bar, tells the
+  same story.** macOS lays out menu-bar icons and, when they don't fit (classically,
+  behind the MacBook's camera notch), **hides the ones that don't fit with no built-in
+  overflow indicator at all** — confirmed across several 2023–2024 sources describing
+  the Sonoma-era notch complaints (search-aggregated, fetched 2026-08-27). The
+  chevron-triggered "show hidden icons" affordance long-time Mac users associate with a
+  crowded menu bar (Bartender, Ice, Hidden Bar) is a **third-party** convention, not
+  Apple's own; Apple's own first-party answer is structural (move items into Control
+  Center to free up bar space), not a runtime collapse mechanism.
+
+**So the honest landscape, from the two real rails checked, is:** clip-with-no-recovery
+(VS Code, current), clip-with-manual-per-item-curation as the only escape (VS Code's
+right-click Hide; Apple's Control Center reassignment), or a third-party chevron
+bolted on afterward because the platform never shipped one. **Neither reference product
+offers a working, first-party "priority-hiding without a kebab" convention to
+transcribe** — which sharpens rather than weakens the case for the studio's OWN
+already-shipped alternative:
+
+## Is the FormattingToolbar's ResizeObserver + converging-measure kebab the evidenced fit for the status bar?
+
+**Verdict: YES, by elimination as much as by precedent — and it is the ONLY mechanism
+in this whole survey that is actually observed working.** `FormattingToolbar.tsx`
+already ships, live and e2e-proven (`e2e/toolbar.spec.ts`), the Fluent UI `CommandBar`
+"dynamic overflow" pattern this corpus's own `toolbars-and-formatting-controls.md`
+(eighth pass) already cites: a `ResizeObserver` resets a "how many trailing items are
+hidden" counter to zero on any width change, a `useLayoutEffect` asks one plain question
+after every render (`scrollWidth > clientWidth`?) and collapses one more trailing item
+per pass until it fits, and the overflowed items land in a `MoreIcon` button opening the
+SAME `ContextMenu` component the right-click menu already uses (ADR 0046, one pattern
+one implementation). Given that (a) no real status bar/rail checked in this pass ships
+anything better, and (b) the studio already owns a working, tested instance of exactly
+this mechanism one file away, reusing it for the status bar's view-rail cluster is the
+evidenced choice on BOTH counts a fresh invention would have to clear — realism (it
+already works, here, in this codebase) and precedent (nothing else surveyed does better).
+The one real difference to design for: the toolbar's priority order is "declaration
+order, trailing collapses first" (least-recently-reached action goes first); the status
+bar's own trailing cluster is already internally ordered by the "cluster tracks panel
+position" rule this same file's second section established, so the SAME trailing-collapses-
+first rule reads correctly against that existing order without a new priority scheme —
+Materials/Shelf/Findings/Properties (added latest, read least urgently against the
+always-on readouts) would be the first candidates to tuck away, never Navigator (pinned
+at the LEADING corner, outside the collapsing cluster entirely) or the readouts
+(format/save-state/clocks/length/target, a different, non-collapsing family).
+
+**What the rail holds today, and roughly where it clips (read from code, no browser
+opened this pass).** `EditorPage.tsx`'s footer (`~4264-4516`) renders, in order: the
+Navigator toggle (pinned, leading corner) · format label · save-state · storage ·
+two clocks · length · runtime target · then ONE trailing `.ed-statusbar-toggles` span
+holding **13 buttons** — six read-lens icons, a separator, three project-view icons
+(Brief/Packaging/Deliverables, added by ADR 0137), a separator, Materials, two TEXT
+buttons (Shelf, Findings), and Properties. `.ed-statusbar` (`editor.css:1830-1843`) is a
+plain `display: flex; white-space: nowrap` row with **no `overflow-x`, no `flex-wrap`,
+and no measurement of any kind** — `.ed-statusbar-item` (the readouts) can shrink and
+ellipsis, but `.ed-statusbar-toggles` is `flex: none` (`editor.css:1852-1858`), so it
+never yields width. A prior pass's own measurement, recorded directly in
+`EditorPage.tsx`'s comment (`~4360-4364`), found the six-lens run alone measured 566px
+against a 303px available gap at a 1280px viewport BEFORE the icon-only collapse was
+chosen — i.e., the labelled form did not fit even before ADR 0137 added three more
+buttons and Navigator/Properties joined the cluster; ADR 0137's own text records that
+its three added buttons make an already-narrow threshold "slightly wider" without
+fixing it. No fresh browser measurement was taken this pass (out of scope for a
+docs-only grounding); the existing code comments are strong enough evidence that the
+threshold sits close to ordinary desktop window widths, not only extreme ones.
+
 Checked 2026-08-27.
