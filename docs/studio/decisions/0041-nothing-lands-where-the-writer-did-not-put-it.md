@@ -119,6 +119,54 @@ for. Pinned by `editorBanner.test.ts` (the CSS mechanism: no more `position`/`z-
 own "Add comment" button stays hit-testable while the banner shows; verified as a positive
 control to fail against the pre-fix overlay CSS before landing).
 
+## Second addendum — 2026-08-27: the banner shows on the project views too (register found-item F5)
+
+The addendum above gave the banner its slot below the formatting toolbar — but that slot
+rides inside `ProseCanvas`, whose wrapper `.ed-centre` is `hidden` the whole time a
+project view (Brief, Packaging, Deliverables) fills the middle. So a writer sitting on a
+project view was never told there was work to restore, and Restore/Dismiss were
+unreachable until they went back to the script. The register recorded this as F5,
+"flagged not diagnosed": is it a real defect, or correct scope?
+
+**The precedent says defect** (`reference/continuation-grounding-2026-08-27.md` §Q5;
+`research/error-boundaries-and-recovery-ui.md` §8): Word's Document Recovery pane is a
+side pane outside any one document view; Word/Excel's AutoRecover bar sits under the
+ribbon, which every view shares; VS Code's session-restore notice is a window-level
+toast. None of the three ties session recovery to one content view. And the banner's own
+words — "Unsaved changes from a previous session were found" — state a fact about the
+whole project, not about the manuscript view.
+
+**The fix is one insertion, not a relocation.** The same already-built `crashBanner`
+value now renders a second time, as the first row inside `.ed-project-stage` — the one
+wrapper Brief, Packaging and Deliverables all share, so one insertion point covers all
+three. The manuscript-side rendering (below `FormattingToolbar`, the addendum above) is
+unchanged. `.ed-project-stage` became a flex COLUMN so the banner sits above the view
+(with one child, a row and a column resolve to the same box, so the views' own layout
+is untouched), and `.ed-project-stage > .ed-banner { flex: none }` keeps the banner one
+row tall against the stage's own stretch rule. No guard-table row: this is one
+implementation invoked from two render sites, which is what ADR 0046 asks for.
+
+**Why this does not reopen C-021.** The shape this ADR's first addendum rejected — a
+row above `.ed-body` whose mount shifted the WHOLE body — would have been the obvious
+"hoist it up so every view sees it" fix, and it is exactly what was NOT done.
+`.ed-project-stage` occupies only the `stage` grid cell (`editor.css` — the same cell
+`.ed-centre` holds, the two being mutually exclusive), so the banner mounting there
+shifts only that view's own content: the project bar, the Navigator, the Properties dock
+and the status bar hold their exact boxes. A project view has no secondary toolbar near
+its top edge to displace, so the residual risk is smaller than the original bug — a
+future project view that grows its own fixed action row up there should re-check this
+reasoning.
+
+**Proven red first.** The new test in `e2e/recoveryBanner.spec.ts` (arrange a pending
+restore, open Packaging, assert the banner and both controls visible and operable, and
+that the chrome's bounding boxes do not move when the banner leaves) failed against the
+pre-fix code on all three engines — the banner was absent from the accessibility tree
+while a project view was up — and passes on all three after. `editorBanner.test.ts`
+became `editorBanner.test.tsx` (same home, now also rendering): it pins the new CSS
+mechanism (the column, the `flex: none`) and the structure — the banner and its
+controls in the exposed project-stage subtree, the manuscript copy still in the hidden
+one, and one Dismiss clearing both sites.
+
 ## Refused
 
 - No modal confirmations anywhere (ADR 0003's spirit) — every confirm is inline on the

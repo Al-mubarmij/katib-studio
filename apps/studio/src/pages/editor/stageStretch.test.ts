@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest'
  * chain's scope; it was not touched here.)
  *
  * jsdom has no layout engine, so this cannot be caught by rendering (the same reason
- * `materialsPaneLayout.test.ts` and `editorBanner.test.ts` read the stylesheet as text
+ * `materialsPaneLayout.test.ts` and `editorBanner.test.tsx` read the stylesheet as text
  * rather than measuring a mounted tree). This pins the four declarations the live-verified
  * stretch rests on, so a future edit to `.ed-stage` or `.ed-manuscript` cannot silently
  * reopen the gap: THE PAGE'S VISIBLE EXTENT IS ITS CLICKABLE EXTENT.

@@ -602,11 +602,22 @@
    rather than a grid one on purpose: `grid-area: stage` on a view's own root is inert
    inside a flex container, whereas inside a grid container an unmatched line name
    `stage` would place the view in an IMPLICIT track instead of the cell it was meant
-   for. The single rule below hands the view the whole slot, which is exactly the size
-   it had as a direct grid item of `.ed-body`. */
+   for. The rules below hand the view the whole slot, which is exactly the size it had
+   as a direct grid item of `.ed-body`.
+
+   A COLUMN, because the stage holds two kinds of row (ADR 0041, second addendum): the
+   session-recovery banner when a restore is pending — the same `.ed-banner` the
+   manuscript column carries, a fixed-height row above the view — and the view itself,
+   which takes everything left. With one child a row and a column resolve to the same
+   box (flex fills one axis, `align-items: stretch` the other), so the views are laid
+   out exactly as before; the direction only matters the moment the banner joins. And
+   because this element occupies only the `stage` grid cell, the banner mounting here
+   shifts this view's own content and nothing else — never the project bar, the
+   Navigator, the Properties dock or the status bar (the C-021 rule). */
 .ed-project-stage {
   grid-area: stage;
   display: flex;
+  flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
 }
@@ -614,6 +625,12 @@
   flex: 1;
   min-inline-size: 0;
   min-block-size: 0;
+}
+/* The banner keeps its own height — the `> *` stretch above is for the VIEW. Written
+   as its own higher-specificity rule because the source-order battle is already lost:
+   `.ed-banner`'s `flex: none` (top of this file) sits before the `> *` rule. */
+.ed-project-stage > .ed-banner {
+  flex: none;
 }
 
 /* A project node whose view a later phase builds — honestly empty, and reachable. */

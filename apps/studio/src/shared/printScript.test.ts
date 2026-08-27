@@ -17,7 +17,7 @@ import { PRINT_SHEET_ID, printScript } from './printScript'
  * and is recorded in ADR 0143 rather than papered over with a weaker assertion; the
  * printed page itself is a human look.
  *
- * The stylesheet is read as TEXT for the reason `editorBanner.test.ts` and
+ * The stylesheet is read as TEXT for the reason `editorBanner.test.tsx` and
  * `panelDepth.test.ts` already give: jsdom applies no stylesheet at all, so a rendered
  * assertion about a `@media print` rule is not available at any price, and reading the
  * declaration is the only check there is.

@@ -1650,6 +1650,16 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   about the MANUSCRIPT, and the manuscript is not on screen) is a small design call, not
   a bug fix — recorded here rather than decided. Found 2026-08-27 by the closing records
   pass.
+  **► FIXED 2026-08-27 (ADR 0041, second addendum).** The design call went against the
+  scope reading: Word's Document Recovery pane, Word/Excel's AutoRecover bar and VS
+  Code's session restore are all window-level, never scoped to one content view, and
+  the banner's own words state a project-wide fact
+  (`reference/continuation-grounding-2026-08-27.md` §Q5). The same `crashBanner` value
+  now also renders as the first row inside `.ed-project-stage`, so one insertion covers
+  Brief, Packaging and Deliverables; the manuscript slot is unchanged, and the chrome
+  around the stage provably holds still (the C-021 discipline). Red first on all three
+  engines, then green: `e2e/recoveryBanner.spec.ts`, plus the structural pins in
+  `editorBanner.test.tsx`.
 - **F6. The first paint flashes the wrong theme — P3, confirmed by the completed craft
   audit (G3).** `apps/studio/index.html` hardcodes `data-theme="paper"` on the root, and
   the persisted theme preference is applied only in a post-mount `useEffect` — so a

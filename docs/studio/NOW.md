@@ -69,6 +69,27 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER FOUND-ITEM F5 FIXED: THE RECOVERY BANNER SHOWS ON PROJECT VIEWS
+TOO (ADR 0041, second addendum), gate green, three engines green.** F5 was recorded as
+"flagged not diagnosed": the session-recovery banner rode only inside the manuscript's
+hidden wrapper, so a writer on Brief, Packaging or Deliverables was never told there was
+work to restore. The grounding (§Q5) settled the design call against the
+manuscript-scope reading — Word's Document Recovery pane, Word/Excel's AutoRecover bar
+and VS Code's session restore are all window-level, never scoped to one content view,
+and the banner's own words state a project-wide fact. The fix is one insertion, not a
+relocation: the same already-built `crashBanner` value renders a second time as the
+first row of `.ed-project-stage` (now a flex column), covering all three views at once;
+the manuscript slot is unchanged. The trap the spec named — hoisting the banner above
+`.ed-body`, the exact shape ADR 0041's first addendum rejected (C-021: a shifting layout
+landed a Save click on Duplicate) — was not taken: the stage occupies only its own grid
+cell, and the new e2e test asserts the project bar, Navigator and status bar hold their
+exact boxes while the banner mounts and leaves. Proven red first: the new
+`e2e/recoveryBanner.spec.ts` test failed on all three engines against the old code (the
+banner absent from the accessibility tree while Packaging was up), passes on all three
+after. `editorBanner.test.ts` became `.tsx` and pins the CSS mechanism and the
+structure, including one Dismiss clearing both render sites. Studio tests 1967, core
+1179.
+
 **2026-08-27 — REGISTER ROW 17 CLOSED: THE STATUS BAR OVERFLOWS INTO A KEBAB INSTEAD
 OF CLIPPING (ADR 0137 addendum), gate green, three engines green.** The row's last
 open suspect: at narrow widths the bar's trailing buttons fell off the window's edge

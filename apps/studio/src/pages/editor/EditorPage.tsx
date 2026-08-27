@@ -4017,6 +4017,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           role="main"
           aria-label={projectStageLabel(projectView, activeDeliverableId, deliverablesProfile)}
         >
+        {/* THE SAME `crashBanner` VALUE, RENDERED A SECOND TIME (ADR 0041, second
+            addendum; register found-item F5). The banner states a project-wide fact,
+            and its manuscript slot rides inside `.ed-centre`, which is `hidden` the
+            whole time this stage is up — so without this row a writer on Brief,
+            Packaging or Deliverables was never told there is work to restore. Word's
+            Document Recovery pane, Word/Excel's AutoRecover bar and VS Code's session
+            restore are all window-level, never scoped to one content view. One
+            insertion point covers all three views, and because this stage occupies
+            only the `stage` grid cell, mounting the banner shifts the view's own
+            content and nothing else — NOT the rejected above-`.ed-body` row whose
+            mount shifted the whole chrome (C-021). One implementation, two render
+            sites (ADR 0046). */}
+        {crashBanner}
         {projectView === 'brief' && briefProfile ? (
           <BriefView
             profile={briefProfile}
