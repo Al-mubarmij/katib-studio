@@ -58,11 +58,14 @@ describe('durable range comments', () => {
     const shifted = updateSection(exact, 'section', { body: 'New. Before مرحبًا after!' })
     expect(shifted.comments?.[0]?.anchor).toMatchObject({ start: 12, end: 18, state: 'attached' })
 
-    const firstFoo = addRangeComment(base('foo bar'), 'section', 0, 3, 'original', {
+    const firstFoo = addRangeComment(base('bar foo baz'), 'section', 4, 7, 'original', {
       commentId: 'foo-comment', anchorId: 'foo-anchor', now: NOW,
     })
-    const duplicatePrepended = updateSection(firstFoo, 'section', { body: 'foo foo bar' })
-    expect(duplicatePrepended.comments?.[0]?.anchor).toMatchObject({ start: 4, end: 7, state: 'attached' })
+    // A duplicate of the quote prepended at the FRONT (not at the anchor's edge, so the
+    // ADR 0139 growth pre-step stays out of it): stored context still picks the
+    // original occurrence, shifted, never the imposter.
+    const duplicatePrepended = updateSection(firstFoo, 'section', { body: 'foo bar foo baz' })
+    expect(duplicatePrepended.comments?.[0]?.anchor).toMatchObject({ start: 8, end: 11, quote: 'foo', state: 'attached' })
   })
 
   it('detaches a unique quote when no stored context corroborates it', () => {
@@ -131,5 +134,55 @@ describe('durable range comments', () => {
     expect(toPlainText(commented)).toBe(toPlainText(source))
     expect(toMarkdown(commented)).toBe(toMarkdown(source))
     expect(toPlainText(commented)).not.toContain('Check this')
+  })
+})
+
+/**
+ * ADR 0139 — annotated text edits like text. `updateSection` is the one funnel holding
+ * both the old and the new body, so it is where text typed exactly at an attached
+ * anchor's END grows the range (the `inclusive: true` behaviour real marks have),
+ * before the ordinary quote re-match verifies uniqueness exactly as it always has.
+ * The pure rule is pinned in `textRange.test.ts`; these pin the seam — so every
+ * anchored family gets the behaviour through the one funnel, never per-kind patches.
+ */
+describe('typed at the boundary, through the updateSection funnel (ADR 0139)', () => {
+  it('text typed at a comment\'s end joins it — English', () => {
+    const original = add(base('Before مرحبًا after.'), 0, 6)
+    expect(original.comments?.[0]?.anchor.quote).toBe('Before')
+    const grown = updateSection(original, 'section', { body: 'Before more مرحبًا after.' })
+    expect(grown.comments?.[0]?.anchor).toMatchObject({
+      start: 0, end: 11, quote: 'Before more', state: 'attached',
+    })
+  })
+
+  it('text typed at a comment\'s end joins it — Arabic', () => {
+    const original = add(base('قبل مرحبا بعد'), 4, 9)
+    expect(original.comments?.[0]?.anchor.quote).toBe('مرحبا')
+    const grown = updateSection(original, 'section', { body: 'قبل مرحباين بعد' })
+    expect(grown.comments?.[0]?.anchor).toMatchObject({
+      start: 4, end: 11, quote: 'مرحباين', state: 'attached',
+    })
+  })
+
+  it('text typed just BEFORE a comment stays outside — the start edge does not grow', () => {
+    const original = add(base('قبل مرحبا بعد'), 4, 9)
+    const shifted = updateSection(original, 'section', { body: 'قبل ينمرحبا بعد' })
+    expect(shifted.comments?.[0]?.anchor).toMatchObject({
+      start: 6, end: 11, quote: 'مرحبا', state: 'attached',
+    })
+  })
+
+  it('an edit elsewhere in the section leaves an unrelated anchor\'s bounds alone', () => {
+    const original = add(base('Before مرحبًا after.'), 7, 13)
+    const elsewhere = updateSection(original, 'section', { body: 'Before مرحبًا after all.' })
+    expect(elsewhere.comments?.[0]?.anchor).toMatchObject({
+      start: 7, end: 13, quote: 'مرحبًا', state: 'attached',
+    })
+  })
+
+  it('an edit that makes the quote ambiguous still detaches, exactly as before', () => {
+    const original = add(base('x مرحبًا y'), 2, 8)
+    const ambiguous = updateSection(original, 'section', { body: 'مرحبًا / مرحبًا' })
+    expect(ambiguous.comments?.[0]?.anchor).toMatchObject({ quote: 'مرحبًا', state: 'detached' })
   })
 })

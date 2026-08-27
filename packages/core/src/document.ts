@@ -72,6 +72,7 @@ import {
   captureDurableTextRange,
   durableTextRangeIntegrity,
   reanchorDurableTextRange,
+  reanchorDurableTextRangeAfterEdit,
   reattachDurableTextRange,
   type DurableTextRange,
   type DurableTextRangeState,
@@ -888,12 +889,13 @@ export const rangeCommentsForSection = (doc: StudioDocument, sectionId: string):
 export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
   (doc.comments ?? []).filter((comment) => comment.state === 'open')
 
-/** Re-anchor every comment in one Section; ambiguous/missing matches detach and retain their quote. */
-export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string): StudioDocument {
+/** Re-anchor every comment in one Section; ambiguous/missing matches detach and retain their quote.
+ *  With `previousBody` (the `updateSection` funnel), text typed at an anchor's end grows it first (ADR 0139). */
+export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string, previousBody?: string): StudioDocument {
   let changed = false
   const comments = (doc.comments ?? []).map((comment) => {
     if (comment.anchor.sectionId !== sectionId) return comment
-    const anchor = { ...reanchorDurableTextRange(comment.anchor, nextBody), sectionId }
+    const anchor = { ...reanchorDurableTextRangeAfterEdit(comment.anchor, previousBody, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(comment.anchor)) return comment
     changed = true
     return { ...comment, anchor }
@@ -1098,11 +1100,12 @@ export function reanchorPassageLinksForSection(
   doc: StudioDocument,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): StudioDocument {
   let changed = false
   const passageLinks = (doc.passageLinks ?? []).map((link) => {
     if (link.manuscript.sectionId !== sectionId) return link
-    const manuscript = { ...reanchorDurableTextRange(link.manuscript, nextBody), sectionId }
+    const manuscript = { ...reanchorDurableTextRangeAfterEdit(link.manuscript, previousBody, nextBody), sectionId }
     if (JSON.stringify(manuscript) === JSON.stringify(link.manuscript)) return link
     changed = true
     return { ...link, manuscript }
@@ -1251,16 +1254,22 @@ export function updateSection(
   if (!changed) return doc
   let next = { ...doc, sections }
   if (patch.body === undefined) return next
-  next = reanchorCommentsForSection(next, sectionId, patch.body)
-  next = reanchorPassageLinksForSection(next, sectionId, patch.body)
+  // The five RANGE families get `previousBody` too (ADR 0139): this funnel is the one
+  // place holding both bodies, so it is the one place that can see "text typed exactly
+  // at an anchor's end" and grow the range over it — the way a real inclusive mark
+  // behaves — before the ordinary quote re-match verifies uniqueness as it always has.
+  next = reanchorCommentsForSection(next, sectionId, patch.body, previousBody)
+  next = reanchorPassageLinksForSection(next, sectionId, patch.body, previousBody)
   // On-screen text, quote cards, shot rows AND do-not-translate marks ride the same
   // substrate as the two above, so they re-anchor in the same breath and detach by exactly
   // the same rules (ADR 0025, its addendum for the anchored shot list, and ADR 0072 for the
   // do-not-translate mark).
-  next = reanchorScreenNotesForSection(next, sectionId, patch.body)
-  next = reanchorShotRowsForSection(next, sectionId, patch.body)
-  next = reanchorDoNotTranslateForSection(next, sectionId, patch.body)
-  // The pronunciation first-mention anchor rides the same substrate (ADR 0073). A rewrite
+  next = reanchorScreenNotesForSection(next, sectionId, patch.body, previousBody)
+  next = reanchorShotRowsForSection(next, sectionId, patch.body, previousBody)
+  next = reanchorDoNotTranslateForSection(next, sectionId, patch.body, previousBody)
+  // The pronunciation first-mention anchor rides the same substrate (ADR 0073) but does
+  // NOT grow (ADR 0139): it marks a word's first mention, not a passage with a meaningful
+  // end to extend — the same reason a breath mark below is a point, not a range. A rewrite
   // detaches it but keeps the TERM — its respelling and variant survive the detach.
   next = reanchorPronunciationTermsForSection(next, sectionId, patch.body)
   // Breath marks (ADR 0091 piece 2) are NOT anchored — they remap by plain offset, the
@@ -1347,10 +1356,11 @@ export function reanchorScreenNotesForSection(
   doc: StudioDocument,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
-  return withDeliverables(doc, reanchorScreenNotes(current, sectionId, nextBody))
+  return withDeliverables(doc, reanchorScreenNotes(current, sectionId, nextBody, previousBody))
 }
 
 /** Re-anchor every shot row in one Section against its new body (ADR 0025 addendum). */
@@ -1358,10 +1368,11 @@ export function reanchorShotRowsForSection(
   doc: StudioDocument,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
-  return withDeliverables(doc, reanchorShotRows(current, sectionId, nextBody))
+  return withDeliverables(doc, reanchorShotRows(current, sectionId, nextBody, previousBody))
 }
 
 /** Re-anchor every do-not-translate mark in one Section against its new body (ADR 0072). */
@@ -1369,10 +1380,11 @@ export function reanchorDoNotTranslateForSection(
   doc: StudioDocument,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
-  return withDeliverables(doc, reanchorDoNotTranslate(current, sectionId, nextBody))
+  return withDeliverables(doc, reanchorDoNotTranslate(current, sectionId, nextBody, previousBody))
 }
 
 /** Re-anchor every anchored pronunciation term in one Section against its new body (ADR

@@ -105,3 +105,16 @@ category stamps — a group heading over grouped rows is a different job from te
 row from its twin. Pinned by the exact failing case in `anchoredRecords.test.ts` (two
 screen notes of different kinds must read as two different rows); verified live by the
 owner.
+
+## Reversed in part — 2026-08-27 (owner decision, ADR 0139)
+
+§3's PLAIN-click-opens half is reversed by
+[ADR 0139](0139-annotated-text-edits-like-text.md), on the owner's 2026-08-27 ruling:
+a plain click on a marked range now only places the caret, and the record opens on
+**Cmd (Mac) / Ctrl (Windows) + click** — the LINK convention (Word's own
+Ctrl+Click-to-follow, VS Code's go-to-definition) chosen over this ADR's COMMENT
+convention. Both are real; the survey above stands as evidence of the comment family,
+not an error. Everything else here — the shot passage's rung, the priority table, the
+observation-only handler, the one shared decoration builder, the chooser, the one
+reveal — is unchanged. Do not "fix" a plain click back to opening the record: that
+would revert an owner decision (see CLAUDE.md's owner-decisions-outrank-records rule).

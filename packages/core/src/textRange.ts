@@ -214,6 +214,78 @@ export function reanchorDurableTextRange(
   }
 }
 
+/**
+ * Text typed at the very END of an attached range JOINS the range (ADR 0139) — the
+ * behaviour ProseMirror's own `MarkSpec.inclusive: true` gives a real mark, built here
+ * for the studio's quote-re-matched anchors, which are not marks and so cannot take the
+ * setting (`research/annotated-text-interaction.md`, 2026-08-27 G9).
+ *
+ * The rule, exactly as the grounding specs it: when the whole edit READS as one pure
+ * insertion starting at the anchor's old `end` — everything before that offset
+ * unchanged, and everything after it unchanged once the inserted length is accounted
+ * for — the anchor's `quote` and `end` are extended over the inserted run. Anything
+ * else (a deletion, a replacement, an insertion anywhere else, a detached anchor)
+ * returns the SAME anchor object, so callers can tell nothing grew.
+ *
+ * Two stated limits, recorded rather than hidden:
+ *  · The START boundary deliberately does not grow. No engine checked gives a mark
+ *    backward growth (`inclusive`, RichEdit's `Gravity` and CKEditor's two-step caret
+ *    are all end-of-run mechanisms), so text typed just before `start` stays outside.
+ *  · A string diff cannot see the caret. An inserted run whose characters repeat what
+ *    already follows the range ("sat" + "t", a space typed before an existing space)
+ *    is readable as typing at the edge OR just past it; this function takes the edge
+ *    reading, which is what `inclusive: true` does when the caret sat at the boundary.
+ *
+ * This is deliberately NOT folded into `reanchorDurableTextRange`: that stays a pure
+ * `(anchor, nextText)` function because most of its callers have no old body to diff
+ * against. Growth lives only where both bodies exist (`updateSection`'s reanchor step).
+ */
+export function growDurableTextRangeAtEnd(
+  anchor: DurableTextRange,
+  previousText: string,
+  nextText: string,
+): DurableTextRange {
+  if (anchor.state !== 'attached') return anchor
+  const inserted = nextText.length - previousText.length
+  if (inserted <= 0) return anchor
+  const { start, end } = anchor
+  if (start < 0 || end > previousText.length) return anchor
+  // The stored offsets must still be TRUE of the old body — a stale anchor (one whose
+  // quote no longer sits at its offsets) gets the ordinary re-match, never a grow.
+  if (previousText.slice(start, end) !== anchor.quote) return anchor
+  if (previousText.slice(0, end) !== nextText.slice(0, end)) return anchor
+  if (previousText.slice(end) !== nextText.slice(end + inserted)) return anchor
+  // Recapture at the grown bounds so quote/prefix/suffix stay coherent as one fact —
+  // `captureDurableTextRange` also re-verifies both bounds sit on grapheme boundaries
+  // in the NEW text (an inserted combining mark can move the boundary), refusing the
+  // grow rather than storing a split-grapheme range.
+  const grown = captureDurableTextRange(nextText, start, end + inserted, anchor.id)
+  return grown ? { ...anchor, ...grown } : anchor
+}
+
+/**
+ * The reanchor step for the ONE call site that holds both the old and the new body
+ * (`updateSection`): grow the end boundary first (ADR 0139), then let the ordinary
+ * quote re-match verify uniqueness exactly as it always has. If the grown quote cannot
+ * re-attach (a pathological ambiguity the longer quote itself creates), the ungrown
+ * anchor takes the ordinary path instead — growth may never detach an anchor that
+ * would have survived without it.
+ */
+export function reanchorDurableTextRangeAfterEdit(
+  anchor: DurableTextRange,
+  previousText: string | undefined,
+  nextText: string,
+): DurableTextRange {
+  if (previousText !== undefined) {
+    const grown = growDurableTextRangeAtEnd(anchor, previousText, nextText)
+    if (grown !== anchor) {
+      const reanchored = reanchorDurableTextRange(grown, nextText)
+      if (reanchored.state === 'attached') return reanchored
+    }
+  }
+  return reanchorDurableTextRange(anchor, nextText)
+}
+
 export const detachDurableTextRange = (anchor: DurableTextRange): DurableTextRange =>
   anchor.state === 'detached' ? anchor : { ...anchor, state: 'detached' }
 

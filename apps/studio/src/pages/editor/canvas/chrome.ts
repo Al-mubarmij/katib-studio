@@ -20,6 +20,7 @@
 import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
+import { onMac } from '@/shared/shortcutLabel'
 import { placeCaretNear } from './caret'
 import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
@@ -265,14 +266,24 @@ export function sectionIdOfElement(target: EventTarget | null): string | null {
  * marker already are — the range marks were the only pointer-shaped things on the page
  * that went nowhere (`research/annotated-text-interaction.md`).
  */
+/**
+ * The mark's own hover hint — how a writer finds the modifier route now that a plain
+ * click no longer opens the record (ADR 0139). Word's own convention: the standing cue
+ * is the tint/underline itself, and the instruction rides a native tooltip ("Ctrl+Click
+ * to follow link"); the corpus's evidenced pair of spellings, per platform
+ * (`research/annotated-text-interaction.md`, 2026-08-27 G9).
+ */
+export const markOpenHint = (): string => (onMac() ? '⌘-click to open' : 'Ctrl+click to open')
+
 export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Decoration[] {
   const decorations: Decoration[] = []
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
+  const title = markOpenHint()
   if (marks.comments) {
     for (const comment of chrome.comments ?? []) {
       if (!comment.attached) continue
       for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}` }, { comment: comment.id }))
+        decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}`, title }, { comment: comment.id }))
       }
     }
   }
@@ -280,7 +291,7 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
     for (const link of chrome.passageLinks ?? []) {
       if (!link.attached) continue
       for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage' }, { passageLink: link.id }))
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage', title }, { passageLink: link.id }))
       }
     }
   }
@@ -288,7 +299,7 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
     for (const note of chrome.screenNotes ?? []) {
       if (!note.attached) continue
       for (const range of matchRanges(doc, { sectionId: note.sectionId, field: 'body', start: note.start, end: note.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note' }, { screenNote: note.id }))
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note', title }, { screenNote: note.id }))
       }
     }
   }
@@ -296,7 +307,7 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
     for (const shot of chrome.shots ?? []) {
       if (!shot.attached) continue
       for (const range of matchRanges(doc, { sectionId: shot.sectionId, field: 'body', start: shot.start, end: shot.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-shot-passage' }, { shotRow: shot.id }))
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-shot-passage', title }, { shotRow: shot.id }))
       }
     }
   }
@@ -304,7 +315,7 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
     for (const mark of chrome.doNotTranslate ?? []) {
       if (!mark.attached) continue
       for (const range of matchRanges(doc, { sectionId: mark.sectionId, field: 'body', start: mark.start, end: mark.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-do-not-translate' }, { doNotTranslate: mark.id }))
+        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-do-not-translate', title }, { doNotTranslate: mark.id }))
       }
     }
   }
@@ -388,9 +399,16 @@ export function chromePlugin(box: ChromeBox): Plugin {
       },
 
       /**
-       * A CLICK ON A MARKED RANGE OPENS ITS RECORD — and the caret still lands
-       * (ADR 0054). Docs and Word both do both: the tap/click opens the comment AND
-       * places the cursor (`research/annotated-text-interaction.md`).
+       * A Cmd/Ctrl+CLICK ON A MARKED RANGE OPENS ITS RECORD — and the caret still lands
+       * (ADR 0139, reversing ADR 0054's plain-click half on the owner's 2026-08-27
+       * ruling). Marked words are WRITING first: a plain click only places the caret,
+       * exactly as on unmarked text, and the record opens behind the LINK convention —
+       * Word's own "Use CTRL + Click to follow hyperlink" and VS Code's Ctrl/Cmd+Click
+       * go-to-definition (`research/annotated-text-interaction.md`, 2026-08-27 G9).
+       * `metaKey` is Cmd on a Mac, `ctrlKey` is Ctrl on Windows/Linux — the platform
+       * split every source checked uses. Shift stays the engine's (extend the
+       * selection — Apple's own Pages help fixes its meaning) and Alt stays refused,
+       * both unchanged from ADR 0054's own modifier rule.
        *
        * `handleClick` rather than the mousedown funnel above, decided against the
        * engine's own contract: the mousedown funnel fires before ProseMirror settles
@@ -402,11 +420,11 @@ export function chromePlugin(box: ChromeBox): Plugin {
        * OBSERVES — claiming the event is what would fight the caret (ADR 0003).
        */
       handleClick: (view, pos, event) => {
-        // Only a plain press asks for the record. A modifier means something else
-        // (extend the selection, the platform menu) — same rule as the funnel above.
-        if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
-          return false
-        }
+        // Only the follow-the-link chord asks for the record: Cmd (Mac) or Ctrl
+        // (Windows/Linux) held, nothing else. A plain click falls through to the caret
+        // the engine already placed; Shift and Alt keep meaning something else.
+        if (event.button !== 0 || event.shiftKey || event.altKey) return false
+        if (!event.metaKey && !event.ctrlKey) return false
         const open = box.current.onOpenAnchoredRecords
         if (!open) return false
         // The same builder the `decorations` prop draws from, so the click can never

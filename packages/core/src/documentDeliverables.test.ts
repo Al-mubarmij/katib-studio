@@ -1088,3 +1088,34 @@ describe('Duplicate re-mints an anchored pronunciation term’s ids and re-point
     expect(term?.anchor).toBeUndefined()
   })
 })
+
+/* ---- typed at the boundary: one funnel, every family (ADR 0139) ------------------ */
+
+describe('typed at an anchor\'s end, through updateSection (ADR 0139)', () => {
+  it('a screen note, a shot row and a do-not-translate mark all grow over the typed run', () => {
+    // All three families stacked over "reactor" in s1, then "s" typed at its end. The
+    // growth lives in the ONE reanchor step `updateSection` runs for every family —
+    // never a per-kind patch — so all three come back covering "reactors".
+    let document = createScreenNote(doc(), 's1', 4, 11, 'lower-third', { noteId: 'n1', anchorId: 'a1', now: NOW })
+    document = addShot(document, 's1', 4, 11).document
+    document = createDoNotTranslate(document, 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
+    const grown = updateSection(document, 's1', { body: 'The reactors was already unstable.' })
+    const record = deliverablesOf(grown)
+    for (const anchor of [
+      record.screenNotes?.[0]?.anchor,
+      record.shots?.[0]?.anchor,
+      record.doNotTranslate?.[0]?.anchor,
+    ]) {
+      expect(anchor).toMatchObject({ start: 4, end: 12, quote: 'reactors', state: 'attached' })
+    }
+  })
+
+  it('a pronunciation first-mention anchor does NOT grow — it marks a word, not a passage', () => {
+    const document = createPronunciationAnchor(doc(), 's1', 4, 11, { termId: 't1', anchorId: 'ta1', now: NOW })
+    expect(deliverablesOf(document).terms?.[0]?.anchor).toBeDefined()
+    const typed = updateSection(document, 's1', { body: 'The reactors was already unstable.' })
+    expect(deliverablesOf(typed).terms?.[0]?.anchor).toMatchObject({
+      start: 4, end: 11, quote: 'reactor', state: 'attached',
+    })
+  })
+})

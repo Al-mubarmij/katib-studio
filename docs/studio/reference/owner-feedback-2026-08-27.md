@@ -639,6 +639,23 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   §3's reading) — "Import older writing (.txt, .md)…" got the on-page button that
   kept it reachable, the ⌘K palette covers Preferences/Help, and the compact shell
   keeps its Menu sheet (a phone has no ⌘K).
+- **Annotated text edits like text: a plain click on a marked range places the caret
+  and edits; the record opens only on the modifier click; text appended directly at a
+  range's edge JOINS the range instead of sitting outside it.** ► SHIPPED 2026-08-27
+  (ADR 0139, spec §G9). Plain click = caret only; **Cmd (Mac) / Ctrl (Windows) +
+  click** opens the record — the Word/VS Code follow-the-link chord, REVERSING
+  ADR 0054's plain-click half as the owner choosing the link convention over the
+  comment convention (the reversal recorded in both ADRs). The owner's suggested
+  "shift or option" was weighed and the Shift half refused on first-party evidence:
+  Shift+click universally extends the selection, and colliding with that would break
+  selecting inside marked words. Each mark wears the chord as a native tooltip
+  ("⌘-click to open"), Word's own paired cue. Text typed at a range's END now grows
+  the range through the one core reanchor funnel — every anchored family (comments,
+  source links, screen notes, shot passages, do-not-translate; pronunciation's
+  first-mention marker deliberately excluded), English and Arabic, proven in real
+  Chromium/Firefox/WebKit including the RTL edge (`e2e/marks.spec.ts`). The START
+  edge deliberately does not grow — no engine checked gives a mark backward growth —
+  and typing INSIDE a range still detaches, both stated in ADR 0139.
 
 ## Issues found along the way
 

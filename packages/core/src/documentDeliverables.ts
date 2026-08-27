@@ -37,7 +37,7 @@ import {
   type RangeComment,
   type StudioDocument,
 } from './document'
-import { reanchorDurableTextRange, type DurableTextRange } from './textRange'
+import { reanchorDurableTextRange, reanchorDurableTextRangeAfterEdit, type DurableTextRange } from './textRange'
 
 /* ---- the shot list, as anchored passages -----------------------------------
  *
@@ -769,7 +769,9 @@ export const pronunciationTermsForSection = (
 
 /** Re-anchor every anchored term in one section against its new body — the screen-note
  *  move, so it detaches when a comment would. The TERM is kept; only its anchor changes
- *  (or becomes detached), because a term's content survives its anchor (ADR 0073). */
+ *  (or becomes detached), because a term's content survives its anchor (ADR 0073).
+ *  Deliberately NO end-boundary growth here (ADR 0139): the anchor marks a word's first
+ *  mention, not a passage — there is no meaningful "end" for typed text to join. */
 export function reanchorPronunciationTerms(
   deliverables: Deliverables,
   sectionId: string,
@@ -866,14 +868,15 @@ export const shotRowsForSection = (
   sectionId: string,
 ): ShotRow[] => (deliverables.shots ?? []).filter((row) => row.anchor.sectionId === sectionId)
 
-/** Re-anchor every shot row in one section against its new body — the screen-note move. */
-export function reanchorShotRows(deliverables: Deliverables, sectionId: string, nextBody: string): Deliverables {
+/** Re-anchor every shot row in one section against its new body — the screen-note move.
+ *  `previousBody` (only the `updateSection` funnel has it) turns on end-boundary growth (ADR 0139). */
+export function reanchorShotRows(deliverables: Deliverables, sectionId: string, nextBody: string, previousBody?: string): Deliverables {
   const rows = deliverables.shots
   if (!rows) return deliverables
   let changed = false
   const list = rows.map((row) => {
     if (row.anchor.sectionId !== sectionId) return row
-    const anchor: RangeAnchor = { ...reanchorDurableTextRange(row.anchor, nextBody), sectionId }
+    const anchor: RangeAnchor = { ...reanchorDurableTextRangeAfterEdit(row.anchor, previousBody, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(row.anchor)) return row
     changed = true
     return { ...row, anchor }
@@ -944,14 +947,15 @@ export const doNotTranslateForSection = (
 ): DoNotTranslate[] => (deliverables.doNotTranslate ?? []).filter((mark) => mark.anchor.sectionId === sectionId)
 
 /** Re-anchor every do-not-translate mark in one section against its new body — the
- *  screen-note move, through the same substrate, so it detaches when a comment would. */
-export function reanchorDoNotTranslate(deliverables: Deliverables, sectionId: string, nextBody: string): Deliverables {
+ *  screen-note move, through the same substrate, so it detaches when a comment would
+ *  and grows when a comment does (`previousBody`, ADR 0139). */
+export function reanchorDoNotTranslate(deliverables: Deliverables, sectionId: string, nextBody: string, previousBody?: string): Deliverables {
   const marks = deliverables.doNotTranslate
   if (!marks) return deliverables
   let changed = false
   const list = marks.map((mark) => {
     if (mark.anchor.sectionId !== sectionId) return mark
-    const anchor: RangeAnchor = { ...reanchorDurableTextRange(mark.anchor, nextBody), sectionId }
+    const anchor: RangeAnchor = { ...reanchorDurableTextRangeAfterEdit(mark.anchor, previousBody, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(mark.anchor)) return mark
     changed = true
     return { ...mark, anchor }
@@ -1099,13 +1103,13 @@ export const screenNotesForSection = (
  * same move `reanchorCommentsForSection` makes, through the same substrate, so a
  * screen note detaches under exactly the conditions a comment does.
  */
-export function reanchorScreenNotes(deliverables: Deliverables, sectionId: string, nextBody: string): Deliverables {
+export function reanchorScreenNotes(deliverables: Deliverables, sectionId: string, nextBody: string, previousBody?: string): Deliverables {
   const notes = deliverables.screenNotes
   if (!notes) return deliverables
   let changed = false
   const list = notes.map((note) => {
     if (note.anchor.sectionId !== sectionId) return note
-    const anchor: RangeAnchor = { ...reanchorDurableTextRange(note.anchor, nextBody), sectionId }
+    const anchor: RangeAnchor = { ...reanchorDurableTextRangeAfterEdit(note.anchor, previousBody, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(note.anchor)) return note
     changed = true
     return { ...note, anchor }

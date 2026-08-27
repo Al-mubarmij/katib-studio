@@ -561,13 +561,16 @@ describe('the marks the canvas draws', () => {
   })
 
   /**
-   * A CLICK ON A MARKED RANGE reports the records under it (ADR 0054). jsdom cannot
-   * drive ProseMirror's real mouse pipeline, so these call the plugin's own
-   * `handleClick` prop with an engine-resolved position — the handler level, which is
-   * exactly what the pipeline would call. The pure resolution (`anchoredRecordsAt`) is
-   * covered beside it in `rangeComments.test.ts`.
+   * A Cmd/Ctrl+CLICK ON A MARKED RANGE reports the records under it (ADR 0139,
+   * reversing ADR 0054's plain-click half: marked words are writing first, and the
+   * record opens behind the LINK convention — Word's Ctrl+Click-to-follow, VS Code's
+   * Ctrl/Cmd+Click go-to-definition). jsdom cannot drive ProseMirror's real mouse
+   * pipeline, so these call the plugin's own `handleClick` prop with an
+   * engine-resolved position — the handler level, which is exactly what the pipeline
+   * would call. The pure resolution (`anchoredRecordsAt`) is covered beside it in
+   * `rangeComments.test.ts`.
    */
-  it('reports the record behind a clicked mark, and never claims the click', () => {
+  it('reports the record behind a Cmd/Ctrl-clicked mark, and never claims the click', () => {
     const opened: { records: readonly AnchoredRecordRef[]; at: { x: number; y: number } }[] = []
     const { view: editor } = mount(
       chromeWith({
@@ -576,17 +579,33 @@ describe('the marks the canvas draws', () => {
       }),
     )
     const inComment = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
-    const event = new MouseEvent('click', { clientX: 12, clientY: 30 })
-    const claimed = editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, event))
+    // Cmd on a Mac — and Ctrl, the same chord's Windows/Linux half, must work too.
+    const meta = new MouseEvent('click', { clientX: 12, clientY: 30, metaKey: true })
+    const claimed = editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, meta))
     // Falsy, always: `someProp` returns the first TRUTHY answer, so a handler that
     // claimed the click would surface as `true` here. It must not — the handler only
-    // observes, and the caret must still land (ADR 0003).
+    // observes, and the caret must still land (ADR 0003, kept by ADR 0139).
     expect(claimed).toBeFalsy()
     expect(opened).toEqual([{ records: [{ kind: 'comment', id: 'c1' }], at: { x: 12, y: 30 } }])
-    // A press on unmarked words reports nothing at all.
+    editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, new MouseEvent('click', { ctrlKey: true })))
+    expect(opened).toHaveLength(2)
+    // A chorded press on unmarked words reports nothing at all.
     const inPlainText = matchRanges(editor.state.doc, { sectionId: 'b', field: 'body', start: 6, end: 10 })[0]!
-    editor.someProp('handleClick', (f) => f(editor, inPlainText.from + 1, event))
-    expect(opened).toHaveLength(1)
+    editor.someProp('handleClick', (f) => f(editor, inPlainText.from + 1, meta))
+    expect(opened).toHaveLength(2)
+  })
+
+  it('a PLAIN click on a marked range opens nothing — the caret is the whole answer', () => {
+    // The exact reversal ADR 0139 records: before it, this plain click opened the
+    // record; now marked words take an ordinary editing click like any other text.
+    const opened: (readonly AnchoredRecordRef[])[] = []
+    const { view: editor } = mount(
+      chromeWith({ ...ANCHORS, onOpenAnchoredRecords: (records) => opened.push(records) }),
+    )
+    const inComment = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
+    const claimed = editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, new MouseEvent('click', { clientX: 12, clientY: 30 })))
+    expect(claimed).toBeFalsy()
+    expect(opened).toHaveLength(0)
   })
 
   it('reports EVERY record where marks stack, and none where a kind is hidden', () => {
@@ -600,7 +619,7 @@ describe('the marks the canvas draws', () => {
       chromeWith({ ...stacked, onOpenAnchoredRecords: (records) => opened.push(records) }),
     )
     const inBoth = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
-    const event = new MouseEvent('click', { clientX: 0, clientY: 0 })
+    const event = new MouseEvent('click', { clientX: 0, clientY: 0, metaKey: true })
     editor.someProp('handleClick', (f) => f(editor, inBoth.from + 1, event))
     expect(opened[0]).toEqual([
       { kind: 'comment', id: 'c1' },
@@ -614,16 +633,27 @@ describe('the marks the canvas draws', () => {
     expect(opened[1]).toEqual([{ kind: 'shotRow', id: 's1' }])
   })
 
-  it('leaves a modifier press to the engine — extend-selection must stay extend-selection', () => {
+  it('leaves Shift, Alt and other buttons to the engine — extend-selection stays extend-selection', () => {
     const opened: (readonly AnchoredRecordRef[])[] = []
     const { view: editor } = mount(
       chromeWith({ ...ANCHORS, onOpenAnchoredRecords: (records) => opened.push(records) }),
     )
     const inComment = matchRanges(editor.state.doc, { sectionId: 'a', field: 'body', start: 2, end: 6 })[0]!
-    for (const init of [{ shiftKey: true }, { metaKey: true }, { ctrlKey: true }, { altKey: true }, { button: 1 }]) {
+    // Shift refuses even WITH the chord held: Shift+click already extends the
+    // selection (Pages' own documented meaning), and the chord must not collide.
+    for (const init of [{ shiftKey: true }, { altKey: true }, { shiftKey: true, metaKey: true }, { altKey: true, ctrlKey: true }, { button: 1, metaKey: true }]) {
       editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, new MouseEvent('click', init)))
     }
     expect(opened).toHaveLength(0)
+  })
+
+  it('every drawn mark wears the modifier hint as its native tooltip (ADR 0139)', () => {
+    // Discoverability once plain click no longer opens: Word's own paired cue — the
+    // standing tint plus a hover tooltip naming the chord, in the platform's own
+    // spelling (the corpus's exact pair; which one renders depends on the host UA).
+    const { view: editor } = mount(chromeWith(ANCHORS))
+    const mark = editor.dom.querySelector('.pc-comment')
+    expect(['⌘-click to open', 'Ctrl+click to open']).toContain(mark?.getAttribute('title'))
   })
 })
 
