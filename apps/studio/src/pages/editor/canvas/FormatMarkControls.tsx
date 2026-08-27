@@ -62,6 +62,7 @@ import {
 } from '@/shared/commandFacts'
 import { ChevronDownIcon, ColourIcon, HighlightIcon } from '@/shared/icons'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
+import { Tooltip } from '@/shared/Tooltip'
 
 /**
  * The one-letter faces the trade uses. Bold B, italic I, underline U — Bear's own row —
@@ -218,37 +219,39 @@ export function FormatMarkControls({
         const greyed = baseGreyed || emphasisBlocked
         const whyText = baseGreyed ? availability?.whyDisabled : EMPHASIS_SURFACE_WHY
         const face = (
-          <button
-            type="button"
-            className={`pc-format-btn pc-format-btn--${kind}`}
-            aria-label={label}
-            title={greyed ? whyText : tooltipWith(label, detail)}
-            aria-pressed={active !== undefined}
-            aria-keyshortcuts={shortcut ? formatShortcut(shortcut) : undefined}
-            // `aria-disabled`, never the attribute: a natively disabled button takes no
-            // pointer events, so the reason in `title` could never be read (ADR 0047 §2).
-            aria-disabled={greyed || undefined}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              if (greyed) return
-              onToggleMark(kind, applies)
-            }}
-          >
-            {Glyph ? <Glyph /> : MARK_FACE[kind]}
-            {/* The wide half's own colour preview (ADR 0048 addendum): which swatch a
-                plain press is about to apply, the same fact `applies` already resolves
-                for `onClick`. Reuses the grid's own chip — `.pc-swatch-chip` inside the
-                SAME `w-mark-{kind}-{id}` ancestor class that paints the applied mark, so
-                the preview and the mark can never name two different colours. */}
-            {swatches.length > 0 && applies !== undefined && (
-              <span
-                className={`pc-format-swatch-preview w-mark-${kind}-${applies}`}
-                aria-hidden="true"
-              >
-                <span className="pc-swatch-chip" />
-              </span>
-            )}
-          </button>
+          <Tooltip label={greyed ? whyText : tooltipWith(label, detail)}>
+            <button
+              type="button"
+              className={`pc-format-btn pc-format-btn--${kind}`}
+              aria-label={label}
+              aria-pressed={active !== undefined}
+              aria-keyshortcuts={shortcut ? formatShortcut(shortcut) : undefined}
+              // `aria-disabled`, never the attribute: a natively disabled button takes no
+              // pointer events, so the greyed reason in the tooltip could never be read
+              // (ADR 0047 §2).
+              aria-disabled={greyed || undefined}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (greyed) return
+                onToggleMark(kind, applies)
+              }}
+            >
+              {Glyph ? <Glyph /> : MARK_FACE[kind]}
+              {/* The wide half's own colour preview (ADR 0048 addendum): which swatch a
+                  plain press is about to apply, the same fact `applies` already resolves
+                  for `onClick`. Reuses the grid's own chip — `.pc-swatch-chip` inside the
+                  SAME `w-mark-{kind}-{id}` ancestor class that paints the applied mark, so
+                  the preview and the mark can never name two different colours. */}
+              {swatches.length > 0 && applies !== undefined && (
+                <span
+                  className={`pc-format-swatch-preview w-mark-${kind}-${applies}`}
+                  aria-hidden="true"
+                >
+                  <span className="pc-swatch-chip" />
+                </span>
+              )}
+            </button>
+          </Tooltip>
         )
         return (
           <Fragment key={kind}>
@@ -259,56 +262,57 @@ export function FormatMarkControls({
               ) : (
                 <span className="pc-format-split">
                   {face}
-                  <button
-                    type="button"
-                    className="pc-format-caret"
-                    aria-label={SWATCH_MENU_LABEL[kind]}
-                    title={greyed ? whyText : SWATCH_MENU_LABEL[kind]}
-                    aria-haspopup="menu"
-                    aria-expanded={openSwatch === kind}
-                    aria-disabled={greyed || undefined}
-                    ref={(el) => {
-                      caretRefs.current.set(kind, el)
-                    }}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      if (greyed) return
-                      setOpenSwatch((current) => (current === kind ? null : kind))
-                    }}
-                  >
-                    <ChevronDownIcon size={10} />
-                  </button>
+                  <Tooltip label={greyed ? whyText : SWATCH_MENU_LABEL[kind]}>
+                    <button
+                      type="button"
+                      className="pc-format-caret"
+                      aria-label={SWATCH_MENU_LABEL[kind]}
+                      aria-haspopup="menu"
+                      aria-expanded={openSwatch === kind}
+                      aria-disabled={greyed || undefined}
+                      ref={(el) => {
+                        caretRefs.current.set(kind, el)
+                      }}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        if (greyed) return
+                        setOpenSwatch((current) => (current === kind ? null : kind))
+                      }}
+                    >
+                      <ChevronDownIcon size={10} />
+                    </button>
+                  </Tooltip>
                 </span>
               )}
               {openSwatch === kind && (
                 <span className="pc-swatches" role="menu" aria-label={label}>
                   {swatches.map((swatch: TextMarkSwatch) => (
-                    <button
-                      key={swatch.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active?.value === swatch.id}
-                      /*
-                       * A CHIP, not a bare colour — the name travels WITH it as the
-                       * accessible name and hover title, never as a separate text row
-                       * (ADR 0004; ADR 0048 addendum). This is the shape every surveyed
-                       * picker uses (Word, CKEditor, TinyMCE): a grid of small named
-                       * swatches, not a vertical list of colourless words.
-                       */
-                      aria-label={swatch.label}
-                      title={swatch.label}
-                      className={`pc-swatch w-mark-${kind}-${swatch.id}`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        onToggleMark(kind, swatch.id)
-                        // The memory belongs to the owner, so the OTHER bar, the Edit
-                        // menu and the palette all repeat this choice too.
-                        onSwatchPicked?.(kind, swatch.id)
-                        setOpenSwatch(null)
-                      }}
-                    >
-                      <span className="pc-swatch-chip" aria-hidden="true" />
-                    </button>
+                    /*
+                     * A CHIP, not a bare colour — the name travels WITH it as the
+                     * accessible name and the tooltip, never as a separate text row
+                     * (ADR 0004; ADR 0048 addendum). This is the shape every surveyed
+                     * picker uses (Word, CKEditor, TinyMCE): a grid of small named
+                     * swatches, not a vertical list of colourless words.
+                     */
+                    <Tooltip key={swatch.id} label={swatch.label}>
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active?.value === swatch.id}
+                        aria-label={swatch.label}
+                        className={`pc-swatch w-mark-${kind}-${swatch.id}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          onToggleMark(kind, swatch.id)
+                          // The memory belongs to the owner, so the OTHER bar, the Edit
+                          // menu and the palette all repeat this choice too.
+                          onSwatchPicked?.(kind, swatch.id)
+                          setOpenSwatch(null)
+                        }}
+                      >
+                        <span className="pc-swatch-chip" aria-hidden="true" />
+                      </button>
+                    </Tooltip>
                   ))}
                 </span>
               )}

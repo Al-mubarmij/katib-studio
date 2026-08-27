@@ -37,6 +37,7 @@ import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
+import { Tooltip } from '@/shared/Tooltip'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
 /**
@@ -736,18 +737,21 @@ export function PublishView(props: PublishViewProps) {
         {recipe.turnoverPresets && recipe.turnoverPresets.length > 0 ? (
           <div className="pb-presets" role="group" aria-label="Package for">
             {recipe.turnoverPresets.map((preset) => (
-              <button
+              <Tooltip
                 key={preset.id}
-                type="button"
-                className="ed-control pb-presets__button"
-                title={`Tick: ${preset.itemIds
+                label={`Tick: ${preset.itemIds
                   .map((id) => recipe.items.find((item) => item.id === id)?.label)
                   .filter((label): label is string => Boolean(label))
                   .join(', ')}`}
-                onClick={() => applyPreset(preset.itemIds)}
               >
-                {preset.label}
-              </button>
+                <button
+                  type="button"
+                  className="ed-control pb-presets__button"
+                  onClick={() => applyPreset(preset.itemIds)}
+                >
+                  {preset.label}
+                </button>
+              </Tooltip>
             ))}
           </div>
         ) : null}
@@ -846,19 +850,20 @@ export function PublishView(props: PublishViewProps) {
               natively and say NOTHING about why — which nobody had to notice while it was
               buried at the bottom of the page, and which is on screen the whole time now
               that the bar is pinned. A natively disabled button takes no pointer events,
-              so the reason in `title` could never be read. */}
-          <button
-            type="button"
-            className="ed-control ed-control--accent pb-run__go"
-            aria-disabled={blocked ? true : undefined}
-            title={blockedWhy}
-            onClick={() => {
-              if (blocked) return
-              void run()
-            }}
-          >
-            {outcome.kind === 'working' ? 'Making it…' : 'Make the folder'}
-          </button>
+              so the reason could never be read off it. */}
+          <Tooltip label={blockedWhy}>
+            <button
+              type="button"
+              className="ed-control ed-control--accent pb-run__go"
+              aria-disabled={blocked ? true : undefined}
+              onClick={() => {
+                if (blocked) return
+                void run()
+              }}
+            >
+              {outcome.kind === 'working' ? 'Making it…' : 'Make the folder'}
+            </button>
+          </Tooltip>
         </div>
 
         <div className="pb-outcome" role="status" aria-live="polite">

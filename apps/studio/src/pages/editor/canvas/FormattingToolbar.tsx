@@ -112,6 +112,7 @@ import {
   VolumeIcon,
 } from '@/shared/icons'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
+import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu, type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarItem } from '../MenuBar'
 import { FormatMarkControls } from './FormatMarkControls'
@@ -349,39 +350,43 @@ export function FormattingToolbar({
       />
       <span className="pc-toolbar-sep" aria-hidden="true" />
       {onLinkSourcePassage && (
-        <button
-          type="button"
-          className="pc-toolbar-btn"
-          aria-label="Link source passage"
-          title={anchored.enabled ? 'Link source passage' : anchored.whyDisabled}
-          aria-disabled={!anchored.enabled || undefined}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            if (anchored.enabled) onLinkSourcePassage()
-          }}
-        >
-          <LinkIcon />
-        </button>
+        <Tooltip label={anchored.enabled ? 'Link source passage' : anchored.whyDisabled}>
+          <button
+            type="button"
+            className="pc-toolbar-btn"
+            aria-label="Link source passage"
+            aria-disabled={!anchored.enabled || undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (anchored.enabled) onLinkSourcePassage()
+            }}
+          >
+            <LinkIcon />
+          </button>
+        </Tooltip>
       )}
       {onAddComment && (
-        <button
-          type="button"
-          className="pc-toolbar-btn"
-          aria-label="Add comment"
-          title={
+        <Tooltip
+          label={
             anchored.enabled
               ? tooltipWith('Add comment', formatShortcut(ADD_COMMENT_SHORTCUT))
               : anchored.whyDisabled
           }
-          aria-keyshortcuts={formatShortcut(ADD_COMMENT_SHORTCUT)}
-          aria-disabled={!anchored.enabled || undefined}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            if (anchored.enabled) onAddComment()
-          }}
         >
-          <CommentIcon />
-        </button>
+          <button
+            type="button"
+            className="pc-toolbar-btn"
+            aria-label="Add comment"
+            aria-keyshortcuts={formatShortcut(ADD_COMMENT_SHORTCUT)}
+            aria-disabled={!anchored.enabled || undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (anchored.enabled) onAddComment()
+            }}
+          >
+            <CommentIcon />
+          </button>
+        </Tooltip>
       )}
       {built && barRows.length + menuRows.length > 0 && (
         <span className="pc-toolbar-sep" aria-hidden="true" />
@@ -398,60 +403,64 @@ export function FormattingToolbar({
         const Glyph = ACTION_ICONS[item.id]
         if (!Glyph) return null
         return (
-          <button
+          <Tooltip
             key={item.id}
-            type="button"
-            className="pc-toolbar-btn"
-            aria-label={item.label}
-            title={
+            label={
               item.disabled
                 ? (item.disabledReason ?? item.label)
                 : item.shortcut
                   ? tooltipWith(item.label, item.shortcut)
                   : item.label
             }
-            aria-keyshortcuts={item.shortcut || undefined}
-            aria-disabled={item.disabled || undefined}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              if (!item.disabled) item.run()
-            }}
           >
-            <Glyph />
-          </button>
+            <button
+              type="button"
+              className="pc-toolbar-btn"
+              aria-label={item.label}
+              aria-keyshortcuts={item.shortcut || undefined}
+              aria-disabled={item.disabled || undefined}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (!item.disabled) item.run()
+              }}
+            >
+              <Glyph />
+            </button>
+          </Tooltip>
         )
       })}
       {kebabNeeded && (
-        <button
-          type="button"
-          className="pc-toolbar-btn"
-          aria-label="More actions"
-          title="More actions"
-          aria-haspopup="menu"
-          aria-expanded={overflowAt !== null}
-          ref={overflowButtonRef}
-          onMouseDown={(event) => {
-            // Keep the manuscript selection — the rows act on it — same as every
-            // button on this bar; and latch an already-open menu (see the ref).
-            event.preventDefault()
-            if (overflowAt !== null) suppressReopenRef.current = true
-          }}
-          onClick={() => {
-            if (suppressReopenRef.current) {
-              suppressReopenRef.current = false
-              return
-            }
-            const rect = overflowButtonRef.current?.getBoundingClientRect()
-            if (!rect) return
-            // Start edges aligned to the button, the way a menu-bar drop aligns to
-            // its title: the toolbar mirrors with the UI language (the same question
-            // `onKeyDown` above asks), so in RTL the anchor is the button's right edge.
-            const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-            setOverflowAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-          }}
-        >
-          <MoreIcon />
-        </button>
+        <Tooltip label="More actions">
+          <button
+            type="button"
+            className="pc-toolbar-btn"
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={overflowAt !== null}
+            ref={overflowButtonRef}
+            onMouseDown={(event) => {
+              // Keep the manuscript selection — the rows act on it — same as every
+              // button on this bar; and latch an already-open menu (see the ref).
+              event.preventDefault()
+              if (overflowAt !== null) suppressReopenRef.current = true
+            }}
+            onClick={() => {
+              if (suppressReopenRef.current) {
+                suppressReopenRef.current = false
+                return
+              }
+              const rect = overflowButtonRef.current?.getBoundingClientRect()
+              if (!rect) return
+              // Start edges aligned to the button, the way a menu-bar drop aligns to
+              // its title: the toolbar mirrors with the UI language (the same question
+              // `onKeyDown` above asks), so in RTL the anchor is the button's right edge.
+              const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+              setOverflowAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+            }}
+          >
+            <MoreIcon />
+          </button>
+        </Tooltip>
       )}
       {/* The kebab's popup — `ContextMenu` itself, never a second menu implementation
           (ADR 0046). Its items are recomputed from the registry on every render while

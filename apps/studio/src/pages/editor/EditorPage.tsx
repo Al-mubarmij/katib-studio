@@ -84,6 +84,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
+import { Tooltip } from '@/shared/Tooltip'
 import {
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
@@ -4262,16 +4263,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             toggle, Final Cut's sidebar) puts a left panel's control at the left edge,
             so the button sits beside the dock it controls. Properties keeps the
             cluster's trailing slot — both ends still mirror their panels. */}
-        <button
-          type="button"
-          className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-          aria-pressed={showNavigator}
-          aria-label="Navigator"
-          title="Navigator"
-          onClick={() => setShowNavigator((v) => !v)}
-        >
-          <PanelLeftIcon />
-        </button>
+        <Tooltip label="Navigator">
+          <button
+            type="button"
+            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+            aria-pressed={showNavigator}
+            aria-label="Navigator"
+            onClick={() => setShowNavigator((v) => !v)}
+          >
+            <PanelLeftIcon />
+          </button>
+        </Tooltip>
         <span className="ed-statusbar-item">{formatLabel}</span>
         {saveState ? (
           <>
@@ -4408,17 +4410,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, press: () => pressReadLens('prompter', prompterLens) },
             { label: 'Preview', Icon: PlayIcon, on: previewLens, press: () => pressReadLens('preview', previewLens) },
           ].map(({ label, Icon, on, press }) => (
-            <button
-              key={label}
-              type="button"
-              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-              aria-pressed={manuscriptOnScreen && on}
-              aria-label={label}
-              title={label}
-              onClick={press}
-            >
-              <Icon />
-            </button>
+            <Tooltip key={label} label={label}>
+              <button
+                type="button"
+                className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+                aria-pressed={manuscriptOnScreen && on}
+                aria-label={label}
+                onClick={press}
+              >
+                <Icon />
+              </button>
+            </Tooltip>
           ))}
           <span className="ed-statusbar-sep" aria-hidden="true" />
           {[
@@ -4433,74 +4435,78 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           ].map(({ view, label, Icon, why }) => {
             const declared = declaredProjectViews[view]
             return (
-              <button
-                key={view}
-                type="button"
-                className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-                aria-pressed={projectView === view}
-                aria-label={label}
-                title={declared ? label : why}
-                aria-disabled={!declared || undefined}
-                onClick={() => {
-                  if (declared) showProjectView(view)
-                }}
-              >
-                <Icon />
-              </button>
+              <Tooltip key={view} label={declared ? label : why}>
+                <button
+                  type="button"
+                  className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+                  aria-pressed={projectView === view}
+                  aria-label={label}
+                  aria-disabled={!declared || undefined}
+                  onClick={() => {
+                    if (declared) showProjectView(view)
+                  }}
+                >
+                  <Icon />
+                </button>
+              </Tooltip>
             )
           })}
           <span className="ed-statusbar-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-            aria-pressed={besideOpen}
-            aria-label="Materials"
-            title="Materials"
-            onClick={toggleBesidePane}
-          >
-            <BookIcon />
-          </button>
-          <button
-            type="button"
-            className="ed-statusbar-toggle"
-            aria-pressed={shelfOnScreen}
-            title="Show or hide the shelf (⌘J)"
-            onClick={() => setShowShelf((open) => !open)}
-          >
-            Shelf
-          </button>
-          <button
-            type="button"
-            className="ed-statusbar-toggle"
-            // Pressed only when Findings is the tab actually on screen — with the shelf
-            // down, or up on Rhythm, this is not what you are looking at.
-            aria-pressed={shelfOnScreen && shelfTab === 'findings'}
-            title="Show the writing checks"
-            onClick={() => {
-              // Raises the shelf on Findings. It does NOT run the checks: running them
-              // is its own act, with its own Run button inside the panel, and
-              // View ▸ Review writing is the row that does both. A reveal affordance
-              // that also started work would be doing something the label did not say.
-              if (shelfOnScreen && shelfTab === 'findings') {
-                setShowShelf(false)
-                return
-              }
-              setShowShelf(true)
-              setShelfTab('findings')
-            }}
-          >
-            Findings
-          </button>
-          <button
-            type="button"
-            className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-            aria-pressed={showProperties}
-            aria-label="Properties"
-            title="Properties"
-            onClick={() => setShowProperties((v) => !v)}
-          >
-            <PanelRightIcon />
-          </button>
+          <Tooltip label="Materials">
+            <button
+              type="button"
+              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+              aria-pressed={besideOpen}
+              aria-label="Materials"
+              onClick={toggleBesidePane}
+            >
+              <BookIcon />
+            </button>
+          </Tooltip>
+          <Tooltip label="Show or hide the shelf (⌘J)">
+            <button
+              type="button"
+              className="ed-statusbar-toggle"
+              aria-pressed={shelfOnScreen}
+              onClick={() => setShowShelf((open) => !open)}
+            >
+              Shelf
+            </button>
+          </Tooltip>
+          <Tooltip label="Show the writing checks">
+            <button
+              type="button"
+              className="ed-statusbar-toggle"
+              // Pressed only when Findings is the tab actually on screen — with the shelf
+              // down, or up on Rhythm, this is not what you are looking at.
+              aria-pressed={shelfOnScreen && shelfTab === 'findings'}
+              onClick={() => {
+                // Raises the shelf on Findings. It does NOT run the checks: running them
+                // is its own act, with its own Run button inside the panel, and
+                // View ▸ Review writing is the row that does both. A reveal affordance
+                // that also started work would be doing something the label did not say.
+                if (shelfOnScreen && shelfTab === 'findings') {
+                  setShowShelf(false)
+                  return
+                }
+                setShowShelf(true)
+                setShelfTab('findings')
+              }}
+            >
+              Findings
+            </button>
+          </Tooltip>
+          <Tooltip label="Properties">
+            <button
+              type="button"
+              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+              aria-pressed={showProperties}
+              aria-label="Properties"
+              onClick={() => setShowProperties((v) => !v)}
+            >
+              <PanelRightIcon />
+            </button>
+          </Tooltip>
         </span>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { Bidi, cn } from '@katib/ui'
 import { DownloadIcon, MoreIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
 // It still LIVES under pages/editor (its types and stylesheet are entangled with the
 // menu bar's); a same-layer import is within ADR 0002's enforced law (layers import
@@ -177,30 +178,31 @@ export function ProjectRow({
           </div>
         ) : (
           <div className="project-actions">
-            <button
-              type="button"
-              className="icon-btn"
-              ref={menuButtonRef}
-              aria-label={`More actions for ${project.title}`}
-              title="More actions"
-              aria-haspopup="menu"
-              aria-expanded={menuAt !== null}
-              onMouseDown={() => {
-                if (menuAt !== null) suppressReopenRef.current = true
-              }}
-              onClick={() => {
-                if (suppressReopenRef.current) {
-                  suppressReopenRef.current = false
-                  return
-                }
-                const rect = menuButtonRef.current?.getBoundingClientRect()
-                if (!rect) return
-                const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-                setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-              }}
-            >
-              <MoreIcon size={15} />
-            </button>
+            <Tooltip label="More actions">
+              <button
+                type="button"
+                className="icon-btn"
+                ref={menuButtonRef}
+                aria-label={`More actions for ${project.title}`}
+                aria-haspopup="menu"
+                aria-expanded={menuAt !== null}
+                onMouseDown={() => {
+                  if (menuAt !== null) suppressReopenRef.current = true
+                }}
+                onClick={() => {
+                  if (suppressReopenRef.current) {
+                    suppressReopenRef.current = false
+                    return
+                  }
+                  const rect = menuButtonRef.current?.getBoundingClientRect()
+                  if (!rect) return
+                  const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+                  setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+                }}
+              >
+                <MoreIcon size={15} />
+              </button>
+            </Tooltip>
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 
 /**
  * The Find and replace bar — the familiar editor pattern (browser Ctrl+F, VS Code,
@@ -92,17 +93,18 @@ export function FindReplaceBar({
     <div className="ed-find" role="search" aria-label="Find and replace">
       {/* The disclosure sits at the start of the bar and spans both rows, so the two
           fields stay lined up whether the Replace row is showing or not. */}
-      <button
-        type="button"
-        className={cn('ed-find-disclose', showReplace && 'is-open')}
-        aria-expanded={showReplace}
-        aria-controls="ed-find-replace-row"
-        aria-label={showReplace ? 'Hide replace' : 'Show replace'}
-        title="Replace"
-        onClick={() => setShowReplace((v) => !v)}
-      >
-        <ChevronRightIcon />
-      </button>
+      <Tooltip label="Replace">
+        <button
+          type="button"
+          className={cn('ed-find-disclose', showReplace && 'is-open')}
+          aria-expanded={showReplace}
+          aria-controls="ed-find-replace-row"
+          aria-label={showReplace ? 'Hide replace' : 'Show replace'}
+          onClick={() => setShowReplace((v) => !v)}
+        >
+          <ChevronRightIcon />
+        </button>
+      </Tooltip>
 
       <div className="ed-find-rows">
         <div className="ed-find-row">
@@ -123,47 +125,51 @@ export function FindReplaceBar({
             <span className="w-meta ed-find-count" aria-live="polite">
               {readout}
             </span>
-            <button
-              type="button"
-              className="ed-find-btn ed-find-toggle"
-              aria-label="Match case"
-              aria-pressed={caseSensitive}
-              title="Match case"
-              onClick={onToggleCase}
-            >
-              Aa
-            </button>
+            <Tooltip label="Match case">
+              <button
+                type="button"
+                className="ed-find-btn ed-find-toggle"
+                aria-label="Match case"
+                aria-pressed={caseSensitive}
+                onClick={onToggleCase}
+              >
+                Aa
+              </button>
+            </Tooltip>
           </div>
           <div className="ed-find-controls">
-            <button
-              type="button"
-              className="ed-find-btn"
-              aria-label="Previous match"
-              title="Previous match"
-              onClick={onPrev}
-              disabled={!hasMatches}
-            >
-              <ChevronUpIcon />
-            </button>
-            <button
-              type="button"
-              className="ed-find-btn"
-              aria-label="Next match"
-              title="Next match"
-              onClick={onNext}
-              disabled={!hasMatches}
-            >
-              <ChevronDownIcon />
-            </button>
-            <button
-              type="button"
-              className="ed-find-btn"
-              aria-label="Close find and replace"
-              title="Close"
-              onClick={onClose}
-            >
-              <CloseSmallIcon />
-            </button>
+            <Tooltip label="Previous match">
+              <button
+                type="button"
+                className="ed-find-btn"
+                aria-label="Previous match"
+                onClick={onPrev}
+                disabled={!hasMatches}
+              >
+                <ChevronUpIcon />
+              </button>
+            </Tooltip>
+            <Tooltip label="Next match">
+              <button
+                type="button"
+                className="ed-find-btn"
+                aria-label="Next match"
+                onClick={onNext}
+                disabled={!hasMatches}
+              >
+                <ChevronDownIcon />
+              </button>
+            </Tooltip>
+            <Tooltip label="Close">
+              <button
+                type="button"
+                className="ed-find-btn"
+                aria-label="Close find and replace"
+                onClick={onClose}
+              >
+                <CloseSmallIcon />
+              </button>
+            </Tooltip>
           </div>
         </div>
 

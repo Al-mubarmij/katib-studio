@@ -37,6 +37,7 @@ import { groupDocumentsByProject } from '@katib/core'
 import { projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { NoticeToast } from '@/shared/NoticeToast'
+import { Tooltip } from '@/shared/Tooltip'
 import { TrashCard, type TrashEntry } from './TrashCard'
 import './library.css'
 
@@ -109,16 +110,17 @@ export function TrashPage({ onBack }: TrashPageProps) {
               a bare "←" reads out as "leftwards arrow", and the destination's name alone
               does not say what pressing it does. Same markup as the project bar's own
               back control (`ProjectBar.tsx`), never a second implementation. */}
-          <button
-            type="button"
-            className="library__back"
-            onClick={onBack}
-            aria-label="Back to your projects"
-            title="Back to your projects"
-          >
-            <span aria-hidden="true">←</span>
-            <span className="library__back-label">Your projects</span>
-          </button>
+          <Tooltip label="Back to your projects">
+            <button
+              type="button"
+              className="library__back"
+              onClick={onBack}
+              aria-label="Back to your projects"
+            >
+              <span aria-hidden="true">←</span>
+              <span className="library__back-label">Your projects</span>
+            </button>
+          </Tooltip>
           <h1 className="w-page-title library__title">Trash</h1>
         </div>
       </header>

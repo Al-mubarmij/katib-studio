@@ -18,6 +18,7 @@ import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { MarkedText } from '@/shared/MarkedText'
+import { Tooltip } from '@/shared/Tooltip'
 import { roleLabel } from './InspectorTab'
 import './clips.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -171,20 +172,23 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
                   command registry's own rule for an action that does not apply
                   (ADR 0013). Hiding it would make the writer wonder where it went. */}
               {shortDocument ? (
-                <button
-                  type="button"
-                  className="ed-control ed-reels-open"
-                  disabled={alreadyPromoted.has(section.id)}
-                  aria-label={`${shortDocument.action}: ${label}`}
-                  title={
+                <Tooltip
+                  label={
                     alreadyPromoted.has(section.id)
                       ? 'This short already has its own document in this project.'
                       : shortDocument.note
                   }
-                  onClick={() => void promoteShort(section.id)}
                 >
-                  {alreadyPromoted.has(section.id) ? 'Already a document' : shortDocument.action}
-                </button>
+                  <button
+                    type="button"
+                    className="ed-control ed-reels-open"
+                    disabled={alreadyPromoted.has(section.id)}
+                    aria-label={`${shortDocument.action}: ${label}`}
+                    onClick={() => void promoteShort(section.id)}
+                  >
+                    {alreadyPromoted.has(section.id) ? 'Already a document' : shortDocument.action}
+                  </button>
+                </Tooltip>
               ) : null}
             </div>
             {section.body.trim() ? (

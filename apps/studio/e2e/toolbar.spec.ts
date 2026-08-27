@@ -47,7 +47,13 @@ test('the buttons carry the registry\'s own greyed-with-reason state, and arm on
   const quote = bar(page).getByRole('button', { name: 'Add quote card', exact: true })
   // A fresh project has no selection: greyed, with the registry's own sentence.
   await expect(quote).toHaveAttribute('aria-disabled', 'true')
-  expect(await quote.getAttribute('title')).toBe('Select the line of script this belongs to first.')
+  // The reason now lives in the studio's own tooltip (ADR 0142), so it is read the way
+  // a person reads it: hover, and wait out the delay.
+  await quote.hover()
+  await expect(page.locator('.w-tooltip')).toHaveText(
+    'Select the line of script this belongs to first.',
+    { timeout: 2_000 },
+  )
   // Select some words: the same button arms, and its tooltip returns to its name.
   await typeInCanvas(page, 'Hello brave world')
   for (let i = 0; i < 5; i += 1) await page.keyboard.press('Shift+ArrowLeft')
@@ -73,8 +79,10 @@ test('narrow: trailing actions collapse into the kebab, names and reasons intact
   await expect(collapsedRow).toBeVisible()
   // The collapsed row keeps the registry's greyed state and its reason (no selection).
   await expect(collapsedRow).toHaveAttribute('aria-disabled', 'true')
-  expect(await collapsedRow.getAttribute('title')).toBe(
+  await collapsedRow.hover()
+  await expect(page.locator('.w-tooltip')).toHaveText(
     'Select the word at its first mention in the script first.',
+    { timeout: 2_000 },
   )
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)

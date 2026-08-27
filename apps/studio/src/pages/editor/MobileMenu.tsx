@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@katib/ui'
 import { CloseIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 import { useFocusTrap } from '@/shared/useFocusTrap'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from './MenuBar'
 import './mobileMenu.css'
@@ -88,30 +89,30 @@ export function MobileMenu({ menus, onOpenChange, inert }: MobileMenuProps) {
   const renderAction = (item: MenuBarAction, nested: boolean) => {
     const checkable = item.checked !== undefined
     return (
-      <button
-        key={item.id}
-        type="button"
-        // A checkable View-menu row is a toggle button (aria-pressed); everything else is a
-        // plain command button. aria-disabled, not the attribute, so the greyed reason stays
-        // readable (ADR 0047).
-        aria-pressed={checkable ? item.checked : undefined}
-        aria-disabled={item.disabled || undefined}
-        title={item.disabled ? item.disabledReason : undefined}
-        className={cn('mobile-menu__item', nested && 'mobile-menu__item--nested')}
-        onClick={() => runAction(item)}
-      >
-        {checkable ? (
-          <span className="mobile-menu__check" aria-hidden="true">
-            {item.checked ? '✓' : ''}
-          </span>
-        ) : null}
-        <span className="mobile-menu__label">{item.label}</span>
-        {item.shortcut ? (
-          <span className="w-meta mobile-menu__shortcut" aria-hidden="true">
-            {item.shortcut}
-          </span>
-        ) : null}
-      </button>
+      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
+        <button
+          type="button"
+          // A checkable View-menu row is a toggle button (aria-pressed); everything else is a
+          // plain command button. aria-disabled, not the attribute, so the greyed reason stays
+          // readable (ADR 0047).
+          aria-pressed={checkable ? item.checked : undefined}
+          aria-disabled={item.disabled || undefined}
+          className={cn('mobile-menu__item', nested && 'mobile-menu__item--nested')}
+          onClick={() => runAction(item)}
+        >
+          {checkable ? (
+            <span className="mobile-menu__check" aria-hidden="true">
+              {item.checked ? '✓' : ''}
+            </span>
+          ) : null}
+          <span className="mobile-menu__label">{item.label}</span>
+          {item.shortcut ? (
+            <span className="w-meta mobile-menu__shortcut" aria-hidden="true">
+              {item.shortcut}
+            </span>
+          ) : null}
+        </button>
+      </Tooltip>
     )
   }
 

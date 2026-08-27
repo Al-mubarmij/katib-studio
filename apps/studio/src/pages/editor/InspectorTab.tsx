@@ -55,6 +55,7 @@ import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { ChevronDownIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { ContextMenu } from './ContextMenu'
@@ -899,35 +900,36 @@ export function TakesGroup({ section }: { section: Section | null }) {
       {section ? (
         <>
           {alternates.length > 0 && (
-            <button
-              type="button"
-              ref={switchRef}
-              className="ed-takes-switch"
-              aria-haspopup="menu"
-              aria-expanded={menuAt !== null}
-              aria-label={`Version 1 of ${versionCount} of ${sectionLabel} — choose which one is in the section`}
-              title="Choose a version"
-              // The same open/close gesture the library card's ⋯ takes: a second click
-              // on the trigger closes rather than closing-and-reopening in one press.
-              onMouseDown={() => {
-                if (menuAt !== null) suppressReopen.current = true
-              }}
-              onClick={() => {
-                if (suppressReopen.current) {
-                  suppressReopen.current = false
-                  return
-                }
-                const rect = switchRef.current?.getBoundingClientRect()
-                if (!rect) return
-                const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-                setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-              }}
-            >
-              <span className="w-value ed-takes-of" dir="ltr">
-                1 of {versionCount}
-              </span>
-              <ChevronDownIcon size={13} />
-            </button>
+            <Tooltip label="Choose a version">
+              <button
+                type="button"
+                ref={switchRef}
+                className="ed-takes-switch"
+                aria-haspopup="menu"
+                aria-expanded={menuAt !== null}
+                aria-label={`Version 1 of ${versionCount} of ${sectionLabel} — choose which one is in the section`}
+                // The same open/close gesture the library card's ⋯ takes: a second click
+                // on the trigger closes rather than closing-and-reopening in one press.
+                onMouseDown={() => {
+                  if (menuAt !== null) suppressReopen.current = true
+                }}
+                onClick={() => {
+                  if (suppressReopen.current) {
+                    suppressReopen.current = false
+                    return
+                  }
+                  const rect = switchRef.current?.getBoundingClientRect()
+                  if (!rect) return
+                  const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+                  setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+                }}
+              >
+                <span className="w-value ed-takes-of" dir="ltr">
+                  1 of {versionCount}
+                </span>
+                <ChevronDownIcon size={13} />
+              </button>
+            </Tooltip>
           )}
 
           <button

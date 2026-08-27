@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type RefObject } from 'react'
 import { buildVersionTree, type DocumentVersion, type VersionNode } from '@katib/core'
 import { LockIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { useInlineRename } from '@/shared/useInlineRename'
 
@@ -117,17 +118,14 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
             onBlur={rename.commit}
           />
         ) : (
-          <button
-            type="button"
-            className="w-row-title ed-versions-name"
-            title="Rename this milestone"
-            onClick={rename.start}
-          >
-            <LockGlyph />
-            <span className="ed-versions-name-text" dir="auto">
-              {v.label}
-            </span>
-          </button>
+          <Tooltip label="Rename this milestone">
+            <button type="button" className="w-row-title ed-versions-name" onClick={rename.start}>
+              <LockGlyph />
+              <span className="ed-versions-name-text" dir="auto">
+                {v.label}
+              </span>
+            </button>
+          </Tooltip>
         ))}
       <div className="w-value ed-versions-when">{new Date(v.createdAt).toLocaleString()}</div>
       <div className="w-meta ed-versions-meta">{v.wordCount.toLocaleString()} words</div>

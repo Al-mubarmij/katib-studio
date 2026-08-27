@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Bidi } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
+import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import {
   HANDOFF_LABEL,
@@ -184,16 +185,12 @@ export function ProjectBar({
           "←" in a button's text is read out as "leftwards arrow" beside the destination,
           and the destination's name alone ("Script") does not say what pressing it does.
           The label is also the tooltip, so the sentence is reachable by pointer too. */}
-      <button
-        type="button"
-        className="ed-back"
-        onClick={back.onBack}
-        aria-label={back.accessibleName}
-        title={back.accessibleName}
-      >
-        <span aria-hidden="true">←</span>
-        <Bidi className="ed-back__label">{back.label}</Bidi>
-      </button>
+      <Tooltip label={back.accessibleName}>
+        <button type="button" className="ed-back" onClick={back.onBack} aria-label={back.accessibleName}>
+          <span aria-hidden="true">←</span>
+          <Bidi className="ed-back__label">{back.label}</Bidi>
+        </button>
+      </Tooltip>
       <span className="ed-sep" aria-hidden="true" />
 
       {rename.isEditing ? (
@@ -225,24 +222,25 @@ export function ProjectBar({
           takes the studio's shared `.ed-control` shape and NOT the accent variant: the
           accent means "this card's own commit", and this is navigation. The commit is
           "Make the folder", and it stays on the surface this opens. */}
-      <button
-        type="button"
-        className="ed-control ed-handoff"
-        // `aria-current` rather than `aria-pressed`: this is a place you are at, not a
-        // switch that is on (`ProjectTree` marks its own current row the same way).
-        aria-current={handoff.current ? 'page' : undefined}
-        // The visible word IS the accessible name (WCAG 2.5.3 needs nothing more), so
-        // the tooltip is free to describe rather than repeat — and to carry the greyed
-        // reason, which is the whole point of `aria-disabled` over the real attribute.
-        title={handoffGreyed ? handoff.available.whyDisabled : HANDOFF_TOOLTIP}
-        aria-disabled={handoffGreyed || undefined}
-        onClick={() => {
-          if (handoffGreyed) return
-          handoff.onOpen()
-        }}
-      >
-        {HANDOFF_LABEL}
-      </button>
+      {/* The visible word IS the accessible name (WCAG 2.5.3 needs nothing more), so the
+          tooltip is free to describe rather than repeat — and to carry the greyed reason,
+          which is the whole point of `aria-disabled` over the real attribute. */}
+      <Tooltip label={handoffGreyed ? handoff.available.whyDisabled : HANDOFF_TOOLTIP}>
+        <button
+          type="button"
+          className="ed-control ed-handoff"
+          // `aria-current` rather than `aria-pressed`: this is a place you are at, not a
+          // switch that is on (`ProjectTree` marks its own current row the same way).
+          aria-current={handoff.current ? 'page' : undefined}
+          aria-disabled={handoffGreyed || undefined}
+          onClick={() => {
+            if (handoffGreyed) return
+            handoff.onOpen()
+          }}
+        >
+          {HANDOFF_LABEL}
+        </button>
+      </Tooltip>
     </header>
   )
 }

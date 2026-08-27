@@ -233,6 +233,28 @@ const PATTERNS: SharedPattern[] = [
     homes: [/^apps\/studio\/src\/shared\/useFocusTrap\.ts$/],
   },
   {
+    pattern: 'a tooltip',
+    // The role is the whole signature: `role="tooltip"` is the one thing a second
+    // hand-rolled hint would have to write, the same way a second focus trap has to
+    // write `event.key === 'Tab'`. The class is guarded beside it because a copy that
+    // starts by copying the working one would take the stylesheet with it.
+    //
+    // The gap this closes was the craft audit's single largest finding (G23, owner
+    // register row 44): 52 native `title=` attributes on real DOM elements and no
+    // tooltip component anywhere, in an app that had already built a command palette, a
+    // context menu and its own menu drops. `titleAttribute.test.ts` beside this one
+    // guards the OTHER half — that the native attribute does not creep back.
+    roles: ['tooltip'],
+    classes: ['w-tooltip'],
+    from: 'Tooltip (shared/Tooltip.tsx) — the APG tooltip contract (focus as well as hover, Escape, aria-describedby, never focusable) over NN/g\'s delay numbers, positioned by the shared floating machinery (ADR 0142)',
+    homes: [/^apps\/studio\/src\/shared\/Tooltip\.tsx$/],
+    // No exception is needed for `testTooltip.ts`, and the reason is worth stating
+    // rather than leaving to be rediscovered: the probe reaches the bubble through a
+    // `querySelector('.w-tooltip')` SELECTOR, and the string sweep tokenises on
+    // whitespace, so the token it sees is `.w-tooltip` — a selector, not a class name.
+    // Reading the shipped bubble is not writing a second one either way.
+  },
+  {
     pattern: 'a bound on a list that keeps growing',
     // The owner's own report (register row 37) was that the grows-forever shape
     // "afflicts every Inspector card", so ADR 0140 answered it once — the first rows

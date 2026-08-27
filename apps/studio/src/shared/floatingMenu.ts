@@ -21,6 +21,17 @@ const FLOAT_MARGIN = 8
 /** Matches the gap both menus' own former `calc(100% + var(--w-space-1))` used. */
 const GAP = 4
 
+/** Is the interface running right-to-left right now? Read from the live document, so a
+ *  language switch mid-session measures correctly without anything being passed down. */
+function isRtl(): boolean {
+  return getComputedStyle(document.documentElement).direction === 'rtl'
+}
+
+/** The viewport-bounded value, never closer to an edge than `FLOAT_MARGIN`. */
+function clampToViewport(value: number, max: number): number {
+  return Math.max(FLOAT_MARGIN, Math.min(value, max))
+}
+
 /**
  * Measures `anchorEl` and the rendered `dropRef` element, then returns the CSS
  * custom properties `--fm-inline-start` / `--fm-block-start` a `position: fixed`
@@ -37,7 +48,7 @@ export function useFloatingMenuStyle<T extends HTMLElement>(
   useLayoutEffect(() => {
     const el = dropRef.current
     if (!anchorEl || !el) return
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const rtl = isRtl()
     const anchor = anchorEl.getBoundingClientRect()
     const { width } = el.getBoundingClientRect()
 
@@ -50,18 +61,82 @@ export function useFloatingMenuStyle<T extends HTMLElement>(
     const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
     const blockStart = anchor.bottom + GAP
 
-    const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
-
     // A below-anchored drop NEVER rises over its own trigger (the same wrong-edge
     // clamp `MenuBar`'s `useFloatStyle` carried, fixed the same day — owner report
     // 2026-08-27): the top stays put at the anchor's bottom and the HEIGHT takes the
     // viewport bound instead, handing any excess to the drop's internal scroll.
     setPlaced({
-      '--fm-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+      '--fm-inline-start': `${clampToViewport(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
       '--fm-block-start': `${blockStart}px`,
       '--fm-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
     } as CSSProperties)
   }, [anchorEl, dropRef])
+
+  return placed
+}
+
+/**
+ * THE SAME PLACEMENT DISCIPLINE, FOR A TOOLTIP (ADR 0142).
+ *
+ * A tooltip is a floating surface of the same family as the menus above — portalled
+ * onto `document.body`, hidden for the frame before it has been measured, positioned
+ * through the same `--fm-inline-start` / `--fm-block-start` custom properties so the
+ * physical numbers never reach a stylesheet as `left`/`top` — and it lives here rather
+ * than in `Tooltip.tsx` so there is still only ONE home for "measure a thing and float
+ * it beside its anchor".
+ *
+ * Two deliberate differences from `useFloatingMenuStyle`, both from the tooltip's own
+ * form rather than taste:
+ *
+ *  · It is CENTRED on the anchor, not end-aligned. A menu hangs from the edge of the
+ *    control that opened it; a tooltip points at the middle of the thing it names.
+ *
+ *  · It FLIPS above when there is no room below, instead of keeping the block start and
+ *    shrinking. A menu can hand its overflow to an internal scroll; a tooltip is one
+ *    short line of prose with nowhere to put the rest, and the studio's own status bar
+ *    sits at the very bottom of the screen, where "below" is never available. What both
+ *    keep is the harder half of the same rule: the surface NEVER covers its own trigger,
+ *    which for a tooltip would hide the very control it is explaining.
+ *
+ * `open` is a parameter rather than left to the caller's mounting, because the tooltip
+ * component stays mounted between showings: without it the second showing would use the
+ * first one's measurement for a frame, at whatever anchor that was.
+ */
+export function useTooltipPosition<T extends HTMLElement>(
+  anchorEl: HTMLElement | null,
+  bubbleRef: RefObject<T | null>,
+  open: boolean,
+): CSSProperties | null {
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+
+  useLayoutEffect(() => {
+    const el = bubbleRef.current
+    if (!open || !anchorEl || !el) {
+      // React bails out when the updater returns the identical value, so this cannot
+      // loop on a tooltip that is already closed and already unmeasured.
+      setPlaced((previous) => (previous === null ? previous : null))
+      return
+    }
+    const rtl = isRtl()
+    const anchor = anchorEl.getBoundingClientRect()
+    const { width, height } = el.getBoundingClientRect()
+
+    // Centred on the anchor, expressed physically first, then converted to "distance
+    // from the viewport's own inline-start edge" — exactly the conversion the menu
+    // hook above does, so RTL comes out right for the same reason.
+    const physicalLeft = anchor.left + anchor.width / 2 - width / 2
+    const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
+
+    const below = anchor.bottom + GAP
+    const above = anchor.top - GAP - height
+    const fitsBelow = below + height + FLOAT_MARGIN <= window.innerHeight
+    const blockStart = fitsBelow ? below : above >= FLOAT_MARGIN ? above : below
+
+    setPlaced({
+      '--fm-inline-start': `${clampToViewport(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+      '--fm-block-start': `${blockStart}px`,
+    } as CSSProperties)
+  }, [anchorEl, bubbleRef, open])
 
   return placed
 }

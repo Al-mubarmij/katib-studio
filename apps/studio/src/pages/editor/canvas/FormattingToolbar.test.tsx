@@ -7,6 +7,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FORMAT_MARK_WHY, SINGLE_SECTION_SELECTION_WHY } from '@/shared/commandFacts'
+import { tooltipTextOf } from '@/testTooltip'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { FormattingToolbar } from './FormattingToolbar'
 
@@ -134,7 +135,7 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
     for (const btn of buttons()) {
       expect(btn.getAttribute('aria-disabled')).toBe('true')
       expect(btn.disabled).toBe(false)
-      expect(btn.title.length).toBeGreaterThan(0)
+      expect((tooltipTextOf(btn) ?? '').length).toBeGreaterThan(0)
     }
   })
 
@@ -151,13 +152,13 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
   it('states the name (and its key) when live, and the condition\'s own sentence when greyed', () => {
     mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
     // Link has no key in the registry; Add comment has ⌥⌘M, and the tooltip prints it.
-    expect(named('Link source passage').title).toBe('Link source passage')
-    expect(named('Add comment').title.startsWith('Add comment — ')).toBe(true)
+    expect(tooltipTextOf(named('Link source passage'))).toBe('Link source passage')
+    expect(tooltipTextOf(named('Add comment'))?.startsWith('Add comment — ')).toBe(true)
     expect(named('Add comment').getAttribute('aria-keyshortcuts')).toBeTruthy()
 
     mount({ anchored: CROSS_SECTION, onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
-    expect(named('Link source passage').title).toBe(CROSS_SECTION.whyDisabled)
-    expect(named('Add comment').title).toBe(CROSS_SECTION.whyDisabled)
+    expect(tooltipTextOf(named('Link source passage'))).toBe(CROSS_SECTION.whyDisabled)
+    expect(tooltipTextOf(named('Add comment'))).toBe(CROSS_SECTION.whyDisabled)
   })
 
   /*
@@ -187,17 +188,17 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
     expect(named('Link source passage').getAttribute('aria-disabled')).toBe('true')
     expect(named('Add comment').getAttribute('aria-disabled')).toBe('true')
     // …and each greyed one says the condition it actually failed, which is about WORDS.
-    expect(named('Add comment').title).toBe(SINGLE_SECTION_SELECTION_WHY)
+    expect(tooltipTextOf(named('Add comment'))).toBe(SINGLE_SECTION_SELECTION_WHY)
   })
 
   it('says where to put the cursor when there is nowhere in the writing to format', () => {
     mount({ marks: NOWHERE_TO_FORMAT, anchored: NO_SELECTION })
     // The marks' own sentence, not the anchored one — two conditions, two sentences.
-    expect(named('Bold').title).toBe(FORMAT_MARK_WHY)
-    expect(named('Bold').title).not.toBe(SINGLE_SECTION_SELECTION_WHY)
+    expect(tooltipTextOf(named('Bold'))).toBe(FORMAT_MARK_WHY)
+    expect(tooltipTextOf(named('Bold'))).not.toBe(SINGLE_SECTION_SELECTION_WHY)
     // It must not ask for a selection any more: a caret is enough, so saying "select"
     // would send the writer to do something the studio no longer needs.
-    expect(named('Bold').title).not.toMatch(/select/i)
+    expect(tooltipTextOf(named('Bold'))).not.toMatch(/select/i)
   })
 
   it('greys Link and Comment on THEIR command\'s rule, not the marks\' wider one', () => {
@@ -304,7 +305,7 @@ describe('the five actions as icon buttons on the bar (ADR 0136 addendum)', () =
     const greyed = named('Add pronunciation guide')
     expect(greyed.getAttribute('aria-disabled')).toBe('true')
     expect(greyed.disabled).toBe(false)
-    expect(greyed.title).toBe('Select the word at its first mention in the script first.')
+    expect(tooltipTextOf(greyed)).toBe('Select the word at its first mention in the script first.')
     act(() => greyed.click())
     expect(stub.greyedRun).not.toHaveBeenCalled()
   })
@@ -395,7 +396,7 @@ describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
     expect(menu!.querySelector('[role="separator"]')).toBeTruthy()
     const greyed = rows[4]!
     expect(greyed.getAttribute('aria-disabled')).toBe('true')
-    expect(greyed.title).toBe('Select the word at its first mention in the script first.')
+    expect(tooltipTextOf(greyed)).toBe('Select the word at its first mention in the script first.')
   })
 
   it('activating a collapsed live row runs it and closes the menu', () => {

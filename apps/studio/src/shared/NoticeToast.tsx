@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
+import { Tooltip } from './Tooltip'
 import './noticeToast.css'
 
 /**
@@ -61,15 +62,11 @@ export function NoticeToast({ notice, onDismiss, children }: NoticeToastProps) {
               {notice.action.label}
             </button>
           )}
-          <button
-            type="button"
-            className="toast__dismiss"
-            aria-label="Dismiss"
-            title="Dismiss"
-            onClick={onDismiss}
-          >
-            ✕
-          </button>
+          <Tooltip label="Dismiss">
+            <button type="button" className="toast__dismiss" aria-label="Dismiss" onClick={onDismiss}>
+              ✕
+            </button>
+          </Tooltip>
         </div>
       )}
       {children}

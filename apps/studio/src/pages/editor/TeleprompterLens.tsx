@@ -26,6 +26,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
   ALIGNMENT_OPTIONS,
@@ -660,33 +661,30 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             countdown (the second press genuinely cancels the start, register F2), so
             the press-to-stop act stays visible; the numeral is aria-hidden because the
             stage's own role="status" countdown already announces it. */}
-        <button
-          type="button"
-          className="ed-control tp-play"
-          aria-pressed={playing || countdown !== null}
-          aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
-          title={playing || countdown !== null ? 'Pause' : 'Play'}
-          onClick={togglePlay}
-        >
-          {countdown !== null && countdown > 0 ? (
-            <span className="tp-play-count" aria-hidden="true">
-              {countdown}
-            </span>
-          ) : playing || countdown !== null ? (
-            <PauseIcon />
-          ) : (
-            <PlayTriangleIcon />
-          )}
-        </button>
-        <button
-          type="button"
-          className="ed-control"
-          aria-label="Restart"
-          title="Restart"
-          onClick={backToTop}
-        >
-          <RestartIcon />
-        </button>
+        <Tooltip label={playing || countdown !== null ? 'Pause' : 'Play'}>
+          <button
+            type="button"
+            className="ed-control tp-play"
+            aria-pressed={playing || countdown !== null}
+            aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
+            onClick={togglePlay}
+          >
+            {countdown !== null && countdown > 0 ? (
+              <span className="tp-play-count" aria-hidden="true">
+                {countdown}
+              </span>
+            ) : playing || countdown !== null ? (
+              <PauseIcon />
+            ) : (
+              <PlayTriangleIcon />
+            )}
+          </button>
+        </Tooltip>
+        <Tooltip label="Restart">
+          <button type="button" className="ed-control" aria-label="Restart" onClick={backToTop}>
+            <RestartIcon />
+          </button>
+        </Tooltip>
         {/* The type-size STEPPER (ADR 0084) — a numeric pt readout between − and +
             buttons, the Google Docs / Word font-size control's own shape, over a wide
             24–120pt range rather than three named steps. The group keeps the exact
@@ -716,29 +714,31 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           </button>
         </span>
         <span className="tp-sections" role="group" aria-label="Jump to section">
-          <button
-            type="button"
-            className="ed-control"
-            aria-label="Previous section"
-            title="Previous section"
-            onClick={() => jumpSection(-1)}
-            disabled={currentSection <= 0}
-          >
-            <ChevronUpIcon />
-          </button>
+          <Tooltip label="Previous section">
+            <button
+              type="button"
+              className="ed-control"
+              aria-label="Previous section"
+              onClick={() => jumpSection(-1)}
+              disabled={currentSection <= 0}
+            >
+              <ChevronUpIcon />
+            </button>
+          </Tooltip>
           <span className="w-meta tp-section-count" aria-live="polite">
             Section {currentSection + 1} of {blocks.length}
           </span>
-          <button
-            type="button"
-            className="ed-control"
-            aria-label="Next section"
-            title="Next section"
-            onClick={() => jumpSection(1)}
-            disabled={currentSection >= blocks.length - 1}
-          >
-            <ChevronDownIcon />
-          </button>
+          <Tooltip label="Next section">
+            <button
+              type="button"
+              className="ed-control"
+              aria-label="Next section"
+              onClick={() => jumpSection(1)}
+              disabled={currentSection >= blocks.length - 1}
+            >
+              <ChevronDownIcon />
+            </button>
+          </Tooltip>
         </span>
         {/* Live clocks (§5): elapsed and remaining, both derived from the one pace and the
             multiplier — never a second stopwatch (ADR 0015). */}

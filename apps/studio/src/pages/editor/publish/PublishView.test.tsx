@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tooltipTextOf } from '@/testTooltip'
 import { briefOf, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
@@ -387,7 +388,7 @@ describe('the Hand off view', () => {
     // pinned to the foot of the page. A natively disabled button takes no pointer
     // events, so the reason could never have been read off its tooltip.
     expect(button?.getAttribute('aria-disabled')).toBe('true')
-    expect(button?.getAttribute('title')).toBe('Tick at least one thing to put in the folder first.')
+    expect(tooltipTextOf(button)).toBe('Tick at least one thing to put in the folder first.')
     // And it really refuses: greyed by ARIA alone still receives the click.
     act(() => button?.click())
     expect(saved).toHaveLength(0)
@@ -487,7 +488,7 @@ describe('choosing what to hand off', () => {
     expect(button?.getAttribute('aria-disabled')).toBe('true')
     // The sentence names the list that is empty. Telling a writer to tick an ITEM when
     // what they unticked is the DOCUMENT would send them to the wrong half of the page.
-    expect(button?.getAttribute('title')).toBe('Tick at least one document first.')
+    expect(tooltipTextOf(button)).toBe('Tick at least one document first.')
   })
 
   it('says the item choice applies to every document it hands off', async () => {

@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { floatingMenuStyle } from '@/shared/floatingMenu'
+import { Tooltip } from '@/shared/Tooltip'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import './menubar.css'
 
@@ -317,8 +318,8 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
         if (item.kind === 'submenu') return null
         const checkable = item.checked !== undefined
         return (
+          <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
           <button
-            key={item.id}
             type="button"
             role={checkable ? 'menuitemcheckbox' : 'menuitem'}
             aria-checked={checkable ? item.checked : undefined}
@@ -326,11 +327,10 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
             className="ed-menuitem ed-menu-item"
             tabIndex={-1}
             // `aria-disabled`, not the `disabled` attribute: a natively disabled
-            // button takes no pointer events, so its `title` never appears and the
-            // reason would be present and unreadable (F4, C-041). Same rule as the
-            // menu bar, and one stylesheet rule greys both.
+            // button takes no pointer events, so the greyed reason never appears and
+            // would be present and unreadable (F4, C-041). Same rule as the menu bar,
+            // and one stylesheet rule greys both.
             aria-disabled={item.disabled || undefined}
-            title={item.disabled ? item.disabledReason : undefined}
             ref={(el) => {
               itemRefs.current.set(item.id, el)
             }}
@@ -356,6 +356,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
               </span>
             ) : null}
           </button>
+          </Tooltip>
         )
       })}
     </div>

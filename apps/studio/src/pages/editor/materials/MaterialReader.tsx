@@ -126,6 +126,7 @@ import {
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { ChevronRightIcon, PlusIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { ChipRadioGroup } from '../ChipRadioGroup'
 import { Resizer } from '../Resizer'
@@ -1050,16 +1051,13 @@ export function ReadBesidePane({
             frequent, compact one — a list pane's own "add one more" is the latter, and
             the studio already ships this exact shape one file away
             (`ProjectTree.tsx`'s `.pt-add-btn`, `<PlusIcon />`, `aria-label="Add
-            material"`). The word survives in `aria-label` and `title`, never on screen. */}
-        <button
-          type="button"
-          className="mr-pane__add"
-          aria-label="Add material"
-          title="Add material"
-          onClick={onAddMaterial}
-        >
-          <PlusIcon />
-        </button>
+            material"`). The word survives in `aria-label` and the tooltip, never on
+            screen. */}
+        <Tooltip label="Add material">
+          <button type="button" className="mr-pane__add" aria-label="Add material" onClick={onAddMaterial}>
+            <PlusIcon />
+          </button>
+        </Tooltip>
         {/* Icon-only chevron (the audit's (h)): no surveyed tool spends a labelled text
             button on closing this kind of panel — Google Docs and Notion each use ONE
             icon that opens and closes, Obsidian falls back to a bare collapse arrow.
@@ -1103,15 +1101,11 @@ export function ReadBesidePane({
           <p className="w-empty">
             No materials yet — research you add appears here to read beside the script.
           </p>
-          <button
-            type="button"
-            className="mr-pane__add"
-            aria-label="Add material"
-            title="Add material"
-            onClick={onAddMaterial}
-          >
-            <PlusIcon />
-          </button>
+          <Tooltip label="Add material">
+            <button type="button" className="mr-pane__add" aria-label="Add material" onClick={onAddMaterial}>
+              <PlusIcon />
+            </button>
+          </Tooltip>
         </div>
       ) : shown.length === 0 ? (
         <p className="w-empty mr-pane__filter-empty">

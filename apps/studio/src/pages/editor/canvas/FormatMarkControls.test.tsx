@@ -16,6 +16,7 @@ import {
   type TextMarkKind,
 } from '@katib/core'
 import { FormatMarkControls } from './FormatMarkControls'
+import { tooltipTextOf } from '@/testTooltip'
 import { swatchToApply, type SwatchMemory } from './swatches'
 
 declare global {
@@ -134,19 +135,19 @@ describe('the seven formatting/delivery marks, in the research base\'s own order
     mount({ onToggleMark: () => undefined })
     const strike = named('Strikethrough')
     expect(strike.getAttribute('aria-keyshortcuts')).toBeTruthy()
-    expect(strike.title.startsWith('Strikethrough — ')).toBe(true)
-    expect(strike.title).toContain('X')
+    expect(tooltipTextOf(strike)?.startsWith('Strikethrough — ')).toBe(true)
+    expect(tooltipTextOf(strike)).toContain('X')
   })
 
   it('carries the name and the key in the tooltip, and the key in aria-keyshortcuts', () => {
     mount({ onToggleMark: () => undefined })
     const bold = named('Bold')
     // The formatter is platform-aware, so assert the shape rather than one platform's glyph.
-    expect(bold.title.startsWith('Bold — ')).toBe(true)
-    expect(bold.title).toContain('B')
+    expect(tooltipTextOf(bold)?.startsWith('Bold — ')).toBe(true)
+    expect(tooltipTextOf(bold)).toContain('B')
     expect(bold.getAttribute('aria-keyshortcuts')).toBeTruthy()
     // Highlight has no key; its tooltip names the swatch it is about to apply instead.
-    expect(named('Highlight').title).toBe(
+    expect(tooltipTextOf(named('Highlight'))).toBe(
       `Highlight — ${HIGHLIGHT_SWATCHES.find((s) => s.id === DEFAULT_HIGHLIGHT)!.label}`,
     )
   })
@@ -208,7 +209,7 @@ describe('highlight and colour are SPLIT buttons (Word/Docs)', () => {
     render({ onToggleMark, onSwatchPicked, lastSwatch: { highlight: 'blue' } })
     act(() => named('Highlight').click())
     expect(onToggleMark).toHaveBeenLastCalledWith('highlight', 'blue')
-    expect(named('Highlight').title).toBe('Highlight — Blue')
+    expect(tooltipTextOf(named('Highlight'))).toBe('Highlight — Blue')
   })
 
   it('reads its swatch from the SHARED rule, so no surface can resolve a different one', () => {
@@ -302,7 +303,7 @@ describe('the swatch dropdown is a GRID of chips, not a list of names (ADR 0048 
       // The name lives on the BUTTON (accessible name + tooltip) — never as a separate
       // visible text row, and the chip never stands for the value with no name at all.
       expect(swatch.getAttribute('aria-label')).toBe(expectedLabel)
-      expect(swatch.title).toBe(expectedLabel)
+      expect(tooltipTextOf(swatch)).toBe(expectedLabel)
       expect(swatch.querySelector('.pc-swatch-chip')).not.toBeNull()
       expect(swatch.textContent?.trim()).toBe('')
     }
@@ -368,7 +369,7 @@ describe('greyed, never hidden (ADR 0047)', () => {
       // The whole point of ADR 0047: a natively disabled button takes no pointer
       // events, so its reason could never be read.
       expect(btn.disabled).toBe(false)
-      expect(btn.title).toBe('Select some words first.')
+      expect(tooltipTextOf(btn)).toBe('Select some words first.')
     }
   })
 
@@ -390,7 +391,7 @@ describe('greyed, never hidden (ADR 0047)', () => {
     mount({ onToggleMark: () => undefined, emphasisAllowed: false })
     const emphasis = named('Emphasis mark')
     expect(emphasis.getAttribute('aria-disabled')).toBe('true')
-    expect(emphasis.title).toBe('This format does not use Emphasis marks.')
+    expect(tooltipTextOf(emphasis)).toBe('This format does not use Emphasis marks.')
     // Every other mark stays live — this is a SECOND gate on top of `availability`,
     // never a substitute for it.
     expect(named('Bold').getAttribute('aria-disabled')).toBeNull()
@@ -411,7 +412,7 @@ describe('greyed, never hidden (ADR 0047)', () => {
       availability: { enabled: false, whyDisabled: 'Put the cursor in the writing first.' },
       emphasisAllowed: false,
     })
-    expect(named('Emphasis mark').title).toBe('Put the cursor in the writing first.')
+    expect(tooltipTextOf(named('Emphasis mark'))).toBe('Put the cursor in the writing first.')
   })
 
   it('reads live when the Format has a spoken read, exactly like every other mark', () => {

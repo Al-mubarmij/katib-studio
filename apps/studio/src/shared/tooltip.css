@@ -1,0 +1,52 @@
+/* ---- the studio's one tooltip (ADR 0142) ---------------------------------
+   The FORM is not new: this is the same overlay surface the studio's menus and
+   popovers already wear — the overlay ground, the hairline, the popover shadow — at
+   the smallest size in the type scale, so a hint reads as a quieter member of the
+   family it belongs to rather than as a second visual language for floating things.
+
+   Positioned by `useTooltipPosition` (shared/floatingMenu.ts) through the same
+   `--fm-inline-start` / `--fm-block-start` custom properties every other floating
+   surface here uses, so the measured numbers stay out of this sheet and the logical
+   inset properties keep RTL correct without a mirrored rule. */
+.w-tooltip {
+  position: fixed;
+  inset-inline-start: var(--fm-inline-start);
+  inset-block-start: var(--fm-block-start);
+  z-index: var(--w-z-popover);
+  max-inline-size: min(22rem, 60vw);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-popover);
+  color: var(--w-ink-secondary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  line-height: 1.45;
+  text-align: start;
+  /* Never a click target. The bubble sits over the page while the pointer is still
+     travelling, and a tooltip that can swallow the press it was explaining is worse
+     than no tooltip at all. It also keeps the bubble out of every click-outside
+     listener in the app for free, since it can never BE the event target. */
+  pointer-events: none;
+
+  /* A plain fade, no rise and no scale — a hint that moves draws the eye to itself and
+     away from the control it is explaining, which is the opposite of its job (the
+     studio's stated restraint, ADR 0090). Duration and easing read from the app's own
+     motion tokens, so `prefers-reduced-motion` zeroes this through the one central
+     mechanism (warraq.css) rather than needing a media query of its own. It has to be a
+     keyframe rather than a transition because the element is mounted fresh each time
+     there is something to say. */
+  animation: w-tooltip-enter var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+@keyframes w-tooltip-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

@@ -29,6 +29,7 @@ import { join } from 'node:path'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tooltipTextOf } from '@/testTooltip'
 import {
   type DocumentRepository,
   type DocumentSummary,
@@ -287,10 +288,10 @@ describe('the export step has a standing, named home (C-044)', () => {
     await settle()
 
     const button = handoffButton()
-    // Greyed, never hidden — and by ARIA, so the reason in `title` can still be read by
-    // a pointer (a natively disabled button takes no pointer events at all).
+    // Greyed, never hidden — and by ARIA, so the reason in the tooltip can still be
+    // reached (a natively disabled button takes no pointer events at all).
     expect(button.getAttribute('aria-disabled')).toBe('true')
-    expect(button.getAttribute('title')).toBe(HANDOFF_NO_RECIPE_WHY)
+    expect(tooltipTextOf(button)).toBe(HANDOFF_NO_RECIPE_WHY)
     // The sentence names the project TYPE, which is the real condition. It used to say
     // "Write something first — a hand-off needs a script.", which a writer could have
     // obeyed forever without anything changing.
@@ -304,7 +305,7 @@ describe('the export step has a standing, named home (C-044)', () => {
     // The File menu says the identical sentence, because there is only one of it.
     const row = menuRow('File', 'Hand off')
     expect(row.getAttribute('aria-disabled')).toBe('true')
-    expect(row.getAttribute('title')).toBe(HANDOFF_NO_RECIPE_WHY)
+    expect(tooltipTextOf(row)).toBe(HANDOFF_NO_RECIPE_WHY)
   })
 
   it('drops the Navigator’s stale selection once Hand off is showing (P10, ADR 0096)', async () => {

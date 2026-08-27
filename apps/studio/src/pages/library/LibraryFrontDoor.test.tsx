@@ -20,6 +20,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tooltipTextOf } from '@/testTooltip'
 import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 
 /**
@@ -594,7 +595,7 @@ describe('the front door’s own delete guard', () => {
     await openTheFrontDoor(projects, documents)
     const del = await deleteRowFor('Rome’s roads')
     expect(del.getAttribute('aria-disabled')).toBeNull()
-    expect(del.getAttribute('title')).toBeNull()
+    expect(tooltipTextOf(del)).toBeNull()
   })
 
   it('still refuses the fallback project, and says why', async () => {
@@ -607,7 +608,7 @@ describe('the front door’s own delete guard', () => {
     await openTheFrontDoor(projects, documents)
     const del = await deleteRowFor('Writing')
     expect(del.getAttribute('aria-disabled')).toBe('true')
-    expect(del.getAttribute('title')).toBe(
+    expect(tooltipTextOf(del)).toBe(
       'This is where writing with no project of its own lives — it cannot be deleted.',
     )
   })

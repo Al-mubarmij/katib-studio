@@ -1,0 +1,315 @@
+import {
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { floatingMenuStyle, useTooltipPosition } from './floatingMenu'
+import './tooltip.css'
+
+/**
+ * THE STUDIO'S ONE TOOLTIP (ADR 0142, owner register row 44 / G23 finding #1).
+ *
+ * Precedent: the tooltip's own published contract rather than a composed form — the
+ * WAI-ARIA APG Tooltip pattern for the accessibility half (`role="tooltip"`,
+ * `aria-describedby` from the trigger, shown on focus as well as hover, dismissed by
+ * Escape, never focusable and never holding a control), recorded in
+ * `docs/studio/research/keyboard-and-popover-contracts.md`; and Nielsen Norman Group's
+ * own timing numbers for the behaviour half, recorded in
+ * `docs/studio/research/interaction-craft-and-polish.md` §F1. Its visible form is the
+ * studio's own already-shipped overlay surface (the popover shadow, the hairline, the
+ * overlay ground) rather than a new look invented for it.
+ *
+ * ── WHY IT EXISTS ──────────────────────────────────────────────────────────────
+ *
+ * The 2026-08-27 craft audit's single largest finding: 52 native `title=` attributes
+ * on real DOM elements across the app and no tooltip component anywhere, in a studio
+ * that had already built its own command palette, its own context menu and its own
+ * menu drops. A native `title` cannot express ANY of the conventions below — its
+ * delay, its position, its typography and its very existence are the browser's and the
+ * OS's to decide, they differ on every platform, and the one place it reliably shows
+ * nothing at all is a keyboard: `title` appears on HOVER, never on FOCUS, so every
+ * icon-only control whose extra hint lived in a `title` said that hint to pointer users
+ * only. This component says it to both.
+ *
+ * ── THE TIMING, AND WHERE THE NUMBERS COME FROM ────────────────────────────────
+ *
+ * NN/g's "Timing Guidelines for Exposing Hidden Content" gives the two that matter:
+ * a 0.3–0.5s pause before a hover-triggered tooltip appears, so a cursor merely
+ * crossing a control on its way somewhere else never summons one, and a similar small
+ * delay before it hides, so an unintentional exit does not snatch it away.
+ * `OPEN_DELAY` takes the middle of that band; `CLOSE_DELAY` is the small forgiving one.
+ *
+ * The third number is not NN/g's and is marked as what it is: `SKIP_WINDOW` is the
+ * "already warm" grace period every real tooltip implementation ships — once one
+ * tooltip has been shown, moving along a ROW of neighbouring controls shows the next
+ * one at once instead of making the reader wait out the full delay at every step, which
+ * is what makes a toolbar feel answerable rather than sticky. Radix UI's Tooltip.Provider
+ * calls it `skipDelayDuration` and defaults it to 300ms; that is the value taken here.
+ * It is module-level ON PURPOSE — the warmth is a property of the app's tooltips as a
+ * set, not of any one of them, which is exactly why moving BETWEEN two tooltips is the
+ * case it serves.
+ *
+ * A keyboard focus waits for nothing. The delay exists to filter out accidental
+ * pointer travel; there is no such thing as accidentally Tab-ing onto a control.
+ *
+ * ── THE ACCESSIBILITY CONTRACT, INCLUDING THE PART THAT IS A DELIBERATE OMISSION ─
+ *
+ * The bubble carries `role="tooltip"`, is `pointer-events: none` (so it can never
+ * swallow a click meant for the page beneath it), is never focusable, and never holds
+ * a control — a tooltip that needs a button in it is the wrong pattern and should be a
+ * popover.
+ *
+ * `aria-describedby` is wired only while the bubble is actually in the DOM, so the
+ * trigger never points at an id that is not there. And it is wired only when the
+ * tooltip says something the trigger's own accessible name does NOT already say: the
+ * studio's icon-only controls already carry an `aria-label`, and most of them wanted
+ * that same word as their tooltip, so describing them with an identical string would
+ * make a screen reader read the control's name twice. The APG's own split is the rule
+ * followed here — `aria-describedby` when the tooltip DESCRIBES, nothing extra when it
+ * merely repeats the name the control already has.
+ *
+ * ── TOUCH, STATED HONESTLY RATHER THAN FAKED ───────────────────────────────────
+ *
+ * Nothing shows on a touch pointer, and there is no `title` fallback behind it, because
+ * a `title` shows nothing on touch either — that is one of the audit's own findings
+ * about the attribute this component replaces. A tooltip is hover-and-focus furniture.
+ * The consequence is stated rather than papered over: anything a touch user MUST have
+ * belongs in the control's visible label or its accessible name, never here. The
+ * `titleAttribute.test.ts` census is what keeps that promise honest for the controls
+ * whose name lives in a tooltip.
+ */
+
+/** The middle of NN/g's 0.3–0.5s band, in milliseconds. */
+const OPEN_DELAY = 400
+/** NN/g's "similar small delay" before hiding, so a clipped exit does not snatch it. */
+const CLOSE_DELAY = 150
+/** Radix UI's `skipDelayDuration` default: how long the app's tooltips stay warm. */
+const SKIP_WINDOW = 300
+
+/**
+ * When the app's tooltips stop being warm. Shared across every instance deliberately —
+ * the behaviour it buys is about moving from one tooltip's trigger to the NEXT one's.
+ */
+let warmUntil = 0
+
+/** For tests: forget that a tooltip was recently shown. */
+export function resetTooltipWarmth(): void {
+  warmUntil = 0
+}
+
+/** The trigger props this component reads or chains onto. */
+interface TriggerProps {
+  'aria-label'?: string
+  'aria-describedby'?: string
+  onPointerEnter?: (event: ReactPointerEvent<HTMLElement>) => void
+  onPointerLeave?: (event: ReactPointerEvent<HTMLElement>) => void
+  onPointerDown?: (event: ReactPointerEvent<HTMLElement>) => void
+  onFocus?: (event: FocusEvent<HTMLElement>) => void
+  onBlur?: (event: FocusEvent<HTMLElement>) => void
+}
+
+export interface TooltipProps {
+  /**
+   * What the tooltip says. An empty or missing label renders the trigger untouched —
+   * no handlers, no `aria-describedby`, nothing to show — because a great many call
+   * sites are conditional (`greyed ? whyDisabled : undefined`) and a tooltip with
+   * nothing to say should cost nothing at all.
+   */
+  label?: string
+  /** The one element the tooltip describes. Cloned, never wrapped: a wrapper element
+   *  would land in the middle of somebody's flex row and move the furniture. */
+  children: ReactElement<TriggerProps>
+}
+
+/** Run the trigger's own handler first, then ours. */
+function chain<E>(
+  theirs: ((event: E) => void) | undefined,
+  ours: (event: E) => void,
+): (event: E) => void {
+  return (event: E) => {
+    theirs?.(event)
+    ours(event)
+  }
+}
+
+/**
+ * Did this focus come from the keyboard? `:focus-visible` is the browser's own answer
+ * to that question (the studio already relies on it for every focus ring), so a mouse
+ * click on a button does not leave a tooltip hanging over it afterwards. jsdom has no
+ * focus-visible heuristics and its matcher throws on the selector, so a thrown match
+ * counts as "yes" — the unit tests then exercise the show-on-focus path, which is the
+ * behaviour under test.
+ */
+function isKeyboardFocus(el: Element): boolean {
+  try {
+    return el.matches(':focus-visible')
+  } catch {
+    return true
+  }
+}
+
+export function Tooltip({ label, children }: TooltipProps) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const bubbleRef = useRef<HTMLDivElement | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Whether the bubble is up, readable synchronously from an event handler — `open`
+  // itself is a render value and lags a handler that fires twice in one frame.
+  const openRef = useRef(false)
+  // Escape does not merely hide: it keeps the tooltip down while the pointer sits
+  // where it is, or the reader would dismiss it and watch it come straight back.
+  const suppressed = useRef(false)
+  const placed = useTooltipPosition(anchor, bubbleRef, open)
+
+  const clearTimer = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }, [])
+
+  const show = useCallback(() => {
+    openRef.current = true
+    setOpen(true)
+  }, [])
+
+  const hide = useCallback(() => {
+    clearTimer()
+    // The warmth is recorded on the way DOWN, so the next control along the row shows
+    // at once — and only when something was actually showing to be warm about.
+    if (openRef.current) warmUntil = Date.now() + SKIP_WINDOW
+    openRef.current = false
+    setOpen(false)
+  }, [clearTimer])
+
+  useEffect(() => clearTimer, [clearTimer])
+
+  // Escape closes it, wherever the keyboard happens to be — the APG's tooltip rule is
+  // that Escape works even when focus is elsewhere and the tooltip is merely hovered.
+  // Deliberately does NOT stop propagation: a menu that is also open should still close.
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      suppressed.current = true
+      hide()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, hide])
+
+  // A measured position goes stale the moment the page moves under it. Rather than
+  // chase the anchor, the bubble goes away — which is what the pointer leaving would
+  // have done a moment later anyway, and leaves no chance of a hint sitting somewhere
+  // it no longer points at.
+  useEffect(() => {
+    if (!open) return
+    const away = () => hide()
+    window.addEventListener('scroll', away, { capture: true, passive: true })
+    window.addEventListener('resize', away)
+    return () => {
+      window.removeEventListener('scroll', away, { capture: true })
+      window.removeEventListener('resize', away)
+    }
+  }, [open, hide])
+
+  const onPointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      // Touch and pen have no hover to hang this on, and a long-press tooltip is a
+      // different pattern with a different dismissal story. Nothing shows.
+      if (event.pointerType !== 'mouse') return
+      if (suppressed.current) return
+      const el = event.currentTarget
+      clearTimer()
+      setAnchor(el)
+      if (Date.now() < warmUntil) show()
+      else timer.current = setTimeout(show, OPEN_DELAY)
+    },
+    [clearTimer, show],
+  )
+
+  const onPointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.pointerType !== 'mouse') return
+      suppressed.current = false
+      clearTimer()
+      if (openRef.current) timer.current = setTimeout(hide, CLOSE_DELAY)
+    },
+    [clearTimer, hide],
+  )
+
+  // Pressing the control answers the question the tooltip was there to answer, so the
+  // hint gets out of the way of whatever the press just did.
+  const onPointerDown = useCallback(() => {
+    suppressed.current = true
+    hide()
+  }, [hide])
+
+  const onFocus = useCallback(
+    (event: FocusEvent<HTMLElement>) => {
+      const el = event.currentTarget
+      if (!isKeyboardFocus(el)) return
+      clearTimer()
+      setAnchor(el)
+      show()
+    },
+    [clearTimer, show],
+  )
+
+  const onBlur = useCallback(() => {
+    suppressed.current = false
+    hide()
+  }, [hide])
+
+  const text = label?.trim() ?? ''
+  if (text === '' || !isValidElement<TriggerProps>(children)) return children
+
+  const triggerProps = children.props
+  // Repeating the control's own accessible name would make a screen reader say it
+  // twice; describing it with something new is the whole point of the attribute.
+  const repeatsTheName = triggerProps['aria-label']?.trim() === text
+  const describedBy =
+    open && !repeatsTheName
+      ? [triggerProps['aria-describedby'], id].filter(Boolean).join(' ')
+      : triggerProps['aria-describedby']
+
+  return (
+    <>
+      {cloneElement(children, {
+        'aria-describedby': describedBy,
+        onPointerEnter: chain(triggerProps.onPointerEnter, onPointerEnter),
+        onPointerLeave: chain(triggerProps.onPointerLeave, onPointerLeave),
+        onPointerDown: chain(triggerProps.onPointerDown, onPointerDown),
+        onFocus: chain(triggerProps.onFocus, onFocus),
+        onBlur: chain(triggerProps.onBlur, onBlur),
+      })}
+      {open && anchor
+        ? createPortal(
+            <div
+              ref={bubbleRef}
+              id={id}
+              role="tooltip"
+              className="w-tooltip"
+              // The label can be the writer's own words (a section title, a marked
+              // sentence), so the bubble reads its own direction the way every other
+              // content-bearing surface in this studio does.
+              dir="auto"
+              style={floatingMenuStyle(placed)}
+            >
+              {text}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  )
+}

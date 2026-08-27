@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tooltipTextOf } from '@/testTooltip'
 import { createProject } from '@katib/core'
 import { ProjectRow } from './ProjectRow'
 import { type ProjectRowModel } from './projectsView'
@@ -247,7 +248,7 @@ describe('the Delete… row on a project that cannot be deleted', () => {
     openMenu()
     const del = menuRow('Delete…')
     expect(del.getAttribute('aria-disabled')).toBe('true')
-    expect(del.getAttribute('title')).toBe(WHY)
+    expect(tooltipTextOf(del)).toBe(WHY)
   })
 
   it('refuses the click rather than opening the confirm step', () => {
@@ -264,7 +265,7 @@ describe('the Delete… row on a project that cannot be deleted', () => {
     openMenu()
     const del = menuRow('Delete…')
     expect(del.getAttribute('aria-disabled')).toBeNull()
-    expect(del.getAttribute('title')).toBeNull()
+    expect(tooltipTextOf(del)).toBeNull()
   })
 })
 

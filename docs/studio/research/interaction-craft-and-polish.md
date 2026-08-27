@@ -439,3 +439,94 @@ above was implementation-grounded (real source → exact shipped control → fil
 that is the next pass's job, scoped by the proposed order in
 [`../reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md)
 §G23.
+
+---
+
+_Extended 2026-08-27 (F1's own implementation-grounding pass, for ADR 0142 — the one
+dimension from the list above that was actually built next). Corpus checked first: no
+existing entry held the APG's tooltip pattern or any real tooltip implementation's
+timing API; `keyboard-and-popover-contracts.md` covers menus, popovers and dialogs and
+stops short of tooltips._
+
+## F1 (deep). What is the tooltip's real contract — the accessibility half and the timing half?
+
+**Verdict: CONFIRMED on both halves, with one honest caveat about the a11y source's own
+status, and one place where the two halves' numbers disagree and a choice had to be made.**
+
+### The accessibility half — the APG Tooltip pattern (fetched 2026-08-27)
+
+Quoted directly from [the W3C's APG Tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/):
+the container "has role `tooltip`"; "the element that triggers the tooltip references the
+tooltip element with `aria-describedby`"; "tooltip widgets do not receive focus"; a hover
+surface "that contains focusable elements can be made using a non-modal dialog" (i.e. a
+tooltip must hold no controls — if it needs one, it is a different pattern); **Escape**
+"dismisses the tooltip"; and focus stays on the triggering element the whole time it is up.
+
+**The caveat, stated rather than glossed:** that same page says of itself, verbatim, "this
+design pattern is work in progress; it does not yet have task force consensus." So it is
+the best available published contract for this widget and NOT a settled normative one —
+cite it as the pattern, never as a requirement. Every real implementation checked below
+matches it anyway, which is the stronger evidence.
+
+**One consequence the pattern does not spell out, and that the studio had to decide.** The
+APG says `aria-describedby`, full stop; it does not address the very common case where the
+tooltip's text IS the control's accessible name (an icon-only button labelled "Navigator"
+whose tooltip also says "Navigator"). Describing a control with a string identical to its
+own name makes a screen reader say it twice. The studio's answer: wire `aria-describedby`
+only when the tooltip says something the `aria-label` does not already say. Recorded as
+the studio's own reading of the pattern, not as something APG states.
+
+### The timing half — NN/g's numbers, and a real shipped implementation's numbers
+
+NN/g's band is already recorded above (F1, Part 1): feedback within 0.1s of entering the
+target, then a **0.3–0.5s** pause before the tooltip appears, plus a similar small delay
+before hiding to tolerate an unintentional exit.
+
+**[Radix UI's Tooltip](https://www.radix-ui.com/primitives/docs/components/tooltip)**
+(fetched 2026-08-27) is the named real implementation, and it supplies the number NN/g
+does not have:
+
+| Radix prop | Default | What it is |
+|---|---|---|
+| `delayDuration` (Provider and Root) | **700ms** | how long a pointer must rest before the tooltip opens |
+| `skipDelayDuration` (Provider) | **300ms** | how long the app stays "warm" — the window in which moving to ANOTHER trigger opens it with no delay at all |
+
+Radix's own behaviour table, quoted: the tooltip "opens when the trigger is focused or
+hovered" and "closes when the trigger is activated or when pressing escape"; **Tab**
+"opens/closes the tooltip without delay"; **Escape** "if open, closes the tooltip without
+delay." That is the APG contract plus two behaviours the APG never mentions: the
+skip-delay window, and closing on activation.
+
+**Where the two sources disagree, and what was chosen.** Radix's 700ms open delay is
+outside NN/g's 0.3–0.5s band — more than double its top. The studio took **NN/g's middle,
+400ms**, because NN/g's figure is a usability finding with reasoning behind it and Radix's
+is one library's default; and took **Radix's 300ms skip window verbatim**, because NN/g
+has no equivalent finding and Radix's is a real shipped number. Both are recorded in the
+component's own header beside their sources, so neither reads as a taste call. A hide
+delay of 150ms implements NN/g's "similar small delay" — that one is a judgement inside
+the band NN/g describes qualitatively rather than a quoted figure, and says so.
+
+### Touch — the honest answer, which is that there is no answer to fake
+
+Neither source prescribes touch behaviour; Radix's docs do not address it at all. The
+relevant fact is the one the audit above already established about the attribute being
+replaced: **a native `title` shows nothing on a touch device either.** So there is no
+regression to protect against and no fallback worth building — a tooltip is hover-and-
+focus furniture, and anything a touch user MUST have belongs in the control's visible
+label or its accessible name. Recorded as a stated limit rather than a gap.
+
+### Found along the way, and kept
+
+- **The APG's `aria-describedby`-vs-a-name split has a sharper consequence than it looks**:
+  because the tooltip element only exists while it is showing, wiring the attribute
+  permanently would point at a missing id — which axe flags (`aria-valid-attr-value`). The
+  attribute has to appear and disappear with the bubble. Neither source says this; it falls
+  out of the two together.
+- **Radix closes its tooltip when the trigger is ACTIVATED** — a real behaviour worth
+  copying and easy to miss: after a click, the answer the tooltip was offering has been
+  taken, and leaving it hanging over the result is noise.
+- **A grep for `title=` in a React codebase is roughly two-thirds false positives.** The
+  audit above counted 76; the real number of native HTML `title` attributes on DOM elements
+  was **52**, the difference being component props named `title` (`<Head title=…>`,
+  `<StudioWindow title=…>`, `<SectionCard title=…>`). Recorded because the same mistake is
+  available to any future count made the same way.

@@ -144,7 +144,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1499,
+    line: 1501,
     classes: 'w-note ed-insp-note',
     reason: 'The Two Clocks method line — ADR 0034 §5’s own named example of a value qualifier that stays.',
   },
@@ -194,39 +194,39 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 561,
+    line: 562,
     classes: 'w-note pb-head__blurb',
     reason:
       'Hand off’s own one-line "what this page does" caption, plus the honesty qualifier that nothing is uploaded — an ADR 0004-shaped action qualifier, not general explanation; the 2026-08-21 census’s own sweep did not flag this row.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 648,
+    line: 649,
     classes: 'w-note pb-folder__label',
     reason:
       'The readiness checklist’s own method line (P8 item 1, ADR 0088) — what each row below means, the same field-caption shape as the scope note and folder labels beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 706,
+    line: 707,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 725,
+    line: 726,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 762,
+    line: 766,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 785,
+    line: 789,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },

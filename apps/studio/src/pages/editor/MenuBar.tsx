@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
 import { floatingMenuStyle, isPlacedForFocus } from '@/shared/floatingMenu'
+import { Tooltip } from '@/shared/Tooltip'
 import './menubar.css'
 
 /**
@@ -605,43 +606,43 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     const key = keyFor(topId, path, item.id)
     const checkable = item.checked !== undefined
     return (
-      <button
-        key={item.id}
-        type="button"
-        role={checkable ? 'menuitemcheckbox' : 'menuitem'}
-        aria-checked={checkable ? item.checked : undefined}
-        aria-keyshortcuts={item.shortcut}
-        className="ed-menuitem ed-menu-item"
-        tabIndex={-1}
-        // `aria-disabled`, NOT the `disabled` attribute (F4, C-041). A natively
-        // disabled button takes no pointer events at all, so its `title` never
-        // appears and a screen reader skips past it — the reason would be present
-        // and unreadable, which is the defect over again. WAI-ARIA's Menu pattern
-        // asks for exactly this: a disabled item stays focusable and discoverable,
-        // and cannot be activated (`activate` already refuses).
-        aria-disabled={item.disabled || undefined}
-        title={item.disabled ? item.disabledReason : undefined}
-        ref={(el) => {
-          itemRefs.current.set(key, el)
-        }}
-        onClick={() => activate(topId, item)}
-        onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
-        onMouseEnter={() => truncateOpenPath(path)}
-      >
-        {checkable ? (
-          <span className="ed-menu-check" aria-hidden="true">
-            {item.checked ? '✓' : ''}
-          </span>
-        ) : null}
-        <span className="ed-menu-label">{item.label}</span>
-        {/* The accelerator column. Rows without a shortcut simply leave it empty —
-            the label takes the space, so nothing shifts. */}
-        {item.shortcut ? (
-          <span className="w-meta ed-menu-shortcut" aria-hidden="true">
-            {item.shortcut}
-          </span>
-        ) : null}
-      </button>
+      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
+        <button
+          type="button"
+          role={checkable ? 'menuitemcheckbox' : 'menuitem'}
+          aria-checked={checkable ? item.checked : undefined}
+          aria-keyshortcuts={item.shortcut}
+          className="ed-menuitem ed-menu-item"
+          tabIndex={-1}
+          // `aria-disabled`, NOT the `disabled` attribute (F4, C-041). A natively
+          // disabled button takes no pointer events at all, so the greyed reason never
+          // appears and a screen reader skips past it — the reason would be present
+          // and unreadable, which is the defect over again. WAI-ARIA's Menu pattern
+          // asks for exactly this: a disabled item stays focusable and discoverable,
+          // and cannot be activated (`activate` already refuses).
+          aria-disabled={item.disabled || undefined}
+          ref={(el) => {
+            itemRefs.current.set(key, el)
+          }}
+          onClick={() => activate(topId, item)}
+          onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
+          onMouseEnter={() => truncateOpenPath(path)}
+        >
+          {checkable ? (
+            <span className="ed-menu-check" aria-hidden="true">
+              {item.checked ? '✓' : ''}
+            </span>
+          ) : null}
+          <span className="ed-menu-label">{item.label}</span>
+          {/* The accelerator column. Rows without a shortcut simply leave it empty —
+              the label takes the space, so nothing shifts. */}
+          {item.shortcut ? (
+            <span className="w-meta ed-menu-shortcut" aria-hidden="true">
+              {item.shortcut}
+            </span>
+          ) : null}
+        </button>
+      </Tooltip>
     )
   }
 
@@ -660,28 +661,29 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
           if (!item.disabled) openSubmenu(topId, path, item.id, false)
         }}
       >
-        <button
-          type="button"
-          role="menuitem"
-          aria-haspopup="menu"
-          aria-expanded={isOpen}
-          className={cn('ed-menuitem', 'ed-menu-item', 'has-sub', isOpen && 'is-open')}
-          tabIndex={-1}
-          aria-disabled={item.disabled || undefined}
-          title={item.disabled ? item.disabledReason : undefined}
-          ref={(el) => {
-            itemRefs.current.set(key, el)
-          }}
-          onClick={() => {
-            if (!item.disabled) openSubmenu(topId, path, item.id)
-          }}
-          onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
-        >
-          <span className="ed-menu-label">{item.label}</span>
-          <span className="ed-menu-arrow" aria-hidden="true">
-            ▸
-          </span>
-        </button>
+        <Tooltip label={item.disabled ? item.disabledReason : undefined}>
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            aria-expanded={isOpen}
+            className={cn('ed-menuitem', 'ed-menu-item', 'has-sub', isOpen && 'is-open')}
+            tabIndex={-1}
+            aria-disabled={item.disabled || undefined}
+            ref={(el) => {
+              itemRefs.current.set(key, el)
+            }}
+            onClick={() => {
+              if (!item.disabled) openSubmenu(topId, path, item.id)
+            }}
+            onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
+          >
+            <span className="ed-menu-label">{item.label}</span>
+            <span className="ed-menu-arrow" aria-hidden="true">
+              ▸
+            </span>
+          </button>
+        </Tooltip>
         {isOpen ? (
           <MenuDropPortal
             anchorEl={itemRefs.current.get(key) ?? null}

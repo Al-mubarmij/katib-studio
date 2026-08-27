@@ -14,6 +14,7 @@ import {
   type TimelineLane,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { Tooltip } from '@/shared/Tooltip'
 import { shotCoverage } from './preview'
 
 /** Labels belong beside their data, never in the pack: packs choose lanes, not chrome copy. */
@@ -432,15 +433,15 @@ export function TimelineLanes({
                       // card's own `seconds` label above).
                       const sentence = `${what} — about ${formatFrontTime(shot.coverage.start)} into the video, about ${formatSeconds(shot.coverage.duration)} of footage`
                       return (
-                        <button
-                          key={shot.id}
-                          type="button"
-                          className="ed-exposure-segment"
-                          style={{ '--exposure-left': `${left.toFixed(3)}%`, '--exposure-width': `${width.toFixed(3)}%` } as CSSProperties}
-                          aria-label={sentence}
-                          title={sentence}
-                          onClick={() => onJump(shot.row.anchor.sectionId)}
-                        />
+                        <Tooltip key={shot.id} label={sentence}>
+                          <button
+                            type="button"
+                            className="ed-exposure-segment"
+                            style={{ '--exposure-left': `${left.toFixed(3)}%`, '--exposure-width': `${width.toFixed(3)}%` } as CSSProperties}
+                            aria-label={sentence}
+                            onClick={() => onJump(shot.row.anchor.sectionId)}
+                          />
+                        </Tooltip>
                       )
                     })}
                   </div>

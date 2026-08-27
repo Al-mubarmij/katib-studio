@@ -1384,9 +1384,57 @@ short grounding pass, not a long one" — is built, tested and committed:
 
 Tests: `apps/studio/src/app/selection.test.ts` (new, reads the shipped CSS directly,
 the `menubar.test.ts` style) and two new pairs in `apps/studio/src/shared/
-colorContrast.test.ts`. The remaining §G23 items (tooltips, the pattern-level
-press-state/drag-cursor sweep, and everything flagged "not audited this pass") are
-still open and still need the owner's pick of what grounds next.
+colorContrast.test.ts`.
+
+**► F1 (TOOLTIPS) SHIPPED, 2026-08-27 — the audit's own worst finding, closed.**
+Recorded as [ADR 0142](../decisions/0142-the-tooltip.md).
+
+- **One primitive**, `apps/studio/src/shared/Tooltip.tsx`, transcribed rather than
+  composed: the WAI-ARIA APG Tooltip pattern for the accessibility half
+  (`role="tooltip"`, `aria-describedby`, shown on focus as well as hover, Escape
+  dismisses, never focusable, never holding a control) and NN/g's own timing band plus
+  Radix UI's shipped skip-delay for the behaviour half. Every number carries its source
+  in the component's header: **400ms** to open on hover (NN/g's 0.3–0.5s middle),
+  **none** on keyboard focus, **150ms** to hide, and a **300ms** warm window (Radix's
+  `skipDelayDuration` default) inside which the NEXT control along a row shows at once —
+  which is what makes a toolbar feel answerable instead of sticky. Radix's own 700ms open
+  delay was weighed and NOT taken: it sits outside NN/g's band.
+- **It looks like the studio, not like a new thing.** The already-shipped overlay
+  surface (overlay ground, hairline, `--w-shadow-popover`), a plain fade on the shared
+  motion tokens so reduced motion zeroes it through the one central mechanism, and
+  positioning through the SAME `shared/floatingMenu.ts` machinery the menus use —
+  centred and flipping above where a menu would end-align and shrink, but keeping the
+  same hard promise: the bubble never covers its own trigger.
+- **The count, honestly restated.** The audit said 76; that was a raw grep, and two
+  thirds of `title=` in a React codebase is a component prop named `title` (a heading).
+  The real number of native HTML `title` attributes on DOM elements was **52**. Of those,
+  **40 migrated** — every control whose name, hint or greyed reason lived in the tooltip:
+  the status bar's toggles, Find and Replace, the prompter transport, the formatting
+  toolbar and mark controls, the library kebab, the toast's ✕, both Hand off buttons, and
+  every menu row's greyed reason in `MenuBar`, `ContextMenu` and `MobileMenu`. **That
+  last group is the real accessibility gain**: a menu row's disabled reason has never once
+  been readable by keyboard in this app, because a native `title` only ever appears on
+  hover.
+- **12 kept, each with its reason in a census table** — all inert furniture rather than
+  controls (the breath glyph, the pronunciation chip, the ruler and rhythm bars inside
+  their own named graphics, the clipped project name), plus four kept as an honest
+  DEFERRAL: the derived-value stamps carry a method sentence, and a method sentence
+  belongs in a `BasisCard` disclosure (ADR 0079) — moving them to a nicer hover would
+  re-bless the shape that ADR rejected.
+- **Two guards.** `patterns.test.ts` gains a tooltip row (a second hand-rolled hint fails
+  the build); `app/titleAttribute.test.ts` is new — the `title=` census, same table shape
+  as the vocabulary/pattern/precedent guards, so a native `title` cannot creep back onto
+  a control and a stale excuse cannot outlive its code.
+
+Tests: `shared/Tooltip.test.tsx` (14 jsdom cases, fake timers), `e2e/tooltip.spec.ts`
+(6 cases, real Chromium — the delay, the crossing pointer, the warm move between
+neighbours, Escape, press-vs-Tab, and the measured never-covers-its-trigger promise), and
+`src/testTooltip.ts`, the one probe that replaced `getAttribute('title')` across seven
+existing test files.
+
+The remaining §G23 items (the pattern-level press-state/drag-cursor sweep, view
+transitions, print styles, and everything flagged "not audited this pass") are still open
+and still need the owner's pick of what grounds next.
 
 ---
 

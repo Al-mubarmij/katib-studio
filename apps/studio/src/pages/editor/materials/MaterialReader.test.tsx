@@ -15,6 +15,7 @@
  * (that section is gone outright, not merely a list any more).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tooltipTextOf } from '@/testTooltip'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { type MaterialItem, type MaterialPassageLink } from '@katib/core'
@@ -638,7 +639,7 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
     const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.getAttribute('aria-label') === 'Add material',
     )!
-    expect(add.title).toBe('Add material')
+    expect(tooltipTextOf(add)).toBe('Add material')
     expect(add.textContent).toBe('')
     act(() => add.click())
     expect(onAddMaterial).toHaveBeenCalled()
