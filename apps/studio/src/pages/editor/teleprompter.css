@@ -61,6 +61,14 @@
   box-shadow: inset 0 0 0 1px var(--w-line-strong);
 }
 
+/* The countdown numeral on the Play button's face (ADR 0132 addendum 2, audit G4(i)) —
+   the same number the stage draws, in the file's own numeral treatment (the
+   `.tp-size-readout` convention above). */
+.tp-play-count {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
 .tp-readout {
   /* The one line that carries both labelled estimates. It wraps rather than truncating:
      a figure that says WHY it is only an estimate is no use with the why cut off. */

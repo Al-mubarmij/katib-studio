@@ -651,11 +651,15 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         {/* Icon transport (owner register 2026-08-27, issues 2–3): a real player's
             control bar wears the play/pause glyph with the name on the button, never
             the word printed on its face — the same PlayTriangleIcon/PauseIcon the
-            Preview lens transcribed from Plyr / Video.js (ADR 0074 addendum). The
-            countdown counts as "playing" here, exactly as a player shows the pause
-            glyph while it buffers: the stage's own 3-2-1 says what is happening, and
-            the button honestly offers to stop it — which also makes the old silent
-            press-during-countdown cancel visible (register F2). */}
+            Preview lens transcribed from Plyr / Video.js (ADR 0074 addendum). During
+            the 3-2-1 the face shows the countdown NUMERAL — the same number the stage
+            draws — per the G4(i) audit (ADR 0132 addendum 2): the original pause-glyph
+            choice invoked a buffering convention that is really a spinner, and the
+            grounding it cited had offered exactly two forms, "Starting…" text or the
+            numeral, with no icon precedent found. `aria-pressed` stays on through the
+            countdown (the second press genuinely cancels the start, register F2), so
+            the press-to-stop act stays visible; the numeral is aria-hidden because the
+            stage's own role="status" countdown already announces it. */}
         <button
           type="button"
           className="ed-control tp-play"
@@ -664,7 +668,15 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           title={playing || countdown !== null ? 'Pause' : 'Play'}
           onClick={togglePlay}
         >
-          {playing || countdown !== null ? <PauseIcon /> : <PlayTriangleIcon />}
+          {countdown !== null && countdown > 0 ? (
+            <span className="tp-play-count" aria-hidden="true">
+              {countdown}
+            </span>
+          ) : playing || countdown !== null ? (
+            <PauseIcon />
+          ) : (
+            <PlayTriangleIcon />
+          )}
         </button>
         <button
           type="button"

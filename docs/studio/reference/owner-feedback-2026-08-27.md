@@ -104,9 +104,12 @@ button's icon-vs-text form was not re-grounded there. No OPEN-QUESTIONS row.
 
 **► FIXED 2026-08-27 (ADR 0132).** Play/Pause is the icon pair the Preview lens
 already transcribed from Plyr/Video.js (`PlayTriangleIcon`/`PauseIcon`), name on the
-button. The countdown shows the pause glyph — a player's own buffering shape — which
-also makes the old silent press-during-countdown cancel visible (closes F2's
-visibility half).
+button. During the 3-2-1 the button face shows the countdown numeral with
+`aria-pressed` on — corrected from the first-shipped pause glyph by the G4(i) audit
+(ADR 0132 addendum 2: the "buffering" analogy pointed at a spinner, not a pause icon,
+and the cited grounding's own options were the text or the numeral) — which also
+makes the old silent press-during-countdown cancel visible (closes F2's visibility
+half).
 
 ---
 
@@ -212,8 +215,10 @@ requires the split before the word goes on the canvas).
 **► FIXED (canvas trace) 2026-08-27 (ADR 0133 addendum).** The second half ships
 after the owner clarified they meant the Promises card and want the mark visible: a
 marked section's heading now carries the word Setup and/or Payoff — the feature's own
-collision-free button words, never the bare word — as a quiet-ink badge in the
-`.pc-marker` family, clickable through to the Inspector's Promises card. The
+collision-free button words, never the bare word — as a badge in the `.pc-marker`
+family wearing its own accent (`--w-chart-2`; it first shipped in quiet ink, corrected
+by the G4(iii) audit back to the accent the plan had recorded — ADR 0133 addendum),
+clickable through to the Inspector's Promises card. The
 bare-word "Promise" naming split (and the control's pressed/count state, which would
 print it) stays open in §A17.
 
@@ -601,8 +606,10 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   design in `togglePlay` (`TeleprompterLens.tsx:483-497`), but nothing tells the
   writer their impatient second click killed the start. Decide with the transport
   unit (what real apps do is part of T1). **► CLOSED 2026-08-27 (ADR 0132):** the
-  countdown now shows the pause glyph with `aria-pressed` on, so the second press
-  reads as what it is — stopping the start — a player's own buffering shape.
+  button goes pressed through the countdown with the countdown numeral on its face
+  (the numeral corrected in by the G4(i) audit, ADR 0132 addendum 2 — the pause glyph
+  it first shipped was an invented third form), so the second press reads as what it
+  is — stopping the start.
 - **F3. Play stops silently when there is no distance to cover — P3.** Lines 448-451:
   `distance <= 0` flips playing off with no message (rare in practice — the feed's own
   headers give even one sentence some scroll room — but it is the exact

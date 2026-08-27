@@ -128,11 +128,24 @@ Promises card and lands on its "Mark as setup" control.
    have needed absolute positioning into the inline-end corner the tool row already
    claims (the standing 10rem heading gutter). The DOM placement is pinned by
    `canvas.dom.test.ts` (the badge's parent IS `.pc-heading-text`).
-2. **The quiet ink, not a second accent.** `.pc-promise` (`canvas.css`) is the
-   `.pc-marker` family's own small-caps caption type in `--w-ink-secondary`, because
-   `--w-accent-nile` is the role marker's claimed accent and colour is never the only
-   carrier (the Warraq law) — the WORD carries the meaning. Hover strengthens to
-   `--w-ink-primary`; focus-visible mirrors `.pc-marker`'s ring.
+2. **Its own accent, not the quiet ink — corrected 2026-08-27 by the G4(iii) audit.**
+   `.pc-promise` (`canvas.css`) is the `.pc-marker` family's own small-caps caption
+   type in `--w-chart-2`, its own accent hue distinct from the role marker's claimed
+   `--w-accent-nile`. It first shipped in `--w-ink-secondary` with a
+   colour-is-not-the-only-carrier justification, but the audit
+   ([`reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md)
+   §G4(iii), grounded by [`research/annotated-text-interaction.md`](../research/annotated-text-interaction.md)
+   addendum 2026-08-27) found quiet ink was a departure from the plan this ADR itself
+   had recorded twice ("its own accent colour", the `.pc-marker` family — which IS an
+   accent-coloured word by design), with no shipped in-codebase precedent and none in
+   any surveyed tool: every real tool marks a section-level status with a distinct
+   colour, an icon, or a tint, never plain body ink. The hue was chosen by
+   `marks.css`'s own recorded procedure (not nile, not the verdict-reading red or the
+   pass/warn hues; chart-2's only other canvas claim is an underline, a different
+   treatment); the word still carries the meaning without the colour. The new
+   text-on-surface pair is added to `colorContrast.test.ts`'s real-pairs guard and
+   clears 4.5:1 in both themes. Hover strengthens to `--w-ink-primary`; focus-visible
+   mirrors `.pc-marker`'s ring.
 3. **The click is the builder's own, not the chrome funnel's.** The role marker
    routes through the plugin's mousedown funnel only because a node's `toDOM` has
    nowhere to hang a listener; a widget does, so the badge follows

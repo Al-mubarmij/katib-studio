@@ -145,12 +145,21 @@
 }
 
 /* The promise badge (ADR 0133 addendum): Setup / Payoff on a marked section's heading,
-   in the role marker's own small-caps register — the same family, one step quieter.
-   The QUIET INK rather than a second accent hue, because the accent is the ROLE's
-   (`--w-accent-nile`, claimed above) and colour is never the only carrier — the word
-   itself says what the section does. It stands INSIDE `.pc-heading-text` (the editor
-   places the widget at the heading's content start), so it spaces itself with its own
-   inline-end margin — the heading's flex gap cannot reach it there. */
+   in the role marker's own small-caps register — the same family, in ITS OWN accent
+   hue, per the plan ADR 0133 recorded twice and the G4(iii) audit that caught the
+   quiet-ink first build departing from it (no surveyed tool marks a section-level
+   status in plain body ink; every one uses a distinct colour, an icon, or a tint —
+   `research/annotated-text-interaction.md`, addendum 2026-08-27). The hue is
+   `--w-chart-2`, chosen by `marks.css`'s own recorded procedure: not `--w-accent-nile`
+   (the role marker's, claimed above, and this badge shares its exact treatment and
+   heading line), not `--w-chart-5` (a red word reads as a verdict, ADR 0004), not
+   `--w-chart-3`/`-4` (the pass/warn status values — a status WORD in them would read
+   as a verdict the same way), and no other canvas rung uses chart-2 as a WORD (its
+   underline claim is a different treatment, the reuse `marks.css` already accepts for
+   chart-4). The word still carries the meaning on its own; the colour is not the only
+   carrier. It stands INSIDE `.pc-heading-text` (the editor places the widget at the
+   heading's content start), so it spaces itself with its own inline-end margin — the
+   heading's flex gap cannot reach it there. */
 .pc-promise {
   display: inline-flex;
   align-items: center;
@@ -163,12 +172,15 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   line-height: 1;
-  color: var(--w-ink-secondary);
+  color: var(--w-chart-2);
   background: none;
   border: 0;
   cursor: pointer;
   user-select: none;
 }
+/* Hover strengthens to the full ink, the same direction the family's hover takes —
+   chart tokens carry no per-theme hover twin, so the strengthened state reuses the
+   strongest existing text token rather than minting one. */
 .pc-promise:hover {
   color: var(--w-ink-primary);
 }

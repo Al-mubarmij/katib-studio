@@ -587,3 +587,11 @@ quiet ink, that would be a departure from the plan already recorded twice, not a
 continuation of it — flagged here so it is caught before it ships, not audited after.**
 
 Checked 2026-08-27.
+
+**Premise correction, same day:** this addendum's "nothing has shipped yet" was
+already stale when it landed — the badge HAD shipped hours earlier (commit `d676331`,
+ADR 0133 addendum), and in exactly the quiet ink this addendum warns against; the
+audit's git check and the badge build crossed in the same working day. The finding
+itself stands unchanged, and the G4 correction pass applied it: `.pc-promise` now
+wears its own accent (`--w-chart-2`), per this addendum and the plan ADR 0133 had
+recorded. Recorded 2026-08-27.

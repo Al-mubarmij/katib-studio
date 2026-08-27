@@ -308,6 +308,11 @@ const TEXT_PAIRS: Pair[] = [
   { fg: '--w-ink-on-accent', bg: '--w-accent-nile-hover' },
   { fg: '--w-ink-on-accent', bg: '--w-ink-primary' },
   { fg: '--w-ink-on-status', bg: '--w-ink-primary' },
+  // `--w-chart-2` became a TEXT colour with the promise badge (`.pc-promise`,
+  // canvas.css, ADR 0133 addendum + the G4(iii) correction) — a small-caps word on the
+  // canvas, which sits on the page surfaces like the ink roles do. Same blanket as the
+  // ink pairs above rather than one guessed surface.
+  ...SURFACES.map((bg) => ({ fg: '--w-chart-2', bg })),
 ]
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))

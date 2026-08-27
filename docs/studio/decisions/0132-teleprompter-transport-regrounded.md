@@ -112,3 +112,28 @@ harness: Playwright's WebKit is Apple's engine, not the Safari app
 passed the spec even BEFORE this fix, so it demonstrably does not share the Safari
 app's rounding. The closing verification is therefore the OWNER's next try in real
 Safari, stated plainly rather than implied covered.
+
+## Addendum 2 — 2026-08-27: §2's pause glyph was audited and corrected — the countdown numeral ships instead (G4-i)
+
+The build-wave audit ([`reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md)
+§G4(i), grounded by [`research/teleprompter-apps-and-view-controls.md`](../research/teleprompter-apps-and-view-controls.md)
+eighth pass) checked §2's own reasoning — "the way a player shows pause while it
+buffers" — against real sources, and it does not hold. The real buffering convention
+is a **spinner**, a separate element (Video.js ships `vjs-loading-spinner` distinct
+from `PlayToggle`, the very component this transport's icon pair was transcribed
+from), never a repurposed pause icon. And the grounding §2 cited (T1(a)) had offered
+exactly two forms — keep "Starting…" as text, or show the countdown numeral — stating
+plainly it found no icon precedent for a countdown; the pause glyph was an invented
+third path.
+
+**What ships now:** during the 3-2-1 the button face shows the **countdown numeral**
+— the grounding's own second option, the same number the stage already draws, so a
+viewer reads it as what it is: a timer running down before the start. `aria-pressed`
+stays on through the countdown (the audit confirmed this half independently: the
+second press genuinely cancels the start, so the control is honestly in an "on"
+state), the accessible name is unchanged, and the numeral is `aria-hidden` because
+the stage's `role="status"` countdown already announces it. §2's cancel-visibility
+point (register F2) is preserved — carried now by the pressed state and the counting
+face rather than a borrowed glyph. Pinned by `e2e/teleprompter.spec.ts` ("the
+transport is the icon pair"): the numeral during the countdown, the pause icon only
+after it clears.

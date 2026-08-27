@@ -116,11 +116,19 @@ test('the transport is the icon pair with accessible names', async ({ page }) =>
   await expect(play.locator('svg')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Restart' })).toBeVisible()
 
-  // Pressing Play flips the same button to Pause (icon swap, aria-pressed on) — during
-  // the countdown too, which is what makes cancelling the start a visible act.
+  // Pressing Play starts the 3-2-1. During it the button face shows the countdown
+  // NUMERAL — the stage's own number, not the pause glyph (ADR 0132 addendum 2, audit
+  // G4(i)) — with aria-pressed on, which is what makes cancelling the start a visible
+  // act.
   await play.click()
   const pause = page.getByRole('button', { name: 'Pause', exact: true })
-  await expect(pause).toBeVisible()
+  await expect(pause).toHaveAttribute('aria-pressed', 'true')
+  await expect(pause.locator('.tp-play-count')).toHaveText(/^[123]$/)
+
+  // Once the countdown clears, the same button wears the pause icon (an svg face, the
+  // numeral gone) and stays pressed.
+  await expect(page.locator('.tp-countdown')).toBeHidden({ timeout: 6000 })
+  await expect(pause.locator('svg')).toBeVisible()
   await expect(pause).toHaveAttribute('aria-pressed', 'true')
 
   // Restart returns to rest: the button reads Play again and the scroll is at 0.
