@@ -178,6 +178,47 @@ not a bubble sitting on top of what the writer is typing.
   control's tooltip says, replacing the `getAttribute('title')` reads across seven test
   files.
 
+## Addendum — the WebKit e2e failure was the test's premise, not the component (2026-08-27)
+
+`e2e/tooltip.spec.ts:78` ("a mouse press leaves no hint behind; a Tab brings one at
+once") failed in the `webkit` project only, Chromium and Firefox green.
+
+**Diagnosis, run headless (`pnpm exec playwright test e2e/tooltip.spec.ts
+--project=webkit`) then isolated with a throwaway diagnostic spec:** the mouse-press
+half was never the problem — pressing "Shelf" and waiting 900ms correctly left no
+bubble in all three engines. The failure was entirely the second half: after
+`page.keyboard.press('Tab')`, `document.activeElement` in WebKit was still `<body>`,
+so `Tooltip`'s `onFocus` never ran at all — its `:focus-visible` gate
+(`isKeyboardFocus` in `shared/Tooltip.tsx`) was never even reached, let alone wrong.
+
+**Why:** real Safari's own Tab key visits only text fields and elements with an
+explicit `tabindex`, skipping plain `<button>`s, unless the user has switched on
+"Full Keyboard Access" — a fact this repo already recorded once, independently, in
+[ADR 0126](0126-real-browser-acceptance.md)'s finding 1 ("Safari's native Tab policy
+visits only text fields and tabindexed elements"), there for the Preferences dialog's
+focus trap. Playwright's WebKit reproduces this on purpose — maintainer @pavelfeldman,
+[microsoft/playwright#2114](https://github.com/microsoft/playwright/issues/2114): "We
+stick with the browser defaults for testing" (a separate WebKit Tab-dispatch bug
+mentioned in the same thread was fixed upstream in 1.1; what remains is Safari's real
+policy). The status bar's "Shelf" and its neighbour are both plain `<button>`s with no
+`tabindex`, so WebKit's Tab genuinely does nothing here — matching real Safari for a
+user without that system setting on, not a harness defect and not a component defect.
+
+**The fix is in the test's method, per the positive-control/harness-honesty rule —
+`Tooltip.tsx` is untouched.** Real Safari's own answer for reaching a button by
+keyboard without Full Keyboard Access is Option+Tab, confirmed directly (not assumed):
+a diagnostic run showed Option+Tab moving focus onto the next status-bar button, with
+`:focus-visible` true and `aria-describedby` wired the instant it landed — the exact
+mechanism this component implements, working correctly the moment a real keyboard
+focus event actually reaches it. `e2e/tooltip.spec.ts:78` now takes `browserName` and
+presses `Alt+Tab` (Playwright's name for Option+Tab) on `webkit` only, `Tab`
+everywhere else — the same shape `pwa.spec.ts` already uses for a WebKit-only branch,
+and the same fact ADR 0126 already named, applied to a second test.
+
+**Verified, all three engines headless, `e2e/tooltip.spec.ts`:** 18 passed (6 tests ×
+3 projects) — `chromium`, `firefox`, `webkit` all green. `shared/Tooltip.test.tsx`
+(jsdom, 14 cases): unchanged, still green — this was never a jsdom-reachable defect.
+
 ## Stated limits
 
 - **The census sees literal JSX only.** A title set through `setAttribute`, spread in

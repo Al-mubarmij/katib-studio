@@ -94,6 +94,16 @@ studio's own harness could never dispatch that; HANDOFF blindness 4).
   `navigator.storage.persisted()` is false. That assertion passes in all three.
 - The per-scan `scrollable-region-focusable` disable on menu-open scans carries its
   upstream citations (axe-core #4914/#4830) in the spec file itself.
+- **The corollary of finding 1, needed again and confirmed 2026-08-27** (ADR 0142
+  addendum, a WebKit-only e2e failure on a Tab-then-check-focus test): when a spec
+  needs to reach a plain `<button>` by keyboard specifically — not just stay clear of
+  the shell, which the `inert` fix above already guarantees — a bare `Tab` does
+  nothing in WebKit. Real Safari's own way to reach a button without "Full Keyboard
+  Access" on is Option+Tab (`page.keyboard.press('Alt+Tab')`); it does not reach links,
+  only buttons and text fields, which is enough for every control this app tabs to in
+  its status bar and toolbars. `microsoft/playwright#2114` is the same community report;
+  maintainer @pavelfeldman's answer there is the source for "we stick with the browser
+  defaults for testing."
 
 ## Consequences
 

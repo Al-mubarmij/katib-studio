@@ -75,7 +75,10 @@ test('Escape puts it away, and it stays away while the pointer sits there', asyn
   await expect(bubble(page)).toHaveCount(0)
 })
 
-test('a mouse press leaves no hint behind; a Tab brings one at once', async ({ page }) => {
+test('a mouse press leaves no hint behind; a Tab brings one at once', async ({
+  page,
+  browserName,
+}) => {
   await newProject(page)
 
   // Pressing a control answers the question its tooltip was there to answer, and the
@@ -86,7 +89,22 @@ test('a mouse press leaves no hint behind; a Tab brings one at once', async ({ p
 
   // The half a native `title` never had: it appears on KEYBOARD focus, and with no
   // delay, because a Tab is deliberate in a way pointer travel is not.
-  await page.keyboard.press('Tab')
+  //
+  // WEBKIT'S OWN DEFAULT, ALREADY RECORDED (ADR 0126 finding 1): real Safari's Tab key
+  // visits only text fields and tabindexed elements unless the user has switched on
+  // "Full Keyboard Access" — a plain `<button>` (every status-bar control, this one
+  // included) is skipped, so a bare Tab never reaches it and leaves focus on `<body>`.
+  // Confirmed directly on this engine: `Tooltip`'s own `:focus-visible` gate is fine —
+  // it never even runs, because no focus event fires at all. That is Safari's real,
+  // documented behaviour, not a defect in this component or this test's premise.
+  // Option+Tab is Safari's OWN way to reach every control (buttons included; links are
+  // the one exception) without that system setting on — confirmed here too — and is
+  // the community-known Playwright workaround for the identical report
+  // (microsoft/playwright#2114; maintainer: "we stick with the browser defaults for
+  // testing", and a later comment: "I just discovered a bug where we don't dispatch
+  // Tab on WebKit" — fixed upstream, so what remains is Safari's real policy, not a
+  // Playwright bug). ADR 0142 records the diagnosis in full.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   const focused = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null
     const id = el?.getAttribute('aria-describedby') ?? null
