@@ -39,6 +39,7 @@ import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import { AllSelection, Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
+import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
 import { canvasSchema } from './schema'
 
@@ -238,8 +239,13 @@ export const placeholderPlugin = new Plugin({
  * the Focus lens, the per-section tool rows (see chrome.ts). It is optional so the
  * keyboard rules can still be tested on their own, with nothing drawn.
  */
-export function canvasPlugins(chrome?: ChromeBox): Plugin[] {
+export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] {
   return [
+    // FIRST, deliberately: while the "@" menu is open it owns ArrowUp/ArrowDown/Enter/
+    // Escape, and every one of those keys already means something else in this canvas
+    // (walk into the body, refuse a split). `someProp` asks the plugins in order, so the
+    // menu answers before the keymaps below get the chance (ADR 0145).
+    atMenuPlugin(atMenu),
     ...(chrome ? [chromePlugin(chrome)] : []),
     // The canvas keeps a history — undo inside the writing has to work at text grain,
     // and put the caret back where the words were. What it does NOT do is claim ⌘Z:

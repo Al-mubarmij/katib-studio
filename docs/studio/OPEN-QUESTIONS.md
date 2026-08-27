@@ -486,6 +486,37 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
+### B14. Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145 (NEW, 2026-08-27)
+
+The `@` menu shipped (register issue 18). Two neighbours did not, each for a stated
+reason rather than by omission — and one of them is genuinely an OWNER call, not a
+closed question.
+
+1. **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
+   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
+   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
+   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
+   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
+   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
+   from, so this is recorded as a live choice rather than a settled one. **To close it:**
+   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
+   trigger character, and the command registry rather than the sources as its contents.
+2. **The silent input-rule half of the family** (`**bold**` becoming bold as you type,
+   `--` becoming an em dash) is a structurally DIFFERENT mechanism —
+   `prosemirror-inputrules`, first-party, no popup, nothing to navigate or dismiss — and
+   §T6b found it maps
+   cleanly onto the studio's existing five inline marks with no new data model at all. It
+   is the one family member that adds convenience without adding a concept. Bundling it
+   into the `@` unit would have made one unit two. **To close it:** its own unit, if the
+   owner wants it.
+
+**And one honest limit of what DID ship**, so it is not rediscovered as a bug: after
+Escape the typed `@name` is ordinary text the writer chose to keep, and it then obeys the
+document's ordinary bidi rules — a Latin word at the start of an Arabic paragraph reads
+left-to-right there, exactly as any other Latin word typed in that position would. The
+`<bdi>` isolate covers text the studio put there transiently while its own menu was open;
+it is not a rewrite of how typed text behaves.
+
 ### B13. Four things the PDF/Word export left open ON PURPOSE — ADR 0143 (NEW, 2026-08-27)
 
 The export half of register issue 19 shipped; four named things did not, each for a

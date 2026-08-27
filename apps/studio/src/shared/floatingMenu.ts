@@ -142,6 +142,73 @@ export function useTooltipPosition<T extends HTMLElement>(
 }
 
 /**
+ * THE SAME PLACEMENT DISCIPLINE, FOR A MENU HANGING FROM THE CARET (ADR 0145).
+ *
+ * The "@" menu has no trigger ELEMENT to measure: what it hangs from is a position
+ * inside the writing, whose real screen box only ProseMirror can answer for
+ * (`coordsAtPos`). So this hook takes the measured box instead of an element, and is
+ * otherwise the same machinery as the two above — portalled, hidden until measured,
+ * positioned through the same two custom properties so no physical `left`/`top` ever
+ * reaches a stylesheet.
+ *
+ * Two behaviours it takes from the tooltip rather than the menu: it aligns to the
+ * caret's own inline START (a menu hangs from the edge of the control that opened it;
+ * for a caret THAT edge is the caret), and it FLIPS above when there is no room below,
+ * because the writing runs to the bottom of the window and a menu that shrank there
+ * would be one row tall.
+ *
+ * The caret box arrives in VIEWPORT coordinates, which is what `coordsAtPos` gives and
+ * what `position: fixed` consumes — and it is the caret's VISUAL position, so an Arabic
+ * paragraph's caret is measured where it actually is on screen, not where a
+ * left-to-right reading of the text would put it.
+ */
+export interface CaretBox {
+  left: number
+  top: number
+  bottom: number
+}
+
+export function useCaretMenuStyle<T extends HTMLElement>(
+  caret: CaretBox | null,
+  dropRef: RefObject<T | null>,
+): CSSProperties | null {
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+  const key = caret ? `${Math.round(caret.left)}:${Math.round(caret.bottom)}` : ''
+
+  useLayoutEffect(() => {
+    const el = dropRef.current
+    if (!caret || !el) {
+      setPlaced((previous) => (previous === null ? previous : null))
+      return
+    }
+    const rtl = isRtl()
+    const { width, height } = el.getBoundingClientRect()
+
+    // The menu's own inline-start edge sits at the caret. Expressed physically first,
+    // then converted to "distance from the viewport's own inline-start edge" — the same
+    // conversion the two hooks above make, so an RTL interface opens from the right.
+    const physicalLeft = rtl ? caret.left - width : caret.left
+    const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
+
+    const below = caret.bottom + GAP
+    const above = caret.top - GAP - height
+    const fitsBelow = below + height + FLOAT_MARGIN <= window.innerHeight
+    const blockStart = fitsBelow ? below : above >= FLOAT_MARGIN ? above : below
+
+    setPlaced({
+      '--fm-inline-start': `${clampToViewport(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
+      '--fm-block-start': `${blockStart}px`,
+      '--fm-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
+    } as CSSProperties)
+    // `key` stands in for the caret box itself: a fresh object every keystroke would
+    // re-measure (and re-render) on every character even when the trigger has not moved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, dropRef])
+
+  return placed
+}
+
+/**
  * THE STYLE A FLOATING MENU WEARS BEFORE IT HAS BEEN MEASURED — and the reason it
  * has one home rather than four (F4, C-037).
  *

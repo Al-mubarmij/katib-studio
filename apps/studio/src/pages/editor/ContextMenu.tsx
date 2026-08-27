@@ -74,6 +74,13 @@ export interface ContextMenuSeam {
    */
   buildToolbarOverflow: () => BuiltContextMenu
   /**
+   * The "@" menu's rows (ADR 0145) — the sources this document has, and the marking
+   * acts, resolved here for the same reason as the two above: only the shell holds the
+   * command context, so a row typed at the caret is the SAME row as the one in the menu
+   * bar, greyed-with-reason and all.
+   */
+  buildAtMenu: () => BuiltContextMenu
+  /**
    * The section the COMMAND REGISTRY can currently see — not the one the page has
    * selected. The two differ for exactly one commit: right-clicking a tree row picks
    * that section, and the shell only learns about it after the page's bridge effect

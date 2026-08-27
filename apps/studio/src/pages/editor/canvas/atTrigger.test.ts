@@ -1,0 +1,297 @@
+/**
+ * THE "@" TRIGGER, CHECKED (ADR 0145).
+ *
+ * The plugin holds a POSITION and a QUERY and nothing else, so most of it is document
+ * arithmetic and can be proved against a plain `EditorState` with no view at all. The
+ * three things that genuinely need a real view — the keystroke that OPENS a menu
+ * (`handleTextInput`), the keys an open one claims (`handleKeyDown`), and the `<bdi>`
+ * element the trigger text is really drawn inside — get one.
+ *
+ * What each case is protecting, in the order they appear: that `@` in the middle of a
+ * word (an email address) never opens anything; that the menu closes itself the moment
+ * the document stops supporting it, rather than describing a document that no longer
+ * exists; that Escape leaves the typed characters exactly where they are, which is the
+ * writer's route to a literal `@`; and that the typed text is wrapped in a real `<bdi>`,
+ * which is the whole of this feature's answer to the documented RTL flip (the visual
+ * proof, in three real engines, is `e2e/atMenu.spec.ts`).
+ */
+import { describe, expect, it, afterEach } from 'vitest'
+import { EditorState, TextSelection } from 'prosemirror-state'
+import { EditorView } from 'prosemirror-view'
+import { canvasPlugins } from './keymap'
+import {
+  AT_TRIGGER_CLASS,
+  atMenuKey,
+  atMenuTrigger,
+  atWordStart,
+  cancelTransaction,
+  commitTransaction,
+  readTrigger,
+  type AtMenuBox,
+} from './atTrigger'
+import { docToProse } from './sync'
+
+const PAGE = {
+  title: 'Essay',
+  sections: [
+    { id: 'a', title: 'Hook', body: 'first line\n\nsecond line' },
+    { id: 'b', title: 'Turn', body: 'third' },
+  ],
+}
+
+function fresh(): EditorState {
+  return EditorState.create({ doc: docToProse(PAGE), plugins: canvasPlugins() })
+}
+
+/** Where a named block's text begins. */
+function blockStart(state: EditorState, name: string): number {
+  let at = -1
+  state.doc.descendants((node, pos) => {
+    if (at >= 0) return false
+    if (node.type.name === name) at = pos + 1
+    return at < 0
+  })
+  return at
+}
+
+/** A state with the caret `offset` characters into the first body paragraph. */
+function inFirstParagraph(offset: number): { state: EditorState; pos: number } {
+  const state = fresh()
+  const pos = blockStart(state, 'paragraph') + offset
+  return {
+    state: state.apply(state.tr.setSelection(TextSelection.create(state.doc, pos))),
+    pos,
+  }
+}
+
+/** Open a menu the way the trigger keystroke does. */
+function typeTrigger(state: EditorState, at: number): EditorState {
+  const tr = state.tr.insertText('@', at, at)
+  tr.setMeta(atMenuKey, { open: at })
+  tr.setSelection(TextSelection.create(tr.doc, at + 1))
+  return state.apply(tr)
+}
+
+/** Type more characters into an open menu's filter. */
+function typeMore(state: EditorState, text: string): EditorState {
+  const at = state.selection.head
+  const tr = state.tr.insertText(text, at, at)
+  tr.setSelection(TextSelection.create(tr.doc, at + text.length))
+  return state.apply(tr)
+}
+
+describe('where a trigger may start', () => {
+  it('opens at the very start of a body paragraph', () => {
+    const { state, pos } = inFirstParagraph(0)
+    expect(atWordStart(state, pos)).toBe(true)
+  })
+
+  it('opens after a space — the start of a word', () => {
+    // 'first line' — offset 6 is just after the space.
+    const { state, pos } = inFirstParagraph(6)
+    expect(atWordStart(state, pos)).toBe(true)
+  })
+
+  it('REFUSES in the middle of a word, so an email address types normally', () => {
+    const { state, pos } = inFirstParagraph(3)
+    expect(atWordStart(state, pos)).toBe(false)
+  })
+
+  it('refuses in the document title and in a section heading — those are names, not writing', () => {
+    const state = fresh()
+    expect(atWordStart(state, blockStart(state, 'title'))).toBe(false)
+    expect(atWordStart(state, blockStart(state, 'heading'))).toBe(false)
+  })
+})
+
+describe('a live trigger, and what ends it', () => {
+  it('reports the filter text as the writer types it', () => {
+    const { state, pos } = inFirstParagraph(0)
+    let live = typeTrigger(state, pos)
+    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 1, query: '' })
+    live = typeMore(live, 'int')
+    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 4, query: 'int' })
+  })
+
+  it('keeps a query with a space in it — a source is called "Interview transcript"', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'interview tr')
+    expect(atMenuTrigger(live)?.query).toBe('interview tr')
+  })
+
+  it('keeps an ARABIC query — a source name is not always Latin', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'تقرير')
+    expect(atMenuTrigger(live)?.query).toBe('تقرير')
+  })
+
+  it('closes when the caret walks back behind the "@"', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'int')
+    const moved = live.apply(live.tr.setSelection(TextSelection.create(live.doc, pos)))
+    expect(atMenuTrigger(moved)).toBeNull()
+  })
+
+  it('closes when the "@" itself is deleted', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeTrigger(state, pos)
+    const back = live.apply(live.tr.delete(pos, pos + 1))
+    expect(atMenuTrigger(back)).toBeNull()
+  })
+
+  it('closes when the writer simply keeps writing a sentence', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'x'.repeat(61))
+    expect(atMenuTrigger(live)).toBeNull()
+  })
+
+  it('closes on a selection, because a menu answers to one caret', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'int')
+    const ranged = live.apply(live.tr.setSelection(TextSelection.create(live.doc, pos, pos + 4)))
+    expect(atMenuTrigger(ranged)).toBeNull()
+  })
+
+  it('never re-opens on a caret that merely lands beside an "@" already in the text', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const typed = typeMore(typeTrigger(state, pos), 'int')
+    const closed = typed.apply(cancelTransaction(typed))
+    expect(atMenuTrigger(closed)).toBeNull()
+    // The "@int" is still there; putting the caret back at its end changes nothing.
+    const back = closed.apply(closed.tr.setSelection(TextSelection.create(closed.doc, pos + 4)))
+    expect(atMenuTrigger(back)).toBeNull()
+    // The arithmetic still says the position COULD carry one — which is exactly why the
+    // menu is opened by a keystroke and never by a caret landing somewhere.
+    expect(readTrigger(back, pos)).not.toBeNull()
+  })
+})
+
+describe('the two ways a menu ends', () => {
+  it('COMMIT takes the typed "@" and its filter back out of the writing', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'int')
+    const trigger = atMenuTrigger(live)!
+    const after = live.apply(commitTransaction(live, trigger))
+    expect(after.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(atMenuTrigger(after)).toBeNull()
+  })
+
+  it('CANCEL leaves the literal "@" exactly as typed — the writer\'s route to one', () => {
+    const { state, pos } = inFirstParagraph(0)
+    const live = typeMore(typeTrigger(state, pos), 'int')
+    const after = live.apply(cancelTransaction(live))
+    expect(after.doc.textBetween(pos, pos + 4)).toBe('@int')
+    expect(atMenuTrigger(after)).toBeNull()
+  })
+})
+
+describe('through a real editor view', () => {
+  let view: EditorView | null = null
+  afterEach(() => {
+    view?.destroy()
+    view = null
+  })
+
+  function mount(box?: AtMenuBox): EditorView {
+    const el = document.createElement('div')
+    document.body.append(el)
+    const editor = new EditorView(el, {
+      state: EditorState.create({ doc: docToProse(PAGE), plugins: canvasPlugins(undefined, box) }),
+    })
+    view = editor
+    return editor
+  }
+
+  /** Ask the view for a prop the same way ProseMirror's own event handling does. */
+  function textInput(editor: EditorView, at: number, text: string): boolean {
+    // The fifth argument is ProseMirror's own "what would have happened" fallback
+    // transaction; this plugin never reaches for it, and neither does this probe.
+    return (
+      editor.someProp('handleTextInput', (f) =>
+        f(editor, at, at, text, () => editor.state.tr),
+      ) ?? false
+    )
+  }
+
+  function caretTo(editor: EditorView, pos: number): void {
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos)))
+  }
+
+  it('typing "@" at a word start opens a menu, and the character is still inserted', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    expect(textInput(editor, pos, '@')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toEqual({ from: pos, to: pos + 1, query: '' })
+    expect(editor.state.doc.textBetween(pos, pos + 1)).toBe('@')
+  })
+
+  it('typing "@" inside a word opens nothing and takes the ordinary path', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(3)
+    caretTo(editor, pos)
+    expect(textInput(editor, pos, '@')).toBe(false)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('typing "@" OVER a selection replaces words and opens nothing — that is an edit', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos, pos + 5)),
+    )
+    expect(
+      editor.someProp('handleTextInput', (f) =>
+        f(editor, pos, pos + 5, '@', () => editor.state.tr),
+      ) ?? false,
+    ).toBe(false)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('draws the typed trigger inside a real <bdi> — the bidi isolate, in the DOM', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    editor.dispatch(editor.state.tr.insertText('int', pos + 1, pos + 1))
+
+    const bdi = editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)
+    expect(bdi).not.toBeNull()
+    expect(bdi!.textContent).toBe('@int')
+    expect(bdi!.tagName.toLowerCase()).toBe('bdi')
+  })
+
+  it('draws no <bdi> at all once the menu is closed', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    expect(editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)).not.toBeNull()
+    editor.dispatch(cancelTransaction(editor.state))
+    expect(editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)).toBeNull()
+  })
+
+  it('hands navigation keys to the open menu, and nothing while it is closed', () => {
+    const seen: string[] = []
+    const box: AtMenuBox = {
+      onKey: (key) => {
+        seen.push(key)
+        return key !== 'x'
+      },
+    }
+    const editor = mount(box)
+    const ask = (key: string) =>
+      editor.someProp('handleKeyDown', (f) => f(editor, new KeyboardEvent('keydown', { key }))) ??
+      false
+
+    expect(ask('ArrowDown')).toBe(false)
+    expect(seen).toEqual([])
+
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    expect(ask('ArrowDown')).toBe(true)
+    expect(ask('x')).toBe(false)
+    expect(seen).toEqual(['ArrowDown', 'x'])
+  })
+})

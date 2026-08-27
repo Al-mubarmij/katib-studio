@@ -267,6 +267,28 @@ const PATTERNS: SharedPattern[] = [
     from: 'BoundedList (pages/editor/BoundedList.tsx) — the one accumulating-list bound, with its count, its aria-expanded and its reveal escape hatch in one place (ADR 0140)',
     homes: [/^apps\/studio\/src\/pages\/editor\/BoundedList\.tsx$/],
   },
+  {
+    pattern: 'a filtering list of choices (the APG combobox + listbox)',
+    // Added by ADR 0145, when the "@" menu became the SECOND surface where the writer
+    // types and a list narrows under them. The pattern has two legitimate shapes here
+    // and they are genuinely different surfaces — a modal dialog with its own search
+    // field, and a menu hanging from the caret with no field at all, because the
+    // manuscript IS the field — so this row names two homes rather than one, which is
+    // the honest reading of "one pattern, one implementation": the CONTRACT (options
+    // that are never focused, `aria-activedescendant` naming the active one, arrows
+    // and Enter answered by whatever holds the keyboard) is written once per shape and
+    // a THIRD copy fails the build.
+    //
+    // The roles are the whole signature, the same way `role="tooltip"` is above: a
+    // hand-rolled autocomplete anywhere else would have to write these three.
+    roles: ['combobox', 'listbox', 'option'],
+    classes: [],
+    from: 'CommandPalette (app/CommandPalette.tsx) for a search over the whole registry in a modal dialog, or AtMenu (pages/editor/canvas/AtMenu.tsx) for the caret-anchored menu inside the writing (ADR 0145)',
+    homes: [
+      /^apps\/studio\/src\/app\/CommandPalette\.tsx$/,
+      /^apps\/studio\/src\/pages\/editor\/canvas\/AtMenu\.tsx$/,
+    ],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */

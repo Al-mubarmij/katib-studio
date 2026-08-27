@@ -598,3 +598,91 @@
 .w-mark-color-purple .pc-swatch-chip {
   background-color: var(--w-mark-purple);
 }
+
+/* ---- The "@" menu (ADR 0145) --------------------------------------------
+ *
+ * The same box every floating list in this studio wears — `.ed-menu-drop`'s surface,
+ * hairline, radius and shadow, and `.cmdk-list`'s internal scroll — hung from the caret
+ * instead of from a button or a pointer. The two custom properties are measured in JS
+ * (`shared/floatingMenu.ts`, `useCaretMenuStyle`) already converted for the interface's
+ * own direction, which is why this rule stays logical.
+ */
+.at-menu {
+  position: fixed;
+  inset-block-start: var(--fm-block-start, 0);
+  inset-inline-start: var(--fm-inline-start, 0);
+  z-index: var(--w-z-popover);
+  min-inline-size: 15rem;
+  max-inline-size: min(26rem, 90vw);
+  background-color: var(--w-surface-overlay);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  box-shadow: var(--w-shadow-popover);
+  overflow: hidden;
+}
+
+.at-menu__list {
+  padding-block: var(--w-space-1);
+  max-block-size: min(var(--fm-max-block, 18rem), 18rem);
+  overflow-y: auto;
+}
+
+.at-menu__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+/* The highlight is the SAME "where the keyboard is" wash the command palette's own
+   active row uses — one idea, one colour, whichever list you are reading. */
+.at-menu__row.is-active {
+  background-color: var(--w-surface-sunken);
+}
+/* Greyed, never hidden (ADR 0047): the row still reads, and still says why. */
+.at-menu__row[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
+.at-menu__label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The reason a row is greyed, and a shortcut where there is one — both quiet, both on
+   the trailing end, and both allowed to wrap: a reason is a sentence, not a chip. */
+.at-menu__why {
+  flex: 2;
+  min-inline-size: 0;
+  text-align: end;
+}
+.at-menu__shortcut {
+  flex: none;
+  font-family: var(--w-font-mono);
+  white-space: nowrap;
+}
+
+.at-menu__sep {
+  block-size: 1px;
+  margin-block: var(--w-space-1);
+  background-color: var(--w-line-hairline);
+}
+
+.at-menu__empty {
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-3);
+}
+
+/* THE TYPED TRIGGER ITSELF, while the menu is open. It is a real <bdi> element (see
+   `atTrigger.ts`) — that is the bidi isolation, not decoration — and this only says so
+   visually: quiet, so the writer can see that the "@name" is a thing being typed AT the
+   menu rather than words already in the script. */
+.pc-at-trigger {
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}

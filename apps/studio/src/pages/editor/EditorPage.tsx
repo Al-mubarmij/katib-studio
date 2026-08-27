@@ -3770,6 +3770,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // shell the same way the right-click rows are — only the shell holds the
           // command context.
           toolbarOverflow={contextMenu?.buildToolbarOverflow}
+          atMenu={contextMenu?.buildAtMenu}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}

@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { useFocusTrap } from '@/shared/useFocusTrap'
 import {
   commandEnabled,
@@ -38,42 +39,13 @@ interface PaletteGroup {
   rows: PaletteRow[]
 }
 
-/** Escape a string for use inside a RegExp — the query is user text, not a pattern. */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 /**
- * A simple, dependency-free "fuzzy-ish" match: an exact prefix beats a word-boundary
- * prefix beats a plain substring beats a scattered subsequence. Lower is a better
- * match; `null` means the query doesn't match at all, so the row drops out.
+ * The ranking itself now lives in `shared/fuzzyMatch.ts` (ADR 0145) so the "@" menu,
+ * which sits under `pages/` and may not import from this layer, filters the same rows
+ * the same way. Re-exported here because this file's own tests — and this file's own
+ * history — are where the function is documented.
  */
-export function fuzzyMatchScore(query: string, target: string): number | null {
-  const q = query.trim().toLowerCase()
-  if (!q) return 0
-  const text = target.toLowerCase()
-
-  if (text.startsWith(q)) return 0
-  if (new RegExp(`\\b${escapeRegExp(q)}`).test(text)) return 1
-
-  const idx = text.indexOf(q)
-  if (idx !== -1) return 2 + idx / 1000
-
-  // Subsequence fallback: every character of the query appears in order, however
-  // scattered — score by how spread out the match is (tighter reads as closer).
-  let ti = 0
-  let qi = 0
-  let first = -1
-  while (ti < text.length && qi < q.length) {
-    if (text[ti] === q[qi]) {
-      if (first === -1) first = ti
-      qi += 1
-    }
-    ti += 1
-  }
-  if (qi < q.length) return null
-  return 100 + (ti - first)
-}
+export { fuzzyMatchScore }
 
 /** The menu path a command lives at, for display: ['File', 'Export'] → 'File > Export'. */
 function groupPath(command: Command): string {

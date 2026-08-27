@@ -7,7 +7,33 @@
 > own state blocks (2026-08-17/18 era) — parts of them were already superseded by
 > the entries above them at the time of the move.
 
-## Entries (2026-08-25 and older, newest first)
+## Entries (moved out of the window, newest first)
+
+**2026-08-27 — OWNER LIVE-REVIEW PASS: eight units shipped, gate green each,
+three-engine suite green (72 passed / 1 known-skip).** The owner used the app and gave
+19 issues in one message; the register
+([`reference/owner-feedback-2026-08-27.md`](owner-feedback-2026-08-27.md))
+is the pass's ledger, and every row now carries its own stamp. What holds now: the
+teleprompter transport wears the standard icons and the feed starts and ends ON the
+reading line — the lead-in/lead-out padding was the confirmed root of "Play does
+nothing" on a short script, and Play itself was pinned scrolling in real Chromium
+(ADR 0132); a below-anchored menu can no longer rise over its own menu bar — the
+wrong-edge clamp was fixed at BOTH positioner seams and pinned by CSS tests plus a
+real-browser geometry spec proven failing pre-fix; promise marks confirm themselves
+with a plain notice on every route (ADR 0133); the File menu speaks the standard
+words — "Download a copy (.ktb)…", "Name this draft…", with three neighbours
+survey-settled as already right (ADR 0134); and the breath mark got its insert
+shortcut, ⌥⌘R (ADR 0091 addendum). Three durable reference docs landed: the register,
+the 8-topic grounding spec (`owner-feedback-grounding-2026-08-27.md`), and
+the YouTube episode coverage map (`youtube-episode-coverage-map-2026-08-27.md`).
+Deliberately OPEN, as owner decisions: §A11 widened (standard names for the bottom
+container AND its checks tab, plus the right-dock fork), §A17 (the "Promise" word
+split, which gates the canvas badge), §A18 (the File menu's document-scope acts and
+the multi-document model), and the adoption queue — PDF/Word export (§T7), the
+teaser/Premiere-page deliverable (§T8 + the coverage map), the inline-affordance
+family (§T6/T6b), and the coverage map's other candidates. Nothing new was
+authorized: the stop boundary stands as written (ADR 0006). The real-browser suite
+grew 60 → 73 tests with the pass's teleprompter and menus specs.
 
 **2026-08-26 — PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131), closing
 pass, gate green.** The orchestrator's closing pass over the four shipped units. What

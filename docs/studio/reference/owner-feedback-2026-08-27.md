@@ -591,6 +591,28 @@ independent choices, not one bundle. The "@" route carries the documented RTL ha
 (a leading "@" in an RTL run — §T6b names it), which any adoption must face head-on.
 No build until the owner adopts it (ADR 0006).
 
+**► FIXED 2026-08-27 (ADR 0145, spec §G8).** The "@" menu ships; "/" does not, and
+that is the evidence rather than a preference — every pure prose tool checked ships
+NEITHER, and the one comparator that shares this studio's document shape, Google Docs,
+ships "@" alone. Type "@" at the start of a word in the script and a menu opens at the
+caret, filtering as you keep typing: **the sources this document has** (one row per
+material, the same data-driven rows `Edit ▸ Link to source` already draws) and **the
+marking acts** (the toolbar's own five, plus the breath mark — the one act that works
+from a plain caret, which is exactly where a writer is when they type "@"). Enter
+takes the typed characters back out and runs the row; Escape closes and leaves the
+"@" exactly as typed, which is the route to a literal one; Tab is deliberately left
+alone, because it is the manuscript's keyboard way out (WCAG 2.1.1). Greyed rows stay,
+with their reasons — this is a bounded menu of nine, not a search over the registry.
+**The RTL hazard was faced head-on and proved, not assumed:** the typed trigger lives
+inside a real `<bdi>`, which HTML's own first-strong-character walk skips, and
+`e2e/atMenu.spec.ts` builds a POSITIVE CONTROL in the same page — an identical
+paragraph without the fix, which must flip — before asserting the real one does not.
+Green in Chromium, Firefox and WebKit (14 passed, 1 known-skip: the Firefox
+Arabic-after-a-space scatter, OPEN-QUESTIONS §B12, not an "@" defect). Deliberately
+OPEN as owner calls, named in the ADR: whether "/" should join it despite the
+evidence, and whether the silent input-rule half of the family (`**bold**` while
+typing, `--` → em dash) is worth its own unit.
+
 ---
 
 ### 19. MISSING: export the script to PDF and Word — P3 — MISSING FEATURE

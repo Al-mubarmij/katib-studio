@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   CONTEXT_MENUS,
+  atMenuCommandIds,
+  buildAtMenu,
   buildContextMenu,
   buildToolbarOverflowMenu,
   contextMenuCommandIds,
@@ -253,5 +255,74 @@ describe('context menus are accelerators, never the only route', () => {
       // A breath mark is a POINT (ADR 0091 piece 2) — placed at the selection's end.
       'edit.addBreathMark',
     ])
+  })
+  /**
+   * THE "@" MENU (ADR 0145) — the fourth surface reading the one registry, and the
+   * first one a writer reaches without taking their hands off the keys. Its two halves
+   * are pinned here for the same reason the toolbar overflow's are: it must stay an
+   * ACCELERATOR over rows that already have a menu-bar home, never a route of its own.
+   */
+  it('holds the document\'s own sources, then the marking acts, in that order', () => {
+    const ctx = contextWithEditor()
+    ctx.materials = [
+      { id: 'm1', title: 'INSAG-7 report' },
+      { id: 'm2', title: 'Interview transcript' },
+    ]
+    const built = buildAtMenu(ctx)
+    expect(built.label).toBe('Sources and actions')
+    expect(built.items.map((i) => (i.kind === 'action' ? i.id : i.kind))).toEqual([
+      'edit.link.m1',
+      'edit.link.m2',
+      'separator',
+      'edit.addOnScreenText',
+      'edit.addQuoteCard',
+      'edit.addShotRow',
+      'separator',
+      'edit.addDoNotTranslate',
+      'edit.addPronunciation',
+      'separator',
+      'edit.addBreathMark',
+    ])
+  })
+
+  it('names each source by its own title, so typing part of the name finds it', () => {
+    const ctx = contextWithEditor()
+    ctx.materials = [{ id: 'm1', title: 'INSAG-7 report' }]
+    const labels = buildAtMenu(ctx).items.flatMap((i) => (i.kind === 'action' ? [i.label] : []))
+    expect(labels).toContain('INSAG-7 report')
+  })
+
+  it('still offers the sources group with no materials — greyed, saying what to do', () => {
+    const built = buildAtMenu(contextWithEditor())
+    const first = built.items[0]
+    expect(first?.kind).toBe('action')
+    if (first?.kind !== 'action') return
+    expect(first.id).toBe('edit.link.none')
+    expect(first.disabled).toBe(true)
+    expect(first.disabledReason).toBeTruthy()
+  })
+
+  it('every named "@" row keeps a menu-bar home — the menu is an accelerator, never a route of its own', () => {
+    const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
+    for (const id of atMenuCommandIds()) {
+      const command = byId.get(id)
+      expect(command, `${id} must resolve in the registry`).toBeTruthy()
+      expect(command!.menu.length, `${id} must keep a menu-bar home`).toBeGreaterThan(0)
+    }
+  })
+
+  it('a greyed "@" row carries the registry\'s own reason (disabledSaysWhy)', () => {
+    const ctx = contextWithEditor()
+    // No selection to act on: every selection-gated act greys, and each says why.
+    ctx.editor!.canAddScreenNote = false
+    ctx.editor!.canAddShotRow = false
+    ctx.editor!.canAddDoNotTranslate = false
+    ctx.editor!.canAddPronunciation = false
+    const greyed = buildAtMenu(ctx).items.filter((i) => i.kind === 'action' && i.disabled)
+    expect(greyed.length).toBeGreaterThan(0)
+    for (const item of greyed) {
+      if (item.kind !== 'action') continue
+      expect(item.disabledReason, `${item.id} says why it is greyed`).toBeTruthy()
+    }
   })
 })

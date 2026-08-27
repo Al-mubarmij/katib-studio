@@ -288,6 +288,59 @@ export function buildToolbarOverflowMenu(ctx: CommandContext): BuiltContextMenu 
   return { label: 'More actions', items: buildRows(TOOLBAR_OVERFLOW_ROWS, ctx) }
 }
 
+/**
+ * THE "@" MENU'S ROWS (ADR 0145) — the fourth surface reading the one registry.
+ *
+ * Typing `@` at the start of a word in the script opens a menu at the caret. What it
+ * holds is the studio's own answer to "what would a writer reach for from inside a
+ * sentence", and both halves are rows that already exist elsewhere — this file adds no
+ * command and keeps no second list:
+ *
+ *  · **The SOURCES**, one row per research material this document has, taken as the
+ *    whole `Edit ▸ Link to source` menu PATH. That is the same data-driven form the
+ *    menu bar draws (add a material, get a row, no code change), and it is what makes
+ *    `@` worth having in a prose tool at all: Google Docs' own `@` is a way of reaching
+ *    the things around the document from inside the writing, and in this studio the
+ *    things around the writing are the sources it rests on.
+ *
+ *  · **The MARKING ACTS** — literally `TOOLBAR_OVERFLOW_ROWS`, spread rather than
+ *    re-listed, plus the breath mark. The toolbar carries those five as icons and the
+ *    right-click menu carries them as rows; `@` is the third route to the SAME five, for
+ *    a writer whose hands are on the keys. The breath mark joins them here (and not on
+ *    the toolbar, where ADR 0136's survey found no precedent for it) because it is the
+ *    one act in the family that works from a plain caret — which is exactly the state a
+ *    writer is in when they type `@`.
+ *
+ * Greyed rows are KEPT, as everywhere else in this file: a writer who types `@shot` with
+ * nothing selected is told "Select the passage in the script this shot covers first"
+ * instead of being shown an empty menu. That is deliberately NOT the command palette's
+ * rule (which drops disabled rows) — the palette searches the whole registry, where a
+ * greyed row is noise; this is a bounded menu of nine, where it is the answer.
+ */
+const AT_MENU_ROWS: readonly SpecRow[] = [
+  { menuPath: ['Edit', 'Link to source'] },
+  SEPARATOR,
+  ...TOOLBAR_OVERFLOW_ROWS,
+  SEPARATOR,
+  'edit.addBreathMark',
+]
+
+/** Every named command id the "@" menu holds. The parity guard test reads this. */
+export function atMenuCommandIds(): string[] {
+  return AT_MENU_ROWS.filter(
+    (row): row is string => typeof row === 'string' && row !== SEPARATOR,
+  )
+}
+
+/**
+ * Resolve the "@" menu against the live context — the same `buildRows` every other
+ * surface here uses, so a row's label and its greyed-with-reason sentence are the menu
+ * bar's own and cannot drift.
+ */
+export function buildAtMenu(ctx: CommandContext): BuiltContextMenu {
+  return { label: 'Sources and actions', items: buildRows(AT_MENU_ROWS, ctx) }
+}
+
 /** Every command id a context menu names. The parity guard test reads this. */
 export function contextMenuCommandIds(): string[] {
   const ids = new Set<string>()

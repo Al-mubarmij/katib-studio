@@ -69,6 +69,39 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER ISSUE 18 FIXED: THE "@" MENU — INLINE REACH INTO THE PROJECT
+(ADR 0145), gate green, three engines green.** The owner's "why don't we have inline
+commands like notion", answered by the evidence rather than by the literal ask, and
+grounded THREE times before a line was written (§T6 discovery, §T6b the wider family,
+§G8 the binding build spec). **"@" ships; "/" does not.** Every pure prose tool checked
+— Scrivener, Ulysses, iA Writer, Final Draft — ships NEITHER, and the one comparator
+that shares this studio's own document shape, **Google Docs, ships "@" and has never
+shipped "/"**: the family's members are independent choices, not one bundle. "/" is
+recorded as weighed-and-not-taken, an open owner call. Type "@" at the start of a word
+in the script and a menu opens at the caret and filters as you keep typing: **the
+sources this document has** (one row per material — the registry already emitted those
+rows for `Edit ▸ Link to source`, so §G8's "needs a new name index" turned out not to
+be needed) and **the marking acts** (the toolbar's own five, plus the breath mark, the
+one act that works from a plain caret). Enter takes the typed characters back out and
+runs the row; Escape closes and leaves the "@" as typed — the literal-"@" route; Tab is
+deliberately left alone, because it is the manuscript's keyboard way out (WCAG 2.1.1).
+A ProseMirror plugin at the canvas seam holds only a POSITION and a QUERY; the surface
+is a new caret-anchored combobox+listbox (both existing floating surfaces were weighed
+and each fails for the same reason — the keyboard must stay in the writing), declared as
+a `patterns.test.ts` row naming TWO homes for that contract, with placement reusing
+`shared/floatingMenu.ts`. **The RTL hazard was proved, not assumed:** "@" is the one
+trigger with a real dated bug report (Pachli #870 — a Latin "@name" flipping an RTL
+paragraph, and every canvas paragraph here is `dir="auto"`), so the typed trigger lives
+inside a real `<bdi>`, which HTML's own first-strong-character walk skips — and
+`e2e/atMenu.spec.ts` builds a POSITIVE CONTROL in the same page and engine (an identical
+paragraph without the fix, which must flip) before asserting the shipped one stays `rtl`,
+while open AND after the commit. 14 passed / 1 known-skip across Chromium, Firefox and
+WebKit; the skip is the Firefox Arabic-after-a-space scatter (§B12), not an "@" defect,
+and the RTL gate itself passes on Firefox. Studio tests 1956, core 1179; entry JS
+178.32 kB of 195. Deliberately open, named in the ADR: whether "/" joins it despite the
+evidence, and whether the silent input-rule half of the family (`**bold**` while typing,
+`--` → em dash) earns its own unit.
+
 **2026-08-27 — REGISTER ISSUE 16 FIXED: THE TEASER — THE EPISODE ANNOUNCED BEFORE IT
 AIRS (ADR 0144), gate green.** The last row of the owner's live-review register, and the
 first genuinely NEW feature of the pass. Grounded twice before a line was written (§T8
@@ -157,33 +190,8 @@ other finding kinds) whole-document comments list today — real, but not the
 precedent-matched surface — noted for whoever resolves those two rows. Studio tests
 1850.
 
-**2026-08-27 — OWNER LIVE-REVIEW PASS: eight units shipped, gate green each,
-three-engine suite green (72 passed / 1 known-skip).** The owner used the app and gave
-19 issues in one message; the register
-([`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md))
-is the pass's ledger, and every row now carries its own stamp. What holds now: the
-teleprompter transport wears the standard icons and the feed starts and ends ON the
-reading line — the lead-in/lead-out padding was the confirmed root of "Play does
-nothing" on a short script, and Play itself was pinned scrolling in real Chromium
-(ADR 0132); a below-anchored menu can no longer rise over its own menu bar — the
-wrong-edge clamp was fixed at BOTH positioner seams and pinned by CSS tests plus a
-real-browser geometry spec proven failing pre-fix; promise marks confirm themselves
-with a plain notice on every route (ADR 0133); the File menu speaks the standard
-words — "Download a copy (.ktb)…", "Name this draft…", with three neighbours
-survey-settled as already right (ADR 0134); and the breath mark got its insert
-shortcut, ⌥⌘R (ADR 0091 addendum). Three durable reference docs landed: the register,
-the 8-topic grounding spec (`reference/owner-feedback-grounding-2026-08-27.md`), and
-the YouTube episode coverage map (`reference/youtube-episode-coverage-map-2026-08-27.md`).
-Deliberately OPEN, as owner decisions: §A11 widened (standard names for the bottom
-container AND its checks tab, plus the right-dock fork), §A17 (the "Promise" word
-split, which gates the canvas badge), §A18 (the File menu's document-scope acts and
-the multi-document model), and the adoption queue — PDF/Word export (§T7), the
-teaser/Premiere-page deliverable (§T8 + the coverage map), the inline-affordance
-family (§T6/T6b), and the coverage map's other candidates. Nothing new was
-authorized: the stop boundary stands as written (ADR 0006). The real-browser suite
-grew 60 → 73 tests with the pass's teleprompter and menus specs.
-
-**Before this window:** PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131) ·
+**Before this window:** OWNER LIVE-REVIEW PASS — EIGHT UNITS (ADRs 0132–0134, 0091
+addendum) · PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131) ·
 A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126) ·
 PERFORMANCE & RESILIENCE UNITS 1–4 + PHASE ADOPTED/GROUNDED (ADRs 0127–0131) ·
 A11Y-HARDENING UNIT 4 + UNIT 1 ADDENDUM (ADRs 0126, 0123) · A11Y-HARDENING UNITS 1–2 (ADRs 0123–0124) · A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·

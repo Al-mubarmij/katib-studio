@@ -47,6 +47,7 @@ import {
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { type BuiltContextMenu } from '../ContextMenu'
+import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
@@ -56,10 +57,13 @@ import { TeleprompterLens } from '../TeleprompterLens'
 import { PreviewLens } from '../PreviewLens'
 import {
   useProseCanvas,
+  type AtMenuOpen,
   type CanvasBodySelection,
   type CanvasChangeMeta,
   type CanvasSelectionSpan,
 } from './useProseCanvas'
+import { AtMenu } from './AtMenu'
+import { type AtMenuBox } from './atTrigger'
 import { FormattingToolbar } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
 import {
@@ -121,6 +125,13 @@ interface ProseCanvasProps {
    * narrow-width "More actions" collapse.
    */
   toolbarOverflow?: () => BuiltContextMenu
+  /**
+   * The "@" menu's rows (ADR 0145), resolved by the shell from the same registry: the
+   * sources this document has, and the marking acts. Typing `@` at the start of a word
+   * in the script opens them at the caret. Optional — without it the trigger simply
+   * never opens anything and `@` is an ordinary character.
+   */
+  atMenu?: () => BuiltContextMenu
   /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
@@ -230,6 +241,7 @@ export function ProseCanvas({
   onAddComment,
   onLinkSourcePassage,
   toolbarOverflow,
+  atMenu,
   manuscriptHidden,
   onSelectSection,
   onAddSection,
@@ -579,6 +591,14 @@ export function ProseCanvas({
     setLastSwatch((current) => ({ ...current, [kind]: id }))
   }, [])
 
+  /**
+   * THE "@" MENU (ADR 0145). Three pieces meet here and nowhere else: the plugin's own
+   * small box (how an open menu answers a navigation key while the caret stays in the
+   * writing), the live trigger the engine pushes up, and the rows the shell resolves.
+   */
+  const atMenuBox = useRef<AtMenuBox>({ onKey: null })
+  const [atMenuOpen, setAtMenuOpen] = useState<AtMenuOpen | null>(null)
+
   const {
     mountRef,
     focusSection,
@@ -588,6 +608,8 @@ export function ProseCanvas({
     focusBodyRange,
     placeCaretNear,
     toggleMark,
+    takeAtMenu,
+    leaveAtMenu,
   } = useProseCanvas({
     doc: source,
     marker,
@@ -597,6 +619,8 @@ export function ProseCanvas({
     onBodySelectionChange: handleBodySelectionChange,
     onSelectionSpanChange: handleSelectionSpanChange,
     onActiveMarksChange: setActiveMarkList,
+    atMenu: atMenuBox.current,
+    onAtMenuChange: setAtMenuOpen,
     // The caret lands in the writing when a document opens — unless the manuscript is
     // not what is on screen, in which case there is nothing to land in yet.
     autoFocus: !manuscriptHidden,
@@ -613,6 +637,32 @@ export function ProseCanvas({
   useEffect(() => {
     focusSectionRef.current = focusSection
   }, [focusSection])
+
+  /**
+   * The manuscript's own editable element, looked up only while the "@" menu is open —
+   * it is what wears the combobox ARIA for that stretch (ADR 0145). ProseMirror owns
+   * that node, so it is found rather than rendered.
+   */
+  const [editorEl, setEditorEl] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!atMenuOpen) return
+    const el = mountRef.current?.querySelector<HTMLElement>('.ProseMirror') ?? null
+    setEditorEl((previous) => (previous === el ? previous : el))
+  }, [atMenuOpen, mountRef])
+
+  /**
+   * A row was chosen. The typed `@` and its filter come OUT of the writing first — they
+   * were a way of reaching a command, never words in the script — and only then does the
+   * command run, against a document that reads as if they had never been typed. If no
+   * menu was really open (a stale click), nothing runs at all.
+   */
+  const chooseAtMenuRow = useCallback(
+    (item: MenuBarAction) => {
+      if (!takeAtMenu()) return
+      item.run()
+    },
+    [takeAtMenu],
+  )
 
   // File ▸ Rename… has to reach the title, and only the canvas can put a selection in
   // the document. Handed up while this canvas is on screen, taken back when it goes.
@@ -780,6 +830,20 @@ export function ProseCanvas({
           bar sits in its own reserved slot under the ribbon without ever displacing it. */}
       {banner}
       {findBar}
+      {/* THE "@" MENU (ADR 0145) — a caret-anchored list, portalled onto the body by the
+          component itself, so nothing about the manuscript's own layout has to make room
+          for it. It renders only when the shell handed rows down and only over live
+          writing: under a read lens or a project view there is no caret to hang from. */}
+      {atMenu && !lensOn && !manuscriptHidden ? (
+        <AtMenu
+          open={atMenuOpen}
+          build={atMenu}
+          box={atMenuBox.current}
+          editorEl={editorEl}
+          onChoose={chooseAtMenuRow}
+          onDismiss={leaveAtMenu}
+        />
+      ) : null}
       {/* Not a control: this places the caret when the writer clicks the page's empty
           margin, resolved by ProseMirror itself (ADR 0028's smooth-page contract). The
           keyboard equivalent is the caret, already inside the editable region. */}

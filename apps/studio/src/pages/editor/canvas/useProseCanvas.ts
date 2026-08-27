@@ -49,6 +49,12 @@ import { type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
+import {
+  atMenuTrigger,
+  cancelTransaction,
+  commitTransaction,
+  type AtMenuBox,
+} from './atTrigger'
 import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
@@ -128,6 +134,30 @@ export interface ProseCanvasWiring {
   onHistoryUndo: () => void
   /** Route native editing-history gestures through the same app-wide redo command. */
   onHistoryRedo: () => void
+  /**
+   * The "@" menu's own small box (ADR 0145) — the way the open menu answers a
+   * navigation key while the caret stays in the writing. Same idiom as `chrome`: the
+   * page updates it in place, the plugin reads it.
+   */
+  atMenu?: AtMenuBox
+  /**
+   * The "@" menu opened, moved or closed. Pushed, not pulled, for the same reason
+   * `onActiveMarksChange` is: the answer changes on a keystroke that does not move the
+   * selection, so a page watching the selection would draw the wrong thing.
+   */
+  onAtMenuChange?: (open: AtMenuOpen | null) => void
+}
+
+/** An open "@" menu, as the page needs it: what to filter by, and where to draw. */
+export interface AtMenuOpen {
+  /** What the writer has typed after the `@`. */
+  query: string
+  /**
+   * The `@` character's own box in VIEWPORT coordinates — the menu hangs from the
+   * trigger, not from the moving caret, so it does not crawl sideways as the writer
+   * types (Google Docs' and Notion's shared behaviour).
+   */
+  caret: { left: number; top: number; bottom: number }
 }
 
 /** Why a changed canvas document is coming back through the provider seam. */
@@ -296,6 +326,14 @@ export interface ProseCanvasHandle {
    * keeps its own spans over its own string, so there is nothing for a boundary to break.
    */
   toggleMark: (kind: TextMarkKind, value?: string) => void
+  /**
+   * The "@" menu was used (ADR 0145): take the typed `@` and its filter back out of the
+   * writing, and close. True when there really was a menu open — the page runs the
+   * chosen command only then, so a stale click can never fire one.
+   */
+  takeAtMenu: () => boolean
+  /** The "@" menu was dismissed: close and leave the typed characters exactly as they are. */
+  leaveAtMenu: () => void
 }
 
 export interface CanvasBodySelection {
@@ -512,6 +550,38 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     report(marks)
   }, [])
 
+  /**
+   * The "@" menu's own push (ADR 0145). Same discipline as `publishActiveMarks` above —
+   * a signature so ordinary typing outside a trigger costs no render — with the caret's
+   * geometry read from `coordsAtPos`, ProseMirror's own answer to "where on screen is
+   * this position", which is the only thing that knows where an RTL caret really sits.
+   */
+  const atMenuSignature = useRef<string | null>(null)
+  const publishAtMenu = useCallback(() => {
+    const report = wiringRef.current.onAtMenuChange
+    if (!report) return
+    const view = viewRef.current
+    const trigger = view ? atMenuTrigger(view.state) : null
+    const signature = trigger ? `${trigger.from}:${trigger.to}:${trigger.query}` : null
+    if (signature === atMenuSignature.current) return
+    atMenuSignature.current = signature
+    if (!view || !trigger) {
+      report(null)
+      return
+    }
+    // jsdom has no layout, so `coordsAtPos` can throw there; a menu with nowhere to
+    // hang is simply not opened rather than taking the page down with it.
+    let caret: { left: number; top: number; bottom: number }
+    try {
+      const at = view.coordsAtPos(trigger.from)
+      caret = { left: at.left, top: at.top, bottom: at.bottom }
+    } catch {
+      report(null)
+      return
+    }
+    report({ query: trigger.query, caret })
+  }, [])
+
   const publishSectionElements = useCallback(() => {
     const view = viewRef.current
     const register = wiringRef.current.registerSection
@@ -539,7 +609,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const view = new EditorView(mount, {
       state: EditorState.create({
         doc: docToProse(source, { marker: wiringRef.current.marker }),
-        plugins: canvasPlugins(chromeBox),
+        plugins: canvasPlugins(chromeBox, wiringRef.current.atMenu),
       }),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
@@ -595,6 +665,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         // caret now is. Every route that can change the answer lands here: typing, a
         // click, ⌘B, an undo, and the patch effect's own dispatch.
         publishActiveMarks()
+        // And the "@" menu, for exactly the same reason and by the same route: it is a
+        // fact about the caret and the text just before it (ADR 0145).
+        publishAtMenu()
       },
     })
 
@@ -632,8 +705,18 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // that no longer exists.
       publishHistory()
       wiringRef.current.onBodySelectionChange?.(null)
+      // A menu cannot outlive the page it was hanging over.
+      atMenuSignature.current = null
+      wiringRef.current.onAtMenuChange?.(null)
     }
-  }, [mountKey, publishSectionElements, publishHistory, publishBodySelection, publishActiveMarks])
+  }, [
+    mountKey,
+    publishSectionElements,
+    publishHistory,
+    publishBodySelection,
+    publishActiveMarks,
+    publishAtMenu,
+  ])
 
   // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
   // a section added, removed or moved, an undo of any of those). Bring the change in
@@ -768,6 +851,34 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (!atCaret) view.focus()
   }, [])
 
+  /**
+   * The two ways an open "@" menu ends (ADR 0145).
+   *
+   * `take` removes the typed `@` and its filter — the characters were a way of reaching
+   * a command, never words in the script — and returns true when there was something to
+   * remove, so the page only runs the chosen command on a menu that was really open.
+   * `leave` closes and touches nothing, which is Escape and the literal-`@` route.
+   *
+   * Both put the keyboard back in the writing: the menu never held it (that is what an
+   * inline menu is), but a mouse click on a row can still have moved it.
+   */
+  const takeAtMenu = useCallback((): boolean => {
+    const view = viewRef.current
+    if (!view) return false
+    const trigger = atMenuTrigger(view.state)
+    if (!trigger) return false
+    view.dispatch(commitTransaction(view.state, trigger))
+    view.focus()
+    return true
+  }, [])
+
+  const leaveAtMenu = useCallback(() => {
+    const view = viewRef.current
+    if (!view) return
+    if (atMenuTrigger(view.state)) view.dispatch(cancelTransaction(view.state))
+    view.focus()
+  }, [])
+
   return {
     mountRef,
     focusSection,
@@ -777,6 +888,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     focusBodyRange,
     placeCaretNear,
     toggleMark,
+    takeAtMenu,
+    leaveAtMenu,
   }
 }
 

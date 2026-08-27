@@ -156,6 +156,12 @@ const CENSUS: readonly string[] = [
   // Toolbar/Overflow pattern for the narrow-width "More actions" kebab (icon-systems
   // corpus entry, G12 section).
   'pages/editor/canvas/FormattingToolbar.tsx',
+  // The "@" menu (ADR 0145) — outside the suffix net, declared here because it is a new
+  // writer-facing surface: Google Docs' own caret-anchored `@` list, the one prose-tool
+  // instance of this trigger found anywhere, with Notion's confirmed trigger/filter/
+  // Escape conventions and the APG combobox-with-listbox contract the same corpus entry
+  // names as the only applicable accessibility pattern.
+  'pages/editor/canvas/AtMenu.tsx',
 ]
 
 /**
