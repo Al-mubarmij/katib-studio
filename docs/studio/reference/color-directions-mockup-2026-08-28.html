@@ -1,0 +1,238 @@
+<!doctype html>
+<!--
+  Colour-direction mockup for the owner (register row 65, 2026-08-28).
+  Three dark-mode frames side by side: TODAY's shipped Ink values (transcribed from
+  packages/ui/src/tokens/warraq.css + packages/ui/src/base.css, exact), then two
+  proposed directions whose values are a SKETCH to judge direction by — the real
+  values are authored in the token pass and must pass colorContrast.test.ts before
+  anything ships. Grounding: research/color-palettes-for-professional-creative-tools.md
+  (directions D+A and C). Same precedent as reference/panel-depth-mockup-2026-08-19.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark-mode colour directions</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #222120; color: #EDEAE4;
+    font: 14px/1.5 -apple-system, "Segoe UI", sans-serif;
+    padding: 28px 24px 40px;
+  }
+  h1 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  .sub { color: #A39D93; margin-bottom: 24px; max-width: 68em; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .col { flex: 1 1 320px; max-width: 400px; }
+  .col h2 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .col .desc { font-size: 12.5px; color: #A39D93; margin-bottom: 10px; min-height: 3.6em; }
+
+  /* ── the mini app window ─────────────────────────────────────────── */
+  .app {
+    background: var(--ground);
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+    font-size: 11.5px; color: var(--text);
+  }
+  .menubar {
+    background: var(--panel); color: var(--text2);
+    padding: 6px 12px; display: flex; gap: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+  }
+  .projectbar {
+    background: var(--panel); padding: 7px 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .projectbar b { font-weight: 600; font-size: 12px; }
+  .btn {
+    background: var(--accent); color: var(--onaccent);
+    border-radius: 5px; padding: 3.5px 11px; font-weight: 600; font-size: 11px;
+  }
+  .cols { display: flex; }
+  .nav {
+    width: 31%; background: var(--panel); padding: 8px 0;
+    border-inline-end: 1px solid var(--line); min-height: 218px;
+  }
+  .nav div { padding: 4.5px 12px; color: var(--text2); }
+  .nav .on {
+    background: color-mix(in oklab, var(--accent) 16%, var(--panel));
+    color: var(--text);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .canvas { flex: 1; background: var(--page); padding: 14px 16px; }
+  .canvas h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15.5px; font-weight: 600; margin-bottom: 7px;
+  }
+  .canvas p { color: var(--text); margin-bottom: 6px; font-family: Georgia, serif; font-size: 12px; }
+  .canvas p.muted { color: var(--text2); }
+  .canvas .ar { direction: rtl; text-align: right; }
+  .canvas a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .side {
+    width: 30%; background: var(--panel); padding: 10px;
+    border-inline-start: 1px solid var(--line);
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 9px;
+  }
+  .card .k { color: var(--text3); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .card .v { margin: 1px 0 7px; }
+  .chip {
+    display: inline-block; border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 99px; padding: 1px 9px; font-size: 10px;
+  }
+  .status {
+    background: var(--panel); border-top: 1px solid var(--line);
+    padding: 5.5px 12px; display: flex; gap: 10px; align-items: center;
+    color: var(--text3); font-size: 10.5px;
+  }
+  .dot { width: 13px; height: 13px; border-radius: 3.5px; background: var(--text3); opacity: 0.75; }
+  .dot.on { background: var(--accent); opacity: 1; box-shadow: 0 0 0 3.5px color-mix(in oklab, var(--accent) 22%, var(--panel)); }
+  .grow { flex: 1; }
+
+  /* ── swatches ────────────────────────────────────────────────────── */
+  .sw { display: flex; gap: 6px; margin-top: 10px; }
+  .sw div { flex: 1; border-radius: 5px; padding: 24px 0 3px 6px; font-size: 9px; color: #999; border: 1px solid rgb(255 255 255 / 0.08); }
+  .note { margin-top: 26px; color: #A39D93; font-size: 12.5px; max-width: 68em; }
+
+  /* ── the three palettes ──────────────────────────────────────────── */
+  .today {
+    --ground: #0d0e11; --page: #15161A; --panel: #232630; --card: #1C1E24;
+    --line: rgb(255 255 255 / 0.14);
+    --text: #ECE8DE; --text2: #A8A398; --text3: #97938C;
+    --accent: #E08A72; --onaccent: #0B1214;
+  }
+  .rich {
+    --ground: #0B0A09; --page: #131110; --panel: #1B1815; --card: #232019;
+    --line: rgb(255 244 230 / 0.13);
+    --text: #F1EBDF; --text2: #B3A996; --text3: #9A8F7C;
+    --accent: #E2603B; --onaccent: #140B08;
+  }
+  .mono {
+    --ground: #08090A; --page: #0F1011; --panel: #16171A; --card: #1B1D21;
+    --line: rgb(255 255 255 / 0.11);
+    --text: #EDEEF0; --text2: #9BA0A6; --text3: #7F848B;
+    --accent: #E8552B; --onaccent: #120705;
+  }
+</style>
+</head>
+<body>
+  <h1>Dark mode — today, and two directions</h1>
+  <p class="sub">Same screen three times. The left one is the app today, exact shipped values. The other two are sketches to judge the <em>direction</em> — final values get authored properly and must pass the contrast checks before anything ships.</p>
+
+  <div class="row">
+
+    <div class="col">
+      <h2>1 · Today</h2>
+      <p class="desc">Cool mid-grey. The background, panels and cards sit only a few points apart, so it reads as one flat sheet — this is the "pale grey".</p>
+      <div class="app today">
+        <div class="menubar"><span>File</span><span>Edit</span><span>Insert</span><span>View</span><span>Tools</span></div>
+        <div class="projectbar"><b>The Reactor Episode</b><span class="btn">Hand off</span></div>
+        <div class="cols">
+          <div class="nav">
+            <div>Brief</div><div class="on">Script</div><div>Packaging</div><div>Deliverables</div><div>Materials</div>
+          </div>
+          <div class="canvas">
+            <h3>The reactor was running</h3>
+            <p>Then it stopped, and nobody in the control room knew why.</p>
+            <p class="ar">توقّف المفاعل فجأة، ولم يعرف أحد السبب.</p>
+            <p class="muted">Linked to <a href="#">the incident report</a>.</p>
+          </div>
+          <div class="side">
+            <div class="card">
+              <div class="k">Section</div>
+              <div class="v">Hook · 48 words</div>
+              <span class="chip">Short</span>
+            </div>
+          </div>
+        </div>
+        <div class="status"><div class="dot"></div><div class="dot"></div><div class="dot on"></div><div class="dot"></div><span class="grow"></span><span>≈ 8 min</span></div>
+      </div>
+      <div class="sw">
+        <div style="background:#0d0e11">0D0E11</div>
+        <div style="background:#15161A">15161A</div>
+        <div style="background:#1C1E24">1C1E24</div>
+        <div style="background:#232630">232630</div>
+        <div style="background:#E08A72;color:#3a1a10">E08A72</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>2 · Near-black, warm and rich — recommended</h2>
+      <p class="desc">Same identity, done properly: the background drops to near-black, every layer is a clear step apart, the greys are tinted warm to match the paper-and-terracotta character, and the accent gets deeper and stronger.</p>
+      <div class="app rich">
+        <div class="menubar"><span>File</span><span>Edit</span><span>Insert</span><span>View</span><span>Tools</span></div>
+        <div class="projectbar"><b>The Reactor Episode</b><span class="btn">Hand off</span></div>
+        <div class="cols">
+          <div class="nav">
+            <div>Brief</div><div class="on">Script</div><div>Packaging</div><div>Deliverables</div><div>Materials</div>
+          </div>
+          <div class="canvas">
+            <h3>The reactor was running</h3>
+            <p>Then it stopped, and nobody in the control room knew why.</p>
+            <p class="ar">توقّف المفاعل فجأة، ولم يعرف أحد السبب.</p>
+            <p class="muted">Linked to <a href="#">the incident report</a>.</p>
+          </div>
+          <div class="side">
+            <div class="card">
+              <div class="k">Section</div>
+              <div class="v">Hook · 48 words</div>
+              <span class="chip">Short</span>
+            </div>
+          </div>
+        </div>
+        <div class="status"><div class="dot"></div><div class="dot"></div><div class="dot on"></div><div class="dot"></div><span class="grow"></span><span>≈ 8 min</span></div>
+      </div>
+      <div class="sw">
+        <div style="background:#0B0A09">0B0A09</div>
+        <div style="background:#131110">131110</div>
+        <div style="background:#1B1815">1B1815</div>
+        <div style="background:#232019">232019</div>
+        <div style="background:#E2603B;color:#3a140a">E2603B</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>3 · The big swing — cool near-black, one loud accent</h2>
+      <p class="desc">The Linear-style identity change: cold near-black, plain greys, and the accent as the single vivid thing on screen. Sharper and more "tech", less "warm literary studio".</p>
+      <div class="app mono">
+        <div class="menubar"><span>File</span><span>Edit</span><span>Insert</span><span>View</span><span>Tools</span></div>
+        <div class="projectbar"><b>The Reactor Episode</b><span class="btn">Hand off</span></div>
+        <div class="cols">
+          <div class="nav">
+            <div>Brief</div><div class="on">Script</div><div>Packaging</div><div>Deliverables</div><div>Materials</div>
+          </div>
+          <div class="canvas">
+            <h3>The reactor was running</h3>
+            <p>Then it stopped, and nobody in the control room knew why.</p>
+            <p class="ar">توقّف المفاعل فجأة، ولم يعرف أحد السبب.</p>
+            <p class="muted">Linked to <a href="#">the incident report</a>.</p>
+          </div>
+          <div class="side">
+            <div class="card">
+              <div class="k">Section</div>
+              <div class="v">Hook · 48 words</div>
+              <span class="chip">Short</span>
+            </div>
+          </div>
+        </div>
+        <div class="status"><div class="dot"></div><div class="dot"></div><div class="dot on"></div><div class="dot"></div><span class="grow"></span><span>≈ 8 min</span></div>
+      </div>
+      <div class="sw">
+        <div style="background:#08090A">08090A</div>
+        <div style="background:#0F1011">0F1011</div>
+        <div style="background:#16171A">16171A</div>
+        <div style="background:#1B1D21">1B1D21</div>
+        <div style="background:#E8552B;color:#3a1005">E8552B</div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="note"><b>What to look at:</b> whether the screen reads as surfaces sitting on top of each other (panels off the background, cards off the panels), and whether the orange reads as <em>the</em> colour of the app instead of a faded tint. Light mode gets the same treatment on its own terms — cream layers pulled apart, same accent story — once you pick a dark direction.</p>
+</body>
+</html>
