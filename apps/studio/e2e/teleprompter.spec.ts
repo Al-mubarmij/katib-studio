@@ -161,7 +161,7 @@ test('an empty script greys Play with its reason instead of a silent no-op', asy
 
   // The reason is read the way a person reads it: hover, and wait out the delay.
   await play.hover()
-  await expect(page.locator('.w-tooltip')).toHaveText('Nothing to read.', {
+  await expect(page.locator('.w-tooltip')).toHaveText('Nothing to read yet.', {
     timeout: 2_000,
   })
 

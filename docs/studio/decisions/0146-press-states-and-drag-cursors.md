@@ -55,7 +55,8 @@ Three tokens, the `--w-motion-*` shape — named once, consumed by every `:activ
   rows. It is the studio's existing pressed idiom (the skim toggle, the match-case
   button and every `aria-pressed` control already wear this tint), which is also what
   keeps it distinct from the `--w-surface-sunken` hover ground — the failure the audit
-  named. It is also what a native menu row's activation flash looks like.
+  named. It is also what a native menu row's activation flash looks like. *("Every
+  `aria-pressed` control" was an overstatement — see the correction note below.)*
 - `--w-press-line: var(--w-accent-nile-hover)` — the pressed strength of an accent-lit
   seam. One consumer today: the splitter's seam, whose hover lights the accent and
   whose held state now deepens it one step, using the accent's own already-shipped
@@ -179,3 +180,25 @@ above.
 - The press tokens' values are starting points sourced from the studio's own shipped
   precedents; if a real look-pass wants a different depth, the change is one token,
   which is the point of the family.
+
+## Correction note — 2026-08-27 (row-27 audit): the pressed precedent was overstated
+
+This ADR says the accent tint is "the pressed idiom the app's `aria-pressed` controls
+already wear." That names ONE user too many: **two pressed idioms ship**, and the
+tint is the smaller one. The status-bar and lanes toggles (and the find bar's toggles
+and chips) wear the accent tint — but the more numerous pre-existing `aria-pressed`
+controls (`.pc-format-btn` in `canvas.css`, `.pv-play`/`.pv-cc`/`.pv-full`/`.pv-layer`
+in `preview.css`, `.tp-play` and `.tp-layer` in `teleprompter.css`) wear
+`--w-surface-sunken` plus a 1px inset border, under `canvas.css`'s own comment: a
+filled key, "legible with no colour perception at all" (Warraq law 12 §2.3).
+
+The choice itself stands, now for the honest reason rather than the inflated one:
+`--w-press-surface` reuses the accent-tint idiom because its consumers are the
+MOMENTARY `:active` case, and the filled-key rule binds STANDING state — a toggle
+that must stay legible as "on" long after the finger leaves. A momentary press is
+released the instant it is seen, is accompanied by the click itself, and (for the
+discrete controls) rides the 1px down-stroke that carries the cue without hue anyway
+— so the colorblind-legibility law for persistent toggles does not bind it, and the
+tint keeps pressed distinct from the sunken hover ground, which was this unit's whole
+point. No code changes under this note; the record's claim shrinks to what the
+stylesheets really show.

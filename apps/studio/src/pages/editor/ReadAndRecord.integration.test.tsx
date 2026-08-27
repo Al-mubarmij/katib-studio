@@ -293,7 +293,8 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
   it('says so plainly when there is nothing to read, and Play greys with the same reason', async () => {
     await openScript()
     // A seeded script starts with titled but EMPTY sections, and a title is a cue the
-    // prompter still shows. Clear both and the lens has genuinely nothing.
+    // prompter still shows. Clear both — the ROLES stay, and a role is a cue too
+    // (`autocueBlocks` falls back to it), so the lens still has its four real blocks.
     for (const section of studio().activeDocument!.sections) {
       act(() => studio().editSection(section.id, { title: '', body: '' }))
     }
@@ -310,6 +311,19 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     act(() => play.click())
     expect(host?.querySelector('.tp-countdown')).toBeNull()
     expect(button('Play').getAttribute('aria-pressed')).toBe('false')
+    // The counter stays HONEST while cue headers exist (2026-08-27 audit): with roles
+    // intact there really are four sections of cues, so it says so — the "Section 0 of
+    // 0" clamp does NOT cover this state, whatever its first record claimed (ADR 0004).
+    expect(q('.tp-section-count').textContent).toBe('Section 1 of 4')
+    // Only when the roles come off too does the last cue disappear — `autocueBlocks`
+    // skips a section with no title, no role and no held-beat cues — and THAT is the
+    // state the clamp exists for: zero blocks reads "Section 0 of 0", never a first
+    // section that does not exist.
+    for (const section of studio().activeDocument!.sections) {
+      act(() => studio().setSectionRole(section.id, null))
+    }
+    expect(q('.tp-section-count').textContent).toBe('Section 0 of 0')
+    expect(button('Play').getAttribute('aria-disabled')).toBe('true')
   })
 
   it('leaves the lens and lands in the writing when a cue is pressed', async () => {

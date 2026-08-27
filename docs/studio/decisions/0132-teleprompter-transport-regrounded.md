@@ -213,7 +213,8 @@ and the keyboard path was the live silent one.
    new defect: the Next-section button disables when there is nothing to read (a
    cues-only page would otherwise show an armed but dead control), and the section
    counter clamps so an empty script reads "Section 0 of 0", never a first section
-   that does not exist (ADR 0004).
+   that does not exist (ADR 0004). *(This sentence's reach was overstated — see
+   addendum 5.)*
 3. The `distance <= 0 || seconds <= 0` bail STAYS in the play loop as belt and braces,
    with a comment saying it should now be unreachable and why.
 4. The defensive arithmetic pin (§Q3e): `teleprompterView.test.ts` fixes that zero
@@ -230,3 +231,32 @@ arms the same control. The jsdom half lives in `ReadAndRecord.integration.test.t
 so the per-commit gate holds the greyed state too. No new guard rows: no new word
 (`vocabulary`), no new pattern (`patterns` — another consumer of an existing one), no
 new surface (`precedents`), per §Q3d.
+
+## Addendum 5 — 2026-08-27: addendum 4's counter claim audited and corrected (row 27)
+
+The same-day audit of addendum 4 (the row-27 discipline: audit what just shipped,
+correct it on the record — the shape addendum 2 used for G4(i)) found its §2 claim
+false for the very scenario the unit was built for. It said the clamp makes "an empty
+script" read "Section 0 of 0". In truth the counter reads zero only when
+`autocueBlocks` returns NO blocks at all, and its skip condition drops a section only
+when title, role AND held-beat cues are all absent (`packages/core/src/export.ts`). A
+fresh seeded long-video project — the e2e test's own scenario — has four titled
+sections (Hook / Context / Payoff beat / CTA) with zero words, so the prompter shows
+their real cue headers and truthfully reads **"Section 1 of 4"** while Play greys on
+zero words. That is the honest count of what is really on the feed (ADR 0004), not a
+defect; the clamp's actual coverage is the all-cues-stripped case — every section's
+title and role cleared, no held beats — where zero blocks read "Section 0 of 0"
+rather than a first section that does not exist.
+
+No behaviour changed under this note: the code was always right, the record and its
+code comment were wrong. Both are corrected, and
+`ReadAndRecord.integration.test.tsx` now pins BOTH states — titles and bodies cleared
+with roles intact reads "Section 1 of 4" with Play greyed; each role then cleared via
+`setSectionRole(id, null)` (the model's own door for taking a role off) reaches zero
+blocks and reads "Section 0 of 0", Play still greyed.
+
+The same audit caught the reason string shipping as a paraphrase: addendum 4 said the
+sentence is "the empty state's own opening words, not a new phrase," but the empty
+state opens "Nothing to read yet." while the tooltip shipped "Nothing to read." The
+code now matches the claim — the reason is the verbatim "Nothing to read yet." (one
+phrase, one meaning), with the e2e tooltip assertion updated to match.

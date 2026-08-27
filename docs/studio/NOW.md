@@ -81,7 +81,9 @@ the loop's bail stays as commented belt-and-braces. The build found the pre-fix 
 was worse than described: the whole transport was hidden, and the still-mounted Space
 shortcut could leave `playing` invisibly stuck on. Red first on all three engines (no
 Play button existed for an empty script), then 12/12 green. Studio tests 1979, core
-1179.
+1179. *Audited per row 27 the same day (ADR 0132 addendum 5): the reason now reads
+the verbatim "Nothing to read yet.", and the "Section 0 of 0" claim was corrected —
+a fresh seeded project honestly reads "Section 1 of 4" while Play greys.*
 
 **2026-08-27 — REGISTER FOUND-ITEM F4's BUILDABLE PIECES SHIPPED: THE PATH SEPARATOR
 SPEAKS, AND THE BACK CONTROL HAS ONE HOME (ADR 0147), gate green, three engines

@@ -1652,6 +1652,12 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   described: the whole transport was hidden behind the empty-state message, and the
   still-mounted Space shortcut could leave `playing` invisibly stuck on. Red first on
   all three engines (no Play button existed for an empty script), then 12/12 green.
+  **Audited per row 27 on 2026-08-27; one divergence and two nits corrected — the
+  counter claim (the "Section 0 of 0" clamp covers only the all-cues-stripped case,
+  not a fresh seeded project, which honestly reads "Section 1 of 4"; ADR 0132
+  addendum 5), the press-idiom record (two pressed idioms ship, not one; ADR 0146
+  correction note), and the verbatim reason (the tooltip now really says "Nothing to
+  read yet.", the empty state's own opening words).**
 - **F4. The back arrow does not mirror for an RTL UI — P3, and it is a STUDIO-WIDE
   CONVENTION call, not one file.** `ProjectBar.tsx:190` renders a literal `←` inside an
   `aria-hidden` span. Unlike `>`, which UAX #9 mirrors by itself (already proved by the

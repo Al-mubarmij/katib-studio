@@ -286,10 +286,11 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // F3 (ADR 0132 addendum 4): with no words there is nothing for Play to pace, so the
   // control greys with its reason instead of flipping on and instantly off — the same
   // enabled-plus-sentence pair every other greyed control carries (ADR 0047). The
-  // sentence is the empty state's own opening words, not a new phrase.
+  // sentence is the empty state's own opening words VERBATIM (the 2026-08-27 audit
+  // caught it shipping as a paraphrase — one phrase, one meaning).
   const playAvailability: ControlAvailability = {
     enabled: !nothingToRead,
-    whyDisabled: 'Nothing to read.',
+    whyDisabled: 'Nothing to read yet.',
   }
 
   // Latest-value mirrors, so the document-level keyboard handler (installed once) and the
@@ -751,8 +752,13 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               <ChevronUpIcon />
             </button>
           </Tooltip>
-          {/* Clamped so an empty script reads "Section 0 of 0", never a first section
-              that does not exist (ADR 0004 — the head now renders in that state). */}
+          {/* Clamped so a script with NO blocks at all reads "Section 0 of 0", never a
+              first section that does not exist (ADR 0004 — the head now renders in that
+              state). That state needs every section stripped of title, role AND held-beat
+              cues (`autocueBlocks`' skip condition); a fresh seeded project keeps its four
+              titled cue headers and counts them honestly — "Section 1 of 4" — while Play
+              greys on zero words (corrected by the 2026-08-27 audit: this comment used to
+              claim the clamp covered the fresh-project case too, which it never did). */}
           <span className="w-meta tp-section-count" aria-live="polite">
             Section {Math.min(currentSection + 1, blocks.length)} of {blocks.length}
           </span>
