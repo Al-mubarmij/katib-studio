@@ -69,6 +69,20 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER FOUND-ITEM F3 CLOSED: AN EMPTY SCRIPT GREYS PLAY WITH ITS
+REASON INSTEAD OF A SILENT NO-OP (ADR 0132 addendum 4), gate green, three engines
+green.** The grounding's arithmetic (§Q3) showed the play loop's silent bail survives
+only for a zero-word script; the narrow "record + test" verdict was weighed and the
+shipped convention won on recorded policy (no silent no-ops, ADR 0047). Both halves
+shipped: the prompter's transport now renders for an empty script with Play
+`aria-disabled` — focusable, reason "Nothing to read." in the shared Tooltip, a press
+starting nothing — and `teleprompterView.test.ts` pins the zero-word arithmetic while
+the loop's bail stays as commented belt-and-braces. The build found the pre-fix truth
+was worse than described: the whole transport was hidden, and the still-mounted Space
+shortcut could leave `playing` invisibly stuck on. Red first on all three engines (no
+Play button existed for an empty script), then 12/12 green. Studio tests 1979, core
+1179.
+
 **2026-08-27 — REGISTER FOUND-ITEM F4's BUILDABLE PIECES SHIPPED: THE PATH SEPARATOR
 SPEAKS, AND THE BACK CONTROL HAS ONE HOME (ADR 0147), gate green, three engines
 green.** ADR 0108's one deferred piece is built: Google's accessible separator form —

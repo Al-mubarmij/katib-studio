@@ -24,6 +24,7 @@ import {
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { type ControlAvailability } from '@/shared/commandFacts'
 import { BasisCard } from '@/shared/BasisCard'
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
@@ -273,6 +274,24 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     [blocks],
   )
 
+  // Nothing to READ, which is not the same as no blocks: a section with a role but no
+  // words still produces a bracketed cue, and a page of cues with no copy under them is
+  // an empty prompter however many headers it has. This is exactly the zero-words state
+  // the play arithmetic bottoms out in (`seconds <= 0` — every prompter line carries at
+  // least one countable token, so "no lines anywhere" and "zero words" are the same
+  // fact), which is why the ONE flag drives both the empty-state message and Play's
+  // greyed state below — they can never disagree.
+  const nothingToRead = blocks.every((block) => block.lines.length === 0)
+
+  // F3 (ADR 0132 addendum 4): with no words there is nothing for Play to pace, so the
+  // control greys with its reason instead of flipping on and instantly off — the same
+  // enabled-plus-sentence pair every other greyed control carries (ADR 0047). The
+  // sentence is the empty state's own opening words, not a new phrase.
+  const playAvailability: ControlAvailability = {
+    enabled: !nothingToRead,
+    whyDisabled: 'Nothing to read.',
+  }
+
   // Latest-value mirrors, so the document-level keyboard handler (installed once) and the
   // per-frame reading walk read current state without re-subscribing. Assigning a ref
   // during render is safe here — these are pure mirrors of state, with no side effect.
@@ -284,12 +303,14 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const settingsOpenRef = useRef(settingsOpen)
   const sectionRef = useRef(0)
   const blocksCountRef = useRef(0)
+  const nothingToReadRef = useRef(nothingToRead)
   playingRef.current = playing
   countdownRef.current = countdown
   countdownEnabledRef.current = countdownEnabled
   settingsOpenRef.current = settingsOpen
   sectionRef.current = currentSection
   blocksCountRef.current = blocks.length
+  nothingToReadRef.current = nothingToRead
 
   /**
    * MEASURE the lens, rather than assert anything about it. Every figure below comes out
@@ -459,6 +480,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     if (!scroller) return
     const distance = scroller.scrollHeight - scroller.clientHeight
     const seconds = tempo > 0 ? (words / tempo) * 60 : 0
+    // Belt and braces, deliberately kept although it should now be unreachable: the
+    // reading-line padding gives any script with words real scroll distance (ADR 0132
+    // §3), and a zero-word script greys Play before this loop can ever start (ADR 0132
+    // addendum 4, register F3) — so nothing left can reach this silent stop.
     if (distance <= 0 || seconds <= 0) {
       setPlaying(false)
       return
@@ -499,6 +524,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // Play/Pause, with the countdown in front of the start when it is enabled. Reads refs so
   // the keyboard handler can share it without re-subscribing.
   const togglePlay = useCallback(() => {
+    // A greyed Play does nothing — its reason is on the control (ADR 0047). One guard
+    // here covers the click AND the Space shortcut, which share this handler; it also
+    // stops the shortcut leaving `playing` stuck on with no scroller mounted.
+    if (nothingToReadRef.current) return
     if (countdownRef.current !== null) {
       setCountdown(null)
       return
@@ -610,18 +639,6 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
 
   if (!activeDocument) return null
 
-  // Nothing to READ, which is not the same as no blocks: a section with a role but no
-  // words still produces a bracketed cue, and a page of cues with no copy under them is
-  // an empty prompter however many headers it has.
-  if (blocks.every((block) => block.lines.length === 0)) {
-    return (
-      <p className="tp-none">
-        Nothing to read yet. The prompter shows the script’s own words, one sentence to a
-        line — write something and it will read through here.
-      </p>
-    )
-  }
-
   const px = sizePxOf(size)
   const measureCh = measureChOf(measureId)
   const lineHeightValue = lineHeightOf(lineSpacingId)
@@ -661,12 +678,21 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             countdown (the second press genuinely cancels the start, register F2), so
             the press-to-stop act stays visible; the numeral is aria-hidden because the
             stage's own role="status" countdown already announces it. */}
-        <Tooltip label={playing || countdown !== null ? 'Pause' : 'Play'}>
+        <Tooltip
+          label={
+            playAvailability.enabled
+              ? playing || countdown !== null
+                ? 'Pause'
+                : 'Play'
+              : playAvailability.whyDisabled
+          }
+        >
           <button
             type="button"
             className="ed-control tp-play"
             aria-pressed={playing || countdown !== null}
             aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
+            aria-disabled={!playAvailability.enabled || undefined}
             onClick={togglePlay}
           >
             {countdown !== null && countdown > 0 ? (
@@ -725,8 +751,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               <ChevronUpIcon />
             </button>
           </Tooltip>
+          {/* Clamped so an empty script reads "Section 0 of 0", never a first section
+              that does not exist (ADR 0004 — the head now renders in that state). */}
           <span className="w-meta tp-section-count" aria-live="polite">
-            Section {currentSection + 1} of {blocks.length}
+            Section {Math.min(currentSection + 1, blocks.length)} of {blocks.length}
           </span>
           <Tooltip label="Next section">
             <button
@@ -734,7 +762,9 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               className="ed-control"
               aria-label="Next section"
               onClick={() => jumpSection(1)}
-              disabled={currentSection >= blocks.length - 1}
+              // With nothing to read there is no page of sections to jump through —
+              // without this, a cues-only script would show an armed but dead control.
+              disabled={nothingToRead || currentSection >= blocks.length - 1}
             >
               <ChevronDownIcon />
             </button>
@@ -888,6 +918,15 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         ) : null}
       </div>
 
+      {/* The reading area: the empty prompter says so in the words it always has —
+          while the transport above stays put with Play greyed for the same reason,
+          the studio's disabled-never-hidden law (ADR 0047; ADR 0132 addendum 4). */}
+      {nothingToRead ? (
+        <p className="tp-none">
+          Nothing to read yet. The prompter shows the script’s own words, one sentence to
+          a line — write something and it will read through here.
+        </p>
+      ) : (
       <div className="tp-stage" data-tp-theme={readingTheme} style={{ fontSize: `${px}px`, maxInlineSize: `${measureCh}ch` }}>
         {/* The cue line and countdown are siblings of the scroll on the non-scrolling
             stage, so they hold their place over the moving text (§2, §4). */}
@@ -952,6 +991,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           ))}
         </div>
       </div>
+      )}
     </div>
   )
 }

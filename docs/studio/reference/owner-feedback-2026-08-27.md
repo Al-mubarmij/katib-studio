@@ -1641,6 +1641,17 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   `distance <= 0` flips playing off with no message (rare in practice — the feed's own
   headers give even one sentence some scroll room — but it is the exact
   control-does-nothing family F4/F6 exist to close). Same home as F2.
+  **► CLOSED 2026-08-27 (ADR 0132 addendum 4), both halves of the grounding's §Q3
+  fork.** The arithmetic settled that the branch survives only for a zero-word script;
+  the narrow "record + defensive test" verdict was weighed and the shipped convention
+  won on recorded policy (this family's own purpose; no silent no-ops, ADR 0047): the
+  transport now renders for an empty script with Play `aria-disabled` — focusable, its
+  reason "Nothing to read." in the shared Tooltip — and a press starts nothing; the
+  loop's bail stays as commented belt-and-braces, and `teleprompterView.test.ts` pins
+  the zero-word arithmetic. The build also found the pre-fix truth was worse than
+  described: the whole transport was hidden behind the empty-state message, and the
+  still-mounted Space shortcut could leave `playing` invisibly stuck on. Red first on
+  all three engines (no Play button existed for an empty script), then 12/12 green.
 - **F4. The back arrow does not mirror for an RTL UI — P3, and it is a STUDIO-WIDE
   CONVENTION call, not one file.** `ProjectBar.tsx:190` renders a literal `←` inside an
   `aria-hidden` span. Unlike `>`, which UAX #9 mirrors by itself (already proved by the

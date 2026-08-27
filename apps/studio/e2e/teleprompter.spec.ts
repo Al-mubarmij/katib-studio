@@ -113,6 +113,8 @@ test('the transport is the icon pair with accessible names', async ({ page }) =>
 
   const play = page.getByRole('button', { name: 'Play', exact: true })
   await expect(play).toBeVisible()
+  // With a real script, Play is armed — the greyed state below is for zero words only.
+  await expect(play).not.toHaveAttribute('aria-disabled', 'true')
   await expect(play.locator('svg')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Restart' })).toBeVisible()
 
@@ -135,4 +137,53 @@ test('the transport is the icon pair with accessible names', async ({ page }) =>
   await page.getByRole('button', { name: 'Restart' }).click()
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   expect(await page.locator('.tp-scroll').evaluate((el) => el.scrollTop)).toBe(0)
+})
+
+test('an empty script greys Play with its reason instead of a silent no-op', async ({
+  page,
+}) => {
+  // Not one word typed: the fresh script has its seeded section slots and nothing to
+  // read. Before this fix (ADR 0132 addendum 4, register F3) the whole transport was
+  // hidden with the empty-state message, and the play loop's own `seconds <= 0` bail
+  // meant a press could only ever flip playing on and instantly off, showing nothing.
+  await newProject(page)
+  await page.getByRole('button', { name: 'Teleprompter' }).click()
+
+  const play = page.getByRole('button', { name: 'Play', exact: true })
+  await expect(play).toBeVisible()
+  await expect(play).toHaveAttribute('aria-disabled', 'true')
+
+  // aria-disabled, never the disabled attribute: the control stays focusable, so the
+  // keyboard can reach the reason too (ADR 0047's own rule — the disabled-vs-aria-
+  // disabled mistake would silently make the button unfocusable).
+  await play.focus()
+  await expect(play).toBeFocused()
+
+  // The reason is read the way a person reads it: hover, and wait out the delay.
+  await play.hover()
+  await expect(page.locator('.w-tooltip')).toHaveText('Nothing to read.', {
+    timeout: 2_000,
+  })
+
+  // Pressing it starts nothing: no countdown, no pressed state, the name still Play.
+  // (force: Playwright's own actionability check refuses aria-disabled controls — the
+  // press is exactly what this proves harmless, so the check is skipped, not the click.)
+  await play.click({ force: true })
+  await page.waitForTimeout(300)
+  await expect(page.locator('.tp-countdown')).toHaveCount(0)
+  await expect(play).toHaveAttribute('aria-pressed', 'false')
+  await expect(play).toBeVisible()
+
+  // The empty prompter still says so in the reading area, as it always has.
+  await expect(page.locator('.tp-none')).toBeVisible()
+
+  // And the moment there are words, the same control arms (the second press on the
+  // rail's Teleprompter button returns to the script — the shipped toggle).
+  await page.getByRole('button', { name: 'Teleprompter' }).click()
+  await typeInCanvas(page, 'Now there is a line to read.')
+  await page.getByRole('button', { name: 'Teleprompter' }).click()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
 })

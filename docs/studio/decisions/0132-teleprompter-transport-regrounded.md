@@ -166,3 +166,67 @@ reads `teleprompter.css` directly (jsdom cannot observe a real transition) and
 asserts both rules use the token pair, no hardcoded `Nms` duration remains anywhere
 in the file, and the token itself really does zero under
 `prefers-reduced-motion: reduce` in `warraq.css`.
+
+## Addendum 4 — 2026-08-27: an empty script greys Play with its reason instead of a silent no-op (register F3)
+
+**The question, and how narrow it had become.** Register found-item F3 named the play
+loop's silent stop: `distance <= 0 || seconds <= 0` flips playing off with no message.
+The grounding pass (`reference/continuation-grounding-2026-08-27.md` §Q3) worked the
+arithmetic through: after §3's reading-line padding, the two pads always sum to exactly
+one box height, so `distance` reduces to the content height itself — and `seconds`
+(`words ÷ tempo × 60`) reaches zero only at zero words. Both halves of the bail bottom
+out ONLY for a script with no words at all. The general short-script case was already
+fixed and e2e-pinned by this ADR.
+
+**The fork, decided on recorded policy, not taste.** §Q3's honest narrow verdict was
+"record it plus a defensive test, no UI change" — an edge this rare arguably needs no
+new affordance. That verdict was weighed and NOT taken alone, for reasons already on
+the record: the register's own F3 row places this in "the exact control-does-nothing
+family F4/F6 exist to close," and the studio's shipped convention for a control that
+cannot currently act is greyed-with-a-reachable-reason, never a silent no-op —
+ADR 0047's `ControlAvailability` pair, the same shape the formatting toolbar's
+Link/Comment buttons and the status bar's view buttons already wear. §Q3c itself named
+this exact cheap follow-up as the answer if the no-silent-no-ops policy governs. It
+does; both halves shipped.
+
+**What the pre-fix state really was — worse than the brief's own description.** The
+build found the truth one step beyond §Q3's arithmetic: for a zero-word script the
+lens's empty-state early return hid the WHOLE transport behind the "Nothing to read
+yet." paragraph — so no click on Play was even possible, against the studio's own
+disabled-never-hidden law. But the lens's document-level keyboard listener stayed
+mounted, so pressing Space ran an invisible 3-2-1 and then left `playing` stuck ON with
+no scroller mounted (the play effect returns without resetting when its ref is null) —
+a silent no-op plus an invisible stuck state. Said plainly: the brief described the
+click flipping playing on and instantly off; the click could not actually be reached,
+and the keyboard path was the live silent one.
+
+**What ships.**
+
+1. The transport head now renders for an empty script too, with Play `aria-disabled`
+   (NEVER the `disabled` attribute — the control stays focusable, ADR 0047's own rule)
+   and the reason "Nothing to read." in the same Tooltip its neighbours use. The
+   sentence is the empty state's own opening words, not a new phrase. A press — click
+   or Space, which share one handler — does nothing but leave the reason reachable.
+   The empty-state paragraph itself is unchanged, now the reading area's body beside
+   the transport rather than a replacement for the whole lens.
+2. Two small consequences of un-hiding the head, each guarded rather than left as a
+   new defect: the Next-section button disables when there is nothing to read (a
+   cues-only page would otherwise show an armed but dead control), and the section
+   counter clamps so an empty script reads "Section 0 of 0", never a first section
+   that does not exist (ADR 0004).
+3. The `distance <= 0 || seconds <= 0` bail STAYS in the play loop as belt and braces,
+   with a comment saying it should now be unreachable and why.
+4. The defensive arithmetic pin (§Q3e): `teleprompterView.test.ts` fixes that zero
+   words is zero seconds at any pace and that the padding identity makes zero content
+   the only zero-distance state — pure arithmetic, no browser.
+
+**Proof, red first.** The new `e2e/teleprompter.spec.ts` test was run against the
+pre-fix bundle and failed on all three engines (the Play button did not exist for an
+empty script — the hidden-transport state above), then passed 12/12 across
+Chromium/Firefox/WebKit after the fix. It asserts, against a genuinely empty script:
+Play visible and `aria-disabled="true"`, still focusable, its reason shown, a forced
+press starting nothing (no countdown, no pressed state) — and that typing one line
+arms the same control. The jsdom half lives in `ReadAndRecord.integration.test.tsx`
+so the per-commit gate holds the greyed state too. No new guard rows: no new word
+(`vocabulary`), no new pattern (`patterns` — another consumer of an existing one), no
+new surface (`precedents`), per §Q3d.

@@ -290,7 +290,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(q('.tp-line .w-mark-bold').textContent).toBe('reactor')
   })
 
-  it('says so plainly when there is nothing to read', async () => {
+  it('says so plainly when there is nothing to read, and Play greys with the same reason', async () => {
     await openScript()
     // A seeded script starts with titled but EMPTY sections, and a title is a cue the
     // prompter still shows. Clear both and the lens has genuinely nothing.
@@ -299,6 +299,17 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     }
     act(() => button('Teleprompter').click())
     expect(q('.tp-none').textContent).toContain('Nothing to read yet')
+    // The transport still renders — disabled, never hidden (ADR 0047; ADR 0132
+    // addendum 4, register F3). Play is aria-disabled (NOT the disabled attribute, so
+    // the keyboard can still reach the reason) and a press starts nothing: no
+    // countdown, no pressed state. The real-browser half (focus, the tooltip's
+    // sentence, the armed state once words exist) is e2e/teleprompter.spec.ts.
+    const play = button('Play')
+    expect(play.getAttribute('aria-disabled')).toBe('true')
+    expect(play.hasAttribute('disabled')).toBe(false)
+    act(() => play.click())
+    expect(host?.querySelector('.tp-countdown')).toBeNull()
+    expect(button('Play').getAttribute('aria-pressed')).toBe('false')
   })
 
   it('leaves the lens and lands in the writing when a cue is pressed', async () => {

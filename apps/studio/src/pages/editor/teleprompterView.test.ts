@@ -70,6 +70,32 @@ describe('the live clock is derived from the same pace, never a second stopwatch
     expect(playSeconds(300, 150, 0)).toBe(0)
   })
 
+  it('a zero-word script has no seconds and no distance — the state the play guard exists for (F3)', () => {
+    // The defensive pin (ADR 0132 addendum 4, register F3). The play loop bails with
+    // `distance <= 0 || seconds <= 0` and stops. Both halves bottom out ONLY at zero
+    // words, and this fixes that arithmetic:
+    //
+    // Seconds: the loop's own expression is `(words / tempo) * 60` — playSeconds
+    // without the factor — so zero words is zero seconds at any real pace.
+    expect(playSeconds(0, 150, 1)).toBe(0)
+    expect(playSeconds(0, 60, 1.5)).toBe(0)
+    // Distance: the reading-line padding (teleprompter.css, ADR 0132 §3) is
+    // `box × lead` before the text and `box × (1 − lead)` after it, so the two pads
+    // ALWAYS sum to exactly one box height — and
+    // `distance = scrollHeight − clientHeight = (content + box) − box = content`.
+    // Zero content is therefore the only way distance reaches zero; any script with
+    // words has real scroll room. That is why Play greys on zero words (the component
+    // gate) and why the loop's bail is belt and braces, not a live code path.
+    const box = 480
+    const lead = box * READING_POSITION
+    const leadOut = box * (1 - READING_POSITION)
+    expect(lead + leadOut).toBeCloseTo(box, 10)
+    // scrollHeight = content + both pads; clientHeight = the box itself.
+    const distanceFor = (contentHeight: number) => contentHeight + lead + leadOut - box
+    expect(distanceFor(0)).toBeCloseTo(0, 10)
+    expect(distanceFor(1)).toBeGreaterThan(0)
+  })
+
   it('elapsed and remaining always sum to the total, whatever the fraction', () => {
     const total = 120
     expect(clockAt(total, 0)).toEqual({ elapsed: 0, remaining: 120 })
