@@ -1,18 +1,23 @@
 /**
  * Katib core — TAKES: stacked alternate versions of a section, and the choose-the-
- * live-one model around them (surface brief 001; roadmap Phase 2; ADR 0008/0011).
+ * live-one model around them (surface brief 001; roadmap Phase 2; ADR 0008/0011;
+ * stable-slot rebuild ADR 0140 addendum, register row 47).
  *
- * The pro analog is a Logic Pro take folder / Final Cut Audition: one section holds
- * several recorded attempts, exactly ONE of them is live in the piece, and the others
- * stay stacked underneath. Flip through them in place and pick.
+ * The pro analog is Final Draft's own Alternate Dialogue: one section holds several
+ * attempts in a fixed order, exactly ONE of them is live in the piece, and Previous/
+ * Next step between them in place without disturbing anything else.
  *
  * The model in one paragraph:
- *  - The LIVE take is simply the section's own `body`. It is never stored here — there
- *    is one copy of the live text and it is the manuscript's.
- *  - Every other take is a stored ALTERNATE: a piece of text plus the anchor it belongs
- *    to. "Add take" files the current body as an alternate and leaves the writer typing
- *    in the live one; picking an alternate swaps the two, so the count never drops and
- *    nothing is ever lost.
+ *  - A section's alternates are one ordered array of stable version SLOTS (`Take`
+ *    objects, creation order, ids that never change) plus the anchor's own `currentId`
+ *    pointer, naming which slot is presently embedded in the section's own `body`.
+ *  - Stepping (`chooseTakeForSection`) moves `currentId` only. If the live body has
+ *    been edited since it was chosen, those edits are written BACK into the slot being
+ *    LEFT — same id, same position — before the pointer moves, so nothing typed is
+ *    lost without minting a new slot or reordering the ones that already exist.
+ *  - "Add take" (`addTakeForSection`) is unchanged in what a writer sees: it files the
+ *    current text as a new, separate slot and leaves the writer typing in the one they
+ *    were already in.
  *  - Removing a take does not delete it: it is flagged `cut` and kept, the same promise
  *    the Cuts tray makes for removed sections.
  *
@@ -22,10 +27,13 @@
  * when the id alone is not enough — a document duplicated or imported with fresh ids,
  * a section rebuilt from a restored version, a crash-recovered draft. `reanchorTakes`
  * runs the whole re-pinning pass and reports, out loud, anything it could not place.
+ * `currentId` sits one level below what `reanchorTakes` decides (which SECTION an
+ * anchor points at) and is untouched by it — the pass only carries the field through.
  *
  * PURE: no clock, no storage, no DOM. Timestamps and ids are injected, so every rule
  * below is deterministic and unit-testable; the app layer (`takesStore.ts`) owns the
- * localStorage side, and the provider owns when the pass runs.
+ * localStorage side, and the provider owns when the pass — and `migrateDocTakes`,
+ * below — runs.
  */
 import { type AnchorBlock } from './anchor'
 import { type Section } from './document'
@@ -55,11 +63,19 @@ export interface Take {
  * RIGHT NOW (null once the section it pointed at is gone), and `text` is that section's
  * heading-plus-prose as of the last successful pin — the needle the matcher searches
  * with when the id is no longer enough.
+ *
+ * `currentId` is the stable-slot pointer (ADR 0140 addendum): the id of the `Take` in
+ * `DocTakes.takes` presently embedded in the section's own body, or `null` when nothing
+ * has ever been filed against this anchor yet — there is no slot to point at. It is set
+ * the first time a step (`chooseTakeForSection`) happens and, once set, is never null
+ * again while the anchor holds at least one kept take (`migrateDocTakes` restores this
+ * for data written before the rebuild).
  */
 export interface TakeAnchor {
   id: string
   sectionId: string | null
   text: string
+  currentId: string | null
 }
 
 /** Everything filed under one document: its anchors and its stored takes. */
@@ -106,9 +122,25 @@ export function anchorForSection(takes: DocTakes, sectionId: string): TakeAnchor
   return takes.anchors.find((a) => a.sectionId === sectionId)
 }
 
-/** The alternates for one anchor, newest first. The live body is NOT among them. */
-export function keptTakesFor(takes: DocTakes, anchorId: string): Take[] {
+/**
+ * Every stable slot filed under one anchor, in stored (creation) order — the array
+ * Previous/Next step through and the ordinal "x of y" counts against. INCLUDES the
+ * slot presently embedded in the section body, when there is one (`anchor.currentId`).
+ */
+export function orderedTakesFor(takes: DocTakes, anchorId: string): Take[] {
   return takes.takes.filter((t) => t.anchorId === anchorId && t.state === 'kept')
+}
+
+/**
+ * The alternates for one anchor, in stored order — EXCLUDING whichever slot is
+ * presently embedded in the section body (`anchor.currentId`). This is the "other
+ * versions" list the switcher's menu and the manuscript's own take count read; when
+ * nothing has ever been filed against this anchor (`currentId` is null), nothing is
+ * excluded, since there is no slot yet to be the live one.
+ */
+export function keptTakesFor(takes: DocTakes, anchorId: string): Take[] {
+  const currentId = takes.anchors.find((a) => a.id === anchorId)?.currentId ?? null
+  return orderedTakesFor(takes, anchorId).filter((t) => t.id !== currentId)
 }
 
 /** The removed takes for one anchor, newest first — kept, never deleted. */
@@ -149,7 +181,7 @@ export function ensureAnchor(
       anchorId: existing.id,
     }
   }
-  const anchor: TakeAnchor = { id: mint(), sectionId: section.id, text }
+  const anchor: TakeAnchor = { id: mint(), sectionId: section.id, text, currentId: null }
   return {
     next: { anchors: [...takes.anchors, anchor], takes: takes.takes },
     anchorId: anchor.id,
@@ -165,11 +197,16 @@ export interface TakeStamp {
 }
 
 /**
- * ADD TAKE — file the section's CURRENT body as an alternate and leave the live one
- * alone, so the writer keeps typing where they were. Two no-ops (both return the same
- * `takes` object, so neither lands an undo step or a store write):
+ * ADD TAKE — file the section's CURRENT body as a new stable slot, appended after
+ * whatever is already filed, and leave the live one alone, so the writer keeps typing
+ * where they were. Writer-visible behaviour is unchanged from before the stable-slot
+ * rebuild (ADR 0140 addendum): it still just "keeps a version and carries on typing" —
+ * only the mechanics underneath changed, from unshifting a recency-ordered entry to
+ * appending a positionally-stable one, so an EXISTING slot's own ordinal never shifts
+ * when a new one is added. Two no-ops (both return the same `takes` object, so neither
+ * lands an undo step or a store write):
  *  - a blank body: there is nothing to keep;
- *  - a body identical to an alternate already filed here: it is already kept.
+ *  - a body identical to a slot already filed here: it is already kept.
  */
 export function addTakeForSection(
   takes: DocTakes,
@@ -179,7 +216,7 @@ export function addTakeForSection(
   const text = section.body
   if (text.trim().length === 0) return takes
   const { next, anchorId } = ensureAnchor(takes, section, stamp.mint)
-  if (keptTakesFor(next, anchorId).some((t) => t.text === text)) return takes
+  if (orderedTakesFor(next, anchorId).some((t) => t.text === text)) return takes
   const take: Take = {
     id: stamp.mint(),
     anchorId,
@@ -188,24 +225,37 @@ export function addTakeForSection(
     createdAt: stamp.now,
     state: 'kept',
   }
-  return { anchors: next.anchors, takes: [take, ...next.takes] }
+  return { anchors: next.anchors, takes: [...next.takes, take] }
 }
 
 /**
- * USE THIS TAKE — the swap. The chosen alternate becomes the section's body, and the
- * body it replaces is filed in its place as an alternate, so the stack keeps every
- * version the writer has made. Returns the new body for the caller to write into the
- * document (this file never touches the document itself), or null when the take is
- * unknown.
+ * USE THIS TAKE — the step/swap (Final Draft's Previous/Next AND its "choose from the
+ * menu" both resolve to this one function; a step is simply a choice of the adjacent
+ * slot). STABLE SLOTS (ADR 0140 addendum): moving to `takeId` changes `currentId`
+ * only — the chosen slot is never re-minted, and no other slot's id or position moves.
+ * Returns the new body for the caller to write into the document (this file never
+ * touches the document itself), or null when the take is unknown.
  *
- * The outgoing body is filed under the SECTION'S OWN anchor, whichever take was
- * chosen. Normally that is the take's own anchor and nothing else moves. It matters
- * for the recovery case: a take whose section is gone can be used in a different
- * section, and it lands properly under that section instead of leaving two anchors
- * arguing over one piece of prose.
+ * What happens to the slot being LEFT depends on whether one exists yet:
+ *  - **`currentId` already points at a real slot** (the ordinary case, after at least
+ *    one earlier step): the writer may have kept typing since it was chosen, so the
+ *    outgoing body is written BACK into that same slot, in place — same id, same
+ *    position — before the pointer moves. This is the fix: nothing is re-filed, so an
+ *    ordinal never stops meaning the same version.
+ *  - **`currentId` is null** (nothing has ever been left from this anchor before): the
+ *    outgoing body is filed as a brand-new slot at the FRONT of this anchor's order —
+ *    exactly what the very first swap always did — so the version that was live keeps
+ *    the position right next to wherever the writer steps from it.
+ *  - **the outgoing body is blank:** nothing is filed either way (write-back removes
+ *    the vacated slot instead of leaving an empty version) — an empty section loses
+ *    nothing by being written over, same promise as before the rebuild.
  *
- * The one thing that is NOT filed is a blank outgoing body: an empty section loses
- * nothing by being written over.
+ * A chosen take may belong to a DIFFERENT anchor than the section it is being used in
+ * (the lost-take recovery case: a take whose section is gone, used in the section
+ * currently selected). It is moved under THIS section's own anchor rather than left
+ * arguing with a different one over the same piece of prose; the anchor it is LEAVING,
+ * if it can no longer claim it as current, is pointed at one of its own remaining
+ * slots instead of a dangling id.
  */
 export function chooseTakeForSection(
   takes: DocTakes,
@@ -216,38 +266,71 @@ export function chooseTakeForSection(
   const target = takes.takes.find((t) => t.id === takeId && t.state === 'kept')
   if (!target) return null
   const { next: withAnchor, anchorId } = ensureAnchor(takes, section, stamp.mint)
+  const currentId = withAnchor.anchors.find((a) => a.id === anchorId)?.currentId ?? null
   const outgoing = section.body
-  const remaining = withAnchor.takes.filter((t) => t.id !== takeId)
-  const parked: Take[] =
-    outgoing.trim().length === 0
-      ? []
-      : [
-          {
-            id: stamp.mint(),
-            anchorId,
-            text: outgoing,
-            preview: takePreview(outgoing),
-            createdAt: stamp.now,
-            state: 'kept',
-          },
-        ]
+  const fromAnchorId = target.anchorId
+
+  let allTakes = withAnchor.takes
+  if (currentId !== null && currentId !== takeId) {
+    allTakes =
+      outgoing.trim().length === 0
+        ? allTakes.filter((t) => t.id !== currentId)
+        : allTakes.map((t) =>
+            t.id === currentId
+              ? { ...t, text: outgoing, preview: takePreview(outgoing), createdAt: stamp.now }
+              : t,
+          )
+  } else if (currentId === null && outgoing.trim().length > 0) {
+    allTakes = [
+      {
+        id: stamp.mint(),
+        anchorId,
+        text: outgoing,
+        preview: takePreview(outgoing),
+        createdAt: stamp.now,
+        state: 'kept',
+      },
+      ...allTakes,
+    ]
+  }
+
+  // The chosen take may belong to a DIFFERENT anchor (a lost take recovered into a
+  // section it never belonged to) — bring it under THIS section's own anchor.
+  if (fromAnchorId !== anchorId) {
+    allTakes = allTakes.map((t) => (t.id === takeId ? { ...t, anchorId } : t))
+  }
+
   // The section's text has just changed wholesale, so re-point its needle at what is
   // live NOW. Without this, the next re-pinning pass would compare the OLD body against
   // the new one and could call a section it is sitting on "lost".
   const text = sectionAnchorText({ title: section.title, body: target.text })
-  const anchors = withAnchor.anchors.map((a) =>
-    a.id === anchorId ? { ...a, sectionId: section.id, text } : a,
-  )
-  return { next: { anchors, takes: [...parked, ...remaining] }, body: target.text }
+  const anchors = withAnchor.anchors.map((a) => {
+    if (a.id === anchorId) return { ...a, currentId: takeId, sectionId: section.id, text }
+    // The anchor the take is LEAVING can no longer claim it as current — point it at
+    // one of its own remaining slots, or null if it now has none. Never a dangling id.
+    if (fromAnchorId !== anchorId && a.id === fromAnchorId && a.currentId === takeId) {
+      const remaining = allTakes.filter((t) => t.anchorId === fromAnchorId && t.state === 'kept')
+      return { ...a, currentId: remaining[0]?.id ?? null }
+    }
+    return a
+  })
+
+  return { next: { anchors, takes: allTakes }, body: target.text }
 }
 
 /**
  * REMOVE A TAKE — flag it `cut`. It leaves the list and keeps its words, exactly like a
- * removed section in the Cuts tray. Same object back when the id is unknown.
+ * removed section in the Cuts tray. Same object back when the id is unknown OR when the
+ * take is the one its own anchor's `currentId` presently points at — the slot embedded
+ * in the live document is never one a writer can cut from underneath themselves; Final
+ * Draft's own "−" only ever removes an ALTERNATE, never the shown one, and this studio
+ * does not build "remove what's live" (flagged, not adopted, in the corpus entry).
  */
 export function cutTake(takes: DocTakes, takeId: string): DocTakes {
   const found = takes.takes.find((t) => t.id === takeId && t.state === 'kept')
   if (!found) return takes
+  const anchor = takes.anchors.find((a) => a.id === found.anchorId)
+  if (anchor?.currentId === takeId) return takes
   return {
     anchors: takes.anchors,
     takes: takes.takes.map((t) => (t.id === takeId ? { ...t, state: 'cut' } : t)),
@@ -313,19 +396,23 @@ export function reanchorTakes(
   const usedSectionIds = new Set<string>()
   const bound = new Map<string, TakeAnchor>()
 
-  // (1) IDENTITY.
+  // (1) IDENTITY. Spreads the original anchor so any field this pass does not decide —
+  // `currentId`, the stable-slot pointer — survives the round trip untouched; it is
+  // decided one level below (which SLOT is current), never by which section an anchor
+  // points at.
   for (const anchor of takes.anchors) {
     if (anchor.sectionId === null) continue
     const section = byId.get(anchor.sectionId)
     if (!section || usedSectionIds.has(section.id)) continue
     usedSectionIds.add(section.id)
-    bound.set(anchor.id, { id: anchor.id, sectionId: section.id, text: sectionAnchorText(section) })
+    bound.set(anchor.id, { ...anchor, sectionId: section.id, text: sectionAnchorText(section) })
   }
   const kept = bound.size
 
   // (2)–(4) The matcher, over the anchors that lost their id and the sections nothing
   // has claimed. One shared implementation with the paragraph-level re-anchoring.
   const looseAnchors = takes.anchors.filter((a) => !bound.has(a.id))
+  const looseById = new Map(looseAnchors.map((a) => [a.id, a]))
   const looseSections = sections.filter((s) => !usedSectionIds.has(s.id))
   const previous: AnchorBlock[] = looseAnchors.map((a) => ({ id: a.id, text: a.text }))
   const { blocks } = reanchorTexts(previous, looseSections.map(sectionAnchorText), mint)
@@ -339,7 +426,9 @@ export function reanchorTakes(
       minted += 1
       return
     }
-    bound.set(block.id, { id: block.id, sectionId: section.id, text: block.text })
+    const original = looseById.get(block.id)
+    if (!original) return
+    bound.set(block.id, { ...original, sectionId: section.id, text: block.text })
   })
   const rebound = bound.size - kept
 
@@ -363,4 +452,59 @@ export function reanchorTakes(
   const next: DocTakes = changed ? { anchors, takes: takes.takes } : takes
 
   return { next, kept, rebound, minted, lost, newlyLost, lostTakeCount }
+}
+
+/**
+ * MIGRATE a pre-rebuild stored `DocTakes` forward to the stable-slot model (ADR 0140
+ * addendum, register row 47). Before this rebuild `currentId` did not exist — the live
+ * body was never stored as a `Take` at all — so data read back from before it shipped
+ * has anchors that may already hold kept takes but no pointer at all. This repairs
+ * exactly that ONE invariant the new model depends on (every anchor with at least one
+ * kept take has a non-null `currentId`) and touches nothing else:
+ *
+ *  - When `sections` still has the anchor's own section, a slot is minted holding
+ *    THAT section's own current body — the live text — inserted at the FRONT of this
+ *    anchor's order (the same position the very first step-away always uses, so
+ *    stepping stays adjacent immediately after migrating) and `currentId` points at it.
+ *    Nothing already filed moves, is renumbered, or is duplicated.
+ *  - When the section cannot be found (the anchor was already orphaned before this
+ *    ever ran, so there is no live body to snapshot), `currentId` points at whichever
+ *    kept take was filed first under the OLD order instead of inventing text that was
+ *    never there.
+ *
+ * IDEMPOTENT and lazy, by design: an anchor whose invariant already holds — `currentId`
+ * is already set, or it has no kept takes at all — is returned completely untouched, so
+ * this is safe to call on every open (`settleTakes`, before `reanchorTakes`) rather than
+ * needing a one-shot "have I migrated yet" flag anywhere.
+ */
+export function migrateDocTakes(takes: DocTakes, sections: Section[], stamp: TakeStamp): DocTakes {
+  const byId = new Map(sections.map((s) => [s.id, s]))
+  let allTakes = takes.takes
+  let anchors = takes.anchors
+  let touched = false
+
+  for (const anchor of takes.anchors) {
+    if (anchor.currentId !== null && anchor.currentId !== undefined) continue
+    const own = allTakes.filter((t) => t.anchorId === anchor.id && t.state === 'kept')
+    if (own.length === 0) continue
+    touched = true
+    const section = anchor.sectionId ? byId.get(anchor.sectionId) : undefined
+    if (section) {
+      const live: Take = {
+        id: stamp.mint(),
+        anchorId: anchor.id,
+        text: section.body,
+        preview: takePreview(section.body),
+        createdAt: stamp.now,
+        state: 'kept',
+      }
+      allTakes = [live, ...allTakes]
+      anchors = anchors.map((a) => (a.id === anchor.id ? { ...a, currentId: live.id } : a))
+    } else {
+      const first = own[0]
+      if (first) anchors = anchors.map((a) => (a.id === anchor.id ? { ...a, currentId: first.id } : a))
+    }
+  }
+
+  return touched ? { anchors, takes: allTakes } : takes
 }

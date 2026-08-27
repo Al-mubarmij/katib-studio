@@ -102,6 +102,7 @@ import {
   markPromisePayoff as markPromisePayoffPure,
   migrateLegacyNotes,
   groupDocumentsByProject,
+  migrateDocTakes,
   projectIdOf,
   projectTypeIdOf,
   reconcileProjectDocumentOrder,
@@ -1541,9 +1542,16 @@ export function StudioProvider({
    * NEVER SILENT: alternates that lost their section this time round produce a sticky
    * error line naming how many, and they stay listed (flagged) in the Takes group —
    * nothing is deleted and nothing is quietly re-pinned somewhere else.
+   *
+   * BEFORE re-pinning, `migrateDocTakes` brings a pre-stable-slot-rebuild save forward
+   * (ADR 0140 addendum): data written before `currentId` existed has kept takes with no
+   * pointer at all, and this is the one place the document's own live sections are
+   * already in hand to mint one from. It is idempotent, so running it on every open
+   * costs nothing once a document has already been migrated once.
    */
   const settleTakes = useCallback((doc: StudioDocument, filed: DocTakes): DocTakes => {
-    const result = reanchorTakes(filed, doc.sections, () => crypto.randomUUID())
+    const migrated = migrateDocTakes(filed, doc.sections, takeStamp())
+    const result = reanchorTakes(migrated, doc.sections, () => crypto.randomUUID())
     if (result.next !== filed) writeTakes(doc.id, result.next)
     if (result.lostTakeCount > 0) {
       setNotice({ kind: 'error', text: lostTakesMessage(result.lostTakeCount), sticky: true })

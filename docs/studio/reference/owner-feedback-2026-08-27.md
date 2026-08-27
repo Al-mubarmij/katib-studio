@@ -1785,6 +1785,20 @@ near-identical shipped control to reuse. The real blocker is DATA, not UI:
 ordered take list with a pointer (spec'd, migration included). **Build handed to
 the next session** (launcher b, queue #3 — data change first).
 
+**► FIXED 2026-08-28 (ADR 0140 addendum).** Data first, exactly as spec'd: stable
+slots in creation order + a `currentId` pointer; stepping moves the pointer only,
+with live edits written back into the slot being left (nothing lost, no id minted);
+`migrateDocTakes` brings pre-rebuild saves forward idempotently and the `.ktb`
+reader tolerant-reads old archives. UI: the chevron pair either side of the "x of y"
+opener, `FindReplaceBar`'s own stepper shape, hover-named, greyed at the ends. Red
+proven at both layers (the old model failed the stepping-stability probe by minting
+an id, as predicted; the switcher pins moved to stable order). Row 53's silent
+Add-take closes with it — the first press now visibly produces the counter. One
+recorded divergence: the RTL chevron mirror follows §B15/ADR 0147's wait-for-a-real-
+RTL-chrome posture rather than §P2's ship-with-it wording; the pair joined §B15's
+flip list. Built by the main session (salvaged from the stopped Sonnet agent per the
+owner's quota directive, finished, gated).
+
 ---
 
 ### 48. Highlights are barely visible in dark mode — P1 — BUG
@@ -2143,7 +2157,9 @@ controls that genuinely cannot say their journey today:
   but nothing confirms it, and the "1 of N" switcher only exists after the first take —
   so the very first press changes nothing visible. Same family as row 6 (the promise
   marks' silent no-op). The fix belongs to the row-47 rebuild; recorded there so it
-  cannot be lost.
+  cannot be lost. **► CLOSED 2026-08-28 with the row-47 rebuild (ADR 0140 addendum):
+  the first press now visibly produces the "1 of 2" counter-and-arrows control, and
+  every later press increments it.**
 
 The rest of the two cards' controls have real journeys, stated in the session answer.
 

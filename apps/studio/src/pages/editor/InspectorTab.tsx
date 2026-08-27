@@ -22,6 +22,7 @@ import {
   heldBeatsForSection,
   formatTwoClocks,
   lostTakes,
+  orderedTakesFor,
   sectionFrontTimeSeconds,
   MAX_TARGET_MINUTES,
   MAX_TARGET_WPM,
@@ -54,7 +55,15 @@ import {
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
-import { ChevronDownIcon, ChevronUpIcon, PencilIcon, PlusIcon, TrashIcon } from '@/shared/icons'
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -87,7 +96,11 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * Beat addendum, for the Held Beats card's own BoundedList adoption (the same "tucked
  * summary plus expand on demand" ADR 0140 already grounds), and to
  * research/icon-systems.md's Held Beats + Takes icon census section, for the card's
- * worded control buttons becoming icon buttons named on hover.
+ * worded control buttons becoming icon buttons named on hover. Extended again (ADR 0140
+ * addendum, register row 47) to research/alternate-versions-and-takes-across-tools.md's
+ * Part 3: the Takes switcher's Previous/Next arrows, Final Draft's own anatomy
+ * transcribed exactly (two first-party sources) rather than the earlier deliberate
+ * omission.
  */
 interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */
@@ -836,21 +849,22 @@ const takeRowLabel = (take: Take): string =>
  * inside the Inspector rather than as a tab of its own (ADR 0013: new selection
  * capabilities arrive as groups here).
  *
- * What a writer sees: how many versions this section has, as one compact "1 of 4"
+ * What a writer sees: how many versions this section has, as one compact "x of y"
  * control, and one action — "Add take" — that keeps the current version and lets them
- * carry on writing over it. Clicking "1 of 4" opens the list: the version in the section
+ * carry on writing over it. Clicking "x of y" opens the list: the version in the section
  * now (ticked), every other version under it, and a way to remove any of them. Choosing
  * one puts it in the section; whatever it replaced joins the stack, so trying an
  * alternative can never cost you the one you had.
  *
- * THE FORM IS FINAL DRAFT'S ALTERNATE DIALOGUE (ADR 0140,
- * research/alternate-versions-and-takes-across-tools.md): an "x of y" indicator that
- * opens a menu of every alternate, rather than the alternates sitting as stacked rows
- * that grow without limit. The versions are ordered newest first with the live body at
- * the head — a take is filed from the body at a moment already past, so the live one is
- * always the newest, and always "1 of N". Final Draft's Previous/Next arrows are NOT
- * here, and the ADR says why: choosing a take re-files the outgoing body as a brand-new
- * take, so there is no stable ordinal to step through.
+ * THE FORM IS FINAL DRAFT'S ALTERNATE DIALOGUE, transcribed in full (ADR 0140, its
+ * register-row-47 addendum, and research/alternate-versions-and-takes-across-tools.md
+ * Part 3): Previous/Next arrows either side of the "x of y" opener, which still opens a
+ * menu of every alternate rather than the alternates sitting as stacked rows that grow
+ * without limit. What made the arrows possible: `packages/core/src/takes.ts` now holds
+ * a section's alternates as one ordered array of STABLE slots plus a `currentId`
+ * pointer, so a step moves the pointer only — no id is minted and nothing reorders
+ * (the "1 of N" indicator's own ordinal used to be hardcoded to 1 for exactly the
+ * opposite reason: every choice re-filed the outgoing body as a brand-new take).
  *
  * Nothing here is ceremonial: every action is one ⌘Z step, removing a take keeps its
  * words, and a section with only one version shows nothing but the button.
@@ -873,8 +887,28 @@ export function TakesGroup({ section }: { section: Section | null }) {
 
   const liveLabel = section ? takePreview(section.body) : ''
   const sectionLabel = section ? section.title.trim() || 'this section' : ''
-  const versionCount = alternates.length + 1
   const chosen = section
+
+  // Stable-slot position (ADR 0140 addendum): the every-slot order INCLUDING whichever
+  // one is presently embedded, and WHERE in it that is. Nothing has ever been left from
+  // this anchor yet (`currentId` null) reads as "position 1", the same "1 of N" the
+  // control has always opened on — Previous/Next simply give it somewhere real to step.
+  const order = anchor ? orderedTakesFor(takes, anchor.id) : []
+  const currentIdx = anchor?.currentId ? order.findIndex((t) => t.id === anchor.currentId) : -1
+  const versionCount = currentIdx === -1 ? order.length + 1 : order.length
+  const position = currentIdx === -1 ? 1 : currentIdx + 1
+  const canStepPrev = position > 1
+  const canStepNext = position < versionCount
+  const stepPrev = () => {
+    if (!chosen || currentIdx <= 0) return
+    const target = order[currentIdx - 1]
+    if (target) chooseTake(chosen.id, target.id)
+  }
+  const stepNext = () => {
+    if (!chosen) return
+    const target = currentIdx === -1 ? order[0] : order[currentIdx + 1]
+    if (target) chooseTake(chosen.id, target.id)
+  }
   /**
    * The menu behind "1 of N". Choosing comes first, with the live version ticked the way
    * any menu marks the option already in force; removing follows a separator, because it
@@ -919,36 +953,66 @@ export function TakesGroup({ section }: { section: Section | null }) {
       {section ? (
         <>
           {alternates.length > 0 && (
-            <Tooltip label="Choose a version">
-              <button
-                type="button"
-                ref={switchRef}
-                className="ed-takes-switch"
-                aria-haspopup="menu"
-                aria-expanded={menuAt !== null}
-                aria-label={`Version 1 of ${versionCount} of ${sectionLabel} — choose which one is in the section`}
-                // The same open/close gesture the library card's ⋯ takes: a second click
-                // on the trigger closes rather than closing-and-reopening in one press.
-                onMouseDown={() => {
-                  if (menuAt !== null) suppressReopen.current = true
-                }}
-                onClick={() => {
-                  if (suppressReopen.current) {
-                    suppressReopen.current = false
-                    return
-                  }
-                  const rect = switchRef.current?.getBoundingClientRect()
-                  if (!rect) return
-                  const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-                  setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-                }}
-              >
-                <span className="w-value ed-takes-of" dir="ltr">
-                  1 of {versionCount}
-                </span>
-                <ChevronDownIcon size={13} />
-              </button>
-            </Tooltip>
+            <>
+              {/* Previous/Next — Final Draft's own Alternate Dialogue arrows either
+                  side of the "x of y" counter (research/alternate-versions-and-
+                  takes-across-tools.md Part 3), the studio's already-shipped
+                  `FindReplaceBar` stepper pair transcribed for a horizontal, in-place
+                  swap rather than a scroll position. RTL mirror obligation: see the
+                  head comment above (OPEN-QUESTIONS §B15, ADR 0147). */}
+              <Tooltip label="Previous version">
+                <button
+                  type="button"
+                  className="ed-find-btn"
+                  aria-label="Previous version"
+                  disabled={!canStepPrev}
+                  onClick={stepPrev}
+                >
+                  <ChevronLeftIcon />
+                </button>
+              </Tooltip>
+              <Tooltip label="Choose a version">
+                <button
+                  type="button"
+                  ref={switchRef}
+                  className="ed-takes-switch"
+                  aria-haspopup="menu"
+                  aria-expanded={menuAt !== null}
+                  aria-label={`Version ${position} of ${versionCount} of ${sectionLabel} — choose which one is in the section`}
+                  // The same open/close gesture the library card's ⋯ takes: a second click
+                  // on the trigger closes rather than closing-and-reopening in one press.
+                  onMouseDown={() => {
+                    if (menuAt !== null) suppressReopen.current = true
+                  }}
+                  onClick={() => {
+                    if (suppressReopen.current) {
+                      suppressReopen.current = false
+                      return
+                    }
+                    const rect = switchRef.current?.getBoundingClientRect()
+                    if (!rect) return
+                    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+                    setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+                  }}
+                >
+                  <span className="w-value ed-takes-of" dir="ltr">
+                    {position} of {versionCount}
+                  </span>
+                  <ChevronDownIcon size={13} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Next version">
+                <button
+                  type="button"
+                  className="ed-find-btn"
+                  aria-label="Next version"
+                  disabled={!canStepNext}
+                  onClick={stepNext}
+                >
+                  <ChevronRightIcon />
+                </button>
+              </Tooltip>
+            </>
           )}
 
           <button

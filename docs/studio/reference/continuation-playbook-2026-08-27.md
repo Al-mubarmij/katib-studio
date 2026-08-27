@@ -405,6 +405,16 @@ evidence outranked a request (direction 4) — lands in its proper home (the reg
 for issues, OPEN-QUESTIONS for owner decisions, the owning ADR for rulings, this list
 for standing directions), never only in chat.
 
+**22. Quota contingency — when the other models are near their cap, NO subagents at
+all** (2026-08-28, later the same day). *"don't launch more subagents, you continue
+the work, as the usage of other models is 99% and also this agent might die midrun,
+but fable is 90% so you can continue."* The main session does research, grounding and
+builds itself; a subagent already running is STOPPED and its worktree salvaged
+(finish the records, run the gate, commit) rather than left to die mid-unit — the
+row-47 takes rebuild landed exactly this way. Condition-scoped: it overrides
+directions 19–20's delegation split only while the cap holds; ask the owner whether
+it has reset before delegating again in a later session.
+
 ---
 
 **SUPERSEDED LAUNCHER NOTE (2026-08-27, evening):** the live launcher is now

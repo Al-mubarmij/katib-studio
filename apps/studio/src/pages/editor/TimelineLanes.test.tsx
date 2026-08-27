@@ -365,7 +365,7 @@ describe('format-driven Timeline lanes', () => {
    */
   describe('Takes lane', () => {
     const takesFor = (sectionId: string, count: number): DocTakes => ({
-      anchors: [{ id: 'anchor', sectionId, text: 'Second\n\nThe payoff arrives.' }],
+      anchors: [{ id: 'anchor', sectionId, text: 'Second\n\nThe payoff arrives.', currentId: null }],
       takes: Array.from({ length: count }, (_, i) => ({
         id: `take-${i}`,
         anchorId: 'anchor',

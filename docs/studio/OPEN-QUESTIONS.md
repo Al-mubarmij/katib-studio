@@ -552,6 +552,12 @@ RTL chrome and asserting the computed transform, with the un-mirrored glyph as t
 failing positive control; and a `patterns.test.ts` classes row naming the mirror
 rule's one home.
 
+**On the flip list so far (each added when its control shipped):** `BackControl`'s
+`←` (ADR 0147), and the Takes switcher's Previous/Next chevron pair
+(`InspectorTab.tsx` `TakesGroup`, ADR 0140 addendum 2026-08-28 — its grounding spec
+§P2 said "do not ship without the mirror"; shipped on THIS row's wait-for-a-real-RTL-
+chrome posture instead, the divergence recorded in the ADR).
+
 ### B14. Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145 (NEW, 2026-08-27)
 
 The `@` menu shipped (register issue 18). Two neighbours did not, each for a stated

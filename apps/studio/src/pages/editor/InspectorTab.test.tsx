@@ -1192,7 +1192,10 @@ describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
     expect(versions[0]!.textContent).toContain('In the section now')
     expect(versions[1]!.getAttribute('aria-checked')).toBe('false')
 
-    const label = versions[2]!.querySelector('.ed-menu-label')!.textContent ?? ''
+    // Stable creation order (ADR 0140 addendum): the FIRST take filed is the first
+    // alternate row, right after "In the section now" — not recency, so an ordinal
+    // never quietly means a different version after a later Add take.
+    const label = versions[1]!.querySelector('.ed-menu-label')!.textContent ?? ''
     // Scrivener's own convention: the time LEADS, the words follow — so the writer's
     // text is never the whole label, and a long take is cut rather than copied out.
     expect(label.indexOf('the quick brown fox')).toBeGreaterThan(0)
@@ -1211,16 +1214,20 @@ describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
     const control = host.querySelector<HTMLButtonElement>('.ed-takes-switch')!
     act(() => { control.focus(); control.click() })
     const versions = [...host.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    // Stable creation order (ADR 0140 addendum): versions[1] is the FIRST take filed.
     act(() => versions[1]!.click())
 
-    expect(studio().activeDocument!.sections[0]!.body).toBe('second take')
+    expect(studio().activeDocument!.sections[0]!.body).toBe('first take')
     // The keyboard comes back to the control it left from — never `<body>`. The other
     // half of the same promise, the CANVAS caret staying in the section whose words were
     // just replaced, is proved in `canvas/patch.test.ts` (jsdom has no editor view here).
     expect(document.activeElement).toBe(host.querySelector('.ed-takes-switch'))
     expect(host.querySelector('[role="menu"]')).toBeNull()
-    // One out, one in: the count is unchanged, and the stack never shrinks.
-    expect(host.querySelector('.ed-takes-switch')!.textContent).toContain('1 of 3')
+    // One out, one in: the TOTAL is unchanged (the stack never shrinks) — and the
+    // ordinal now names a REAL position (stable-slot model, ADR 0140 addendum): what
+    // was live before this choice was materialized as its own slot ahead of the one
+    // just chosen, so the chosen take reads "2 of 3", not a number that lies.
+    expect(host.querySelector('.ed-takes-switch')!.textContent).toContain('2 of 3')
   })
 })
 

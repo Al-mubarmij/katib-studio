@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1179 core + 1994 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1188 core + 1994 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,23 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROWS 47 + 53 FIXED: THE TAKES SWITCHER IS FINAL DRAFT'S OWN
+CONTROL, ON STABLE SLOTS (ADR 0140 addendum), gate green.** Data first, as the spec
+ordered: a section's versions are stable slots in creation order plus a `currentId`
+pointer; stepping moves the pointer only, live edits are written BACK into the slot
+being left (nothing lost, no id minted), `cutTake` refuses the embedded slot,
+`migrateDocTakes` brings pre-rebuild saves forward idempotently on every open, and
+the `.ktb` reader tolerant-reads archives that predate the pointer. UI: Previous/Next
+chevrons either side of the "x of y" opener — `FindReplaceBar`'s own shipped stepper
+shape, hover-named, greyed at the ends — and the ordinal finally names a real
+position. Row 53's silent Add-take closes with it: the first press visibly produces
+the "1 of 2" control. Red proven at both layers: the pre-rebuild model failed the
+stepping-stability probe by minting an id (scoped stash-and-probe), and the switcher
+pins moved off the recency order. One recorded divergence: the RTL chevron mirror
+follows §B15/ADR 0147's wait-for-a-real-RTL-chrome posture, the pair added to B15's
+flip list. Core 1188, studio 1994. Salvaged from the stopped Sonnet agent and
+finished by the main session (owner quota directive, playbook §d).
 
 **2026-08-28 — REGISTER ROW 49 FIXED: HELD BEATS — VISIBLE ON THE CANVAS, BOUNDED,
 ICON-CONTROLLED (ADR 0017 addendum, ADR 0140 §4 revoked), gate green.** Built exactly
@@ -181,42 +198,10 @@ seat (direction 18). The "/" question is DECIDED on the corrected axis (feature
 shape, not document shape — the register row 51 stamp carries the reasoning); its
 build is queue #4.
 
-**2026-08-27 — REGISTER ROW 48 FIXED: HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE
-TOO (ADR 0087 addendum), gate green.** The dark theme's highlight wash was the
-text-tuned `--w-mark-*` token at 26–30% translucency over a near-black manuscript, so
-the ground dominated: 1.56–2.07:1 against the card, measured — the owner's "barely
-visible" report, with the mechanism named. Per the corpus (Notion authors a DIFFERENT
-dark swatch per colour; Word's forum and Docs' extensions both document the
-uniform-transform failure), the wash is now its own token: `--w-mark-*-wash`, Paper
-keeping the original formula verbatim (byte-identical rendering), Ink carrying six
-independently authored dark tints — one uniform family, body ink 5.0–5.2:1 on every
-wash, every wash 2.63–2.71:1 off the ground. `colorContrast.test.ts` grew the srgb
-wash resolver, the six ink-primary text pairs, and an Ink-only 2.4:1 distinctness
-floor. Proven red first with the shipped values' own numbers — and one honest
-divergence from the grounding spec recorded in the ADR: the spec's expected red
-control (the text pairs) was GREEN against the bug (6.6–8.7:1 — a wash that is nearly
-the page carries text perfectly); the distinctness floor is the detector. Classes,
-ids, picker chips and the light-ground export mirrors unmoved. Studio tests 1982,
-core 1179.
-
-**2026-08-27 — REGISTER ROW 46 FIXED: THE FIRST RIGHT-CLICK ANNOTATE NO LONGER JUMPS
-THE PAGE (ADR 0033 §2 addendum), gate green, three engines green.** Reproduced in real
-Chromium first, and the register's hidden-until-measured suspicion was checked and
-CLEARED — the first open never scrolled (1483 → 1483, menu at the pointer). The jump
-lives on the first ANNOTATE: Add comment's composer mounts in the same React commit
-that unmounts the menu, its `autoFocus` fires during the commit, and the menu's
-close-time focus restore — a passive cleanup, which runs after — stole the keyboard
-back into the contenteditable; Chromium answers that re-focus by dropping the caret at
-the document start and scrolling the manuscript to the top (1483 → 48). Second try
-works because `autoFocus` fires only on mount — why it read as intermittent. Fixed at
-the shared seam for every `ContextMenu` consumer: the restore runs only when the
-keyboard would otherwise strand on `<body>`, with `preventScroll` and no reveal, so
-closing a menu can never move the page. Red first in `e2e/selectionContextMenu.spec.ts`
-on all three engines (Chromium/WebKit 1750 → 48, Firefox 1751 → 1684), green after;
-a jsdom pair pins both restore directions by `activeElement` identity (the yield case
-fails pre-fix). Studio tests 1981, core 1179.
-
-**Before this window:** F3 CLOSED — PLAY GREYS WITH ITS REASON (ADR 0132 addenda 4–5) ·
+**Before this window:** ROW 48 — HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE TOO
+(ADR 0087 addendum) · ROW 46 — THE FIRST RIGHT-CLICK NO LONGER JUMPS THE PAGE
+(ADR 0033 §2 addendum) ·
+F3 CLOSED — PLAY GREYS WITH ITS REASON (ADR 0132 addenda 4–5) ·
 F4's BUILDABLE PIECES — THE PATH SEPARATOR SPEAKS, ONE BACK CONTROL (ADR 0147) ·
 ROW 44 CRAFT TAIL 1 — PRESS STATES AND DRAG CURSORS (ADR 0146) ·
 F5 — THE RECOVERY BANNER ON PROJECT VIEWS TOO (ADR 0041 second addendum) ·

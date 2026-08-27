@@ -835,7 +835,14 @@ function parseTakes(value: unknown): Record<string, DocTakes> {
       if (sectionId !== null && typeof sectionId !== 'string') {
         invalidArchiveField(`${anchorPath}.sectionId`)
       }
-      return { id, sectionId, text: requiredString(anchor.text, `${anchorPath}.text`) }
+      // `currentId` (the stable-slot pointer, ADR 0140 addendum) is absent in every
+      // archive written before this rebuild — that reads forward as `null`, exactly
+      // the shape `migrateDocTakes` looks for and repairs once the document opens.
+      const currentId = anchor.currentId === undefined ? null : anchor.currentId
+      if (currentId !== null && typeof currentId !== 'string') {
+        invalidArchiveField(`${anchorPath}.currentId`)
+      }
+      return { id, sectionId, text: requiredString(anchor.text, `${anchorPath}.text`), currentId }
     })
     const takeIds = new Set<string>()
     const takes = record.takes.map((take, index) => {

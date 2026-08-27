@@ -10,6 +10,8 @@ import {
   ensureAnchor,
   keptTakesFor,
   lostTakes,
+  migrateDocTakes,
+  orderedTakesFor,
   reanchorTakes,
   restoreTake,
   sectionAnchorText,
@@ -99,7 +101,7 @@ describe('addTakeForSection ("Add take")', () => {
     expect(s.body).toBe('the first attempt')
   })
 
-  it('lists takes newest first', () => {
+  it('lists takes in stable creation order — a new one never renumbers an existing one (ADR 0140 addendum)', () => {
     let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'one'), {
       now: '2026-08-12T10:00:00.000Z',
       mint: counter('a'),
@@ -109,7 +111,10 @@ describe('addTakeForSection ("Add take")', () => {
       mint: counter('b'),
     })
     const anchorId = anchorForSection(takes, 's1')?.id ?? ''
-    expect(keptTakesFor(takes, anchorId).map((t) => t.text)).toEqual(['two', 'one'])
+    // Creation order, not recency: the FIRST slot filed stays "position 1" for as long
+    // as it exists, so an ordinal a writer has stepped to never quietly means something
+    // else after a later "Add take" (the stable-slot rebuild, ADR 0140 addendum).
+    expect(keptTakesFor(takes, anchorId).map((t) => t.text)).toEqual(['one', 'two'])
   })
 
   it('does nothing for a blank body', () => {
@@ -199,6 +204,214 @@ describe('chooseTakeForSection ("Use this take")', () => {
     expect(keptTakesFor(after, s2Anchor).map((t) => t.text)).toEqual([
       'nothing here resembles the hook at all',
     ])
+  })
+})
+
+describe('stepping stability (ADR 0140 addendum, register row 47) — RED-FIRST EVIDENCE', () => {
+  it('stepping between existing alternates never mints a new id or drops one', () => {
+    // Two alternates, both filed with the SAME mint counter so their ids are known.
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'alpha'), {
+      now: '2026-08-12T10:00:00.000Z',
+      mint: counter('t'),
+    })
+    const anchorId = anchorForSection(takes, 's1')?.id ?? ''
+    const altOne = keptTakesFor(takes, anchorId)[0]?.id ?? ''
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'beta'), {
+      now: '2026-08-12T10:01:00.000Z',
+      mint: counter('u'),
+    })
+    const altTwo = keptTakesFor(takes, anchorId).find((t) => t.id !== altOne)?.id ?? ''
+
+    // Step to altOne, then to altTwo — a stable-slot model changes only WHICH slot is
+    // live; today's model re-files the slot being left as a brand-new take every time.
+    const first = chooseTakeForSection(takes, altOne, section('s1', 'Hook', 'live text'), {
+      now: '2026-08-12T10:02:00.000Z',
+      mint: counter('v'),
+    })
+    const second = chooseTakeForSection(first?.next ?? takes, altTwo, section('s1', 'Hook', 'alpha'), {
+      now: '2026-08-12T10:03:00.000Z',
+      mint: counter('w'),
+    })
+
+    // THE DEFECT: both original alternate ids should still be reachable somewhere in
+    // the document's takes after two steps — nothing should have needed a fresh id.
+    const allIds = (second?.next.takes ?? []).map((t) => t.id)
+    expect(allIds).toEqual(expect.arrayContaining([altOne, altTwo]))
+  })
+
+  it('N steps among established slots change only currentId — the array itself never reorders', () => {
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'one'), stamp('2026-08-12T10:00:00.000Z', 'a'))
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'two'), stamp('2026-08-12T10:01:00.000Z', 'b'))
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'three'), stamp('2026-08-12T10:02:00.000Z', 'c'))
+    const anchorId = anchorForSection(takes, 's1')?.id ?? ''
+
+    // Establish a real currentId first (the first-ever step, which mints exactly once —
+    // the same thing the very first swap has always done).
+    const established = chooseTakeForSection(
+      takes,
+      keptTakesFor(takes, anchorId)[0]?.id ?? '',
+      section('s1', 'Hook', 'live'),
+      stamp('2026-08-12T10:03:00.000Z', 'd'),
+    )
+    let cursor = established?.next ?? takes
+    const order = orderedTakesFor(cursor, anchorId)
+    const idsInOrder = order.map((t) => t.id)
+    expect(idsInOrder).toHaveLength(4) // the 3 filed slots + the one just materialized
+
+    // Step Previous/Next repeatedly among the now-established slots.
+    const steps = [order[1]?.id ?? '', order[2]?.id ?? '', order[0]?.id ?? '', order[3]?.id ?? '']
+    for (const targetId of steps) {
+      const anchorNow = cursor.anchors.find((a) => a.id === anchorId)
+      const liveText = anchorNow ? cursor.takes.find((t) => t.id === anchorNow.currentId)?.text ?? '' : ''
+      const stepped = chooseTakeForSection(cursor, targetId, section('s1', 'Hook', liveText), stamp('2026-08-12T11:00:00.000Z', 'z'))
+      expect(stepped).not.toBeNull()
+      cursor = stepped?.next ?? cursor
+      // THE ASSERTION: the array of ids, IN ORDER, is byte-for-byte the same after
+      // every step — only `currentId` moved.
+      expect(orderedTakesFor(cursor, anchorId).map((t) => t.id)).toEqual(idsInOrder)
+      expect(cursor.anchors.find((a) => a.id === anchorId)?.currentId).toBe(targetId)
+    }
+  })
+})
+
+describe('the "nothing lost" round trip (ADR 0140 addendum)', () => {
+  it('an edit made to the live body since it was chosen comes back when stepping back to it', () => {
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'draft one'), stamp('2026-08-12T10:00:00.000Z', 'a'))
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'draft two'), stamp('2026-08-12T10:01:00.000Z', 'b'))
+    const anchorId = anchorForSection(takes, 's1')?.id ?? ''
+    const [slotX, slotY] = keptTakesFor(takes, anchorId)
+
+    // Step to X for the first time (materializes the currently-live text as a slot too).
+    const toX = chooseTakeForSection(takes, slotX?.id ?? '', section('s1', 'Hook', 'what was live before any step'), stamp('2026-08-12T10:02:00.000Z', 'c'))
+    expect(toX?.body).toBe('draft one')
+
+    // The writer keeps typing in X's slot — this new text is NOT filed anywhere yet.
+    const editedBody = 'draft one, heavily rewritten by the writer'
+
+    // Step away to Y. The edit above must be written back into X's own slot before the
+    // pointer moves — nothing typed since X was chosen may be lost.
+    const toY = chooseTakeForSection(toX?.next ?? takes, slotY?.id ?? '', section('s1', 'Hook', editedBody), stamp('2026-08-12T10:03:00.000Z', 'd'))
+    expect(toY?.body).toBe('draft two')
+
+    // Step BACK to X. The edited text — not the original pre-edit "draft one" — must
+    // be what comes back.
+    const backToX = chooseTakeForSection(toY?.next ?? takes, slotX?.id ?? '', section('s1', 'Hook', 'draft two'), stamp('2026-08-12T10:04:00.000Z', 'e'))
+    expect(backToX?.body).toBe(editedBody)
+  })
+})
+
+describe('cutTake never removes the currently embedded slot (ADR 0140 addendum)', () => {
+  it('refuses to cut a take that is presently live, same no-op contract as an unknown id', () => {
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'one'), stamp('2026-08-12T10:00:00.000Z', 'a'))
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'two'), stamp('2026-08-12T10:01:00.000Z', 'b'))
+    const anchorId = anchorForSection(takes, 's1')?.id ?? ''
+    const slot = keptTakesFor(takes, anchorId)[0]
+    const stepped = chooseTakeForSection(takes, slot?.id ?? '', section('s1', 'Hook', 'live'), stamp('2026-08-12T10:02:00.000Z', 'c'))
+    const after = stepped?.next ?? takes
+    const currentId = after.anchors.find((a) => a.id === anchorId)?.currentId
+    expect(currentId).toBe(slot?.id)
+
+    expect(cutTake(after, currentId ?? '')).toBe(after)
+  })
+})
+
+describe('migrateDocTakes — bringing pre-rebuild data forward (ADR 0140 addendum)', () => {
+  it('mints a live slot from the CURRENT section body and points currentId at it', () => {
+    // A shape from before the rebuild: an anchor with kept takes but no `currentId`
+    // field at all, exactly what JSON.parse of an old save produces.
+    const old = {
+      anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Hook\n\nthe live text' }],
+      takes: [
+        { id: 'take-old-1', anchorId: 'anc-1', text: 'older attempt', preview: 'older attempt', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' },
+        { id: 'take-old-2', anchorId: 'anc-1', text: 'newer attempt', preview: 'newer attempt', createdAt: '2026-08-02T00:00:00.000Z', state: 'kept' },
+      ],
+    } as unknown as DocTakes
+
+    const migrated = migrateDocTakes(old, [section('s1', 'Hook', 'the live text')], stamp('2026-08-27T00:00:00.000Z', 'mig'))
+
+    const anchor = migrated.anchors.find((a) => a.id === 'anc-1')
+    expect(anchor?.currentId).not.toBeNull()
+    const liveSlot = migrated.takes.find((t) => t.id === anchor?.currentId)
+    expect(liveSlot?.text).toBe('the live text')
+    // Nothing already filed moved, was renumbered, or was duplicated.
+    expect(migrated.takes.find((t) => t.id === 'take-old-1')?.text).toBe('older attempt')
+    expect(migrated.takes.find((t) => t.id === 'take-old-2')?.text).toBe('newer attempt')
+    expect(orderedTakesFor(migrated, 'anc-1').map((t) => t.id)).toEqual([
+      anchor?.currentId,
+      'take-old-1',
+      'take-old-2',
+    ])
+  })
+
+  it('falls back to the anchor\'s own first kept take when the section is already gone', () => {
+    const old = {
+      anchors: [{ id: 'anc-1', sectionId: null, text: 'Hook\n\norphaned' }],
+      takes: [
+        { id: 'take-old-1', anchorId: 'anc-1', text: 'orphaned text', preview: 'orphaned text', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' },
+      ],
+    } as unknown as DocTakes
+
+    const migrated = migrateDocTakes(old, [], stamp('2026-08-27T00:00:00.000Z', 'mig'))
+    expect(migrated.anchors.find((a) => a.id === 'anc-1')?.currentId).toBe('take-old-1')
+    // No new take was minted — there was no live text to snapshot.
+    expect(migrated.takes).toHaveLength(1)
+  })
+
+  it('is idempotent: an anchor whose invariant already holds is untouched', () => {
+    const already = {
+      anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Hook\n\nx', currentId: 'take-1' }],
+      takes: [{ id: 'take-1', anchorId: 'anc-1', text: 'x', preview: 'x', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' }],
+    } as DocTakes
+    const migrated = migrateDocTakes(already, [section('s1', 'Hook', 'x')], stamp())
+    expect(migrated).toBe(already)
+  })
+
+  it('leaves an anchor with no kept takes at all untouched (nothing to point at)', () => {
+    const empty = {
+      anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Hook\n\nx' }],
+      takes: [],
+    } as unknown as DocTakes
+    expect(migrateDocTakes(empty, [section('s1', 'Hook', 'x')], stamp())).toBe(empty)
+  })
+})
+
+describe('the cross-anchor recovery case does not leave a dangling currentId', () => {
+  it('an anchor whose current slot is recovered elsewhere points at one of its own remaining slots', () => {
+    // Two takes filed against s1; step to the first so its anchor has a real currentId.
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'one'), stamp('2026-08-12T10:00:00.000Z', 'a'))
+    takes = addTakeForSection(takes, section('s1', 'Hook', 'two'), stamp('2026-08-12T10:01:00.000Z', 'b'))
+    const anchorId = anchorForSection(takes, 's1')?.id ?? ''
+    const [slotOne] = keptTakesFor(takes, anchorId)
+    const stepped = chooseTakeForSection(takes, slotOne?.id ?? '', section('s1', 'Hook', 'live'), stamp('2026-08-12T10:02:00.000Z', 'c'))
+    const current = stepped?.next ?? takes
+    const currentId = current.anchors.find((a) => a.id === anchorId)?.currentId ?? ''
+
+    // s1 is deleted: reanchorTakes orphans the anchor, but its currentId survives
+    // untouched (a mechanical spread, not a logic change).
+    const orphaned = reanchorTakes(current, [section('s2', 'Outro', 'nothing like the hook at all')], (() => {
+      let n = 0
+      return () => `z${(n += 1)}`
+    })()).next
+    expect(orphaned.anchors.find((a) => a.id === anchorId)?.currentId).toBe(currentId)
+
+    // The writer recovers the ORPHANED anchor's own currentId slot into a fresh
+    // section elsewhere — the anchor it left behind must not keep pointing at it.
+    const elsewhere = section('s2', 'Outro', 'nothing like the hook at all')
+    const used = chooseTakeForSection(orphaned, currentId, elsewhere, stamp('2026-08-12T10:03:00.000Z', 'd'))
+    expect(used?.body).toBe(current.takes.find((t) => t.id === currentId)?.text)
+
+    // The anchor left behind must point at ONE of its own remaining slots (never the
+    // one that just moved away, never a dangling id) — which one is an implementation
+    // choice, not a promise; the second filed take and the slot materialized by the
+    // first step are both legitimate answers, since both still belong to the old anchor.
+    const leftBehind = used?.next.anchors.find((a) => a.id === anchorId)
+    const stillOwned = (used?.next.takes ?? [])
+      .filter((t) => t.anchorId === anchorId && t.state === 'kept')
+      .map((t) => t.id)
+    expect(leftBehind?.currentId).not.toBeNull()
+    expect(leftBehind?.currentId).not.toBe(currentId)
+    expect(leftBehind?.currentId).not.toBe(slotOne?.id) // slotOne moved away with the take
+    expect(stillOwned).toContain(leftBehind?.currentId)
   })
 })
 

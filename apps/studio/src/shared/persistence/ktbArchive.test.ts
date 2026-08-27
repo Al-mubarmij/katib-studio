@@ -1077,7 +1077,7 @@ describe('state-integrity archive gate', () => {
       },
       takes: {
         [document.id]: {
-          anchors: [{ id: 'anchor', sectionId: 'boundary-section', text: 'English وعربي' }],
+          anchors: [{ id: 'anchor', sectionId: 'boundary-section', text: 'English وعربي', currentId: null }],
           takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', createdAt: '2026-08-13T00:00:00.000Z', state: 'kept' }],
         },
       },
@@ -1174,6 +1174,7 @@ describe('state-integrity archive gate', () => {
           id: 'anchor-1',
           sectionId: opening.id,
           text: `${opening.title}\n\n${document.sections[0]?.body ?? ''}`.trim(),
+          currentId: null,
         },
       ],
       takes: [
@@ -1307,6 +1308,7 @@ describe('state-integrity archive gate', () => {
             id: 'production-anchor',
             sectionId: sourceSection.id,
             text: `${sourceSection.title}\n\n${sourceSection.body}`,
+            currentId: null,
           },
         ],
         takes: [
@@ -1387,7 +1389,7 @@ describe('one-Project .ktb copy', () => {
       title: 'Removed', preview: 'kept', cutAt: stored.updatedAt,
     }
     const takes: DocTakes = {
-      anchors: [{ id: 'dirty-anchor', sectionId: 'dirty-section', text: 'visible عربي' }],
+      anchors: [{ id: 'dirty-anchor', sectionId: 'dirty-section', text: 'visible عربي', currentId: null }],
       takes: [{ id: 'dirty-take', anchorId: 'dirty-anchor', text: 'بديل', preview: 'بديل', createdAt: stored.updatedAt, state: 'kept' }],
     }
     const bundle = await exportProjectToKtb(memoryRepo([stored]), {

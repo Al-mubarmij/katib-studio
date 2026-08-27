@@ -187,3 +187,54 @@ that flag rather than this ADR pretending the question is closed.
 - No browser look-pass ran here (this session builds without one). The form is
   transcribed and unit-tested; the look beside the precedent is still the walkthrough's
   job.
+
+## Addendum (2026-08-28) — the switcher completes: Final Draft's arrows on stable slots (register rows 47 + 53)
+
+The owner ruled the surviving "1 of N"-only control invented (register row 47), and
+the grounding (`reference/second-batch-grounding-2026-08-27.md` §P2; the corpus
+entry's Part 3, two independent first-party Final Draft sources) named the real
+anatomy: **Previous/Next arrows either side of a clickable "x of y" counter**. This
+ADR's own body had refused the arrows for an honest reason — `chooseTakeForSection`
+re-filed the outgoing body as a brand-new `Take` on every choice, so no stable
+ordinal existed to step through. This addendum removes that reason at the root
+("What this does not do" item 1 is superseded: the model DID change, here).
+
+**The data model (core `takes.ts`).** A section's versions are one ordered array of
+stable slots in creation order, plus a `currentId` pointer on the anchor naming the
+slot presently embedded in the section's own body. Stepping moves the pointer only;
+edits made to the live body since it was chosen are written BACK into the slot being
+left — same id, same position — so the nothing-is-ever-lost promise survives without
+minting ids. "Add take" appends a stable slot (writer-visible behaviour unchanged);
+`cutTake` refuses the currently-embedded slot (Final Draft's own "−" removes only an
+alternate, never the shown one); the cross-anchor recovery case re-homes the take and
+never leaves a dangling pointer. `migrateDocTakes` brings pre-rebuild data forward —
+idempotent and lazy, run on every open in `settleTakes` before re-pinning — and the
+`.ktb` reader tolerant-reads archives that predate `currentId` as `null`, exactly the
+shape the migration repairs.
+
+**The UI (`TakesGroup`).** The chevron pair reuses `FindReplaceBar`'s own stepper
+shape (Tooltip-named "Previous version"/"Next version", each greyed at its end of the
+list), horizontal chevrons per the spec; the "x of y" opener keeps its menu with the
+live version ticked. The ordinal now names a real position — the old control was
+hardcoded to "1 of N" because position could not exist.
+
+**Register row 53's finding closes with this rebuild.** "Add take answers with
+silence": the first press now visibly produces the "1 of 2" counter-and-arrows
+control (and every later press increments it) — pinned by the switcher tests' own
+stable-order assertions.
+
+**One recorded divergence from §P2's letter.** The spec said not to ship the chevron
+pair without its RTL mirror. The controlling convention is newer: §B15 + ADR 0147
+record that directional-glyph mirroring deliberately waits for a real RTL chrome
+(none exists — no `document.dir` toggle anywhere; the flip built now would be
+unverifiable dead code). Followed B15's posture: the obligation is documented at the
+control and the pair is added to §B15's flip list.
+
+**Red first, both layers.** Data: the stepping-stability assertion was run against
+the PRE-rebuild model (a scoped stash-and-probe, 2026-08-28) and failed exactly as
+predicted — choosing an alternate minted a new id — then the rebuilt model passes it
+(`takes.test.ts`, the "RED-FIRST EVIDENCE" block, plus the nothing-lost round trip,
+the migration's three cases, and the cross-anchor pointer case; core 1179 → 1188).
+UI: `InspectorTab.test.tsx`'s switcher pins moved from the recency order to stable
+creation order ("2 of 3" after a choice, not a number that lies). Studio suite 1994
+green.
