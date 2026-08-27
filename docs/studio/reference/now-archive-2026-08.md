@@ -9,6 +9,88 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 — REGISTER FOUND-ITEM F3 CLOSED: AN EMPTY SCRIPT GREYS PLAY WITH ITS
+REASON INSTEAD OF A SILENT NO-OP (ADR 0132 addendum 4), gate green, three engines
+green.** The grounding's arithmetic (§Q3) showed the play loop's silent bail survives
+only for a zero-word script; the narrow "record + test" verdict was weighed and the
+shipped convention won on recorded policy (no silent no-ops, ADR 0047). Both halves
+shipped: the prompter's transport now renders for an empty script with Play
+`aria-disabled` — focusable, reason "Nothing to read." in the shared Tooltip, a press
+starting nothing — and `teleprompterView.test.ts` pins the zero-word arithmetic while
+the loop's bail stays as commented belt-and-braces. The build found the pre-fix truth
+was worse than described: the whole transport was hidden, and the still-mounted Space
+shortcut could leave `playing` invisibly stuck on. Red first on all three engines (no
+Play button existed for an empty script), then 12/12 green. Studio tests 1979, core
+1179. *Audited per row 27 the same day (ADR 0132 addendum 5): the reason now reads
+the verbatim "Nothing to read yet.", and the "Section 0 of 0" claim was corrected —
+a fresh seeded project honestly reads "Section 1 of 4" while Play greys.*
+
+**2026-08-27 — REGISTER FOUND-ITEM F4's BUILDABLE PIECES SHIPPED: THE PATH SEPARATOR
+SPEAKS, AND THE BACK CONTROL HAS ONE HOME (ADR 0147), gate green, three engines
+green.** ADR 0108's one deferred piece is built: Google's accessible separator form —
+`<span aria-label="and then">></span>`, so a screen reader says "File, and then,
+Export" instead of running the words together — lives once in
+`shared/PathSeparator.tsx` and is adopted at 49 of that ADR's 62 occurrences through
+six render sites (Help, Preferences prose and Shortcuts headings, notices, the
+runtime-target pointer, the tree's empty rows, the Hand-off reasons). The exclusions
+are named in the ADR with reasons — one found by measurement, not assumption: a named
+span inside the palette's `role="listbox"` composite is an axe-critical invalid child
+on all three engines, so the palette keeps its plain string. A new `patterns.test.ts`
+row (carried by a new `ariaLabels` signature kind) fails a twelfth hand-rolled copy.
+Proven red first: `e2e/pathSeparator.spec.ts` failed on all three engines against the
+pre-fix bundle (no wrapped span existed anywhere) while its raw-`>` positive control
+passed; 9/9 after, full suite 152 passed / 2 skipped (the §B12 fixmes). The Arabic
+Hand-off reason drops its hand-mirrored `◀` for the plain `>` that mirrors itself
+under UAX #9 (test-pinned; its stale wording deliberately left for §A12/F8). And the
+two hand-written back arrows became ONE `shared/BackControl.tsx` — identical look,
+classes unmoved, both surfaces' tests passing unchanged — whose head comment records
+the RTL convention Material and Apple agree on (directional icons mirror in RTL; `←`
+is not Bidi_Mirrored so nothing is free; the flip itself deliberately waits for a
+real RTL chrome — §B15 says what closing it takes). Studio tests 1978, core 1179.
+
+**2026-08-27 — REGISTER ROW 44's CRAFT TAIL ITEM 1 CLOSED: PRESS STATES AND DRAG
+CURSORS, PATTERN-LEVEL (ADR 0146), gate green, three engines green.** Only 3 of 29
+stylesheets had a `:active` rule at all, and the three disagreed — one identical to
+hover, which says nothing. Pressed is now its own state through a three-token
+`--w-press-*` family in warraq.css (the `--w-motion-*` shape, named once and consumed
+everywhere): the 1px down-stroke `library.css` already shipped, promoted to a token and
+spread to every discrete control; the accent tint the app's `aria-pressed` idiom
+already wears, as the pressed ground for rows — never the hover sunken, the audit's
+exact complaint; and the accent's own deeper step for the splitter's held seam. 19
+stylesheets swept; greyed controls excluded everywhere; inputs, inline text actions,
+in-canvas annotations and chart marks left un-pressed on purpose, each with its reason
+in the ADR. Drag cursors: a reorderable tree row now wears `cursor: grab` at rest —
+scoped to `[draggable='true']` so plain rows keep their click affordance (weighed
+against a grip element in the ADR) — and both `.is-dragging` rules declare `grabbing`
+with the platform ceiling recorded beside them: browsers largely ignore a CSS cursor
+override during a native HTML5 drag, so the e2e asserts only the rest-state cursor and
+the stylesheet census pins the rest. Proven red first, both halves:
+`e2e/dragCursor.spec.ts` failed on all three engines against the pre-fix bundle
+(`pointer`, not `grab`), and the new `app/pressStates.test.ts` census — which walks
+EVERY stylesheet, files not written yet included — failed against the pre-fix
+`mobileMenu.css`. Studio tests 1974, core 1179.
+
+**2026-08-27 — REGISTER FOUND-ITEM F5 FIXED: THE RECOVERY BANNER SHOWS ON PROJECT VIEWS
+TOO (ADR 0041, second addendum), gate green, three engines green.** F5 was recorded as
+"flagged not diagnosed": the session-recovery banner rode only inside the manuscript's
+hidden wrapper, so a writer on Brief, Packaging or Deliverables was never told there was
+work to restore. The grounding (§Q5) settled the design call against the
+manuscript-scope reading — Word's Document Recovery pane, Word/Excel's AutoRecover bar
+and VS Code's session restore are all window-level, never scoped to one content view,
+and the banner's own words state a project-wide fact. The fix is one insertion, not a
+relocation: the same already-built `crashBanner` value renders a second time as the
+first row of `.ed-project-stage` (now a flex column), covering all three views at once;
+the manuscript slot is unchanged. The trap the spec named — hoisting the banner above
+`.ed-body`, the exact shape ADR 0041's first addendum rejected (C-021: a shifting layout
+landed a Save click on Duplicate) — was not taken: the stage occupies only its own grid
+cell, and the new e2e test asserts the project bar, Navigator and status bar hold their
+exact boxes while the banner mounts and leaves. Proven red first: the new
+`e2e/recoveryBanner.spec.ts` test failed on all three engines against the old code (the
+banner absent from the accessibility tree while Packaging was up), passes on all three
+after. `editorBanner.test.ts` became `.tsx` and pins the CSS mechanism and the
+structure, including one Dismiss clearing both render sites. Studio tests 1967, core
+1179.
+
 **2026-08-27 — THE OWNER-REVIEW SESSION CLOSED: ADRs 0132–0145 AND ADDENDA, EACH ITS
 OWN FULL-GATE COMMIT.** The owner used the app and kept reporting; every complaint went
 into one durable register,

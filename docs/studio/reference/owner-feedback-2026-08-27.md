@@ -769,6 +769,10 @@ start every frame; the fix keeps the playhead as the loop's own float and assign
 the engine, not Safari the app — **the closing verification is the owner's next
 real-Safari try.**
 
+**► REOPENED 2026-08-28 (row 62):** the owner's real-Safari try failed — "still not
+working." The sub-pixel theory fixed something real but not the whole story; a fresh
+diagnosis is queued at row 62.
+
 ---
 
 ### 21. A good name does not justify a feature's existence — P2 — PRINCIPLE → CUTS
@@ -2007,7 +2011,8 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   the persisted preference and stamps the attribute BEFORE first paint. Sits in the
   lower-impact family §G23 item 7 reserved for an owner scope call, so it waits for that
   one-line confirmation rather than shipping unasked. Found 2026-08-27 by the
-  audit-completion pass.
+  audit-completion pass. **► GO given 2026-08-28 (row 59) — built with F7 by the main
+  session.**
 - **F7. `index.html`'s head comment promises a pre-paint dir/lang script that does not
   exist — P3, records/code mismatch.** The comment says the app "will set them from a
   persisted preference before first paint, as the Deewan app does," but no such pre-paint
@@ -2028,3 +2033,207 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   glyph fix — it belongs to the §A12 Arabic-strings review, flagged here so the sitting
   catches it. Found 2026-08-27 by the continuation-grounding pass (§Q4b), alongside the
   separate `◀` separator fix that IS building now.
+
+---
+
+## Third batch — the owner's decision replies (2026-08-28)
+
+The owner answered the re-presented decision list (launcher
+`next-session-launcher-2026-08-27b.md`, "Decisions waiting on the owner") in one
+message, with a screenshot of the Word export open on an iPhone. Every reply is a row
+here; the new operating directives are playbook §(d) directions 19–21. Decisions 10
+(the product name) and 11 (the Arabic sitting) got no reply — per direction 18 they
+are re-presented, never treated as answered.
+
+### 53. Takes, and the Document card: every button must say its purpose and its journey — P1 — QUESTION + AUDIT
+
+**Owner's words:** "i need to know what was decided regarding takes, in document those
+dead buttons what was their purpose, right now they don't have anything meaning or just
+redundant with something else or their functionality is not yet implemented or just
+fucking improvised, all the buttons in the document card and their journeys"
+
+Answered in-session with the full map. The Takes ruling stands as recorded: ADR 0140
+bounded the list and dropped the arrows because the data model could not hold a stable
+order; row 47 then ruled the surviving control invented, and the Final-Draft rebuild
+(arrows either side of a clickable "x of y" counter, on a reworked stable-slot data
+model) is grounded (§P2) and queued as build #3. The audit behind the answer found two
+controls that genuinely cannot say their journey today:
+
+- **The Status chips (Document card) go nowhere.** A writer can set Draft / Revised /
+  Final (`DOC_STATUSES`, core `document.ts:103`); the value is saved and travels in the
+  `.ktb` and the deliverables snapshot — and NO other surface shows or reacts to it:
+  not the library row, not the tree, not Hand off. Direction 13 applies (a name does
+  not justify existence): **owner decision — give status a real journey or cut it.**
+- **"Add take" answers with silence.** Pressing it files the current text as a version,
+  but nothing confirms it, and the "1 of N" switcher only exists after the first take —
+  so the very first press changes nothing visible. Same family as row 6 (the promise
+  marks' silent no-op). The fix belongs to the row-47 rebuild; recorded there so it
+  cannot be lost.
+
+The rest of the two cards' controls have real journeys, stated in the session answer.
+
+### 54. The status bar's Shelf and Findings buttons do the same thing — make them ONE — P1 — DIRECTIVE
+
+**Owner's words:** "the bottom bar has two buttons that do the same thing, they need to
+be one"
+
+Confirmed in the code: the trailing cluster (`EditorPage.tsx`, ADR 0137) ships BOTH a
+"Shelf" toggle (show/hide the bottom panel) and a "Findings" toggle (raise the bottom
+panel on Findings — hide it when already there). With only two shelf tabs and Findings
+the everyday one, the two are indistinguishable from the user's seat — and both are
+worded buttons besides (direction 11). **The merge: the cluster's panel section toggles
+PANELS (Materials · Shelf · Properties); the tab is chosen inside the panel.** The
+Findings toggle goes; Findings stays one press away via the shelf's own tabs, View ▸
+Review writing, and the palette. The §A11 naming/placement question (what "Shelf" and
+"Findings" are ultimately called, bottom vs right) is untouched and still open.
+
+### 55. The link model is approved — with three feature-availability conditions — P1 — MODEL RULING, GROUNDING QUEUED
+
+**Owner's words:** "i agree with your direction, however, now the newsletter have the
+full features of the script, like deriving shorts from it or packaging or etc those
+things were optimized for the script not the newsletter, and should be disabled or
+hidden for other repurposed content, also shorts need their own preview, because they
+are just a slice of the script, or if it's from scratch then it can have script-like
+features because it's just a smaller one. and we need to think what are the specific
+features about newsletters or threads needs to be there, and which should be disabled
+or hidden."
+
+The ruling, in the model's terms: **(a) capability follows the format, as pack DATA**
+(ADR 0002 + direction 14) — a Newsletter document must not carry script-only
+instruments (Shorts derivation, video Packaging, the spoken-clock surfaces…) just
+because the shared shell has them; **(b) a Short gets its OWN preview** — it is a slice
+of the script; a from-scratch Short is a small script and may keep script-shaped
+features; **(c) each written format (Newsletter, Thread…) needs its own declared
+feature set** — what it has, what is hidden, what is greyed with a reason. Discovery
+research dispatched (what real newsletter/thread tools actually give a writer); the
+row-50 build now waits on that grounding and proceeds from the owner-approved
+link-model doc.
+
+### 56. Keywords: keep it, as highlight-and-dim in place — and the semantic question answered honestly — P2 — DIRECTION + PUSHBACK RECORDED
+
+**Owner's words:** "can we make it semantic? how costly is that? and does it go with
+the studio? or we make it to highlight the pharagraphs they're in, and dim the other
+paragraphs, but it shouldn't be stacked over the script like that, we need to think of
+an appropriate studio style solution"
+
+Decision recorded: **the feature lives, as a filter the writer can SEE — the sections
+about X stay full, the rest dim, in place, never a panel stacked over the script.** The
+presentation gets grounded before building (how real writing tools show "only the
+parts about X" in a long document). **On semantic, the honest answer is not now, and
+the reason is the Charter, not the difficulty:** "semantic" means the studio judging
+that a passage is about X without the word X — that is an AI model (embeddings or a
+language model), and the Charter holds all judgment/AI far-later and pull-only. It
+also costs real weight: an on-device model is tens of megabytes against the per-commit
+bundle budget (ADR 0129), and a cloud call breaks local-first. The mechanical
+approximations (stemming, synonym lists) are weak in English and genuinely poor
+against Arabic morphology — half-semantic would be a fake score by another name (ADR
+0004). **Pushback filed, not dropped: semantic keyword matching is recorded here and
+in the idea atlas as an AI-era candidate**, to be picked up when the Charter opens
+that door.
+
+### 57. Promises: NESTED, and the top-bar word likely moves to the field's own term — P2 — MODEL RULING + NAMING RESEARCH
+
+**Owner's words:** "nested makes more sense, and programmatic and logical right? as
+for the name, the one time promise is less significant i guess we won't be using it
+alot, so we can't rename it based on the conventions of the field?"
+
+Two rulings: **(a) the promise ledger is nested** — a big promise can hold smaller
+ones; row 41's model research proceeds from this shape. **(b) The naming split flips
+§A17's framing:** instead of renaming the marks feature, the TOP BAR's one-time video
+promise — the less-used surface, by the owner's own read — renames to whatever the
+craft actually calls that thing. Discovery research dispatched with the question OPEN
+(no candidate list, per the discovery rule). The marks feature is then the natural
+holder of the bare word; the `vocabulary.test.ts` `word: 'promise'` row lands with the
+ruling. §A17 updated.
+
+### 58. The teaser goes INTO the hand-off packet — and the feature itself gets re-grounded — P1 — DECISION + RE-GROUND
+
+**Owner's words:** "yes it should! what's the point of it then??? if you did your
+fucking research you wouldn't have asked, it seems that you just improvised this one,
+and as an evidence for that you used the same word i called it and developed it as i
+described instead of grounding what is it and how it should be made."
+
+§A19 is ruled: **the teaser ships in the hand-off `.zip`.** And the criticism is
+captured as its own obligation, because the owner is naming a process failure: ADR
+0144's teaser was developed from the owner's own word and description rather than from
+grounded evidence of what a teaser IS and how real creators make one. **Discovery
+research dispatched (open question, no preloaded shape); the shipped teaser is then
+audited against the findings and corrected where it diverges — and the packet
+inclusion ships in that same unit** (one item in `publishRecipes.ts` + the core
+serializer id + the packet round-trip test, per §A19's own sizing).
+
+### 59. The first-paint theme flash — GO — P3 — APPROVED TO BUILD
+
+**Owner's words:** "go". F6 + F7 build now, by the main session (direction 19): a
+pre-paint script stamps the persisted theme before first paint, and `index.html`'s
+false dir/lang head comment is corrected in the same unit.
+
+### 60. Hover, motion and press polish: wanted everywhere it earns its place — from conventions only — P2 — DIRECTIVE, GROUNDING QUEUED
+
+**Owner's words:** "every component that is useful to have a hover or animation or
+will make this studio look professional we should do it following the conventions and
+not making fucking shit up."
+
+This generalizes the view-transitions question into a standing bar: motion and hover
+are IN wherever they make the studio read professional, and every value is transcribed
+from real conventions (durations, easings, what moves, what never moves). Extends row
+44's craft list; grounding dispatched; the build lands as its own pattern-level unit —
+the `--w-motion-*` and `--w-press-*` token families (ADR 0146) are the shipped seams
+to extend.
+
+### 61. The crash "wipe everything" button: NO — CLOSED
+
+**Owner's words:** "no". §A16 closed as ruled: not built. The plain Reload, the
+durable save and the per-edit crash backup remain the whole story; revisit only if a
+real crash-loop is ever actually hit.
+
+### 62. The prompter STILL fails in real Safari — row 20 REOPENED — P1 — BUG
+
+**Owner's words:** "still not working."
+
+Row 20's fix (`fa86b99`, Safari's whole-pixel `scrollTop` rounding) was verified in
+WebKit-the-engine; the closing check was always the owner's real-Safari try — the
+honest limit named at the time — and it failed. Needs a fresh diagnosis with no
+attachment to the first theory. Known: engine-WebKit passes the e2e; real Safari does
+not play. Diagnosis and findings get their own stamp here.
+
+### 63. The Word export's formatting is wrong — ground the real standards, both languages — P1 — RE-GROUND
+
+**Owner's words:** "word export looks terrible i zoomed out so you could see it all,
+the text formatting needs to follow the standards for both langauges and not just some
+made up shit" (screenshot: the tutorial project's `.docx` on an iPhone). **The PDF is
+accepted: "pdf looks great."**
+
+Grounding dispatched: what a professionally formatted exported document actually
+carries — style hierarchy, faces, sizes, spacing, margins — for English AND Arabic
+(RTL paragraph properties included), transcribed from real exporters and published
+specifications, never invented. The `.docx` builder (ADR 0143) is then corrected
+against the findings.
+
+### 64. Export grows a proper submenu: every document, then its file types — P2 — DIRECTIVE, GROUNDING QUEUED
+
+**Owner's words:** "we should have a way to export the other things, so there should
+be a submenu, like export -> script, newletter,thread,etc -> subdocuments -> target
+file types"
+
+The intent: any document a project holds — the script, a newsletter, a thread, a
+derived subdocument — can leave as a file from one File ▸ Export path: pick the
+document, then the file type. Which types each format offers stays pack DATA (ADR
+0002; §B13 item 2's `shipPresets` seam is exactly this). The menu FORM gets grounded
+against real apps' export menus before building.
+
+### 65. The studio's colour reads pale and dull — the whole theme is reopened — P1 — DISCOVERY RESEARCH DISPATCHED
+
+**Owner's words:** "now i want to talk about the theme or color of the whole studio,
+it doesn't and looks pale or dull, have you actually seen the color palettes that are
+suitable and do you think apple developer guide for color is the best here?"
+
+The direct answer, recorded: **no — Apple's HIG is a rules layer (contrast, dark mode,
+semantic roles), not a palette source; no product derives its look from it.** The
+studio's current skin is the vendored Warraq paper/ink set with the 2026-08-12 accent —
+and every design lock on it is already revoked (the ruthless-bar ruling,
+`reference/ui-craft-audit-2026-08-12.md`). Discovery research dispatched, question
+open: the real palette landscape of professional creative tools, what separates a rich
+surface from a pale one in measurable terms, and where the strongest authorities
+actually are. The findings come back as candidate directions presented from the
+user's seat — swatches and screens, not token names.

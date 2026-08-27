@@ -383,6 +383,28 @@ never internal shorthand, record ids, or mechanism names alone. An unanswered it
 means it was presented badly: re-present it properly; never treat silence as an
 answer.
 
+**Added 2026-08-28, third batch (register rows 53–65) — three more:**
+
+**19. No Opus at all; Sonnet researches and grounds; the orchestrator does the muscle
+work itself and carries the risk.** *"don't use opus agents on this session, only use
+sonnets for research and grounding... small fix or any muscle work, and you will
+handle the risk."* Sharpens the model policy in §(c): Opus is out entirely; research
+and grounding are Sonnet's; a small fix or mechanical pass is the main session's OWN
+job, done directly rather than delegated — and the main session answers for it.
+
+**20. One researcher, many topics — this is not academic research.** *"we are not
+doing academic research so one researcher can look into multiple topics at once."*
+Direction 10 said batch; this makes the batch the default and names the reason:
+coverage, not ceremony.
+
+**21. A pushback is never dropped — it is written where it belongs, neatly, the
+moment it lands.** *"any pushback i have must not be dropped or forgetting so you
+write them where they belong neatly."* Sharpens direction 7 beyond complaints: every
+objection or correction the owner raises — and every recorded tension where the
+evidence outranked a request (direction 4) — lands in its proper home (the register
+for issues, OPEN-QUESTIONS for owner decisions, the owning ADR for rulings, this list
+for standing directions), never only in chat.
+
 ---
 
 **SUPERSEDED LAUNCHER NOTE (2026-08-27, evening):** the live launcher is now

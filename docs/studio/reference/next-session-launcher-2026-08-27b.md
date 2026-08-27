@@ -1,5 +1,16 @@
 # Next-session launcher — 2026-08-27, evening handoff
 
+> **2026-08-28: the owner replied to the decision list below — the register's third
+> batch (rows 53–65) is now the authority on each.** Answered there: 1 (the
+> Takes/Document-card audit, row 53), 3 (approved with conditions, row 55), 4
+> (highlight-and-dim, row 56), 5 (nested + strip rename, row 57), 6 (yes + re-ground,
+> row 58), 7 (go, row 59), 9 (no, row 61). Decision 2 became the Shelf/Findings merge
+> directive (row 54) — the §A11 NAMING question itself is still open; 8 became the
+> motion directive (row 60); 12 came back as rows 62–63 (Safari still failing; Word
+> export re-grounds; PDF accepted); 13's recommendations were delivered in-session.
+> **Still waiting: 10 (the product name) and 11 (the Arabic sitting).** New
+> directions 19–21 are in the playbook §(d).
+
 **Owner directive for the next session (2026-08-27, verbatim intent):** "let next
 session let sonnet research and build by itself." The next session's orchestrator
 delegates BOTH research and builds to **Sonnet subagents**, running autonomously —

@@ -40,6 +40,13 @@ question of whose folder it is.
 **Until ruled:** the teaser lives on its own Deliverables page and travels in the `.ktb`
 file like every other record. Nothing is lost either way.
 
+**► DECIDED by the owner, 2026-08-28 (register row 58): YES — the teaser joins the
+hand-off packet.** And the feature itself is re-grounded first: the owner named ADR
+0144's teaser improvised (built from their own word and description, not from evidence
+of what a teaser is), so a discovery pass runs, the shipped surface is audited against
+it, and one unit then ships the corrections plus the packet item, the serializer id and
+the round-trip test.
+
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath
@@ -114,6 +121,14 @@ open here is unchanged and still the owner's call: the bare-word "Promise" split
 the strip's and the marks feature's NAMES, with its `vocabulary.test.ts`
 `word: 'promise'` row.
 
+**► REFRAMED by the owner, 2026-08-28 (register row 57):** the split flips — the STRIP
+(the one-time video promise, the less-used surface by the owner's own read) renames to
+whatever the craft actually calls that thing (discovery research dispatched, question
+open — no candidates pre-loaded), and the marks feature is then the natural holder of
+the bare word. The `vocabulary.test.ts` row lands with the ruling. Ruled the same day:
+the promise ledger is NESTED — a big promise can hold smaller ones (register rows 41
+and 57).
+
 ### A16. The crash fallback's "clear local data and reload" escape hatch — deferred, not built (NEW, 2026-08-26)
 
 Error resilience (ADR 0128) shipped the top-level boundary transcribed from
@@ -135,6 +150,9 @@ leaving it out until a real crash-loop is ever actually hit — the plain Reload
 durable save (ADR 0011) plus the per-edit crash-backup (`crashBackup.ts`) already cover
 every crash this pass could reason about, and a destructive button invented ahead of a
 real need is the harder thing to walk back.
+
+**► CLOSED by the owner, 2026-08-28 (register row 61): NO.** The hatch is not built;
+the recommendation stands as ruled. Revisit only if a real crash-loop is ever hit.
 
 ### A15. The license posture and the copyright name — decided from research, open to owner override (NEW, 2026-08-26)
 
